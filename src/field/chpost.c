@@ -713,19 +713,16 @@ void fd2_chapter_30_post_action(uint32 event_arg)
     }
 }
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_end_code @ 0x53ECC  (4-byte dword)
+/* data_fd2_battle_end_code @ 0x53ECC
  *
- * Battle end code (enum battle_end_code); it has no chapter event use. Set by
- * fd2_check_battle_end_condition and the per-chapter post-action handlers
- * in this file, and read by main (chapter-clear vs chapter-switch
- * dispatch) and fd2_run_full_turn_cycle (NPC/enemy/new-turn phase gate).
- *
- * Values:  0 = BATTLE_END_CONTINUE: battle continues
- *          1 = BATTLE_END_DEFEAT: protagonist dead -> game over
- *          2 = BATTLE_END_VICTORY: all enemies dead -> chapter end
- *
- * Zero-initialized in the image; every access is a full 32-bit dword
- * (MOV/CMP dword ptr [0x53ECC]); first runtime use is always a write.
- * ---------------------------------------------------------------- */
+ * Outcome of the running battle (enum battle_end_code).
+ * fd2_init_battle_state_for_chapter clears it. After every unit action and after
+ * poison damage the chapter's entry of data_fd2_chapter_post_action_handler_table
+ * sets it. fd2_check_battle_end_condition gives BATTLE_END_VICTORY when no living
+ * enemy is left and BATTLE_END_DEFEAT when runtime char 0 is dead (checked last,
+ * so it wins). The handlers in this file add the chapters' own conditions to that
+ * check; those of chapters 18, 23, 29 and 30 use only their own.
+ * Any value but BATTLE_END_CONTINUE stops the remaining phases of
+ * fd2_run_full_turn_cycle. main acts on it (0x25DD5-0x25E65): defeat plays the
+ * game over sequence, victory ends the chapter; both then clear it. */
 uint32 data_fd2_battle_end_code; /* enum battle_end_code */

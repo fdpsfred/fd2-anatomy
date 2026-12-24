@@ -6,25 +6,83 @@
 #include <stdlib.h>
 #include "fd2.h"
 
-/* ----------------------------------------------------------------
- * blit-state globals: graphics scratch state, all game-writable
- * (verified WRITE xrefs) -> mutable, zero-initialised. Definitions live
- * here in the using file (matches the house pattern for gfx-state globals).
- * ---------------------------------------------------------------- */
-glyph_blit_state data_fd2_graphics_glyph_blit_state;      /* 0x627A3 */
-uint16 data_fd2_graphics_sprite_mask_blit_width;          /* 0x6017B */
-uint16 data_fd2_graphics_rle_blit_cur_width;              /* 0x627B4 */
-uint16 data_fd2_graphics_rle_blit_remaining_rows;         /* 0x627B6 */
-sprite_scaler_loop_state data_fd2_graphics_sprite_blit_scaler_loop_state; /* 0x627BA */
-uint16 data_fd2_graphics_sprite_blit_src_width;           /* 0x627C0 */
-uint16 data_fd2_graphics_sprite_blit_src_height;          /* 0x627C2 */
-uint16 data_fd2_graphics_sprite_blit_scale_num;           /* 0x627C4 */
-uint16 data_fd2_graphics_sprite_blit_scale_den;           /* 0x627C6 */
+/* data_fd2_graphics_glyph_blit_state @ 0x627A3
+ *
+ * Memory operands of two hand-written blitters, valid only during a call.
+ * fd2_blit_glyph_1bpp_with_outline stores its seven arguments here and reads all
+ * but bg_color back (0x4EA31-0x4EABA). fd2_blit_sprite_with_stride_setup stores
+ * only pitch (0x4E9F1), for fd2_blit_sprite_with_stride_loop (0x4EA0D). */
+glyph_blit_state data_fd2_graphics_glyph_blit_state;
 
-/* @ 0x627C8 -- 16-entry per-row x-shift table for the chapter-background
- * shimmer / heat-haze effect. Read-only (no game WRITE xrefs -> const) by
- * fd2_blit_buffer_with_per_row_offset, indexed by a cyclic 0..15 counter to
- * displace each copied source row horizontally. */
+/* data_fd2_graphics_sprite_mask_blit_width @ 0x6017B
+ *
+ * Width in pixels of the mask sprite that
+ * fd2_blit_palette_remap_with_sprite_mask is applying, taken from the sprite's
+ * image_header (0x4E459) and reloaded as the column count of every row
+ * (0x4E46C). */
+uint16 data_fd2_graphics_sprite_mask_blit_width;
+
+/* data_fd2_graphics_rle_blit_cur_width @ 0x627B4
+ *
+ * Width in pixels of the image or screen block being copied, valid only during
+ * a call. Set on entry by fd2_rle_blit_sprite, fd2_rle_blit_with_palette_remap,
+ * fd2_restore_screen_block_from_buffer and fd2_save_screen_block_to_buffer, and
+ * reloaded for every row; it does not count down. */
+uint16 data_fd2_graphics_rle_blit_cur_width;
+
+/* data_fd2_graphics_rle_blit_remaining_rows @ 0x627B6
+ *
+ * Height in rows, set together with data_fd2_graphics_rle_blit_cur_width by the
+ * same four functions. The two RLE blits count it down to 0, one per row drawn
+ * (0x4E62F, 0x4E6ED, 0x4E764, 0x4E7EA); the screen block loops copy it to a
+ * register and leave it unchanged (0x4E956, 0x4E9A2). */
+uint16 data_fd2_graphics_rle_blit_remaining_rows;
+
+/* data_fd2_graphics_sprite_blit_scaler_loop_state @ 0x627BA
+ *
+ * Destination stride and remaining output rows of
+ * fd2_blit_sprite_scaled_with_skip, valid only during a call. rows_remaining
+ * starts at data_fd2_graphics_sprite_blit_scale_den (0x4EB1E-0x4EB25). */
+sprite_scaler_loop_state data_fd2_graphics_sprite_blit_scaler_loop_state;
+
+/* data_fd2_graphics_sprite_blit_src_width @ 0x627C0
+ *
+ * Source width in pixels of the sprite that fd2_blit_sprite_scaled_with_skip is
+ * drawing, from its image_header (0x4EB0E). It is both the source row stride and
+ * the threshold of the column accumulator (0x4EB3E, 0x4EB61). */
+uint16 data_fd2_graphics_sprite_blit_src_width;
+
+/* data_fd2_graphics_sprite_blit_src_height @ 0x627C2
+ *
+ * Source height in rows of the sprite that fd2_blit_sprite_scaled_with_skip is
+ * drawing, from its image_header (0x4EB16). Threshold of the row accumulator:
+ * source rows are skipped while the accumulator is below it, and it is
+ * subtracted for every output row (0x4EB35-0x4EB49). */
+uint16 data_fd2_graphics_sprite_blit_src_height;
+
+/* data_fd2_graphics_sprite_blit_scale_num @ 0x627C4
+ *
+ * Output width in pixels of fd2_blit_sprite_scaled_with_skip (the low 16 bits of
+ * its scale_num argument): the column count of every output row and the step of
+ * the column accumulator (0x4EB54-0x4EB67). The horizontal scale is this value /
+ * data_fd2_graphics_sprite_blit_src_width. */
+uint16 data_fd2_graphics_sprite_blit_scale_num;
+
+/* data_fd2_graphics_sprite_blit_scale_den @ 0x627C6
+ *
+ * Output height in rows of fd2_blit_sprite_scaled_with_skip (the low 16 bits of
+ * its scale_den argument): the number of output rows and the step of the row
+ * accumulator (0x4EB1E, 0x4EB40). The vertical scale is this value /
+ * data_fd2_graphics_sprite_blit_src_height; it is not the denominator of
+ * data_fd2_graphics_sprite_blit_scale_num. */
+uint16 data_fd2_graphics_sprite_blit_scale_den;
+
+/* data_fd2_graphics_shimmer_offset_table_16b @ 0x627C8
+ *
+ * Horizontal source offset, in pixels, of each row of the rippling chapter
+ * background drawn by fd2_blit_buffer_with_per_row_offset. The index is
+ * (data_fd2_graphics_bg_animation_frame_idx + row) modulo 16; the frame index
+ * advances by one per redraw, which makes the ripple move. */
 const uint8 data_fd2_graphics_shimmer_offset_table_16b[16] = {
     2, 3, 3, 4, 4, 4, 3, 3, 2, 1, 1, 0, 0, 0, 1, 1
 };

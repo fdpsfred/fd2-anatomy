@@ -669,82 +669,73 @@ free_snapshot:
     return result;
 }
 
-/* ----------------------------------------------------------------
- * Data symbol owned by this module (.object2 @ 0x53A45)
+/* data_fd2_battle_runtime_char_array_ptr @ 0x53A45
  *
- * data_fd2_battle_runtime_char_array_ptr -- pointer to the active
- * runtime_char[] array (each entry 0x50 bytes). Zero (NULL) at program
- * start; assigned a malloc(0x1E00) buffer on chapter load / save restore,
- * freed and reset to NULL on chapter transition. Indexed throughout the
- * battle/field engine as data_fd2_battle_runtime_char_array_ptr[idx].field.
- * ---------------------------------------------------------------- */
+ * Array of runtime_char that the battle and menu code indexes by unit number;
+ * 0 when there is none. In a battle it is a heap block of BATTLE_CHAR_CAPACITY
+ * entries, allocated by fd2_load_chapter_battle_data (0x109CE) and
+ * fd2_load_save_and_init_engine (0x102B6); the first
+ * data_fd2_battle_runtime_char_count entries are in use.
+ * fd2_title_attract_and_main_menu allocates 2 entries for its scene (0x1FA73).
+ * Between chapters fd2_chapter_transition_menu frees it, and while a town
+ * facility or the recruitment screen runs, the pointer is borrowed for the
+ * party roster (data_fd2_shared_menu_party_roster_buffer_ptr, 0x2CCCC,
+ * 0x2D161, 0x2D190). It is set back to 0 afterwards, so the roster is not freed. */
 runtime_char *data_fd2_battle_runtime_char_array_ptr;
 
-/* ----------------------------------------------------------------
- * Data symbol owned by this module (.object2 @ 0x53A51)
+/* data_fd2_battle_tile_map_ptr @ 0x53A51
  *
- * data_fd2_battle_tile_map_ptr -- tile map of the current battle
- * (battle_tile_map): FDFIELD.DAT resource chapter * 3, loaded on chapter
- * load or save restore; freed and cleared on chapter transition. The
- * dialog code also uses it as a state flag: it is set to
- * BATTLE_TILE_MAP_DIALOG_ONLY around a dialog shown outside a battle, so
- * the dialog takes the in-battle layout (any value but 0) while a value
- * of at most BATTLE_TILE_MAP_DIALOG_ONLY tells it there is no battle
- * scene to redraw.
- * ---------------------------------------------------------------- */
+ * Tile map of the current battle: FDFIELD.DAT resource chapter id * 3, loaded
+ * with the chapter (0x1090C-0x10920) or a saved battle (0x10201-0x1021C), and
+ * freed and cleared by fd2_chapter_transition_menu. fd2_chapter_23_end loads
+ * another map for its scene (0x24A3E-0x24A53).
+ * The dialog code also uses it as a state flag. It is set to
+ * BATTLE_TILE_MAP_DIALOG_ONLY around a dialog shown outside a battle: any value
+ * but 0 selects the in-battle layout (0x16C7C, 0x19BA4), while a value of at
+ * most BATTLE_TILE_MAP_DIALOG_ONLY, compared unsigned, means that there is no
+ * battle scene to redraw (0x1981B, 0x19A09). */
 battle_tile_map *data_fd2_battle_tile_map_ptr;
 
-/* ----------------------------------------------------------------
- * data_fd2_ui_town_menu_cursor @ 0x5412B  (.object2, int32)
+/* data_fd2_ui_town_menu_cursor @ 0x5412B
  *
- * Facility selected on the town menu between chapters, a value of
- * enum town_menu_option. fd2_chapter_transition_menu clears it when the
- * town opens and moves it with left/right through TOWN_MENU_TAVERN ..
- * TOWN_MENU_CYCLE_LAST (signed wrap); the chapter's hidden hotkey sets
- * TOWN_MENU_MYSTERY_SHOP. The value picks the sign page
- * (GAME_TEXT_TOWN_SIGN_BASE + option), the menu that opens on Enter, its
- * music, the shop item list of the chapter and the per-option portrait,
- * pose and dialog tables. Zero-initialized (.bss).
- * ---------------------------------------------------------------- */
+ * Facility selected on the town menu between chapters (enum town_menu_option).
+ * fd2_chapter_transition_menu sets it to TOWN_MENU_TAVERN when the town opens;
+ * left/right cycle it through TOWN_MENU_TAVERN .. TOWN_MENU_CYCLE_LAST (signed
+ * compares, 0x2CE91-0x2CED2), and the town's hidden hotkey sets
+ * TOWN_MENU_MYSTERY_SHOP (0x2CEDE-0x2CEF7).
+ * On the town menu it selects the sign (text page GAME_TEXT_TOWN_SIGN_BASE +
+ * value) and the place of the roster sprite (0x2D028-0x2D053). It keeps its value
+ * inside the facility, where it selects the music, the shop item list and the
+ * entries of the speaker portrait and dialog page tables. */
 int32 data_fd2_ui_town_menu_cursor; /* enum town_menu_option */
 
-/* ----------------------------------------------------------------
- * Data symbol owned by this module (.object2 @ 0x54133)
+/* data_fd2_chapter_intro_dialog_anim_frame_idx @ 0x54133
  *
- * data_fd2_chapter_intro_dialog_anim_frame_idx -- chapter-intro dialog
- * blink/idle animation frame index, wrapped 0..3. Zero at program start
- * (BSS). Advanced once every few BIOS ticks while the intro panel waits
- * for input (and re-seeded to 2 at the top of the dialog-blink wait
- * loop), wrapping back to 0 after frame 3; read by the intro-overlay /
- * dialog-panel renderers to pick the current blink frame. Held in a
- * 32-bit integer slot to match the dword INC/CMP/MOV accesses at the
- * use sites.
- * ---------------------------------------------------------------- */
+ * Animation step of the town screens, cycling 0..3. It advances every 4 BIOS
+ * ticks on the town menu (0x2CDE1-0x2CDF9) and every 2 while a facility menu
+ * waits for input (0x2D913-0x2D92F), where it starts at 2.
+ * On the town menu it picks the frame of the first roster member's sprite, step 3
+ * showing frame 1 again (0x2D001-0x2D016). In the facility menus step / 2
+ * selects one of two frames of the highlighted option and the scroll arrows
+ * (signed division, 0x2DA3B-0x2DA47), and every redraw on an odd step advances
+ * data_fd2_chapter_intro_dialog_subframe_anim_counter (0x2DA10). */
 int32 data_fd2_chapter_intro_dialog_anim_frame_idx;
 
-/* ----------------------------------------------------------------
- * Data symbol owned by this module (.object2 @ 0x54137)
+/* data_fd2_chapter_intro_active_metadata_entry_ptr @ 0x54137
  *
- * data_fd2_chapter_intro_active_metadata_entry_ptr -- cached pointer to
- * the active chapter's intro metadata entry (the entry returned by
- * fd2_get_chapter_intro_metadata_entry). Zero (NULL) at program start
- * (BSS); assigned at runtime when a chapter intro opens
- * (fd2_chapter_transition_menu) or a save slot is restored
- * (fd2_load_state_from_selected_slot). Read through the chapter_intro_metadata_entry fields: hotkey_cursor /
- * hotkey_scancode by the town menu loop, and the weapon, item and mystery
- * shop item lists by fd2_load_chapter_shop_item_ids.
- * ---------------------------------------------------------------- */
+ * Metadata entry of the current town, as returned by
+ * fd2_get_chapter_intro_metadata_entry for data_fd2_chapter_current_chapter_id.
+ * Set when the town opens (fd2_chapter_transition_menu, 0x2CD24) and when a
+ * saved game is loaded in town (fd2_load_state_from_selected_slot, 0x303C4).
+ * The town menu reads the hidden hotkey through it (hotkey_scancode,
+ * hotkey_cursor), fd2_load_chapter_shop_item_ids the shop item lists. */
 const chapter_intro_metadata_entry *data_fd2_chapter_intro_active_metadata_entry_ptr;
 
-/* ----------------------------------------------------------------
- * Data symbol owned by this module (.object2 @ 0x5413B)
+/* data_fd2_chapter_intro_menu_overlay_buf_ptr @ 0x5413B
  *
- * data_fd2_chapter_intro_menu_overlay_buf_ptr -- heap pointer to the
- * chapter-intro menu overlay sprite buffer (FDOTHER.DAT entry 10). Zero
- * (NULL) at program start (BSS); set to 0 then assigned the malloc'd
- * resource buffer at the top of the story-chapter intro branch in
- * fd2_chapter_transition_menu (= fd2_load_dat_resource("FDOTHER.DAT", 10)),
- * read by fd2_render_chapter_intro_overlay as the panel sprite source for
- * fd2_dialog_sprite_blit_normal, and free'd when the intro loop ends.
- * ---------------------------------------------------------------- */
+ * Sprite of the panel behind the facility sign on the town menu: FDOTHER.DAT
+ * resource FDOTHER_CHAPTER_INTRO_OVERLAY_SPRITES on the heap. Valid only while
+ * fd2_chapter_transition_menu runs its menu loop, which loads it (0x2CDA5) and
+ * frees it without clearing the pointer (0x2CF4A);
+ * fd2_render_chapter_intro_overlay draws it. */
 uint8 *data_fd2_chapter_intro_menu_overlay_buf_ptr;

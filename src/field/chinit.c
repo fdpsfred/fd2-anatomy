@@ -1393,17 +1393,17 @@ void fd2_chapter_30_init(void)
  * Global data owned by this translation unit
  * ---------------------------------------------------------------- */
 
-/* data_fd2_battle_cursor_overlay_mode @ 0x51A83  (.object2, dword)
+/* data_fd2_battle_cursor_overlay_mode @ 0x51A83
  *
- * What the battle scene draws on the cursor tile (enum cursor_overlay_mode).
+ * What the battle scene draws at the cursor tile (enum cursor_overlay_mode).
  * fd2_paint_cursor_overlay_pattern compares it with 1..6 and draws nothing
  * for any other value; the cursor steppers skip their immediate redraw while
- * it is CURSOR_OVERLAY_NONE; fd2_pan_cursor_to_tile_animated waits one BIOS
- * tick per tile unless it is CURSOR_OVERLAY_NONE or CURSOR_OVERLAY_CLEAR_MARK.
- * Item and spell targeting store CURSOR_OVERLAY_AREA_0 + the effect's area
- * value; fd2_wait_for_action_target_input reads the value back as a scan
- * distance (the value minus 1 when it is above 1). Cutscenes, turn changes
- * and AI moves set CURSOR_OVERLAY_NONE and restore CURSOR_OVERLAY_CURSOR_ONLY
- * afterwards. The static image value is 1.
- */
+ * it is CURSOR_OVERLAY_NONE (0x11B87); fd2_pan_cursor_to_tile_animated waits
+ * one BIOS tick per tile unless it is CURSOR_OVERLAY_NONE or
+ * CURSOR_OVERLAY_CLEAR_MARK (0x12D1F-0x12D2F).
+ * Item and spell targeting store the effect's area value +
+ * CURSOR_OVERLAY_AREA_0; fd2_wait_for_action_target_input reads the mode back
+ * as a scan distance (the value minus 1 when it is above 1, 0x115DC-0x115EA).
+ * Cutscenes, turn changes and AI moves set CURSOR_OVERLAY_NONE;
+ * CURSOR_OVERLAY_CURSOR_ONLY is the normal state while the player has control. */
 uint32 data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY; /* enum cursor_overlay_mode */
