@@ -145,95 +145,47 @@ int fd2_tick_summon_spell_minor_animation_state(
     return 0;
 }
 
-/* ----------------------------------------------------------------
- * Per-slot frame counter array for the variant-D summon animation
- * @ 0x54097
+/* data_fd2_battle_summon_anim_variant_d_4slot_frame_counter_array @ 0x54097
  *
- * Four 32-bit signed entries (int[4]), one per sprite slot. The INIT
- * state (state_code 0) seeds each slot with a staggered negative value
- * (frame_counter[i] = -3*i, i.e. 0,-3,-6,-9) before any read this run,
- * so it is plain zero-bss runtime scratch. Treated signed: the tick
- * blit phase tests 0 <= frame_counter[i] < 5 with a signed compare
- * (CMP dword ptr [EAX + 0x54097],0x0 / JL at 0x27434), and the value
- * may be negative while staggered slots ramp up. All access is
- * dword-wide and 4-byte strided (init MOV dword ptr [EBX*4 +
- * 0x54097],EAX at 0x2731F; INC at 0x273C9; tests/wrap at 0x273D0/
- * 0x273E4/0x2741B/0x2743D/0x2745B/0x27478). Init seeds 4 slots; the
- * tick state advances only the first 3. Used only by
- * fd2_tick_summon_anim_variant_d_3slot.
- * ---------------------------------------------------------------- */
+ * Frame counter of each sprite slot of fd2_tick_summon_anim_variant_d_3slot; also the
+ * sprite index. Negative = the slot has not started yet, which is why the elements are
+ * signed. CAST_PHASE_OPEN_BEGIN seeds slot i with -3 * i. The slot draws while the
+ * counter is 0..SUMMON_VARIANT_D_FRAME_COUNT - 1; at 7 it restarts at 0 unless
+ * data_fd2_battle_summon_anim_variant_d_terminate_flag is set. Slot 3 is seeded
+ * (0x2732E) but never read: the FRONT phases walk slots 0..2 (0x27426). */
 int32 data_fd2_battle_summon_anim_variant_d_4slot_frame_counter_array[SUMMON_VARIANT_D_SLOT_COUNT];
 
-/* ----------------------------------------------------------------
- * Per-slot x offset index array for the variant-D summon animation
- * @ 0x540A7
+/* data_fd2_battle_summon_anim_variant_d_4slot_x_offset_idx_array @ 0x540A7
  *
- * Four 32-bit entries (int[4]), one per sprite slot, holding the
- * current x offset index (0..9). The INIT state
- * (state_code 0) seeds each slot with color_idx[i] = i (i = 0..3)
- * before any read this run, so it is plain zero-bss runtime scratch.
- * All access is dword-wide and 4-byte strided: init store
- * MOV dword ptr [EBX*4 + 0x540A7],EBX at 0x27326; rotation store
- * MOV dword ptr [ECX + 0x540A7],EAX at 0x27415; read
- * MOV EDX,dword ptr [EAX + 0x540A7] at 0x2744C (used as an index into
- * the x offset table). Values written are always in 0..9
- * (the slot index at init, then x_offset_rotation_counter % 10), so the
- * sign of the element is immaterial. Init seeds 4 slots; the tick
- * state advances only the first 3. Used only by
- * fd2_tick_summon_anim_variant_d_3slot.
- * ---------------------------------------------------------------- */
+ * Which of the ten x offsets (the local array x_offsets, index 0..9) each slot of
+ * fd2_tick_summon_anim_variant_d_3slot is drawn at. CAST_PHASE_OPEN_BEGIN seeds slot i
+ * with i; a slot that restarts takes the next value of
+ * data_fd2_battle_summon_anim_variant_d_x_offset_rotation_counter. Slot 3 is written
+ * but never read. */
 int32 data_fd2_battle_summon_anim_variant_d_4slot_x_offset_idx_array[SUMMON_VARIANT_D_SLOT_COUNT];
 
-/* ----------------------------------------------------------------
- * X offset rotation counter for the variant-D summon animation
- * @ 0x540B7
+/* data_fd2_battle_summon_anim_variant_d_x_offset_rotation_counter @ 0x540B7
  *
- * Single unsigned byte holding a mod-10 counter that drives the
- * x offset cycling. The INIT state (state_code 0) writes
- * it before any read this run (MOV byte ptr [0x540B7],BL at 0x27333,
- * where BL = 4, the loop counter left over from seeding the 4 slots),
- * so it is plain zero-bss runtime scratch; the on-disk image is 0x00.
- * All access is byte-wide and unsigned: increment INC byte ptr
- * [0x540B7] at 0x273F8; read-back MOVZX EDX,byte ptr [0x540B7] at
- * 0x273FE feeding an IDIV by 10; wrapped store MOV byte ptr
- * [0x540B7],DL at 0x2740C. The stored value stays in 0..9 (counter
- * % 10) and is also copied into the active slot's x offset index. Used
- * only by fd2_tick_summon_anim_variant_d_3slot.
- * ---------------------------------------------------------------- */
+ * The x offset index given out last in fd2_tick_summon_anim_variant_d_3slot.
+ * CAST_PHASE_OPEN_BEGIN sets it to SUMMON_VARIANT_D_SLOT_COUNT; each slot restart adds
+ * 1 modulo SUMMON_VARIANT_D_X_OFFSET_COUNT and copies the result into the slot's entry
+ * of data_fd2_battle_summon_anim_variant_d_4slot_x_offset_idx_array (0x273F8-0x27415),
+ * so the first restart takes index 5. */
 uint8 data_fd2_battle_summon_anim_variant_d_x_offset_rotation_counter;
 
-/* ----------------------------------------------------------------
- * Terminate flag for the variant-D summon animation
- * @ 0x540B8
+/* data_fd2_battle_summon_anim_variant_d_terminate_flag @ 0x540B8
  *
- * Single byte latch that suppresses color-rotation once the spell's
- * hold phase begins. The INIT state (state_code 0) clears it before
- * any read this run (MOV byte ptr [0x540B8],0x0 at 0x27339), so it is
- * plain zero-bss runtime scratch; the on-disk image is 0x00. The
- * state-6 hold path sets it (MOV byte ptr [0x540B8],0x1 at 0x27365).
- * It is read byte-wide in the tick path (MOVZX EAX,byte ptr [0x540B8]
- * at 0x273ED) as a frame-7 guard: when nonzero, the per-color rotation
- * step is skipped. Used only by fd2_tick_summon_anim_variant_d_3slot.
- * ---------------------------------------------------------------- */
+ * 1 = the slots of fd2_tick_summon_anim_variant_d_3slot no longer restart when their
+ * frame counter reaches 7 (0x273ED), so each runs out. Cleared by
+ * CAST_PHASE_OPEN_BEGIN, set by CAST_PHASE_CLOSE_BEGIN. */
 uint8 data_fd2_battle_summon_anim_variant_d_terminate_flag;
 
-/* ----------------------------------------------------------------
- * Odd/even frame toggle for the variant-D summon animation
- * @ 0x540B9
+/* data_fd2_battle_summon_anim_variant_d_odd_even_frame_toggle @ 0x540B9
  *
- * Single byte mod-2 toggle that gates the even-frame state updates
- * (frame advance, SFX, color rotation). The INIT state (state_code 0)
- * clears it before any read this run (MOV byte ptr [0x540B9],0x0 at
- * 0x27340), so it is plain zero-bss runtime scratch; the on-disk image
- * is 0x00. Each tick path (state_code 2/5/8) does INC byte ptr
- * [0x540B9] at 0x27389, then reads it back MOVZX EDX,byte ptr [0x540B9]
- * at 0x2738F feeding an IDIV by 2 and writes the remainder MOV byte ptr
- * [0x540B9],DL at 0x273A2, so the value stays 0..1. It is then read
- * byte-wide MOVZX EAX,byte ptr [0x540B9] at 0x2746D as the even-frame
- * gate: when zero, the per-slot frame advance / SFX / color-rotation
- * block runs. All access is byte-wide and unsigned. Used only by
- * fd2_tick_summon_anim_variant_d_3slot.
- * ---------------------------------------------------------------- */
+ * Halves the animation speed of fd2_tick_summon_anim_variant_d_3slot. Each FRONT phase
+ * call changes it between 0 and 1 (0x27389-0x273A2); the slots are drawn on every
+ * call, but their frame counters advance and their sounds start only when it is now 0.
+ * Cleared by CAST_PHASE_OPEN_BEGIN, so the first call does not advance them. */
 uint8 data_fd2_battle_summon_anim_variant_d_odd_even_frame_toggle;
 
 /* ----------------------------------------------------------------
@@ -354,23 +306,13 @@ int fd2_tick_summon_anim_variant_d_3slot(
     return 0;
 }
 
-/* ----------------------------------------------------------------
- * Per-slot frame counter array for the variant-E summon animation
- * @ 0x540BA
+/* data_fd2_battle_summon_anim_variant_e_16slot_frame_counter_array @ 0x540BA
  *
- * Sixteen 32-bit signed entries (int[16]), one per sprite slot.
- * CAST_PHASE_OPEN_BEGIN seeds each slot with a staggered negative value
- * (frame_counter[i] = -2*i, i.e. 0,-2,-4,..,-30) before any read in a
- * cast, so it is plain zero-bss runtime scratch; the on-disk image is
- * all 0x00. Treated signed: the tick blit phase tests
- * 0 <= frame_counter[i] < 8 with a signed compare (CMP dword ptr
- * [EAX + 0x540BA],0x0 / JL at 0x2753E), and the value may be negative
- * while staggered slots ramp up. All access is dword-wide and 4-byte
- * strided (init store MOV dword ptr [EBX*4 + 0x540BA],EDX at 0x274E8;
- * INC dword ptr [EBX*4 + 0x540BA] at 0x275A9; tests at 0x2753E/
- * 0x27547/0x27571/0x2758D/0x275B0). Used only by
- * fd2_tick_summon_anim_variant_e_16slot.
- * ---------------------------------------------------------------- */
+ * Frame counter of each sprite slot of fd2_tick_summon_anim_variant_e_16slot, added to
+ * the slot's first sprite. Negative = the slot has not started yet, which is why the
+ * elements are signed. CAST_PHASE_OPEN_BEGIN seeds slot i with -2 * i; every
+ * CAST_PHASE_OPEN_FRONT and CAST_PHASE_HIT_FRONT call adds 1. The slot draws while the
+ * counter is 0..SUMMON_VARIANT_E_FRAME_COUNT - 1 and never restarts. */
 int32 data_fd2_battle_summon_anim_variant_e_16slot_frame_counter_array[SUMMON_VARIANT_E_SLOT_COUNT];
 
 /* ----------------------------------------------------------------
@@ -456,31 +398,20 @@ int fd2_tick_summon_anim_variant_e_16slot(
     return 0;
 }
 
-/* ----------------------------------------------------------------
- * X offset rotation counter for the variant-A 6-slot summon animation
- * @ 0x5401A
+/* data_fd2_battle_summon_anim_variant_a_x_offset_rotation_counter @ 0x5401A
  *
- * Single unsigned byte holding a mod-10 counter that hands out the
- * per-slot x offset index. CAST_PHASE_OPEN_BEGIN seeds it to 6 before any
- * read this run, so it is plain zero-bss runtime scratch; the on-disk
- * image is 0x00. When a slot restarts at frame 8 it is incremented and
- * reduced mod 10, then copied into that slot's x offset index. All
- * access is byte-wide and unsigned (zero-extending read). Used only by
- * fd2_tick_summon_anim_variant_a_6slot.
- * ---------------------------------------------------------------- */
+ * The x offset index given out last in fd2_tick_summon_anim_variant_a_6slot.
+ * CAST_PHASE_OPEN_BEGIN sets it to SUMMON_VARIANT_A_SLOT_COUNT; each slot restart adds
+ * 1 modulo SUMMON_VARIANT_A_X_OFFSET_COUNT and copies the result into the slot's entry
+ * of data_fd2_battle_summon_anim_variant_a_6slot_x_offset_idx_array (0x26B96-0x26BB8),
+ * so the first restart takes index 7. */
 uint8 data_fd2_battle_summon_anim_variant_a_x_offset_rotation_counter;
 
-/* ----------------------------------------------------------------
- * Terminate flag for the variant-A 6-slot summon animation @ 0x5401B
+/* data_fd2_battle_summon_anim_variant_a_terminate_flag @ 0x5401B
  *
- * Single byte latch that stops the slots from restarting at frame 8
- * once the animation is told to wind down. CAST_PHASE_OPEN_BEGIN clears
- * it before any read this run, so it is plain zero-bss runtime scratch;
- * the on-disk image is 0x00. CAST_PHASE_CLOSE_BEGIN sets it to 1. In the
- * FRONT phases it is read byte-wide to decide whether a slot that
- * reached frame 8 restarts. Used only by
- * fd2_tick_summon_anim_variant_a_6slot.
- * ---------------------------------------------------------------- */
+ * 1 = the slots of fd2_tick_summon_anim_variant_a_6slot no longer restart when their
+ * frame counter reaches 8 (0x26B87), so each runs out. Cleared by
+ * CAST_PHASE_OPEN_BEGIN, set by CAST_PHASE_CLOSE_BEGIN. */
 uint8 data_fd2_battle_summon_anim_variant_a_terminate_flag;
 
 /* ----------------------------------------------------------------
@@ -616,39 +547,20 @@ int fd2_tick_summon_anim_variant_a_6slot(
     return 0;
 }
 
-/* ----------------------------------------------------------------
- * X offset rotation counter for the variant-B 6-slot summon animation
- * @ 0x54052
+/* data_fd2_battle_summon_anim_variant_b_x_offset_rotation_counter @ 0x54052
  *
- * Single byte mod-10 counter that drives the per-slot x offset index
- * during the FRONT phases, used by fd2_tick_summon_anim_variant_b_6slot.
- * On CAST_PHASE_OPEN_BEGIN it is seeded to 6 (MOV [0x54052],AL at
- * 0x26CAC, AL holds the loop counter value 6). During a frame-7 x offset
- * rotation it is incremented and reduced mod 10 (INC byte ptr
- * [0x54052] at 0x26D53; MOVZX EDX,byte ptr [0x54052] at 0x26D59 then
- * IDIV by 10; MOV byte ptr [0x54052],DL at 0x26D6C). All access is
- * byte-wide with a zero-extending read (MOVZX): element type is uint8.
- * Seeded at INIT before any read each animation run, so it is plain
- * zero-bss runtime state.
- * ---------------------------------------------------------------- */
+ * The x offset index given out last in fd2_tick_summon_anim_variant_b_6slot.
+ * CAST_PHASE_OPEN_BEGIN sets it to SUMMON_VARIANT_B_SLOT_COUNT; each slot restart adds
+ * 1 modulo SUMMON_VARIANT_B_X_OFFSET_COUNT and copies the result into the slot's entry
+ * of data_fd2_battle_summon_anim_variant_b_6slot_x_offset_idx_array (0x26D53-0x26D75),
+ * so the first restart takes index 7. */
 uint8 data_fd2_battle_summon_anim_variant_b_x_offset_rotation_counter;
 
-/* ----------------------------------------------------------------
- * Terminate flag for the variant-B 6-slot summon animation
- * @ 0x54053
+/* data_fd2_battle_summon_anim_variant_b_terminate_flag @ 0x54053
  *
- * Single byte boolean gate that suppresses the frame-7 x offset rotation
- * once the animation is told to wind down, used by
- * fd2_tick_summon_anim_variant_b_6slot. On CAST_PHASE_OPEN_BEGIN it is
- * cleared to 0 (MOV byte ptr [0x54053],0x0 at 0x26CB1). On
- * CAST_PHASE_CLOSE_BEGIN it is set to 1 (MOV byte ptr [0x54053],0x1 at
- * 0x26CD6). During a FRONT phase it is read to decide whether a slot that
- * restarts takes the next x offset (MOVZX EAX,byte ptr [0x54053] at
- * 0x26D48, then TEST/JNZ). All access is
- * byte-wide with a zero-extending read (MOVZX): element type is uint8.
- * Cleared at INIT before any read each animation run, so it is plain
- * zero-bss runtime state.
- * ---------------------------------------------------------------- */
+ * 1 = the slots of fd2_tick_summon_anim_variant_b_6slot no longer restart when their
+ * frame counter reaches 7 (0x26D48), so each runs out. Cleared by
+ * CAST_PHASE_OPEN_BEGIN, set by CAST_PHASE_CLOSE_BEGIN. */
 uint8 data_fd2_battle_summon_anim_variant_b_terminate_flag;
 
 /* ----------------------------------------------------------------
@@ -773,37 +685,31 @@ int fd2_tick_summon_anim_variant_b_6slot(
     return 0;
 }
 
-/* ----------------------------------------------------------------
- * Current sprite index of fd2_tick_summon_spell_animation_state @ 0x53F7E
+/* data_fd2_battle_summon_spell_anim_frame_idx @ 0x53F7E
  *
- * Index into the handler's sprite sheet of the sprite drawn next. Cleared
- * by CAST_PHASE_OPEN_BEGIN before any read, so it is zero-bss runtime
- * state. CAST_PHASE_HIT_BEGIN sets 0x10 and CAST_PHASE_CLOSE_BEGIN 0xA;
- * CAST_PHASE_OPEN_BACK and CAST_PHASE_OPEN_FRONT skip 0xA to 0xF;
- * fd2_tick_sprite_animation_step advances it through its address, and
- * CAST_PHASE_HIT_FRONT steps it 0x10, 0x11, back to 0x10. Byte-wide,
- * unsigned. Used only by fd2_tick_summon_spell_animation_state.
- * ---------------------------------------------------------------- */
+ * Index of the current sprite in the sheet of fd2_tick_summon_spell_animation_state.
+ * CAST_PHASE_OPEN_BEGIN sets it to 0, CAST_PHASE_HIT_BEGIN to 0x10,
+ * CAST_PHASE_CLOSE_BEGIN to 0xA. In the opening and closing segments
+ * fd2_tick_sprite_animation_step advances it through a pointer, and the opening
+ * segment skips from 0xA to 0xF (0x265FA, 0x26667). In the hit segment every
+ * CAST_PHASE_HIT_FRONT call alternates it between 0x10 and 0x11. */
 uint8 data_fd2_battle_summon_spell_anim_frame_idx;
 
-/* ----------------------------------------------------------------
- * Unread state byte of fd2_tick_summon_spell_animation_state @ 0x53F7F
+/* data_fd2_battle_summon_spell_anim_aux_state_byte_unread @ 0x53F7F
  *
- * Cleared by CAST_PHASE_OPEN_BEGIN (0x2657C); no instruction reads it.
- * Zero-bss runtime state.
- * ---------------------------------------------------------------- */
+ * Cleared by CAST_PHASE_OPEN_BEGIN of fd2_tick_summon_spell_animation_state (0x2657C)
+ * and never read. Its purpose is unknown. */
 uint8 data_fd2_battle_summon_spell_anim_aux_state_byte_unread;
 
-/* ----------------------------------------------------------------
- * Hold counter of fd2_tick_summon_spell_animation_state @ 0x53F80
+/* data_fd2_battle_summon_spell_sprite_anim_tick_counter @ 0x53F80
  *
- * Number of calls the current sprite has been shown, cleared by
- * CAST_PHASE_OPEN_BEGIN before any read (zero-bss runtime state). Passed
- * by address to fd2_tick_sprite_animation_step, which increments it each
- * call and, when it reaches the sprite's anim_frame.hold_count, clears it
- * and advances data_fd2_battle_summon_spell_anim_frame_idx. Byte-wide,
- * unsigned. Used only by fd2_tick_summon_spell_animation_state.
- * ---------------------------------------------------------------- */
+ * Number of calls the sprite data_fd2_battle_summon_spell_anim_frame_idx has been
+ * shown so far, counted in the opening and closing segments only. Cleared by
+ * CAST_PHASE_OPEN_BEGIN of fd2_tick_summon_spell_animation_state, which passes its
+ * address to fd2_tick_sprite_animation_step: that function adds 1 per call and, when
+ * the count reaches the sprite's anim_frame.hold_count, clears it and moves on to the
+ * next sprite. CAST_PHASE_CLOSE_BEGIN does not clear it (0x265AF-0x265CD), so the
+ * closing segment goes on from the count the opening segment left. */
 uint8 data_fd2_battle_summon_spell_sprite_anim_tick_counter;
 
 /* ----------------------------------------------------------------
@@ -936,63 +842,47 @@ int fd2_tick_summon_spell_animation_state(
     return 0;
 }
 
-/* ----------------------------------------------------------------
- * Frame counters of the slots of fd2_tick_summon_spell_main_animation_state
- * @ 0x53F81
+/* data_fd2_battle_summon_main_anim_12slot_frame_counter_array @ 0x53F81
  *
- * One int32 per slot. CAST_PHASE_OPEN_BEGIN seeds slot i with -2 * i
- * before any read (zero-bss runtime state). The slot draws while
- * 0 <= counter < SUMMON_MAIN_ANIM_FRAME_COUNT, compared signed (0x268B0,
- * 0x268B9); a negative value means the slot has not started yet. Used only
- * by fd2_tick_summon_spell_main_animation_state.
- * ---------------------------------------------------------------- */
+ * Frame counter of each sprite slot of fd2_tick_summon_spell_main_animation_state,
+ * added to the first sprite of the slot's color. Negative = the slot has not started
+ * yet, which is why the elements are signed. CAST_PHASE_OPEN_BEGIN seeds slot i with
+ * -2 * i. The slot draws while the counter is 0..SUMMON_MAIN_ANIM_FRAME_COUNT - 1; at
+ * SUMMON_MAIN_ANIM_FRAME_COUNT it restarts at 0 with the next color, unless
+ * data_fd2_battle_summon_main_anim_terminate_flag is set. */
 int32 data_fd2_battle_summon_main_anim_12slot_frame_counter_array[SUMMON_MAIN_ANIM_SLOT_COUNT];
 
-/* ----------------------------------------------------------------
- * Color indices of the slots of fd2_tick_summon_spell_main_animation_state
- * @ 0x53FB1
+/* data_fd2_battle_summon_main_anim_12slot_color_idx_array @ 0x53FB1
  *
- * One int32 per slot, 0..11: the entry of the function's three per-color
- * arrays (x offset, rows up, first sprite) the slot shows.
- * CAST_PHASE_OPEN_BEGIN seeds slot i with i before any read (zero-bss
- * runtime state); a slot that restarts takes the next value of
- * data_fd2_battle_summon_main_anim_color_rotation_counter. Used only by
- * fd2_tick_summon_spell_main_animation_state.
- * ---------------------------------------------------------------- */
+ * Color of each slot of fd2_tick_summon_spell_main_animation_state, 0..11: the index
+ * into the function's local arrays x_offset, rows_up and first_sprite
+ * (0x268C5-0x268E0), so it selects position and sprite group. CAST_PHASE_OPEN_BEGIN
+ * seeds slot i with i; a slot that restarts takes the next value of
+ * data_fd2_battle_summon_main_anim_color_rotation_counter. */
 int32 data_fd2_battle_summon_main_anim_12slot_color_idx_array[SUMMON_MAIN_ANIM_SLOT_COUNT];
 
-/* ----------------------------------------------------------------
- * Color rotation counter of fd2_tick_summon_spell_main_animation_state
- * @ 0x53FE1
+/* data_fd2_battle_summon_main_anim_color_rotation_counter @ 0x53FE1
  *
- * The color index given out last. CAST_PHASE_OPEN_BEGIN sets it to 12
- * before any read (zero-bss runtime state); each time a slot restarts it is
- * incremented, reduced mod SUMMON_MAIN_ANIM_COLOR_COUNT and copied into the
- * slot's color index (0x2698C-0x269AE), so the first restart takes color 1.
- * Byte-wide, unsigned. Used only by
- * fd2_tick_summon_spell_main_animation_state.
- * ---------------------------------------------------------------- */
+ * The color index given out last in fd2_tick_summon_spell_main_animation_state.
+ * CAST_PHASE_OPEN_BEGIN sets it to SUMMON_MAIN_ANIM_SLOT_COUNT (12); each slot restart
+ * adds 1 modulo SUMMON_MAIN_ANIM_COLOR_COUNT and copies the result into the slot's
+ * entry of data_fd2_battle_summon_main_anim_12slot_color_idx_array (0x2698C-0x269AE),
+ * so the first restart takes color 1. */
 uint8 data_fd2_battle_summon_main_anim_color_rotation_counter;
 
-/* ----------------------------------------------------------------
- * Terminate flag of fd2_tick_summon_spell_main_animation_state @ 0x53FE2
+/* data_fd2_battle_summon_main_anim_terminate_flag @ 0x53FE2
  *
- * Cleared by CAST_PHASE_OPEN_BEGIN before any read (zero-bss runtime
- * state), set to 1 by CAST_PHASE_CLOSE_BEGIN. While it is set a slot that
- * has shown its last sprite does not restart (0x2697D). Byte-wide. Used
- * only by fd2_tick_summon_spell_main_animation_state.
- * ---------------------------------------------------------------- */
+ * 1 = the slots of fd2_tick_summon_spell_main_animation_state no longer restart after
+ * their last sprite (0x2697D), so each runs out. Cleared by CAST_PHASE_OPEN_BEGIN, set
+ * by CAST_PHASE_CLOSE_BEGIN. */
 uint8 data_fd2_battle_summon_main_anim_terminate_flag;
 
-/* ----------------------------------------------------------------
- * Call toggle of fd2_tick_summon_spell_main_animation_state @ 0x53FE3
+/* data_fd2_battle_summon_main_anim_odd_even_frame_toggle @ 0x53FE3
  *
- * Alternates 1, 0, 1, 0, ... over the FRONT phase calls (incremented and
- * reduced mod 2, 0x2687E-0x26897); the frame counters advance only on the
- * calls that leave it 0. Cleared by CAST_PHASE_OPEN_BEGIN before any read
- * (zero-bss runtime state). Byte-wide, unsigned. Used only by
- * fd2_tick_summon_spell_main_animation_state.
- * ---------------------------------------------------------------- */
+ * Halves the animation speed of fd2_tick_summon_spell_main_animation_state. Each FRONT
+ * phase call changes it between 0 and 1 (0x2687E-0x26897); the slots are drawn on
+ * every call, but their frame counters advance and their sounds start only when it is
+ * now 0. Cleared by CAST_PHASE_OPEN_BEGIN, so the first call does not advance them. */
 uint8 data_fd2_battle_summon_main_anim_odd_even_frame_toggle;
 
 /* ----------------------------------------------------------------
@@ -1149,30 +1039,16 @@ int fd2_tick_summon_spell_main_animation_state(
     return 0;
 }
 
-/* ----------------------------------------------------------------
- * Shared per-slot frame counter array for the summon-spell sprite
- * orbit @ 0x53F42
+/* data_fd2_battle_summon_spell_shared_15slot_frame_counter_array @ 0x53F42
  *
- * Fifteen 32-bit signed entries (int[15]), one per orbit slot. Plain
- * zero-bss runtime scratch; the on-disk image is all 0x00. Treated
- * signed: the blit phases test 0 <= frame_counter[i] < 0x10 (setup) /
- * < 0xF (renderer) with a signed compare, and the value may be negative
- * while staggered slots ramp up. All access is dword-wide and 4-byte
- * strided.
- *
- * The 15-element size comes from two summon-spell handlers sharing this
- * one array over disjoint slot windows:
- *   - fd2_tick_summon_spell_setup_pre_animation_8slot uses slots 0..6:
- *     its CAST_PHASE_HIT_BACK and CAST_PHASE_HIT_FRONT walk slots 0..6.
- *     Its CAST_PHASE_HIT_BEGIN seeds frame_counter[i] = -2*i for i in
- *     0..7, so the seed also writes slot 7, which belongs to the renderer.
- *   - fd2_render_summon_aura_sprite_ring (src/gfx/rndscene.c) uses slots
- *     7..14 via index [i+7] (i in 0..7): CAST_PHASE_HIT_BEGIN seeds
- *     frame_counter[i+7] = -2*i; CAST_PHASE_HIT_FRONT advances and chimes
- *     those 8.
- * Only one of the two handlers runs in a cast, so the extra seed of
- * slot 7 is overwritten before the renderer reads it.
- * ---------------------------------------------------------------- */
+ * Frame counters of the sprite slots of two spell cast handlers; only one of them runs
+ * in a cast. Negative = the slot has not started yet, which is why the elements are
+ * signed.
+ *   [0..6]  fd2_tick_summon_spell_setup_pre_animation_8slot, slots 0..6
+ *   [7..14] fd2_render_summon_aura_sprite_ring, slots 0..7
+ * CAST_PHASE_HIT_BEGIN seeds slot i with -2 * i and every CAST_PHASE_HIT_FRONT call
+ * adds 1; the counter selects the sprite, and reaching 9 marks a damage frame. The
+ * first handler also seeds [7] (loop bound 8 at 0x261E5) but never reads it. */
 int32 data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[15];
 
 /* ----------------------------------------------------------------
@@ -1288,54 +1164,33 @@ int fd2_tick_summon_spell_setup_pre_animation_8slot(
     return 0;
 }
 
-/* ----------------------------------------------------------------
- * Per-slot computed x-coordinate array for the variant-C 5-slot
- * radial summon animation @ 0x54054
+/* data_fd2_battle_summon_anim_variant_c_5slot_x_coord_array @ 0x54054
  *
- * Five 32-bit signed entries (int[5]), one per ring slot. Each frame
- * the OPEN and CLOSE layers write x_coord[i] = center_x + radius *
- * cos(angle), truncated toward zero, before any read this run, so it is
- * plain zero-bss runtime scratch. CAST_PHASE_HIT_BEGIN exchanges entries
- * 2 and 4 (0x26F13-0x26F23). All access is dword-wide and
- * 4-byte strided (MOV dword ptr [EBX*4 + 0x54054],EAX at 0x26FFE;
- * reads at 0x2709B/0x270DC/0x27180/0x2724C), used only by
- * fd2_tick_summon_anim_variant_c_5slot_radial.
- * ---------------------------------------------------------------- */
+ * X of each slot of fd2_tick_summon_anim_variant_c_5slot_radial, in pixels right of
+ * the drawing origin. The OPEN and CLOSE layers recompute it on every call as center_x
+ * + radius * cos(i * 72 degrees), truncated toward zero, the radius being
+ * data_fd2_battle_summon_anim_variant_c_angle_accumulator. The HIT layers draw
+ * relative to the values left by the opening segment, with the entries 2 and 4
+ * exchanged once by CAST_PHASE_HIT_BEGIN (0x26F13-0x26F23). */
 int32 data_fd2_battle_summon_anim_variant_c_5slot_x_coord_array[SUMMON_VARIANT_C_SLOT_COUNT];
 
-/* ----------------------------------------------------------------
- * Per-slot computed y-coordinate array for the variant-C 5-slot
- * radial summon animation @ 0x54068
+/* data_fd2_battle_summon_anim_variant_c_5slot_y_coord_array @ 0x54068
  *
- * Five 32-bit signed entries (int[5]), one per ring slot. Each frame
- * the OPEN and CLOSE layers write y_coord[i] = radius * sin(angle) *
- * 1.2 + 30.0, truncated toward zero, before any read this run, so it is
- * plain zero-bss runtime scratch. CAST_PHASE_HIT_BEGIN copies entry 4 to
- * entry 2 and stores the radius in entry 4 (0x26F29-0x26F3A). Values are
- * rows below the drawing origin: multiplied by dst_pitch and added to
- * dst_origin. All access is dword-wide and 4-byte strided (MOV dword
- * ptr [EBX*4 + 0x54068],EAX at 0x2704C; reads at
- * 0x2708D/0x270CE/0x27172/0x2723B), used only by
- * fd2_tick_summon_anim_variant_c_5slot_radial.
- * ---------------------------------------------------------------- */
+ * Y of each slot, in rows below the drawing origin; see
+ * data_fd2_battle_summon_anim_variant_c_5slot_x_coord_array. Computed as radius *
+ * sin(i * 72 degrees) * SUMMON_RADIAL_Y_AMPLITUDE_SCALE + SUMMON_RADIAL_Y_OFFSET,
+ * truncated toward zero; the result can be negative. CAST_PHASE_HIT_BEGIN does not
+ * exchange the entries 2 and 4 here: entry 2 takes entry 4, and entry 4 takes the
+ * radius instead of the old entry 2 (0x26F29-0x26F3A). */
 int32 data_fd2_battle_summon_anim_variant_c_5slot_y_coord_array[SUMMON_VARIANT_C_SLOT_COUNT];
 
-/* ----------------------------------------------------------------
- * Per-slot frame counter array for the variant-C 5-slot radial
- * summon animation @ 0x5407C
+/* data_fd2_battle_summon_anim_variant_c_5slot_frame_counter_array @ 0x5407C
  *
- * Five 32-bit signed entries (int[5]), one per ring slot. CAST_PHASE_HIT_BEGIN
- * seeds each slot with a staggered negative value
- * (frame_counter[i] = -i, i.e. 0,-1,-2,-3,-4) before any read this
- * run, so it is plain zero-bss runtime scratch. Treated signed: the
- * advance phase tests frame_counter[i] < 0 with a signed compare (CMP
- * dword ptr [EAX + 0x5407C],0x0 / JL at 0x271A4) and wraps at 5 back
- * to 0. The low byte of an entry that is not negative is the sprite index
- * of the slot (MOV AL,byte ptr [EAX + 0x5407C] at 0x271B1). All updates are
- * dword-wide and 4-byte strided (MOV dword ptr [EBX*4 + 0x5407C],ESI
- * at 0x26EFF; INC at 0x271FB; wraps/tests at 0x27201/0x2720A/0x27214/
- * 0x2727F), used only by fd2_tick_summon_anim_variant_c_5slot_radial.
- * ---------------------------------------------------------------- */
+ * Frame counter of each slot of fd2_tick_summon_anim_variant_c_5slot_radial in the hit
+ * segment; also the sprite index. Negative = the slot has not started yet and shows
+ * sprite 4, which is why the elements are signed. CAST_PHASE_HIT_BEGIN seeds slot i
+ * with -i once per cast; every CAST_PHASE_HIT_FRONT call adds 1, going back to 0 at
+ * SUMMON_VARIANT_C_FRAME_COUNT. */
 int32 data_fd2_battle_summon_anim_variant_c_5slot_frame_counter_array[SUMMON_VARIANT_C_SLOT_COUNT];
 
 /* ----------------------------------------------------------------
@@ -1585,76 +1440,45 @@ int fd2_tick_summon_anim_variant_c_5slot_radial(
     return 0;
 }
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_summon_anim_variant_c_5slot_blit_counter_array @ 0x54090
+/* data_fd2_battle_summon_anim_variant_c_5slot_blit_counter_array @ 0x54090
  *
- * Sprite index of the extra effect of each slot (5 slots; 0 = none
- * running), runtime state for the variant-C 5-slot radial summon
- * animation. Zero-initialized (BSS): the host tick
- * fd2_tick_summon_anim_variant_c_5slot_radial clears it to 0 in
- * CAST_PHASE_HIT_BEGIN, sets it to 5 in the HIT layers when the slot
- * shows sprite 1 (0x27133), then increments it on every
- * CAST_PHASE_HIT_FRONT that draws it and clears it at 10. Accessed only
- * as byte[5] indexed 0..4 (stride 1).
- * ---------------------------------------------------------------- */
+ * Sprite index of the extra effect running on each slot of
+ * fd2_tick_summon_anim_variant_c_5slot_radial; 0 = none. Cleared by
+ * CAST_PHASE_HIT_BEGIN once per cast. A HIT layer that finds the slot at sprite 1 sets
+ * it to SUMMON_VARIANT_C_EXTRA_FIRST_SPRITE (0x27133); every CAST_PHASE_HIT_FRONT call
+ * then draws it and adds 1, back to 0 at SUMMON_VARIANT_C_EXTRA_END_SPRITE. */
 uint8 data_fd2_battle_summon_anim_variant_c_5slot_blit_counter_array[SUMMON_VARIANT_C_SLOT_COUNT];
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_summon_anim_variant_c_angle_accumulator @ 0x54095
+/* data_fd2_battle_summon_anim_variant_c_angle_accumulator @ 0x54095
  *
- * Ring-radius accumulator for the variant-C 5-slot radial summon
- * animation, runtime state. In the OPEN and CLOSE layers it is the
- * radius of the slot positions: x_coord[i] = center_x + radius *
- * cos(angle), y_coord[i] = radius * sin(angle) * 1.2 + 30.
- * Zero-initialized (BSS): the host tick
- * fd2_tick_summon_anim_variant_c_5slot_radial writes it to 0 in
- * CAST_PHASE_OPEN_BEGIN before any read, then adds 6 on every
- * CAST_PHASE_OPEN_FRONT and subtracts 6 on every CAST_PHASE_CLOSE_FRONT,
- * and resets it to 0x2A in CAST_PHASE_CLOSE_BEGIN. In the HIT layers it
- * is reused as the sprite index of the slot being drawn. A single
- * unsigned byte: every access is byte-width and every read uses MOVZX
- * (zero-extend), so it is an unsigned 8-bit scalar.
- * ---------------------------------------------------------------- */
+ * Not an angle: the radius of the ring of fd2_tick_summon_anim_variant_c_5slot_radial,
+ * in pixels. CAST_PHASE_OPEN_BEGIN sets it to 0 and every CAST_PHASE_OPEN_FRONT call
+ * adds 6; CAST_PHASE_CLOSE_BEGIN sets it to 0x2A and every CAST_PHASE_CLOSE_FRONT call
+ * subtracts 6. In the HIT layers it holds the sprite index (0..4) of the slot being
+ * drawn instead (0x27120, 0x271B7). */
 uint8 data_fd2_battle_summon_anim_variant_c_angle_accumulator;
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_summon_anim_variant_c_swap_done_latch @ 0x54096
+/* data_fd2_battle_summon_anim_variant_c_swap_done_latch @ 0x54096
  *
- * One-shot latch guarding the CAST_PHASE_HIT_BEGIN setup of the variant-C
- * 5-slot radial summon animation, runtime state. Zero-initialized
- * (BSS): the host tick fd2_tick_summon_anim_variant_c_5slot_radial
- * clears it to 0 in CAST_PHASE_OPEN_BEGIN (MOV byte ptr
- * [0x54096],0x0 at 0x26ED6) before any read. CAST_PHASE_HIT_BEGIN reads it (MOVZX
- * from byte ptr [0x54096] at 0x26EEC); the first time it is 0 the
- * setup runs once (swap x slots 2/4, seed frame/blit counters) and
- * then it is set to 1 (MOV byte ptr [0x54096],0x1 at 0x26F3F) so the
- * setup never repeats. A single unsigned byte: every access is
- * byte-width and the read uses MOVZX (zero-extend), so it is an
- * unsigned 8-bit boolean flag.
- * ---------------------------------------------------------------- */
+ * 1 = CAST_PHASE_HIT_BEGIN of fd2_tick_summon_anim_variant_c_5slot_radial has done its
+ * setup in this cast (seeding the counters, rearranging the slots 2 and 4). That phase
+ * is called once per target, so without the latch every further target would repeat
+ * the setup (0x26EEC). Cleared by CAST_PHASE_OPEN_BEGIN. */
 uint8 data_fd2_battle_summon_anim_variant_c_swap_done_latch;
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_summon_minor_anim_state5_frame_counter @ 0x540FA
+/* data_fd2_battle_summon_minor_anim_state5_frame_counter @ 0x540FA
  *
- * Frame counter of the hit segments of
- * fd2_tick_summon_spell_minor_animation_state (its only user): the front
- * sprite is counter / 2, the counts 6 and 0x24 start a sound, and
- * 0x11..0x2B after the increment are the damage frames. Zero-initialized;
- * CAST_PHASE_OPEN_BEGIN sets it to 1 (0x275F0) before any read, every
- * CAST_PHASE_HIT_FRONT call increments it (0x276CC). It has no upper limit
- * and is not reset between targets. Byte-wide unsigned access throughout.
- * ---------------------------------------------------------------- */
+ * Frame counter of the hit segment of fd2_tick_summon_spell_minor_animation_state.
+ * CAST_PHASE_OPEN_BEGIN sets it to 1 and every CAST_PHASE_HIT_FRONT call adds 1; it is
+ * not reset between targets. The sprite drawn in front is counter / 2, the counts 6
+ * and 0x24 start a sound, and the call reports a damage frame while the advanced
+ * counter is 0x11..0x2B (0x276D2-0x276E3). */
 uint8 data_fd2_battle_summon_minor_anim_state5_frame_counter;
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_summon_minor_anim_alternating_blit_toggle @ 0x540FB
+/* data_fd2_battle_summon_minor_anim_alternating_blit_toggle @ 0x540FB
  *
- * 0/1 toggle that makes sprite 0 blink in the opening and closing segments
- * of fd2_tick_summon_spell_minor_animation_state (its only user): 0 = draw
- * the sprite in this call. Zero-initialized; CAST_PHASE_OPEN_BEGIN clears
- * it (0x275E9) before any read, every CAST_PHASE_OPEN_BACK and
- * CAST_PHASE_CLOSE_BACK call flips it (0x2763E). Byte-wide unsigned access
- * throughout.
- * ---------------------------------------------------------------- */
+ * Makes sprite 0 blink in the opening and closing segments of
+ * fd2_tick_summon_spell_minor_animation_state: 0 = this call draws it, 1 = it does
+ * not. Cleared by CAST_PHASE_OPEN_BEGIN, flipped by every CAST_PHASE_OPEN_BACK and
+ * CAST_PHASE_CLOSE_BACK call (0x2763E). */
 uint8 data_fd2_battle_summon_minor_anim_alternating_blit_toggle;
