@@ -1,30 +1,32 @@
 /*
- * chtab.c -- chapter dispatch read-only function-pointer tables (.object2)
+ * chtab.c -- read-only chapter tables (.object2)
  *
  * Per-chapter handler jump tables indexed by chapter id (index 0 = chapter 1
- * .. index 29 = chapter 30). The pointed-to handler functions live in
- * src/field/chpost.c (post-action handlers); their prototypes are in field.h.
+ * .. index 29 = chapter 30), whose handlers live in src/field/ (chpost.c,
+ * chinit.c, chend1.c, chend2.c), and tables of the title attract scroll and
+ * of the chapter closing scenes.
  */
 
 #include "fd2.h"
 
-/* ----------------------------------------------------------------
- * data_fd2_chapter_post_action_handler_table @ 0x51B19  (30 entries, 4-byte ptrs)
+/* data_fd2_chapter_post_action_handler_table @ 0x51B19
  *
- * Per-chapter "post-action" handler, invoked once after each player unit
- * finishes acting. Indexed by current_chapter_id (index 0 = chapter 1).
- * Read-only const table in .object2.
+ * Per-chapter check that ends a battle, indexed by
+ * data_fd2_chapter_current_chapter_id (entry CH01 is chapter 1). The handler
+ * sets data_fd2_battle_end_code when the battle is won or lost. Chapters with no
+ * rule of their own share fd2_check_battle_end_default_handler, the standard
+ * win/lose check; the others add their rules to that check, except chapters 18,
+ * 23, 29 and 30, which use only their own.
  *
- * Caller (fd2_game_main_loop @ 0x1d89a and 3 sibling turn-phase callers):
- *     MOV  EAX,[0x53C03]                 ; current_chapter_id
- *     PUSH ESI                           ; arg = active char index (event_arg)
- *     CALL dword ptr [EAX*0x4 + 0x51B19] ; stride 4, call thru fn ptr
- *     ADD  ESP,0x4                       ; cdecl, single uint32 arg
- * => element type: void (*)(uint32), 30 entries, cdecl, indexed by chapter-1.
- *
- * Chapters with no special post-action point at the shared default
- * fd2_check_battle_end_default_handler. Chapters 22/27/28 share one handler.
- * ---------------------------------------------------------------- */
+ * Called at these points of a battle, with the index of a runtime char, which no
+ * handler reads:
+ * - fd2_game_main_loop (0x1197B), after the action menu or status screen of the
+ *   unit the player picked;
+ * - fd2_npc_turn_phase_team1 (0x1D8A0) and both passes of
+ *   fd2_enemy_turn_phase_team0 (0x1D96C, 0x1D9FC), for every runtime char in
+ *   turn, whether it acted or not;
+ * - fd2_tick_status_effects_and_show_messages (0x1A94D), once after the poison
+ *   damage, always with 0. */
 FD2_EXTERN_C_BEGIN
 void (*const data_fd2_chapter_post_action_handler_table[30])(uint32) = {
     fd2_check_battle_end_default_handler,        /* [0]  ch1  default */
@@ -60,25 +62,14 @@ void (*const data_fd2_chapter_post_action_handler_table[30])(uint32) = {
 };
 FD2_EXTERN_C_END
 
-/* ----------------------------------------------------------------
- * data_fd2_chapter_init_handler_table @ 0x51D71  (30 entries, 4-byte ptrs)
+/* data_fd2_chapter_init_handler_table @ 0x51D71
  *
- * Per-chapter init handler, invoked once whenever a chapter starts: on NEW
- * GAME, after a save slot is loaded (CONTINUE), and on each in-game chapter
- * switch. Indexed by current_chapter_id (index 0 = chapter 1). Read-only
- * const table in .object2.
- *
- * Two readers, both using the same call pattern (no writers):
- *   fd2_main_menu_dispatcher @ 0x25F10 (NEW GAME) and @ 0x260F5
- *     (CONTINUE, after committing a save slot + chapter intro)
- *   main @ 0x25BF4, chapter-switch branch (game_event_flag == 2): runs the
- *     chapter-end handler, then this init handler for the next chapter
- *     MOV  EAX,[0x53C03]                 ; current_chapter_id
- *     CALL dword ptr [EAX*0x4 + 0x51D71] ; stride 4, call thru fn ptr, no args
- * => element type: void (*)(void), 30 entries, cdecl, indexed by chapter-1.
- *
- * Chapters 19/20/21 share one init handler (fd2_chapter_19_20_21_init_shared).
- * ---------------------------------------------------------------- */
+ * Per-chapter handler that sets up a chapter when it starts, indexed by
+ * data_fd2_chapter_current_chapter_id (entry CH01 is chapter 1). Called on a new
+ * game (0x25F10), and once fd2_chapter_transition_menu has returned 0: after a
+ * save slot was loaded from the title menu (0x260F5) and after the end handler
+ * of the chapter just won (0x25E3A). A saved battle is resumed without it.
+ * Chapters 19 to 21 share one handler. */
 FD2_EXTERN_C_BEGIN
 void (*const data_fd2_chapter_init_handler_table[30])(void) = {
     fd2_chapter_01_init,                 /* [0]  ch1  */
@@ -114,25 +105,15 @@ void (*const data_fd2_chapter_init_handler_table[30])(void) = {
 };
 FD2_EXTERN_C_END
 
-/* ----------------------------------------------------------------
- * data_fd2_chapter_end_handler_table @ 0x51DE9  (30 entries, 4-byte ptrs)
+/* data_fd2_chapter_end_handler_table @ 0x51DE9
  *
- * Per-chapter end handler, invoked once when a chapter is being switched out
- * (game_event_flag == 2: chapter-switch branch of the main loop). Indexed by
- * current_chapter_id (index 0 = chapter 1 .. index 29 = chapter 30).
- * Read-only const table in .object2. The pointed-to handlers live in
- * src/field/chend1.c / chend2.c; prototypes are in field.h.
- *
- * Caller (main @ 0x25BF4, chapter-switch branch @ 0x25E23):
- *     MOV  EAX,[0x53C03]                 ; current_chapter_id
- *     CALL dword ptr [EAX*0x4 + 0x51DE9] ; stride 4, call thru fn ptr, no args
- *     ; (cdecl, no stack cleanup -> zero-arg, void return)
- * => element type: void (*)(void), 30 entries, cdecl, indexed by chapter-1.
- *
- * Unlike the post-action / init tables, every chapter has its own distinct end
- * handler (no shared / default slots); entries are strictly sequential
- * fd2_chapter_01_end .. fd2_chapter_30_end.
- * ---------------------------------------------------------------- */
+ * Per-chapter closing scene, indexed by data_fd2_chapter_current_chapter_id
+ * (entry CH01 is chapter 1). main calls the entry when data_fd2_battle_end_code
+ * is BATTLE_END_VICTORY (0x25E02-0x25E23). A handler that returns has moved
+ * data_fd2_chapter_current_chapter_id on to the next chapter, so the init handler
+ * that main calls afterwards is that of the new chapter. The handler of chapter
+ * 30, and that of chapter 27 when nobody carries ITEM_SKY_KEY (0x25191), play the
+ * game ending and never return. */
 FD2_EXTERN_C_BEGIN
 void (*const data_fd2_chapter_end_handler_table[30])(void) = {
     fd2_chapter_01_end,                  /* [0]  ch1  */
@@ -168,358 +149,158 @@ void (*const data_fd2_chapter_end_handler_table[30])(void) = {
 };
 FD2_EXTERN_C_END
 
-/* ----------------------------------------------------------------
- * data_fd2_animation_title_attract_flash_trigger_rows @ 0x5204E  (int32[15])
+/* data_fd2_animation_title_attract_flash_trigger_rows @ 0x5204E
  *
- * Scroll rows of the title attract scroll at which a sound effect and a
- * palette flash are triggered. The only reader is
- * fd2_title_attract_and_main_menu @ 0x1F894: the panel scrolls from row
- * 0x217 down to 0; when the current row equals the next unconsumed entry,
- * sound effect 0 of the FDOTHER.DAT[0x4D] bank is played, the palette
- * FDOTHER.DAT[0x66] is applied and the index advances; 11 rows later the
- * palette FDOTHER.DAT[0x65] is restored.
- *
- * The reader copies all 15 entries onto its stack (0x1F8C8 MOV ECX,0xF;
- * 0x1F8CF MOV ESI,0x5204E; 0x1F8D4 REP MOVSD) and compares the signed row
- * counter with the copy for equality (0x1FBBC). The entries descend from 520
- * to 22; the last entry, 1000, is above the first row 0x217, never matches
- * and only ends the table. Read-only.
- * ---------------------------------------------------------------- */
+ * Rows of the title attract scroll at which the picture flashes, in the order
+ * the scroll reaches them. fd2_title_attract_and_main_menu scrolls the panel
+ * from top row 0x217 down to 0, one row per step. When the row equals the next
+ * unused entry (0x1FBBC) it plays sound effect 0 of the FDOTHER.DAT[0x4D] bank
+ * and switches to FDOTHER_ATTRACT_FLASH_PALETTE; 11 rows after the latest flash
+ * FDOTHER_ATTRACT_SCROLL_PALETTE comes back (0x1FC08). The last entry, 0x3E8, is
+ * above every row and never matches: it ends the table. */
 const int32 data_fd2_animation_title_attract_flash_trigger_rows[15] = {
     0x208, 0x1AE, 0x19A, 0x154, 0x136, 0x12C, 0xF0, 0xB4,
     0x96,  0x82,  0x6E,  0x57,  0x40,  0x16,  0x3E8
 };
 
-/* ----------------------------------------------------------------
- * data_fd2_chapter_ch03_end_scene_char_pos_x_table @ 0x520BA  (7 bytes)
+/* data_fd2_chapter_ch03_end_scene_char_pos_x_table @ 0x520BA
  *
- * Chapter 3 end-scene character placement: per-character X tile coordinate
- * for the 7 characters staged in the chapter-3 recruit cutscene. First of
- * three parallel 7-byte tables (X @ 0x520BA, Y @ 0x520C1, facing @ 0x520C8).
- * Read-only const table in .object2.
- *
- * Caller (fd2_chapter_03_end @ 0x230F2):
- *     MOV  ESI,0x520BA
- *     LEA  EDI,[ESP+0x10]
- *     MOVSD ; MOVSW ; MOVSB        ; copy 7 raw bytes onto stack scene block
- * => the table is block-copied (4+2+1 = 7 bytes) as a flat byte source into
- *    an on-stack character-placement block; each entry is consumed one byte
- *    at a time (by fd2_setup_chars_and_camera_for_intro, per char slot).
- *    No struct stride, no wider
- *    element access.
- * => element type: uint8, 7 entries, read-only (single READ xref, no writer).
- * ---------------------------------------------------------------- */
+ * Tile X of runtime chars 0..6 in the closing scene of chapter 3 (往塞拉村途中),
+ * one entry per char. fd2_chapter_03_end copies this table,
+ * data_fd2_chapter_ch03_end_scene_char_pos_y_table and
+ * data_fd2_chapter_ch03_end_scene_char_facing_table to its stack;
+ * fd2_setup_chars_and_camera_for_intro reads the copies. The scene is
+ * staged only when runtime char 6 is alive (0x23135). */
 const uint8 data_fd2_chapter_ch03_end_scene_char_pos_x_table[7] = {
     8, 7, 9, 6, 10, 8, 8
 };
 
-/* ----------------------------------------------------------------
- * data_fd2_chapter_ch03_end_scene_char_pos_y_table @ 0x520C1  (7 bytes)
+/* data_fd2_chapter_ch03_end_scene_char_pos_y_table @ 0x520C1
  *
- * Chapter 3 end-scene character placement: per-character Y tile coordinate
- * for the 7 characters staged in the chapter-3 recruit cutscene. Second of
- * three parallel 7-byte tables (X @ 0x520BA, Y @ 0x520C1, facing @ 0x520C8).
- * Read-only const table in .object2.
- *
- * Caller (fd2_chapter_03_end @ 0x230F2):
- *     MOV  ESI,0x520C1
- *     LEA  EDI,[ESP+0x8]
- *     MOVSD ; MOVSW ; MOVSB        ; copy 7 raw bytes onto stack scene block
- * => the table is block-copied (4+2+1 = 7 bytes) as a flat byte source into
- *    an on-stack character-placement block; each entry is consumed one byte
- *    at a time (by fd2_setup_chars_and_camera_for_intro, per char slot).
- *    No struct stride, no wider
- *    element access.
- * => element type: uint8, 7 entries, read-only (single READ xref, no writer).
- * ---------------------------------------------------------------- */
+ * Tile Y of runtime chars 0..6 in the closing scene of chapter 3; see
+ * data_fd2_chapter_ch03_end_scene_char_pos_x_table. */
 const uint8 data_fd2_chapter_ch03_end_scene_char_pos_y_table[7] = {
     3, 3, 3, 2, 2, 4, 1
 };
 
-/* ----------------------------------------------------------------
- * data_fd2_chapter_ch03_end_scene_char_facing_table @ 0x520C8  (7 bytes)
+/* data_fd2_chapter_ch03_end_scene_char_facing_table @ 0x520C8
  *
- * Chapter 3 end-scene character placement: per-character sprite facing
- * direction (enum facing) for the 7 characters staged in the chapter-3 recruit
- * cutscene. Third of three parallel 7-byte tables (X @ 0x520BA,
- * Y @ 0x520C1, facing @ 0x520C8). Read-only const table in .object2.
- *
- * Caller (fd2_chapter_03_end @ 0x230F2):
- *     MOV  ESI,0x520C8
- *     MOV  EDI,ESP
- *     MOVSD ; MOVSW ; MOVSB        ; copy 7 raw bytes onto stack scene block
- * => the table is block-copied (4+2+1 = 7 bytes) as a flat byte source into
- *    an on-stack character-placement block; each entry is consumed one byte
- *    at a time (by fd2_setup_chars_and_camera_for_intro, per char slot).
- *    No struct stride, no wider
- *    element access.
- * => element type: uint8, 7 entries, read-only (single READ xref, no writer).
- * ---------------------------------------------------------------- */
+ * Facing (enum facing) of runtime chars 0..6 in the closing scene of
+ * chapter 3; see
+ * data_fd2_chapter_ch03_end_scene_char_pos_x_table. */
 const uint8 /* enum facing */ data_fd2_chapter_ch03_end_scene_char_facing_table[7] = {
     FACING_UP, FACING_UP, FACING_UP, FACING_RIGHT, FACING_LEFT, FACING_UP, FACING_DOWN
 };
 
-/* ----------------------------------------------------------------
- * data_fd2_chapter_ch05_end_scene_char_pos_x_table @ 0x520CF  (7 bytes)
+/* data_fd2_chapter_ch05_end_scene_char_pos_x_table @ 0x520CF
  *
- * Chapter 5 end-scene character placement: per-character battle-tile X
- * coordinate for the 7 characters staged in the chapter-5 recruit cutscene
- * (recruit char #10). First of three parallel 7-byte tables (X @ 0x520CF,
- * Y @ 0x520D6, facing @ 0x520DD). Read-only const table in .object2.
- *
- * Caller (fd2_chapter_05_end @ 0x231F9):
- *     MOV  ESI,0x520CF
- *     LEA  EDI,[ESP+0x10]
- *     MOVSD ; MOVSW ; MOVSB        ; copy 7 raw bytes onto stack scene block
- * => the table is block-copied (4+2+1 = 7 bytes) as a flat byte source into
- *    an on-stack character-placement block; each entry is consumed one byte
- *    at a time (var_10._0_1_ .. [6]). No struct stride, no wider element
- *    access, no sign extension.
- * => element type: uint8, 7 entries, read-only (single READ xref, no writer).
- *    The block is passed as the X-position argument to
- *    fd2_setup_chars_and_camera_for_intro @ 0x233C6.
- * ---------------------------------------------------------------- */
+ * Tile X of runtime chars 0..6 in the closing scene of chapter 5 (塞拉村), one
+ * entry per char. fd2_chapter_05_end copies this table,
+ * data_fd2_chapter_ch05_end_scene_char_pos_y_table and
+ * data_fd2_chapter_ch05_end_scene_char_facing_table to its stack;
+ * fd2_setup_chars_and_camera_for_intro reads the copies. Runtime char
+ * 0x29, also in the scene, is placed by constants (0x23231-0x23237). */
 const uint8 data_fd2_chapter_ch05_end_scene_char_pos_x_table[7] = {
     12, 11, 13, 10, 10, 14, 14
 };
 
-/* ----------------------------------------------------------------
- * data_fd2_chapter_ch05_end_scene_char_pos_y_table @ 0x520D6  (7 bytes)
+/* data_fd2_chapter_ch05_end_scene_char_pos_y_table @ 0x520D6
  *
- * Chapter 5 end-scene character placement: per-character battle-tile Y
- * coordinate for the 7 characters staged in the chapter-5 recruit cutscene
- * (recruit char #10). Second of three parallel 7-byte tables (X @ 0x520CF,
- * Y @ 0x520D6, facing @ 0x520DD). Read-only const table in .object2.
- *
- * Caller (fd2_chapter_05_end @ 0x231F9):
- *     MOV  ESI,0x520D6
- *     LEA  EDI,[ESP+0x8]
- *     MOVSD ; MOVSW ; MOVSB        ; copy 7 raw bytes onto stack scene block
- * => the table is block-copied (4+2+1 = 7 bytes) as a flat byte source into
- *    an on-stack character-placement block; each entry is consumed one byte
- *    at a time (var_18._0_1_ .. [6]). No struct stride, no wider element
- *    access, no sign extension.
- * => element type: uint8, 7 entries, read-only (single READ xref, no writer).
- *    The block is passed as the Y-position argument to
- *    fd2_setup_chars_and_camera_for_intro @ 0x233C6.
- * ---------------------------------------------------------------- */
+ * Tile Y of runtime chars 0..6 in the closing scene of chapter 5; see
+ * data_fd2_chapter_ch05_end_scene_char_pos_x_table. */
 const uint8 data_fd2_chapter_ch05_end_scene_char_pos_y_table[7] = {
     11, 11, 11, 9, 10, 9, 10
 };
 
-/* ----------------------------------------------------------------
- * data_fd2_chapter_ch05_end_scene_char_facing_table @ 0x520DD  (7 bytes)
+/* data_fd2_chapter_ch05_end_scene_char_facing_table @ 0x520DD
  *
- * Chapter 5 end-scene character placement: per-character sprite facing
- * direction for the 7 characters staged in the chapter-5 recruit cutscene
- * (recruit char #10). Third of three parallel 7-byte tables (X @ 0x520CF,
- * Y @ 0x520D6, facing @ 0x520DD). Read-only const table in .object2.
- *
- * Caller (fd2_chapter_05_end @ 0x231F9):
- *     MOV  ESI,0x520DD
- *     LEA  EDI,[ESP+0x0]
- *     MOVSD ; MOVSW ; MOVSB        ; copy 7 raw bytes onto stack scene block
- * => the table is block-copied (4+2+1 = 7 bytes) as a flat byte source into
- *    an on-stack character-placement block; each entry is consumed one byte
- *    at a time (var_20._0_1_ .. [6]). No struct stride, no wider element
- *    access, no sign extension. Values are enum facing.
- * => element type: uint8, 7 entries, read-only (single READ xref, no writer).
- *    The block is passed as the facing-direction argument to
- *    fd2_setup_chars_and_camera_for_intro @ 0x233C6.
- * ---------------------------------------------------------------- */
+ * Facing (enum facing) of runtime chars 0..6 in the closing scene of
+ * chapter 5; see
+ * data_fd2_chapter_ch05_end_scene_char_pos_x_table. */
 const uint8 /* enum facing */ data_fd2_chapter_ch05_end_scene_char_facing_table[7] = {
     FACING_UP, FACING_UP, FACING_UP, FACING_RIGHT, FACING_RIGHT, FACING_LEFT, FACING_LEFT
 };
 
-/* ----------------------------------------------------------------
- * data_fd2_chapter_ch07_end_scene_char_pos_x_table @ 0x520E4  (9 bytes)
+/* data_fd2_chapter_ch07_end_scene_char_pos_x_table @ 0x520E4
  *
- * Chapter 7 end-scene character placement: per-character battle-tile X
- * coordinate for the 9 characters staged in the chapter-7 recruit cutscene
- * (recruit char #12, 武者 凱麗). First of three parallel 9-byte tables
- * (X @ 0x520E4, Y @ 0x520ED, facing @ 0x520F6). Read-only const table in
- * .object2.
- *
- * Caller (fd2_chapter_07_end @ 0x232E8):
- *     MOV  ESI,0x520E4
- *     LEA  EDI,[ESP+0x18]
- *     MOVSD ; MOVSD ; MOVSB        ; copy 9 raw bytes onto stack scene block
- * => the table is block-copied (4+4+1 = 9 bytes) as a flat byte source into
- *    an on-stack character-placement block; the copy is then read one byte
- *    per char slot. No struct stride, no wider element access, no sign
- *    extension. Values are small tile coords (9..15).
- * => element type: uint8, 9 entries, read-only (single READ xref, no writer).
- *    The block is passed as the X-position argument to
- *    fd2_setup_chars_and_camera_for_intro @ 0x233C6.
- * ---------------------------------------------------------------- */
+ * Tile X of runtime chars 0..8 in the closing scene of chapter 7
+ * (往王城的途中), one entry per char. fd2_chapter_07_end copies this table,
+ * data_fd2_chapter_ch07_end_scene_char_pos_y_table and
+ * data_fd2_chapter_ch07_end_scene_char_facing_table to its stack;
+ * fd2_setup_chars_and_camera_for_intro reads the copies. The scene is
+ * staged only when 凱麗 joins (0x2331E-0x23338); her runtime char 0x2B is placed
+ * by constants (0x2333E-0x23344). */
 const uint8 data_fd2_chapter_ch07_end_scene_char_pos_x_table[9] = {
     12, 11, 13, 10, 14, 10, 14, 9, 15
 };
 
-/* ----------------------------------------------------------------
- * data_fd2_chapter_ch07_end_scene_char_pos_y_table @ 0x520ED  (9 bytes)
+/* data_fd2_chapter_ch07_end_scene_char_pos_y_table @ 0x520ED
  *
- * Chapter 7 end-scene character placement: per-character battle-tile Y
- * coordinate for the 9 characters staged in the chapter-7 recruit cutscene
- * (recruit char #12, 武者 凱麗). Second of three parallel 9-byte tables
- * (X @ 0x520E4, Y @ 0x520ED, facing @ 0x520F6). Read-only const table in
- * .object2.
- *
- * Caller (fd2_chapter_07_end @ 0x232E8):
- *     MOV  ESI,0x520ED
- *     LEA  EDI,[ESP+0xC]
- *     MOVSD ; MOVSD ; MOVSB        ; copy 9 raw bytes onto stack scene block
- * => the table is block-copied (4+4+1 = 9 bytes) as a flat byte source into
- *    an on-stack character-placement block; the copy is then read one byte
- *    per char slot. No struct stride, no wider element access, no sign
- *    extension. Values are small tile coords (4..7).
- * => element type: uint8, 9 entries, read-only (single READ xref, no writer).
- *    The block is passed as the Y-position argument to
- *    fd2_setup_chars_and_camera_for_intro @ 0x233C6.
- * ---------------------------------------------------------------- */
+ * Tile Y of runtime chars 0..8 in the closing scene of chapter 7; see
+ * data_fd2_chapter_ch07_end_scene_char_pos_x_table. */
 const uint8 data_fd2_chapter_ch07_end_scene_char_pos_y_table[9] = {
     4, 4, 4, 5, 5, 6, 6, 7, 7
 };
 
-/* ----------------------------------------------------------------
- * data_fd2_chapter_ch07_end_scene_char_facing_table @ 0x520F6  (9 bytes)
+/* data_fd2_chapter_ch07_end_scene_char_facing_table @ 0x520F6
  *
- * Chapter 7 end-scene character placement: per-character sprite facing
- * direction for the 9 characters staged in the chapter-7 recruit cutscene
- * (recruit char #12, 武者 凱麗). Third of three parallel 9-byte tables
- * (X @ 0x520E4, Y @ 0x520ED, facing @ 0x520F6). Read-only const table in
- * .object2.
- *
- * Caller (fd2_chapter_07_end @ 0x232E8):
- *     MOV  ESI,0x520F6
- *     MOV  EDI,ESP
- *     MOVSD ; MOVSD ; MOVSB        ; copy 9 raw bytes onto stack scene block
- * => the table is block-copied (4+4+1 = 9 bytes) as a flat byte source into
- *    an on-stack character-placement block; the copy is then read one byte
- *    per char slot. No struct stride, no wider element access, no sign
- *    extension. Values are enum facing.
- * => element type: uint8, 9 entries, read-only (single READ xref, no writer).
- *    The block is passed as the facing argument to
- *    fd2_setup_chars_and_camera_for_intro @ 0x233C6.
- * ---------------------------------------------------------------- */
+ * Facing (enum facing) of runtime chars 0..8 in the closing scene of
+ * chapter 7; see
+ * data_fd2_chapter_ch07_end_scene_char_pos_x_table. */
 const uint8 /* enum facing */ data_fd2_chapter_ch07_end_scene_char_facing_table[9] = {
     FACING_DOWN, FACING_DOWN, FACING_DOWN, FACING_RIGHT, FACING_LEFT,
     FACING_RIGHT, FACING_LEFT, FACING_RIGHT, FACING_LEFT
 };
 
 
-/* ----------------------------------------------------------------
- * data_fd2_chapter_ch08_end_scene_char_pos_x_table @ 0x520FF  (10 bytes)
+/* data_fd2_chapter_ch08_end_scene_char_pos_x_table @ 0x520FF
  *
- * Chapter 8 end-scene character placement: per-character battle-tile X
- * coordinate for the 10 characters staged in the chapter-8 recruit cutscene
- * (recruit char #5, 騎士 洛娜). First of two parallel 10-byte tables
- * (X @ 0x520FF, Y @ 0x52109). Sprite facing is an inline fixed value (2)
- * in the caller, so there is no facing table. Read-only const table in
- * .object2.
- *
- * Caller (fd2_chapter_08_end @ 0x234BB):
- *     MOV  ESI,0x520FF
- *     LEA  EDI,[ESP+0xC]
- *     MOVSD ; MOVSD ; MOVSW       ; copy 10 raw bytes onto stack scene block
- * => the table is block-copied (4+4+2 = 10 bytes) as a flat byte source into
- *    an on-stack character-placement block; each entry is consumed one byte
- *    at a time (var_14._0_1_ .. bStack_c[1]). No struct stride, no wider
- *    element access, no sign extension. Values are small tile coords (11..17).
- * => element type: uint8, 10 entries, read-only (single READ xref, no writer).
- *    The block is passed as the X-position argument to
- *    fd2_setup_chars_and_camera_for_intro @ 0x233C6 (facing arg = inline 2).
- * ---------------------------------------------------------------- */
+ * Tile X of runtime chars 0..9 in the closing scene of chapter 8
+ * (王城前的戰鬥), one entry per char. fd2_chapter_08_end copies this table and
+ * data_fd2_chapter_ch08_end_scene_char_pos_y_table to its stack;
+ * fd2_setup_chars_and_camera_for_intro reads the copies. There is no
+ * facing table: all ten chars face FACING_UP (0x234F2). Runtime char 0x1C, also
+ * in the scene, is placed by constants (0x234E6-0x234EC). */
 const uint8 data_fd2_chapter_ch08_end_scene_char_pos_x_table[10] = {
     14, 13, 15, 12, 13, 14, 16, 11, 15, 17
 };
 
-/* ----------------------------------------------------------------
- * data_fd2_chapter_ch08_end_scene_char_pos_y_table @ 0x52109  (10 bytes)
+/* data_fd2_chapter_ch08_end_scene_char_pos_y_table @ 0x52109
  *
- * Chapter 8 end-scene character placement: per-character battle-tile Y
- * coordinate for the 10 characters staged in the chapter-8 recruit cutscene
- * (recruit char #5, 騎士 洛娜). Second of two parallel 10-byte tables
- * (X @ 0x520FF, Y @ 0x52109). Sprite facing is an inline fixed value (2)
- * in the caller, so there is no facing table. Read-only const table in
- * .object2.
- *
- * Caller (fd2_chapter_08_end @ 0x234BB):
- *     MOV  ESI,0x52109
- *     MOV  EDI,ESP
- *     MOVSD ; MOVSD ; MOVSW       ; copy 10 raw bytes onto stack scene block
- * => the table is block-copied (4+4+2 = 10 bytes) as a flat byte source into
- *    an on-stack character-placement block; each entry is consumed one byte
- *    at a time (local_20[0] .. abStack_18[1]). No struct stride, no wider
- *    element access, no sign extension. Values are small tile coords (18..20).
- * => element type: uint8, 10 entries, read-only (single READ xref, no writer).
- *    The block is passed as the Y-position argument to
- *    fd2_setup_chars_and_camera_for_intro @ 0x233C6 (facing arg = inline 2).
- * ---------------------------------------------------------------- */
+ * Tile Y of runtime chars 0..9 in the closing scene of chapter 8; see
+ * data_fd2_chapter_ch08_end_scene_char_pos_x_table. */
 const uint8 data_fd2_chapter_ch08_end_scene_char_pos_y_table[10] = {
     20, 20, 20, 19, 19, 18, 19, 18, 19, 18
 };
 
-/* ----------------------------------------------------------------
- * data_fd2_chapter_ch10_end_scene_char_pos_x_table @ 0x52113  (11 entries, uint8)
+/* data_fd2_chapter_ch10_end_scene_char_pos_x_table @ 0x52113
  *
- * Chapter 10 end-scene character placement: per-character battle-tile X
- * coordinate for the 11 characters staged at the end of chapter 10
- * (洞窟中的激戰). First of two parallel 11-byte tables (X @ 0x52113,
- * Y @ 0x5211E). Sprite facing is an inline fixed value (2) written into
- * runtime_char.facing for every placed char in the caller, so there is no
- * facing table. Read-only const table in .object2.
- *
- * Caller (fd2_chapter_10_end @ 0x235F9): the whole table is copied as one
- * 11-byte block onto the stack (0x2360B-0x23614: MOVSD, MOVSD, MOVSW,
- * MOVSB), then entry i is stored into the byte field runtime_char.pos_x of
- * slot i (0x23643-0x23646). No sign extension. Values are tile X
- * coordinates (13..17).
- * => element type: uint8, 11 entries, read-only (single READ xref, no writer).
- * ---------------------------------------------------------------- */
+ * Tile X of runtime chars 0..10 in the closing scene of chapter 10
+ * (洞窟中的激戰), one entry per char. fd2_chapter_10_end copies this table and
+ * data_fd2_chapter_ch10_end_scene_char_pos_y_table to its stack and places the
+ * chars itself (0x23631-0x23657). There is no facing table: all eleven chars
+ * face FACING_UP (0x2364F). Runtime chars 0x32..0x34, also in the scene, are
+ * placed by constants (0x23659-0x23694). */
 const uint8 data_fd2_chapter_ch10_end_scene_char_pos_x_table[11] = {
     14, 15, 16, 13, 14, 15, 16, 17, 14, 15, 16
 };
 
-/* ----------------------------------------------------------------
- * data_fd2_chapter_ch10_end_scene_char_pos_y_table @ 0x5211E  (11 entries, uint8)
+/* data_fd2_chapter_ch10_end_scene_char_pos_y_table @ 0x5211E
  *
- * Chapter 10 end-scene character placement: per-character battle-tile Y
- * coordinate for the 11 characters staged at the end of chapter 10
- * (洞窟中的激戰). Second of two parallel 11-byte tables (X @ 0x52113,
- * Y @ 0x5211E). Read-only const table in .object2.
- *
- * Caller (fd2_chapter_10_end @ 0x235F9): the whole table is copied as one
- * 11-byte block onto the stack (0x23619-0x23622: MOVSD, MOVSD, MOVSW,
- * MOVSB), then entry i is stored into the byte field runtime_char.pos_y of
- * slot i (0x23648-0x2364C). No sign extension. Values are tile Y
- * coordinates (38..40).
- * => element type: uint8, 11 entries, read-only (single READ xref, no writer).
- * ---------------------------------------------------------------- */
+ * Tile Y of runtime chars 0..10 in the closing scene of chapter 10; see
+ * data_fd2_chapter_ch10_end_scene_char_pos_x_table. */
 const uint8 data_fd2_chapter_ch10_end_scene_char_pos_y_table[11] = {
     38, 39, 38, 38, 39, 38, 39, 39, 40, 40, 40
 };
 
-/* ----------------------------------------------------------------
- * data_fd2_chapter_ch12_end_scene_char_pos_x_table @ 0x52129  (14 entries, uint8)
+/* data_fd2_chapter_ch12_end_scene_char_pos_x_table @ 0x52129
  *
- * Chapter 12 end-scene character placement: per-character battle-tile X
- * coordinate for the 14 characters staged at the end of chapter 12
- * (北山道). First of three parallel 14-byte tables (X @ 0x52129,
- * Y @ 0x52137, facing @ 0x52145). Read-only const table in .object2.
- *
- * Caller (fd2_chapter_12_end @ 0x237D5):
- *     var_18._0_1_ = data_fd2_chapter_ch12_end_scene_char_pos_x_table[0];
- *     ... (indices 0..0xD copied one byte at a time onto an on-stack block)
- *     abStack_c[1] = data_fd2_chapter_ch12_end_scene_char_pos_x_table[0xd];
- *     fd2_setup_chars_and_camera_for_intro(&var_18, &var_28, facing, ...);
- * asm @ 0x237E8: MOV ESI,0x52129; MOVSD/MOVSD/MOVSD/MOVSW copies 14 bytes
- *     onto [ESP+0x20]; the block is then passed to the placement routine.
- * => each entry is consumed one byte at a time as a battle-tile X coord.
- *    No struct stride, no wider element access, no sign extension.
- *    Values are small tile coords (8..12).
- * => element type: uint8, 14 entries, read-only (single READ xref, no writer).
- * ---------------------------------------------------------------- */
+ * Tile X of runtime chars 0..13 in the closing scene of chapter 12 (北山道), one
+ * entry per char. fd2_chapter_12_end copies this table,
+ * data_fd2_chapter_ch12_end_scene_char_pos_y_table and
+ * data_fd2_chapter_ch12_end_scene_char_facing_table to its stack;
+ * fd2_setup_chars_and_camera_for_intro reads the copies. Runtime char
+ * 14, also in the scene, is placed by constants (0x23810-0x23816). */
 const uint8 data_fd2_chapter_ch12_end_scene_char_pos_x_table[14] = {
     10, 11, 9, 12, 8, 10, 11, 9, 12, 8, 8, 12, 8, 12
 };
