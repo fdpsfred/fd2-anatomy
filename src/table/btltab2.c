@@ -20,20 +20,14 @@
  * not a global: x_offset of fd2_tick_summon_anim_variant_a_6slot, copied
  * into its frame with REP MOVSD (0x269E6-0x269F2). */
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_summon_anim_variant_b_x_offset_table @ 0x524D0
- * (int32[10])
+/* data_fd2_battle_summon_anim_variant_b_x_offset_table @ 0x524D0
  *
- * Horizontal pixel offset of a sprite of fd2_tick_summon_anim_variant_b_6slot
- * (@ 0x26BFD), indexed by the slot's x-offset index (0x54034: the slot number
- * at first, then a counter that rotates mod 10 each time the slot restarts,
- * 0x26D60-0x26D75); same values as the initial values of the variant-A local
- * array (0x524A8) but a distinct object. The function copies the table to the stack (0x26C10-0x26C1C), adds
- * 0x8F to every entry for the enemy team (0x26C44) and draws at
- * dst + x_offset[idx] (0x26DD1-0x26DDF); the value is added to the address
- * without scaling.
- * Values (LE) = {30,50,70,40,80,100,70,30,60,90}.
- * ---------------------------------------------------------------- */
+ * Horizontal offsets in pixels at which fd2_tick_summon_anim_variant_b_6slot (cast
+ * animation of SPELL_THUNDERBOLT) draws its slots, added to the destination address.
+ * Index: the slot's entry in
+ * data_fd2_battle_summon_anim_variant_b_6slot_x_offset_idx_array (0x26DD1-0x26DDF).
+ * The function works on a copy in its frame, in which a caster on TEAM_ENEMY gets 0x8F
+ * added to every entry (0x26C10-0x26C54). */
 const int32 data_fd2_battle_summon_anim_variant_b_x_offset_table[SUMMON_VARIANT_B_X_OFFSET_COUNT] =
     { 30, 50, 70, 40, 80, 100, 70, 30, 60, 90 };
 
@@ -42,149 +36,56 @@ const int32 data_fd2_battle_summon_anim_variant_b_x_offset_table[SUMMON_VARIANT_
 
 /* 0x5255F-0x5258E (48 bytes) is the initial value of fd2_execute_combat_hit_cinematic's local arrays shake_x and shake_y. */
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_combat_speech_bubble_pos_pairs @ 0x53A30 (combat_bubble_pos[2])
+/* data_fd2_battle_combat_speech_bubble_pos_pairs @ 0x53A30
  *
- * Screen anchors of the two combatants in the quick (no cinematic)
- * physical-attack sequence: [0] = the defender, [1] = the attacker.
- * Zero-initialized (.bss); every entry is written before it is read.
+ * Screen positions in pixels of the two combat panels of an AI unit's physical attack
+ * without the cinematic, which is played when data_fd2_ui_game_speed_flag is not 0
+ * (0x154F5-0x154FE). [0] is the defender's, [1] the attacker's. [1].x is
+ * COMBAT_BUBBLE_POS_NONE when the defender cannot counter-attack; the attacker then has
+ * no panel.
  *
- * fd2_animate_combat_speech_bubbles (@ 0x1EB05) fills it:
- *   fd2_compute_combat_bubble_screen_pos(&pairs[0], defender_idx);   // 0x1EB13-0x1EB1C
- *   if (the defender can counter-attack)
- *       fd2_compute_combat_bubble_screen_pos(&pairs[1], attacker_idx); // 0x1EB39-0x1EB42
- *   else
- *       pairs[1].x = -1;                          // 0x1EB4C
- * draws a speech bubble at pairs[0] and, when pairs[1].x != -1, at pairs[1],
- * and returns the address of the array. Its caller
- * fd2_execute_ai_physical_attack passes the address (the defender's entry)
- * and the address + sizeof(combat_bubble_pos) (the attacker's entry) on to
- * the HP-bar and panel renderers.
- *
- * The coordinates are signed: fd2_compute_combat_bubble_screen_pos
- * (@ 0x1EC2A) tests y - 0x12 for a negative result, and the unused entry
- * is marked with x == -1.
- * ---------------------------------------------------------------- */
+ * fd2_animate_combat_speech_bubbles sets both entries at the start of each such attack
+ * (0x1EB13-0x1EB4C) and returns the address of the array, which
+ * fd2_execute_ai_physical_attack passes on to the functions that draw into the panels
+ * (0x15558, 0x15585, 0x155A1, 0x155FA, 0x15603). */
 combat_bubble_pos data_fd2_battle_combat_speech_bubble_pos_pairs[2];
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_floating_damage_sprite_id_queue @ 0x53C6C (uint8[200])
+/* data_fd2_battle_floating_damage_sprite_id_queue @ 0x53C6C
  *
- * Runtime scratch queue holding the per-glyph sprite id for the floating
- * damage-number / MISS overlay enqueued above a target's head during a battle
- * spell/attack. First of three contiguous, equal-length (200-byte) parallel
- * queues: sprite_id @ 0x53C6C, x_offset @ 0x53D34 (= 0x53C6C+200), and
- * target_char_idx @ 0x53DFC (= 0x53D34+200); each is a separate symbol. The
- * exact 200-byte extent is fixed by the 0xC8 gap to the next queue. Zero-
- * initialized (.bss): every slot is written before it is read, so the static
- * contents are don't-care (memory reads as 0x00 x200).
+ * First of three parallel arrays that queue the sprites floating over the units: damage
+ * digits and the "MISS" mark. This one holds the sprite number in the sheet
+ * data_fd2_ui_anim_sprite_sheet_ptr, or FLOATING_DAMAGE_SPRITE_NONE for a slot that is
+ * not drawn. The others are data_fd2_battle_floating_damage_x_offset_queue and
+ * data_fd2_battle_floating_damage_target_char_idx_queue.
  *
- * Producers append 4 entries per call at the running queue index
- * data_fd2_battle_spell_aoe_count_and_fx_queue_idx (advanced by 4 each call):
- *   fd2_show_damage_number (@ 0x1E1C7): per slot, the sprite of digit 0
- *     (second argument) + digit when the slot shows a digit, else 0 (blank).
- *   fd2_show_miss_indicator (@ 0x1E258): copies a 4-byte "MISS" sprite run:
- *       MOV byte ptr [EDX + EAX*1 + 0x53C6C], BL   ; 8-bit store, stride 1
- * Consumer fd2_animate_spell_projectile_paths (@ 0x1E012) walks slots
- * 0..count-1, skipping 0 (= empty/finished), and uses the value (zero-extended)
- * as a sprite-sheet entry index:
- *       MOVZX EDX, byte ptr [ESI + 0x53C6C]        ; unsigned byte load, stride 1
- *       TEST  EDX, EDX  / JZ ...                    ; 0 -> skip
- *       MOV   ECX, dword ptr [EDX + EAX*4 + 0x6]    ; sprite_id used as *4 index
- * Both the 8-bit MOV stores and the MOVZX (zero-extending) load prove an
- * unsigned 1-byte element with stride 1, so the element type is uint8.
- * ---------------------------------------------------------------- */
+ * data_fd2_battle_spell_aoe_count_and_fx_queue_idx is the number of slots in use; the
+ * spell and item effect functions set it to 0. fd2_show_damage_number and
+ * fd2_show_miss_indicator append FLOATING_DAMAGE_SPRITES_PER_ENTRY slots per call
+ * without a check against the capacity (0x1E1D0, 0x1E286), and
+ * fd2_animate_spell_projectile_paths draws the slots without emptying the queue. */
 uint8 data_fd2_battle_floating_damage_sprite_id_queue[FLOATING_DAMAGE_QUEUE_CAPACITY];
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_floating_damage_x_offset_queue @ 0x53D34 (uint8[200])
+/* data_fd2_battle_floating_damage_x_offset_queue @ 0x53D34
  *
- * Runtime scratch queue holding the per-glyph horizontal pixel x-offset for the
- * floating damage-number / MISS overlay enqueued above a target's head during a
- * battle spell/attack. Second of three contiguous, equal-length (200-byte)
- * parallel queues: sprite_id @ 0x53C6C, x_offset @ 0x53D34 (= 0x53C6C+200), and
- * target_char_idx @ 0x53DFC (= 0x53D34+200); each is a separate symbol. The
- * exact 200-byte extent is fixed by the 0xC8 gap to the next queue at 0x53DFC.
- * Zero-initialized (.bss): every slot is written before it is read, so the
- * static contents are don't-care (memory reads as 0x00 x200).
- *
- * Producers append 4 entries per call at the running queue index
- * data_fd2_battle_spell_aoe_count_and_fx_queue_idx (advanced by 4 each call):
- *   fd2_show_damage_number (@ 0x1E0DB): per slot i, i * 5 + 2
- *     (5 px per digit, horizontal layout).
- *   fd2_show_miss_indicator (@ 0x1E1E6): per glyph, slot = 8 for the middle
- *     glyph (char_iter == 1), else char_iter * 5 + 2.
- * Consumer fd2_animate_spell_projectile_paths (@ 0x1E060) walks slots
- * 0..count-1 and adds the value (zero-extended) into the framebuffer
- * destination pointer as a raw horizontal pixel offset:
- *       MOVZX EAX, byte ptr [ESI + 0x53D34]        ; unsigned byte load, stride 1
- *       ADD   EBX, EAX                              ; += x-offset
- * The 8-bit MOV stores in the producers and the MOVZX (zero-extending) load in
- * the consumer prove an unsigned 1-byte element with stride 1, so the element
- * type is uint8. The three queues share the same index, so the element width
- * matches the sibling sprite_id / target_char_idx queues (all uint8).
- * ---------------------------------------------------------------- */
+ * Pixels from the left edge of the target's tile to the sprite of the same slot of
+ * data_fd2_battle_floating_damage_sprite_id_queue: 2, 7, 12, 17 for the four slots of a
+ * number (0x1E183-0x1E193), 2, 8, 12, 17 for "MISS" (0x1E26D-0x1E284). */
 uint8 data_fd2_battle_floating_damage_x_offset_queue[FLOATING_DAMAGE_QUEUE_CAPACITY];
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_floating_damage_target_char_idx_queue @ 0x53DFC (uint8[200])
+/* data_fd2_battle_floating_damage_target_char_idx_queue @ 0x53DFC
  *
- * Runtime scratch queue holding the per-glyph target runtime_char index for the
- * floating damage-number / MISS overlay enqueued above a target's head during a
- * battle spell/attack. Third (last) of three contiguous, equal-length (200-byte)
- * parallel queues: sprite_id @ 0x53C6C, x_offset @ 0x53D34 (= 0x53C6C+200), and
- * target_char_idx @ 0x53DFC (= 0x53D34+200); each is a separate symbol. The
- * exact 200-byte extent is fixed by the 0xC8 gap to the next symbol
- * data_fd2_battle_spell_aoe_count_and_fx_queue_idx @ 0x53EC4. Zero-initialized
- * (.bss): every slot is written before it is read, so the static contents are
- * don't-care (memory reads as 0x00 x200).
- *
- * Producers append 4 entries per call at the running queue index
- * data_fd2_battle_spell_aoe_count_and_fx_queue_idx (advanced by 4 each call),
- * writing the target character index of the overlay being enqueued:
- *   fd2_show_damage_number (@ 0x1E19E): slot = (byte)target_char_idx (param_3):
- *       MOV byte ptr [EBX + EAX*1 + 0x53DFC], DL   ; 8-bit store, stride 1
- *   fd2_show_miss_indicator (@ 0x1E24E): slot = (byte)target_char_idx (param_1):
- *       MOV byte ptr [EDX + EAX*1 + 0x53DFC], CL   ; 8-bit store, stride 1
- * Consumer fd2_animate_spell_projectile_paths (@ 0x1E012) walks slots
- * 0..count-1 and uses the value as an index into the runtime char array to fetch
- * the target's board position when placing the glyph in the framebuffer:
- *       runtime_char_array[target_char_idx_queue[fx_iter]].bPos_x / .bPos_y
- * The 8-bit MOV stores in the producers and the byte-index use in the consumer
- * prove an unsigned 1-byte element with stride 1, so the element type is uint8.
- * The three queues share the same index, so the element width matches the
- * sibling sprite_id / x_offset queues (all uint8).
- * ---------------------------------------------------------------- */
+ * runtime_char index of the unit over which the sprite of the same slot of
+ * data_fd2_battle_floating_damage_sprite_id_queue floats; its map position is read
+ * when the sprite is drawn (0x1E01D-0x1E039). */
 uint8 data_fd2_battle_floating_damage_target_char_idx_queue[FLOATING_DAMAGE_QUEUE_CAPACITY];
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_summon_anim_variant_a_6slot_frame_counter_array @ 0x53FE4
- * (int32[6])
+/* data_fd2_battle_summon_anim_variant_a_6slot_frame_counter_array @ 0x53FE4
  *
- * Runtime per-slot frame counter for the variant-A 6-slot summon-spell
- * animation state machine. Zero-initialized (.bss): the static
- * contents are don't-care (memory reads as 0x00 x24). It is populated by the
- * state machine's INIT branch before any tick frame reads it, so the zero
- * fill is never observed at runtime.
- *
- * Sole accessor fd2_tick_summon_anim_variant_a_6slot (@ 0x269D3), the +0x10
- * (index 4) entry of the 10-element summon-spell tick dispatch table at
- * 0x523B9. On state_code == 0 (INIT) it staggers the start of each slot:
- *   for i in 0..5:  frame[i] = -2 * i        ; 0,-2,-4,-6,-8,-10
- * and on the tick states {2,5,8} it advances/wraps each slot:
- *   if (0 <= frame[i] && frame[i] < 7) blit ...
- *   frame[i] += 1; if (frame[i] == 8 && !terminate) frame[i] = 0; ...
- *
- * Element type is signed int32 with a 4-byte stride and exactly 6 elements,
- * proven by the consumer's disassembly:
- *   MOV  dword ptr [EAX*4 + 0x53FE4], EDX     ; INIT store, EDX = -2*i (signed)
- *   CMP  dword ptr [EAX   + 0x53FE4], 0x0 / JL ; signed lower-bound test (>= 0)
- *   CMP  dword ptr [EAX   + 0x53FE4], 0x7 / JGE; signed upper-bound test (< 7)
- *   INC  dword ptr [EAX*4 + 0x53FE4]          ; advance one frame
- * with the loop bound CMP ...,0x6 / JL fixing 6 slots. Every access is a whole
- * dword at stride 4, and the JL/JGE signed branches plus the negative INIT
- * values make the element a signed int32 (matches Ghidra int[6]). The adjacent
- * int32[6] at 0x53FFC (x_offset_idx) and byte[6] at 0x54014 (sprite_base) are separate
- * sibling symbols of the same state machine.
- * ---------------------------------------------------------------- */
+ * Frame counter of each slot of fd2_tick_summon_anim_variant_a_6slot, the cast
+ * animation of SPELL_SHOCK. Signed: CAST_PHASE_OPEN_BEGIN sets slot i to -2 * i, so
+ * that the slots start two frames apart (0x26A3B-0x26A47). Every FRONT phase draws the
+ * slot while the counter is 0..SUMMON_VARIANT_A_FRAME_COUNT - 1 and then adds 1. At
+ * SUMMON_VARIANT_A_FRAME_COUNT + 1 the slot starts again from 0, unless
+ * data_fd2_battle_summon_anim_variant_a_terminate_flag is set; then the counter runs
+ * on and the slot stays empty (0x26B7A-0x26BBE). */
 int32 data_fd2_battle_summon_anim_variant_a_6slot_frame_counter_array[SUMMON_VARIANT_A_SLOT_COUNT];

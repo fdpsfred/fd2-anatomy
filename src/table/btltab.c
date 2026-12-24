@@ -6,166 +6,70 @@
 
 #include "fd2.h"
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_tile_attr_ap_modifier_table @ 0x51A12  (24 bytes, int[6])
+/* data_fd2_battle_tile_attr_ap_modifier_table @ 0x51A12
  *
- * Per-tile-attribute AP percent modifier table. Indexed by the
- * tile attribute id (0..5) returned via fd2_read_tile_attribute_at_pos.
- * Each element is a SIGNED 32-bit percentage applied to a unit's AP
- * when it stands on that terrain, e.g.
- *   effective_AP = AP + (modifier * AP) / 100.
+ * AP modifier of each terrain class, in signed percent. Index: the terrain_class of the
+ * unit's tile (tile_info.attr.terrain_class); for the attacker in the AI scoring this is
+ * the tile it would attack from. The modified value is ap + ap * modifier / 100
+ * (0x1EDA7-0x1EDBF).
  *
- * Element type is signed int32: callers load it with a dword read at
- * [idx*4 + 0x51A12] and feed it to a signed IDIV (the negative entries
- * 0xFFFFFFFB = -5 must be interpreted as -5%). The sibling DEF/defense
- * table immediately follows at 0x51A2A (data_fd2_battle_tile_attr_dp_
- * modifier_table), which bounds this table at exactly 6 elements.
- *
- * Read-only; no writers. Readers: fd2_execute_attack_damage_calculation,
- * fd2_ai_score_physical_attack, fd2_calculate_combat_hit_outcome,
- * fd2_render_terrain_info_hud_panel.
- *
- * Raw bytes @ 0x51A12 (LE):
- *   05 00 00 00  00 00 00 00  fb ff ff ff
- *   fb ff ff ff  fb ff ff ff  00 00 00 00
- * = { 5, 0, -5, -5, -5, 0 }
- * ---------------------------------------------------------------- */
+ * The damage calculations apply it only to units that do not fly
+ * (fd2_check_char_is_flying returns 0; 0x1ED7E-0x1ED8C, 0x2A056-0x2A064). The AI
+ * scoring in fd2_ai_score_physical_attack has the test the other way round and applies
+ * it only to flying units (0x143C9-0x143D7, 0x14532-0x14540).
+ * fd2_render_terrain_info_hud_panel shows the value of the tile under the cursor. */
 const int32 data_fd2_battle_tile_attr_ap_modifier_table[6] = {
     5, 0, -5, -5, -5, 0
 };
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_tile_attr_dp_modifier_table @ 0x51A2A  (24 bytes, int[6])
+/* data_fd2_battle_tile_attr_dp_modifier_table @ 0x51A2A
  *
- * Per-tile-attribute defense percent modifier table. Sibling of the
- * AP table at 0x51A12; both are int[6] and indexed by the
- * tile attribute id (0..5) returned via fd2_read_tile_attribute_at_pos.
- * Each element is a SIGNED 32-bit percentage applied to a unit's DP
- * (defense) when it stands on that terrain:
- *   effective_DP = DP + (modifier * DP) / 100.
- *
- * Element type is signed int32: callers load it with a dword read at
- * [idx*4 + 0x51A2A] (MOV EDX,dword ptr [EAX*4 + 0x51A2A]) and feed it
- * to a signed IDIV by 100 with SAR EDX,0x1F sign-extension, so the
- * negative entry 0xFFFFFFFB = -5 means a -5% defense penalty. The next
- * symbol (data_fd2_ui_click_debounce_skip_count @ 0x51A42) bounds this
- * table at exactly 6 elements / 24 bytes.
- *
- * Read-only; no writers. Readers: fd2_execute_attack_damage_calculation
- * (defender_DP terrain bonus), fd2_ai_score_physical_attack,
- * fd2_calculate_combat_hit_outcome, fd2_render_terrain_info_hud_panel
- * (DEF row via fd2_render_signed_modifier_with_icon).
- *
- * Raw bytes @ 0x51A2A (LE):
- *   00 00 00 00  00 00 00 00  0a 00 00 00
- *   0a 00 00 00  fb ff ff ff  00 00 00 00
- * = { 0, 0, 10, 10, -5, 0 }
- *
- * const: read-only data, zero game-side write xrefs (same as the AP
- * sibling above).
- * ---------------------------------------------------------------- */
+ * DP modifier of each terrain class, in signed percent. Index, formula and the units it
+ * applies to are those of data_fd2_battle_tile_attr_ap_modifier_table
+ * (0x1EDEC-0x1EE04). */
 const int32 data_fd2_battle_tile_attr_dp_modifier_table[6] = {
     0, 0, 10, 10, -5, 0
 };
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_view_window_width_tiles @ 0x51A87  (4 bytes, dword scalar)
+/* data_fd2_battle_view_window_width_tiles @ 0x51A87
  *
- * Battle view-window width, in map tiles (value 13). This is a
- * single scalar, NOT a table: the dword at 0x51A87 is read directly with an
- * absolute-address load (e.g. fd2_blit_animated_tile_at_pos @ 0x12AE9:
- *   MOV EAX,[0x53AA9]            ; battle_view_window_origin_x
- *   ADD EAX,dword ptr [0x51A87] ; + this scalar
- *   CMP EAX,world_x / JL ...    ; signed bound check), never base+idx*stride.
+ * Width of the battle view window in map tiles. Used with
+ * data_fd2_battle_view_window_origin_x to skip what lies outside the window (most sprite
+ * functions also accept one column more at each side, 0x12848-0x12865), to stop the
+ * scrolling at the right edge of the map (0x13363-0x13374) and to find the centre of the
+ * view for the zoom: width * 0x600 is half the window in 1/0x80 pixel (0x2007B-0x20088).
  *
- * Two uses across 15 readers:
- *   1. Visible-tile cull: a tile/sprite at world (x,y) is drawn only when
- *      origin_x <= x < origin_x + view_window_width_tiles (and the y sibling
- *      bound). Comparisons are signed (JG/JL), and the value is always the
- *      small positive 13, so it acts as a non-negative coordinate extent.
- *   2. Tactical-overview camera (fd2_open_tactical_overview_zoom @ 0x2007B):
- *      view_center_x = origin_x*0xC00 + view_window_width_tiles*0x600  (in 1/0x80
- *      of a pixel), so it is consumed as a full 32-bit integer in arithmetic.
- *
- * No writers (all 15 xrefs are READ). Not const all the same: the original
- * keeps it in the data object, where its compiler puts a scalar only when it
- * is not const. The adjacent dword at
- * 0x51A8B is the sibling y extent (data_fd2_battle_view_window_height_tiles = 8),
- * which bounds this scalar at exactly 4 bytes.
- *
- * Raw bytes @ 0x51A87 (LE): 0d 00 00 00  = 13.
- * ---------------------------------------------------------------- */
+ * Nothing writes it. It is not const because the original has it in the data object,
+ * where the compiler puts a scalar only when it is not const. */
 uint32 data_fd2_battle_view_window_width_tiles = BATTLE_VIEW_COLS;
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_view_window_height_tiles @ 0x51A8B  (4 bytes, dword scalar)
+/* data_fd2_battle_view_window_height_tiles @ 0x51A8B
  *
- * Battle view-window height, in 24x24 map-tile units (value 8).
- * Sibling of data_fd2_battle_view_window_width_tiles @ 0x51A87, paired 1:1 across
- * all 15 readers. A single scalar, NOT a table: the dword at 0x51A8B is read
- * directly with an absolute-address load (e.g. fd2_blit_24x24_at_window_
- * relative_pos @ 0x12736:
- *   MOV EAX,[0x53AAD]            ; battle_view_window_origin_y
- *   ADD EAX,dword ptr [0x51A8B] ; + this scalar
- *   CMP EAX,world_y / JLE ...   ; signed bound check), never base+idx*stride.
+ * Height of the battle view window in map tiles, the y counterpart of
+ * data_fd2_battle_view_window_width_tiles: tests against
+ * data_fd2_battle_view_window_origin_y, the scroll stop at the bottom edge of the map
+ * (0x12EF9-0x12F0A) and the zoom centre (0x200A1-0x200AE). Most sprite functions accept
+ * one row above the window and two rows below it (0x1286B-0x12889).
  *
- * Two uses across the 15 readers:
- *   1. Visible-tile cull: a tile/sprite at world (x,y) is drawn only when
- *      origin_y <= y < origin_y + view_window_height_tiles (and the x sibling
- *      bound). Comparisons are signed (JL/JLE), and the value is the small
- *      positive 8, so it acts as a non-negative coordinate extent.
- *   2. Tactical-overview camera (fd2_open_tactical_overview_zoom @ 0x200A1):
- *      view_center_y = origin_y*0xC00 + view_window_height_tiles*0x600  (in 1/0x80
- *      of a pixel), so it is consumed as a full 32-bit integer in arithmetic.
- *
- * No writers (all 15 xrefs are READ). Not const, for the same reason as the
- * width. The adjacent dword at
- * 0x51A8F (data_fd2_chapter_pending_event_handler_idx) bounds this
- * scalar at exactly 4 bytes.
- *
- * Raw bytes @ 0x51A8B (LE): 08 00 00 00  = 8.
- * ---------------------------------------------------------------- */
+ * Never written, and not const for the same reason as the width. */
 uint32 data_fd2_battle_view_window_height_tiles = BATTLE_VIEW_ROWS;
 
-/* ----------------------------------------------------------------
- * data_fd2_chapter_event_handler_table @ 0x51B91
- *     (360 bytes = 90 x 32-bit function pointers)
+/* data_fd2_chapter_event_handler_table @ 0x51B91
  *
- * Chapter-event handler dispatch table. Each slot is the entry address of
- * one fd2_chapter_event_handler_NN__* function (NN = the slot's 2-digit hex
- * index; all 90 names carry their own index, so the table is self-checking).
- * Indexed by an 8-bit event id and the selected handler is tail-called as a
- * single-argument cdecl function: the dispatch site loads the index, PUSHes one
- * arg (the active char_idx), CALLs through the table, and cleans the arg with
- * ADD ESP,4. Hence the element type is void (*)(uint32).
+ * The chapter event handlers, indexed by event handler number; the two hex digits in a
+ * handler's name are its index. The sources of the number:
+ *  - a tile event: fd2_check_tile_event_post_action stores it in
+ *    data_fd2_chapter_pending_event_handler_idx, and the loops that let a unit act
+ *    call the handler after the action (0x1198A-0x119A3, 0x1711B-0x17134,
+ *    0x1D87E-0x1D897, 0x1D94A-0x1D963, 0x1D9DA-0x1D9F3);
+ *  - a pickup tile whose drop_record is neither DROP_ITEM nor DROP_GOLD (0x191CB-0x191D7,
+ *    0x19429-0x19511);
+ *  - a turn event of the current turn and phase (0x1A840-0x1A85A);
+ *  - the DROP_EVENT record of a killed unit (0x1AC05-0x1AC1A).
  *
- * The action loops of the player, the NPC and the enemy phases latch an
- * index into the sibling scalar data_fd2_chapter_pending_event_handler_idx
- * @ 0x51A8F (set by fd2_check_tile_event_post_action when the acting unit
- * steps on a tile event that names it); after the action, if the index is
- * not CHAPTER_EVENT_HANDLER_NONE, they call table[idx](char_idx) and reset
- * the latch. The same table is used directly (no latch) by
- * the three FDFIELD/drop event paths that load the table base with a literal
- * [idx*4 + 0x51B91], the form Ghidra reports as the only three xrefs:
- *   fd2_handle_tile_event_interaction   @ 0x19511  (field-map event tile,
- *                                                   3-byte entry type "other")
- *   fd2_fire_chapter_turn_events_for_phase @ 0x1A85A (turn-gated chapter
- *                                                   scripts, entry .event_id)
- *   fd2_process_battle_drop_entries     @ 0x1AC1A  (kill-drop entry type 2,
- *                                                   "battle event")
- *
- * Read-only at runtime: no writers (all xrefs are reads/calls). The matching
- * extern in field.h declares it non-const (void (*[90])(uint32)); kept
- * non-const here to match that contract (Layer-2 places the table via the
- * linker, no byte-exact layout needed). Targets span 0x341DB..0x360FE, the
- * contiguous block of chapter-event handlers. Several "unref_*" slots are
- * not reachable by any in-game event id but remain present in the original
- * table image and are emitted verbatim to preserve the 90-entry shape.
- *
- * Sibling dispatch tables in the same .object2 cluster:
- *   data_fd2_chapter_post_action_handler_table @ 0x51B19 (30 entries)
- *   data_fd2_battle_spell_handler_table        @ 0x51D01 (28 entries)
- * ---------------------------------------------------------------- */
+ * The argument is a runtime_char index: the unit that acted, the unit that searches the
+ * pickup tile (0x19510) or the unit that receives the drops (0x1AC19). A turn event
+ * passes 0 (0x1A858). */
 FD2_EXTERN_C_BEGIN
 void (*const data_fd2_chapter_event_handler_table[90])(uint32) = {
     fd2_chapter_event_handler_00__ch1_dialog_with_state,
@@ -261,46 +165,20 @@ void (*const data_fd2_chapter_event_handler_table[90])(uint32) = {
 };
 FD2_EXTERN_C_END
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_spell_handler_table @ 0x51D01  (112 bytes = 28 x 32-bit fn ptr)
+/* data_fd2_battle_spell_handler_table @ 0x51D01
  *
- * Special-spell dispatch table, indexed by spell_id (0x00..0x1B). Each slot is
- * the entry address of one spell-worker function; the selected handler is
- * called as a cdecl 3-arg function (caster_unit_id, n_targets, target_id_array)
- * with the arguments cleaned by ADD ESP,0xC. The dispatch site loads the spell
- * id, scales by 4 and calls through the table:
- *   fd2_execute_ai_offensive_spell @ 0x1541F:
- *     MOV  EAX,[0x53C2F]                 ; active_spell_id
- *     CALL dword ptr [EAX*0x4 + 0x51D01] ; table[spell_id](caster,n_tgt,tgt_buf)
- *   fd2_spell_selection_menu_main  @ 0x1D479: same form, indexed by the
- *     player-selected spell id (spell_ids[data_fd2_ui_menu_cursor_idx]).
- * Hence stride is 4 and the element type is void (*)(uint32,uint32,uint8 *).
+ * The functions that carry out a spell on the battle map, indexed by spell id
+ * (enum spell_id, 0x00..0x1B). Arguments: caster index, number of targets, array of
+ * target indices (runtime_char indices, one byte each). SPELL_DRAGON_BREAKER (0x18)
+ * has the handler of SPELL_DIVINE_GRACE (0x10).
  *
- * The two readers only reach this table on the status/special branch (spell id
- * >= 9 and not the plain cast-sequence ids); the basic damage/heal spells take
- * fd2_play_spell_cast_sequence instead. Several handlers' Ghidra prototypes
- * differ cosmetically (e.g. fd2_cast_spell_17_teleport's 3rd param shows as
- * uint32, fd2_spell_handler_id_26/27's as int), but the binary calling
- * convention is uniform: 3 dword args pushed as (caster_unit_id, n_targets,
- * target_id_array_ptr). Each initializer is therefore cast to the table's
- * element type to match the proven ABI.
+ * fd2_spell_selection_menu_main uses the table for 0x09..0x1B except 0x18
+ * (0x1D414-0x1D421), fd2_execute_ai_offensive_spell for ids from 0x0A, and for the lower
+ * ones when data_fd2_ui_game_speed_flag is not 0 (0x153DE-0x153F0). Both hand the other
+ * spells to fd2_play_spell_cast_sequence.
  *
- * Note the table is not byte-injective: entry 0x10 and entry 0x18 both point at
- * fd2_cast_spell_10_variant_b @ 0x22153 (spell 0x18 reuses the 0x10 worker).
- *
- * Read-only at runtime: no writers (both xrefs are CALLs through the table).
- * Kept non-const to match the void (*[28])(...) extern in spell.h (Layer-2
- * places the table via the linker; no byte-exact layout needed). Sibling
- * dispatch tables in the same .object2 cluster:
- *   data_fd2_chapter_post_action_handler_table  @ 0x51B19 (30 entries)
- *   data_fd2_chapter_event_handler_table @ 0x51B91 (90 entries)
- *
- * Memory image @ 0x51D01 (28 LE dwords, each an entry-point address):
- *   00021206 0002134B 00021364 0002137D 00021396 00021449 00021462 0002147B
- *   00021494 000214AD 00021527 0002185F 00021A9E 00021AD9 00021B99 0002211C
- *   00022153 000226EA 0002282F 00022960 00022A85 00022BC6 00022BE1 0002218A
- *   00022153 00022C04 00022CBF 00022E41
- * ---------------------------------------------------------------- */
+ * The casts are needed because the handlers declare their parameters with different
+ * types. */
 FD2_EXTERN_C_BEGIN
 void (*const data_fd2_battle_spell_handler_table[28])(uint32, uint32, uint8 *) = {
     /* 0x00 */ (void (*)(uint32, uint32, uint8 *)) fd2_spell_handler_id_0_via_targeted_blink,
@@ -343,26 +221,13 @@ FD2_EXTERN_C_END
  * (0x1E0F2-0x1E0F8); 0x5204A-0x5204D is sprite_ids of
  * fd2_show_miss_indicator, read as one dword (0x1E1EE). */
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_job_crit_rate_table @ 0x5239B  (28 bytes, uint8[28])
+/* data_fd2_battle_job_crit_rate_table @ 0x5239B
  *
- * Per-job base critical-hit rate, in percent (read-only). Indexed by job_id,
- * which is 1-based, so the accessor uses (job_id - 1); element 0 is job 0x01.
- * Job 0x00 (JOB_DRAGON) has no entry: its index would be -1.
- *
- * Consumers fd2_execute_attack_damage_calculation @ 0x1EE08 and
- * fd2_calculate_combat_hit_outcome @ 0x2A0E1:
- *     MOV EAX,[job_id_minus_1] ; MOVZX EAX,byte ptr [EAX + 0x5239B]
- *         -> stride 1, element = uint8, zero-extended (unsigned), index =
- *            bJob_id - 1. The value seeds total_crit_pct for the crit roll.
- *
- * Extent is 28 bytes: entry i belongs to job_id i + 1, 0x01-0x1C, the same
- * extent as fd2_calc_magic_damage's local array job_damage_tenths. Entries
- * 24..27 (JOB_MECH, JOB_UNKNOWN, JOB_BLANK, JOB_UNKNOWN_1C) are 0. In the
- * original image the byte before the table is the NUL that ends "TAI.DAT"
- * (0x5239A), and two more zero bytes (0x523B7-0x523B8) that nothing references
- * follow the table before the next one @ 0x523B9. No writers.
- * ---------------------------------------------------------------- */
+ * Base critical hit chance of each job, in percent. Index: job_id - 1 (0x1ED38-0x1ED3D,
+ * 0x2A00F-0x2A014), so entry 0 is JOB_SWORDSMAN and the last one JOB_UNKNOWN_1C;
+ * JOB_DRAGON (0) has no entry. A weapon with ITEM_SPECIAL_CRIT_BONUS adds its
+ * special_chance (0x1EE17-0x1EE20). A critical hit halves the defender's DP
+ * (0x1EEF5-0x1EF6A). */
 const uint8 data_fd2_battle_job_crit_rate_table[28] = {
     /* job 0x01 */  5, /* job 0x02 */  3, /* job 0x03 */  3, /* job 0x04 */  5,
     /* job 0x05 */  3, /* job 0x06 */  3, /* job 0x07 */  0, /* job 0x08 */ 18,
@@ -373,52 +238,20 @@ const uint8 data_fd2_battle_job_crit_rate_table[28] = {
     /* job 0x19 */  0, /* job 0x1a */  0, /* job 0x1b */  0, /* job 0x1c */  0
 };
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_spell_cast_cinematic_phase_handler_table @ 0x523B9
- *     (40 bytes = 10 x 32-bit function pointers)
+/* data_fd2_battle_spell_cast_cinematic_phase_handler_table @ 0x523B9
  *
- * Cast-cinematic handlers of spells 0x00-0x09, indexed by spell id. NOT a
- * flat byte/const table: each 4-byte slot is the entry address of one
- * handler function, and the slot is invoked through the pointer. Only spell
- * ids 0x00-0x09 reach the table (see the extern in anim.h).
+ * Animation handlers of the full-screen spell cast, indexed by spell id 0x00..0x09.
+ * fd2_play_spell_cast_sequence sends 0x18, 0x1C-0x1F and 0x20 and above to other
+ * functions first (0x2A7B3-0x2A7FB), and its callers pass none of 0x0A..0x17 and
+ * 0x19..0x1B (0x153DE, 0x1D414-0x1D421).
  *
- * Called as a 5-arg cdecl returning an int. Dispatch site
- * fd2_play_spell_cast_sequence @ 0x2AC25:
- *     MOV  EAX,EBP                          ; EBP = spell_id
- *     PUSH 0x0                              ; arg5 enum spell_cast_phase
- *     PUSH 0x140                            ; arg4 destination pitch
- *     PUSH ESI                              ; arg3 destination address
- *     PUSH [ESP+0x120]                      ; arg2 spell effect sprite sheet
- *     PUSH [ESP+0x154]                      ; arg1 caster char index
- *     CALL dword ptr [EAX*0x4 + 0x523B9]    ; table[spell_id](...)
- *     ADD  ESP,0x14                         ; cdecl cleanup of 5 dword args
- *     MOV  [ESP+0xF8],EAX                   ; frame count of the segment
- * Hence stride is 4 and the element type is int (*)(uint32,uint32,uint32,
- * uint32,uint32). The sprite sheet in arg2 is the one loaded from
- * FDOTHER.DAT at 0x2AAD3-0x2AAE8. The return value is used only for the
- * BEGIN phases, where it is the frame count of the segment and is stored as
- * the loop bound (0x2AC2F, 0x2B0C2, 0x2B16F), and for CAST_PHASE_HIT_FRONT,
- * where 1 marks the frame on which the damage lands (0x2AEC0 CMP EAX,1); the
- * other BACK / FRONT calls ignore it (0x2AC95, 0x2ADC9, 0x2B1BD).
+ * Arguments: caster's runtime_char index, effect sprite sheet, destination address,
+ * destination pitch, enum spell_cast_phase. The result matters in two cases: a BEGIN
+ * phase returns the number of frames of its segment (0x2AC2F, 0x2B0C2, 0x2B16F), and
+ * CAST_PHASE_HIT_FRONT returns 1 on a frame where damage lands (0x2AEC0).
  *
- * Readers: fd2_play_spell_cast_sequence @ 0x2A6BD (10 call sites for the 9
- * phase codes; CAST_PHASE_HIT_FRONT is called at both 0x2AE97 and 0x2AF77)
- * and fd2_animate_spell_hit_cinematic @ 0x2BA22 (4 sites, phases
- * CAST_PHASE_HIT_BACK / CAST_PHASE_HIT_FRONT). Read-only at runtime: no
- * writers (all xrefs are CALLs through the table).
- *
- * The handlers' prototypes differ in the types of their arguments (a handler
- * that reads only the low byte of the pushed phase dword, e.g. entries 0, 1,
- * 3 and 4 at 0x261C9, 0x26358, 0x26801 and 0x26A2C, takes the phase as a
- * uint8) but the binary calling convention is uniform -- five dword args
- * pushed, int returned. Each initializer is cast to the table's element type to match
- * that proven ABI, exactly as the sibling
- * data_fd2_battle_spell_handler_table @ 0x51D01 does.
- *
- * Memory image @ 0x523B9 (10 LE dwords, each an entry-point address):
- *   00026152 000262EF 00026528 00026795 000269D3
- *   00026BFD 00026E39 000272B8 000274B0 000275D6
- * ---------------------------------------------------------------- */
+ * The casts are needed because the handlers declare their parameters with different
+ * types; some take the phase as uint8. */
 FD2_EXTERN_C_BEGIN
 int (*const data_fd2_battle_spell_cast_cinematic_phase_handler_table[10])(
         uint32, uint32, uint32, uint32, uint32) = {
