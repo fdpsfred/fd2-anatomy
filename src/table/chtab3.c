@@ -1,14 +1,17 @@
 /* chtab3.c -- chapter intro/transition menu read-only data tables (.object2). */
 #include "fd2.h"
 
-/* Greeting-speaker DATO.DAT portrait id (enum char_id) for each town-menu
- * option. Indexed by enum town_menu_option (data_fd2_ui_town_menu_cursor,
- * @ 0x5412B); the selected byte is passed to fd2_dialog_open_speaker_portrait,
- * which loads that portrait from DATO.DAT and draws it at the fixed position
- * of ids 0x80..0x84. Read by the chapter-intro menus and every shop sub-menu
- * (buy/sell/give/equip) to redraw the greeting after each action, and at
- * fixed index 0 or 4 by the other menus. 0x00 fills TOWN_MENU_EXIT, which no
- * reader reaches. Read-only. @ 0x52659 */
+/* data_fd2_chapter_intro_menu_speaker_portrait_id_table @ 0x52659
+ *
+ * DATO.DAT portrait (enum char_id) of the person who speaks in each town facility,
+ * indexed by enum town_menu_option. The shop menus index it with
+ * data_fd2_ui_town_menu_cursor; the tavern, save and load screens read entry
+ * TOWN_MENU_TAVERN and the church menus entry TOWN_MENU_CHURCH directly.
+ * fd2_run_status_screen_member_menu always reads the TOWN_MENU_TAVERN entry, also when
+ * it is opened from the church (0x2FFE9).
+ * fd2_dialog_open_speaker_portrait draws these five ids at fixed positions in the
+ * upper part of the screen. The entry of TOWN_MENU_EXIT is never read: that option
+ * opens no menu (0x2D2C6). */
 const uint8 data_fd2_chapter_intro_menu_speaker_portrait_id_table[6] = {
     UNIT_UNUSED_81,  /* TOWN_MENU_TAVERN */
     UNIT_UNUSED_80,  /* TOWN_MENU_WEAPON_SHOP */
@@ -18,40 +21,34 @@ const uint8 data_fd2_chapter_intro_menu_speaker_portrait_id_table[6] = {
     UNIT_UNUSED_84   /* TOWN_MENU_MYSTERY_SHOP */
 };
 
-/* Per-chapter flag, indexed by chapter id (0..29; id 0 is CH01). Nonzero = the
- * chapter has no chapter-intro (town) menu: chapter ids 22..24 and 27..29
- * (CH23..CH25, CH28..CH30). All three readers only test it against 0:
- *   fd2_chapter_transition_menu (0x2CBF7): 0 -> fetch the chapter-intro
- *       metadata entry and run the intro menu; nonzero -> skip both.
- *   fd2_save_current_state_to_slot (0x3017C): nonzero -> no "saved" dialog.
- *   fd2_load_state_from_selected_slot (0x302BF): indexed by the chapter id
- *       stored in the slot; nonzero -> the slot is not loaded and text page
- *       0x1DF is shown instead.
- * Read-only. @ 0x526B9 */
+/* data_fd2_chapter_per_chapter_category_table @ 0x526B9
+ *
+ * 1 = there is no town before the battle of this chapter, 0 = there is one. Indexed
+ * by chapter id (CH01 = 0); the 0 of CH01 has no meaning, as no town precedes it. The
+ * readers only test for nonzero:
+ * - fd2_chapter_transition_menu: 1 shows a save prompt and the sortie screen instead
+ *   of the town menu (0x2CBF7).
+ * - fd2_save_current_state_to_slot: 1 skips the message after saving (0x3017C).
+ * - fd2_load_state_from_selected_slot: indexed by the chapter id in the save slot; 1
+ *   refuses the slot with GAME_TEXT_LOAD_NOT_IN_SHOP (0x302BF). */
 const uint8 data_fd2_chapter_per_chapter_category_table[30] = {
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     1, 1, 1, 0, 0, 1, 1, 1
 };
 
-/* Chapter-intro metadata table. 26 entries (one per chapter id 1..26, i.e. the towns before CH02..CH27), 31-byte
- * stride, accessed by fd2_get_chapter_intro_metadata_entry (base 0x6238D,
- * MUL 0x1F by chapter_id-1). Each 31-byte entry is laid out as
- * (chapter_intro_metadata_entry, all byte fields):
- *   +0  category        story-chapter category code (0/1/2)
- *   +1  hotkey_cursor    chapter_transition_state arming the special hotkey
- *   +2  hotkey_scancode keyboard scancode for that hotkey
- *   +3  weapon_shop_items[12]     weapons-shop item ids (0xFF = empty slot/terminator)
- *   +15 item_shop_items[8]        items-shop item ids
- *   +23 mystery_shop_items[8]      mystery-shop item ids
- * fd2_get_chapter_intro_metadata_entry returns a typed entry pointer; its
- * callers read category through it or cache it in
- * data_fd2_chapter_intro_active_metadata_entry_ptr, through which
- * fd2_chapter_transition_menu reads the hotkey fields and
- * fd2_load_chapter_shop_item_ids reads the three shop arrays byte by byte
- * (0xFF terminator). The initializer below lists the bytes of each entry in
- * field order. Entries
- * for chapter ids 22..24 are all-zero. Read-only.
- * @ 0x6238D */
+/* data_fd2_chapter_intro_metadata_table @ 0x6238D
+ *
+ * Town before each battle: picture variant, hidden shop hotkey and the item ids of
+ * the three shops. Entry i belongs to chapter id i + 1 (CH02..CH27); CH01, CH28,
+ * CH29 and CH30 have no entry. fd2_get_chapter_intro_metadata_entry returns the
+ * entry of a chapter id.
+ *
+ * The entries of CH23..CH25 are all zero and never used: those chapters have no town
+ * (data_fd2_chapter_per_chapter_category_table). In the other entries
+ * hotkey_scancode is a function key with Shift (0x54..0x5D), Ctrl (0x5E..0x67) or Alt
+ * (0x68..0x71).
+ *
+ * The initializer lists the bytes of each entry in field order. */
 const chapter_intro_metadata_entry data_fd2_chapter_intro_metadata_table[26] = {
     0x00, 0x00, 0x54, 0x80, 0x81, 0x84, 0xa5, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xc0, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x01, 0x16, 0x35, 0xc0, 0xc1, 0x84, 0xff, 0xff,  /* chapter id 1 */
     0x02, 0x01, 0x5f, 0x00, 0x01, 0x20, 0x84, 0xa5, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xc0, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xc1, 0xce, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,  /* chapter id 2 */
@@ -287,6 +284,11 @@ static const uint8 cutscene_event_script_data[2898] = {
     0x04, 0x03,
 };
 
+/* data_fd2_chapter_cutscene_event_script_ptr_table_106 @ 0x627D8
+ *
+ * Start of each cutscene script, indexed by cutscene event id (0..105), the argument
+ * of fd2_cutscene_event_trigger. Read only by fd2_get_cutscene_event_script. The
+ * format of the scripts is described at cutscene_event_script_data. */
 const uint8 *const data_fd2_chapter_cutscene_event_script_ptr_table_106[106] = {
     cutscene_event_script_data + 0, cutscene_event_script_data + 27, cutscene_event_script_data + 38, cutscene_event_script_data + 81, cutscene_event_script_data + 112, cutscene_event_script_data + 129,  /* events 0..5 */
     cutscene_event_script_data + 134, cutscene_event_script_data + 155, cutscene_event_script_data + 176, cutscene_event_script_data + 189, cutscene_event_script_data + 238, cutscene_event_script_data + 263,  /* events 6..11 */
