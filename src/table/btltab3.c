@@ -1,141 +1,91 @@
 /*
- * btltab3.c -- battle summon-spell animation runtime state (.object2 BSS)
+ * btltab3.c -- battle animation state and battle rule tables
  *
- * Zero-initialized per-slot state arrays for the variant-A 6-slot summon-spell
- * animation state machine (fd2_tick_summon_anim_variant_a_6slot). All entries
- * start at zero and are filled at runtime during the INIT state (state_code==0)
- * before any TICK-state read; no static initializer in the original binary.
+ * Runtime state: the sprite slots of the summon-spell animations
+ * fd2_tick_summon_anim_variant_a_6slot and fd2_tick_summon_anim_variant_b_6slot, and
+ * the frame stack of the map searches.
+ *
+ * Read-only tables: items, class promotions, movement costs, equippable item types,
+ * attack-hit animation scripts, spells, enemies, character starting data, growth and
+ * spell learning.
  */
 
 #include "fd2.h"
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_summon_anim_variant_a_6slot_x_offset_idx_array @ 0x53FFC  (24 bytes)
+/* data_fd2_battle_summon_anim_variant_a_6slot_x_offset_idx_array @ 0x53FFC
  *
- * Per-slot x offset index (one int32 per slot, 6 slots). Written by
- * fd2_tick_summon_anim_variant_a_6slot: INIT seeds slot i with i; the x offset
- * rotation path stores (rotation_counter % 10). Read in TICK frames as the
- * index into the local x offset table (added to the destination address). Accessed via
- * "[idx*4 + 0x53FFC]" DWORD moves (see disasm 0x26A4E / 0x26B0C / 0x26BB8),
- * confirming int32 elements with stride 4. Zero-bss (runtime-initialized).
- */
+ * One index per slot of fd2_tick_summon_anim_variant_a_6slot, 0 ..
+ * SUMMON_VARIANT_A_X_OFFSET_COUNT - 1, into its local array x_offset; the selected
+ * offset is added to the address the slot's sprite is drawn at (0x26B0C-0x26B16).
+ * CAST_PHASE_OPEN_BEGIN gives slot i the index i (0x26A4E); a slot that restarts at
+ * frame 8 takes the next value of
+ * data_fd2_battle_summon_anim_variant_a_x_offset_rotation_counter (0x26BB8). */
 int32 data_fd2_battle_summon_anim_variant_a_6slot_x_offset_idx_array[SUMMON_VARIANT_A_SLOT_COUNT];
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_summon_anim_variant_a_6slot_sprite_base_array @ 0x54014  (6 bytes)
+/* data_fd2_battle_summon_anim_variant_a_6slot_sprite_base_array @ 0x54014
  *
- * Per-slot sprite index base (one uint8 per slot, 6 slots). Written by
- * fd2_tick_summon_anim_variant_a_6slot: both the INIT state and the per-slot
- * frame-8 wrap path store (rng % 2) * 7, i.e. 0 or 7. Read in TICK frames as
- * the base added to the frame counter to form the sprite index passed to fd2_blit_indexed_sprite (sprites 0-6 or 7-13 for variant A, 0-5 or 6-11 for variant B).
- * Accessed via byte moves "MOV byte ptr [idx + 0x54014],AL" (writes 0x26A71 /
- * 0x26BE4) and "MOVZX EDX, byte ptr [idx + 0x54014]" (read 0x26B1F), confirming
- * uint8 elements with stride 1, read zero-extended (unsigned). First access is a
- * write (INIT) -> zero-bss (runtime-initialized, all-zero static storage).
- */
+ * First sprite of the group each slot of fd2_tick_summon_anim_variant_a_6slot shows: 0
+ * or SUMMON_VARIANT_A_FRAME_COUNT (7), drawn at random in CAST_PHASE_OPEN_BEGIN
+ * (0x26A71) and each time the slot restarts (0x26BE4). The sprite drawn is this value
+ * plus the slot's frame counter (0x26B1F-0x26B26), so a pass shows sprites 0-6 or
+ * 7-13. */
 uint8 data_fd2_battle_summon_anim_variant_a_6slot_sprite_base_array[SUMMON_VARIANT_A_SLOT_COUNT];
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_summon_anim_variant_b_6slot_frame_counter_array @ 0x5401C  (24 bytes)
+/* data_fd2_battle_summon_anim_variant_b_6slot_frame_counter_array @ 0x5401C
  *
- * Per-slot frame counter (one int32 per slot, 6 slots) for the variant-B 6-slot
- * summon-spell animation state machine (fd2_tick_summon_anim_variant_b_6slot).
- * Written by that function: INIT seeds slot i with -2*i (so 0,-2,-4,..,-10); the
- * TICK states (2/5/8) increment it, wrap it to 0 at frame 7, and gate blitting on
- * "0 <= counter < 6". Signed values arise (negative seed and signed "< 0" test),
- * so elements are signed int32. Accessed via DWORD moves "[idx*4 + 0x5401C]"
- * (writes 0x26C71 / 0x26D7B, read-modify-write 0x26D22, signed compares 0x26D29 /
- * 0x26D3F / 0x26DB9 / 0x26DC2 / 0x26E02), confirming int32 elements with stride 4
- * across a 6-iteration loop (CMP ...,6; JL/JGE). First access is a write (INIT)
- * -> zero-bss (runtime-initialized, all-zero static storage).
- */
+ * Frame counter of each slot of fd2_tick_summon_anim_variant_b_6slot. A negative value
+ * means the slot has not started: CAST_PHASE_OPEN_BEGIN sets slot i to -2 * i
+ * (0x26C71), so the slots start two frames apart. Every call in a FRONT phase adds 1.
+ * The slot is drawn while 0 <= counter < SUMMON_VARIANT_B_FRAME_COUNT (signed
+ * compares, 0x26DB9-0x26DC9) and goes back to 0 when the counter reaches 7, unless
+ * data_fd2_battle_summon_anim_variant_b_terminate_flag is set (0x26D3F-0x26D7B); then
+ * it counts on and the slot stays undrawn. */
 int32 data_fd2_battle_summon_anim_variant_b_6slot_frame_counter_array[SUMMON_VARIANT_B_SLOT_COUNT];
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_summon_anim_variant_b_6slot_x_offset_idx_array @ 0x54034  (24 bytes)
+/* data_fd2_battle_summon_anim_variant_b_6slot_x_offset_idx_array @ 0x54034
  *
- * Per-slot x offset index (one int32 per slot, 6 slots) for the variant-B 6-slot
- * summon-spell animation state machine (fd2_tick_summon_anim_variant_b_6slot).
- * Written by that function: INIT seeds slot i with i; the frame-7 x offset rotation
- * path stores (rotation_counter % 10). Read in TICK frames as the index into the
- * local x offset table (added to the destination address) (aiStack_3c[color]). Values stay in
- * 0..9. Accessed via DWORD moves "[idx*4 + 0x54034]": writes 0x26C78 (store i)
- * and 0x26D75 (store rotation index), read 0x26DD1 (used as a *4-scaled array
- * index), confirming int32 elements with stride 4 across a 6-iteration loop
- * (CMP ...,6; JL/JGE). First access is a write (INIT) -> zero-bss
- * (runtime-initialized, all-zero static storage).
- */
+ * One index per slot of fd2_tick_summon_anim_variant_b_6slot, 0 ..
+ * SUMMON_VARIANT_B_X_OFFSET_COUNT - 1, into
+ * data_fd2_battle_summon_anim_variant_b_x_offset_table; the selected offset is added
+ * to the address the slot's sprite is drawn at (0x26DD1-0x26DDB).
+ * CAST_PHASE_OPEN_BEGIN gives slot i the index i (0x26C78); a slot that restarts at
+ * frame 7 takes the next value of
+ * data_fd2_battle_summon_anim_variant_b_x_offset_rotation_counter (0x26D75). */
 int32 data_fd2_battle_summon_anim_variant_b_6slot_x_offset_idx_array[SUMMON_VARIANT_B_SLOT_COUNT];
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_summon_anim_variant_b_6slot_sprite_base_array @ 0x5404C  (6 bytes)
+/* data_fd2_battle_summon_anim_variant_b_6slot_sprite_base_array @ 0x5404C
  *
- * Per-slot sprite index base (one uint8 per slot, 6 slots) for the variant-B
- * 6-slot summon-spell animation state machine (fd2_tick_summon_anim_variant_b_6slot).
- * Written by that function: both the INIT state and the per-slot frame-7 wrap path
- * store (rng % 2) * 6, i.e. 0 or 6 (variant-A uses 0 or 7). Read in TICK frames as
- * the base added to the frame counter to form the sprite index passed to fd2_blit_indexed_sprite (sprites 0-6 or 7-13 for variant A, 0-5 or 6-11 for variant B).
- * Accessed via byte moves "MOV byte ptr [idx + 0x5404C],DL" (writes 0x26C97 /
- * 0x26D9D) and "MOVZX EDX, byte ptr [idx + 0x5404C]" (read 0x26DE4), confirming
- * uint8 elements with stride 1, read zero-extended (unsigned), across a
- * 6-iteration loop (CMP ...,6; JL/JGE). First access is a write (INIT) -> zero-bss
- * (runtime-initialized, all-zero static storage).
- */
+ * First sprite of the group each slot of fd2_tick_summon_anim_variant_b_6slot shows: 0
+ * or SUMMON_VARIANT_B_FRAME_COUNT (6), drawn at random in CAST_PHASE_OPEN_BEGIN
+ * (0x26C97) and each time the slot restarts (0x26D9D). The sprite drawn is this value
+ * plus the slot's frame counter (0x26DE4-0x26DEB), so a pass shows sprites 0-5 or
+ * 6-11. */
 uint8 data_fd2_battle_summon_anim_variant_b_6slot_sprite_base_array[SUMMON_VARIANT_B_SLOT_COUNT];
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_pathfind_step_stack @ 0x60079  (256 bytes)
+/* data_fd2_battle_pathfind_step_stack @ 0x60079
  *
- * Scratch recursion step-stack shared by the two battle pathfinding engines.
- * It is plain working memory: written before read on every search, never
- * initialized at load time (all-zero static storage is incidental) -> zero-bss.
+ * Stack of the two recursive searches over the battle map, one frame per recursion
+ * level, growing upward. It is a byte array because the two use different frames:
+ *   - fd2_flood_fill_movement_range_recursive pushes floodfill_step_frame, 7 bytes
+ *     (0x4E0DC-0x4E0E5);
+ *   - fd2_pathfind_recursive_with_direction pushes pathfind_step_frame, 8 bytes
+ *     (0x4E27E-0x4E288), and rewrites its direction before trying each further neighbour
+ *     (0x4E2B7, 0x4E2DC, 0x4E304).
+ * During a path search the first data_fd2_battle_pathfind_current_depth frames are the
+ * path from the start to the current tile: fd2_pathfind_count_unique_directions counts
+ * its direction runs and fd2_pathfind_check_destination_save_path copies its
+ * directions out.
  *
- * The region is overlaid with two different per-frame entry layouts depending
- * on which engine drives the recursion, so the honest C representation is a
- * flat byte buffer rather than a struct array:
- *
- *   - Path-search engine fd2_pathfind_recursive_with_direction (0x4E27C):
- *     8-byte frames. EDI is seeded with LEA EDI,[0x60079] by the top-level
- *     entry fd2_pathfind_to_destination (0x4E252) before its first recursive
- *     call. Each push writes "MOV word ptr [EDI],DX" (tile x,y at +0),
- *     "MOV word ptr [EDI+0x2],CX" (CH at +3 = direction code 0..3),
- *     "MOV dword ptr [EDI+0x4],EBX" (tile-map address at +4), then "ADD EDI,0x8".
- *     The retry path rewrites the previous frame's +3 direction via
- *     "MOV byte ptr [EDI-0x5],CH". Pop is "SUB DI,0x8".
- *
- *   - Flood-fill engine fd2_flood_fill_movement_range_recursive (0x4E0DC):
- *     7-byte frames. Each push writes "MOV word ptr [EDI],DX" (+0),
- *     "MOV byte ptr [EDI+0x2],CL" (+2), "MOV dword ptr [EDI+0x3],EBX" (+3),
- *     then "ADD EDI,0x7"; pop is "SUB DI,0x7".
- *
- * Readers fd2_pathfind_count_unique_directions (0x4E3DA) and
- * fd2_pathfind_check_destination_save_path (0x4E42B) walk the path-search
- * frames with "LEA ESI,[0x60079]" + "MOV AL,byte ptr [ESI+0x3]" + "ADD ESI,0x8",
- * looping data_fd2_battle_pathfind_current_depth (0x60077) times to collect the
- * per-frame direction bytes. 256 bytes bounds the recursion depth (>=32 frames
- * at the larger 8-byte stride). First access on every search is a write
- * -> zero-bss (runtime-initialized).
- */
+ * Nothing checks for overflow. Every step costs at least 1, so a search with n steps
+ * stacks at most n + 1 frames; the buffer holds 32 path frames, and the AI's long
+ * searches use AI_PATHFIND_EXTENDED_STEPS (28) steps (0x14C72, 0x141A8). */
 uint8 data_fd2_battle_pathfind_step_stack[256];
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_item_effect_table @ 0x602AD  (215 entries x 23 bytes = 4945)
+/* data_fd2_battle_item_effect_table @ 0x602AD
  *
- * Read-only item stat/effect table (struct item_effect, 23-byte stride). One
- * entry per item id 0..0xD6 (215 items). Accessed exclusively through the
- * accessor fd2_get_item_effect_entry (0x4E56C), whose body is
- * "EAX = item_id * 0x17; return 0x602AD + EAX" (= &table[item_id]). The
- * callers (combat / AI / inventory / shop paths) read the fields off the
- * returned pointer. No writer exists; const data table. The table ends at
- * 0x615FD, the unread last byte of item 0xD6; the next table starts at
- * 0x615FE.
- *
- * Field order (pack(1), little-endian) per struct item_effect in table.h:
- *   type, ap, ht, dp, ev, special_type, special_chance, range_min, range_max,
- *   use_effect, use_param, cast_range, target_side, area, price,
- *   player_target_side, unknown_16.
- * Bytes are byte-exact from FD2.LE .object3 @ 0x602AD.
- */
+ * Properties of every item, indexed by item id (0x00-0xD6, ITEM_COUNT entries): type,
+ * equipment bonuses, weapon range and special effect, use effect and price. The fields
+ * are described at item_effect in table.h. Read through fd2_get_item_effect_entry. */
 const item_effect data_fd2_battle_item_effect_table[215] = {
     { 1,10,95,0,0,0,0,1,1,0,0,0,5,0,50,5,0 },
     { 1,20,95,0,0,0,0,1,1,0,0,0,5,0,250,5,0 },
@@ -354,98 +304,80 @@ const item_effect data_fd2_battle_item_effect_table[215] = {
     { 34,0,0,0,0,0,0,0,0,16,0,4,1,1,2,1,0 },
 };
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_class_promotion_data_table @ 0x615FE  (72 bytes, .object3)
+/* data_fd2_battle_class_promotion_data_table @ 0x615FE
  *
- * Class-promotion result table: 36 class_promotion_data_entry records of
- * 2 bytes, one for each promoted form (runtime_char.form_id, enum char_id)
- * from PROMOTED_FORM_BASE (0x20) to 0x43, indexed by
- * form_id - PROMOTED_FORM_BASE. Accessor fd2_get_class_promotion_data_entry
- * @ 0x4E48D returns &table[form_id - PROMOTED_FORM_BASE]; callers read
- * the record's two fields:
- *   job_id   (+0) = job after the promotion (enum job_id)
- *   mv_bonus (+1) = movement bonus of the promotion (0 = none; added to
- *                   runtime +0x3B, dialog page 0x254)
- * Read-only const (no writers). The index bound 0x43 is set by
- * fd2_build_promotion_candidates_with_targets @ 0x31793, whose target form
- * is form_id + PROMOTED_FORM_BASE (default), form_id +
- * PROMOTED_FORM_KEY_ITEM_BASE (the member holds its key item) or
- * CHAR_YUNI_SUMMONER (0x34, entry 20: job 0x15 JOB_SUMMONER), with the basic
- * form_id in [0, PROMOTABLE_FORM_COUNT); max = 0x11 + 0x32 = 0x43. Table
- * ends at 0x61646 where data_fd2_battle_movement_cost_table begins. The
- * last two entries (forms 0x42/0x43) are reached only by the key-item
- * promotion of basic forms 0x10/0x11.
+ * Job and movement bonus of each promoted form, indexed by form_id -
+ * PROMOTED_FORM_BASE (forms 0x20-0x43). Read through
+ * fd2_get_class_promotion_data_entry, which subtracts the base itself (0x4E493).
+ * fd2_run_class_promotion_menu_main stores job_id in the runtime_char (0x31571);
+ * fd2_execute_class_promotion_with_dialog adds mv_bonus to move_range and shows its
+ * message only when the bonus is not 0 (0x31708-0x3175E).
  *
- * Readers (all via the accessor): fd2_run_class_promotion_menu_main @ 0x31385,
- * fd2_execute_class_promotion_with_dialog @ 0x31602,
- * fd2_render_promote_candidates_grid @ 0x31019.
- */
+ * Entries 0-17 are the default promotions of the basic forms 0x00-0x11. Entries 18-35
+ * are, in the same order, the promotions of a unit that holds the key item of its form
+ * (PROMOTED_FORM_KEY_ITEM_BASE, 0x31825), listed in
+ * data_fd2_ui_per_basic_portrait_class_change_key_item_id_table. Exceptions:
+ *   - Form 0x02 has no key item (0xFF). Its place, entry 20, is CHAR_YUNI_SUMMONER,
+ *     the second key-item promotion of CHAR_YUNI (0x31829-0x31846).
+ *   - Forms 0x10 and 0x11 have no key item either (0xFF). Inferred: their entries 34
+ *     and 35 are never used.
+ *   - fd2_build_promotion_candidates_with_targets skips CHAR_LANCELOT (0x317F0), so it
+ *     offers neither of his entries, 7 and 25. */
 const class_promotion_data_entry data_fd2_battle_class_promotion_data_table[36] = {
-    /* idx  form  job   mv */
-    0x09, 0x01,  /*  0  0x20  0x09 SwordMaster   1 */
-    0x0A, 0x00,  /*  1  0x21  0x0A Paladin       - */
-    0x09, 0x01,  /*  2  0x22  0x09 SwordMaster   1 */
-    0x0A, 0x00,  /*  3  0x23  0x0A Paladin       - */
-    0x0B, 0x01,  /*  4  0x24  0x0B HolyKnight    1 */
-    0x0B, 0x01,  /*  5  0x25  0x0B HolyKnight    1 */
-    0x0B, 0x01,  /*  6  0x26  0x0B HolyKnight    1 */
-    0x0B, 0x01,  /*  7  0x27  0x0B HolyKnight    1 */
-    0x0C, 0x01,  /*  8  0x28  0x0C Sniper        1 */
-    0x0D, 0x01,  /*  9  0x29  0x0D ArchMage      1 */
-    0x0E, 0x01,  /* 10  0x2A  0x0E Priest        1 */
-    0x0E, 0x01,  /* 11  0x2B  0x0E Priest        1 */
-    0x10, 0x00,  /* 12  0x2C  0x10 Gladiator     - */
-    0x0C, 0x01,  /* 13  0x2D  0x0C Sniper        1 */
-    0x0D, 0x01,  /* 14  0x2E  0x0D ArchMage      1 */
-    0x10, 0x00,  /* 15  0x2F  0x10 Gladiator     - */
-    0x0A, 0x00,  /* 16  0x30  0x0A Paladin       - */
-    0x0F, 0x01,  /* 17  0x31  0x0F DragonKnightL 1 */
-    0x11, 0x02,  /* 18  0x32  0x11 Hero          2 */
-    0x12, 0x00,  /* 19  0x33  0x12 RuneWarrior   - */
-    0x15, 0x02,  /* 20  0x34  0x15 Summoner      2 */
-    0x12, 0x00,  /* 21  0x35  0x12 RuneWarrior   - */
-    0x13, 0x02,  /* 22  0x36  0x13 DragonKnight  2 */
-    0x13, 0x02,  /* 23  0x37  0x13 DragonKnight  2 */
-    0x13, 0x02,  /* 24  0x38  0x13 DragonKnight  2 */
-    0x13, 0x02,  /* 25  0x39  0x13 DragonKnight  2 */
-    0x14, 0x01,  /* 26  0x3A  0x14 SharpShooter  1 */
-    0x16, 0x01,  /* 27  0x3B  0x16 Saint         1 */
-    0x16, 0x01,  /* 28  0x3C  0x16 Saint         1 */
-    0x16, 0x01,  /* 29  0x3D  0x16 Saint         1 */
-    0x18, 0x01,  /* 30  0x3E  0x18 WarSaint      1 */
-    0x14, 0x01,  /* 31  0x3F  0x14 SharpShooter  1 */
-    0x16, 0x01,  /* 32  0x40  0x16 Saint         1 */
-    0x18, 0x01,  /* 33  0x41  0x18 WarSaint      1 */
-    0x12, 0x00,  /* 34  0x42  0x12 RuneWarrior   -  (alt-path only) */
-    0x17, 0x01   /* 35  0x43  0x17 Ninja         1  (alt-path only) */
+    /* idx  form  job                       mv */
+    0x09, 0x01,  /*  0  0x20  0x09 JOB_SWORD_MASTER     1 */
+    0x0A, 0x00,  /*  1  0x21  0x0A JOB_HOLY_WARRIOR     - */
+    0x09, 0x01,  /*  2  0x22  0x09 JOB_SWORD_MASTER     1 */
+    0x0A, 0x00,  /*  3  0x23  0x0A JOB_HOLY_WARRIOR     - */
+    0x0B, 0x01,  /*  4  0x24  0x0B JOB_HOLY_KNIGHT      1 */
+    0x0B, 0x01,  /*  5  0x25  0x0B JOB_HOLY_KNIGHT      1 */
+    0x0B, 0x01,  /*  6  0x26  0x0B JOB_HOLY_KNIGHT      1 */
+    0x0B, 0x01,  /*  7  0x27  0x0B JOB_HOLY_KNIGHT      1 */
+    0x0C, 0x01,  /*  8  0x28  0x0C JOB_SNIPER           1 */
+    0x0D, 0x01,  /*  9  0x29  0x0D JOB_ARCHMAGE         1 */
+    0x0E, 0x01,  /* 10  0x2A  0x0E JOB_PRIEST           1 */
+    0x0E, 0x01,  /* 11  0x2B  0x0E JOB_PRIEST           1 */
+    0x10, 0x00,  /* 12  0x2C  0x10 JOB_GLADIATOR        - */
+    0x0C, 0x01,  /* 13  0x2D  0x0C JOB_SNIPER           1 */
+    0x0D, 0x01,  /* 14  0x2E  0x0D JOB_ARCHMAGE         1 */
+    0x10, 0x00,  /* 15  0x2F  0x10 JOB_GLADIATOR        - */
+    0x0A, 0x00,  /* 16  0x30  0x0A JOB_HOLY_WARRIOR     - */
+    0x0F, 0x01,  /* 17  0x31  0x0F JOB_DRAGON_SWORDSMAN 1 */
+    0x11, 0x02,  /* 18  0x32  0x11 JOB_HERO             2 */
+    0x12, 0x00,  /* 19  0x33  0x12 JOB_MAGIC_WARRIOR    - */
+    0x15, 0x02,  /* 20  0x34  0x15 JOB_SUMMONER         2 */
+    0x12, 0x00,  /* 21  0x35  0x12 JOB_MAGIC_WARRIOR    - */
+    0x13, 0x02,  /* 22  0x36  0x13 JOB_DRAGON_KNIGHT    2 */
+    0x13, 0x02,  /* 23  0x37  0x13 JOB_DRAGON_KNIGHT    2 */
+    0x13, 0x02,  /* 24  0x38  0x13 JOB_DRAGON_KNIGHT    2 */
+    0x13, 0x02,  /* 25  0x39  0x13 JOB_DRAGON_KNIGHT    2 */
+    0x14, 0x01,  /* 26  0x3A  0x14 JOB_SHARPSHOOTER     1 */
+    0x16, 0x01,  /* 27  0x3B  0x16 JOB_SAINT            1 */
+    0x16, 0x01,  /* 28  0x3C  0x16 JOB_SAINT            1 */
+    0x16, 0x01,  /* 29  0x3D  0x16 JOB_SAINT            1 */
+    0x18, 0x01,  /* 30  0x3E  0x18 JOB_WAR_SAINT        1 */
+    0x14, 0x01,  /* 31  0x3F  0x14 JOB_SHARPSHOOTER     1 */
+    0x16, 0x01,  /* 32  0x40  0x16 JOB_SAINT            1 */
+    0x18, 0x01,  /* 33  0x41  0x18 JOB_WAR_SAINT        1 */
+    0x12, 0x00,  /* 34  0x42  0x12 JOB_MAGIC_WARRIOR    - */
+    0x17, 0x01   /* 35  0x43  0x17 JOB_NINJA            1 */
 };
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_movement_cost_table @ 0x61646  (580 bytes, .object3)
+/* data_fd2_battle_movement_cost_table @ 0x61646
  *
- * Per-job movement-cost table: 29 rows x 20 bytes (uint8). Row r is the
- * cost vector for job r, indexed by tile-attribute class (0..19).
- * Accessor fd2_get_movement_cost_table_for_job @ 0x4E555 returns
- * &table[job_id*0x14]; job_id range is 0..0x1C (JOB_COUNT = 29 rows, one
- * per job id). The table ends exactly at 0x6188A where
- * data_fd2_battle_job_allowed_items_table begins. Row 0x1C (JOB_UNKNOWN_1C,
- * used by 沼澤怪物 and 達克塞) is the only row that is 20 on tile classes
- * 0..3.
+ * Steps a unit spends to enter a tile: JOB_COUNT rows of 20 bytes, one row per job id,
+ * each indexed by tile_attribute.terrain_class. fd2_get_movement_cost_table_for_job
+ * returns a row. The two map searches subtract the entry from the steps left and
+ * refuse the tile when it is larger (0x4E188, 0x4E34A). MOVEMENT_COST_IMPASSABLE (20)
+ * marks terrain closed to the job, but only by its size: a search with
+ * AI_PATHFIND_EXTENDED_STEPS (28) steps can still cross one such tile.
  *
- * Element type and stride are proven by the consumer
- * fd2_flood_fill_neighbor_step @ 0x4E16E: "SUB CL, byte ptr [ESI+EAX*1]"
- * subtracts cost_table[tile_attr] (single-byte read, stride 1) from the
- * residual movement budget. Value meaning: 1 = normal step, 2..3 =
- * costlier terrain, 20 (0x14) = effectively impassable (drains budget).
- * Read-only const (no writers).
- *
- * Readers (the row pointer is forwarded into floodfill/pathfind):
- * fd2_player_action_menu_loop @ 0x18890, fd2_wait_for_action_target_input
- * @ 0x115B6, fd2_ai_score_physical_attack @ 0x14237,
- * fd2_ai_score_item_use @ 0x1567E, fd2_ai_score_offensive_spell @ 0x1598A,
- * fd2_ai_seek_optimal_position @ 0x14121, fd2_ai_walk_to_target_tile
- * @ 0x14B78, fd2_compute_aoe_targets @ 0x14818.
- */
+ * The row is not always the unit's own job: a flying unit uses JOB_DRAGON_KNIGHT, and
+ * 達克塞 (CHAR_DAKSE) uses JOB_GLADIATOR when the player moves him (0x18902) and
+ * JOB_SWORDSMAN when the AI walks him (0x14BD5, 0x14175) or he is teleported
+ * (0x116C4). The JOB_DRAGON row is 1 everywhere; fd2_compute_aoe_targets and
+ * fd2_ai_score_offensive_spell use it to measure ranges that terrain does not shorten
+ * (0x14852, 0x159A5). */
 const uint8 data_fd2_battle_movement_cost_table[580] = {
      1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,  /* job  0 */
      1,20, 1, 2, 2,20, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,  /* job  1 */
@@ -478,27 +410,12 @@ const uint8 data_fd2_battle_movement_cost_table[580] = {
     20,20,20,20, 1,20, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1  /* job 28 */
 };
 
-/*
- * data_fd2_battle_job_allowed_items_table @ 0x6188A  (203 bytes, .object3)
+/* data_fd2_battle_job_allowed_items_table @ 0x6188A
  *
- * Per-job equippable item-type table: 29 rows x 7 bytes (uint8). Row r holds
- * up to 6 allowed item-type IDs for job r (slot value 0xFF = unused), plus a
- * trailing constant 0x01 row marker at offset 6 (not consumed by the
- * accessor). Item-type IDs are matched against the item_effect "type" field
- * (the first byte of the entry fd2_get_item_effect_entry returns) -- e.g. 01=sword, 04=axe, 05=bow, 06=staff, 0x15=cloth, 0x16=leather armor...
- *
- * Element type and 7-byte stride are proven by the accessor
- * fd2_get_job_allowed_items_table_entry @ 0x4E53E, which returns
- * &table[job_id*7], and its consumer fd2_check_job_can_equip_item @ 0x1C1C3:
- * it loads the row pointer, then reads offsets 0..5 one byte at a time and
- * compares each against the item's type (six slots, the loop leaves at
- * index 6: CMP EAX,6 / JGE at 0x1C206). Single reader, no writers ->
- * read-only const.
- *
- * job_id range is 0..0x1C (JOB_COUNT = 29 rows, one per job id). The table
- * ends exactly at 0x61955 where
- * data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21 begins.
- */
+ * Item types each job may equip, one row per job id (JOB_COUNT rows). Read through
+ * fd2_get_job_allowed_items_table_entry by fd2_check_job_can_equip_item, which
+ * compares the item's item_effect.type with the six item_types of the row
+ * (0x1C206-0x1C211); 0xFF fills the unused places and equals no item type. */
 const job_allowed_items_entry data_fd2_battle_job_allowed_items_table[29] = {
     0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0x01,  /* job  0 */
     0x01,0x15,0x16,0xFF,0xFF,0xFF,0x01,  /* job  1 */
@@ -531,35 +448,14 @@ const job_allowed_items_entry data_fd2_battle_job_allowed_items_table[29] = {
     0x07,0x15,0x1A,0xFF,0xFF,0xFF,0x01   /* job 28 */
 };
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21 @ 0x61955  (84 bytes)
- * data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b @ 0x619A9  (84 bytes)
+/* data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b @ 0x619A9
  *
- * Per-weapon-type attack-hit animation scripts. 21-entry pointer table indexed
- * by the item type of a weapon (enum item_type, 0..ITEM_TYPE_WEAPON_LAST);
- * each entry points at the start of one attack_anim_script in the
- * immediately following 84-byte script pool. Read-only: the sole table
- * reader is fd2_get_attack_anim_pattern_for_weapon (0x4E533 SHL EBX,2 /
- * 0x4E536 MOV EAX,[EBX+0x61955] returns table[weapon_type]); the pool
- * reader is fd2_animate_attack_hit_sequence @ 0x1E98C, which reads the
- * returned script's step_count (0x1E9D3) and, for each step,
- * steps[step].sprite_id (0x1EA63) and steps[step].sfx_id (0x1EAB5;
- * ATTACK_ANIM_NO_SFX means no sound).
- * No writers anywhere -> const. Each pool record is
- * { step_count, (sprite_id, sfx_id) * step_count } so its length is
- * 1 + 2*step_count bytes; records are packed and shared across multiple weapon
- * types (several table slots point at the same record). The pool stays a byte
- * array because the records are variable length; each table entry is
- * &pool[offset] cast to the script type.
- *
- * Pool record start offsets (raw table dword targets -> offset into pool):
- *   0x619A9 -> +0   0x619B6 -> +13  0x619C3 -> +26
- *   0x619D0 -> +39  0x619E1 -> +56  0x619F2 -> +73
- *
- * Emitted as a named data-ptr table: the pool is its own symbol and the table
- * entries reference it via &pool[offset] (Layer-2 equivalent; linker places
- * both, original byte layout has table directly preceding pool).
- */
+ * The six attack-hit animation scripts, packed one after another. Each is an
+ * attack_anim_script: a step count, then a (sprite_id, sfx_id) pair per step, where
+ * sfx_id ATTACK_ANIM_NO_SFX plays no sound. The pool is a byte array because the
+ * scripts differ in length (1 + 2 * step_count bytes). Reached only through
+ * data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21; played by
+ * fd2_animate_attack_hit_sequence (0x1E9D3, 0x1EA63, 0x1EAB5). */
 const uint8 data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[84] = {
     /* +0  record A (step_count 6) */
     0x06, 0x00,0xFF, 0x01,0x00, 0x02,0xFF, 0x03,0xFF, 0x04,0xFF, 0x05,0xFF,
@@ -575,6 +471,14 @@ const uint8 data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[84] = {
     0x05, 0x1A,0xFF, 0x1B,0x03, 0x1C,0xFF, 0x1D,0xFF, 0x1E,0xFF
 };
 
+/* data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21 @ 0x61955
+ *
+ * Attack-hit animation script of each weapon type, indexed by the item_effect.type of
+ * the attacker's weapon (enum item_type, 0 .. ITEM_TYPE_WEAPON_LAST; no item has type
+ * 0 or 2). Several types share a script. Read through
+ * fd2_get_attack_anim_pattern_for_weapon, whose only caller is
+ * fd2_animate_attack_hit_sequence (0x1E9C5-0x1E9C9). The entries point into
+ * data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b. */
 const attack_anim_script *const data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21[21] = {
     (const attack_anim_script *)&data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[0],   /* idx  0 -> 0x619A9 */
     (const attack_anim_script *)&data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[0],   /* idx  1 -> 0x619A9 */
@@ -599,26 +503,11 @@ const attack_anim_script *const data_fd2_battle_weapon_attack_anim_pattern_ptr_t
     (const attack_anim_script *)&data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[56]   /* idx 20 -> 0x619E1 */
 };
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_spell_effect_table @ 0x619FD  (36 entries x 7 bytes = 252)
+/* data_fd2_battle_spell_effect_table @ 0x619FD
  *
- * Read-only spell stat/effect table (struct spell_effect, 7-byte stride). One
- * entry per spell id 0..0x23 (36 spells). Accessed exclusively through the
- * accessor fd2_get_spell_effect_entry (0x4E516), whose body is
- * "EAX = spell_id * 7; return 0x619FD + EAX" (= &table[spell_id]). The 11
- * caller functions (combat / AI / cast / MP / draw paths) read fields off the
- * returned pointer at their struct byte offsets:
- *   +0 damage  read as *(short *) (signed 16-bit) -- fd2_calc_magic_damage
- *              (0x1C79E), fd2_apply_heal_spell_to_target (0x1C8FC)
- *   +2 hit_rate read as *(byte *)  -- fd2_calc_magic_damage chance_pct
- *   +5 mp_cost  read as *(byte *)  -- fd2_deduct_caster_mp (0x1CA98),
- *              fd2_draw_spell_selection_list (0x1CF7F)
- * No writer exists; const data table.
- *
- * Field order (pack(1), little-endian) per struct spell_effect in table.h:
- *   damage(u16), hit_rate, cast_range, area, mp_cost, target_side.
- * Bytes are byte-exact from FD2.LE .object3 @ 0x619FD.
- */
+ * Damage or healing amount, hit chance, ranges, MP cost and target side of every
+ * spell, indexed by spell id (0x00-0x23, SPELL_COUNT entries). The fields are
+ * described at spell_effect in table.h. Read through fd2_get_spell_effect_entry. */
 const spell_effect data_fd2_battle_spell_effect_table[36] = {
     { 50, 90, 5, 0, 2, 0 },  /* 0x00 */
     { 120, 90, 5, 0, 6, 0 },  /* 0x01 */
@@ -658,23 +547,15 @@ const spell_effect data_fd2_battle_spell_effect_table[36] = {
     { 0, 0, 4, 2, 36, 0 },  /* 0x23 */
 };
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_enemy_data_table @ 0x61AF9  (680 bytes = 68 x 10)
+/* data_fd2_battle_enemy_data_table @ 0x61AF9
  *
- * Read-only enemy stat table; 68 entries of struct enemy_data (10 bytes,
- * fully mapped: race_id+0, job_id+1, hp_per_level(uint16)+2, mp_per_level+4,
- * ap_per_level+5, dp_per_level+6, dx_per_level+7, move_range+8,
- * exp_per_level+9). Indexed by (unit id - UNIT_ID_BASE) via accessor
- * fd2_get_enemy_data_entry @ 0x4E4FF (base + idx*0xA). Callers read +2 as
- * 16-bit hp (MOVZX word) and +4..+9 as bytes; on battle spawn enemy
- * HP/MP/AP/DP/DX = field * level, and +9 (exp_per_level) is multiplied by the
- * victim level to grant XP on kill. Readers (via the accessor):
- * fd2_init_runtime_char_for_battle (0x10C50),
- * fd2_execute_attack_damage_calculation (0x1ECC7),
- * fd2_calculate_combat_hit_outcome (0x29F72),
- * fd2_apply_damage_and_award_xp (0x1C81F). No writers (const).
- * Bytes are byte-exact from FD2.LE .object3 @ 0x61AF9.
- */
+ * Race, job and per-level stats of the units from id UNIT_ID_BASE on, indexed by unit
+ * id - UNIT_ID_BASE (unit ids 0x44-0x87, ENEMY_DATA_COUNT entries). Read through
+ * fd2_get_enemy_data_entry; the callers subtract the base.
+ * fd2_init_runtime_char_for_battle multiplies the *_per_level stats by the level of
+ * the spawn record (0x10DB4-0x10E19). exp_per_level times the unit's level is the base
+ * of the EXP for hitting it; a unit that survives gives only the share of the damage
+ * done (0x1C8BC-0x1C8DA, 0x2A243-0x2A275). */
 const enemy_data data_fd2_battle_enemy_data_table[68] = {
     { 1, 2, 18, 0, 5, 2, 1, 4, 30 },  /* 0x00 */
     { 1, 3, 20, 0, 8, 2, 1, 7, 30 },  /* 0x01 */
@@ -746,21 +627,14 @@ const enemy_data data_fd2_battle_enemy_data_table[68] = {
     { 1, 27, 33, 0, 1, 2, 2, 4, 1 },  /* 0x43 */
 };
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_character_base_table @ 0x61DA1  (768 bytes = 32 x 24)
+/* data_fd2_battle_character_base_table @ 0x61DA1
  *
- * Read-only player-character base-stat table; 32 entries of struct
- * character_base (24 bytes: race_id, job_id, level, hp(uint16),
- * mp(uint16), move_range, initial_spell_bitmap[4], equipped_items[2], carried_items[4](0xFF=empty),
- * ap(uint16), dp(uint16), dx(uint16)). Indexed by char_id (0..0x1F) via
- * fd2_get_char_base_entry @ 0x4E4E8 (base + idx*0x18, returns &entry.race_id).
- * Callers read +3/+5 as 16-bit hp/mp and +0x12/+0x14/+0x16 as 16-bit
- * ap/dp/dx (MOV ushort), +0/+1/+2/+7 and the spell/item arrays as bytes;
- * on recruit/spawn HP=hp+(level-1)*growth.hp.min, AP=ap+level*growth.ap.min,
- * etc. Readers: fd2_init_runtime_char_for_battle (0x10C50),
- * fd2_init_runtime_char_from_base_growth (0x112A5). No writers (const).
- * Bytes are byte-exact from FD2.LE .object3 @ 0x61DA1.
- */
+ * Starting data of the characters, indexed by character id (0x00-0x1F,
+ * CHARACTER_BASE_COUNT entries); the fields are described at character_base in
+ * table.h. Read through fd2_get_char_base_entry, always together with the character's
+ * entry of data_fd2_battle_character_growth_table: HP and MP start at base + growth
+ * min * (level - 1), AP, DP and DX at base + growth min * level (0x10E42-0x10EB9,
+ * 0x112EE-0x11422). */
 const character_base data_fd2_battle_character_base_table[32] = {
     { 1, 1, 1, 42, 0, 4, { 0, 0, 0, 0 }, { 0, 132 }, { 192, 255, 255, 255 }, 0, 0, 0 },  /* 00 */
     { 1, 2, 3, 36, 0, 4, { 0, 0, 0, 0 }, { 0, 128 }, { 255, 255, 255, 255 }, 0, 0, 0 },  /* 01 */
@@ -796,24 +670,14 @@ const character_base data_fd2_battle_character_base_table[32] = {
     { 6, 25, 25, 12, 0, 4, { 0, 0, 0, 0 }, { 0, 129 }, { 255, 255, 255, 255 }, 0, 0, 0 },  /* 1F */
 };
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_character_growth_table @ 0x620A1  (748 bytes = 68 x 11)
+/* data_fd2_battle_character_growth_table @ 0x620A1
  *
- * Read-only per-form stat-growth table; 68 entries of struct
- * character_growth (11 bytes: ap, dp, dx, hp, mp -- one stat_growth_range
- * (min, max) pair of per-level random-roll bounds each -- and
- * spell_learning_idx -- an index into the spell-learning table, 0xFF = none).
- * Indexed by form id (0..67) via fd2_get_char_growth_entry @ 0x4E4D1
- * (base + idx*0xB, returns the entry). All consumer accesses are single
- * byte reads off the returned pointer: +0/+2/+4/+6/+8 (the min growth floors,
- * paired with the next byte as the exclusive upper bound -- actual max gain = byte-1, byte==min = fixed min)
- * and +0xA (spell_learning_idx, compared against 0xFF then used as a table
- * index). Readers: fd2_init_runtime_char_for_battle (0x10C50),
- * fd2_init_runtime_char_from_base_growth (0x112A5),
- * fd2_process_xp_and_level_up_for_char (0x1E292),
- * fd2_execute_class_promotion_with_dialog (0x31602). No writers (const).
- * Bytes are byte-exact from FD2.LE .object3 @ 0x620A1.
- */
+ * Stat gains per level and spell list of each form, indexed by runtime_char.form_id
+ * (0x00-0x1F characters, 0x20-0x43 promoted forms, CHARACTER_GROWTH_COUNT entries).
+ * Read through fd2_get_char_growth_entry. The starting stats of a character use the
+ * min of each range (see data_fd2_battle_character_base_table); a level-up
+ * (0x1E45B-0x1E4C7) and a promotion (0x31694-0x316F1) roll one gain per stat. A
+ * promotion rolls from the entry of the new form. */
 const character_growth data_fd2_battle_character_growth_table[68] = {
     { 0x06, 0x08, 0x04, 0x06, 0x02, 0x03, 0x08, 0x0c, 0x00, 0x00, 0xff },  /*   0 */
     { 0x07, 0x0a, 0x04, 0x06, 0x01, 0x03, 0x0a, 0x0f, 0x00, 0x00, 0xff },  /*   1 */
@@ -885,21 +749,13 @@ const character_growth data_fd2_battle_character_growth_table[68] = {
     { 0x08, 0x0c, 0x08, 0x0a, 0x03, 0x03, 0x0a, 0x0f, 0x00, 0x00, 0xff },  /*  67 */
 };
 
-/*
- * data_fd2_battle_spell_learning_table @ 0x626B3  (240 bytes = 20 entries x 12, .object3)
+/* data_fd2_battle_spell_learning_table @ 0x626B3
  *
- * Spell-learning table. Indexed by the spell_learning_idx field of a character's
- * growth entry (character_growth_table[*].field+0xA, 0xFF = no spells), NOT by
- * portrait id. Accessor fd2_get_spell_learning_entry returns &table[idx]
- * (the table address plus idx * 12 bytes).
- *
- * Each 12-byte entry = 6 (level, spell_id) pairs. The level-up handler
- * (fd2_process_xp_and_level_up_for_char) walks the 6 pairs; when a pair's level
- * equals the character's new level, that spell_id is granted. 0xFF marks an
- * unused pair slot (no level/spell). Both members are read as bytes
- * (*(byte*)(base + i*2) = level, *(byte*)(base + i*2 + 1) = spell_id), so the
- * table is a flat uint8 array; columns alternate level / spell_id.
- */
+ * Spells learned on level-up, indexed by character_growth.spell_learning_idx, not by
+ * character or job (SPELL_LEARNING_COUNT entries). Each entry holds six (level,
+ * spell_id) pairs; level 0xFF marks an unused pair.
+ * fd2_process_xp_and_level_up_for_char, the only reader, grants the spell of every
+ * pair whose level equals the level just reached (0x1E374-0x1E39A). */
 const spell_learning_entry data_fd2_battle_spell_learning_table[20] = {
     /* idx  lv0 sp0   lv1 sp1   lv2 sp2   lv3 sp3   lv4 sp4   lv5 sp5 */
     0x05,0x11, 0x09,0x01, 0x0f,0x1a, 0x15,0x02, 0x1a,0x1b, 0xff,0xff,  /*  0 */
