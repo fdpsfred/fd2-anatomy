@@ -1002,53 +1002,38 @@ wait_key:
  * Data definitions
  * ---------------------------------------------------------------- */
 
-/* data_fd2_input_idle_current_bios_tick_word @ 0x539F0  (zero-bss)
+/* data_fd2_input_idle_current_bios_tick_word @ 0x539F0
  *
- * BIOS timer tick (BIOS_TICK_WORD) read by the latest pass of the polling
- * loop of fd2_wait_for_input_with_idle. Write-only: the pass stores the tick
- * here (MOV [0x539F0],AX @ 0x11AC9) and compares the same register value,
- * sign-extended (MOVSX EDX,AX @ 0x11ACF), with
- * data_fd2_input_idle_last_rendered_tick_word; no instruction of the game
- * reads this word back.
- * Zero-initialized in BSS; first touched by a runtime write. */
+ * BIOS tick word (BIOS_TICK_WORD) read by the latest pass of the polling loop
+ * of fd2_wait_for_input_with_idle (0x11AC9). Write-only: the pass compares the
+ * value still in the register (0x11ACF) with
+ * data_fd2_input_idle_last_rendered_tick_word, and no game code reads this
+ * global. */
 int16 data_fd2_input_idle_current_bios_tick_word;
 
-/* data_fd2_input_idle_last_rendered_tick_word @ 0x539F2  (zero-bss)
+/* data_fd2_input_idle_last_rendered_tick_word @ 0x539F2
  *
- * BIOS timer tick (BIOS_TICK_WORD) read right after the last battle-frame
- * redraw of fd2_wait_for_input_with_idle. Every pass of its polling loop
- * compares the current tick with this word (MOVSX EAX,word ptr [0x539F2]
- * @ 0x11AD2); when they differ it redraws the frame and stores the tick read
- * after the redraw here (0x11AEC-0x11AEF), which paces the redraws at the
- * 18.2 Hz tick rate. The value persists across calls.
- * Zero-initialized in BSS; first touched by a runtime write. */
+ * BIOS tick word (BIOS_TICK_WORD) read right after the last battle frame
+ * redraw of fd2_wait_for_input_with_idle (0x11AEC). The polling loop redraws
+ * only when the current tick differs from it, so at most once per tick
+ * (18.2 Hz). It is kept across calls. */
 int16 data_fd2_input_idle_last_rendered_tick_word;
 
-/* data_fd2_engine_wait_one_bios_tick_last_seen @ 0x53A0C  (zero-bss)
+/* data_fd2_engine_wait_one_bios_tick_last_seen @ 0x53A0C
  *
- * Private 1-tick frame-pacer state for fd2_wait_one_bios_tick: caches the
- * last-observed BIOS midnight-tick (0:046C, 18.2 Hz). The function spins
- * while the live tick equals this cached value, then stores the new tick
- * here so the next call waits for the following tick (~55 ms step). The
- * tick is read sign-extended to 32 bits (asm: MOVSX EAX,word ptr [0x46C])
- * and the full 32-bit EAX is compared/stored as a dword (CMP EAX,dword
- * ptr [0x53A0C] / MOV [0x53A0C],EAX), so a low word of 0xFFFF caches as
- * 0xFFFFFFFF. Only read/written by fd2_wait_one_bios_tick.
- * Zero-initialized in BSS; first touched by a runtime write. */
+ * BIOS tick at which the last call of fd2_wait_one_bios_tick returned; the
+ * next call waits until the tick differs from it. Used by that function only.
+ * Holds the 16-bit tick word sign-extended to 32 bits (0x1347F), so it is
+ * negative for tick words of 0x8000 and above. */
 int32 data_fd2_engine_wait_one_bios_tick_last_seen;
 
-/* data_fd2_engine_wait_n_bios_ticks_last_seen @ 0x53A2C  (zero-bss)
+/* data_fd2_engine_wait_n_bios_ticks_last_seen @ 0x53A2C
  *
- * Start-of-wait BIOS tick (0:046C, 18.2 Hz, about 55 ms a tick) of
- * fd2_wait_n_bios_ticks. On entry the function stores the current tick
- * here and spins until the live tick has advanced by at least n_ticks
- * from it; on the way out it stores the tick once more. That last value
- * is never read: the next call overwrites it on entry (0x17ABF) before
- * the first read (0x17ACC). The tick is read sign-extended to 32 bits
- * (MOVSX at 0x17ABC and 0x17AE4) and the whole EAX is stored and read
- * back as a dword, so a tick word of 0xFFFF is held as 0xFFFFFFFF.
- * Only read/written by fd2_wait_n_bios_ticks.
- * Zero-initialized in BSS; first touched by a runtime write. */
+ * BIOS tick at which the current fd2_wait_n_bios_ticks call began; the loop
+ * measures the elapsed ticks from it. Used by that function only. The tick
+ * stored again on the way out (0x17AE7) is never read: the next call
+ * overwrites it on entry (0x17ABF). Holds the 16-bit tick word sign-extended
+ * to 32 bits, so it is negative for tick words of 0x8000 and above. */
 int32 data_fd2_engine_wait_n_bios_ticks_last_seen;
 
 /* data_fd2_input_key_input_mode (orig 0x53A8E) is byte 1 (AH / scancode) of the
@@ -1063,62 +1048,34 @@ int32 data_fd2_engine_wait_n_bios_ticks_last_seen;
  * scancodes (SCANCODE_KEYPAD_ENTER / SCANCODE_INSERT -> SCANCODE_ENTER;
  * SCANCODE_DELETE -> SCANCODE_ESC). */
 
-/* data_fd2_dialog_blink_phase_oscillator @ 0x53C13  (zero-bss)
+/* data_fd2_dialog_blink_phase_oscillator @ 0x53C13
  *
- * Dialog cursor/border blink-phase counter. A small free-running phase index
- * advanced off the BIOS midnight tick (0:046C) and read by the dialog repaint
- * code to alternate the selected corner/box sprite frame, producing the
- * highlight-blink animation. Accessed only as a 32-bit dword at every site
- * (asm: INC dword ptr [0x53C13] / CMP dword ptr [0x53C13],imm /
- * MOV dword ptr [0x53C13],0).
- *
- * Two writers with different wrap moduli share this one counter:
- *   - fd2_wait_input_with_dialog_repaint (settings/options dialog): increments
- *     once per >3-tick step and wraps 0<->1 (CMP ...,2), so the selected
- *     border corner toggles between sprite frame A and A+1.
- *   - fd2_dialog_yes_no_prompt_loop (text / Yes-No prompt): increments once
- *     per >=2-tick step and wraps 0..3 (CMP ...,4); the Yes/No highlight uses
- *     value/2 as its 0/1 frame offset, and the value is reset to 0 on both
- *     exit paths (Esc -> return -1, confirm -> return 1).
- * Read-only consumer fd2_repaint_settings_dialog_borders adds this value to a
- * sprite index for the currently-selected corner.
- * Zero-initialized in BSS; first touched by a runtime read-modify-write. */
+ * Blink phase of the selected item in the cross menu and in the Yes/No
+ * prompt. The two input loops share it, with different periods:
+ *   - fd2_wait_input_with_dialog_repaint (cross menu): 0..1, one step when
+ *     more than 3 ticks have passed. fd2_repaint_settings_dialog_borders adds
+ *     it to the sprite number of the selected option (0x17A85).
+ *   - fd2_dialog_yes_no_prompt_loop: 0..3, one step when 2 or more ticks have
+ *     passed. Half of it (0 or 1) is added to the sprite number of the
+ *     selected box (0x19D1E); it is set back to 0 when the prompt is confirmed
+ *     or cancelled.
+ * The tick of the last step is in
+ * data_fd2_dialog_blink_phase_oscillator_tick_latch. */
 int32 data_fd2_dialog_blink_phase_oscillator;
 
-/* data_fd2_dialog_blink_phase_oscillator_tick_latch @ 0x53C17  (zero-bss)
+/* data_fd2_dialog_blink_phase_oscillator_tick_latch @ 0x53C17
  *
- * Tick reference for the dialog-blink oscillator's step divider. Latches the
- * BIOS midnight tick counter (0:046C) at the moment the oscillator above last
- * advanced; the repaint loops gate the next advance on
- * (signed) (BIOS_tick - this_latch) crossing their step threshold.
- * Accessed only as a 32-bit dword at every site (asm:
- * SUB EAX,dword ptr [0x53C17] / MOV [0x53C17],EAX with the tick sign-extended
- * via CWDE/MOVSX), and the difference is compared with signed jumps (JG/JGE),
- * so the divider re-arms correctly across the day rollover.
- *
- * Both writers of the partner counter (0x53C13) share this latch:
- *   - fd2_wait_input_with_dialog_repaint: re-latches once the diff exceeds 3.
- *   - fd2_dialog_yes_no_prompt_loop:    re-latches once the diff reaches 2.
- * Zero-initialized in BSS; the first loop entry reads 0, which forces an
- * immediate advance + latch of the current tick. */
+ * BIOS tick at which data_fd2_dialog_blink_phase_oscillator last advanced,
+ * the 16-bit tick word sign-extended to 32 bits. Written by both loops that
+ * advance the phase (0x178F8, 0x19B51). They take the current tick minus this
+ * value as a signed number and also advance when it is negative (0x178CE-0x178D5,
+ * 0x19B27-0x19B2E), as it is once the tick word has gone from 0x7FFF to 0x8000. */
 uint32 data_fd2_dialog_blink_phase_oscillator_tick_latch;
 
-/* data_fd2_ui_recruitment_screen_repaint_tick_latch @ 0x54127  (zero-bss)
+/* data_fd2_ui_recruitment_screen_repaint_tick_latch @ 0x54127
  *
- * Tick reference for the recruitment screen's throttled repaint. Latches the
- * BIOS midnight tick counter (0:046C) at the moment the recruitment select
- * screen was last redrawn; the wait-for-input loop repaints (and blits the
- * composed frame to 0xA0000) only when the current tick differs from this
- * latch, so the screen refreshes at most once per BIOS tick.
- * Accessed only as a 32-bit dword at both sites (asm:
- * CMP EAX,dword ptr [0x54127] / MOV [0x54127],EAX with the tick sign-extended
- * via MOVSX from word [0x46C]); the C code compares and stores the
- * sign-extended tick word.
- *
- * Single writer/reader fd2_wait_input_with_recruitment_repaint:
- *   - reads the latch each iteration to decide whether to repaint;
- *   - re-latches the current tick right before it repaints.
- * Zero-initialized in BSS; the first loop entry reads 0, which (unless the
- * BIOS tick is also 0) forces an immediate repaint + latch of the current
- * tick. */
+ * BIOS tick latched just before the last redraw of the recruitment screen by
+ * fd2_wait_input_with_recruitment_repaint, its only user. The screen is redrawn
+ * only when the current tick differs from it, so at most once per tick
+ * (18.2 Hz). Holds the 16-bit tick word sign-extended to 32 bits (0x32040). */
 int32 data_fd2_ui_recruitment_screen_repaint_tick_latch;
