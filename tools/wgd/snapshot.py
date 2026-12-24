@@ -18,9 +18,13 @@ from __future__ import annotations
 
 import re
 import struct
+import sys
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import srcsize  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
 INCLUDE = REPO / "src" / "include"
@@ -273,18 +277,6 @@ DERIVED = [RUNCHAR_ALLOC]
 RUNTIME_CHAR_SIZE = 0x50        # sizeof(runtime_char), src/include/common.h
 
 
-def malloc_len(pointer: str, src: Path = SRC) -> int:
-    """The allocated length of a heap block whose pointer is set from one malloc(<literal>) in
-    src/ (the roster buffer and the tile-event consumed flags, both allocated by main)."""
-    pat = re.compile(r"\b%s\s*=\s*\([^)]*\)\s*malloc\(\s*(0x[0-9A-Fa-f]+|\d+)\s*\)\s*;"
-                     % re.escape(pointer))
-    hits = {int(m.group(1), 0) for p in sorted(src.rglob("*.c"))
-            for m in pat.finditer(p.read_text(encoding="latin-1"))}
-    if len(hits) != 1:
-        raise ValueError("%s: expected one malloc(<literal>) in src/, found %s" % (pointer, hits))
-    return hits.pop()
-
-
 def heap_size(ram: bytes, ptr: int) -> int:
     """Usable length of the heap block malloc returned as `ptr`. Watcom CLIB3S __MemAllocator
     (0x3D270, the same library object in the original and in the rebuild) keeps a block's size,
@@ -321,8 +313,8 @@ class StateReader:
         self.locator = Locator(objects)
         self.layout = layout
         self.fdfield = fdfield
-        self.roster_len = malloc_len(POINTERS["ROSTER"])
-        self.consumed_len = malloc_len(POINTERS["CONSUMED"])
+        self.roster_len = srcsize.malloc_len(POINTERS["ROSTER"], SRC)
+        self.consumed_len = srcsize.malloc_len(POINTERS["CONSUMED"], SRC)
 
     def value(self, ram: bytes, name: str) -> int:
         s = self.layout[name]

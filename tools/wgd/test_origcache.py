@@ -272,13 +272,13 @@ class FingerprintUnit(TempCache, unittest.TestCase):
 
     def test_src_malloc_length(self):
         ptr = S.POINTERS["ROSTER"]
-        pat = re.compile(r"\b%s\s*=\s*\([^)]*\)\s*malloc\(\s*(0x[0-9A-Fa-f]+|\d+)" % ptr)
+        pat = re.compile(r"\b%s\s*=\s*\([^)]*\)\s*malloc\(([^;]*)\);" % ptr)
         hits = [(p, m) for p in sorted((self.root / "src").rglob("*.c"))
                 for m in [pat.search(p.read_text(encoding="latin-1"))] if m]
         self.assertEqual(len(hits), 1)
         p, m = hits[0]
         text = p.read_text(encoding="latin-1")
-        new = text[:m.start(1)] + hex(int(m.group(1), 0) + 4) + text[m.end(1):]
+        new = text[:m.start(1)] + m.group(1) + " + 4" + text[m.end(1):]
         old = p.read_bytes()
         self.check("the roster's malloc length", lambda: p.write_text(new, encoding="latin-1",
                                                                      newline=""),

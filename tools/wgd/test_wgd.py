@@ -43,6 +43,7 @@ sys.path.insert(0, str(REPO / "tools" / "fd2_diff"))
 import dosrun  # noqa: E402
 import keyinj  # noqa: E402
 import snapshot as S  # noqa: E402
+import srcsize  # noqa: E402
 import wgd  # noqa: E402
 import extract_state  # noqa: E402
 import run_original  # noqa: E402
@@ -382,10 +383,10 @@ class LEAndSymbols(unittest.TestCase):
             S.layout_rebuild(objects, bad, S.NAMES)
 
     def test_malloc_lengths_from_src(self):
-        self.assertEqual(S.malloc_len(S.POINTERS["ROSTER"]), 0xA00)
-        self.assertEqual(S.malloc_len(S.POINTERS["CONSUMED"]), 0x20)
-        with self.assertRaises(ValueError):
-            S.malloc_len(S.POINTERS["TILEMAP"])     # set by fd2_load_dat_resource, no malloc
+        self.assertEqual(srcsize.malloc_len(S.POINTERS["ROSTER"], S.SRC), 0xA00)
+        self.assertEqual(srcsize.malloc_len(S.POINTERS["CONSUMED"], S.SRC), 0x20)
+        with self.assertRaises(ValueError):     # set by fd2_load_dat_resource, no malloc
+            srcsize.malloc_len(S.POINTERS["TILEMAP"], S.SRC)
 
 
 class LiveRun(unittest.TestCase):

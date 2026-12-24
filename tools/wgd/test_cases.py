@@ -39,6 +39,7 @@ import endturn  # noqa: E402
 import keyinj  # noqa: E402
 import macro  # noqa: E402
 import snapshot as S  # noqa: E402
+import srcsize  # noqa: E402
 import wgd  # noqa: E402
 
 TEST = REPO / "workspace" / "wgd" / "test_cases"
@@ -206,9 +207,9 @@ class HeapAndExceptions(unittest.TestCase):
             ram = S.guest_ram(TEST / CASE / side / "snap" / "k00008.sav")
             ptr = {k: reader.value(ram, v) for k, v in S.POINTERS.items()}
             self.assertEqual(S.heap_size(ram, ptr["RUNCHAR"]), battle, side)
-            self.assertEqual(S.heap_size(ram, ptr["ROSTER"]), S.malloc_len(S.POINTERS["ROSTER"]))
+            self.assertEqual(S.heap_size(ram, ptr["ROSTER"]), srcsize.malloc_len(S.POINTERS["ROSTER"], S.SRC))
             self.assertEqual(S.heap_size(ram, ptr["CONSUMED"]),
-                             S.malloc_len(S.POINTERS["CONSUMED"]))
+                             srcsize.malloc_len(S.POINTERS["CONSUMED"], S.SRC))
             st = wgd.from_json(json.loads((TEST / CASE / side / "checkpoints.json").read_text(
                 encoding="utf-8"))["checkpoints"]["8"]["state"])
             self.assertEqual(st[S.RUNCHAR_ALLOC], battle)

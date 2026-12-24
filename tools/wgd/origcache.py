@@ -42,6 +42,7 @@ import dosrun  # noqa: E402
 import keyinj  # noqa: E402
 import shared_cache  # noqa: E402
 import snapshot as S  # noqa: E402
+import srcsize  # noqa: E402
 import wgd  # noqa: E402
 
 NAMESPACE = "wgd_original"
@@ -127,7 +128,7 @@ def layout(exe: Path, include: Path, src: Path) -> str:
     lay = S.layout_original(S.le_objects(exe), S.NAMES, include)
     return json.dumps({"symbols": {n: [s.obj, s.offset, s.width, s.signed]
                                    for n, s in sorted(lay.items())},
-                       "malloc": {p: S.malloc_len(p, src) for p in sorted(
+                       "malloc": {p: srcsize.malloc_len(p, src) for p in sorted(
                            (S.POINTERS["ROSTER"], S.POINTERS["CONSUMED"]))}}, sort_keys=True)
 
 

@@ -32,6 +32,7 @@ python tools/wgd/cases.py list
 | `wgd.py` | 單一案例的 `run`、`compare`、`diff`；套用例外紀錄 | `output.md` |
 | `decode.py` | 跑一邊、解碼快照、判定檢查點 | `output.md` |
 | `snapshot.py` | 讀 DOSBox-X 快照：定位 LE 物件與符號，讀出比對用的狀態 | `output.md` |
+| `srcsize.py` | 從 src/ 的程式碼讀出堆積區塊的 `malloc` 長度 | `cases.md` |
 | `dosrun.py` | 準備遊戲目錄、執行 DOSBox-X、逐張複製快照；`tools/fd2_diff/run_original.py` 也用它 | |
 | `keyinj.S`、`keyinj.py` | 送鍵 TSR；排程的解析與 `KEYINJ.COM` 的產生 | `schedules.md` |
 | `macro.py` | 戰場隨機選單巨集 | `schedules.md` |
@@ -62,4 +63,5 @@ python tools/wgd/test_<名稱>.py [-k 類別]
 | `test_townmenu.py` | 城鎮選單巨集、陣亡衍生存檔 | 約 3 分鐘 |
 | `test_origcache.py` | 原版結果快取 | 約 6 分鐘，名額上限大於 4 時直接失敗；`-k Unit` 不需要 DOSBox-X，約半分鐘 |
 | `test_blockcov.py` | 區塊涵蓋率版 | 每次都建置兩支 EXE；另需 `keystone-engine`、`unicorn` |
+| `test_srcsize.py` | `srcsize.py` | 不需要 DOSBox-X |
 | `test_field_survey.py` | `field_survey.py` | 不需要 DOSBox-X |

@@ -45,6 +45,7 @@ python tools/wgd/cases.py rename 舊名 新名
 - **指紋**：原版 EXE 與遊戲檔、存檔內容、排程的鍵流與 `rest=`、`keyinj.S` 與 LLVM 版本、DOSBox-X 執行檔、cycles 與 turbo、`keyinj.py`／`dosrun.py`／`decode.py`／`snapshot.py` 中原版用得到的程式，以及解碼時從 src/ 取的符號位址、寬度、號性與兩個 `malloc` 長度。任何一項改變就自動重跑原版。
 - **不影響快取的改動**：註解、docstring、換行、排程的註解、`wgd.py`／`cases.py`／`blockcov.py`／`origcache.py`、例外紀錄（比對時才套用），以及沒有改變上述符號與長度的 src/ 改動。
 - `origcache.py` 的 `NOT_RUN` 列出 `snapshot.py`、`keyinj.py` 中原版用不到的頂層定義。改了這兩支程式的名稱要同步；新增只有重建版用到的定義也列進去，才不會讓全部快取失效。
+- `srcsize.py` 不在指紋的程式之列：它只算 `malloc` 長度，而算出的長度本身就是指紋的一項。它去掉註解後讀程式碼，以 `src/include/` 的 enum 常數計算引數；算不出來（`sizeof`、變數、不認得的名稱）就報錯。
 - **產生的條件**：DOSBox-X 名額上限大於 4 時拒絕產生，錯誤訊息附上改回 4 的指令。同時跑太多會讓快照變稀疏、檢查點判定不出來。執行時也不能有其他重負載，這一點工具查不出來，由執行的人負責。
 - **不存入的結果**：沒有讀完全部鍵的執行（`timeout`、`exited`），以及執行期間輸入被改動的執行。這次比對照用，下次會重跑。
 - 舊指紋的結果由 `shared_cache.py prune` 清理。
