@@ -1,55 +1,72 @@
-# TAI.DAT — cinematic 地形底座圖 (BG.DAT 配對)
+# TAI.DAT — 戰鬥演出的地形底座圖
 
-TAI.DAT 是一個 RLE sprite 檔案庫。它唯一的用途是在戰鬥／法術／必殺技／召喚等
-cinematic 畫面裡，當作畫面右側單位（隊伍非敵方的一方）腳下的地形底座：40 張可繪製的圖
-都是該地形材質的橢圓平台。每次都固定畫在座標 `(0xA4, 0x9D)`，疊在畫於 `(0, 0x32)` 的
-BG.DAT 後景之上、單位精靈之下（例如 0x291B9 先畫底座，0x291CF 才畫單位）。
+TAI.DAT 存放全螢幕戰鬥演出（物理攻擊、法術、必殺技、召喚）中，畫面右側單位腳下的地形底座。
+站在右側的是非敵方單位，敵方單位站在左側，沒有底座。每張底座是一個橢圓形平台，表面是草地、
+泥土、木板、石板、雪地等地形材質。
 
-檔名 `TAI` 只是一個縮寫（字面近似 "Terrain AI"），但與遊戲 AI 邏輯完全無關：
-內容是純 sprite 圖檔，戰鬥 AI 的地形參數不在這裡；per-terrain 的 palette 也不在這裡
-（palette 另由 FDOTHER.DAT 載入）。
-
-- file size 94,917 bytes，56 entries（idx 0..55），與 BG.DAT 同 index 網域。
+檔案大小 94,917 bytes，共 56 筆（編號 0–55）。檔案裡只有圖，沒有調色盤或戰鬥數值。
 
 ## 檔案格式
 
-LLLLLL archive（統一格式見 `overview.md`）。每個 entry 是一段 RLE 4-op sprite
-stream：`+0 u16 width`、`+2 u16 height`、`+4` 起為 command byte 串。opcode 表、
-len 公式與 palette_op 模式是所有 RLE sprite 共用的編碼，見 `codecs.md`，此處不重述。
+外層是 LLLLLL archive，格式見 [overview.md](overview.md)。每筆是一張 RLE 4-op 圖（寬、高各一個
+u16，之後是指令流），編碼見 [codecs.md](codecs.md)。
 
-56 個 entry 中 16 個是 7-byte placeholder，內容為常數 `0A 00 03 00 C9 C9 C9`
-（與 BG.DAT 共用同一個 placeholder 常數）；其餘 40 個是可繪製的 RLE sprite，
-全數以 `+0 u16 width / +2 u16 height / +4 command 流` 的格式 round-trip 解碼還原無誤
-（payload 無任何未解 opcode，編碼即 `codecs.md` §A 的 RLE 4-op）。
+| 種類 | 筆數 | 編號 | 內容 |
+|---|---|---|---|
+| 底座圖 | 40 | 其餘編號 | 寬 153–155、高 39–42 像素 |
+| 空白圖 | 16 | 0–3、11–13、15、20、23、25、26、39、46、48、54 | 固定 7 bytes：`0A 00 03 00 C9 C9 C9` |
 
-## 載入與繪製
+空白圖寬 10、高 3，三列都是一個「跳過 10 像素」的指令，所以畫了也看不到任何東西。
+載入空白圖就等於不畫底座。
 
-TAI.DAT 全 binary 恰好有 6 個載入點，每一點都透過 `fd2_load_dat_resource`
-（filename string `"TAI.DAT"` @ 0x52393）載入後，交給 `fd2_rle_blit_sprite`
-（或其 palette-remap 姊妹版 `fd2_rle_blit_with_palette_remap`，見 `codecs.md`）畫到
-`(0xA4, 0x9D)`。6 個載入點的 `old_buf` 引數皆為 0，TAI 與其配對的 BG 各自
-獨立 `malloc`／`free`，兩者不共用 buffer slot。
+## 選用哪一張
 
-| 載入函數 | index 來源 |
-|---|---|
-| `fd2_execute_special_attack_skill` @ 0x276ec | terrain-indexed：施法者腳下 tile attribute byte（out-buf +6） |
-| `fd2_execute_summon_spell_cast` @ 0x27fc9 | terrain-indexed：施法者腳下 tile attribute byte |
-| `fd2_play_spell_cast_sequence` @ 0x2A6BD | terrain-indexed：施法者／目標 tile attribute byte |
-| `fd2_play_full_combat_cinematic` @ 0x28a6c | terrain-indexed：一般類用腳下 tile attribute byte（主路徑）；免疫/飛行類（bClass 0x13 或 archetype 4/5、portrait≠0x1c）改用 per-chapter cinematic override byte（override==0 亦不退回；該退回僅作用於 BG split index，非 TAI index）；scripted event 強制固定值 |
-| `fd2_play_figani_char_intro_animation` @ 0x28784 | 固定 idx 3（`TAI_EMPTY`，不畫任何像素） |
-| `fd2_play_final_chapter_30_ending` @ 0x2c405 | 固定 idx 3（`TAI_EMPTY`，不畫任何像素） |
+編號與 BG.DAT（見 [bg.md](bg.md)）共用同一套地形編號，平常取自單位所站格子的地形屬性 +2 byte
+（`cinematic_terrain`，見 [fdshap.md](fdshap.md)）。全程式有 6 處載入 TAI.DAT，都經由
+`fd2_load_dat_resource`，檔名字串是 `data_fd2_string_resource_filename_tai_dat` @ 0x52393：
 
-4 個 terrain-indexed 載入點用施法者／目標腳下的 tile attribute byte（或 per-chapter
-cinematic override）當 index，讓底座圖隨戰場地形變化；2 個固定 idx 3 載入點載入的是
-空白 placeholder（三列都是透明跳過），等於不畫底座。
+| 載入的函式 | 載入處 | 編號 |
+|---|---|---|
+| `fd2_play_full_combat_cinematic` @ 0x28A6C | 0x28C4B | 非敵方單位腳下的地形；飛行單位與片尾對打另有規則，見下 |
+| `fd2_play_spell_cast_sequence` @ 0x2A6BD | 0x2A93A | 施法者是敵方時用目標的地形，否則用施法者的地形；飛行單位見下 |
+| `fd2_execute_special_attack_skill` @ 0x276EC | 0x278A9 | 施法者腳下的地形 |
+| `fd2_execute_summon_spell_cast` @ 0x27FC9 | 0x2805D | 施法者腳下的地形 |
+| `fd2_play_figani_char_intro_animation` @ 0x28784 | 0x2883C | 固定 3（空白圖） |
+| `fd2_play_final_chapter_30_ending` @ 0x2C405 | 0x2C58F | 固定 3（空白圖） |
 
-## 與 BG.DAT 的對應
+**飛行單位**：職業是龍騎士，或種族是龍人、魔族的單位，達克塞除外。前兩個函式對飛行單位改用
+`data_fd2_chapter_combat_cinematic_default_terrain_table` @ 0x52363 中該章的預設值。
+這張表在第 25、26、27、29、30 章是 0，其他各章都是 3。
 
-TAI.DAT 與 BG.DAT 都是 56 entries、同 index 網域、共用同一個 placeholder 常數
-`0A 00 03 00 C9 C9 C9`。cinematic 合成時兩者成對載入：BG.DAT 後景畫在 `(0, 0x32)`，
-TAI.DAT 底座畫在 `(0xA4, 0x9D)`，疊在同一張 clear buffer 上。BG.DAT 的格式與用途見
-`bg.md`。
+- 物理攻擊直接拿這個值當編號。0 與 3 都是空白圖，所以飛行單位腳下一律沒有底座。
+- 法術在預設值是 0 時改用格子的地形，所以上述五章的飛行單位仍可能有底座；其他各章沒有。
+  目標有好幾個時，由 `fd2_resolve_terrain_for_aoe_targets` @ 0x2B5E1 從最後一個目標往前逐一決定：
+  不飛行的目標一定換成自己腳下的地形，飛行的目標只在目前的值是 0 時才換。
+
+**片尾對打**：`fd2_play_game_ending_cinematic` 逐組指定地形編號，
+`fd2_play_full_combat_cinematic` 直接用它當編號。攻擊者是聖寇拉斯或轉職成龍騎士的亞雷斯，
+或防守者是轉職成龍騎士的洛娜時，改用 3，不畫底座。
+
+## 繪製
+
+底座的定位是 (0xA4, 0x9D)，疊在畫於 (0, 0x32) 的 BG.DAT 背景上，再由右側單位的圖蓋在上面。
+非敵方單位滑入畫面時，底座跟著單位一起從右邊移到定位，每格 10 像素
+（`fd2_play_char_intro_slide_in_anim` @ 0x29164）。敵方單位滑入時底座先畫好、不移動；
+右側沒有單位時就不畫。
+
+一般用 `fd2_rle_blit_sprite` 畫。法術與召喚把背景染色時，底座也用
+`fd2_rle_blit_with_palette_remap` 以同一張換色表重畫：
+
+- `fd2_play_figani_animation_loop` @ 0x2B659：施法動作到達命中格時染色。
+- `fd2_play_spell_cast_sequence`：法術結束時連續三格依序換用三張換色表，最後畫回原色。
+
+## 與 BG.DAT 的差別
+
+- 同一次演出的背景與底座不一定同號。雙方同在一個畫面的物理攻擊與法術，背景依左側單位的地形、
+  底座依右側單位的地形；召喚的背景與底座都依施法者的地形。
+- BG.DAT 的空白圖內容相同，但只有 10 筆。編號 0–3、25、48 在 BG.DAT 有背景圖，在 TAI.DAT 是空白圖。
 
 ## 工具
 
-- 解碼與 round-trip render 驗證見 `tools/decoders/_index.md`。
+`tools/decoders/bg_tai_decoder.py` 的 `--list` 列出兩個檔每一筆的大小與開頭 bytes，`--tai-summary`
+統計 TAI.DAT 各筆的大小。它只能把 BG.DAT 解成圖，沒有輸出底座圖的功能。
