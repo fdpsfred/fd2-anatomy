@@ -1,125 +1,152 @@
-# FDSHAP.DAT — 戰鬥地形 tile sheet + tile attribute
+# FDSHAP.DAT — 戰場地圖的圖磚圖與圖磚屬性
 
-每章戰鬥場景的 24×24 地形 tile sheet 與 4-byte/tile 屬性資料。戰鬥地圖由
-compositor 依 FDFIELD tile map 逐格擺放這些 tile 組成，並非單張預算圖。
-file size 3,557,794 bytes，66 entries (idx 0..65)。
+FDSHAP.DAT 存放戰場地圖的圖磚組。每組兩筆：一張 24×24 圖磚圖，以及每個圖磚 4 bytes 的屬性表。
+地圖上每一格用哪個圖磚由 FDFIELD.DAT 決定，畫面是逐格拼出來的。
 
-## 檔案格式
+檔案大小 3,557,794 bytes，共 66 筆（編號 0–65），也就是 33 組。外層是 LLLLLL archive，
+格式見 [overview.md](overview.md)。
 
-LLLLLL archive (詳 `overview.md`)。
+## 選用哪一組
 
-## idx 公式
-
-```
-shap_id = chapter_battle_setup[0]   // FDFIELD chapter_id × 3 + 1 entry 的 first byte
-FDSHAP[shap_id × 2 + 0] = data_fd2_battle_scene_tile_gfx_ptr   (24×24 tile sheet)
-FDSHAP[shap_id × 2 + 1] = tile_attribute_flags    (4 bytes/tile)
-```
-
-## 33 章 × 2 = 66 idx 完整對照表
-
-| Chapter | tile_event idx | shap_id | FDSHAP[tile_sheet] | FDSHAP[attr] |
-|---|---|---|---|---|
-| ch1  |  1 | 0x00 |  0 |  1 |
-| ch2  |  4 | 0x01 |  2 |  3 |
-| ch3  |  7 | 0x02 |  4 |  5 |
-| ch4  | 10 | 0x03 |  6 |  7 |
-| ch5  | 13 | 0x04 |  8 |  9 |
-| ch6  | 16 | 0x05 | 10 | 11 |
-| ch7  | 19 | 0x06 | 12 | 13 |
-| ch8  | 22 | 0x07 | 14 | 15 |
-| ch9  | 25 | 0x08 | 16 | 17 |
-| ch10 | 28 | 0x09 | 18 | 19 |
-| ch11 | 31 | 0x0A | 20 | 21 |
-| ch12 | 34 | 0x0B | 22 | 23 |
-| ch13 | 37 | 0x0C | 24 | 25 |
-| ch14 | 40 | 0x0D | 26 | 27 |
-| ch15 | 43 | 0x0E | 28 | 29 |
-| ch16 | 46 | 0x0F | 30 | 31 |
-| ch17 | 49 | 0x10 | 32 | 33 |
-| ch18 | 52 | 0x11 | 34 | 35 |
-| ch19 | 55 | 0x12 | 36 | 37 |
-| ch20 | 58 | 0x13 | 38 | 39 |
-| ch21 | 61 | 0x14 | 40 | 41 |
-| ch22 | 64 | 0x15 | 42 | 43 |
-| ch23 | 67 | 0x16 | 44 | 45 |
-| ch24 | 70 | 0x17 | 46 | 47 |
-| ch25 | 73 | 0x18 | 48 | 49 |
-| ch26 | 76 | 0x19 | 50 | 51 |
-| ch27 | 79 | 0x1A | 52 | 53 |
-| ch28 | 82 | 0x1B | 54 | 55 |
-| ch29 | 85 | 0x1C | 56 | 57 |
-| ch30 | 88 | 0x1D | 58 | 59 |
-| ending_map | 91 | 0x1E | 60 | 61 |
-| prologue_map_b | 94 | 0x1F | 62 | 63 |
-| prologue_map_a | 97 | 0x20 | 64 | 65 |
-
-特性：33 章 × 2 = 66 FDSHAP idx **完整 1:1 對應**；shap_id 線性連續 0x00..0x20；
-0 unused、0 共用 — 每章獨佔一對。
-
-ch23 mid-switch 切到 ch24 場景 → FDSHAP[46/47]。機制不走 shap_id 間接：
-`fd2_chapter_23_end` Phase 2 先 `current_chapter_id += 1` (22 → 23)，再直接以
-`fd2_load_dat_resource` 硬編載入 FDFIELD[0x45] / FDSHAP[0x2E]=46 (tile sheet) /
-FDSHAP[0x2F]=47 (attr)，未經 `fd2_load_chapter_battle_data` 或 tile_event[0] shap_id 推導。
-
-## data_fd2_battle_scene_tile_gfx_ptr (`shap_id × 2 + 0`)
-
-24×24 地形 tile sheet，供戰鬥地圖 compositor 依 tile map 逐格擺放。layout
-(`fd2_convert_battle_tiles_to_24px @ 0x1399C` 消費)：
+圖磚組編號 `tile_set_id` 是該地圖戰場設定（FDFIELD.DAT 第 `chapter_id × 3 + 1` 筆，見
+[fdfield.md](fdfield.md)）的第一個 byte：
 
 ```
-+0  u16 LE  tile width  (= 0x18 = 24)
-+2  u16 LE  tile height (= 0x18 = 24)
-+4  u16 LE  tile_count
-+6  int32 LE [tile_count]  各 tile 相對 sheet base 的 byte offset
-各 tile：command-only 的 RLE 4-op 指令流，固定 24×24
-        (in-game 由 `fd2_convert_battle_tiles_to_24px @ 0x1399C` 消費)
+FDSHAP[tile_set_id × 2 + 0]   圖磚圖，載入到 data_fd2_battle_scene_tile_gfx_ptr（0x53A5D）
+FDSHAP[tile_set_id × 2 + 1]   屬性表，載入到 data_fd2_tile_attribute_table_ptr（0x53A69）
 ```
 
-每個 tile 的 RLE 4-op 編碼與 `fd2_rle_blit_sprite @ 0x4E63D` 相同 (詳見
-`resource_info/codecs.md`)，FDSHAP tile 專屬點：固定 24×24、指令流無 `[w][h]`
-header (寬高由 sheet header 的 `0x18/0x18` 統一決定)。
+載入的時機：
 
-ch1 sample (FDSHAP[0])：147,740 bytes，288 個 24×24 tile。
+- 進入地圖時，`fd2_load_chapter_battle_data` @ 0x1088D 兩筆都載入；讀取戰場進度時由
+  `fd2_load_save_and_init_engine` @ 0x10010 載入。
+- 全螢幕戰鬥演出開始時會釋放圖磚圖，結束回到地圖時只重新載入圖磚圖，屬性表一直留在記憶體。
+- 第 23 章結尾由 `fd2_chapter_23_end`（0x24A3E–0x24A87）換成第 24 章的地圖，直接寫死編號
+  FDFIELD[69]、FDSHAP[46]、FDSHAP[47]，不經過 `tile_set_id`。
 
-## tile_attribute_flags (`shap_id × 2 + 1`)
+## 33 組圖磚對照表
 
-- 4 bytes per tile，無 header，以 `buffer + tile_id × 4` 索引。
-- `fd2_read_tile_attribute_at_pos @ 0x12E38` 把整整 4 個 byte 抄進一個 8-byte
-  out-buffer（`+0`→`out+4`、`+1`→`out+5`、`+2`→`out+6`、`+3`→`out+7`；另在 `out+0/+2`
-  放 tile-map 的 sprite_idx 與 5-bit terrain_class）。各 byte 的實際消費者：
+每張地圖用自己的一組，`tile_set_id` 恰好等於 `chapter_id`。
+
+| 地圖 | chapter_id | tile_set_id | 圖磚圖編號 | 圖磚數 | 屬性表編號 | 屬性筆數 |
+|---|---|---|---|---|---|---|
+| 第 1 章 | 0 | 0 | 0 | 288 | 1 | 300 |
+| 第 2 章 | 1 | 1 | 2 | 192 | 3 | 300 |
+| 第 3 章 | 2 | 2 | 4 | 288 | 5 | 300 |
+| 第 4 章 | 3 | 3 | 6 | 192 | 7 | 300 |
+| 第 5 章 | 4 | 4 | 8 | 288 | 9 | 300 |
+| 第 6 章 | 5 | 5 | 10 | 288 | 11 | 300 |
+| 第 7 章 | 6 | 6 | 12 | 192 | 13 | 300 |
+| 第 8 章 | 7 | 7 | 14 | 384 | 15 | 400 |
+| 第 9 章 | 8 | 8 | 16 | 192 | 17 | 300 |
+| 第 10 章 | 9 | 9 | 18 | 192 | 19 | 300 |
+| 第 11 章 | 10 | 10 | 20 | 192 | 21 | 300 |
+| 第 12 章 | 11 | 11 | 22 | 288 | 23 | 300 |
+| 第 13 章 | 12 | 12 | 24 | 288 | 25 | 326 |
+| 第 14 章 | 13 | 13 | 26 | 288 | 27 | 300 |
+| 第 15 章 | 14 | 14 | 28 | 288 | 29 | 350 |
+| 第 16 章 | 15 | 15 | 30 | 192 | 31 | 300 |
+| 第 17 章 | 16 | 16 | 32 | 288 | 33 | 300 |
+| 第 18 章 | 17 | 17 | 34 | 384 | 35 | 330 |
+| 第 19 章 | 18 | 18 | 36 | 192 | 37 | 200 |
+| 第 20 章 | 19 | 19 | 38 | 192 | 39 | 200 |
+| 第 21 章 | 20 | 20 | 40 | 288 | 41 | 300 |
+| 第 22 章 | 21 | 21 | 42 | 288 | 43 | 300 |
+| 第 23 章 | 22 | 22 | 44 | 384 | 45 | 390 |
+| 第 24 章 | 23 | 23 | 46 | 96 | 47 | 100 |
+| 第 25 章 | 24 | 24 | 48 | 192 | 49 | 180 |
+| 第 26 章 | 25 | 25 | 50 | 96 | 51 | 100 |
+| 第 27 章 | 26 | 26 | 52 | 288 | 53 | 300 |
+| 第 28 章 | 27 | 27 | 54 | 288 | 55 | 300 |
+| 第 29 章 | 28 | 28 | 56 | 384 | 57 | 390 |
+| 第 30 章 | 29 | 29 | 58 | 288 | 59 | 300 |
+| 結局地圖 | 30 | 30 | 60 | 192 | 61 | 200 |
+| 序章第二個場景 | 31 | 31 | 62 | 192 | 63 | 200 |
+| 序章第一個場景 | 32 | 32 | 64 | 192 | 65 | 300 |
+
+圖磚數與屬性筆數不一定相同，但每張地圖實際放置的圖磚編號都在兩者的範圍內。
+結局地圖的圖磚圖與第 11 章的內容完全相同，只有屬性表不同；結局地圖與序章第二個場景的屬性表
+也相同，200 筆全是 0。
+
+## 圖磚圖
 
 ```
-+0  byte  animation / renderable / event flag bitfield:
-            0x04 = animated frame +1/tick
-            0x08 = animated frame +2/tick
-            0x10 = palette half-step
-            0x80 = renderable (gate tile blit)
-            0x20 / 0x40 = event-class
-          消費者：fd2_blit_animated_tile_at_pos（0x08 動畫、0x80 renderable）、
-          fd2_composite_battle_tile_map、fd2_read_tile_attribute_at_pos。
-+1  byte  terrain 戰鬥修正 class (值域 0..5)。索引兩張 const int32[6] 修正表：
-            data_fd2_battle_tile_attr_ap_modifier_table  = {5, 0, -5, -5, -5, 0}  → AP %
-            data_fd2_battle_tile_attr_dp_modifier_table = {0, 0, 10, 10, -5, 0}  → DP %
-          攻方 AP、守方 DP 各按站立 tile 的此 class 加成 ±%。消費者（皆讀 out+5）：
-          命中／傷害結算 fd2_calculate_combat_hit_outcome @ 0x29F72 與
-          fd2_execute_attack_damage_calculation @ 0x1ECC7、AI 評分 (btl_aisc.c)、
-          地形 HUD 面板 fd2_render_terrain_info_hud_panel @ 0x1ACF3。
-+2  byte  terrain / animation-group enum (值域 0..0x37，非 bit 組合)。cinematic 合成時
-          當 BG.DAT / TAI.DAT 的地形背景 index（施法者腳下 tile 的此 byte 決定底圖／地形底座，
-          見 codecs / bg / tai）。消費者讀 out+6（spellcin.c / anicine.c）。
-+3  byte  恆 0。reader 雖抄進 out+7，但無任何 consumer 讀取 out+7 → 純結構補齊的第 4 byte。
++0  u16        圖磚寬，固定 24
++2  u16        圖磚高，固定 24
++4  u16        圖磚數
++6  int32[圖磚數]   每個圖磚的像素資料位置，從這一筆的開頭算起
+之後是各圖磚的像素資料，依編號順序緊接排列
 ```
 
-值域經全 33 個 attr 表逐 tile 驗證：`+1` 恰落在 0..5、`+2` 落在 0..0x37、`+3` 全 tile 皆 0。
-ch1 sample: 1200 bytes / 4 = 300 tiles。
+每個圖磚是 RLE 4-op 的指令流，本身沒有寬高檔頭；編碼與繪製函式見
+[codecs.md](codecs.md#2424-圖塊)。
 
-## 驗證
+`fd2_composite_battle_tile_map` @ 0x11EEE 直接從壓縮資料逐格畫出地圖。以縮放方式繪製地圖的
+兩個函式 `fd2_open_tactical_overview_zoom`（0x2004B）與 `fd2_cast_earthquake_spell_with_screen_shake`（0x21586），
+則先用 `fd2_convert_battle_tiles_to_24px` @ 0x1399C 把整張圖磚圖解開成每個圖磚 576 bytes 的點陣圖。
 
-以 offset 表逐 tile 解碼 (每 tile 為固定 24×24 的 command-only RLE 4-op 指令流)，
-ch1 sheet 的 288 個 tile 全數還原成連貫的地形圖磚 (草地 / 水 / 泥路 / 岩石 /
-屋頂 / 木橋 等)。
+## 圖磚屬性表
+
+沒有檔頭，每個圖磚 4 bytes（`src/include/battle.h` 的 `tile_attribute`），以圖磚編號為索引：
+
+| 位移 | 欄位 | 意義 |
+|---|---|---|
+| +0 | `flags` | 動畫、寶物與遮蓋角色的位元，見下 |
+| +1 | `terrain_class` | 地形類別，值 0–5 |
+| +2 | `cinematic_terrain` | 戰鬥演出的地形編號，值 0–0x37 |
+| +3 | `reserved_03` | 每一筆都是 0，沒有程式使用 |
+
+`fd2_read_tile_attribute_at_pos` @ 0x12E38 依座標查出一格的資料，填進 8 bytes 的 `tile_info`：
++0 是圖磚編號，+2 是格子的事件編號（0–31，來自 FDFIELD.DAT 的地圖，不是屬性表），+4–+7 是屬性表的 4 bytes。
+
+### `flags`（+0）
+
+| 位元 | 意義 |
+|---|---|
+| 0x04 | 兩格動畫：顯示圖磚編號 + n，n 在 0 與 1 之間切換 |
+| 0x08 | 兩格動畫：顯示圖磚編號 + 2n，n 同上 |
+| 0x10 | 較慢的兩格動畫：顯示圖磚編號 + `data_fd2_graphics_ambient_anim_phase` / 2（相位 0–3） |
+| 0x20 | 寶箱 |
+| 0x40 | 埋藏的寶物 |
+| 0x80 | 會蓋住角色的圖磚，例如屋頂、柱子、火焰 |
+
+**動畫**：`fd2_composite_battle_tile_map` 依 0x08（0x12250）、0x10（0x121CB）、0x04（0x121E2）的順序測試，
+只套用第一個成立的。n 是 `data_fd2_graphics_tile_anim_flip_flag`，這個函式每次執行時若 BIOS tick 已改變就切換一次。
+
+**蓋住角色**：角色畫完之後，`fd2_redraw_terrain_tiles_under_chars` 用 `fd2_blit_animated_tile_at_pos` @ 0x12AC6
+重畫角色附近的格子。後者只畫有 0x80 的圖磚（0x12B6B），而且畫的是圖磚圖中的下一張（編號 + 1）；
+那一張只留下會蓋住角色的部分，其餘透明（整格都蓋住的圖磚就沒有透明處）。動畫位元中它只處理 0x08（0x12B5C），不處理 0x10 與 0x04。
+畫底圖的 `fd2_composite_battle_tile_map` 不看 0x80，每一格都畫。
+
+**寶物**：0x20 與 0x40 決定玩家調查該格時的訊息是開寶箱還是挖寶（`fd2_handle_tile_event_interaction` @ 0x190AC）。
+有任一位元的格子，事件編號指的是寶物，所以走上去不會觸發踩格事件（`fd2_check_tile_event_post_action`，0x13A64）。
+寶箱取走後，`fd2_tick_tile_event_animations` @ 0x12263 把那一格的圖磚編號加 1，換成下一張「打開的寶箱」；
+埋藏的寶物不換圖。
+
+### `terrain_class`（+1）
+
+地形類別有兩個用途：
+
+- **物理攻擊的地形修正**：攻擊者的 AP、防守者的 DP 依各自所站的格子加減百分比，飛行單位不受影響。規則與公式見
+  [battle.md](../program_info/battle.md#物理傷害公式)。地形資訊面板 `fd2_render_terrain_info_hud_panel` @ 0x1ACF3
+  顯示的也是這兩個數值。
+- **移動花費**：作為職業移動花費表的欄號（0x4E17B–0x4E188、0x4E33D–0x4E34A），見
+  [movement_cost.md](../assets/tables/movement_cost.md)。
+
+| 地形類別 | 0 | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|---|
+| AP 修正 % | 5 | 0 | -5 | -5 | -5 | 0 |
+| DP 修正 % | 0 | 0 | 10 | 10 | -5 | 0 |
+
+兩列分別是 `data_fd2_battle_tile_attr_ap_modifier_table` @ 0x51A12 與
+`data_fd2_battle_tile_attr_dp_modifier_table` @ 0x51A2A，各 6 個 `int32`。
+
+### `cinematic_terrain`（+2）
+
+全螢幕戰鬥演出用這個編號選 BG.DAT 的背景與 TAI.DAT 的地形底座。哪一方的格子決定哪張圖、
+飛行單位的例外，見 [bg.md](bg.md) 與 [tai.md](tai.md)。
 
 ## 工具
 
-- 解碼：`tools/decoders/fdshap_decoder.py` (tile sheet + 4-byte/tile attribute)
+`tools/decoders/fdshap_decoder.py`：`--list` 列出每一筆的大小，`--shap-id N` 把第 N 組的圖磚圖輸出成一張拼圖，
+並把屬性表輸出成 JSON。
