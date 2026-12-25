@@ -11,7 +11,7 @@ RLE 4-op、dialog-pixel、raw 三種編碼的內容見 [`resource_info/codecs.md
 - 遊戲檔的每一張圖都至少有一種編碼符合。
 - RLE 與 raw 都符合的只有 `FDOTHER.DAT` 第 0x05 條第 0x25、0x28、0x30、0x33、0x7D、0x80 格與第 0x0E 條第 0x1E、0x1F 格，它們由 `fd2_blit_indexed_sprite_rle` 畫，所以是 RLE。
 - dialog-pixel 與 raw 都符合時，兩者解出的像素相同。
-- 第 0x05 條第 0x3A 格與第 0x06 條第 0x7D 格沒有任何程式畫，它們的編碼與透明只有這個規則可以依據，是推論。
+- 沒有任何程式畫的圖（例如第 0x05 條第 0x3A 格、第 0x06 條第 0x7D 格、第 0x60～0x62 條），編碼與透明只有這裡的規則可以依據，是推論。
 
 | 圖 | 資料的開頭 |
 | --- | --- |
@@ -24,11 +24,11 @@ RLE 4-op、dialog-pixel、raw 三種編碼的內容見 [`resource_info/codecs.md
 ### 透明
 
 - RLE：跳過的像素與間隔填色的空隙是透明。
-- dialog-pixel 與 raw：值 0 是透明（`fd2_blit_sprite_with_decoded_pixels` 0x4E85B、`fd2_blit_sprite_with_stride_loop` 0x4E9FF）。同樣編碼也有不透明的畫法（`fd2_dialog_sprite_blit_normal` 0x4E8AF、`fd2_blit_sprite_raw_with_header` 0x4E9BB），但用那兩個函式畫的圖都沒有值 0 的像素，所以一律當透明不會有差別。
+- dialog-pixel 與 raw：值 0 是透明。這兩種編碼各有透明與不透明的繪圖函式，但以不透明方式畫的圖都沒有值 0 的像素，所以一律當透明不會有差別。
 
 ### 字模
 
-`FDOTHER.DAT` 第 0x04 條每個字 32 byte：16 列，每列 2 byte，高位元在左。`fd2_blit_glyph_1bpp_with_outline`（0x4EA2A）把每一點用本體色畫出，並把它正下方與左下方的點用陰影色畫出，本體蓋過陰影。陰影會到格子左邊一欄與下面一列，所以輸出是 17×17。顏色是對話文字的 0xCD 與 0x4C（`src/include/dialog.h` 的 `DIALOG_TEXT_FILL_COLOR`、`DIALOG_TEXT_SHADOW_COLOR`），背景透明。
+`FDOTHER.DAT` 第 0x04 條的字，依 `fd2_blit_glyph_1bpp_with_outline`（0x4EA2A，見 [`resource_info/fdother.md`](../../resource_info/fdother.md)）畫出本體與陰影，本體蓋過陰影。陰影會到格子左邊一欄與下面一列，所以輸出是 17×17。顏色是對話文字的 0xCD 與 0x4C（`src/include/dialog.h` 的 `DIALOG_TEXT_FILL_COLOR`、`DIALOG_TEXT_SHADOW_COLOR`），背景透明。
 
 ### 調色盤
 
@@ -39,11 +39,11 @@ RLE 4-op、dialog-pixel、raw 三種編碼的內容見 [`resource_info/codecs.md
 | 下列以外的全部 | 0x00 `FDOTHER_BASE_PALETTE` | `src/life/main.c` 開新遊戲與讀檔時載入，地圖、選單、戰鬥與結局都沿用 |
 | 第 0x07 條 | 0x08 | `src/anim/aniend.c` 標題選單 |
 | 第 0x45～0x49 條 | 0x65 | 同上，標題的捲動畫面 |
-| 第 0x4A、0x4B 條 | 0x4C | 同上，片頭的公司標誌與標題 |
-| 第 0x64 條 | 0x63 | 同上，捲動畫面結束後的圖 |
+| 第 0x4A、0x4B 條 | 0x4C | 同上，片頭的公司標誌，與捲動快結束時插入的圖（`FDOTHER_ATTRACT_CLOSING_IMAGE`） |
+| 第 0x64 條 | 0x63 | 同上，捲動開始不久插入的圖（`FDOTHER_ATTRACT_OPENING_IMAGE`） |
 | 第 0x3A 條 | 0x39 | 同上，結局的製作人員名單 |
 | `TITLE.DAT` | 0x08 | 沒有程式用它。內容與第 0x07 條相同，所以用同一條；是推論 |
-| 第 0x60、0x61、0x62 條 | 0x00 | 沒有程式用它們。用 0x00 時圖的顏色合理；是推論 |
+| 第 0x60、0x61、0x62 條 | 0x00 | 沒有程式用它們。用 0x00 時圖的顏色合理；是推論。第 0x61 條用到的顏色在 0x00、0x63、0x66 裡都相同 |
 
 - 地圖上的 0xE0～0xEF 會循環變色（`src/gfx/palette.c`），PNG 用調色盤裡原本的顏色。
 - 第 0x66 條是標題捲動時閃光用的調色盤，可以用 `--palette 0x66` 指定。
@@ -74,10 +74,10 @@ RLE 4-op、dialog-pixel、raw 三種編碼的內容見 [`resource_info/codecs.md
 
 ### 時間
 
-- 中斷每秒 120 次（`AIL_internal_init_runtime_defaults` 0x3F9DF 的預設值，遊戲沒有改）。計時器週期取整到微秒，實際約 120.005 次，MIDI 用 120。
+- 中斷每秒 120 次（`AIL_internal_init_runtime_defaults` 0x3F9DF 的預設值，遊戲沒有改）。計時器的週期與除數都取整，實際快不到萬分之一，MIDI 用 120。
 - 中斷一次是 XMI 的一個時間單位，也是 MIDI 的一個 tick：每四分音符 60 tick、速度 500000 µs。
 - 小於 0x80 的 byte 是等待的單位數，相鄰的相加；0 也會佔一個單位（0x43049）。
-- XMI 的速度事件（0x51）只用來算拍子與小節（0x43181），不影響事件的時間，所以不能當成 MIDI 的速度。
+- XMI 的速度事件（0x51）只用來算拍子與小節（0x43181），不影響事件的時間，所以不能當成 MIDI 的速度。拍號照抄，但小節長度跟著 MIDI 的固定速度走；原曲速度不是 500000 µs 的曲目，在樂譜軟體裡小節線的位置會不對，播放不受影響。
 
 ### 事件
 
@@ -92,6 +92,7 @@ RLE 4-op、dialog-pixel、raw 三種編碼的內容見 [`resource_info/codecs.md
 同一時間裡，先是到期的 note off，再是新的事件，與中斷的處理順序相同。
 
 - 循環播放的曲目在遊戲裡到結尾會立刻從頭開始，MIDI 只有一遍。
+- 遊戲把控制器 7（音量）乘上曲目音量 ÷ 127（0x42830）；曲目音量在淡入後是 127，所以照抄。
 - 遊戲播放時的 2 秒淡入（`fd2_set_bgm_track_with_fade` 0x25977）不寫進 MIDI。
 - `TIMB` 區塊列出需要的音色，不是事件，不轉。
-- AIL 對控制器 6 與 0x6C～0x77 有特別的處理（0x42630）。遊戲的曲目沒有這些控制器，也沒有 SysEx、按鍵壓力或獨立的 note off；工具遇到就報錯。
+- AIL 對控制器 6、0x6C～0x6F、0x73～0x77 有特別的處理（0x42630）。遊戲的曲目沒有這些控制器，也沒有 SysEx、按鍵壓力或獨立的 note off；工具遇到就報錯。同時發聲的音超過 32 個時 AIL 會停止播放（0x433F0），工具也報錯；遊戲的曲目沒有這種情形。

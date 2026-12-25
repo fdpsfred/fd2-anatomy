@@ -52,17 +52,17 @@ drop-shadow。
 
 | idx | caller | 用途 |
 |---|---|---|
-| 0x07 | `fd2_title_attract_and_main_menu` | nested archive 7 sub-entries — ending sprite group |
-| 0x08 | `fd2_title_attract_and_main_menu` | ending sprite group |
-| 0x36 | `fd2_play_game_ending_cinematic` | 263 KB RLE 320×200 cinematic image |
+| 0x07 | `fd2_title_attract_and_main_menu` | nested archive 7 sub-entries — 標題主選單的圖 |
+| 0x08 | `fd2_title_attract_and_main_menu` | 標題主選單的調色盤 |
+| 0x36 | `fd2_play_game_ending_cinematic` | 結局的動畫圖集（263 KB） |
 | 0x38 | `fd2_play_final_chapter_30_ending` | final chapter 30 ending image |
-| 0x39, 0x3A, 0x3B, 0x3C | `fd2_play_game_ending_cinematic` | game ending cinematic 4 連續 idx |
-| 0x4A, 0x4C | `fd2_title_attract_and_main_menu` | ending sequence images |
-| 0x4D | `fd2_title_attract_and_main_menu` | ending 序列 SFX bank (nested archive 4 sub-entries，全為 PCM 樣本；`sfx_bank`) |
+| 0x39, 0x3A, 0x3B, 0x3C | `fd2_play_game_ending_cinematic` | 結局：0x39 是製作人員名單的調色盤，0x3A 是名單的圖，0x3B、0x3C 是圖 |
+| 0x4A, 0x4C | `fd2_title_attract_and_main_menu` | 片頭公司標誌的圖與它的調色盤 |
+| 0x4D | `fd2_title_attract_and_main_menu` | 片頭與標題的 SFX bank (nested archive 4 sub-entries，全為 PCM 樣本；`sfx_bank`) |
 | 0x4E | `fd2_play_ani_file_animation_sequence` | nested archive 1 sub-entry — ANI 配套 SFX |
-| 0x63 | `fd2_title_attract_and_main_menu` | ending text/banner image |
+| 0x63 | `fd2_title_attract_and_main_menu` | 片頭動畫的調色盤 |
 | **0x65** | `fd2_title_attract_and_main_menu` (×3) + `fd2_display_cinematic_image_with_fade` (×1) | VGA palette (768 bytes = 256 × 3 RGB DAC) |
-| 0x66 | `fd2_title_attract_and_main_menu` | ending image |
+| 0x66 | `fd2_title_attract_and_main_menu` | 片頭捲動畫面閃光時的調色盤 |
 
 ## SFX / Animation 群組靜態
 
@@ -97,11 +97,11 @@ drop-shadow。
 `fd2_load_dat_resource(... "FDOTHER.DAT", NULL, spell_id + 0x21)` 對 summon spells
 spell_id ∈ {0x20, 0x21, 0x22, 0x23} → FDOTHER idx **0x41 / 0x42 / 0x43 / 0x44**。
 
-### ending scroll-panel loop (`fd2_title_attract_and_main_menu`)
+### 片頭捲動畫面的載入迴圈 (`fd2_title_attract_and_main_menu`)
 
-ending 序列 loop `for(i=0..4) load("FDOTHER", i+0x45)` → FDOTHER idx **0x45..0x49**
-(5 entries，rle_blit 逐段疊成垂直捲動 credit panel)。0x4A/0x4B/0x4C/0x4D 由各自獨立
-單次載入（title sprite / cinematic image / title palette / ending SFX bank），非此 loop。
+迴圈 `for(i=0..4) load("FDOTHER", i+0x45)` → FDOTHER idx **0x45..0x49**
+(5 entries，rle_blit 逐段疊成垂直捲動的片頭畫面)。0x4A/0x4B/0x4C/0x4D 由各自獨立
+單次載入（公司標誌圖／捲動快結束時插入的圖／這兩張圖的調色盤／片頭與標題的 SFX bank），非此 loop。
 
 ## Table/LUT-driven idx（immediate-search 掃不到）
 
@@ -193,12 +193,13 @@ mid-ANI palette）渲染 0x61 得到相同藍調，佐證這張未用英文標�
 29 個 nested archive 合計 176 個 sub-entry，內容經實檔逐一解碼分兩類：
 
 - **sprite 群組（3 個 archive、65 sprite）**：0x07（7）、0x0C（28）、0x3F（30），
-  sub-entry 皆 RLE 4-op sprite（自帶 `[w][h]` header，見 `codecs.md` §A）。0x0C 與
+  sub-entry 自帶 `[w][h]` header。0x07 全是 RLE 4-op；0x0C 與 0x3F 混用 RLE 4-op、
+  dialog-pixel、raw 三種編碼（見 `codecs.md`）。0x0C 與
   0x3F 是近乎重複的商店圖集（前 23 個 sub-sprite 尺寸完全相同，
   含 1 張 320×200 全景）。
 - **PCM 音訊 bank（26 個 archive、111 樣本）**：其餘全部，sub-entry 皆 8-bit unsigned
   PCM 樣本（靜音值 0x80）；即各系 SFX bank（UI/menu、figani、法術動畫、summon、
-  warp、speed-mode、ending、ANI chime、施法前奏 spell-intro 0x52-0x5A 等）。播放端
+  warp、speed-mode、片頭與標題、ANI chime、施法前奏 spell-intro 0x52-0x5A 等）。播放端
   `fd2_play_sfx_with_handle` /
   `fd2_play_sfx_sample_from_bank` 以 `base + 6 + id×4` 的 u32 offset 表取樣本位址
   （即 sub-archive 的 LLLLLL offset 表），`AIL_set_sample_address(base + off, len)`。
@@ -207,8 +208,8 @@ sub-entry 本身仍走 LLLLLL 容器格式（sig + u32 offset 表），與 outer
 
 | outer idx | size (bytes) | sub-entries | 用途 |
 |---|---|---|---|
-| 0x07 | 23377 | 7 | ending sprite (`fd2_title_attract_and_main_menu`) |
-| 0x0C | 51759 | 28 | 武器店背景與選項圖集（RLE sprite） |
+| 0x07 | 23377 | 7 | 標題主選單的圖 (`fd2_title_attract_and_main_menu`) |
+| 0x0C | 51759 | 28 | 武器店背景與選項圖集 |
 | 0x1F | 31771 | 13 | UI/menu SFX bank，PCM (`main` 啟動) |
 | 0x30 | 24183 | 6 | figani SFX bank (LUT @0x525D6) |
 | 0x31 | 27871 | 7 | figani SFX bank (LUT @0x525D6) |
@@ -216,9 +217,9 @@ sub-entry 本身仍走 LLLLLL 容器格式（sig + u32 offset 表），與 outer
 | 0x33 | 28106 | 5 | figani SFX bank (LUT @0x525D6) |
 | 0x34 | 26164 | 6 | figani SFX bank (LUT @0x525D6) |
 | 0x35 | 19394 | 4 | figani SFX bank (LUT @0x525D6) |
-| 0x3F | 60972 | 30 | 神秘商店背景與選項圖集（RLE sprite，0x0C 近重複變體） |
+| 0x3F | 60972 | 30 | 神秘商店背景與選項圖集（0x0C 近重複變體） |
 | 0x40 | 18791 | 6 | speed_mode_overlay |
-| 0x4D | 52031 | 4 | ending 序列 SFX bank，PCM |
+| 0x4D | 52031 | 4 | 片頭與標題的 SFX bank，PCM |
 | 0x4E | 6492 | 1 | ANI 配套 |
 | 0x50 | 116165 | 16 | 法術動畫 SFX bank |
 | 0x51 | 18710 | 2 | warp_teleport |
@@ -239,7 +240,7 @@ sub-entry 本身仍走 LLLLLL 容器格式（sig + u32 offset 表），與 outer
 
 ## 工具
 
-- 圖存 PNG、音效存 WAV：`tools/media_convert/`
+- 圖存 PNG、音效存 WAV：`tools/media_convert/`；每張圖用哪一條調色盤、取樣的格式見它的 `rules.md`
 - archive header / nested sub-archive 拆解：`tools/decoders/dat_header_parser.py`
 - sprite / cinematic image 解碼：`tools/decoders/rle_decoder.py` (RLE 4-op，編碼見
   `resource_info/codecs.md`)

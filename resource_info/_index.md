@@ -5,7 +5,7 @@
 ## 檔案
 
 - `overview.md` — 11 個 LLLLLL DAT 統一格式 + FDICON.B24 + FD2.SAV 總覽
-- `codecs.md` — RLE 4-op sprite 編碼 + DATO dialog-pixel 編碼的唯一正典
+- `codecs.md` — RLE 4-op、dialog-pixel、raw 三種圖像編碼的唯一正典
   (opcode 表、palette_op 三模式、header)
 - `save_format.md` — FD2.SAV 22987 bytes layout、save header、4-slot snapshot、
   XOR 加密與 checksum

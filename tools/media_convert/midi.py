@@ -14,7 +14,7 @@ NOTE_OFF, NOTE_ON, CONTROLLER, PROGRAM, BEND = 0x80, 0x90, 0xB0, 0xC0, 0xE0
 META, TEXT, PORT, END, SET_TEMPO, TIME_SIGNATURE, KEY_SIGNATURE = 0xFF, 0x01, 0x21, 0x2F, 0x51, 0x58, 0x59
 SUSTAIN = 0x40
 # Controllers the sequencer acts on instead of only passing them on (0x42630); no track has one.
-SEQUENCER_CONTROLLERS = {0x06, *range(0x6C, 0x78)}
+SEQUENCER_CONTROLLERS = {0x06, *range(0x6C, 0x70), *range(0x73, 0x78)}
 
 
 def _number(data: bytes, at: int) -> tuple[int, int]:

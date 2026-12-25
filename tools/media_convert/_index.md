@@ -4,7 +4,7 @@
 
 | 檔案 | 內容 |
 | --- | --- |
-| `convert.py` | 命令列，以及給其他程式用的 `convert(檔名, *編號, palette=None)`（回傳副檔名與檔案內容；不能轉就丟 `CannotConvert`） |
+| `convert.py` | 命令列，以及給其他程式用的 `convert(檔名, *編號, palette=None)`（回傳副檔名與檔案內容；不能轉就丟 `CannotConvert`，遊戲檔的內容不合規則就丟 `ValueError`） |
 | [`rules.md`](rules.md) | 圖像編碼、調色盤、取樣率與樂曲時間換算的規則與 asm 依據 |
 | `pictures.py`、`midi.py`、`wav.py`、`png.py` | 圖像解碼；XMI 轉 MIDI；WAV 與 PNG 的寫檔 |
 | `test_media_convert.py` | 測試，讀真實的遊戲檔，需要 Pillow |

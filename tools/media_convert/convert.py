@@ -155,9 +155,13 @@ def convert(name: str, *index: int, palette: int | None = None) -> Media:
     return _png(_picture(name, index), _colours(default if palette is None else palette))
 
 
+def number(text: str) -> int:
+    """Decimal, or hexadecimal with 0x."""
+    return int(text, 0)
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    number = lambda s: int(s, 0)  # noqa: E731
     p.add_argument("file", help="遊戲檔名：" + "、".join(NUMBERS))
     p.add_argument("number", type=number, nargs="*", help="項目的編號，十進位或 0x 開頭的十六進位；各檔的意思見 _index.md")
     p.add_argument("--palette", type=number, help="改用 FDOTHER.DAT 的這一條調色盤")
@@ -165,15 +169,19 @@ def main() -> int:
     args = p.parse_args()
     try:
         media = convert(args.file, *args.number, palette=args.palette)
-    except CannotConvert as e:
+    except ValueError as e:                     # CannotConvert, or a game file that breaks a rule
         print(f"不能轉換：{e}", file=sys.stderr)
         return 1
     stem = "_".join([args.file.lower().replace(".", "_"), *(f"{n:02x}" for n in args.number)])
     if args.palette is not None:
         stem += f"_palette_{args.palette:02x}"
     out = args.out or OUT / (stem + media.suffix)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_bytes(media.data)
+    try:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_bytes(media.data)
+    except OSError as e:
+        print(f"不能寫入 {out}：{e.strerror}", file=sys.stderr)
+        return 1
     print(f"{out}（{len(media.data)} byte）")
     return 0
 

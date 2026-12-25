@@ -17,8 +17,8 @@ figani / fdicon / dato) 只描述自己專屬的 header / stride / index，像�
 
 ## A. RLE 4-op sprite 編碼
 
-主解碼 blit 是 `fd2_rle_blit_sprite @ 0x4E63D` (blitspr.c:470)，遊戲裡每一個可見
-的非 tile 圖形 (角色、portrait、法術特效、UI sprite) 都經這裡上到畫面。姊妹版
+主解碼 blit 是 `fd2_rle_blit_sprite @ 0x4E63D` (blitspr.c:470)，遊戲裡以這種編碼
+儲存、帶尺寸標頭的圖都經這裡或姊妹版上到畫面。姊妹版
 `fd2_rle_blit_with_palette_remap @ 0x4E583` (blitspr.c:848) 用同一套 stream 格式與
 opcode，差別只在輸出像素改走 256-entry 調色盤轉換表 (詳「palette remap 姊妹版」)。
 
@@ -130,7 +130,7 @@ FDOTHER sprite、FIGANI、BG、TAI、FDSHAP tile、FDICON 都是這套 RLE 4-op 
   frame 自帶 `+0 u16 width / +2 u16 height / +4 dialog-pixel stream`，archive 與
   entry 佈局見 `dato.md`。
 - 第三個 caller `fd2_blit_sprite_with_decoded_pixels @ 0x4E85B` 是通用矩形 painter
-  （尺寸讀自 sprite header），另有 8 個戰鬥／動畫 caller 用它解非 DATO sprite——法術
+  （尺寸讀自 sprite header；值 0 透明，不寫入，DATO 的兩個 painter 則全部寫入），另有 8 個戰鬥／動畫 caller 用它解非 DATO sprite——法術
   命中／彈道／疊染特效、傳送門、陣亡動畫、以及新角色登場的爆炸 sprite
   （`fd2_animate_party_addition_with_appear_effect` 以 `FDOTHER.DAT[9]` 經此 codec 解）。
 
