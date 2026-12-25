@@ -128,7 +128,7 @@ Ghidra 型別 `item_effect[215]`，struct `item_effect` 定義在 `src/include/t
 | 0x15 | `USE_EFFECT_FLASH_SPELL_DAMAGE` | 與 0x14 相同，只有動畫不同 | 法術編號 | 保留 | 戰神戟、閃電鎚、風神弓、雷神鞭 |
 | 0x16 | `USE_EFFECT_SILENCE` | 50% 機率造成 9 點傷害並封咒 2～5 回合 | 不使用 | 保留 | 封咒杖 |
 | 0x17 | `USE_EFFECT_TELEPORT` | 把一個單位傳送到選定的格 | 不使用 | 保留 | 傳送法杖 |
-| 0x18 | `USE_EFFECT_BEAM_SPELL_DAMAGE` | 與 0x14 相同，只有 AI 的評分不同 | 法術編號 | 保留 | 光束炮 |
+| 0x18 | `USE_EFFECT_BEAM_SPELL_DAMAGE` | 與 0x14 相同，只有 AI 的評分不同（見 [known_bugs.md](../../program_info/known_bugs.md)） | 法術編號 | 保留 | 光束炮 |
 
 - **恢復量**：HP 與 MP 都是基礎值的 90% 加上 0～9.9% 的隨機量，不超過上限。0x06 與 0x07 的基礎值固定是 10，
   算出來一定是 9；沒有中毒或麻痺的單位不會恢復 HP，但道具一樣會消失。

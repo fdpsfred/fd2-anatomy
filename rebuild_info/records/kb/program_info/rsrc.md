@@ -153,7 +153,7 @@ commit：4f5d16f7f
 | 重建快取時先釋放，再把格數設成 0 | src src/field/chtrans.c:353-358 fd2_chapter_transition_menu；src src/util/misc.c:379-381 fd2_pin_required_char_to_party_slot1；ghidra 0x10A11 fd2_load_chapter_battle_data | 修改 | 原本沒有寫 |
 | 不檢查格數、容量、配置與讀檔 | ghidra 0x11043-0x1105E, 0x110A3-0x110D9, 0x11138-0x11166 fd2_load_map_sprites_to_cache | 修改 | 原本沒有寫 |
 
-## L145-148 4:f6f71a7103cd
+## L145-148 4:3eac489abed4
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

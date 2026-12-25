@@ -70,7 +70,7 @@ commit：fcd1267f2
 | 隊伍篩選值 0、1、5 的意義 | ghidra 0x14992-0x149D2 fd2_compute_aoe_targets；ghidra 0x602AD-0x615FD data_fd2_battle_item_effect_table | 保留 | 逐筆檢查過：值是 5 的 182 筆正好是 `use_effect` 為 0 的那些 |
 | 敵方的 AI 把值反過來，友軍的 AI 照原值 | ghidra 0x15849-0x15865 fd2_ai_score_item_use；ghidra 0x1509B-0x150B5 fd2_execute_ai_item_use | 修改 | 新增 |
 
-## L108-131 23:c1ddbd818cca
+## L108-131 23:92c92747d2b2
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

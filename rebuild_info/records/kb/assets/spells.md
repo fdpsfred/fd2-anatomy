@@ -35,7 +35,7 @@ commit：c530ae994
 | 飛行的判定見 `battle.md` | repo program_info/battle.md | 改成連結 | 飛行的判定是機制，正本在 `program_info/battle.md` |
 | 只有龍人法師與暗黑龍會咒殺術，玩家的角色學不到 | data FDFIELD.DAT[73]；data FDFIELD.DAT[76]；data FDFIELD.DAT[85]；src src/include/common.h:494,514；run 以 Python 讀 FD2.EXE 的角色基本資料、習得表與 FDFIELD.DAT 全部出場紀錄的法術位元，0x09 只有這兩種單位 | 修改 | 原寫「敵人專用」；補上是哪些單位 |
 
-## L77-88 11:6477348ef529
+## L77-87 10:93ac48e767f2
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -48,16 +48,17 @@ commit：c530ae994
 | 音速刃打中選定方向 4 格內的所有敵人 | src src/battle/btl_aitg.c:284-329 fd2_scan_chars_along_line_with_team_filter；src src/spell/spellsel.c:442-448 fd2_spell_selection_menu_main | 修改 | 原文的範圍 0 容易誤會成只打一格；補上 |
 | 索爾與鐵諾要轉職為劍聖後才學得到 | ghidra 0x626E3-0x626E4 data_fd2_battle_spell_learning_table；ghidra 0x626FB-0x626FC data_fd2_battle_spell_learning_table；src src/include/common.h:446-447；run 以 Python 讀 FD2.EXE 的成長表，習得表第 4、6 筆只由 0x20 與 0x22 使用 | 修改 | 原文沒有寫；補上 |
 | 羅德曼加入時已經會淒煌斬 | data FDFIELD.DAT[67]+0x9D-0xB6；src src/field/chend2.c:562-568 fd2_chapter_23_end；src src/save/save.c:41-60 fd2_save_runtime_char_to_template | 修改 | 原文沒有寫；他的基本資料沒有這個法術，是第 23 章的出場紀錄帶進隊伍的 |
-| 這四個法術在其他文件中稱為必殺技 | repo resource_info/figani.md；src src/spell/spellcin.c:1064-1065 fd2_execute_special_attack_skill | 修改 | 新增；兩個稱呼指同一組法術 |
+| 這四個法術在其他文件中稱為必殺技 | repo resource_info/figani.md；src src/spell/spellcin.c:1064-1065 fd2_execute_special_attack_skill | 刪除 | 各文件一律稱「劍技」，不再需要這句 |
+| 目標的 DP 比 AP × 倍率高時傷害是負數，反而替目標補血 | ghidra 0x276EC fd2_execute_special_attack_skill；run 以未修改的原版重現：劍技打 DP 高於傷害的目標，目標 HP 增加 | 保留 |  |
 
-## L92-99 7:ece74df35347
+## L91-98 7:ece74df35347
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 恢復法術的各欄數值 | compare 恢復 | 修改 | 風妖精移到召喚法術：它的 800 是程式中的常數，不是表中的值。「最大恢復」改名「基礎恢復量」 |
 | 算式與傷害相同，不判定命中，HP 不超過上限 | src src/battle/battle.c:180-192,218-226；src src/spell/spellcin.c:257-261 fd2_execute_variant_b_heal_cast | 修改 | 原文沒有寫；補上 |
 
-## L103-122 18:fc8902e79abf
+## L102-121 18:fc8902e79abf
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -79,7 +80,7 @@ commit：c530ae994
 | 目的地不能有其他存活單位，也必須是能進入的地形 | src src/input/input.c:926-955 fd2_wait_for_action_target_input | 修改 | 原寫「傳送至地圖任何地點」；程式有這兩個限制 |
 | 各函式見 `spell.md` | repo program_info/spell.md | 改成連結 | 函式與流程是機制，正本在 `program_info/spell.md` |
 
-## L126-132 6:dd02e9387128
+## L125-131 6:dd02e9387128
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -90,7 +91,7 @@ commit：c530ae994
 | 四種召喚法術只有轉職為召喚師的悠妮學得到 | ghidra 0x62797-0x627A2 data_fd2_battle_spell_learning_table；src src/include/common.h:451；run 以 Python 讀 FD2.EXE 的角色基本資料、習得表與 FDFIELD.DAT 全部出場紀錄的法術位元，0x20..0x23 只在習得表第 19 筆，只由 0x34 使用 | 修改 | 原文沒有寫；補上 |
 | 由 `fd2_execute_summon_spell_cast` 執行 | src src/anim/anispell.c:651-655 fd2_play_spell_cast_sequence | 修改 | 原文沒有寫；補上 |
 
-## L136-136 1:e979362feb93
+## L135-135 1:e979362feb93
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

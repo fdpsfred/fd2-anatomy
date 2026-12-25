@@ -3,11 +3,11 @@
 判斷者：agent
 commit：c530ae994
 
-## L1-4 3:19eeb4c2f062
+## L1-4 3:06e31c075288
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 用於物理攻擊、法術、必殺技、召喚的全螢幕演出，以及轉職演出 | ghidra 0x28CC7 fd2_play_full_combat_cinematic；ghidra 0x2A917 fd2_play_spell_cast_sequence；ghidra 0x27886 fd2_execute_special_attack_skill；ghidra 0x28073 fd2_execute_summon_spell_cast；ghidra 0x2A30F fd2_play_class_promotion_cinematic | 修改 | 原來只籠統寫「戰鬥 / cinematic 用的背景圖」；改成列出實際用在哪些演出 |
+| 用於物理攻擊、法術、劍技、召喚的全螢幕演出，以及轉職演出 | ghidra 0x28CC7 fd2_play_full_combat_cinematic；ghidra 0x2A917 fd2_play_spell_cast_sequence；ghidra 0x27886 fd2_execute_special_attack_skill；ghidra 0x28073 fd2_execute_summon_spell_cast；ghidra 0x2A30F fd2_play_class_promotion_cinematic | 修改 | 原來只籠統寫「戰鬥 / cinematic 用的背景圖」；改成列出實際用在哪些演出 |
 | AI 使用直線範圍的道具時也用 | ghidra 0x15145-0x1514D, 0x15194-0x15195 fd2_execute_ai_item_use；src src/battle/btl_ai.c:440-469 fd2_execute_ai_item_use；ghidra 0x2888F fd2_play_figani_char_intro_animation | 修改 | 原來沒有寫；只有距離代碼 0x10 以上（直線）的道具才播這段演出 |
 | 圖的內容有草原、森林、城牆、雪地、熔岩等 | data BG.DAT[38]；data BG.DAT[5]；data BG.DAT[21]；data BG.DAT[41]；data BG.DAT[48]；run 以 FDOTHER.DAT 第 0 筆的調色盤解出全部 56 筆逐張看過 | 修改 | 原來沒有寫圖的內容；補上 |
 | 檔案大小 624,564 bytes，56 筆，編號 0–55 | data BG.DAT+0x6-0xE9；run 讀位移表：57 個位移、最後一個等於檔案大小 624564 | 保留 | |
@@ -33,28 +33,28 @@ commit：c530ae994
 | 分成兩幕時另外載入另一方的地形 | ghidra 0x28BB6-0x28C11, 0x28D2F-0x28D34, 0x28D97-0x28DA2 fd2_play_full_combat_cinematic；src src/anim/anicine.c:415-430,476-498 fd2_play_full_combat_cinematic | 修改 | 原來寫「defender split terrain」；不一定是防守者，是主背景以外的那一方 |
 | 物理攻擊載入 0、1、2 的位置 | ghidra 0x28DAF-0x28DF0 fd2_play_full_combat_cinematic | 保留 | |
 | 法術：施法者是敵方時用施法者的地形，否則用目標的 | ghidra 0x2A8E4-0x2A91C fd2_play_spell_cast_sequence；src src/anim/anispell.c:690-698 fd2_play_spell_cast_sequence | 修改 | 原來寫「team-swap 後的 terrain BG」，看不懂是哪一方 |
-| 必殺技：施法者的地形與目標的地形各一張 | ghidra 0x2783D-0x2788B, 0x278B8-0x278C5 fd2_execute_special_attack_skill；src src/spell/spellcin.c:1067-1078 fd2_execute_special_attack_skill | 保留 | |
-| 必殺技載入 0、1、2 的位置 | ghidra 0x278F4-0x27931 fd2_execute_special_attack_skill | 保留 | |
+| 劍技：施法者的地形與目標的地形各一張 | ghidra 0x2783D-0x2788B, 0x278B8-0x278C5 fd2_execute_special_attack_skill；src src/spell/spellcin.c:1067-1078 fd2_execute_special_attack_skill | 保留 | |
+| 劍技載入 0、1、2 的位置 | ghidra 0x278F4-0x27931 fd2_execute_special_attack_skill | 保留 | |
 | 召喚：施法者的地形 | ghidra 0x2803A-0x28078 fd2_execute_summon_spell_cast；src src/spell/spellcin.c:1337-1346 fd2_execute_summon_spell_cast | 保留 | |
 | 使用道具的單位的地形 | ghidra 0x28816-0x2882F, 0x28885-0x28894 fd2_play_figani_char_intro_animation；src src/anim/anicine.c:218-232 fd2_play_figani_char_intro_animation；ghidra 0x15194-0x15195 fd2_execute_ai_item_use | 修改 | 原來只寫「腳下 tile attribute terrain」；補上是哪個單位 |
 | 轉職只載入 0、1、2，沒有場景圖 | ghidra 0x2A30D-0x2A348 fd2_play_class_promotion_cinematic | 保留 | |
 | 地形取自格子的地形屬性 +2 byte，直接當編號 | ghidra 0x12E67-0x12E9C fd2_read_tile_attribute_at_pos；src src/include/battle.h:59 | 修改 | 原來寫由 `tile_attribute_flags_buffer` 查表得到；程式沒有這個名稱，讀出的 byte 就是編號，不必再查表 |
 
-## L39-49 9:45cf66762db3
+## L39-49 9:94b1c99f458c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 物理攻擊的飛行單位用該章預設值，預設值 0 時用格子的地形 | ghidra 0x28B61-0x28BB2, 0x28BCA-0x28C11 fd2_play_full_combat_cinematic；src src/anim/anicine.c:405-430 fd2_play_full_combat_cinematic | 修改 | 原來完全沒有寫飛行單位的規則；補上 |
-| 法術的施法者與目標、必殺技的目標同樣處理 | ghidra 0x2A8B8-0x2A8F2 fd2_play_spell_cast_sequence；ghidra 0x2B5F5-0x2B650 fd2_resolve_terrain_for_aoe_targets；ghidra 0x27866-0x27879 fd2_execute_special_attack_skill；ghidra 0x1F183 fd2_check_char_is_flying | 修改 | 同上；補上 |
+| 法術的施法者與目標、劍技的目標同樣處理 | ghidra 0x2A8B8-0x2A8F2 fd2_play_spell_cast_sequence；ghidra 0x2B5F5-0x2B650 fd2_resolve_terrain_for_aoe_targets；ghidra 0x27866-0x27879 fd2_execute_special_attack_skill；ghidra 0x1F183 fd2_check_char_is_flying | 修改 | 同上；補上 |
 | 第 25、26、27、29、30 章是 0，其他各章是 3 | ghidra 0x52363 data_fd2_chapter_combat_cinematic_default_terrain_table；src src/table/chtab2.c:146-149 data_fd2_chapter_combat_cinematic_default_terrain_table | 修改 | 同上；補上 |
 | 3 是天空與遠山的圖 | data BG.DAT[3]；run 解碼後看過 | 修改 | 同上；補上 |
-| 必殺技的施法者、召喚、使用道具一律用格子的地形 | ghidra 0x2783D-0x2788B fd2_execute_special_attack_skill；ghidra 0x2803A-0x28078 fd2_execute_summon_spell_cast；ghidra 0x28816-0x28894 fd2_play_figani_char_intro_animation | 修改 | 同上；這幾處不看是否飛行 |
+| 劍技的施法者、召喚、使用道具一律用格子的地形 | ghidra 0x2783D-0x2788B fd2_execute_special_attack_skill；ghidra 0x2803A-0x28078 fd2_execute_summon_spell_cast；ghidra 0x28816-0x28894 fd2_play_figani_char_intro_animation | 修改 | 同上；這幾處不看是否飛行 |
 | 飛行單位的定義見 races.md，多目標的決定方式見 tai.md | repo assets/races.md；repo resource_info/tai.md | 改成連結 | 定義的正本在 races.md，多目標的規則在 tai.md |
 | 片尾 20 組對打的編號 | ghidra 0x525DC-0x52617；ghidra 0x2C2A0 fd2_play_game_ending_cinematic；ghidra 0x28C15-0x28C23 fd2_play_full_combat_cinematic；src src/anim/aniend.c:501-504,666-667 fd2_play_game_ending_cinematic | 修改 | 原來沒有寫；補上 |
 | 屬性表都沒有用到 10 筆空白圖與場景圖 3、24、38、45 | data FDSHAP.DAT[1]；run 列出 33 組屬性表每一筆的 +2 byte：出現的值沒有 1、2、3、11–13、15、20、23、24、26、38、39、45、46、54 | 修改 | 原來稱 43 筆都是由地形選用；其中 3、24、38、45 不是 |
 | 3 由飛行單位與片尾使用，24 只在片尾，38、45 沒有地方載入 | ghidra 0x52363 data_fd2_chapter_combat_cinematic_default_terrain_table；ghidra 0x525DC-0x52617；run 編號的來源只有固定的 0–2、屬性表、預設值表與片尾清單四種，逐一比對 | 修改 | 同上 |
 
-## L53-64 10:4b409598473a
+## L53-64 10:89873b79ad5c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -63,7 +63,7 @@ commit：c530ae994
 | 三張橫條紋圖載入到 0x5410B，每格換下一張 | ghidra 0x5410B data_fd2_battle_special_cinematic_bg_layers；ghidra 0x29CB4-0x29CC9, 0x29D9D-0x29DB3 fd2_animate_bg_scroll_right_transition；ghidra 0x29E12-0x29E27, 0x29F1D-0x29F35 fd2_animate_bg_scroll_left_transition；ghidra 0x2A61F-0x2A64A fd2_cycle_sprite_anim_with_bg_frames | 修改 | 原來稱「3 層 parallax 背景」；三張不會同時出現 |
 | 兩幕之間捲動，往左側單位用 right、往右側單位用 left | ghidra 0x29536-0x29542, 0x295F8-0x2961A, 0x296D4-0x296FD, 0x29B89-0x29C01, 0x29C0E-0x29C74 fd2_execute_combat_hit_cinematic；src src/anim/anispell.c:144-180,229-275 fd2_animate_bg_scroll_right_transition | 修改 | 原來沒有寫；補上 |
 | 物理攻擊只有 lead_in_scene 不為 0 時才載入橫條紋圖與另一方背景 | ghidra 0x28CB0-0x28CB4, 0x28D2F-0x28D34, 0x28D6F-0x28DF8 fd2_play_full_combat_cinematic | 修改 | 原來把三張說成每次都載入；補上條件 |
-| 必殺技對每個目標各捲動一次，淒煌斬不捲動、從頭用目標的背景 | ghidra 0x27982-0x279B0, 0x27B85-0x27BC1 fd2_execute_special_attack_skill；src src/spell/spellcin.c:1128-1135 fd2_execute_special_attack_skill；data FDTXT.DAT[0] | 修改 | 原來沒有寫；0x1C 是淒煌斬 |
+| 劍技對每個目標各捲動一次，淒煌斬不捲動、從頭用目標的背景 | ghidra 0x27982-0x279B0, 0x27B85-0x27BC1 fd2_execute_special_attack_skill；src src/spell/spellcin.c:1128-1135 fd2_execute_special_attack_skill；data FDTXT.DAT[0] | 修改 | 原來沒有寫；0x1C 是淒煌斬 |
 | 轉職時在角色後方輪流顯示三張 | ghidra 0x2A3ED-0x2A41B, 0x2A47B-0x2A48A, 0x2A498, 0x2A54A fd2_play_class_promotion_cinematic；ghidra 0x2A61F-0x2A65F fd2_cycle_sprite_anim_with_bg_frames | 修改 | 原來只說載入；補上怎麼用 |
 
 ## L68-69 2:cd8f7a455d83

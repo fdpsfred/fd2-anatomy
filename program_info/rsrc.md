@@ -142,7 +142,7 @@ uint32 fd2_load_dat_resource(uint32 fname, uint32 buf, uint32 index);
 
 ### 與 FD2.TMP 的往返
 
-全螢幕的戰鬥、法術與必殺技演出開始時會釋放快取，結束時由 `fd2_restore_map_sprite_cache_from_tmp` 重新配置，並從
+全螢幕的戰鬥、法術與劍技演出開始時會釋放快取，結束時由 `fd2_restore_map_sprite_cache_from_tmp` 重新配置，並從
 FD2.TMP 讀回全部內容。這段期間上表的三個全域保持不變，所以讀回之後格號仍然有效，也能繼續加入新的形態。
 結局的劇情對戰例外，既不釋放也不讀回。
 哪些函式寫入、哪些函式讀回，見 [`fd2_tmp.md`](../resource_info/fd2_tmp.md)。

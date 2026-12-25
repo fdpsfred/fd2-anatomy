@@ -3,13 +3,13 @@
 判斷者：agent
 commit：884731333
 
-## L3-8 4:1bb99f9653c4
+## L3-8 4:74b4df9dc2bd
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 動畫大多在 `src/anim/`，分成全螢幕演出與地圖上的動畫 | src src/anim/anicine.c:354-590 fd2_play_full_combat_cinematic；src src/anim/anicombt.c:149-245 fd2_animate_spell_impact_per_target；src src/anim/aniwalk.c:447-468 fd2_walk_path_animation_loop | 修改 | 原寫所有動畫都由 `anim/` 驅動，並用 FIGANI；地圖上的動畫不用 FIGANI.DAT，也有動畫在別的資料夾 |
-| 召喚、必殺技與地震在 `spellcin.c` | src src/spell/spellcin.c:1309-1537 fd2_execute_summon_spell_cast；src src/spell/spellcin.c:1000-1227 fd2_execute_special_attack_skill；src src/spell/spellcin.c:69-161 fd2_cast_earthquake_spell_with_screen_shake | 修改 | 原寫召喚與必殺技也在 `anim/` |
-| 必殺技與地震的說明在 spell.md | repo program_info/spell.md | 改成連結 | 原文沒有指到說明在哪裡 |
+| 召喚、劍技與地震在 `spellcin.c` | src src/spell/spellcin.c:1309-1537 fd2_execute_summon_spell_cast；src src/spell/spellcin.c:1000-1227 fd2_execute_special_attack_skill；src src/spell/spellcin.c:69-161 fd2_cast_earthquake_spell_with_screen_shake | 修改 | 原寫召喚與劍技也在 `anim/` |
+| 劍技與地震的說明在 spell.md | repo program_info/spell.md | 改成連結 | 原文沒有指到說明在哪裡 |
 
 ## L12-21 10:40c9447d09a6
 
@@ -31,12 +31,12 @@ commit：884731333
 | 人物圖的格式與觸發效果 | repo resource_info/figani.md | 改成連結 | 原文重複寫了欄位、筆號公式與 entry 分布，而且「basic／extended／placeholder」與實際的待機、攻擊、施法不符 |
 | 背景與平台的選用與繪製 | repo resource_info/bg.md；repo resource_info/tai.md | 改成連結 | 原文只列出檔名 |
 
-## L28-33 6:f29d7d898f06
+## L28-33 6:1f7e48b390c6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 滑入 9 格、每格 10 像素、由暗變亮、敵軍從左、其他從右、沒有等待 | src src/anim/anicine.c:640-675 fd2_play_char_intro_slide_in_anim；ghidra 0x29164 fd2_play_char_intro_slide_in_anim | 保留 | |
-| 播放施法者姿勢表的第一段，用於 0x00～0x09、必殺技與召喚，戰鬥特寫不用 | src src/anim/anicine.c:1155-1158 fd2_play_figani_animation_loop；src src/anim/anispell.c:744-746 fd2_play_spell_cast_sequence；src src/spell/spellcin.c:1373-1374 fd2_execute_summon_spell_cast；src src/anim/anicine.c:354-590 fd2_play_full_combat_cinematic | 修改 | 原寫必殺技與召喚的播放器，漏了一般攻擊法術 |
+| 播放施法者姿勢表的第一段，用於 0x00～0x09、劍技與召喚，戰鬥特寫不用 | src src/anim/anicine.c:1155-1158 fd2_play_figani_animation_loop；src src/anim/anispell.c:744-746 fd2_play_spell_cast_sequence；src src/spell/spellcin.c:1373-1374 fd2_execute_summon_spell_cast；src src/anim/anicine.c:354-590 fd2_play_full_combat_cinematic | 修改 | 原寫劍技與召喚的播放器，漏了一般攻擊法術 |
 | 循環播放、每次一格、進度存在兩個共用的全域變數 | src src/anim/anicine.c:1293-1314 fd2_step_figani_pose_animation；ghidra 0x2B9A1 fd2_step_figani_pose_animation | 修改 | 原寫「單一 pose 的 stepper」；它會依序走完整張姿勢表再從頭開始 |
 | 0x2A289 重畫小狀態面板，敵軍左下、其他右上，第 25 章第 0x11 格固定左下 | src src/battle/battle.c:632-643 fd2_flash_char_hit_sprite；src src/include/common.h:59；ghidra 0x2A289 fd2_flash_char_hit_sprite | 修改 | 原寫「受擊高光／施法閃光」與「ch24 char 0x11」；函式畫的是狀態面板，章號是第 25 章，0x11 是陣列索引不是角色編號 |
 
@@ -74,11 +74,11 @@ commit：884731333
 | 一次或兩次攻擊，先播命中動畫再縮短 HP 條 | src src/anim/anicombt.c:884-923 fd2_animate_combat_hit_with_hp_drain | 修改 | 新增 |
 | 命中動畫依武器類型，每張 80 毫秒 | src src/anim/anicombt.c:960-1010 fd2_animate_attack_hit_sequence | 修改 | 新增 |
 
-## L62-64 3:9944dd28bcf3
+## L62-64 3:76c5488ee96f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 先分出召喚與必殺技，自己處理 0x00～0x09 | src src/anim/anispell.c:651-660 fd2_play_spell_cast_sequence；ghidra 0x2A7B3-0x2A7FB fd2_play_spell_cast_sequence | 修改 | 新增；spell.md 指明這個函式的細節在本文件，原文卻沒有 |
+| 先分出召喚與劍技，自己處理 0x00～0x09 | src src/anim/anispell.c:651-660 fd2_play_spell_cast_sequence；ghidra 0x2A7B3-0x2A7FB fd2_play_spell_cast_sequence | 修改 | 新增；spell.md 指明這個函式的細節在本文件，原文卻沒有 |
 | 玩家一律走這裡，電腦操作的單位只在速度旗標是 0 時 | src src/spell/spellsel.c:475-487；src src/battle/btl_ai.c:335-347 fd2_execute_ai_offensive_spell | 修改 | 新增 |
 
 ## L66-73 7:91f5e51db453
@@ -242,7 +242,7 @@ commit：884731333
 | --- | --- | --- | --- |
 | 「驗證對象」清單 | repo program_info/anim.md | 刪除 | 原第 7～35 行；函式與位址都已寫在內文，改成「程式檔案」表 |
 | 音效庫由姿勢表檔頭 +4 經 6-byte 對照表選出 | repo resource_info/figani.md | 刪除 | 原第 16、59 行；figani.md 與 fdother.md 已有完整說明 |
-| 破龍擊等必殺技播放姿勢的音效 | repo resource_info/figani.md | 刪除 | 原第 46 行；figani.md 已有，原文的範圍 0x1C..0x1E 正確 |
+| 破龍擊等劍技播放姿勢的音效 | repo resource_info/figani.md | 刪除 | 原第 46 行；figani.md 已有，原文的範圍 0x1C..0x1E 正確 |
 | 面板的 layer painter 屬於 gfx 模組 | src src/gfx/rndstat.c:278-342 fd2_paint_status_panel_layer_left | 刪除 | 原第 129～130 行；只說明函式放在哪裡，對了解動畫沒有幫助 |
 | 標題畫面重用結局與 credit 的美術 | src src/anim/aniend.c:60-320 fd2_title_attract_and_main_menu | 刪除 | 原第 106 行；程式載入的是標題用的 FDOTHER.DAT 與 ANI.DAT 資源，找不到重用的依據 |
 | 待機回復是重甲 boss「拖不死」的程式根源 | src src/battle/btl_aitg.c:412-464 fd2_ai_pass_turn_with_heal | 刪除 | 原第 149 行；函式對所有單位一視同仁，「重甲 boss」沒有依據 |

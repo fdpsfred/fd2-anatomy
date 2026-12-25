@@ -134,13 +134,15 @@ commit：842d66e55
 | +0x15 是出場群組 | ghidra 0x10BE4-0x10BEA fd2_place_spawn_group_and_dump_tmp | 保留 | |
 | +0x16 起 3 bytes 是掉落物，格式同 drop_record | ghidra 0x10FA8-0x10FB2 fd2_init_runtime_char_for_battle；src src/battle/btl_init.c:239-240 fd2_init_runtime_char_for_battle；src src/include/field.h:90-90 | 修改 | 原拆成三個 pickup 欄位，並對到舊的結構名稱 |
 
-## L175-175 1:f6f09e511c91
+## L175-180 5:00fe10b2762e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 前兩格視為已裝備；第一個是 0xFF 時第二個改放第 1 格，第 2 格留空 | ghidra 0x10F06-0x10F31 fd2_init_runtime_char_for_battle；src src/battle/btl_init.c:213-223 fd2_init_runtime_char_for_battle | 修改 | 原只寫在欄位註解，且沒有寫裝備狀態 |
+| 第 2 格只寫旗標 0x80、編號不寫；會出場的只有第 2 章六名村民與第 10 章卡納恩三世 | ghidra 0x10F27-0x10F31 fd2_init_runtime_char_for_battle；run 掃過 1887 筆出場紀錄：第一個道具是 0xFF 的 26 筆中，只有這 7 筆會出場，第 3～8 格都是空的 | 保留 |  |
+| 序章第一個場景第 0、1 筆的 char_id 是 0x30、0x42，超出 32 筆的角色基礎表 | ghidra 0x10E2C fd2_init_runtime_char_for_battle；ghidra 0x4E4E8；data FDFIELD.DAT[97] | 保留 |  |
 
-## L177-182 5:e44b0d72a66a
+## L182-187 5:e44b0d72a66a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -148,7 +150,7 @@ commit：842d66e55
 | 類別 4、7、10 的兩個參數是目的格 x、y | ghidra 0x13BF6-0x13BFA, 0x13D43-0x13D47, 0x13DFD fd2_enemy_turn_action_dispatcher；src src/battle/btl_ai.c:713-721 fd2_enemy_turn_action_dispatcher；src src/battle/btl_ai.c:756-766 fd2_enemy_turn_action_dispatcher | 修改 | 原只寫 +0x13 是類別 7 的目的格 |
 | 其他類別不使用 | src src/battle/btl_ai.c:675-795 fd2_enemy_turn_action_dispatcher | 修改 | 補上；類別 5 的分支把這兩個區域變數拿去放寶物的種類與參數，不讀紀錄的值 |
 
-## L184-185 2:e8a6bb4ae387
+## L189-190 2:e8a6bb4ae387
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -156,7 +158,7 @@ commit：842d66e55
 | 劇情函式會換掉類別，例如第 4 章的四個獸人 | ghidra 0x345AB-0x345B1 fd2_chapter_event_handler_0c__ch4_orc_flee；data FDFIELD.DAT[10]+0x23D-0x2A4；repo assets/proper_nouns.md | 修改 | 補上 |
 | 其他類別的紀錄也可能填了這兩個參數 | run 統計各類別中參數不為 0 的紀錄：類別 0 有 77 筆、類別 2 有 82 筆、類別 8 有 48 筆 | 修改 | 補上 |
 
-## L187-190 4:046fffdf1957
+## L192-195 4:046fffdf1957
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -164,27 +166,27 @@ commit：842d66e55
 | 群組 0 在載入戰場資料時放置，其他由各章的函式放置 | ghidra 0x10B3C-0x10B3E fd2_load_chapter_battle_data；src src/field/chevt1.c:171-192 | 修改 | 補上群組 0 由誰放置 |
 | 第 1 章第 3 回合放置群組 3，讓哈諾登場 | ghidra 0x341F0-0x341F2 fd2_chapter_event_handler_00__ch1_dialog_with_state；data FDFIELD.DAT[1]+0x3-0x5；data FDFIELD.DAT[1]+0x16D-0x186；repo assets/proper_nouns.md | 保留 | |
 
-## L192-193 2:284f08ca0195
+## L197-198 2:284f08ca0195
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 第 15 章第 33 筆的掉落種類是 0xCB，擊倒後什麼都不會得到 | data FDFIELD.DAT[43]+0x3F3-0x3F5；ghidra 0x1AC29 fd2_process_battle_drop_entries | 修改 | 原文沒有寫，補上 |
 | 推論是原本要填道具 0xCB（藍寶石）而填錯一格 | infer 0xCB 正好是藍寶石的道具編號，其他 1886 筆的種類都在 0–3 與 0xFF 之內，檔案本身無法證明原意 | 修改 | 補上，標明是推論 |
 
-## L197-206 8:67460882f4c0
+## L202-211 8:67460882f4c0
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 開頭 uint16 筆數，每筆 6 bytes：x、y、char_id，x 與 y 只讀低 byte，char_id 與筆數沒有程式讀取 | ghidra 0x10C85-0x10C9B fd2_init_runtime_char_for_battle；ghidra 0x10A83-0x10A97 fd2_load_chapter_battle_data；src src/include/rsrc.h:183-207；run 33 份的長度都是 2 + 6 × 筆數，前 spawn_record_count 筆的 char_id 都等於出場紀錄的 | 修改 | 原寫「每筆 +0 是圖像參照、+2 是 x、+4 是 y」，是漏看開頭的筆數而錯開 2 bytes |
 | 前面依序對應出場紀錄，後面是我方隊員的位置，筆數等於兩者相加 | ghidra 0x10A5B-0x10A6A fd2_load_chapter_battle_data；src src/rsrc/rsrc.c:414-434 fd2_load_chapter_battle_data；run 33 份的筆數都等於 party_slot_count + spawn_record_count | 修改 | 補上 |
 
-## L208-209 2:f01bc92f3073
+## L213-214 2:f01bc92f3073
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 通常放在離指定位置最近、沒有其他單位的格子；旗標不是 0 時直接放在指定位置 | ghidra 0x10CB7-0x10D5A fd2_init_runtime_char_for_battle；src src/battle/btl_init.c:136-157 fd2_init_runtime_char_for_battle | 修改 | 補上，原文與其他文件都沒有寫 |
 
-## L213-215 3:2e21cdbf376a
+## L218-220 3:2e21cdbf376a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

@@ -81,8 +81,7 @@
 | 音速刃 | 蜜蒂   | 直線 4 | 0 | 24 | 1.8 | 可 |
 | 淒煌斬 | 羅德曼 | 1 | 0 | 22 | 2.0 | 可 |
 
-- 這四個法術在其他文件中稱為必殺技。
-- 劍技一定命中。基礎傷害是施法者的 AP × 倍率（捨去小數）減去目標的 DP，再依上一節的算式加上亂數；魔法抗性與地形都不影響（`src/spell/spellcin.c` 的 `fd2_execute_special_attack_skill @ 0x276EC`）。
+- 劍技一定命中。基礎傷害是施法者的 AP × 倍率（捨去小數）減去目標的 DP，再依上一節的算式加上亂數；魔法抗性與地形都不影響（`src/spell/spellcin.c` 的 `fd2_execute_special_attack_skill @ 0x276EC`）。目標的 DP 比 AP × 倍率高時傷害是負數，反而替目標補血，見 [known_bugs.md](../program_info/known_bugs.md)。
 - 音速刃打中選定方向上 4 格以內的所有敵人。
 - 玩家的角色移動後不能施放任何法術，例外的是角色而不是法術：蜜蒂、羅德曼與轉職為劍聖的鐵諾移動後仍可施法（`src/ui_menu/menu.c` 的 `fd2_player_action_menu_loop @ 0x18890`）。
 - 索爾與鐵諾要轉職為劍聖後才學得到；羅德曼加入時已經會淒煌斬。

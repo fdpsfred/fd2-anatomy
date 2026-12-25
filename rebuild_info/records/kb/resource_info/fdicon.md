@@ -21,7 +21,7 @@ commit：c530ae994
 | 像素是 8-bit 調色盤索引，編碼是沒有檔頭的 24×24 RLE 4-op | run 自寫腳本解開全部 1680 張，每列都恰好在 24 欄結束，每張都恰好用完自己的資料；repo resource_info/codecs.md | 改成連結 | 原寫由 fd2_rle_blit_sprite 解碼並提到 palette_op；那個函式讀有寬高檔頭的圖，不用在這個檔 |
 | 由 fd2_tile_blit_24x24_* 畫出 | src src/gfx/rndscene.c:339-355,669-686；src src/anim/anicombt.c:105-112,406-414；src src/gfx/rndmenu.c:157-165,226-232,1007-1022；src src/gfx/rndstat.c:786-794 | 修改 | 同上 |
 
-## L25-46 17:a527737073d4
+## L25-46 17:449622be2f4e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -31,6 +31,7 @@ commit：c530ae994
 | 一般依 0、1、2、1 的順序，三個函式在節拍 3 停在第 2 格 | src src/gfx/rndscene.c:322-330 fd2_paint_char_sprite_at_world_pos；src src/gfx/rndscene.c:657-664 fd2_paint_char_sprite_at_world_with_mode；src src/gfx/rndstat.c:783-787；src src/gfx/rndmenu.c:981-985；src src/anim/anicombt.c:99-103 fd2_animate_status_effect_overlay_flicker；src src/anim/anicombt.c:400-404 fd2_animate_spell_overlay_blink；src src/gfx/rndscene.c:560-564 fd2_composite_chars_with_spell_effect_overlay | 修改 | 補充 |
 | 15 個形態全部透明，5 個形態只有朝下的三張 | run 自寫腳本解開全部 1680 張，列出沒有任何不透明像素的圖 | 修改 | 補充 |
 | 火龍、雷龍、沼澤怪物、暗黑龍有出場紀錄而小圖空白 | run 自寫腳本列出 FDFIELD.DAT 30 章出場紀錄的 char_id，與空白形態取交集；src src/include/common.h:491-492,508,514 | 修改 | 補充 |
+| 三個動畫函式一律畫朝下的圖；播放期間節拍不前進 | ghidra 0x1CCE4-0x1CCF2 fd2_composite_chars_with_spell_effect_overlay；ghidra 0x1C40C-0x1C41C fd2_animate_status_effect_overlay_flicker；ghidra 0x1CEA4-0x1CEB4 fd2_animate_spell_overlay_blink；ghidra 0x1297D fd2_tick_map_anim_phases；run 查 0x1297D 的 13 個呼叫點，都不在這三個函式播放期間 | 修改 | 原來只寫在節拍 3 停在第 2 格，補上方向與整段停在同一格 |
 
 ## L50-60 9:2bcbe8d41844
 

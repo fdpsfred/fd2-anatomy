@@ -82,7 +82,7 @@ commit：cfad94b41
 | 依 0x08、0x10、0x04 的順序測試，只套用第一個成立的 | ghidra 0x12250-0x12261, 0x121CB-0x121E6 fd2_composite_battle_tile_map；src src/gfx/rndscene.c:1512-1521 fd2_composite_battle_tile_map | 修改 | 原本只列消費者，沒有寫優先順序 |
 | n 在 BIOS tick 改變後的下一次執行切換 | ghidra 0x11F04-0x11F1E fd2_composite_battle_tile_map；ghidra 0x53A40 data_fd2_graphics_tile_anim_flip_flag | 修改 | 補上 |
 
-## L116-119 4:ab4acbb7155c
+## L116-121 6:49d57bf5b2f8
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -91,8 +91,9 @@ commit：cfad94b41
 | 那一張只留下會蓋住角色的部分，其餘透明，整格都蓋住的沒有透明處 | run 解碼 33 張地圖用到的每個 0x80 圖磚與它的下一張，比對透明像素：多數下一張有透明處，其餘整格不透明 | 修改 | 補上 |
 | 動畫位元中只處理 0x08，不處理 0x10 與 0x04 | ghidra 0x12B58-0x12B6E fd2_blit_animated_tile_at_pos | 修改 | 原寫消費者時沒有說明兩個函式處理的位元不同 |
 | 底圖不看 0x80 | ghidra 0x12239-0x12261, 0x121CB-0x12225 fd2_composite_battle_tile_map | 修改 | 同上 |
+| 去背版與底圖只有三種圖磚的不透明像素不同：第 1 章 278、第 2 章 74、第 5 章 76 | ghidra 0x12B6B-0x12B7E fd2_blit_animated_tile_at_pos；run 逐格解碼 33 張地圖放置的 0x80 圖磚與下一張，只有這三種的不透明像素不同；run 以未修改的原版在這幾格放單位，畫面與解碼結果一致 | 保留 |  |
 
-## L121-124 4:d43734df2aee
+## L123-126 4:d43734df2aee
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -100,7 +101,7 @@ commit：cfad94b41
 | 有任一位元時事件編號指的是寶物，走上去不觸發踩格事件 | ghidra 0x13A5C-0x13A7D fd2_check_tile_event_post_action；src src/ui_menu/menufld.c:83-84 fd2_handle_tile_event_interaction | 修改 | 補上 |
 | 寶箱取走後圖磚編號加 1，換成打開的寶箱；埋藏的寶物不換圖 | ghidra 0x12291-0x122D0 fd2_tick_tile_event_animations；data FDSHAP.DAT[0]；data FDSHAP.DAT[24] | 修改 | 補上；寶箱與下一張打開的寶箱是解碼後看圖確認的 |
 
-## L128-142 12:09c64faf9713
+## L130-144 12:09c64faf9713
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -110,14 +111,14 @@ commit：cfad94b41
 | 也是職業移動花費表的欄號 | ghidra 0x4E17B-0x4E188 fd2_flood_fill_neighbor_step；ghidra 0x4E33D-0x4E34A fd2_pathfind_neighbor_step_with_tiebreak | 修改 | 原文只寫戰鬥修正，並說消費者都讀 out+5；漏掉直接讀屬性表的移動範圍與尋路 |
 | 兩張修正表的數值、型別與位址 | ghidra 0x51A12-0x51A29 data_fd2_battle_tile_attr_ap_modifier_table；ghidra 0x51A2A-0x51A41 data_fd2_battle_tile_attr_dp_modifier_table；src src/include/battle.h:329-330 | 保留 | |
 
-## L146-147 2:d48f39ee25dd
+## L148-149 2:d48f39ee25dd
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 戰鬥演出用這個編號選 BG.DAT 背景與 TAI.DAT 底座 | ghidra 0x28BAD-0x28C4B fd2_play_full_combat_cinematic；ghidra 0x2A8B8-0x2A90D fd2_play_spell_cast_sequence；ghidra 0x27861-0x278A9 fd2_execute_special_attack_skill；ghidra 0x2804E-0x2805D fd2_execute_summon_spell_cast；ghidra 0x2B62C-0x2B649 fd2_resolve_terrain_for_aoe_targets | 修改 | 原寫由施法者腳下的格子決定；物理攻擊與法術還會用對方的格子 |
 | 選圖規則見 bg.md 與 tai.md | repo resource_info/bg.md；repo resource_info/tai.md | 改成連結 | 正本在這兩份文件 |
 
-## L151-152 2:698540700a42
+## L153-154 2:698540700a42
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

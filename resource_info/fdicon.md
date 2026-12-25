@@ -31,10 +31,10 @@
 - `form_id`：0 到 139，即 `runtime_char.form_id`。0x00–0x1F 是角色的基本形態，0x20–0x43 是轉職後的形態，
   0x44–0x87 是其他單位，包含只有對話頭像的說話者。0x88–0x8B 沒有對應的角色或單位，圖也是空白的。
 - 方向：0 下、1 左、2 上、3 右。
-- 格：0 到 2。動畫的節拍是 0 到 3，一般依 0、1、2、1 的順序顯示；
-  法術與狀態效果的三個動畫函式在節拍 3 停在第 2 格：
-  `fd2_animate_status_effect_overlay_flicker`、`fd2_animate_spell_overlay_blink`、
-  `fd2_composite_chars_with_spell_effect_overlay`。
+- 格：0 到 2。動畫的節拍是 0 到 3，一般依 0、1、2、1 的順序顯示。法術與狀態效果的三個動畫函式
+  （`fd2_animate_status_effect_overlay_flicker`、`fd2_animate_spell_overlay_blink`、
+  `fd2_composite_chars_with_spell_effect_overlay`）在節拍 3 改畫第 2 格，而且一律畫朝下的圖；
+  播放期間節拍不前進，所以整段動畫停在同一格。
 
 有些形態缺圖，缺的圖是整張透明的：
 

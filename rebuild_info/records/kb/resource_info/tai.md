@@ -3,12 +3,12 @@
 判斷者：agent
 commit：c530ae994
 
-## L1-7 5:9ddd12a148b2
+## L1-7 5:f36d785e087d
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | TAI.DAT 是右側單位（非敵方）腳下的地形底座；敵方在左側、沒有底座 | ghidra 0x2918A-0x29271, 0x2927E-0x29356 fd2_play_char_intro_slide_in_anim；src src/anim/anicine.c:640-672 fd2_play_char_intro_slide_in_anim | 保留 | |
-| 用於物理攻擊、法術、必殺技、召喚的全螢幕演出 | ghidra 0x28C46 fd2_play_full_combat_cinematic；ghidra 0x2A935 fd2_play_spell_cast_sequence；ghidra 0x278A4 fd2_execute_special_attack_skill；ghidra 0x28058 fd2_execute_summon_spell_cast | 保留 | |
+| 用於物理攻擊、法術、劍技、召喚的全螢幕演出 | ghidra 0x28C46 fd2_play_full_combat_cinematic；ghidra 0x2A935 fd2_play_spell_cast_sequence；ghidra 0x278A4 fd2_execute_special_attack_skill；ghidra 0x28058 fd2_execute_summon_spell_cast | 保留 | |
 | 每張底座是橢圓平台，表面是草地、泥土、木板、石板、雪地等材質 | data TAI.DAT[4]；data TAI.DAT[7]；data TAI.DAT[17]；data TAI.DAT[40]；run 以 FDOTHER.DAT 第 0 筆的調色盤解出全部 56 筆逐張看過，40 張底座圖都是橢圓平台 | 保留 | |
 | 檔案大小 94,917 bytes，56 筆，編號 0–55 | data TAI.DAT+0x6-0xE9；run 讀位移表：57 個位移、最後一個等於檔案大小 | 保留 | |
 | 檔案裡只有圖，沒有調色盤或戰鬥數值 | run 逐筆依 RLE 4-op 解碼，56 筆都剛好用完全部 bytes，沒有多出的資料 | 修改 | 原來還寫「palette 另由 FDOTHER.DAT 載入」，與本檔無關，刪去；只留檔案內容本身的說法 |
