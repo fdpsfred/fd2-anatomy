@@ -1,46 +1,52 @@
 # program_info/
 
-對 FD2 遊戲程式系統的解析。檔名以 `src/` 模組名為準，每檔開頭的「驗證對象」節列出對應的
-src 檔、主要 Ghidra 對象（函數名@位址）與相關資源檔，方便逐條對照核實。
+遊戲程式怎麼運作，依系統分成一份份文件。檔名大多與 `src/` 底下的資料夾相同，「程式」欄列出每份文件說明的原始碼。
 
-## src 模組 ↔ 文件對照
+資源檔的格式見 [`resource_info/`](../resource_info/_index.md)，名稱與數值見 [`assets/`](../assets/_index.md)，
+各章特有的事件、對話與開場、結尾流程見 [`chapters/`](../chapters/_index.md)。
 
-| 文件 | 對應 src 模組 | 內容 |
+## 從這裡開始
+
+| 文件 | 程式 | 用途 |
 |---|---|---|
-| `overview.md` | `life/main.c` | 整體架構、FD2.LE 記憶體佈局、entry chain（`_cstart_` → `main`）、生命週期主迴圈、runtime_char 80-byte 佈局、子系統地圖 |
-| `battle.md` | `battle/` | 戰鬥數值 pipeline、敵 AI 三層評分、回合 phase 時序、RNG 演算法與暖機、升級成長 |
-| `spell.md` | `spell/` | 法術三層：28-slot dispatch、cinematic（召喚／必殺技）、effect applier；移動 XOR 施法 |
-| `pathfind.md` | `util/pathfnd.c` | 移動範圍 flood fill 與尋路、per-job 移動成本表、step stack 暫存性質與遞迴深度上限 |
-| `field.md` | `field/` | 30 章 init/end/post handler、chapter jump table、FDFIELD turn-event／tile-step hook 派遣、勝負判定 |
-| `dialog.md` | `dialog/dialog.c` | `fd2_display_dialog_scene` VM、地圖小圖快取、1bpp 字模、9-slice 對話框、speaker blit |
-| `gfx.md` | `gfx/` | mode13h + RLE blit、tile_attribute、palette FX、`fd2_composite_battle_frame` 七步 finalizer |
-| `anim.md` | `anim/` | FIGANI pose-stream 播放、法術視覺三段、panel/dialog slide、死亡/召喚動畫 |
-| `audio.md` | `audio/audio.c` | BGM dispatcher、SFX trigger、章節 BGM 表；AIL vendor library 見 `rebuild_info/ail/` |
-| `input.md` | `input/input.c` | BIOS 鍵盤直讀、scancode 表、wait-for-input 迴圈家族、BIOS tick pacing |
-| `ui_menu.md` | `ui_menu/{menu,cursor,menufld,menucfg}.c` | 戰場側 UI：per-frame scancode dispatch、3 層 cursor、玩家行動選單、field-command modal |
-| `town_menu.md` | `ui_menu/{chintro,shop,promote,status}.c` | 城鎮／章節交接選單樹：城鎮畫面、商店、轉職、status 畫面 |
-| `save.md` | `save/save.c` | FD2.SAV 存讀寫 helper、4-slot 選擇器、checksum／加解密、FD2.TMP portrait roundtrip |
-| `rsrc.md` | `rsrc/rsrc.c` | `fd2_load_dat_resource` 統一 loader 與各章資源載入 |
-| `table.md` | `table/`（14 檔） | 資料表模組級索引：14 個 table .c ↔ data_fd2_* 表 ↔ Ghidra 位址 ↔ assets/tables；10 個 `fd2_get_*_entry` accessor |
-| `util.md` | `util/{misc,noop}.c` | misc helper、party-roster helper、固定 400ms 的 delay wrapper |
-| `ail.md` | `ail/dllload.c` | 音效程式庫隨附的支援模組 `DLLLOAD.C`（vendor 的程式，以原廠名稱編進執行檔）：記憶體鎖定與 DOS 記憶體配置（`MEM_*`、`VMM_*`）、LX 驅動程式載入器（`DLL_*`）、整檔讀寫（`FILE_*`），以及遊戲與程式庫如何使用它 |
+| [`overview.md`](overview.md) | `src/life/main.c` | 整體架構：記憶體配置、啟動、主流程，以及單位資料 `runtime_char` 的全部欄位 |
+| [`known_bugs.md`](known_bugs.md) | 跨系統 | 原版的 bug：每一項的現象、成因與迴避方法。bug 的完整說明以這份為準 |
 
-模組拆分例外：`util` 模組拆成 `pathfind.md`（尋路）＋ `util.md`（其餘）；`ui_menu` 模組依檔案叢集
-拆成戰場側 `ui_menu.md` 與城鎮側 `town_menu.md`；`crt` 模組歸 `rebuild_info/crt/`；`life` 模組併入
-`overview.md`。
+## 戰鬥與章節
 
-## chapters/ 子資料夾
+| 文件 | 程式 | 用途 |
+|---|---|---|
+| [`battle.md`](battle.md) | `src/battle/` | 戰鬥的規則：亂數、出場數值、回合、傷害公式、電腦的判斷、掉落物、經驗值與升級 |
+| [`spell.md`](spell.md) | `src/spell/` | 法術：分派、選單與選目標、演出（含劍技與召喚）、效果與經驗值；道具的使用效果也在這裡 |
+| [`pathfind.md`](pathfind.md) | `src/util/pathfnd.c` | 移動範圍與尋路的規則、各函式選用哪一列移動花費、搜尋深度的上限 |
+| [`field.md`](field.md) | `src/field/` | 章節的流程、各章的勝敗條件、回合與踩格等事件的觸發方式、事件函式對照表、過場走位腳本 |
 
-每章 init/end handler 的函數呼叫流程、char_id 初始化序列、cutscene events、post_action handler、
-FDFIELD event script，詳 `chapters/_index.md`。
+## 操作與選單
 
-## 跨模組文件（非 src 模組對照）
+| 文件 | 程式 | 用途 |
+|---|---|---|
+| [`input.md`](input.md) | `src/input/` | 等待與讀取按鍵的函式、掃描碼、選擇目標格、以 BIOS tick 計時 |
+| [`ui_menu.md`](ui_menu.md) | `src/ui_menu/` 的 `menu.c`、`cursor.c`、`menufld.c`、`menucfg.c`，與 `status.c` 的一部分 | 戰場上的操作：各按鍵、游標與捲動、移動與行動選單、道具選單、寶箱、指令選單與設定、戰術俯瞰圖 |
+| [`town_menu.md`](town_menu.md) | `src/ui_menu/` 的 `chintro.c`、`shop.c`、`promote.c`、`status.c`，與 `src/field/chtrans.c` 的一部分 | 章節之間的畫面：城鎮、商店、酒店、教會、轉職、復活、出戰編成，以及戰場也會用到的角色狀態畫面與背包 |
+| [`save.md`](save.md) | `src/save/` | 存讀檔：標題選單、戰場存檔、slot 存檔，以及章節結束時寫回隊伍名單 |
 
-| 文件 | 內容 |
-|---|---|
-| `known_bugs.md` | 原版執行檔 `FD2.LE` 已確認的遊戲程式／資料 bug 目錄；跨系統彙整，每筆含現象／成因／本質／迴避／驗證對象。目前收錄：凱拉斯幽靈轉職（聖戰士）→ crash；升到 30 級時剩餘經驗值歸零；NPC 友軍攻擊使敵人升級、屬性暴增 |
+## 畫面與聲音
 
-## 相關文件
+| 文件 | 程式 | 用途 |
+|---|---|---|
+| [`gfx.md`](gfx.md) | `src/gfx/` | 繪圖的緩衝區與基本函式、戰場畫面的合成、調色盤 |
+| [`anim.md`](anim.md) | `src/anim/` | 動畫：戰鬥特寫、法術、召喚、轉職、陣亡與結局的演出，地圖上的法術動畫，面板滑動 |
+| [`dialog.md`](dialog.md) | `src/dialog/` | 文字的顯示、對話框的外框與開關、等待按鍵、是／否確認框 |
+| [`audio.md`](audio.md) | `src/audio/`、`src/table/audtab.c` | 背景音樂與音效的播放、音效庫的載入，以及隨遊戲附的驅動程式清單 |
+| [`ail.md`](ail.md) | `src/ail/` | 音效程式庫隨附的支援模組 `DLLLOAD.C`：記憶體鎖定、LX 模組載入器、整檔讀寫，以及誰在使用它們 |
 
-CRT layer、pool 分類、call graph、Watcom ABI、等價鐵則詳 `rebuild_info/equivalence/` 與
-`rebuild_info/crt/`；資源檔格式詳 `resource_info/`；角色／道具／敵人／劇情數值詳 `assets/`。
+## 資料與工具
+
+| 文件 | 程式 | 用途 |
+|---|---|---|
+| [`rsrc.md`](rsrc.md) | `src/rsrc/` | 資源檔的共用載入函式、進入戰場時的載入、戰場背景、地圖小圖快取 |
+| [`table.md`](table.md) | `src/table/` | 資料表的索引：哪張表在哪個檔案與位址、由哪個函式取用 |
+| [`util.md`](util.md) | `src/util/` 的 `misc.c`、`noop.c` | 雜項工具：隊伍名單的查詢與重排、出戰編成的必帶角色、固定延遲 |
+
+`src/crt/` 是以 C 重寫的幾個 Watcom 執行期程式庫函式，不屬於遊戲系統，見 [`rebuild_info/crt/`](../rebuild_info/crt/_index.md)。
+`src/` 各模組與 Ghidra 名稱的對照見 [`src_map.md`](../rebuild_info/src_map.md)。
