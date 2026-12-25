@@ -5853,7 +5853,7 @@ this order, each of which may overwrite data_fd2_battle_end_code:
   1. All 8 allied 精靈 in runtime_char slots 0x35..0x3C are dead:
      BATTLE_END_DEFEAT, then chapter text page 10. The loop never exits
      early; it only records whether any of the 8 is still alive.
-  2. Slot 0 (索爾) or slot 0x34 (謝多, fighting as an allied NPC) is
+  2. Slot 0 (索爾) or slot 0x34 (謝多, placed on the player team) is
      dead: BATTLE_END_DEFEAT. The || short-circuits: slot 0x34 is only
      checked while slot 0 is alive.
   3. Every enemy in slots 0x24..0x33 and 0x3D..0x52 is dead:
