@@ -38,3 +38,4 @@ Blocked by: 43, 45
   - 章節特有的原版 bug（援軍不來、援軍疊格、莎拉不加入、說話者頭像不對等）的正本是 `program_info/known_bugs.md`，章節文件寫一句話加連結。各章的勝敗條件與事件函式對照表的正本是 `program_info/field.md`。
   - `chapter_10.md`：萊汀整場由玩家操作（FDFIELD 第 10 章紀錄 41，陣營 2），文件只寫章末加入；他在這一章的成長不會保留，見 `program_info/known_bugs.md`。
   - `chapter_17.md`：沒有招募到的蜜蒂（紀錄 36，出場組 1）的陣營是我方，不是「友軍 NPC」；只依出場資料判斷，未以 runtime 確認。
+  - `chapter_17.md` 的「Init handler」段（「載入其肖像」）與 `chapter_29.md` 事件表 0x4A 那一列（「旋轉肖像」）還用舊用詞「肖像」，依 `GLOSSARY.md` 改成「頭像」。
