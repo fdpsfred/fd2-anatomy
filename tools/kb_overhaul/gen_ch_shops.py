@@ -15,7 +15,7 @@ Ground truth (all verified against Ghidra + src, see workspace/kb_overhaul/batch
 
 Table bytes are read from workspace/kb_overhaul/intro_metadata.hex and
 chapter_category.hex (live Ghidra dumps saved as intermediate data; a sentinel
-self-check catches any drift). Item names come from assets/items.md.
+self-check catches any drift). Item names are the pages of FDTXT.DAT entry 0.
 
 CLI:
     python tools/kb_overhaul/gen_ch_shops.py --check

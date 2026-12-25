@@ -1,17 +1,8 @@
 """Format per-chapter section-3 markdown (敵人配置 / 寶物) for chapters/chapter_NN.md,
-from the verified encounter JSON (workspace/kb_overhaul/encounters/chNN.json) plus
-enemy / item / character name maps parsed from the finalized assets/ canon.
+from the encounter JSON of gen_ch_encounters.py (workspace/kb_overhaul/encounters/chNN.json) and
+the enemy / item / character names of FDTXT.DAT entry 0 (tools/proper_noun_inventory/extract_names.py).
 
-Name maps (parsed live from assets/, never hard-coded):
-  enemy_data_idx -> name : from assets/enemies.md rows keyed by FD2.EXE VA address,
-        idx = (row_addr - first_row_addr) / stride. This is gap-aware: enemies.md
-        documents 60 of 68 slots; the 8 undocumented (idx 6,7,60-64,67) stay unmapped.
-  item_id        -> name : from assets/items.md '完整裝備一覽' table (hex id -> name).
-  player char_id -> name : from assets/characters.md roster table (for team-0 units
-        that use a player-class template, e.g. neutral rabble).
-
-Any enemy idx / item id with no name is reported to stderr so the 5D injection never
-silently prints a raw index. Run --check first; only inject after it is clean.
+Any enemy index or item id with a blank name page is reported to stderr. Run --check first.
 
 CLI:
     python tools/kb_overhaul/gen_ch_section3.py --check          # coverage report
@@ -22,78 +13,39 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "proper_noun_inventory"))
+import extract_names  # noqa: E402  (the name tables of FDTXT.DAT)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ENC_DIR = REPO_ROOT / "workspace" / "kb_overhaul" / "encounters"
 OUT_DIR = REPO_ROOT / "workspace" / "kb_overhaul" / "section3"
-ENEMIES_MD = REPO_ROOT / "assets" / "enemies.md"
-ITEMS_MD = REPO_ROOT / "assets" / "items.md"
-CHARS_MD = REPO_ROOT / "assets" / "characters.md"
 
-HEX_ADDR_ROW = re.compile(r"^\|\s*([0-9A-Fa-f]{4,6})\s*\|\s*([^|]+?)\s*\|")
-HEX_ID_ROW = re.compile(r"^\|\s*([0-9A-Fa-f]{2})\s*\|\s*([^|]+?)\s*\|")
-CHAR_ROW = re.compile(r"^\|\s*(\d+)\s*\|\s*([^|]+?)\s*\|")
+FIRST_UNIT_ID = 0x44            # UNIT_ID_BASE in common.h
+
+
+def page_names(kind: str) -> dict[int, str]:
+    """id -> name of one name table of FDTXT.DAT entry 0; a blank page has no name."""
+    pages = extract_names.entry0_pages(extract_names.FDTXT.read_bytes())
+    glyphs = extract_names.load_glyphs(extract_names.GLYPHS)
+    first, count, first_id = next(t[1:] for t in extract_names.TABLES if t[0] == kind)
+    names = {first_id + k: extract_names.decode(pages[first + k], glyphs)[0].strip() for k in range(count)}
+    return {i: n for i, n in names.items() if n}
 
 
 def load_enemy_names() -> dict[int, str]:
-    """enemy_data_idx -> name, keyed by FD2.EXE VA row address (gap-aware)."""
-    rows: list[tuple[int, str]] = []
-    for line in ENEMIES_MD.read_text(encoding="utf-8").splitlines():
-        m = HEX_ADDR_ROW.match(line)
-        if not m:
-            continue
-        addr_s, name = m.group(1), m.group(2).strip()
-        if name in ("名稱",) or not re.fullmatch(r"[0-9A-Fa-f]+", addr_s):
-            continue
-        rows.append((int(addr_s, 16), name))
-    if not rows:
-        raise RuntimeError("no enemy rows parsed from enemies.md")
-    base = min(a for a, _ in rows)
-    stride = 0x0A  # enemy_data entry stride (10 bytes), documented in enemies.md
-    out: dict[int, str] = {}
-    for addr, name in rows:
-        if (addr - base) % stride != 0:
-            raise RuntimeError(f"enemy row addr {addr:#x} not stride-aligned")
-        out[(addr - base) // stride] = name
-    return out
+    """By enemy_data index, which is the unit id - FIRST_UNIT_ID."""
+    return {i - FIRST_UNIT_ID: n for i, n in page_names("unit").items()}
 
 
 def load_item_names() -> dict[int, str]:
-    """item_id -> name from the '完整裝備一覽' table (hex id -> name)."""
-    out: dict[int, str] = {}
-    in_table = False
-    for line in ITEMS_MD.read_text(encoding="utf-8").splitlines():
-        if line.startswith("## 完整裝備一覽"):
-            in_table = True
-            continue
-        if in_table and line.startswith("## "):
-            break
-        if not in_table:
-            continue
-        m = HEX_ID_ROW.match(line)
-        if not m:
-            continue
-        id_s, name = m.group(1), m.group(2).strip()
-        if name in ("物品",):
-            continue
-        out[int(id_s, 16)] = name
-    return out
+    return page_names("item")
 
 
 def load_char_names() -> dict[int, str]:
-    """player char_id -> name from the characters.md roster table (col 0 = decimal id)."""
-    out: dict[int, str] = {}
-    for line in CHARS_MD.read_text(encoding="utf-8").splitlines():
-        m = CHAR_ROW.match(line)
-        if not m:
-            continue
-        # strip a trailing "(0x..)" the name column sometimes carries
-        name = re.sub(r"\s*\(0x[0-9A-Fa-f]+\)\s*$", "", m.group(2).strip())
-        out[int(m.group(1))] = name
-    return out
+    return page_names("character")
 
 
 def enemy_label(idx: int, enemy_names: dict[int, str]) -> tuple[str, bool]:
