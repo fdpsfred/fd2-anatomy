@@ -1,161 +1,255 @@
-# ui_menu — 戰場 UI 與選單分派
+# 戰場的操作與選單 (ui_menu)
 
-戰場側的每 frame 輸入分派、三層游標、玩家行動選單 orchestrator、與空格叫出的
-field-command modal。城鎮側選單（商店/轉職/status/章節交接）另見 town_menu.md。
+玩家在戰場上能做的事：移動游標、命令單位、開啟指令選單、查看狀態與俯瞰圖。城鎮的選單見 [town_menu.md](town_menu.md)。
 
-## 驗證對象
+| 檔案 | 內容 |
+|---|---|
+| `src/ui_menu/menu.c` | 戰場主迴圈、單位的移動與行動選單、指令選單 |
+| `src/ui_menu/cursor.c` | 游標與畫面的移動 |
+| `src/ui_menu/menufld.c` | 寶箱與埋藏的寶物、系統選單、戰術俯瞰圖 |
+| `src/ui_menu/menucfg.c` | 十字選單的共用函式、設定選單 |
+| `src/ui_menu/status.c` | 單位的道具選單、隊伍狀態總覽；其餘內容見 [town_menu.md](town_menu.md) |
 
-- 對應 src：`src/ui_menu/menu.c`、`src/ui_menu/cursor.c`、`src/ui_menu/menufld.c`、
-  `src/ui_menu/menucfg.c`
-- 主要 Ghidra 對象（name@addr，均即時核對）：
-  - `fd2_game_main_loop @ 0x117E7`、`fd2_wait_for_input_with_idle @ 0x11AA8`
-  - `fd2_player_action_menu_loop @ 0x18890`、`fd2_player_inline_action_menu_dispatch @ 0x18D8C`
-  - `fd2_field_command_menu_loop @ 0x16F55`、
-    `fd2_field_menu_status_save_load_quit_dispatch @ 0x19DF7`、
-    `fd2_game_options_menu_loop @ 0x1728C`、`fd2_open_tactical_overview_zoom @ 0x2000A`
-  - `fd2_cursor_move_up @ 0x11B48`（含 down/left/right）、`fd2_pan_cursor_to_tile_animated @ 0x12CEA`
-  - `fd2_mark_char_occupant_tiles_for_team @ 0x146D1`、
-    `fd2_wait_input_with_status_panel_repaint @ 0x18B84`、
-    `fd2_wait_for_action_target_input @ 0x115B6`、`fd2_walk_path_animation_loop @ 0x13488`、
-    `fd2_check_tile_event_post_action @ 0x13A44`
-  - `fd2_init_movement_range_floodfill @ 0x4E040`、`fd2_pathfind_to_destination @ 0x4E1A6`
-    （演算法正典見 pathfind.md）
-- 相關資源檔：FDOTHER.DAT（SFX bank、intro/狀態面板 RLE）、FDTXT.DAT（對話頁）
+選單之間的關係：
 
-## Per-frame 主迴圈：`fd2_game_main_loop @ 0x117E7`
+```
+戰場主迴圈
+├─ 空格上按 Enter ─ 指令選單 ─┬─ 系統選單（狀態、存檔、讀檔、離開）
+│                             ├─ 行軍
+│                             ├─ 設定選單
+│                             └─ 結束回合
+└─ 能行動的單位上按 Enter ─ 選目的地 ─ 行動選單（攻擊、法術、道具、待機）
+                                                      └─ 道具選單（使用、給予、裝備、丟棄）
+```
 
-從 `main` 內迴圈每 frame 呼叫一次（唯一呼叫者 main），同時涵蓋地圖探索與戰場輸入。
-先以 `fd2_wait_for_input_with_idle` 取一個鍵盤掃描碼再分派。回傳 int 供 main 判斷
-（0 = 續迴圈、非 0 = 離開內迴圈）；只有空格上的 field-command 路徑會回非 0。
+## 戰場主迴圈 `fd2_game_main_loop` @ 0x117E7
 
-| Scancode | 動作 | 處理 |
+`main` 反覆呼叫這個函式。它每次等一個按鍵、做完對應的動作就返回。等待與讀取按鍵的方法、各鍵的掃描碼見
+[input.md](input.md)。
+
+| 按鍵 | 動作 |
+|---|---|
+| Esc、Z、數字鍵盤 5 | 游標移到下一個還沒行動的我方單位，麻痺的單位也算 |
+| Enter、空白鍵 | 依游標所在的格子開啟選單，見下面 |
+| F1、PgUp | 開啟戰術俯瞰圖 |
+| F2、Home | 顯示游標所在單位的狀態畫面 |
+| 方向鍵 | 播放游標音效，游標移一格 |
+| 其他 | 沒有作用。G 鍵單獨比較過一次（0x119B5），但直接返回 |
+
+「下一個」從 `data_fd2_battle_next_ready_unit_search_idx` @ 0x53AE9 開始找，找到後記下它的後一個，所以連續按會輪流移到每個單位。
+讀取戰場存檔與玩家回合開始時設回 0。
+
+按 Enter 或空白鍵時：
+
+- **沒有單位**：開啟指令選單。陣亡的單位不算（0x12C46～0x12C51）。
+- **沼澤怪物或龍**：沒有反應（0x118FC、0x11909）。F2 對它們也沒有反應。原因見 [races.md](../assets/races.md)。
+- **能行動的我方單位**：開始移動與行動。條件是這回合還沒行動，而且沒有麻痺。
+- **其他單位**：顯示狀態畫面 `fd2_open_char_status_screen`（0x17AED），見 [town_menu.md](town_menu.md)。
+
+從單位的行動，或以 Enter 開啟的狀態畫面返回之後，都依序執行（0x1194F～0x119A6）：
+
+1. 重畫戰場。
+2. 這次行動的經驗值超過 99 就改成 99，再由 `fd2_process_xp_and_level_up_for_char`（0x1E292）加給單位。
+3. 呼叫該章的勝敗判定函式，見 [field.md](field.md#勝敗判定)。
+4. 我方已經沒有能行動的單位時，自動進行其他陣營的回合，見 [battle.md](battle.md#回合循環)。
+5. 執行單位觸發的踩格事件，見 [field.md](field.md#踩格事件)。
+
+回傳 0 時 `main` 繼續呼叫。只有在系統選單確認「離開」時回傳 −1，`main` 就結束整個程式，回到 DOS（0x25E7C）。勝敗不看回傳值，
+而是由 `main` 檢查 `data_fd2_battle_end_code`（0x53ECC）。
+
+## 游標與畫面
+
+戰場視窗是 13 欄 × 8 列。游標同時以地圖座標與視窗內的位置記錄：
+
+| 位址 | 名稱 | 內容 |
 |---|---|---|
-| 0x01 / 0x2C / 0x4C | 切到下一個未行動 team-2 友軍（游標 pan 過去）+ 清鍵盤緩衝 | inline + `fd2_clear_keyboard_buffer` |
-| 0x39 / 0x1C (Space/Enter) | 行動 / 確認 | `fd2_find_char_at_cursor_pos` -> 三路分派 |
-| 0x22 | 保留 no-op（章節專用預留） | — |
-| 0x3B / 0x49 (F1) | 戰術俯瞰縮放 | `fd2_open_tactical_overview_zoom @ 0x2000A` |
-| 0x3C / 0x47 (F2) | 游標目標唯讀狀態檢視 | `fd2_open_char_status_screen`（見 town_menu.md）|
-| 0x48 (↑) | cursor up | sfx 0 + `fd2_cursor_move_up @ 0x11B48` |
-| 0x50 (↓) | cursor down | sfx 0 + `fd2_cursor_move_down` |
-| 0x4B (←) | cursor left | sfx 0 + `fd2_cursor_move_left` |
-| 0x4D (→) | cursor right | sfx 0 + `fd2_cursor_move_right` |
+| 0x53AB1、0x53AB5 | `data_fd2_battle_cursor_world_x`、`data_fd2_battle_cursor_world_y` | 游標在地圖上的欄、列 |
+| 0x53AB9、0x53ABD | `data_fd2_battle_cursor_screen_x`、`data_fd2_battle_cursor_screen_y` | 游標在視窗內的欄、列，有號數 |
+| 0x53AA9、0x53AAD | `data_fd2_battle_view_window_origin_x`、`data_fd2_battle_view_window_origin_y` | 視窗左上角在地圖上的欄、列 |
+| 0x53AC1、0x53AC5 | `data_fd2_battle_map_width_tiles`、`data_fd2_battle_map_height_tiles` | 地圖的寬、高 |
 
-### Space/Enter 三路分派
+地圖座標等於視窗左上角加上視窗內的位置。
 
-`fd2_find_char_at_cursor_pos` 回傳游標下的 char_idx 或 -1。先歸零
-`data_fd2_battle_pending_xp_credit`，並過濾掉 portrait_id == 0x79 與 archetype_flag == 10
-的特殊標記格（這兩種直接不處理）：
+### 移動一格
 
-- **-1（空 tile）**：loop `fd2_field_command_menu_loop`（Save/EndTurn/Options/Suspend modal）。
-- **team == 2 且未行動且未麻痺**（flags bit7 == 0、status_paralysis_flag == 0）：播確認 sfx 7，
-  loop `fd2_player_action_menu_loop` — 移動 + 動作環。
-- **其他**（己方已動或敵方/NPC）：`fd2_open_char_status_screen` 唯讀狀態檢視（見 town_menu.md）。
+`fd2_cursor_move_up`（0x11B48）、`fd2_cursor_move_down`（0x11B9B）、`fd2_cursor_move_right`（0x11BFA）與
+`fd2_cursor_move_left`（0x11C59）的規則相同：
 
-行動結束後：composite frame、pending_xp_credit 夾到上限 99、`fd2_process_xp_and_level_up_for_char`、
-呼叫該章 post-action handler、`fd2_check_all_player_acted_or_incapacitated`、必要時派
-待處理的章節事件，最後清鍵盤緩衝。
+- 已經在地圖邊緣時不動，只重畫戰場。
+- 游標在視窗最外側的兩欄或兩列，而且那個方向的地圖還沒到底：捲動視窗一格，游標在視窗內的位置不變，然後重畫。
+- 其他情形：游標在視窗內移一格。游標的畫法 `data_fd2_battle_cursor_overlay_mode`（0x51A83）是 0（不顯示游標）時不重畫，否則立刻重畫。
+  畫法的各個值見 [gfx.md](gfx.md#游標與效果範圍)。
 
-## 三層 cursor 座標（cursor.c）
+### 自動移動
 
-| 位址 | 符號 | 範圍 |
+| 函式 | 用途 |
+|---|---|
+| `fd2_pan_cursor_to_tile_animated` @ 0x12CEA | 把游標一格一格移到指定的格子，先橫向再縱向。每格等 1 個 tick，並清空鍵盤緩衝區；游標畫法是 0 或 6 時不等待 |
+| `fd2_pan_cursor_to_char` @ 0x12D7B | 同上，目標是指定單位所在的格子 |
+| `fd2_pan_cursor_and_window` @ 0x135DD | 劇情用：關閉游標，把視窗左上角捲到指定位置，先橫向再縱向。游標跟著地圖移動，在視窗內的位置不變 |
+
+這些函式不檢查目標是否在地圖內。
+
+### 視窗內的位置可能是負數
+
+單位走路時也會更新這些座標。走路函式依走路的單位在視窗內的位置決定要捲動畫面，還是把游標在視窗內的位置減 1（0x13053～0x13076、0x13205）。
+劇情讓游標以外的單位走路時，游標的位置因此可能小於 0。游標函式以有號數比較（0x11B62、0x11BBA、0x11C19、0x11C73），負數時照常移動；
+如果當成無號數，負數會變成極大的值，往下或往右移動時就會誤捲畫面。
+
+## 移動與行動 `fd2_player_action_menu_loop` @ 0x18890
+
+玩家對能行動的單位按 Enter 後執行，完成一個單位的移動與行動：
+
+1. 依單位的移動力 `move_range`（`runtime_char` +0x3B）標出走得到的格子。移動花費用哪一列、敵方單位如何阻擋、為什麼可以穿過己方單位卻不能停在同一格，
+   見 [pathfind.md](pathfind.md)。
+2. 等第一個按鍵時顯示單位的小型狀態面板：名字、等級、HP 與 MP（`fd2_wait_input_with_status_panel_repaint`，0x18B84）。
+3. 玩家選目的地（`fd2_wait_for_action_target_input`，0x115B6，見 [input.md](input.md)）。按 Esc 取消時，游標移回單位身上，回到戰場。
+4. 找出路徑，單位走過去（`fd2_walk_path_animation_loop`，0x13488）。選原來的格子就不移動。
+5. 移動過的單位不能再施法，三名角色例外，見 [spell.md](spell.md#五移動後不能施法)。
+6. 開啟行動選單。在裡面取消選目標、法術清單或道具選單時，重新開啟行動選單。
+7. 完成行動後檢查落點有沒有「完成行動」時觸發的踩格事件（0x18B0C、0x18B66），見 [field.md](field.md#踩格事件)。
+
+在行動選單按 Esc 時，要看這次有沒有給過道具（`data_fd2_battle_player_item_given_flag` @ 0x53C53）：
+
+- 沒有給過：移動過的單位回到出發的格子，並回到步驟 1 重新選目的地（0x18AAA～0x18AF7）。
+- 給過：單位留在原地，標記為已行動，並檢查踩格事件（0x18ADB～0x18AEF）。
+
+只有給予道具會設定這個旗標。換裝備與丟棄道具不會，所以做完之後仍可以取消移動，但換好的裝備與丟掉的道具不會復原。
+
+尋路找不到路徑時（0x18B29），單位不移動，不開選單，也不算行動過，而且路徑緩衝區沒有釋放。正常遊玩走不到這裡，
+因為可選的格子是用同樣的規則標出來的；只有移動力改到 32 以上、尋路堆疊越界時才會發生，見
+[pathfind.md](pathfind.md#堆疊與深度上限)。
+
+### 行動選單 `fd2_player_inline_action_menu_dispatch` @ 0x18D8C
+
+| 位置 | 選項 | 不能選的條件 | 執行 |
+|---|---|---|---|
+| 上 | 攻擊 | 沒有裝備武器，或武器的射程內沒有敵人 | 選目標、播放戰鬥，再處理陣亡與掉落物，標記為已行動 |
+| 左 | 法術 | 沒有學會任何法術、被封咒，或移動過（例外見上） | 法術選單，見 [spell.md](spell.md) |
+| 右 | 道具 | 背包是空的（0x18E70～0x18E83） | 道具選單，見下一節 |
+| 下 | 待機 | 一定可以選 | 見下面 |
+
+選「待機」時依序執行（0x19077～0x19094）：
+
+1. 沒有移動過的單位休息，回復 HP 上限的 1/5。HP 已滿、中毒或麻痺時不回復，見 [battle.md](battle.md#移動與休息)。
+2. 腳下有寶箱或埋藏的寶物時，詢問要不要打開或挖掘，見「寶箱與埋藏的寶物」。
+3. 標記為已行動。
+
+「攻擊」在選單展開之前就判斷，「道具」與「法術」則在展開動畫播完之後才判斷（0x18E67～0x18EC8）。所以因為背包是空的、沒有法術或被封咒而不能選時，
+選單第一次展開的過程中仍畫成可以選的樣子，停住後才變灰。這是原版的 bug，只影響外觀，見 [known_bugs.md](known_bugs.md)。
+
+施法得到的經驗值在這裡除以施法者的等級（0x19029～0x19045），算法見 [spell.md](spell.md#經驗值)。使用道具得不到經驗值（0x1906B）。
+
+### 道具選單 `fd2_item_command_menu_dispatch` @ 0x1BBDC
+
+| 位置 | 選項 | 執行 |
 |---|---|---|
-| 0x53AB1 | `data_fd2_battle_cursor_world_x` | 0..map_width_tiles-1 |
-| 0x53AB5 | `data_fd2_battle_cursor_world_y` | 0..map_height_tiles-1 |
-| 0x53AB9 | `data_fd2_battle_cursor_screen_x` | 視窗內相對位置（有號）|
-| 0x53ABD | `data_fd2_battle_cursor_screen_y` | 同上（有號）|
-| 0x53AA9 | `data_fd2_battle_view_window_origin_x` | 視窗左上角 world 座標 |
-| 0x53AAD | `data_fd2_battle_view_window_origin_y` | 同上 |
-| 0x53AC1 | `data_fd2_battle_map_width_tiles` | 上限 |
-| 0x53AC5 | `data_fd2_battle_map_height_tiles` | 上限 |
+| 上 | 使用 | 從背包選一件有使用效果的道具，再選目標。用完標記為已行動。取消選目標時回到選道具 |
+| 左 | 給予 | 選一件道具，再選上下左右相鄰的我方單位。對方背包已滿時，從對方的背包選一件來交換。旁邊沒有我方單位時不能選 |
+| 右 | 裝備 | 選一件道具，該單位的職業能裝備就換上，可以連續更換，按 Esc 結束 |
+| 下 | 丟棄 | 選一件道具丟掉 |
 
-`fd2_cursor_move_up/down/left/right`（cursor.c，起 0x11B48）維護三層座標同步：靠近視窗邊緣時
-自動 scroll window origin，否則只動 screen cursor。composite 重繪的 gating 是：只有在「inner-step
-分支且無動畫進行中（`battle_anim_phase @ 0x51A83 == 0`）」時才略過重繪，交給主迴圈下一 tick 自動重畫
-游標；其餘情形（scroll 分支、動畫進行中、或頂／左邊界 world 座標已達 0）都一律立即 trigger
-`fd2_composite_battle_frame`。
+給予、裝備與丟棄都不算行動，做完回到道具選單。背包變成空的時，回到行動選單。
 
-`cursor_screen_x/y` 是**有號 int**（move handler 以 JGE/JLE 有號分支和視窗邊緣比較）。
-walk-step 依行走中的角色相對於視窗的位置（不是依游標）決定捲動或遞減 screen 座標
-（0x131DE-0x13205、0x13053-0x13076），所以游標不在該角色身上，或 origin 已到 0 而
-scroll 分支被 `origin != 0` 守衛擋掉時，screen 座標會變負值。若誤宣告成無號，邊緣比較會把
-負值座標當成極大值、取錯 scroll/inner 分支——這正是第一章開場走位動畫「對話框跳出時畫面捲到
-地圖底部」的成因。
+在背包中選道具時，上、下移動一件，到頭尾會繞回；左、右換一欄，每欄 4 件，該位置沒有道具時不動。背包的格式見
+[town_menu.md](town_menu.md#背包模型與共用道具原語)，使用效果見 [spell.md](spell.md#道具的使用效果)。
 
-## Player 行動 UI：`fd2_player_action_menu_loop @ 0x18890`
+傳送法杖選好傳送對象之後還要選目的地。只有希爾法能用，條件是 MP 上限至少 20，而不是目前的 MP。這個檢查在選完傳送對象之後才做，
+不符合時沒有任何說明，直接回到選道具（0x1BDAD～0x1BDDE）。
 
-戰場玩家回合的核心 UI orchestrator（menu.c，唯一呼叫者 fd2_game_main_loop）。己方未行動角色
-收到 Space/Enter 後進入，讓玩家選移動目標格與行動：
+原版在這裡有兩個 bug，見 [known_bugs.md](known_bugs.md)：
 
-1. 以 0x53F12 的 16 byte 初值（全為 0）建立 4 個 int32 的選項停用旗標區域陣列 slot_disabled（0x188A5-0x188B1 `REP MOVSD`）；
-   `data_fd2_battle_player_item_given_flag @ 0x53C53` 歸零；
-   `data_fd2_chapter_pending_event_handler_idx` 設 0xFF（0x188BD）。
-2. 移動預算 = 角色 runtime +0x3B（combat_aux_block[0x14] 移動力）。移動成本表按 bJob_id 選，遇
-   `fd2_check_char_is_flying != 0`（飛行，0x188E6）改用 job 0x13、否則遇 form_id == 0x1C（達克塞，0x188F9）改用 0x10；
-   `fd2_get_movement_cost_table_for_job` 取表，並 malloc 出路徑緩衝（per-job cost table 見 pathfind.md）。
-3. `fd2_init_movement_range_floodfill`（0x4E040）以移動預算 flood-fill 出可達 tile 並寫進
-   battle_tile_map（演算法見 pathfind.md）。
-4. `fd2_mark_char_occupant_tiles_for_team(char_idx, 1)`（0x146D1）把其他角色（team != 0）佔據的
-   格子標為不可通行，避免走位穿過友軍/敵人。
-5. 存下目前 cursor world 座標當起點（saved origin）。
-6. `fd2_wait_input_with_status_panel_repaint`（0x18B84）等待鍵盤輸入，過程持續重繪目標的戰場迷你
-   狀態面板（HP/MP，依 cursor 螢幕位置決定貼左或右側）。
-7. `fd2_wait_for_action_target_input(4, 0, NULL)`（0x115B6）等玩家把游標移到目的地格並確認；回
-   -1 = 取消 -> pan 回起點、free、return 1（0x189BE；外層只在回傳 0 時重開本函式）。
-8. `fd2_pathfind_to_destination`（0x4E1A6）從起點對目的地做路徑搜索，回傳步數，0xFF 表示找不到
-   路徑（尋路演算法見 pathfind.md）。
-9. 步數為 0（原地不動）-> 直接開行動子選單；步數為 0xFF -> return 1，不 free 路徑緩衝（0x18B29）；
-   否則 `fd2_walk_path_animation_loop`（0x13488）播走路動畫後開子選單，form_id 不是 0x12、0x13、
-   0x22（蜜蒂、羅德曼、劍聖鐵諾）的角色停用法術選項（0x18A72）。
-10. `fd2_player_inline_action_menu_dispatch`（0x18D8C）開 Attack/Spell/Item/Wait 行動子選單，回 0
-    時重開，直到執行了行動（非 0、非 -1）或按 Esc（-1）。
-11. 執行了行動：`fd2_check_tile_event_post_action(pos_x, pos_y, 1)`（0x13A44）檢查落點格事件，free
-    後回傳選單分派的結果（移動後，0x18B20）或 1（沒有移動，0x18B77）。按 Esc：free 後看
-    `data_fd2_battle_player_item_given_flag`，為 0 時移動過的角色撤回出發格（0x18AAA-0x18AD9），
-    非 0 時 `fd2_mark_char_acted_this_turn` 標記本回合已行動並檢查格事件；都回傳這個旗標
-    （0x18AF7），所以只有旗標為 0 時回傳 0、讓 fd2_game_main_loop 重開本函式。
+- 希爾法目前的 MP 不到 20 時使用傳送法杖，MP 會變成極大的值。
+- 給予時換走對方裝備中的武器或防具，沒有重新計算對方的能力值（0x1BF7E～0x1BFB2）。
 
-`fd2_player_inline_action_menu_dispatch` 依 have_moved 旗標調整可選動作集：Attack 無武器或射程內無
-目標時 disable、Item 無可用道具時 disable、Spell 無可用法術或被沉默（combat_aux_block[0] != 0）時
-disable；Wait 在尚未移動時回復 20% HP 並跑 tile-event 互動。法師移動後不能施法的機制正典見 spell.md。
+### 寶箱與埋藏的寶物 `fd2_handle_tile_event_interaction` @ 0x190AC
 
-## Field command menu（空 tile + Space）：`fd2_field_command_menu_loop @ 0x16F55`
+單位所在的圖磚有寶箱或埋藏寶物的屬性，而且還沒取走時，詢問要不要打開或挖掘。圖磚屬性見 [fdshap.md](../resource_info/fdshap.md)，寶物資料
+`pickups` 見 [fdfield.md](../resource_info/fdfield.md)，結果依它的種類而定：
 
-玩家在無角色的空格按 Space/Enter 時彈出的 modal（menu.c）。複製 options 樣板（0x51E9F）與 state
-樣板（0x53EF2）、`data_fd2_ui_menu_cursor_idx @ 0x53C57` 歸零，開選單並 loop 輸入到非 0；取消(-1)
-return 1。依 cursor idx 分派：
+- **道具**：放進單位的背包，標記為已取走。背包已滿時詢問要不要交換：交換後，換下的道具留在原處，寶物不算取走，之後可以再來拿；不交換就把道具放回去。
+- **金錢**：加進隊伍的金錢，標記為已取走。
+- **其他**：執行事件函式，見 [field.md](field.md#調查寶物格)。
 
-| idx | 選項 | 動作 |
+換下的如果是裝備中的武器或防具，單位的能力值沒有重新計算（0x19332～0x1933C）。這是原版的 bug，見 [known_bugs.md](known_bugs.md)。
+
+## 指令選單 `fd2_field_command_menu_loop` @ 0x16F55
+
+| 位置 | 選項 | 執行 |
 |---|---|---|
-| 0 | Save / Load / New Game | `fd2_field_menu_status_save_load_quit_dispatch @ 0x19DF7` |
-| 1 | End my turn | 「結束回合?」確認後，把每個未行動的 team-2 角色 walk 到游標格並派其 post-action consequence，`fd2_run_full_turn_cycle`，return 1 |
-| 2 | Options | `fd2_game_options_menu_loop @ 0x1728C`（偏好設定子選單），return 0 |
-| 3 | Suspend | 「Suspend the game?」確認後 `fd2_run_full_turn_cycle`，return 1 |
+| 上 | 系統 | 開啟系統選單 |
+| 左 | 行軍 | 詢問「決定要行軍嗎？」，選「是」就讓全部單位往游標走，然後結束回合 |
+| 右 | 設定 | 開啟設定選單，關閉後回到指令選單 |
+| 下 | 結束回合 | 詢問「要結束本回合的行動嗎？」，選「是」就進行其他陣營的回合 |
 
-子提示取消時顯示「Aborted」對話（text 0x19C）並 return 1。多個 modal 共用
-`data_fd2_ui_menu_cursor_idx` 判選擇。
+行軍時，我方每個還沒行動的單位依編號順序走向游標所在的格子（`fd2_ai_walk_to_target_tile`，0x14B78），執行走路時觸發的踩格事件，再標記為已行動。
+這裡不檢查麻痺（0x170E4），走路的函式也不檢查。推論：麻痺的單位也會跟著走。未能以 runtime 確認。
 
-## 城鎮選單與狀態畫面
+行軍的詢問由戰場上編號 0 的單位說話，其他詢問由系統的說話者（頭像 0x4B）說話。回答「否」或按 Esc 時顯示「是嗎？那麼就不要了」，回到戰場。
 
-城鎮選單樹（商店/轉職/status/章節交接）及角色狀態畫面 `fd2_open_char_status_screen @ 0x17AED`
-（戰場 F2 與 Space/Enter「其他」分支叫出的唯讀檢視、含 spell list overlay 與 3-buffer slide-in
-動畫）見 town_menu.md。
+### 系統選單 `fd2_field_menu_status_save_load_quit_dispatch` @ 0x19DF7
 
-## 輸入等待：`fd2_wait_for_input_with_idle @ 0x11AA8`
+| 位置 | 選項 | 不能選的條件 | 執行 |
+|---|---|---|---|
+| 上 | 狀態 | — | 隊伍狀態總覽 |
+| 左 | 存檔 | 場上任何陣營有活著的單位在這回合行動過 | 詢問後寫入戰場存檔 |
+| 右 | 讀檔 | 無法開啟 `FD2.SAV` | 詢問後讀取戰場存檔 |
+| 下 | 離開 | — | 詢問「要離開戰場嗎？」，選「是」就結束程式 |
 
-主 input poll（fd2_game_main_loop 每 frame 呼叫一次）：
+按 Esc 回到指令選單。存讀檔的流程見 [save.md](save.md#戰場存檔)。`FD2.SAV` 裡沒有戰場存檔時「讀檔」仍然可以選，選了會讓遊戲結束，這是原版的 bug，
+見 [known_bugs.md](known_bugs.md)。
 
-- `fd2_check_keyboard_buffer_nonempty` 檢查鍵盤；無輸入時 idle：`fd2_update_palette_cycle_anim`
-  推進水/火把 palette；BIOS midnight tick（0:046C，18.2Hz word）變化時 `fd2_composite_battle_frame(0)`
-  重繪一格——游標閃爍動畫即來自此。
-- 有輸入時 `int386(0x16, ...)` 讀 INT 16h scancode，標準化特例：0xE0 或 0x52 -> 0x1C（Enter）、
-  0x53 -> 0x01（Esc）。
-- 回傳 scancode（存於 key_input_mode @ 0x53A8E）。
+隊伍狀態總覽 `fd2_open_party_status_overview_screen`（0x1B1E7）顯示章號、回合數、勝利與失敗條件、三個陣營剩下的單位數與隊伍金錢，按任何鍵關閉。
+面板的滑動見 [anim.md](anim.md#面板滑動)。
 
-## 鏡頭
+### 設定選單 `fd2_game_options_menu_loop` @ 0x1728C
 
-`fd2_pan_cursor_to_char` / `fd2_pan_cursor_to_tile_animated @ 0x12CEA`：鏡頭動畫平移到指定角色/格子。
+| 位置 | 選項 | 變數 | 初值 |
+|---|---|---|---|
+| 上 | 音樂 | `data_fd2_audio_bgm_enabled_flag` @ 0x51E61 | 1，開 |
+| 左 | 音效 | `data_fd2_audio_sfx_enabled_flag` @ 0x51E62 | 1，開 |
+| 右 | 遊戲速度 | `data_fd2_ui_game_speed_flag` @ 0x53AF9 | 0，一般；1 是快速 |
+| 下 | 地形資訊面板 | `data_fd2_ui_terrain_hud_user_enabled` @ 0x51AAB | 1，顯示 |
 
-## SFX 觸發
+選了就切換，選單重新展開並換成新狀態的圖示，按 Esc 才離開。關閉音樂時不停止播放，只在 1 秒內把音量降到 0；開啟時在 1 秒內恢復。
 
-`fd2_play_sfx_with_handle @ 0x25A96` 是通用 AIL SFX 播放器，UI 各處呼叫（游標移動 sfx 0、
-確認 sfx 7、取消等）。3 個 gate flag 詳見 audio.md §SFX 觸發。
+音樂與音效依「是不是 0」切換，遊戲速度與地形資訊則以 XOR 1 切換（0x173A5、0x173BA），只有值是 0 或 1 時才正確。
+在標題選過空的存檔欄位再開新遊戲，這兩項會帶著其他的值而關不掉，見 [known_bugs.md](known_bugs.md)。
+
+## 十字選單
+
+指令選單、系統選單、設定選單、行動選單與道具選單都是同一種十字選單：四個圖示圍著游標所在的格子。
+編號 0～3 依序是上、左、右、下（`enum menu_slot`），選中的編號存在 `data_fd2_ui_menu_cursor_idx` @ 0x53C57。其他選單、背包與是／否確認框也用這個變數記錄游標。
+
+| 函式 | 用途 |
+|---|---|
+| `fd2_select_first_enabled_menu_slot` @ 0x173E7 | 把游標放在第一個可以選的選項。只有行動選單與道具選單使用，其他三個一律從「上」開始 |
+| `fd2_open_cross_menu_with_slide` @ 0x1741C | 播放音效，圖示以 4 個畫格往外滑開 |
+| `fd2_settings_menu_input_step` @ 0x177FC | 處理一個按鍵：方向鍵直接選那個方向的選項，不能選的沒有反應；Enter 或空白鍵確認；Esc 取消 |
+| `fd2_repaint_cross_menu_icons` @ 0x179D5 | 等待按鍵時重畫四個圖示 |
+| `fd2_close_cross_menu_with_slide` @ 0x176B4 | 播放音效，圖示以 4 個畫格收回，並清空鍵盤緩衝區 |
+
+滑動的畫格之間沒有等待，速度由電腦的快慢決定。
+
+圖示取自 FDOTHER.DAT[2]，每個選項占連續 3 個編號：前兩張在選中時輪流顯示，沒有選中時固定用第一張，第 3 張是不能選的樣子（一定能選的選項沒有第 3 張）。圖的編號是
+`組號 × 3 + 停用 × 2`，選中時再加上閃動的 0 或 1。各選單依上、左、右、下的組號：
+
+| 選單 | 組號 |
+|---|---|
+| 行動選單 | 0、1、2、3 |
+| 指令選單 | 7、5、6、4 |
+| 道具選單 | 8、9、10、11 |
+| 系統選單 | 12、13、14、15 |
+| 設定選單 | 音樂 18、19，音效 20、21，速度 22、23，地形資訊 24、25；每對的前一個是初值的狀態 |
+
+圖示底下的畫面如何保存與貼回，見 [dialog.md](dialog.md#十字選單的底圖)。
+
+## 戰術俯瞰圖 `fd2_open_tactical_overview_zoom` @ 0x2000A
+
+把整張地圖縮小到一個畫面內，地圖高度在 40 列以內時每格畫成 4×4 像素，超過時畫成 3×3 像素。
+
+1. 以 7 個畫格縮小，畫面中心同時從目前的視窗移到地圖中央。
+2. 在單位與游標的位置畫方塊，每至少 2 個 tick 換一次顏色，直到按下任何鍵。三個陣營與游標各用一組顏色。陣亡的單位、沼澤怪物與龍不畫。
+3. 以 6 個畫格放大回去，重畫戰場。
+
+縮放的畫格之間沒有等待，速度由電腦的快慢決定。
