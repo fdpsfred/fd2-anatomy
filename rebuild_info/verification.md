@@ -149,6 +149,9 @@ golden 只證明「與上一次凍結的重建版相同」，跑的是 replay �
   `src/include/` 各 header 中全域宣告的位址註解、重建版依它自己的 wlink map。整局差分的涵蓋在基本區塊層級，由區塊
   涵蓋率版量測（做法、與正式建置的差異見 `tools/wgd/blockcov.md`「區塊涵蓋率」）；golden 的涵蓋只到函式層級，由
   replay 建置的涵蓋率版量測（`tools/fd2_play/_index.md`「golden 函式名單」）。兩者的位元圖都在執行中的映像裡。
+- **沒有音效卡**：`tools/wgd/dosrun.py` 的 DOSBox-X 設定沒有指定音效卡，也沒有設定 `BLASTER` 環境變數，兩邊的音樂與音效
+  驅動程式都裝不起來（`data_fd2_audio_bgm_driver_available_flag`、`data_fd2_audio_sfx_driver_available_flag` 都是 0）。
+  所以整局差分不執行音樂與音效的載入與播放，堆積裡也沒有音樂緩衝區，區塊的排列與有音效卡時不同。
 
 **判定**：以原版為正解。整局差分在兩邊都穩定的檢查點逐欄比對全部狀態欄位與堆積區塊，相符即證明該段流程的
 重建與原版行為一致；不算遊戲狀態的差異只能由附 asm 理由的例外紀錄排除。`tools/fd2_diff/extract_state.py` 輸出的
