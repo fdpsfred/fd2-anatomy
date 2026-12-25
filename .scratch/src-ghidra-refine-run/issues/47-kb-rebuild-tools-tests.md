@@ -35,4 +35,4 @@ Blocked by: 46, 103
 - 第 60 張第二批交接：`rebuild_info/records/data/_unowned_object1.md`「## 交出的事項」給 `rebuild_info/link/code_coverage.md` 的更新（第 19 列 0x45120 是 `uint[128]`；第 1 列與「遊戲函式中沒有 fixup 的參考」表中已刪除的 6 筆引用）由本票處理。
 - 第 36 張交接：逐函式改寫時 agent 發現、屬於知識庫的過時或與 asm 不符的說法列在 [`phase3_kb_followups.tsv`](../phase3_kb_followups.tsv)（`n time unit role text`，由 `python tools/rewrite_run/problems.py kb` 在每次執行結束後接續寫入，說明見 `tools/rewrite_run/problems.md`「problems.py」）。每則所指的文件屬於本票範圍的由本票處理；每則都只是線索，處理前要依 asm 核對。
 - 使用者決定（2026-12-25）：範圍內的文件比開票時多（第 67 張的範圍清單現為 278 份、約 19,100 行，增加的多數是 `tests/timing/`、`tests/func_io/` 的測試規格檔），仍然每份文件一個 agent 逐份核對，規格檔也一樣，不合併、不排除。
-- 第 39 張交接：核對 `resource_info/` 與 `assets/` 時發現的不符，列在 [`kb39_followups.tsv`](../kb39_followups.tsv)（`n ticket doc text`），`ticket` 是 47 的 6 則由本票處理。每則都是線索，處理前要依 asm 核對。
+- 第 39 張交接：核對 `resource_info/` 與 `assets/` 時發現的不符，列在 [`kb39_followups.tsv`](../kb39_followups.tsv)（`n ticket doc text`），`ticket` 是 47 的由本票處理。每則都是線索，處理前要依 asm 核對。

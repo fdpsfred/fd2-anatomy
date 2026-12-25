@@ -17,3 +17,8 @@ Blocked by: 39
 - [ ] 需要的規則（法術習得、戰場加入者的等級等）已在素材文件查證
 
 依據：[spec](../spec.md)。
+
+## Comments
+
+- 第 39 張交接（加入等級）：14 名角色由出場紀錄加入，加入後的等級來自出場紀錄，該章結尾 `fd2_save_runtime_char_to_template` 會整筆寫回隊伍；名單與等級見 `assets/characters.md`「由出場紀錄決定的角色」。`gen_growth.py` 第 205 行用 `character_base` 的等級當加入等級，網頁也照此顯示（例如哈諾 3，實際 1），14 名中有 11 名不同；`tools/growth_table/_index.md`「補充機制」寫的「不影響 roster 等級」與此相反。這是「與改版前的數值相同」那條要逐筆查證的差異。
+- 第 39 張交接（種族名）：`gen_growth.py` 第 81 行附近的「魔神」「魔物」應為「元素」「其他」，見 `assets/races.md`。
