@@ -1,0 +1,2 @@
+entry	page	n	op	operand	name	status	basis	judge	note
+16	1	1	TOP_BY_SLOT	0x41	蜜蒂	確定	第 1 頁沒有章節函式顯示（fd2_chapter_16_init 只顯示第 0 頁，fd2_chapter_16_end 在 0x23ADC、0x23B17、0x23B40 顯示第 2、3、4 頁），本章的回合事件與踏格事件全是空的；只由陣亡掉落顯示：FDFIELD 第 46 筆的紀錄 49（友軍，char_id 0x12）的 drop 是 03 01 00（DROP_DIALOG，第 1 頁），全章只有它是對話掉落，陣亡後由 0x1AC49 顯示。60 筆出場紀錄全是群組 0，在載入時接在我方 16 格（0x00～0x0F）之後，紀錄 49 在 0x10+49=0x41；戰場存檔 ch16.sav 的 0x41 是 0x12 蜜蒂，位置 (22,20)。fd2_chapter_16_post_action 在 0x20859 檢查的也是 0x41 是否陣亡	agent	說話的就是剛陣亡的蜜蒂；陣亡只改 flags，單位仍佔這一格。對白中寫作「密蒂」，用名稱表正名
