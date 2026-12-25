@@ -34,8 +34,8 @@
 核心是唯讀的函數指標表 `data_fd2_battle_spell_handler_table` @ 0x51D01，共 28 個 slot，以 spell_id
 （0x00..0x1B）直接索引。spell.c 定義其中 24 個 handler wrapper；spell_id 9、0x17、0x19 的 handler
 定義在 spelleff.c。slot 0x18 與 slot 0x10 指向同一個 handler（`fd2_cast_spell_10_variant_b`
-@ 0x22153）；0x18 是「淒煌斬」的特技槽，正常由 `fd2_execute_special_attack_skill` 走，這個表
-內的 0x18 只是備援。
+@ 0x22153）；0x18 是劍技「破龍擊」，由 `fd2_execute_special_attack_skill` 演出，查表的兩處都用不到
+slot 0x18：玩家選單先把 0x18 轉去過場（0x1D41C），電腦的評分對 0x18 固定是 0（0x15D83），達不到施放的門檻。
 
 多數 handler 是薄 wrapper，把 spell_id／effect_id 硬編後轉呼叫共用 worker，可分成幾族：
 
@@ -129,8 +129,8 @@ framebuffer（0xA0504／0xA0000），完成後 recomposite 戰場。實際傷害
   `fd2_animate_warp_light_rise` @ 0x22547（6 幀，光柱由圓心列往上延伸到視窗頂端並逐幀變亮，半徑不變；回傳最後一幀的換色表位址，供改寫座標後重畫）、
   `fd2_animate_warp_light_fade_out` @ 0x22656（10 幀，光柱範圍不變，只換用越來越弱的換色表）。改寫 pos_x/pos_y 是在光柱升起之後。
   用 FDOTHER.DAT[0x51] 的 warp SFX bank。
-- **必殺技** `fd2_execute_special_attack_skill` @ 0x276EC：角色專屬武技（spell 0x18 淒煌斬、
-  0x1C 熾炎刀多段、0x1D 音速刃、其餘 fallback）。傷害倍率 {0x18:15, 0x1C:20, 0x1D:12,
+- **必殺技** `fd2_execute_special_attack_skill` @ 0x276EC：角色專屬武技（spell 0x18 破龍擊、
+  0x1C 淒煌斬多段、0x1D 熾炎刀、0x1E 音速刃走預設倍率）。傷害倍率 {0x18:15, 0x1C:20, 0x1D:12,
   default:18}，`raw = (int16)caster.ap * 倍率 / 10`，per target 傷害 =
   `clamp(target.hp, fd2_apply_damage_and_award_xp(tid, raw - dp))`，HP 隨動畫逐段套用
   （0x1C 分 8 段命中，其餘 1 段）。用 BG.DAT／TAI.DAT／FIGANI.DAT 做全角色對角色 FIGANI 疊繪。
