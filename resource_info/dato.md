@@ -1,72 +1,104 @@
-# DATO.DAT — 80×80 portrait sprites (4 views each)
+# DATO.DAT — 80×80 頭像
 
-對話 / 選單 / status screen 用的靜態 portrait。
-file size 1,979,029 bytes，136 entries (idx 0..135)。
+對話框、狀態畫面、城鎮設施與結局的人物介紹畫面使用的頭像都放在這個檔。
+檔案大小 1,979,029 bytes，共 136 筆（0..135），每筆是一個頭像的 4 個畫格。
 
 ## 檔案格式
 
-LLLLLL archive (詳 `overview.md`)。
+外層是 LLLLLL 格式，見 [overview.md](overview.md)。每一筆的開頭是 4 個畫格的位移，之後緊接 4 個畫格：
 
-## Entry format
+| 位移 | 型別 | 意義 |
+|---|---|---|
+| +0x00 | u32 × 4 | 畫格 0..3 的位置，從這一筆的開頭起算；畫格 0 一定在 0x10 |
+| +0x10 | | 畫格 0，畫格 1、2、3 依序緊接在後 |
 
-每 entry = 1 portrait × 4 views。開頭 4 個 u32 frame offset，之後緊接 4 個各自
-self-describing 的 frame：
+每個畫格的開頭是寬與高（各 u16，全檔都是 80），接著是 dialog-pixel 編碼的像素，見 [codecs.md](codecs.md)。
+像素值是 FDOTHER.DAT[0] 調色盤（地圖與選單使用的那一張）的顏色編號。
 
-```
-+0x00  u32 LE ×4   frame A/B/C/D 的 byte offset (frame_a_offset == 0x10)
-每個 frame，位於其 offset 處：
-  +0  u16 LE  width   (= 0x0050 = 80，全 136 entries 相同)
-  +2  u16 LE  height  (= 0x0050 = 80)
-  +4  bytes   dialog-pixel 編碼的像素流
-```
+畫格 0 的位移有兩種讀法：`fd2_paint_portrait_to_dialog_area @ 0x16559` 與結局的人物介紹讀整個 u32，
+對話、狀態畫面開啟時的第一次繪製與 `fd2_dialog_yes_no_prompt_loop @ 0x19953` 只讀最低的 byte。
+因為畫格 0 都在 0x10，兩種讀法結果相同；改檔時若把畫格 0 移到 0x100 以後，後一種就會讀錯位置。
 
-每 frame 的像素用 **DATO dialog-pixel 編碼**（`fd2_decode_dialog_pixel_byte`），與 sprite
-的 RLE 4-op 格式不同，opcode 與 run 格式見 `codecs.md`。
+## 四個畫格
 
-4 frames 是同一 portrait 的 4 個表情 (normal / smile / talk / closed-eyes)。
+| 畫格 | 內容 | 何時顯示 |
+|---|---|---|
+| 0 | 睜眼、閉嘴 | 平常 |
+| 1 | 嘴微張 | 逐字顯示對話時 |
+| 2 | 嘴張得更開 | 逐字顯示對話時 |
+| 3 | 閉眼 | 眨眼時 |
 
-## idx 公式
+- 說話：`fd2_portrait_blink_animation_step @ 0x164E8` 每顯示一個字呼叫一次，每 2 次換一個畫格，
+  依 0、1、2、1 的順序循環。玩家按鍵後嘴就停住，到下一次等待按鍵或換人說話才恢復。
+- 眨眼：等待按鍵、是／否詢問、城鎮設施的選單與結局的人物介紹，會隔一段隨機的時間顯示一次畫格 3，再回到畫格 0。
+  教會復活隊員時播放的動畫（`fd2_animate_shop_transaction_feedback @ 0x2F4C6`）也以畫格 3 表示閉眼。
+- 狀態畫面只畫畫格 0，不會動。
 
-`DATO idx = portrait_id` (直接對應，全 136 entries 各為 1 個 portrait)。
+有些頭像（空白的，或戴頭盔、蒙面而看不到嘴或眼睛的）有幾個畫格完全相同：
 
-Caller chain（6 個消費 `0x51A70` = DATO.DAT 的 function）：
-- `fd2_dialog_open_speaker_portrait @ 0x1956B` — 對話框講者 portrait 開啟（52 caller，主要消費者）
-- `fd2_display_dialog_scene @ 0x15F84` — dialog 內嵌 portrait blit
-- `fd2_render_status_screen_static_layout @ 0x17EEF` — status screen char portrait
-- `fd2_run_equip_member_menu @ 0x2F883` / `fd2_run_status_screen_member_menu @ 0x2FFA5` — menu portraits
-- `fd2_play_final_chapter_30_ending @ 0x2C405` — endgame char portraits
+- 畫格 0、1、2 相同（說話時嘴不動）：0x39、0x4D、0x4E、0x50、0x51、0x56、0x58..0x5C、0x62、0x69、
+  0x6A、0x71..0x73、0x7F。
+- 畫格 0 與 3 相同（不眨眼）：0x39、0x45、0x46、0x48、0x4D、0x4F、0x58、0x69、0x71、0x7F。
 
-`fd2_display_dialog_scene` 的 by-char portrait opcode 用 `char_id × 0x50`
-(= sizeof(runtime_char)) 索引 `data_fd2_battle_runtime_char_array_ptr`，取該角色的
-`bPortrait_id` (欄位 +7)，再把它直接當 DATO entry idx 傳給 loader；portrait blit 用
-VGA pitch `0x140`。（`× 0x50` 是 runtime_char stride、非像素 row stride，索引鍵是
-char_id 非 portrait_id。）
+## 頭像編號
 
-## 與 FIGANI 的對應
+筆號就是頭像編號，與 `runtime_char` 的 `form_id`（+0x07）是同一套編號，
+FIGANI.DAT 的全身姿勢動畫也用它，見 [figani.md](figani.md)。
+對話與狀態畫面大多直接拿單位的 `form_id` 當筆號，下列情形由程式另外指定：
 
-- DATO 136 entries = 136 portraits (static, 4 views)
-- FIGANI 408 entries = 136 portraits × 3 frame variants (animation)
-- **FIGANI[portrait_id × 3 + 0/1/2] 對應 DATO[portrait_id]**
+| 編號 | 用途 |
+|---|---|
+| 0x27 | 第 13 章給予勇者徽章的說話者。對話控制碼 −0x11 的運算元是 0x27 時，`fd2_display_dialog_scene` 直接載入這一筆，不查單位的 `form_id`（0x161A2）；其他三種說話者控制碼沒有這個例外 |
+| 0x4B | 系統對話的說話者：結束回合、戰場存檔與讀檔、離開戰場、進入戰場的詢問，以及存檔損壞、必須出場的角色不在隊伍中的訊息 |
+| 0x69 | 結局中只聞其聲的那一句對話，圖是空白的 |
+| 0x80 | 武器店的說話者 |
+| 0x81 | 酒店的說話者，也用在酒店的存檔與讀檔 |
+| 0x82 | 道具店的說話者 |
+| 0x83 | 教會的說話者 |
+| 0x84 | 隱藏商店的說話者 |
 
-DATO 提供 dialog / menu / status screen 用的靜態 portrait；FIGANI 提供戰鬥 /
-特殊技 / cinematic 用的動畫 frame。兩者共用同一 portrait_id namespace。
+城鎮設施的五個編號來自 `data_fd2_ui_town_menu_speaker_portrait_id_table @ 0x52659`。結局的其他對話也由程式指定編號
+（`fd2_play_game_ending_cinematic @ 0x2BCE5`）。
 
-## Sample entry stats
+有些編號的內容完全相同：
 
-| idx | size | frame offsets | unique colors |
-|---|---|---|---|
-| 0   | 14670 | [0x10, 0xE56, 0x1CA4, 0x2B0A] | 44 |
-| 1   | 12665 | [0x10, 0xC5D, 0x18B8, 0x2528] | 37 |
-| 2   | 15681 | [0x10, 0xF57, 0x1EA1, 0x2DFC] | 61 |
-| 3   | 14059 | [0x10, 0xDC2, 0x1B7D, 0x293A] | 22 |
-| 4   | 13424 | [0x10, 0xD1D, 0x1A3A, 0x276B] | 52 |
-| 50  | 17706 | [0x10, 0x1151, 0x229D, 0x33E9] | 51 |
-| 100 |  6165 | [0x10, 0x61D, 0xC2A, 0x1237] | 22 |
-| 135 | 15083 | [0x10, 0xED8, 0x1D93, 0x2C30] | 58 |
+- 0x39、0x69、0x7F 是空白的頭像，整張都是對話框的底色 0x4A。
+- 0x05 = 0x37、0x06 = 0x76、0x0F = 0x2F = 0x41、0x11 = 0x31 = 0x43、0x20 = 0x32、0x28 = 0x3A、
+  0x29 = 0x34 = 0x3B、0x2A = 0x3C、0x2B = 0x3D、0x2C = 0x3E、0x2D = 0x3F、0x2E = 0x40、0x68 = 0x79。
 
-每個 PGM dump 是 320×80 (4 views side-by-side) 的 8bpp indexed sprite (palette
-為 chapter-dependent VGA palette)。
+## 顯示位置
+
+`data_fd2_dialog_active_portrait_blit_offset @ 0x53C67` 記錄目前頭像在 320×200 畫面上的位置：
+
+| 場合 | 位置（欄, 列） | 方向 |
+|---|---|---|
+| 上方對話框 | 左上角 (232, 5) | 原樣 |
+| 下方對話框 | 右上角 (87, 115) | 左右翻轉 |
+| 狀態畫面、結局的人物介紹 | 左上角 (8, 10) | 原樣 |
+| 武器店 0x80 | 左上角 (123, 13) | 原樣 |
+| 酒店 0x81 | 左上角 (107, 5) | 原樣 |
+| 道具店 0x82 | 左上角 (99, 12) | 原樣 |
+| 教會 0x83 | 左上角 (118, 4) | 原樣 |
+| 隱藏商店 0x84 | 左上角 (124, 11) | 原樣 |
+
+城鎮設施的位置由 `fd2_dialog_open_speaker_portrait @ 0x1956B` 依編號設定，其餘編號由它開啟時一律在下方對話框。
+表中的方向是 `fd2_paint_portrait_to_dialog_area` 重畫頭像時的方向：只有下方對話框翻轉。
+
+## 載入 DATO.DAT 的函式
+
+全程式只有下面 6 個函式載入這個檔，都經過 `fd2_load_dat_resource @ 0x111BA`，
+載入的頭像放在 `data_fd2_portrait_sprite_buf_ptr @ 0x53A85`，一次只保留一個：
+
+| 函式 | 位址 | 載入的頭像 |
+|---|---|---|
+| `fd2_display_dialog_scene` | 0x15F84 | 對話控制碼 −0x11 到 −0x14 指定的說話者，見 [fdtxt.md](fdtxt.md) |
+| `fd2_render_status_screen_static_layout` | 0x17EEF | 狀態畫面與選擇法術畫面的單位 |
+| `fd2_dialog_open_speaker_portrait` | 0x1956B | 呼叫者指定的編號：單位的 `form_id`、系統對話、城鎮設施、結局對話 |
+| `fd2_play_final_chapter_30_ending` | 0x2C405 | 結局逐一介紹的隊員 |
+| `fd2_run_equip_member_menu` | 0x2F883 | 看完隊員的裝備畫面後，重新載入目前設施的說話者 |
+| `fd2_run_status_screen_member_menu` | 0x2FFA5 | 看完隊員的狀態畫面後，重新載入酒店的說話者（從教會開啟時也一樣） |
 
 ## 工具
 
-- 解碼：`tools/decoders/dato_decoder.py`
+`tools/decoders/dato_decoder.py` 把每個頭像的 4 個畫格並排輸出成一張 320×80 的灰階 PGM，
+用法寫在檔案開頭的說明。
