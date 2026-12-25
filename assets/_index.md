@@ -1,41 +1,28 @@
 # assets/
 
-從 FD2.LE binary 與資源檔解析出的遊戲內容。資料分三層：可讀數值正典（玩家視角的角色 /
-道具 / 法術 / 敵人 / 職業數值）、橋接層資料表（binary 位址 ↔ struct 欄名 ↔ 攻略縮寫），
-以及章節與文字。
+從遊戲執行檔與資源檔解析出的遊戲內容：角色、單位、道具、法術、職業、種族的名稱與數值，以及遊戲文字。
 
-## 數值正典（可讀）
+程式如何使用這些資料見 [`program_info/`](../program_info/_index.md)，資源檔的格式見 [`resource_info/`](../resource_info/_index.md)，
+各章的敵人、寶物、商店、事件與對話見 [`chapters/`](../chapters/_index.md)。
 
-角色 / 敵 / 道具 / 法術 / 職業的 readable 數值唯一寫在這裡，`tables/` 只放 struct 並引用之。
+## 檔案清單
 
-- `characters.md` — 32 角色：id ↔ 中文名、出場屬性、升級成長、法術習得
-- `items.md` — 215 道具（0x00–0xD6）效果一覽
-- `spells.md` — 36 法術（攻擊 / 劍技 / 恢復 / 輔助 / 召喚）
-- `enemies.md` — 68 敵 / 友軍 unit 屬性（HP/MP/AP/DP/DX/EX 為每等級係數）
-- `jobs.md` — 27 職業：魔抗 / 暴擊率 / 轉職物品
-- `names.md` — 角色譯名異名收斂（FDTXT 名表正名 ↔ 對白變體 ↔ 攻略誤植 ↔ 各 KB 用字）
-- `races.md` — race_id ↔ 種族名稱
-- `proper_nouns.md` — 446 個遊戲專有名詞（角色、單位、種族、職業、道具、法術、章節、地名）的英文識別字對照表，附 src／知識庫既有寫法的待修正清單；命名規則見 `GLOSSARY.md`
+### 名稱與數值
 
-## tables/ — 橋接層資料表
+- [`characters.md`](characters.md)：能加入我方的角色，含加入的時機與條件、基礎值、各形態的成長、升級習得的法術。
+- [`enemies.md`](enemies.md)：敵人與友軍單位的種族、職業、移動力，以及每等級的能力與經驗值係數。
+- [`items.md`](items.md)：全部道具的數值、使用效果與買價，各類型最強的裝備，以及玩家拿不到的道具。
+- [`spells.md`](spells.md)：全部法術的距離、範圍、消耗 MP 與效果。
+- [`jobs.md`](jobs.md)：各職業的魔法抗性、暴擊率與復活單價，有哪些角色與單位，轉職物品，以及職業影響的其他事項。
+- [`races.md`](races.md)：各種族有哪些角色與單位，以及種族的影響。
 
-binary data table（`.object2` / `.object3`）的 struct layout：把 binary 位址對應到 `src/include/table.h`
-的欄名與攻略縮寫，只放 struct / 位址 / 邊界，數值內容一律引用上面的正典檔。涵蓋角色出場屬性、
-升級成長、道具、法術、敵人、法術習得、各章城鎮 metadata、職業暴擊率與魔抗，以及地形移動花費
-（`movement_cost.md`）、職業可裝備（`job_allowed_items.md`）、轉職資料（`class_promotion.md`）、
-story/battle 章別分派（`chapter_no_town_flag.md`）。逐表位址與欄位對照見 `tables/_index.md`。
+### 名稱的寫法
 
-## chapters/ — 章節
+- [`names.md`](names.md)：角色名稱的異寫，也就是名稱表與對白、結局、攻略本寫法的對照。
+- [`proper_nouns.md`](proper_nouns.md)：全部專有名詞的中文名與英文識別字對照表。由工具產生，不直接修改，正本與產生方式寫在該檔開頭；命名規則見
+  [`GLOSSARY.md`](../GLOSSARY.md)。
 
-每章一份檔案，含章名、加入角色、敵人配置、寶物、特殊機制與完整對話內容。跨章機制
-（Good/Bad ending fork、conditional recruit 矩陣、reward 鏈）與 30 章對照總表見
-`chapters/_index.md`。
+### 子資料夾
 
-## text/ — FDTXT.DAT 文字
-
-entry 0 全遊戲共用文字庫、結局與序章文字、glyph lookup table。清單見 `text/_index.md`。
-
-## 與 program / resource 文件的關係
-
-`assets/` 是「玩家視角」的遊戲內容；`program_info/` 是「程式視角」的執行邏輯；
-`resource_info/` 是「檔案視角」的格式說明。
+- [`tables/`](tables/_index.md)：執行檔中主要資料表的位址、欄位、索引方式與讀取的函式。可裝備的道具類型、地形移動花費、轉職路線等數值也以那裡為準。
+- [`text/`](text/_index.md)：FDTXT.DAT 中不屬於各章對話的文字全文（名稱表、系統訊息、結局、序章），以及字模編號與文字的對照表。
