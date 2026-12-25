@@ -48,7 +48,6 @@ commit：c530ae994
 | 音速刃打中選定方向 4 格內的所有敵人 | src src/battle/btl_aitg.c:284-329 fd2_scan_chars_along_line_with_team_filter；src src/spell/spellsel.c:442-448 fd2_spell_selection_menu_main | 修改 | 原文的範圍 0 容易誤會成只打一格；補上 |
 | 索爾與鐵諾要轉職為劍聖後才學得到 | ghidra 0x626E3-0x626E4 data_fd2_battle_spell_learning_table；ghidra 0x626FB-0x626FC data_fd2_battle_spell_learning_table；src src/include/common.h:446-447；run 以 Python 讀 FD2.EXE 的成長表，習得表第 4、6 筆只由 0x20 與 0x22 使用 | 修改 | 原文沒有寫；補上 |
 | 羅德曼加入時已經會淒煌斬 | data FDFIELD.DAT[67]+0x9D-0xB6；src src/field/chend2.c:562-568 fd2_chapter_23_end；src src/save/save.c:41-60 fd2_save_runtime_char_to_template | 修改 | 原文沒有寫；他的基本資料沒有這個法術，是第 23 章的出場紀錄帶進隊伍的 |
-| 這四個法術在其他文件中稱為必殺技 | repo resource_info/figani.md；src src/spell/spellcin.c:1064-1065 fd2_execute_special_attack_skill | 刪除 | 各文件一律稱「劍技」，不再需要這句 |
 | 目標的 DP 比 AP × 倍率高時傷害是負數，反而替目標補血 | ghidra 0x276EC fd2_execute_special_attack_skill；run 以未修改的原版重現：劍技打 DP 高於傷害的目標，目標 HP 增加 | 保留 |  |
 
 ## L91-98 7:ece74df35347
@@ -104,6 +103,7 @@ commit：c530ae994
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | `data_fd2_battle_spell_effect_table` 的位址與筆數 | ghidra 0x619FD data_fd2_battle_spell_effect_table | 刪除 | 原在「struct layout」一節；內容沒錯，與 `assets/tables/spell_effect.md` 重複 |
+| 這四個法術在其他文件中稱為必殺技 | repo resource_info/figani.md；src src/spell/spellcin.c:1064-1065 fd2_execute_special_attack_skill | 刪除 | 各文件一律稱「劍技」，不再需要這句 |
 
 ## 比對 名稱
 
