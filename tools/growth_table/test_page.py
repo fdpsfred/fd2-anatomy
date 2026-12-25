@@ -244,7 +244,11 @@ class Detail(Case):
             promote_at(page, level)
             expect(first).to_have_text(hp)
             expect(level_table(page, "法師").locator("tr.promo")).to_contain_text(f"在 LV{level} 轉職")
-            expect(page.locator("#sparkBox .marklabel").first).to_have_text("轉職")
+            ticks = page.locator("#sparkBox svg").first.locator(".xtick").evaluate_all(
+                "ts => ts.map(t => [+t.textContent, +t.getAttribute('x')])")
+            (v0, x0), *_, (v1, x1) = ticks
+            mark = float(page.locator("#sparkBox .mark").first.get_attribute("x1"))
+            self.assertAlmostEqual(v0 + (mark - x0) / (x1 - x0) * (v1 - v0), level, delta=0.1)
 
     def test_the_first_job_shows_where_the_promotion_leaves_it(self):
         page = self.open()
@@ -349,13 +353,17 @@ def oklab(colour: str, vision: str) -> list[float]:
 class Compare(Case):
     def test_the_colours_of_the_lines_are_told_apart(self):
         """Colours next to each other in the order they are given out, and any two of the first three."""
-        for theme in ("light", "dark"):
-            colours = self.open(color_scheme=theme).evaluate(
+        for theme, system, chosen in (("light", "light", False), ("dark", "dark", False),
+                                      ("light", "dark", True), ("dark", "light", True)):
+            page = self.open(color_scheme=system)
+            if chosen:
+                page.get_by_role("button", name="主題").click()
+            colours = page.evaluate(
                 "SERIES.map(s => getComputedStyle(document.documentElement).getPropertyValue(s).trim())")
             self.assertEqual(len(set(colours)), 8)
             for a, b in {*zip(colours, colours[1:]), (colours[0], colours[2])}:
                 for vision, least in (("normal", 15), ("protan", 8), ("deutan", 8)):
-                    with self.subTest(theme=theme, pair=f"{a} {b}", vision=vision):
+                    with self.subTest(theme=theme, chosen=chosen, pair=f"{a} {b}", vision=vision):
                         self.assertGreaterEqual(100 * math.dist(oklab(a, vision), oklab(b, vision)), least)
 
     def test_the_axis_counts_the_levels_of_both_jobs(self):
