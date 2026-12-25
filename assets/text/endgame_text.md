@@ -1,39 +1,45 @@
-# 結局與序章文字 (FDTXT.DAT entries 31–33)
+# 結局與序章文字（FDTXT.DAT 第 31–33 筆）
 
-FDTXT.DAT 的 entry 由 `fd2_load_chapter_battle_data(chapter_id)` 載入，取的是
-`FDTXT.DAT[chapter_id+1]`（src/rsrc/rsrc.c）。本檔收錄三個高編號 entry；其中只有
-entry 31 是結局內容，entry 32/33 其實是第 1 章的序章對白。
+第 31 筆是結局，第 32、33 筆是序章的第二幕與第一幕。序章在第 1 章開戰前播放，順序是第 33 筆、第 32 筆，然後才是第 1 章本身的對話（第 1 筆）。
 
-- **entry 31 — 結局 epilogue**（46 pages）。第 30 章通關後的結局過場
-  （`fd2_play_final_chapter_30_ending`，src/anim/aniend.c）以
-  `fd2_load_chapter_battle_data(0x1E)` 載入（引數 30 → 載入 30+1 = entry 31）；同一過場
-  逐一角色動態索引此 entry：各角色的結局文字頁 = `char_id + 0xC`（範圍 0xC..0x2B），最後一名
-  角色改用 page 0x2D（aniend.c:928/930）。page 10（0xA）「姓名﹕」與 page 11（0xB）「職業﹕」
-  是角色卡的固定欄位標籤（分別配 all_game_text 的 `char_id+1` 姓名、`job_id+0x96` 職業）；
-  page 0x2C 是開場/收尾的旁白框（aniend.c:790 一次性繪出）。
-- **entry 32 — 第 1 章序章對話（第二幕）**（11 pages），並非結局內容。由
-  `fd2_chapter_01_init`（src/field/chinit.c）在 prologue 地圖 chapter_id=0x1F 的
-  Phase C 播出 page 0..9。
-- **entry 33 — 第 1 章序章對話（第一幕）**（6 pages），並非結局內容。由
-  `fd2_chapter_01_init` 在 prologue 地圖 chapter_id=0x20 的 Phase A/B 播出
-  page 0..5。
+檔案格式、控制碼與載入時機見 [`resource_info/fdtxt.md`](../../resource_info/fdtxt.md)。
 
-三者實際播放順序為 entry 33 → entry 32 → entry 1（第 1 章主戰鬥文字）；序章劇情
-逐頁對照見 `chapters/chapter_01.md`。
+## 寫法
 
-## Notation
+- 標題中的 offset 是這一頁從該筆開頭算起的位置，span 是大小，含最後 2 bytes 的 `[END]`。
+- 單獨一行的方括號是說話者或控制碼。說話者依 `rebuild_info/records/dialog_speakers/` 的紀錄寫成人名。
+- 遊戲只在 `[LINE_ADVANCE]`、`[PAGE_BREAK]` 與換人說話時換行；其他地方的換行只是為了排版。
+- 用字照字模抄錄，所以有些人名與名稱表不同，例如第 31 筆的「哈瓦那」是哈瓦特，「賽可邦勒」與「賽可邦德」是塞可邦勒，「密蒂」是蜜蒂，「亞奇梅吉」是亞齊梅吉。字模編號與中文字的對照見 [`glyph_table.md`](glyph_table.md)。
 
-- `[人名]` — 說話者，依 `rebuild_info/records/dialog_speakers/` 的紀錄
-- `[LINE_ADVANCE]`、`[PAGE_BREAK]`、`[END]` 等 — dialog VM control code (詳見 `resource_info/fdtxt.md`)
-- `{ascii char}` — 直接渲染的英數字模（atlas glyph_id 0x00–0x23：0x00–0x09 為 '0'–'9'、0x0A–0x23 為 'A'–'Z'；atlas 非 ASCII 對齊，無小寫與標點，'A' 是 glyph 0x0A 非 0x41）
-- 中文字 — glyph_id 已從 `assets/text/glyph_table.md` 替換為實際字符
-- `〈NNNN〉` — 該 glyph_id 無 lookup entry 時的 fallback
+## Entry 31：結局
 
-## Entry 31 — epilogue dialogue (chapter_id 30)
+依顯示的順序：
 
-range [0x1a7ea, 0x1c24e), size 6756 bytes, 46 pages.
+| 頁 | 內容 | 顯示的函式 |
+|---|---|---|
+| 0–1 | 打完第 30 章後，眾人在馬拉大陸的對話 | `fd2_chapter_30_end`（0x25757） |
+| 2–9 | 望著黃金城離去 | `fd2_play_game_ending_cinematic`（0x2BCE5） |
+| 44 | 慶祝宴會之後各自道別的旁白，由下往上捲動 | `fd2_play_final_chapter_30_ending`（0x2C405） |
+| 10–11 | 角色介紹畫面的「姓名﹕」與「職業﹕」 | 同上 |
+| 12–43 | 每個角色的後續，頁碼是 `char_id` + 12 | 同上 |
+| 45 | 整個角色介紹的最後一段 | 同上 |
 
-## Pages
+- 第 27 章沒有天空之鑰時也會進入結局，但不顯示第 0–9 頁，黃金城的那一段改用第 27 筆的第 17–23 頁；從第 44 頁起兩種結局相同。
+- 角色介紹只輪到隊伍中的人，從隊伍最後一位往前，但最後兩張對調：先是第 1 位索爾，最後才是第 2 位。第 27 章起，選擇出場隊員的畫面會把悠妮排在第 2 位，所以最後一張是悠妮；人數少到不必選擇時，她原本就在第 2 位。她的後續（第 21 頁）顯示到一半時換成第 45 頁，文中的「她」就是悠妮。
+- 介紹畫面的姓名與職業取自 [`global_text.md`](global_text.md) 的名稱表。
+
+第 2–9 頁的資料裡沒有說話者，頭像由程式指定：
+
+| 頁 | 說話者 |
+|---|---|
+| 2 | 洛娜 |
+| 3 | 約拿 |
+| 4 | 聖寇拉斯 |
+| 5 | 悠妮（只有聲音，頭像是空白的） |
+| 6 | 索爾 |
+| 7 | 貝克威 |
+| 8 | 索爾 |
+| 9 | 亞雷斯 |
 
 ### Page 0  (offset 0x5c, span 1064 bytes)
 
@@ -689,18 +695,11 @@ range [0x1a7ea, 0x1c24e), size 6756 bytes, 46 pages.
 [END]
 ```
 
+## Entry 32：序章第二幕
 
+索爾與亞雷斯談到比劍時，發現昏倒的悠妮與她身旁的蓋亞，索爾決定送她回馬拉大陸。
 
----
-
-## Entry 32 — 第 1 章序章對話（第二幕，chapter_id 0x1F）
-
-range [0x1c24e, 0x1caea), size 2204 bytes, 11 pages。第 1 章序章第二幕：
-`fd2_chapter_01_init` 在 prologue 地圖 chapter_id=0x1F 的 Phase C 播出 page 0..9
-（搭配 cutscene 0x5A..0x62），內容為索爾與亞雷斯練劍時發現昏倒的悠妮與機器人蓋亞、
-決意護送她前往馬拉大陸；page 10 在 init handler 內無 callsite（未使用）。
-
-### Pages
+`fd2_chapter_01_init`（0x3231B）在第二張序章地圖（chapter_id 0x1F）依序顯示第 0–9 頁，過程見 [`chapters/chapter_01.md`](../../chapters/chapter_01.md)。第 10 頁接得上第 9 頁，但沒有任何程式會顯示它。
 
 ### Page 0  (offset 0x16, span 356 bytes)
 
@@ -967,18 +966,11 @@ range [0x1c24e, 0x1caea), size 2204 bytes, 11 pages。第 1 章序章第二幕�
 [END]
 ```
 
+## Entry 33：序章第一幕
 
+國王要索爾繼承羅特帝亞的王位（第 0–1 頁）；之後索爾向亞雷斯說出煩惱，兩人約好到後山練劍（第 2–5 頁）。
 
----
-
-## Entry 33 — 第 1 章序章對話（第一幕，chapter_id 0x20）
-
-range [0x1caea, 0x1d6b6), size 3020 bytes, 6 pages。第 1 章序章第一幕：
-`fd2_chapter_01_init` 在 prologue 地圖 chapter_id=0x20 的 Phase A 播出 page 0/1
-（王座廳，國王告知索爾將繼承羅特帝亞王位）、Phase B 播出 page 2..5（索爾向亞雷斯
-吐露繼位煩惱、相約後山練劍）；6 pages 全數用完，播放順序在 entry 32 之前。
-
-### Pages
+`fd2_chapter_01_init`（0x3231B）在第一張序章地圖（chapter_id 0x20）依序顯示全部 6 頁，過程見 [`chapters/chapter_01.md`](../../chapters/chapter_01.md)。
 
 ### Page 0  (offset 0xc, span 272 bytes)
 
@@ -1286,4 +1278,3 @@ range [0x1caea, 0x1d6b6), size 3020 bytes, 6 pages。第 1 章序章第一幕：
 　走吧！』
 [END]
 ```
-
