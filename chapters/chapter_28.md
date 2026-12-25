@@ -119,14 +119,14 @@ FDFIELD entry idx **82**（= chapter_id × 3 + 1，chapter_id=27），entry size
 ### Page 0
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『這裏就是黃金城嗎？好奇怪
 [PAGE_BREAK]
 　的建築，這哪像什麼城堡！
 [PAGE_BREAK]
 　』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『說是一座金屬作成的要塞還
 [PAGE_BREAK]
 　差不多，從外面的雲海看來
@@ -135,14 +135,14 @@ FDFIELD entry idx **82**（= chapter_id × 3 + 1，chapter_id=27），entry size
 [PARAGRAPH]
 　！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『這裡是用來傳送機甲兵團到
 [PAGE_BREAK]
 　地上用的轉送站，由此就可
 [PAGE_BREAK]
 　以進入黃金城內部。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『看來古代人必定擁有極高度
 [PAGE_BREAK]
 　的文明‥‥這種冶金和構築
@@ -151,12 +151,12 @@ FDFIELD entry idx **82**（= chapter_id × 3 + 1，chapter_id=27），entry size
 [PARAGRAPH]
 　明或魔法所能做到的。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0018]
+[希爾法]
 『如果有時間的話，真希望能
 [PAGE_BREAK]
 　好好的研究一下此地。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『可惜我們沒什麼時間了，我
 [PAGE_BREAK]
 　怕那傢伙會啟動最終兵器「
@@ -170,12 +170,12 @@ FDFIELD entry idx **82**（= chapter_id × 3 + 1，chapter_id=27），entry size
 ### Page 1
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0014]
+[機甲隊長]
 『注意！發現並確認敵單位！
 [PAGE_BREAK]
 　』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0015]
+[機甲隊長]
 『一級警告！敵單位與ASR一07
 [PAGE_BREAK]
 　從轉送站進入C一01地區，本
@@ -188,26 +188,26 @@ FDFIELD entry idx **82**（= chapter_id × 3 + 1，chapter_id=27），entry size
 [PAGE_BREAK]
 　，立刻採取防衛體勢。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0014]
+[機甲隊長]
 『本區防衛隊立刻開始防衛行
 [PAGE_BREAK]
 　動，交戰並殲滅敵目標。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『有麻煩了，我們趕快解決這
 [PAGE_BREAK]
 　些防衛隊，在這裡作戰無險
 [PAGE_BREAK]
 　可守。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『這些機甲衛兵還不都是一些
 [PAGE_BREAK]
 　老貨色，相信很快就可以解
 [PAGE_BREAK]
 　決掉。我們上吧！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『我們身處敵境，大家要特別
 [PAGE_BREAK]
 　小心些！』
@@ -217,7 +217,7 @@ FDFIELD entry idx **82**（= chapter_id × 3 + 1，chapter_id=27），entry size
 ### Page 2
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0074]
+[機甲隊長]
 『‥嚴重受損，指揮控制不能
 [PAGE_BREAK]
 　‥系統關閉‥‥』
@@ -227,7 +227,7 @@ FDFIELD entry idx **82**（= chapter_id × 3 + 1，chapter_id=27），entry size
 ### Page 3
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0074]
+[機甲隊長]
 『C一02地區，第一防衛隊抵達
 [PAGE_BREAK]
 　。轉送辨識及接戰資料。』
@@ -237,7 +237,7 @@ FDFIELD entry idx **82**（= chapter_id × 3 + 1，chapter_id=27），entry size
 ### Page 4
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0074]
+[機甲隊長]
 『C一02地區，第二防衛隊抵達
 [PAGE_BREAK]
 　。轉送辨識及接戰資料。』
@@ -247,7 +247,7 @@ FDFIELD entry idx **82**（= chapter_id × 3 + 1，chapter_id=27），entry size
 ### Page 5
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0074]
+[機甲隊長]
 『C一02地區，第三防衛隊抵達
 [PAGE_BREAK]
 　。轉送辨識及接戰資料。』
@@ -257,7 +257,7 @@ FDFIELD entry idx **82**（= chapter_id × 3 + 1，chapter_id=27），entry size
 ### Page 6
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0074]
+[機甲隊長]
 『轉送完成。目標及命令確認
 [PAGE_BREAK]
 　，防衛行動開始。』
@@ -267,17 +267,17 @@ FDFIELD entry idx **82**（= chapter_id × 3 + 1，chapter_id=27），entry size
 ### Page 7
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『大家都沒事吧？我們趕快離
 [PAGE_BREAK]
 　開這裡，要不然敵方防衛隊
 [PAGE_BREAK]
 　會不斷向這裡湧來。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『接下來要往哪裡呢？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『到黃金城的核心區域，我必
 [PAGE_BREAK]
 　須奪回中樞系統的控制權，
@@ -288,12 +288,12 @@ FDFIELD entry idx **82**（= chapter_id × 3 + 1，chapter_id=27），entry size
 [PAGE_BREAK]
 　』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『‥聽不懂。就照妳說的吧！
 [PAGE_BREAK]
 　』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『嘻，聽不懂是正常的！我來
 [PAGE_BREAK]
 　帶路，往這邊走！』

@@ -172,36 +172,36 @@ FDFIELD entry idx **61** (= chapter_id × 3 + 1, chapter_id = 20)，entry size 2
 ### Page 0
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『呼！一路都沒休息的趕來，
 [PAGE_BREAK]
 　真是累死人了‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000D]
+[貝克威]
 『希望我們還來得及。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000E]
+[珊]
 『這裡好像是平日的聚會場所
 [PAGE_BREAK]
 　，不過為何充滿了血腥味‥
 [PAGE_BREAK]
 　‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0003]
+[哈瓦特]
 『啊！前面好像是敵方的大軍
 [PAGE_BREAK]
 　，精靈族人被圍在中間！‥
 [PAGE_BREAK]
 　‥』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0018]
+[希爾法]
 『不要做白日夢了！我寧可葬
 [PAGE_BREAK]
 　身於此，也不願作你們的俘
 [PAGE_BREAK]
 　虜！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0078]
+[瑪爾]
 『老頭子，識時務者為俊傑，
 [PAGE_BREAK]
 　我的雇主很需要像你這樣法
@@ -214,31 +214,31 @@ FDFIELD entry idx **61** (= chapter_id × 3 + 1, chapter_id = 20)，entry size 2
 [PAGE_BREAK]
 　‥』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0018]
+[希爾法]
 『少囉唆了！精靈族可不是貪
 [PAGE_BREAK]
 　生怕死的種族，來一決勝負
 [PAGE_BREAK]
 　吧！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0017]
+[羅蘭]
 『有我在此，你們休想碰長老
 [PAGE_BREAK]
 　一根汗毛！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0078]
+[瑪爾]
 『既然你們不肯跟我走，我就
 [PAGE_BREAK]
 　只好把你們的屍體帶回去了
 [PAGE_BREAK]
 　‥給我殺！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『可惡！又是「死亡骷髏」！
 [PAGE_BREAK]
 　‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『看來聖靈之塔已經落入敵手
 [PAGE_BREAK]
 　，剩下的精靈族人正在做最
@@ -249,19 +249,19 @@ FDFIELD entry idx **61** (= chapter_id × 3 + 1, chapter_id = 20)，entry size 2
 [PAGE_BREAK]
 　的打算！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0078]
+[瑪爾]
 『又有其他的傻瓜來了嗎？好
 [PAGE_BREAK]
 　極了，我正嫌這些精靈太少
 [PAGE_BREAK]
 　，殺起來不過癮呢！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0006]
+[萊汀]
 『瑪‥瑪爾！原來是妳！沒想
 [PAGE_BREAK]
 　到妳還活著‥』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0078]
+[瑪爾]
 『哦，是禁衛軍的隊長大人啊
 [PAGE_BREAK]
 　！遺憾的很，「死亡骷髏」
@@ -274,12 +274,12 @@ FDFIELD entry idx **61** (= chapter_id × 3 + 1, chapter_id = 20)，entry size 2
 [PAGE_BREAK]
 　」已非昔日所能比了‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0006]
+[萊汀]
 『早知如此，當時就不該好心
 [PAGE_BREAK]
 　放妳逃走的‥‥』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0078]
+[瑪爾]
 『是嗎？那時沒有追殺到底是
 [PAGE_BREAK]
 　你自己的疏忽，也好，我們
@@ -290,7 +290,7 @@ FDFIELD entry idx **61** (= chapter_id × 3 + 1, chapter_id = 20)，entry size 2
 [PAGE_BREAK]
 　』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『這種為錢賣命的惡棍，何必
 [PAGE_BREAK]
 　和他們囉唆！我們上！』
@@ -300,7 +300,7 @@ FDFIELD entry idx **61** (= chapter_id × 3 + 1, chapter_id = 20)，entry size 2
 ### Page 1
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0010]
+[希爾法]
 『唔‥我還不能倒下‥還沒‥
 [PAGE_BREAK]
 　奪回‥聖靈之塔‥‥』
@@ -310,7 +310,7 @@ FDFIELD entry idx **61** (= chapter_id × 3 + 1, chapter_id = 20)，entry size 2
 ### Page 2
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0011]
+[羅蘭]
 『‥神啊‥請保佑我們精靈族
 [PAGE_BREAK]
 　‥戰勝黑暗之力‥‥』
@@ -320,7 +320,7 @@ FDFIELD entry idx **61** (= chapter_id × 3 + 1, chapter_id = 20)，entry size 2
 ### Page 3
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0078]
+[瑪爾]
 『終於來了嗎！
 [PAGE_BREAK]
 　宰了這些傢伙！』
@@ -330,21 +330,21 @@ FDFIELD entry idx **61** (= chapter_id × 3 + 1, chapter_id = 20)，entry size 2
 ### Page 4
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x001A]
+[瑪爾]
 『‥哼，小伙子們還真有一手
 [PAGE_BREAK]
 　啊‥‥敗在你們手裏，我沒
 [PAGE_BREAK]
 　什麼話好說了‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0006]
+[萊汀]
 『瑪爾！‥如果那時妳改過向
 [PAGE_BREAK]
 　善，就不會有今天的結果！
 [PAGE_BREAK]
 　‥為什麼‥‥』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x001A]
+[瑪爾]
 『‥萊汀，我對你說過，我的
 [PAGE_BREAK]
 　身上流著罪犯的血液，我們
@@ -355,7 +355,7 @@ FDFIELD entry idx **61** (= chapter_id × 3 + 1, chapter_id = 20)，entry size 2
 [PAGE_BREAK]
 　』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0006]
+[萊汀]
 『瑪爾‥‥』
 [END]
 ```
@@ -363,7 +363,7 @@ FDFIELD entry idx **61** (= chapter_id × 3 + 1, chapter_id = 20)，entry size 2
 ### Page 5
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0018]
+[希爾法]
 『我本來以為這回死定了，還
 [PAGE_BREAK]
 　好你們前來支援，我們才能
@@ -372,14 +372,14 @@ FDFIELD entry idx **61** (= chapter_id × 3 + 1, chapter_id = 20)，entry size 2
 [PARAGRAPH]
 　常感激。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『幸好我們還趕得及，想必這
 [PAGE_BREAK]
 　是神的旨意。聖靈之塔的情
 [PAGE_BREAK]
 　形如何？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0018]
+[希爾法]
 『三天前就已經被敵人攻入了
 [PAGE_BREAK]
 　，為了減少無謂的死傷，我
@@ -390,12 +390,12 @@ FDFIELD entry idx **61** (= chapter_id × 3 + 1, chapter_id = 20)，entry size 2
 [PAGE_BREAK]
 　楚。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『我明白了。此外，我先前請
 [PAGE_BREAK]
 　你進行的調查可有結果？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0018]
+[希爾法]
 『我在王城的大圖書館中花了
 [PAGE_BREAK]
 　三個月研究古代典籍，還在
@@ -406,12 +406,12 @@ FDFIELD entry idx **61** (= chapter_id × 3 + 1, chapter_id = 20)，entry size 2
 [PAGE_BREAK]
 　結論。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『嗯，真是支很奇異的法杖‥
 [PAGE_BREAK]
 　‥結論怎麼說呢？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0018]
+[希爾法]
 『根據古典籍的記載，有關你
 [PAGE_BREAK]
 　所說的「天空之鑰」，事實
@@ -432,12 +432,12 @@ FDFIELD entry idx **61** (= chapter_id × 3 + 1, chapter_id = 20)，entry size 2
 [PARAGRAPH]
 　知地方去。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『很有趣的說法！你的結論呢
 [PAGE_BREAK]
 　？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0018]
+[希爾法]
 『那有什麼結論！這六件東西
 [PAGE_BREAK]
 　，早在八百年前就不知道都
@@ -452,7 +452,7 @@ FDFIELD entry idx **61** (= chapter_id × 3 + 1, chapter_id = 20)，entry size 2
 [PARAGRAPH]
 　段研究。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『我一直相信天空之鑰和這一
 [PAGE_BREAK]
 　連串事端有關，既然你暫時
@@ -468,7 +468,7 @@ FDFIELD entry idx **61** (= chapter_id × 3 + 1, chapter_id = 20)，entry size 2
 ### Page 6
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0018]
+[希爾法]
 『為了避免敵人在塔中玩出什
 [PAGE_BREAK]
 　麼花樣，我們還是先消滅掉
@@ -481,19 +481,19 @@ FDFIELD entry idx **61** (= chapter_id × 3 + 1, chapter_id = 20)，entry size 2
 [PAGE_BREAK]
 　』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0017]
+[羅蘭]
 『是的，長老！善後工作交給
 [PAGE_BREAK]
 　其他人就可以了。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『好，那我們即刻前往巨塔！
 [PAGE_BREAK]
 　事關緊要，大家稍事休息就
 [PAGE_BREAK]
 　馬上出發！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『沒問題！
 [PAGE_BREAK]
 　我們這就上路吧！』
@@ -503,7 +503,7 @@ FDFIELD entry idx **61** (= chapter_id × 3 + 1, chapter_id = 20)，entry size 2
 ### Page 7
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『等等！希爾法大師，你所說
 [PAGE_BREAK]
 　的徽章和寶石，是不是這些
@@ -515,7 +515,7 @@ FDFIELD entry idx **61** (= chapter_id × 3 + 1, chapter_id = 20)，entry size 2
 ### Page 8
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0018]
+[希爾法]
 『啊！蘊含光﹑闇、火焰﹑冰
 [PAGE_BREAK]
 　和星星之力的五顆寶石‥‥
@@ -524,14 +524,14 @@ FDFIELD entry idx **61** (= chapter_id × 3 + 1, chapter_id = 20)，entry size 2
 [PARAGRAPH]
 　到這些東西的？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『路上逐一得來的，敵人似乎
 [PAGE_BREAK]
 　也對它們感興趣，所以其中
 [PAGE_BREAK]
 　幾個費了好大勁才到手。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0018]
+[希爾法]
 『好極了，我現在就試試這支
 [PAGE_BREAK]
 　法杖管不管用。大家讓開一
@@ -545,7 +545,7 @@ FDFIELD entry idx **61** (= chapter_id × 3 + 1, chapter_id = 20)，entry size 2
 ### Page 9
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0018]
+[希爾法]
 『未知的遠古神祇啊，履行契
 [PAGE_BREAK]
 　約的時刻到了，請給予這法
@@ -554,7 +554,7 @@ FDFIELD entry idx **61** (= chapter_id × 3 + 1, chapter_id = 20)，entry size 2
 [PARAGRAPH]
 　的道路再次開啟‥‥』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0018]
+[希爾法]
 『馬那德拉、亞布利加﹑艾米
 [PAGE_BREAK]
 　西德拉、伊多卡那瓦！‥‥
@@ -566,14 +566,14 @@ FDFIELD entry idx **61** (= chapter_id × 3 + 1, chapter_id = 20)，entry size 2
 ### Page 10
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0018]
+[希爾法]
 『瞧，完成了！相信這就是
 [PAGE_BREAK]
 　你一直在找的「天空之鑰
 [PAGE_BREAK]
 　」！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『真令人不敢相信，我花了十
 [PAGE_BREAK]
 　幾年尋找的東西，竟然就這
@@ -582,12 +582,12 @@ FDFIELD entry idx **61** (= chapter_id × 3 + 1, chapter_id = 20)，entry size 2
 [PARAGRAPH]
 　吧‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『約拿先生，這個「天空之鑰
 [PAGE_BREAK]
 　」有什麼特別的用途？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『我只知道它與古代人的傳說
 [PAGE_BREAK]
 　有關，據說它可以打開往天
@@ -596,12 +596,12 @@ FDFIELD entry idx **61** (= chapter_id × 3 + 1, chapter_id = 20)，entry size 2
 [PARAGRAPH]
 　方式，就沒有人知道了。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『哎，好失望，我還以為這下
 [PAGE_BREAK]
 　子可以飛上天空了呢！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『索爾，別急，我相信我們真
 [PAGE_BREAK]
 　正的敵人必定與這天空之鑰
@@ -612,12 +612,12 @@ FDFIELD entry idx **61** (= chapter_id × 3 + 1, chapter_id = 20)，entry size 2
 [PAGE_BREAK]
 　歷之謎。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『真的嗎？‥那我就放心了。
 [PAGE_BREAK]
 　』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0018]
+[希爾法]
 『雖然如此，為了避免敵人在
 [PAGE_BREAK]
 　塔中玩出什麼花樣，我們還
@@ -630,12 +630,12 @@ FDFIELD entry idx **61** (= chapter_id × 3 + 1, chapter_id = 20)，entry size 2
 [PAGE_BREAK]
 　起去吧！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0017]
+[羅蘭]
 『是的，長老！善後工作交給
 [PAGE_BREAK]
 　其他人就可以了。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『好！我們這就出發囉！』
 [END]
 ```

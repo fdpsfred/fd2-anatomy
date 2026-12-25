@@ -157,18 +157,18 @@ FDFIELD entry idx 88（= chapter_id × 3 + 1，chapter_id = 29），entry size 1
 ### Page 0
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『唔‥我們還活著嗎？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『好強烈的震動！不過我沒有
 [PAGE_BREAK]
 　感覺到什麼異狀‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『嘿，這是怎麼回事？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x007E]
+[空魔神]
 『哼，我們的命真大‥看來次
 [PAGE_BREAK]
 　元反應爐並未完全失效，雖
@@ -181,12 +181,12 @@ FDFIELD entry idx 88（= chapter_id × 3 + 1，chapter_id = 29），entry size 1
 [PAGE_BREAK]
 　很大。哼哼哼‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『ASR一06，我們才剛撿回一條
 [PAGE_BREAK]
 　命難道你還‥？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x007E]
+[空魔神]
 『ASR一07，我偉大的計畫差點
 [PAGE_BREAK]
 　毀在你手裏，這次我不會再
@@ -197,7 +197,7 @@ FDFIELD entry idx 88（= chapter_id × 3 + 1，chapter_id = 29），entry size 1
 [PAGE_BREAK]
 　新開始執行計畫‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『欠揍的傢伙，到現在你居然
 [PAGE_BREAK]
 　還不死心，你真的把我給搞
@@ -206,17 +206,17 @@ FDFIELD entry idx 88（= chapter_id × 3 + 1，chapter_id = 29），entry size 1
 [PARAGRAPH]
 　！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『來吧！伙伴們，我們一起消
 [PAGE_BREAK]
 　滅這個萬惡的原凶！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x007E]
+[空魔神]
 『咈咈咈‥‥‥
 [PAGE_BREAK]
 　一群不知死活的傢伙。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x007E]
+[空魔神]
 『都出來吧！』
 [END]
 ```
@@ -224,12 +224,12 @@ FDFIELD entry idx 88（= chapter_id × 3 + 1，chapter_id = 29），entry size 1
 ### Page 1
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『咦！這些傢伙不是早就被我
 [PAGE_BREAK]
 　們擺平了？怎麼又‥』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x007E]
+[空魔神]
 『ASR一07，你不在的這段時間
 [PAGE_BREAK]
 　我致力於發展生化合成人，
@@ -246,13 +246,13 @@ FDFIELD entry idx 88（= chapter_id × 3 + 1，chapter_id = 29），entry size 1
 [PAGE_BREAK]
 　你們！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『‥哼，等一下！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x007E]
+[空魔神]
 『你還有什麼遺言嗎？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『身為這個要塞的兩大中樞，
 [PAGE_BREAK]
 　我們本來應該協力共事的，
@@ -272,17 +272,17 @@ FDFIELD entry idx 88（= chapter_id × 3 + 1，chapter_id = 29），entry size 1
 ### Page 2
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『咦，上一場仗中身上受的傷
 [PAGE_BREAK]
 　都痊癒了！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0018]
+[希爾法]
 『嗯，我覺得身上重新充滿了
 [PAGE_BREAK]
 　力量！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x007E]
+[空魔神]
 『哼哼‥想不到你還有這種能
 [PAGE_BREAK]
 　力，這樣不過能讓這些螻蟻
@@ -291,17 +291,17 @@ FDFIELD entry idx 88（= chapter_id × 3 + 1，chapter_id = 29），entry size 1
 [PARAGRAPH]
 　屬於我！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『少囉唆了，要打架就過來啊
 [PAGE_BREAK]
 　！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x007E]
+[空魔神]
 『大地的代言者，讓這些愚者
 [PAGE_BREAK]
 　知道創造者的威嚴！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x007A]
+[地魔神]
 『地魔神領命！』
 [END]
 ```
@@ -309,14 +309,14 @@ FDFIELD entry idx 88（= chapter_id × 3 + 1，chapter_id = 29），entry size 1
 ### Page 3
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x007E]
+[空魔神]
 『水與冰的女王，將這些傢伙
 [PAGE_BREAK]
 　冰封在永恆的死之牢獄中！
 [PAGE_BREAK]
 　』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x007B]
+[水魔神]
 『水魔神領命！』
 [END]
 ```
@@ -324,14 +324,14 @@ FDFIELD entry idx 88（= chapter_id × 3 + 1，chapter_id = 29），entry size 1
 ### Page 4
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x007E]
+[空魔神]
 『狂風的吟唱者，用你的利刃
 [PAGE_BREAK]
 　將他們撕裂成血肉的飛霧！
 [PAGE_BREAK]
 　』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x007C]
+[風魔神]
 『風魔神領命！』
 [END]
 ```
@@ -339,14 +339,14 @@ FDFIELD entry idx 88（= chapter_id × 3 + 1，chapter_id = 29），entry size 1
 ### Page 5
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x007E]
+[空魔神]
 『烈焰的主宰，燃起你的地獄
 [PAGE_BREAK]
 　之火，把他們燒得連灰都不
 [PAGE_BREAK]
 　剩！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x007D]
+[火魔神]
 『火魔神領命！』
 [END]
 ```
@@ -354,7 +354,7 @@ FDFIELD entry idx 88（= chapter_id × 3 + 1，chapter_id = 29），entry size 1
 ### Page 6
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x007E]
+[空魔神]
 『遺憾得很，不識抬舉的你們
 [PAGE_BREAK]
 　竟然選擇接受終末的天罰‥
@@ -368,7 +368,7 @@ FDFIELD entry idx 88（= chapter_id × 3 + 1，chapter_id = 29），entry size 1
 ### Page 7
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『‥我不能就這樣倒下‥控制
 [PAGE_BREAK]
 　系統‥索爾‥‥』
@@ -378,7 +378,7 @@ FDFIELD entry idx 88（= chapter_id × 3 + 1，chapter_id = 29），entry size 1
 ### Page 8
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x007E]
+[空魔神]
 『這怎麼可能‥我是至高無上
 [PAGE_BREAK]
 　的創造者和支配者‥竟然會
@@ -392,7 +392,7 @@ FDFIELD entry idx 88（= chapter_id × 3 + 1，chapter_id = 29），entry size 1
 ### Page 9
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0009]
+[悠妮]
 『總算結束了‥‥這個很久以
 [PAGE_BREAK]
 　前就鑄成的錯誤，終於就此
@@ -401,12 +401,12 @@ FDFIELD entry idx 88（= chapter_id × 3 + 1，chapter_id = 29），entry size 1
 [PARAGRAPH]
 　‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『‥我們終於打贏了這場仗！
 [PAGE_BREAK]
 　悠妮，真是太好了！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『很高興我們終於解決了這件
 [PAGE_BREAK]
 　事情‥‥不過，身為一個學
@@ -417,7 +417,7 @@ FDFIELD entry idx 88（= chapter_id × 3 + 1，chapter_id = 29），entry size 1
 [PAGE_BREAK]
 　我們一個說明嗎？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0009]
+[悠妮]
 『‥‥‥我就簡短的說明吧。
 [PAGE_BREAK]
 　這個空中要塞，以及我和空
@@ -436,7 +436,7 @@ FDFIELD entry idx 88（= chapter_id × 3 + 1，chapter_id = 29），entry size 1
 [PAGE_BREAK]
 　中一個‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0018]
+[希爾法]
 『自古流傳的「審判之日」戰
 [PAGE_BREAK]
 　爭嗎？據說那場戰爭毀滅了
@@ -445,7 +445,7 @@ FDFIELD entry idx 88（= chapter_id × 3 + 1，chapter_id = 29），entry size 1
 [PARAGRAPH]
 　萬物才再次復興‥‥』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0009]
+[悠妮]
 『是的。雙方使用最終武器互
 [PAGE_BREAK]
 　相攻擊，最後只有少數古代
@@ -472,10 +472,10 @@ FDFIELD entry idx 88（= chapter_id × 3 + 1，chapter_id = 29），entry size 1
 [PARAGRAPH]
 　起指揮的。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『真令人難以想像‥‥』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0009]
+[悠妮]
 『我們都以人的肉體接受過特
 [PAGE_BREAK]
 　殊的再造和強化手術，能夠
@@ -497,7 +497,7 @@ FDFIELD entry idx 88（= chapter_id × 3 + 1，chapter_id = 29），entry size 1
 ### Page 10
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0009]
+[悠妮]
 『就在殘餘的古代人要撤離此
 [PAGE_BREAK]
 　地的時候，我們收到攻擊指
@@ -522,12 +522,12 @@ FDFIELD entry idx 88（= chapter_id × 3 + 1，chapter_id = 29），entry size 1
 [PAGE_BREAK]
 　萬年的時光。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『三‥三萬年！妳不會覺得很
 [PAGE_BREAK]
 　寂寞嗎？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0009]
+[悠妮]
 『不。我們都處在休眠狀態，
 [PAGE_BREAK]
 　有狀況通訊系統會自動叫醒
@@ -538,12 +538,12 @@ FDFIELD entry idx 88（= chapter_id × 3 + 1，chapter_id = 29），entry size 1
 [PAGE_BREAK]
 　久之前‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『原本處在沈睡狀況下的要塞
 [PAGE_BREAK]
 　為何會再次甦醒？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0009]
+[悠妮]
 『要塞發生了一次意外，安全
 [PAGE_BREAK]
 　系統誤報要塞遭受攻擊‥‥
@@ -576,12 +576,12 @@ FDFIELD entry idx 88（= chapter_id × 3 + 1，chapter_id = 29），entry size 1
 [PARAGRAPH]
 　跌了下去‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『結果‥妳就掉到羅特帝亞來
 [PAGE_BREAK]
 　了。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0009]
+[悠妮]
 『‥剛醒來的時候，我的系統
 [PAGE_BREAK]
 　受到嚴重衝擊，部份記憶無
@@ -596,7 +596,7 @@ FDFIELD entry idx 88（= chapter_id × 3 + 1，chapter_id = 29），entry size 1
 [PARAGRAPH]
 　之神的安排吧！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『真是令人難以置信‥‥‥‥
 [PAGE_BREAK]
 　我想，這一切都是神的旨意
@@ -607,7 +607,7 @@ FDFIELD entry idx 88（= chapter_id × 3 + 1，chapter_id = 29），entry size 1
 [PAGE_BREAK]
 　妳打算怎麼辦呢？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0009]
+[悠妮]
 『我會用空間轉送裝置送你們
 [PAGE_BREAK]
 　回馬拉大陸，然後我會把要
@@ -618,12 +618,12 @@ FDFIELD entry idx 88（= chapter_id × 3 + 1，chapter_id = 29），entry size 1
 [PAGE_BREAK]
 　一切就讓它就此結束吧！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『悠妮，妳不和我們一起走嗎
 [PAGE_BREAK]
 　？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0009]
+[悠妮]
 『不。我本來就是這個要塞的
 [PAGE_BREAK]
 　一部份，而為了保證這種事
@@ -638,12 +638,12 @@ FDFIELD entry idx 88（= chapter_id × 3 + 1，chapter_id = 29），entry size 1
 [PARAGRAPH]
 　我會永遠記在心裡‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『悠妮！
 [PAGE_BREAK]
 　妳真的要留在這兒？‥‥』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0009]
+[悠妮]
 『索爾，我真的很感激你，你
 [PAGE_BREAK]
 　已經實現了諾言，將我送回
@@ -658,10 +658,10 @@ FDFIELD entry idx 88（= chapter_id × 3 + 1，chapter_id = 29），entry size 1
 [PARAGRAPH]
 　後的決定。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『‥不能為了我‥‥』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0009]
+[悠妮]
 『索爾，我瞭解你的心情，但
 [PAGE_BREAK]
 　是‥我並不是一般的女子，
@@ -672,7 +672,7 @@ FDFIELD entry idx 88（= chapter_id × 3 + 1，chapter_id = 29），entry size 1
 [PAGE_BREAK]
 　我的職責‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『索爾，你要諒解悠妮的立場
 [PAGE_BREAK]
 　而且，在將來的歲月中，你
@@ -687,12 +687,12 @@ FDFIELD entry idx 88（= chapter_id × 3 + 1，chapter_id = 29），entry size 1
 [PARAGRAPH]
 　。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『‥‥‥‥我明白了。
 [PAGE_BREAK]
 　悠妮，妳要多保重‥』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0009]
+[悠妮]
 『謝謝‥‥‥我會永遠永遠記
 [PAGE_BREAK]
 　得你的，索爾‥在我的生命

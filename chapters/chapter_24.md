@@ -130,12 +130,12 @@ FDFIELD entry idx **70**（= chapter_id × 3 + 1，chapter_id = 23），entry si
 ### Page 0
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『啊，無聊得要命‥到底還要
 [PAGE_BREAK]
 　飛多久啊！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『真神奇，我們一天內就飛過
 [PAGE_BREAK]
 　了大陸西北部‥從方向看來
@@ -144,7 +144,7 @@ FDFIELD entry idx **70**（= chapter_id × 3 + 1，chapter_id = 23），entry si
 [PARAGRAPH]
 　山脈吧！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0018]
+[希爾法]
 『你是說「惡魔之山」嗎？那
 [PAGE_BREAK]
 　一帶全是未熄滅的火山啊！
@@ -155,7 +155,7 @@ FDFIELD entry idx **70**（= chapter_id × 3 + 1，chapter_id = 23），entry si
 [PAGE_BREAK]
 　有關？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0010]
+[凱拉斯]
 『那倒不奇怪，惡魔族本來就
 [PAGE_BREAK]
 　棲息在黑暗和地獄般的炎熱
@@ -166,7 +166,7 @@ FDFIELD entry idx **70**（= chapter_id × 3 + 1，chapter_id = 23），entry si
 [PAGE_BREAK]
 　什麼！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0003]
+[哈瓦特]
 『瞧，有人來迎接我們了！』
 [END]
 ```
@@ -174,46 +174,46 @@ FDFIELD entry idx **70**（= chapter_id × 3 + 1，chapter_id = 23），entry si
 ### Page 1
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0010]
+[大惡魔]
 『那‥那是什麼？飛行的大岩
 [PAGE_BREAK]
 　石，上面有人？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0011]
+[大惡魔]
 『笨！那是魔法驅動的飛行裝
 [PAGE_BREAK]
 　置，那些人是乘坐在上面的
 [PAGE_BREAK]
 　乘客！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0012]
+[大惡魔]
 『他們想幹什麼？想突破這裡
 [PAGE_BREAK]
 　的空域前往火焰之谷嗎？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0013]
+[大惡魔]
 『陛下吩咐過我們，絕不可讓
 [PAGE_BREAK]
 　任何人從空中或地下經過此
 [PAGE_BREAK]
 　地的！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0010]
+[大惡魔]
 『所以現在我們要宰了那些傢
 [PAGE_BREAK]
 　伙！上吧！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0010]
+[凱拉斯]
 『哇！對方來意不善呢！好像
 [PAGE_BREAK]
 　想要動手了！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『要在這種地方打嗎？好像對
 [PAGE_BREAK]
 　我們很不利吧！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0014]
+[莎拉]
 『我們的伙伴中還有幾個會飛
 [PAGE_BREAK]
 　的，勉強可以牽制敵方的攻
@@ -222,7 +222,7 @@ FDFIELD entry idx **70**（= chapter_id × 3 + 1，chapter_id = 23），entry si
 [PARAGRAPH]
 　滅敵人就可以了！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『對方不過是會飛而已，有什
 [PAGE_BREAK]
 　麼好怕的！我們先打了再說
@@ -234,7 +234,7 @@ FDFIELD entry idx **70**（= chapter_id × 3 + 1，chapter_id = 23），entry si
 ### Page 2
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『敵軍似乎是負責鎮守這一帶
 [PAGE_BREAK]
 　的空域，以防止他人侵入‥
@@ -245,12 +245,12 @@ FDFIELD entry idx **70**（= chapter_id × 3 + 1，chapter_id = 23），entry si
 [PAGE_BREAK]
 　，準備面對非常的狀況‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0018]
+[希爾法]
 『約拿老頭，我們的高度好像
 [PAGE_BREAK]
 　開始下降了耶！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0014]
+[莎拉]
 『的確，而且越來越快了‥‥
 [PAGE_BREAK]
 　』
@@ -260,33 +260,33 @@ FDFIELD entry idx **70**（= chapter_id × 3 + 1，chapter_id = 23），entry si
 ### Page 3
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0008]
+[希莉亞]
 『哇啊啊啊！索爾，我好怕！
 [PAGE_BREAK]
 　』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『希莉亞，抓緊我！悠妮，妳
 [PAGE_BREAK]
 　也過來！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『‥好！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0005]
+[洛娜]
 『‥‥‥！啊，亞雷斯，
 [PAGE_BREAK]
 　我頭好昏，‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『不要緊吧？來，抓緊我！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0005]
+[洛娜]
 『謝謝‥，亞雷斯，你真好‥
 [PAGE_BREAK]
 　‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0018]
+[希爾法]
 『約拿老頭啊，我就說嘛，現
 [PAGE_BREAK]
 　在的女孩子要比以前大膽多
@@ -297,7 +297,7 @@ FDFIELD entry idx **70**（= chapter_id × 3 + 1，chapter_id = 23），entry si
 [PAGE_BREAK]
 　們都落伍嘍！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『希爾法，如果你不想被她們
 [PAGE_BREAK]
 　一腳踹下這飛行岩的話，我

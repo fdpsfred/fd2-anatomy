@@ -132,12 +132,12 @@ FDFIELD entry idx **37**（= chapter_id × 3 + 1, chapter_id = 12），entry siz
 ### Page 0
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x000D]
+[貝克威]
 『糟了！
 [PAGE_BREAK]
 　我們果然來遲了一步！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000E]
+[珊]
 『不要緊，村中的居民好像
 [PAGE_BREAK]
 　都已經先撤走了，只剩下一
@@ -146,22 +146,22 @@ FDFIELD entry idx **37**（= chapter_id × 3 + 1, chapter_id = 12），entry siz
 [PARAGRAPH]
 　‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0011]
+[米亞斯多德]
 『好極了，寶箱好像都還安
 [PAGE_BREAK]
 　然無恙，不知道
 [PAGE_BREAK]
 　「火焰之眼」是否‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『你說什麼？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0011]
+[米亞斯多德]
 『‥沒事！沒事！
 [PAGE_BREAK]
 　我們趕快去幫忙吧！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『沒錯！把那些獸人殺個落
 [PAGE_BREAK]
 　花流水！我們上吧！』
@@ -171,31 +171,31 @@ FDFIELD entry idx **37**（= chapter_id × 3 + 1, chapter_id = 12），entry siz
 ### Page 1
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0003]
+[哈瓦特]
 『我的天啊！
 [PAGE_BREAK]
 　這是怎麼一回事？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0001]
+[哈諾]
 『老‥老爹！
 [PAGE_BREAK]
 　您怎麼來了？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0003]
+[哈瓦特]
 『怎麼？我不能來嗎？
 [PAGE_BREAK]
 　我只是來看個老朋友而已‥
 [PAGE_BREAK]
 　怎麼會變成這樣子？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0001]
+[哈諾]
 『獸人大軍來攻，
 [PAGE_BREAK]
 　村內的居民好像都逃光了，
 [PAGE_BREAK]
 　我們正在迎戰敵軍‥‥』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0003]
+[哈瓦特]
 『獸人？
 [PAGE_BREAK]
 　這些傢伙是活的不耐煩了？
@@ -204,10 +204,10 @@ FDFIELD entry idx **37**（= chapter_id × 3 + 1, chapter_id = 12），entry siz
 [PARAGRAPH]
 　小子啊，你也要好好幹！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0001]
+[哈諾]
 『是的，老爹！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『哈瓦那老爹，歡迎加入！』
 [END]
 ```
@@ -215,7 +215,7 @@ FDFIELD entry idx **37**（= chapter_id × 3 + 1, chapter_id = 12），entry siz
 ### Page 2
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0003]
+[哈瓦特]
 『‥啊，我年紀畢竟是老了，
 [PAGE_BREAK]
 　不能太逞強‥‥哈諾，
@@ -229,7 +229,7 @@ FDFIELD entry idx **37**（= chapter_id × 3 + 1, chapter_id = 12），entry siz
 ### Page 3
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x000F]
+[精靈]
 『啊‥‥』
 [END]
 ```
@@ -237,7 +237,7 @@ FDFIELD entry idx **37**（= chapter_id × 3 + 1, chapter_id = 12），entry siz
 ### Page 4
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0011]
+[精靈]
 『你們消滅不了精靈族的‥‥
 [PAGE_BREAK]
 　啊‥‥』
@@ -247,7 +247,7 @@ FDFIELD entry idx **37**（= chapter_id × 3 + 1, chapter_id = 12），entry siz
 ### Page 5
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0013]
+[精靈]
 『哇啊‥‥』
 [END]
 ```
@@ -255,7 +255,7 @@ FDFIELD entry idx **37**（= chapter_id × 3 + 1, chapter_id = 12），entry siz
 ### Page 6
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0015]
+[精靈]
 『啊‥‥』
 [END]
 ```
@@ -263,7 +263,7 @@ FDFIELD entry idx **37**（= chapter_id × 3 + 1, chapter_id = 12），entry siz
 ### Page 7
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0017]
+[精靈]
 『哇啊‥‥』
 [END]
 ```
@@ -271,7 +271,7 @@ FDFIELD entry idx **37**（= chapter_id × 3 + 1, chapter_id = 12），entry siz
 ### Page 8
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0067]
+[獸人隊長]
 『吼嗚！宰了這些傢伙‥‥』
 [END]
 ```
@@ -279,7 +279,7 @@ FDFIELD entry idx **37**（= chapter_id × 3 + 1, chapter_id = 12），entry siz
 ### Page 9
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0048]
+[精靈]
 『你們不是貝克威和珊嗎？
 [PAGE_BREAK]
 　還有好久不見的哈瓦那老爹
@@ -288,19 +288,19 @@ FDFIELD entry idx **37**（= chapter_id × 3 + 1, chapter_id = 12），entry siz
 [PARAGRAPH]
 　然我們真會抵擋不住了。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0048]
+[精靈]
 『不過，你們又怎麼會知道
 [PAGE_BREAK]
 　獸人大軍前來攻擊呢？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000E]
+[珊]
 『湊巧啦！
 [PAGE_BREAK]
 　還好這些朋友願意幫忙。
 [PAGE_BREAK]
 　城中的居民呢？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0048]
+[精靈]
 『我們事先收到警告，
 [PAGE_BREAK]
 　居民都連夜撤到安全的地方
@@ -313,14 +313,14 @@ FDFIELD entry idx **37**（= chapter_id × 3 + 1, chapter_id = 12），entry siz
 [PAGE_BREAK]
 　眼前情勢仍然很險惡‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000D]
+[貝克威]
 『對了，獸人大軍為何要攻打
 [PAGE_BREAK]
 　哈斯米爾？我到現在還是不
 [PAGE_BREAK]
 　明白。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0048]
+[精靈]
 『這一點我們也不清楚，不過
 [PAGE_BREAK]
 　牠們在開戰前曾大聲宣言，
@@ -329,7 +329,7 @@ FDFIELD entry idx **37**（= chapter_id × 3 + 1, chapter_id = 12），entry siz
 [PARAGRAPH]
 　如此我們並不清楚‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『還不簡單！獸人大軍現在不
 [PAGE_BREAK]
 　是駐囤在那個什麼平原嗎？
@@ -340,12 +340,12 @@ FDFIELD entry idx **37**（= chapter_id × 3 + 1, chapter_id = 12），entry siz
 [PAGE_BREAK]
 　？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『典型的索爾作風‥‥不過
 [PAGE_BREAK]
 　也不失為一個好方法。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0008]
+[希莉亞]
 『是啊，讓那些獸人繼續待在
 [PAGE_BREAK]
 　那裡太危險了，先把牠們在
@@ -354,7 +354,7 @@ FDFIELD entry idx **37**（= chapter_id × 3 + 1, chapter_id = 12），entry siz
 [PARAGRAPH]
 　攻。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『正好老爹也來了，
 [PAGE_BREAK]
 　我們的戰力大增，要對付
@@ -365,7 +365,7 @@ FDFIELD entry idx **37**（= chapter_id × 3 + 1, chapter_id = 12），entry siz
 [PAGE_BREAK]
 　！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0003]
+[哈瓦特]
 『當然！就這幾隻獸人，
 [PAGE_BREAK]
 　那能讓我過癮呢！再說，
@@ -376,7 +376,7 @@ FDFIELD entry idx **37**（= chapter_id × 3 + 1, chapter_id = 12），entry siz
 [PAGE_BREAK]
 　哈哈哈！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『既然如此，那我們稍事休息
 [PAGE_BREAK]
 　之後就出發吧！』
@@ -386,7 +386,7 @@ FDFIELD entry idx **37**（= chapter_id × 3 + 1, chapter_id = 12），entry siz
 ### Page 10
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『糟糕，精靈們全被消滅了
 [PAGE_BREAK]
 　！』
@@ -396,7 +396,7 @@ FDFIELD entry idx **37**（= chapter_id × 3 + 1, chapter_id = 12），entry siz
 ### Page 11
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0027]
+[老人]
 『年輕人，你們年紀輕輕就有
 [PAGE_BREAK]
 　這種武藝，真是了不起！
@@ -407,10 +407,10 @@ FDFIELD entry idx **37**（= chapter_id × 3 + 1, chapter_id = 12），entry siz
 [PAGE_BREAK]
 　就先拜託你保管了‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『好的！這是‥‥』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0027]
+[老人]
 『你會發現它的功用的，
 [PAGE_BREAK]
 　代替我好好的使用它吧！』

@@ -122,12 +122,12 @@ FDFIELD entry idx **55**（= chapter_id × 3 + 1，chapter_id = 18），entry si
 ### Page 0
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『真令人不舒服的森林！這裡
 [PAGE_BREAK]
 　是什麼地方？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『這是大陸北方山脈之麓的黑
 [PAGE_BREAK]
 　森林，由於山脈和濃密的森
@@ -138,24 +138,24 @@ FDFIELD entry idx **55**（= chapter_id × 3 + 1，chapter_id = 18），entry si
 [PAGE_BREAK]
 　不敢行經此處。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0008]
+[希莉亞]
 『過了此地，也就快到死之沼
 [PAGE_BREAK]
 　澤了，聽說曾有人在這一帶
 [PAGE_BREAK]
 　遭怪物攻擊‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0003]
+[哈瓦特]
 『我有不好的預感，大家要多
 [PAGE_BREAK]
 　小心！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0001]
+[哈諾]
 『哎呀！老爹你說對啦，前面
 [PAGE_BREAK]
 　果然有人來了！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0051]
+[狂戰士]
 『約拿老頭，上次在你手裡折
 [PAGE_BREAK]
 　損了不少弟兄，今天這筆帳
@@ -164,12 +164,12 @@ FDFIELD entry idx **55**（= chapter_id × 3 + 1，chapter_id = 18），entry si
 [PARAGRAPH]
 　！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『可惡，又是陰魂不散的死亡
 [PAGE_BREAK]
 　骷髏！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『不知死活的傢伙，你們的罪
 [PAGE_BREAK]
 　業就到此為止了！我今天絕
@@ -181,7 +181,7 @@ FDFIELD entry idx **55**（= chapter_id × 3 + 1，chapter_id = 18），entry si
 ### Page 1
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x001B]
+[巴拿羅西亞]
 『咦！這是惡名昭彰的「死亡
 [PAGE_BREAK]
 　骷髏」傭兵團啊！他們竟然
@@ -190,19 +190,19 @@ FDFIELD entry idx **55**（= chapter_id × 3 + 1，chapter_id = 18），entry si
 [PARAGRAPH]
 　人在暗中‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0010]
+[凱拉斯]
 『嘿！那可不是巴拿羅西亞閣
 [PAGE_BREAK]
 　下嗎？真巧啊！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x001B]
+[巴拿羅西亞]
 『啊！你是凱拉斯嘛！好一陣
 [PAGE_BREAK]
 　子沒碰面了，想不到會在這
 [PAGE_BREAK]
 　裡遇見你‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0010]
+[凱拉斯]
 『巴拿羅西亞閣下，現在可能
 [PAGE_BREAK]
 　不是敘舊的好時候，先讓我
@@ -211,7 +211,7 @@ FDFIELD entry idx **55**（= chapter_id × 3 + 1，chapter_id = 18），entry si
 [PARAGRAPH]
 　生的惡徒再說。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x001B]
+[巴拿羅西亞]
 『約拿先生也在這裡？好極了
 [PAGE_BREAK]
 　，這場仗也算上我一份！』
@@ -221,7 +221,7 @@ FDFIELD entry idx **55**（= chapter_id × 3 + 1，chapter_id = 18），entry si
 ### Page 2
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0010]
+[狂戰士]
 『‥為什麼‥為什麼這些小鬼
 [PAGE_BREAK]
 　竟然如此厲害‥‥』
@@ -231,24 +231,24 @@ FDFIELD entry idx **55**（= chapter_id × 3 + 1，chapter_id = 18），entry si
 ### Page 3
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x001B]
+[巴拿羅西亞]
 『這場仗打的真是漂亮！對於
 [PAGE_BREAK]
 　各位的表現，我個人真是非
 [PAGE_BREAK]
 　常佩服。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0010]
+[凱拉斯]
 『巴拿羅西亞閣下，陛下不是
 [PAGE_BREAK]
 　和您在一起的嗎？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x001B]
+[巴拿羅西亞]
 『啊，我早該想到的，原來你
 [PAGE_BREAK]
 　是聖寇拉斯的部下‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0010]
+[凱拉斯]
 『是的，我們在行經死亡沼澤
 [PAGE_BREAK]
 　的途中發現「死亡骷髏」在
@@ -259,12 +259,12 @@ FDFIELD entry idx **55**（= chapter_id × 3 + 1，chapter_id = 18），entry si
 [PAGE_BREAK]
 　先來查看一番。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『原來如此‥‥那他往哪裡去
 [PAGE_BREAK]
 　了？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x001B]
+[巴拿羅西亞]
 『陛下說他已經發現了一些蛛
 [PAGE_BREAK]
 　絲馬跡，要趕往西方高塔一
@@ -273,7 +273,7 @@ FDFIELD entry idx **55**（= chapter_id × 3 + 1，chapter_id = 18），entry si
 [PARAGRAPH]
 　吧。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000D]
+[貝克威]
 『西方高塔‥‥那不就是「聖
 [PAGE_BREAK]
 　靈之塔」嗎？那裡是我們精
@@ -284,7 +284,7 @@ FDFIELD entry idx **55**（= chapter_id × 3 + 1，chapter_id = 18），entry si
 [PAGE_BREAK]
 　們有何意圖？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『總之，我們要儘快和聖寇拉
 [PAGE_BREAK]
 　斯會合，看來他已發現了重
@@ -295,14 +295,14 @@ FDFIELD entry idx **55**（= chapter_id × 3 + 1，chapter_id = 18），entry si
 [PAGE_BREAK]
 　。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『這有什麼問題！倒是約拿先
 [PAGE_BREAK]
 　生您年事已大，可不要太勉
 [PAGE_BREAK]
 　強喔！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『呵呵‥索爾，謝謝你的關心
 [PAGE_BREAK]
 　，我會注意的。我們這就上

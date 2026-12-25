@@ -154,12 +154,12 @@ turn-event hook table：2 / 16 active hooks（其餘 14 為 sentinel）：
 ### Page 0
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『這裡就是遺跡了嗎？果然是
 [PAGE_BREAK]
 　個很詭異的地方！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『此地不僅詭異，還有大批敵
 [PAGE_BREAK]
 　人呢！準備迎敵吧！』
@@ -169,7 +169,7 @@ turn-event hook table：2 / 16 active hooks（其餘 14 為 sentinel）：
 ### Page 1
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0074]
+[機甲隊長]
 『嗶！緊集狀況，請求支援！
 [PAGE_BREAK]
 　』
@@ -179,7 +179,7 @@ turn-event hook table：2 / 16 active hooks（其餘 14 為 sentinel）：
 ### Page 2
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0074]
+[機甲隊長]
 『‥警告，任務中止‥ASR一07
 [PAGE_BREAK]
 　出現異常現象，原因無法解
@@ -191,7 +191,7 @@ turn-event hook table：2 / 16 active hooks（其餘 14 為 sentinel）：
 ### Page 3
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0018]
+[希爾法]
 『中央的平台似乎就是傳送的
 [PAGE_BREAK]
 　地點，就看「天空之鑰」能
@@ -203,12 +203,12 @@ turn-event hook table：2 / 16 active hooks（其餘 14 為 sentinel）：
 ### Page 4
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0024]
+[機甲突擊兵]
 『嗶！敵人及目標出現，準備
 [PAGE_BREAK]
 　進行第6號戰鬥指令。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0025]
+[機甲突擊兵]
 『命令確認。目標位置標定，
 [PAGE_BREAK]
 　系統作用功率全開。2秒後
@@ -220,7 +220,7 @@ turn-event hook table：2 / 16 active hooks（其餘 14 為 sentinel）：
 ### Page 5
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『呀一一一一一一』
 [END]
 ```
@@ -228,24 +228,24 @@ turn-event hook table：2 / 16 active hooks（其餘 14 為 sentinel）：
 ### Page 6
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『悠妮！可惡‥竟敢對她下手
 [PAGE_BREAK]
 　！我饒不了你們！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0024]
+[機甲突擊兵]
 『制御及管理中樞ASR一07，完
 [PAGE_BREAK]
 　成記憶庫連接。進行控制程
 [PAGE_BREAK]
 　式更新及損壞資料排除。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『啊！我的頭！‥我的頭好像
 [PAGE_BREAK]
 　要炸開來了‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『悠妮！』
 [END]
 ```
@@ -253,7 +253,7 @@ turn-event hook table：2 / 16 active hooks（其餘 14 為 sentinel）：
 ### Page 7
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0024]
+[機甲突擊兵]
 『故障排除完成，初步檢查對
 [PAGE_BREAK]
 　應﹕各系統完好無損。ASR一
@@ -262,48 +262,48 @@ turn-event hook table：2 / 16 active hooks（其餘 14 為 sentinel）：
 [PAGE_BREAK]
 　畢。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『我‥我‥為什麼‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『悠妮！悠妮！妳還好吧！‥
 [PAGE_BREAK]
 　‥咦，妳‥妳為什麼哭了？
 [PAGE_BREAK]
 　』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『索爾，別管我，‥不管怎樣
 [PAGE_BREAK]
 　，先打倒這些傢伙，別的以
 [PAGE_BREAK]
 　後再說‥‥』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0024]
+[機甲突擊兵]
 『ASR一07，你有敵對反應！你
 [PAGE_BREAK]
 　是我們的中樞之一，不該對
 [PAGE_BREAK]
 　我們有敵對意志！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0025]
+[機甲突擊兵]
 『緊急狀況，ASR一07出現預期
 [PAGE_BREAK]
 　外現象，快通知最高控制中
 [PAGE_BREAK]
 　樞‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『敵人就在眼前了，趕快發動
 [PAGE_BREAK]
 　攻擊啊！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『對啊！我在發什麼呆，大家
 [PAGE_BREAK]
 　上！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『一切的謎底就在眼前了！』
 [END]
 ```
@@ -311,12 +311,12 @@ turn-event hook table：2 / 16 active hooks（其餘 14 為 sentinel）：
 ### Page 8
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『就是這個了，轉送站‥好久
 [PAGE_BREAK]
 　沒看到這種東西了‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『悠妮？妳還好吧？』
 [END]
 ```
@@ -324,7 +324,7 @@ turn-event hook table：2 / 16 active hooks（其餘 14 為 sentinel）：
 ### Page 9
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『索爾，所有過去的事，我都
 [PAGE_BREAK]
 　想起來了。請原諒我騙了你
@@ -333,7 +333,7 @@ turn-event hook table：2 / 16 active hooks（其餘 14 為 sentinel）：
 [PARAGRAPH]
 　‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『悠妮，不管是為了什麼事，
 [PAGE_BREAK]
 　我都不會怪妳。我只是想送
@@ -342,26 +342,26 @@ turn-event hook table：2 / 16 active hooks（其餘 14 為 sentinel）：
 [PARAGRAPH]
 　我吧！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『好，那麼‥我的家就在這上
 [PAGE_BREAK]
 　面，你願意‥送我回家嗎？
 [PAGE_BREAK]
 　』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『當然！這不是我們的約定嗎
 [PAGE_BREAK]
 　？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0018]
+[希爾法]
 『索爾，你要小心！這女孩變
 [PAGE_BREAK]
 　得很奇怪，說不定她原本是
 [PAGE_BREAK]
 　敵方的人‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『約拿先生，希爾法大師，你
 [PAGE_BREAK]
 　們所謂的敵人就在這轉送站
@@ -378,12 +378,12 @@ turn-event hook table：2 / 16 active hooks（其餘 14 為 sentinel）：
 [PAGE_BREAK]
 　何呢？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『‥‥悠妮小姐，妳的記憶全
 [PAGE_BREAK]
 　部甦醒了嗎？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『是的。我在受到剛才那個機
 [PAGE_BREAK]
 　兵的傳導衝擊之後，受損的
@@ -398,14 +398,14 @@ turn-event hook table：2 / 16 active hooks（其餘 14 為 sentinel）：
 [PARAGRAPH]
 　我已經不是以前的我了。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『為什麼？‥我知道妳並不是
 [PAGE_BREAK]
 　這個世界的人，但為何妳會
 [PAGE_BREAK]
 　為了我們‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『‥自私一點來說，我並不是
 [PAGE_BREAK]
 　為了你們，我是為了一個一
@@ -426,7 +426,7 @@ turn-event hook table：2 / 16 active hooks（其餘 14 為 sentinel）：
 [PARAGRAPH]
 　的這個世界。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『‥我明白了。悠妮小姐，我
 [PAGE_BREAK]
 　很高興妳自始至終都會是我
@@ -437,15 +437,15 @@ turn-event hook table：2 / 16 active hooks（其餘 14 為 sentinel）：
 [PAGE_BREAK]
 　讓我們大家一起來吧！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『約拿先生，謝謝你‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『悠妮，你們在說些什麼啊！
 [PAGE_BREAK]
 　我怎麼聽不太懂‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『‥索爾，等到上了黃金之城
 [PAGE_BREAK]
 　，我會讓你知道所有你想知
@@ -456,14 +456,14 @@ turn-event hook table：2 / 16 active hooks（其餘 14 為 sentinel）：
 [PAGE_BREAK]
 　？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『當‥當然！我也只是隨口問
 [PAGE_BREAK]
 　問而已，就當我沒說好啦！
 [PAGE_BREAK]
 　』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『好啦！大家可以整裝待發了
 [PAGE_BREAK]
 　，準備迎向最後的敵人！悠
@@ -472,7 +472,7 @@ turn-event hook table：2 / 16 active hooks（其餘 14 為 sentinel）：
 [PARAGRAPH]
 　吧！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『好的，請大家在這平台上站
 [PAGE_BREAK]
 　好，索爾，請把「天空之鑰
@@ -484,10 +484,10 @@ turn-event hook table：2 / 16 active hooks（其餘 14 為 sentinel）：
 ### Page 10
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『是這個吧！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『謝謝。大家站好了‥』
 [END]
 ```
@@ -495,7 +495,7 @@ turn-event hook table：2 / 16 active hooks（其餘 14 為 sentinel）：
 ### Page 11
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『‥01327一一344621073。識別
 [PAGE_BREAK]
 　碼辨識完成‥第一空中要塞
@@ -511,7 +511,7 @@ turn-event hook table：2 / 16 active hooks（其餘 14 為 sentinel）：
 ### Page 12
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『唔哇啊啊啊！‥‥』
 [END]
 ```
@@ -519,7 +519,7 @@ turn-event hook table：2 / 16 active hooks（其餘 14 為 sentinel）：
 ### Page 13
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『索爾，所有過去的事，我都
 [PAGE_BREAK]
 　想起來了。請原諒我騙了你
@@ -528,38 +528,38 @@ turn-event hook table：2 / 16 active hooks（其餘 14 為 sentinel）：
 [PARAGRAPH]
 　‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『悠妮，不管是為了什麼事，
 [PAGE_BREAK]
 　我都不會怪妳，我只是想送
 [PAGE_BREAK]
 　妳回家‥相信我吧！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『‥索爾，謝謝你‥一路從羅
 [PAGE_BREAK]
 　特帝亞到這裡，你一直都那
 [PAGE_BREAK]
 　麼照顧我、保護我‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『這是我該做的，你知道‥我
 [PAGE_BREAK]
 　一直對妳‥對妳‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『我明白。索爾，但現在是我
 [PAGE_BREAK]
 　們分離的時刻了，如果我現
 [PAGE_BREAK]
 　在不走，就會太遲了‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『為什麼？不是約好要我送你
 [PAGE_BREAK]
 　回家的嗎？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『沒有天空之鑰，只有我能直
 [PAGE_BREAK]
 　接從此地前往黃金城。索爾
@@ -577,14 +577,14 @@ turn-event hook table：2 / 16 active hooks（其餘 14 為 sentinel）：
 ### Page 14
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『系統權限強制插入，A1型分
 [PAGE_BREAK]
 　解傳送啟動待命，座標1一1一
 [PAGE_BREAK]
 　72‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『悠妮！不要做傻事！』
 [END]
 ```
@@ -592,21 +592,21 @@ turn-event hook table：2 / 16 active hooks（其餘 14 為 sentinel）：
 ### Page 15
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『索爾，不要過來！為了你，
 [PAGE_BREAK]
 　也為了這個世界‥‥讓我為
 [PAGE_BREAK]
 　你做這最後的一件事吧！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『悠妮小姐！有關這一切事件
 [PAGE_BREAK]
 　的來龍去脈，我們還需要向
 [PAGE_BREAK]
 　妳請教‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『沒有必要了，我會帶走這代
 [PAGE_BREAK]
 　表災厄的黃金之城，就像很
@@ -621,14 +621,14 @@ turn-event hook table：2 / 16 active hooks（其餘 14 為 sentinel）：
 [PARAGRAPH]
 　這會是最好的結果吧‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『這樣嗎？‥也許妳的決定是
 [PAGE_BREAK]
 　對的，但沒有其他方法了嗎
 [PAGE_BREAK]
 　？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『沒有，我必須自己去面對最
 [PAGE_BREAK]
 　後的一戰‥各位，再見了，
@@ -637,12 +637,12 @@ turn-event hook table：2 / 16 active hooks（其餘 14 為 sentinel）：
 [PARAGRAPH]
 　我永難忘懷‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『悠妮！不要！不要走！讓我
 [PAGE_BREAK]
 　幫妳‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『索爾，永別了，我永遠永遠
 [PAGE_BREAK]
 　也不會忘記你的，希望你以
@@ -654,7 +654,7 @@ turn-event hook table：2 / 16 active hooks（其餘 14 為 sentinel）：
 ### Page 16
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『悠妮！悠妮！‥‥』
 [END]
 ```

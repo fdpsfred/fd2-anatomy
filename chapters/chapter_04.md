@@ -110,24 +110,24 @@ FDFIELD entry idx **10**（= chapter_id × 3 + 1，chapter_id = 3），entry siz
 ### Page 0
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0008]
+[希莉亞]
 『快到賽拉村啦！抄這條近路
 [PAGE_BREAK]
 　很快就到了。怎樣？
 [PAGE_BREAK]
 　還是帶著我比較好吧？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『老是走這種小道，
 [PAGE_BREAK]
 　搞不好會碰上強盜喔！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0008]
+[希莉亞]
 『誰說的，這條路隱密的很，
 [PAGE_BREAK]
 　只有我才知道‥』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0001]
+[哈諾]
 『看，前面好像有人呢！』
 [END]
 ```
@@ -135,23 +135,23 @@ FDFIELD entry idx **10**（= chapter_id × 3 + 1，chapter_id = 3），entry siz
 ### Page 1
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0061]
+[盜賊頭目]
 『你們想到賽拉村嗎？
 [PAGE_BREAK]
 　你們是來幹什麼的？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『干你屁事！不要礙路！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0061]
+[盜賊頭目]
 『首領說得沒錯，果然有人抄
 [PAGE_BREAK]
 　小路來偷襲了！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『什麼偷襲？把話講清楚！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0061]
+[盜賊頭目]
 『少裝了！死吧！』
 [END]
 ```
@@ -159,22 +159,22 @@ FDFIELD entry idx **10**（= chapter_id × 3 + 1，chapter_id = 3），entry siz
 ### Page 2
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0018]
+[獸人]
 『嗷嗚！‥是誰在這裡大吵
 [PAGE_BREAK]
 　大鬧？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0019]
+[獸人]
 『吼‥好像是人類在打架。
 [PAGE_BREAK]
 　』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x001A]
+[獸人]
 『呼‥好像很有趣，我們去
 [PAGE_BREAK]
 　打人少的那一邊！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x001B]
+[獸人]
 『贊成！贊成！』
 [END]
 ```
@@ -182,7 +182,7 @@ FDFIELD entry idx **10**（= chapter_id × 3 + 1，chapter_id = 3），entry siz
 ### Page 3
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0066]
+[獸人]
 『好可怕！不玩了！不玩了
 [PAGE_BREAK]
 　！』
@@ -192,24 +192,24 @@ FDFIELD entry idx **10**（= chapter_id × 3 + 1，chapter_id = 3），entry siz
 ### Page 4
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『奇怪了，在這大陸上到處
 [PAGE_BREAK]
 　都遇得上強盜！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0008]
+[希莉亞]
 『不對，
 [PAGE_BREAK]
 　賽拉村可能出事了！
 [PAGE_BREAK]
 　我們趕快趕過去看看！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0001]
+[哈諾]
 『打了一場大戰，不休息一
 [PAGE_BREAK]
 　下嗎？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0008]
+[希莉亞]
 『放心，途中有個小村落可
 [PAGE_BREAK]
 　以稍事休息。走吧！』
@@ -219,7 +219,7 @@ FDFIELD entry idx **10**（= chapter_id × 3 + 1，chapter_id = 3），entry siz
 ### Page 5
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『這‥‥這是什麼碗糕！』
 [END]
 ```
@@ -227,7 +227,7 @@ FDFIELD entry idx **10**（= chapter_id × 3 + 1，chapter_id = 3），entry siz
 ### Page 6
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0061]
+[盜賊頭目]
 『哇‥啊‥‥！』
 [END]
 ```

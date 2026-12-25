@@ -131,21 +131,21 @@ party_member_count = 7、char_spawn_count = 50。header layout 見 `resource_inf
 ### Page 0
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0075]
+[卡特那]
 『喔呵呵呵！
 [PAGE_BREAK]
 　擺平了這些士兵，
 [PAGE_BREAK]
 　塞拉村就是我的啦！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0044]
+[士兵]
 『別作夢了！我們的援軍再過
 [PAGE_BREAK]
 　一會兒就到了，等著瞧吧！
 [PAGE_BREAK]
 　』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0075]
+[卡特那]
 『那就要看你們能不能活到那
 [PAGE_BREAK]
 　個時候了！』
@@ -155,19 +155,19 @@ party_member_count = 7、char_spawn_count = 50。header layout 見 `resource_inf
 ### Page 1
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x000A]
+[瑪琳]
 『可惡的強盜，連這個神聖的
 [PAGE_BREAK]
 　村莊都敢侵犯，我不會放過
 [PAGE_BREAK]
 　你們的！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0075]
+[卡特那]
 『小女孩來湊什麼熱鬧，
 [PAGE_BREAK]
 　若不想受傷就快回家去！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000A]
+[瑪琳]
 『可惡，妳敢輕視我！
 [PAGE_BREAK]
 　我的護衛們很快就到了，
@@ -179,49 +179,49 @@ party_member_count = 7、char_spawn_count = 50。header layout 見 `resource_inf
 ### Page 2
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0008]
+[希莉亞]
 『哎呀呀呀！果然出事了！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0001]
+[哈諾]
 『好大群的盜賊啊！這下子有
 [PAGE_BREAK]
 　得打了‥』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0075]
+[卡特那]
 『喔呵呵呵！這些就是妳的護
 [PAGE_BREAK]
 　衛嗎？怎麼看起來都是些小
 [PAGE_BREAK]
 　毛頭？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x000A]
+[瑪琳]
 『這個‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『誰是小毛頭！老女人，
 [PAGE_BREAK]
 　妳說話最好小心點！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0075]
+[卡特那]
 『不知死活的小鬼，讓你吃些
 [PAGE_BREAK]
 　苦頭，你才會知道大姐我的
 [PAGE_BREAK]
 　厲害。通通都給我殺了！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x000A]
+[瑪琳]
 『喂！你們來幫個忙吧！打退
 [PAGE_BREAK]
 　這個盜賊團，我可以付你們
 [PAGE_BREAK]
 　不低的酬金‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『要打架嗎？我興緻可高得很
 [PAGE_BREAK]
 　，亞雷斯，我們上！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『敵人數量很多，大家小心了
 [PAGE_BREAK]
 　！』
@@ -231,7 +231,7 @@ party_member_count = 7、char_spawn_count = 50。header layout 見 `resource_inf
 ### Page 3
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0075]
+[卡特那]
 『就幾個小鬼還打發不掉嗎？
 [PAGE_BREAK]
 　好，第二隊，第三隊上！』
@@ -241,7 +241,7 @@ party_member_count = 7、char_spawn_count = 50。header layout 見 `resource_inf
 ### Page 4
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0045]
+[騎兵]
 『無法無天的盜賊，竟然侵犯
 [PAGE_BREAK]
 　受神所庇護的神聖之村，
@@ -252,14 +252,14 @@ party_member_count = 7、char_spawn_count = 50。header layout 見 `resource_inf
 [PAGE_BREAK]
 　行道！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0075]
+[卡特那]
 『你們來的正好，還來得及幫
 [PAGE_BREAK]
 　你們的伙伴收屍。喔呵呵呵
 [PAGE_BREAK]
 　！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0045]
+[騎兵]
 『可惡，大家上啊！和這些傢
 [PAGE_BREAK]
 　伙拼了！』
@@ -269,18 +269,18 @@ party_member_count = 7、char_spawn_count = 50。header layout 見 `resource_inf
 ### Page 5
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0030]
+[獸人]
 『嗚吼～好吵啊！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0031]
+[獸人]
 『嗚吼～又發生什麼事了？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0032]
+[獸人]
 『嗚吼～又有人類在打架了！
 [PAGE_BREAK]
 　』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0033]
+[獸人]
 『有趣有趣！我們再去打人少
 [PAGE_BREAK]
 　的那一邊！』
@@ -290,7 +290,7 @@ party_member_count = 7、char_spawn_count = 50。header layout 見 `resource_inf
 ### Page 6
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0066]
+[獸人]
 『吼‥等等，那好像是我們上
 [PAGE_BREAK]
 　次遇到的那一批人耶！』
@@ -300,7 +300,7 @@ party_member_count = 7、char_spawn_count = 50。header layout 見 `resource_inf
 ### Page 7
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0066]
+[獸人]
 『好可怕，不要和他們打！
 [PAGE_BREAK]
 　快逃快逃！』
@@ -310,7 +310,7 @@ party_member_count = 7、char_spawn_count = 50。header layout 見 `resource_inf
 ### Page 8
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0075]
+[卡特那]
 『‥啊‥我居然就這樣被一群
 [PAGE_BREAK]
 　小鬼打敗了，
@@ -322,7 +322,7 @@ party_member_count = 7、char_spawn_count = 50。header layout 見 `resource_inf
 ### Page 9
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x000A]
+[瑪琳]
 『多謝大家幫我們打敗盜賊，
 [PAGE_BREAK]
 　我代表村中的祭司們向各位
@@ -337,22 +337,22 @@ party_member_count = 7、char_spawn_count = 50。header layout 見 `resource_inf
 [PARAGRAPH]
 　的。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『酬勞可以免啦，幫我們醫好
 [PAGE_BREAK]
 　這位小姐的失憶症就可以了
 [PAGE_BREAK]
 　。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x000A]
+[瑪琳]
 『失憶症？這個‥這種病，
 [PAGE_BREAK]
 　他們恐怕是幫不上忙喔！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『為什麼？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x000A]
+[瑪琳]
 『我曾跟著村中的祭司學過一
 [PAGE_BREAK]
 　陣子神術，據我所知，神術
@@ -367,12 +367,12 @@ party_member_count = 7、char_spawn_count = 50。header layout 見 `resource_inf
 [PARAGRAPH]
 　。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『嗄？那豈不是‥白忙一場了
 [PAGE_BREAK]
 　？希‥希莉亞！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0008]
+[希莉亞]
 『這‥這不是我的錯啊！我本
 [PAGE_BREAK]
 　來也以為祭司們醫術高超，
@@ -381,29 +381,29 @@ party_member_count = 7、char_spawn_count = 50。header layout 見 `resource_inf
 [PARAGRAPH]
 　‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『索爾，現在怪希莉亞
 [PAGE_BREAK]
 　也沒用，還是想想下一步該
 [PAGE_BREAK]
 　怎麼做吧。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『索爾，我也不好意思再麻煩
 [PAGE_BREAK]
 　你們了，不如‥‥』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x000A]
+[瑪琳]
 『別急嘛！我還知道有另一個
 [PAGE_BREAK]
 　方法可以醫治悠妮小姐的失
 [PAGE_BREAK]
 　憶症，想不想試試看啊？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『有附帶條件吧？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x000A]
+[瑪琳]
 『別說這麼難聽嘛！是這樣的
 [PAGE_BREAK]
 　啦，有個叫約拿的賢者住在
@@ -414,10 +414,10 @@ party_member_count = 7、char_spawn_count = 50。header layout 見 `resource_inf
 [PAGE_BREAK]
 　妮小姐的失憶症吧！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『所以妳就‥』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x000A]
+[瑪琳]
 『我正好也要到普里茲港去找
 [PAGE_BREAK]
 　約拿，這一帶最近都不怎麼
@@ -432,24 +432,24 @@ party_member_count = 7、char_spawn_count = 50。header layout 見 `resource_inf
 [PARAGRAPH]
 　的。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『這樣妥當嗎？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0001]
+[哈諾]
 『既然是要治好悠妮的失憶症
 [PAGE_BREAK]
 　，我想什麼辦法都值得一試
 [PAGE_BREAK]
 　。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『說的也是。那我們就一起去
 [PAGE_BREAK]
 　找約拿吧！還有，希莉亞，
 [PAGE_BREAK]
 　妳今後打算怎麼辦呢？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0008]
+[希莉亞]
 『我還是跟著你們吧，多少也
 [PAGE_BREAK]
 　可以幫上一些忙。而且和你
@@ -458,7 +458,7 @@ party_member_count = 7、char_spawn_count = 50。header layout 見 `resource_inf
 [PARAGRAPH]
 　趣的事呢！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『這個瘋丫頭真是‥不管了，
 [PAGE_BREAK]
 　我們上路吧！』
@@ -468,7 +468,7 @@ party_member_count = 7、char_spawn_count = 50。header layout 見 `resource_inf
 ### Page 10
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『這‥‥這是什麼碗糕！』
 [END]
 ```
@@ -476,7 +476,7 @@ party_member_count = 7、char_spawn_count = 50。header layout 見 `resource_inf
 ### Page 11
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0060]
+[盜賊]
 『糟啦！首領被打倒了！快逃
 [PAGE_BREAK]
 　啊！』

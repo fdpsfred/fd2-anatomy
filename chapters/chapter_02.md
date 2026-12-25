@@ -143,7 +143,7 @@ FDFIELD tile_event entry idx **4** (= chapter_id × 3 + 1, chapter_id = 1)，ent
 ### Page 0
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0004]
+[亞雷斯]
 『我們已經抵達羅德鎮了。
 [PAGE_BREAK]
 　聽說這裡是沿岸最繁榮的城
@@ -159,17 +159,17 @@ FDFIELD tile_event entry idx **4** (= chapter_id × 3 + 1, chapter_id = 1)，ent
 ### Page 1
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『亞雷斯，我看你的情報有誤
 [PAGE_BREAK]
 　這裡連半個人都沒有，
 [PAGE_BREAK]
 　倒像是座鬼城！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0009]
+[悠妮]
 『好可怕‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0001]
+[哈諾]
 『這可怪了，上次我和老爹來
 [PAGE_BREAK]
 　這裡買酒的時候，鎮上還熱
@@ -181,18 +181,18 @@ FDFIELD tile_event entry idx **4** (= chapter_id × 3 + 1, chapter_id = 1)，ent
 ### Page 2
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0005]
+[男村民]
 『啊！強盜來了！快逃啊！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『等等！我們不是強盜！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0005]
+[男村民]
 『你們不是強盜，
 [PAGE_BREAK]
 　那你們是來幹什麼的？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『我們不過是路過此地，
 [PAGE_BREAK]
 　想在鎮上休息一下而已！
@@ -203,7 +203,7 @@ FDFIELD tile_event entry idx **4** (= chapter_id × 3 + 1, chapter_id = 1)，ent
 [PAGE_BREAK]
 　之力！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0005]
+[男村民]
 『唉！你們這些小毛頭能做什
 [PAGE_BREAK]
 　麼？窮兇極惡的強盜團預告
@@ -220,7 +220,7 @@ FDFIELD tile_event entry idx **4** (= chapter_id × 3 + 1, chapter_id = 1)，ent
 [PAGE_BREAK]
 　！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x001E]
+[蓋亞]
 『‥‥！！！』
 [END]
 ```
@@ -228,7 +228,7 @@ FDFIELD tile_event entry idx **4** (= chapter_id × 3 + 1, chapter_id = 1)，ent
 ### Page 3
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x000B]
+[盜賊]
 『呀呼！
 [PAGE_BREAK]
 　我們照預告準時抵達！
@@ -237,49 +237,49 @@ FDFIELD tile_event entry idx **4** (= chapter_id × 3 + 1, chapter_id = 1)，ent
 [PARAGRAPH]
 　居然還有不怕死的沒走？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0005]
+[男村民]
 『啊！強盜來了！
 [PAGE_BREAK]
 　完啦！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x000B]
+[盜賊]
 『我們不是說過，我們來的時
 [PAGE_BREAK]
 　候不准有人留在鎮上嗎？
 [PAGE_BREAK]
 　你們是活的不耐煩了！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0005]
+[男村民]
 『‥啊，強盜大人，
 [PAGE_BREAK]
 　請放我們一馬，
 [PAGE_BREAK]
 　以後不敢了‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『這些強盜真猖狂啊！索爾，
 [PAGE_BREAK]
 　我們來教訓他們一頓！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『什麼教訓！不用給這些傢伙
 [PAGE_BREAK]
 　悔改的機會，把他們全宰了
 [PAGE_BREAK]
 　再說！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0001]
+[哈諾]
 『我贊成！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x000B]
+[盜賊]
 『哎呀！那群小伙子說要把
 [PAGE_BREAK]
 　我們全宰了呢！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x000C]
+[盜賊]
 『好可怕呀！我好怕！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x000B]
+[盜賊]
 『既然如此，我們就陪他們玩
 [PAGE_BREAK]
 　個兩手！上！』
@@ -289,49 +289,49 @@ FDFIELD tile_event entry idx **4** (= chapter_id × 3 + 1, chapter_id = 1)，ent
 ### Page 4
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0015]
+[盜賊]
 『咦！弟兄們在幹什麼？
 [PAGE_BREAK]
 　他們早該把事情辦好了吧
 [PAGE_BREAK]
 　！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0016]
+[盜賊]
 『好像和別人打的正起勁呢！
 [PAGE_BREAK]
 　』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0017]
+[盜賊]
 『我看到有漏網之魚向這裡逃
 [PAGE_BREAK]
 　來呢！我們先打發了他們再
 [PAGE_BREAK]
 　說！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0008]
+[女村民]
 『救命啊！這裡又有強盜出現
 [PAGE_BREAK]
 　了！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『可惡，沒想到敵人居然兵分
 [PAGE_BREAK]
 　兩路‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『不管怎樣，得想辦法援救那
 [PAGE_BREAK]
 　些無辜的居民！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『怎麼辦呢？索爾‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『喂！你們，往東南邊逃吧！
 [PAGE_BREAK]
 　』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0007]
+[男村民]
 『好的！大伙兒往東南邊逃吧
 [PAGE_BREAK]
 　！』
@@ -341,7 +341,7 @@ FDFIELD tile_event entry idx **4** (= chapter_id × 3 + 1, chapter_id = 1)，ent
 ### Page 5
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『奈野啊捏？』
 [END]
 ```
@@ -349,7 +349,7 @@ FDFIELD tile_event entry idx **4** (= chapter_id × 3 + 1, chapter_id = 1)，ent
 ### Page 6
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0006]
+[女村民]
 『謝謝各位的幫助，
 [PAGE_BREAK]
 　這是我們的一點小意思，
@@ -361,7 +361,7 @@ FDFIELD tile_event entry idx **4** (= chapter_id × 3 + 1, chapter_id = 1)，ent
 ### Page 7
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0006]
+[女村民]
 『謝謝各位的幫助，
 [PAGE_BREAK]
 　讓我們逃過一劫。』
@@ -371,17 +371,17 @@ FDFIELD tile_event entry idx **4** (= chapter_id × 3 + 1, chapter_id = 1)，ent
 ### Page 8
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0008]
+[希莉亞]
 『好棒！好棒！打的真漂亮！
 [PAGE_BREAK]
 　』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『咦？哪裡蹦出來的野丫頭？
 [PAGE_BREAK]
 　』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0008]
+[希莉亞]
 『說話客氣點，
 [PAGE_BREAK]
 　我可不是野丫頭。
@@ -392,12 +392,12 @@ FDFIELD tile_event entry idx **4** (= chapter_id × 3 + 1, chapter_id = 1)，ent
 [PAGE_BREAK]
 　真是看了一場好戲。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『小姐，妳的膽量可真大。
 [PAGE_BREAK]
 　有什麼我們能效勞的嗎？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0008]
+[希莉亞]
 『也沒什麼啦，只是想問問你
 [PAGE_BREAK]
 　們，你們這麼好的身手，
@@ -406,25 +406,25 @@ FDFIELD tile_event entry idx **4** (= chapter_id × 3 + 1, chapter_id = 1)，ent
 [PARAGRAPH]
 　吧？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『是這樣的，我們想醫治這個
 [PAGE_BREAK]
 　女孩子的失憶症，
 [PAGE_BREAK]
 　並且送她回家。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0008]
+[希莉亞]
 『這是怎麼一回事呢？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『簡單的來說，我們在森林撿
 [PAGE_BREAK]
 　到了悠妮這女孩‥‥‥』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0008]
+[希莉亞]
 『撿？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『不對不對，是找到了悠妮，
 [PAGE_BREAK]
 　雖然失去了記憶，但是我們
@@ -437,17 +437,17 @@ FDFIELD tile_event entry idx **4** (= chapter_id × 3 + 1, chapter_id = 1)，ent
 [PAGE_BREAK]
 　。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0008]
+[希莉亞]
 『奇怪了，這大陸上就只有一
 [PAGE_BREAK]
 　個亞克斯王國，而這個王國
 [PAGE_BREAK]
 　的公主就‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『就怎樣？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0008]
+[希莉亞]
 『沒‥沒什麼啦。這樣吧，
 [PAGE_BREAK]
 　我知道哪裡有人能醫治失憶
@@ -456,12 +456,12 @@ FDFIELD tile_event entry idx **4** (= chapter_id × 3 + 1, chapter_id = 1)，ent
 [PARAGRAPH]
 　‥要附帶一個條件喔。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『先說來聽聽，
 [PAGE_BREAK]
 　我們會盡量想辦法的。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0008]
+[希莉亞]
 『其實也很簡單，
 [PAGE_BREAK]
 　就是要帶我一起去。』
@@ -471,17 +471,17 @@ FDFIELD tile_event entry idx **4** (= chapter_id × 3 + 1, chapter_id = 1)，ent
 ### Page 9
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『這‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『小姐，這可不是好玩的，
 [PAGE_BREAK]
 　妳一個年輕女孩子跟著我們
 [PAGE_BREAK]
 　，恐怕會倒大楣喔。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0008]
+[希莉亞]
 『小看我的本領，
 [PAGE_BREAK]
 　你才準備倒大楣呢。
@@ -490,7 +490,7 @@ FDFIELD tile_event entry idx **4** (= chapter_id × 3 + 1, chapter_id = 1)，ent
 [PAGE_BREAK]
 　接不接受我的條件啊？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0001]
+[哈諾]
 『索爾大哥，現在強盜也不知
 [PAGE_BREAK]
 　道何時會再來，把一個女孩
@@ -501,21 +501,21 @@ FDFIELD tile_event entry idx **4** (= chapter_id × 3 + 1, chapter_id = 1)，ent
 [PAGE_BREAK]
 　。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『是啊，索爾，悠妮的事必須
 [PAGE_BREAK]
 　盡快解決，了不起我們多為
 [PAGE_BREAK]
 　她操份心就是了。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『好吧！不過小姐妳給我聽好
 [PAGE_BREAK]
 　，妳是負責帶路的，別給我
 [PAGE_BREAK]
 　們添麻煩。知道嗎？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0008]
+[希莉亞]
 『沒問題！走吧走吧，
 [PAGE_BREAK]
 　我來帶路！往這邊！』
@@ -525,7 +525,7 @@ FDFIELD tile_event entry idx **4** (= chapter_id × 3 + 1, chapter_id = 1)，ent
 ### Page 10
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『真是沒辦法，唉！』
 [END]
 ```
@@ -533,7 +533,7 @@ FDFIELD tile_event entry idx **4** (= chapter_id × 3 + 1, chapter_id = 1)，ent
 ### Page 11
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0005]
+[男村民]
 『啊‥‥！』
 [END]
 ```
@@ -541,7 +541,7 @@ FDFIELD tile_event entry idx **4** (= chapter_id × 3 + 1, chapter_id = 1)，ent
 ### Page 12
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0006]
+[女村民]
 『哇‥啊‥‥！』
 [END]
 ```
@@ -549,7 +549,7 @@ FDFIELD tile_event entry idx **4** (= chapter_id × 3 + 1, chapter_id = 1)，ent
 ### Page 13
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0007]
+[男村民]
 『啊‥‥！』
 [END]
 ```
@@ -557,7 +557,7 @@ FDFIELD tile_event entry idx **4** (= chapter_id × 3 + 1, chapter_id = 1)，ent
 ### Page 14
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0008]
+[女村民]
 『哇‥啊‥‥！』
 [END]
 ```
@@ -565,7 +565,7 @@ FDFIELD tile_event entry idx **4** (= chapter_id × 3 + 1, chapter_id = 1)，ent
 ### Page 15
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0009]
+[男村民]
 『啊‥‥！』
 [END]
 ```
@@ -573,7 +573,7 @@ FDFIELD tile_event entry idx **4** (= chapter_id × 3 + 1, chapter_id = 1)，ent
 ### Page 16
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x000A]
+[女村民]
 『哇‥啊‥‥！』
 [END]
 ```

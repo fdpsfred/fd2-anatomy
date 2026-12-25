@@ -127,7 +127,7 @@ party_member_count = 6、char_spawn_count = 40。header layout 見 `resource_inf
 ### Page 0
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0008]
+[希莉亞]
 『過了這座橋，就快到以醫術
 [PAGE_BREAK]
 　聞名的賽拉村了。這村子中
@@ -138,7 +138,7 @@ party_member_count = 6、char_spawn_count = 40。header layout 見 `resource_inf
 [PAGE_BREAK]
 　』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『希望如此‥咦‥』
 [END]
 ```
@@ -146,7 +146,7 @@ party_member_count = 6、char_spawn_count = 40。header layout 見 `resource_inf
 ### Page 1
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0002]
+[鐵諾]
 『‥呼，這回大概是追不上了
 [PAGE_BREAK]
 　‥‥』
@@ -156,24 +156,24 @@ party_member_count = 6、char_spawn_count = 40。header layout 見 `resource_inf
 ### Page 2
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0007]
+[士兵]
 『鐵諾，總算追上你了吧！
 [PAGE_BREAK]
 　這下子看你怎麼逃！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0002]
+[鐵諾]
 『你們到底和我有什麼仇恨，
 [PAGE_BREAK]
 　非得要殺死我不可？！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0007]
+[士兵]
 『若你能活到我們隊長趕到的
 [PAGE_BREAK]
 　時候，你再自己去問他吧！
 [PAGE_BREAK]
 　』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0002]
+[鐵諾]
 『可惡！我和你們拼了！』
 [END]
 ```
@@ -181,41 +181,41 @@ party_member_count = 6、char_spawn_count = 40。header layout 見 `resource_inf
 ### Page 3
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0008]
+[希莉亞]
 『唉呀！看，橋上有人準備要
 [PAGE_BREAK]
 　打架耶！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『以多打少，這太不公平了！
 [PAGE_BREAK]
 　走，亞雷斯，我們去幫那個
 [PAGE_BREAK]
 　落單的人！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0004]
+[亞雷斯]
 『索爾，我們還沒搞清楚這是
 [PAGE_BREAK]
 　怎麼一回事，這太‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『看那些士兵蠻不講理的樣子
 [PAGE_BREAK]
 　，就知道他一定是好人！
 [PAGE_BREAK]
 　亞雷斯，你到底去不去？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0004]
+[亞雷斯]
 『去，去！我總不能看著你一
 [PAGE_BREAK]
 　個人去拼命，認識你算我倒
 [PAGE_BREAK]
 　楣！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0008]
+[希莉亞]
 『我也去！我也去！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0001]
+[哈諾]
 『既然如此，那麼大家都去吧
 [PAGE_BREAK]
 　！走囉！』
@@ -225,7 +225,7 @@ party_member_count = 6、char_spawn_count = 40。header layout 見 `resource_inf
 ### Page 4
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x004D]
+[精英戰士]
 『鐵諾，你果然很耐命！怪不
 [PAGE_BREAK]
 　得頭子一定要我親自來看看
@@ -234,7 +234,7 @@ party_member_count = 6、char_spawn_count = 40。header layout 見 `resource_inf
 [PARAGRAPH]
 　為止了！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0002]
+[鐵諾]
 『如果不是這些年輕人幫忙的
 [PAGE_BREAK]
 　話，我早就沒命了！不過既
@@ -245,29 +245,29 @@ party_member_count = 6、char_spawn_count = 40。header layout 見 `resource_inf
 [PAGE_BREAK]
 　來殺我？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x004D]
+[精英戰士]
 『告訴你也不要緊，是葛雷大
 [PAGE_BREAK]
 　人命令我們來除掉你的！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0008]
+[希莉亞]
 『葛雷？那個心胸狹窄的禁衛
 [PAGE_BREAK]
 　軍統領？是為了三年前爭奪
 [PAGE_BREAK]
 　卡蘿那女孩的事吧！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0002]
+[鐵諾]
 『妳‥妳怎麼會知道這件事？
 [PAGE_BREAK]
 　』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0008]
+[希莉亞]
 『秘密！不過你可以放心，我
 [PAGE_BREAK]
 　們都會幫你的。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x004D]
+[精英戰士]
 『可惡！幫他的都得死，何況
 [PAGE_BREAK]
 　你們已經知道了這個秘密，
@@ -281,7 +281,7 @@ party_member_count = 6、char_spawn_count = 40。header layout 見 `resource_inf
 ### Page 5
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x004D]
+[精英戰士]
 『我竟然會敗在一批小鬼的手
 [PAGE_BREAK]
 　下‥‥葛雷大人‥‥』
@@ -291,24 +291,24 @@ party_member_count = 6、char_spawn_count = 40。header layout 見 `resource_inf
 ### Page 6
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『真遺憾，我們已經盡力了，
 [PAGE_BREAK]
 　結果還是幫不了他‥‥』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0008]
+[希莉亞]
 『也好，讓他到地下和愛人相
 [PAGE_BREAK]
 　聚，也不用再四處躲避別人
 [PAGE_BREAK]
 　的追殺‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『希莉亞，妳的真實身份究竟
 [PAGE_BREAK]
 　是什麼？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0008]
+[希莉亞]
 『秘密！總之，我們安葬他之
 [PAGE_BREAK]
 　後就趕快離開這裡吧，要不
@@ -317,7 +317,7 @@ party_member_count = 6、char_spawn_count = 40。header layout 見 `resource_inf
 [PARAGRAPH]
 　呢！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『就這麼辦吧！』
 [END]
 ```
@@ -325,7 +325,7 @@ party_member_count = 6、char_spawn_count = 40。header layout 見 `resource_inf
 ### Page 7
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0002]
+[鐵諾]
 『多謝各位的幫助，我才能逃
 [PAGE_BREAK]
 　過這次追殺。不過葛雷是不
@@ -336,7 +336,7 @@ party_member_count = 6、char_spawn_count = 40。header layout 見 `resource_inf
 [PAGE_BREAK]
 　‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0008]
+[希莉亞]
 『那你可以加入我們啊！像你
 [PAGE_BREAK]
 　這樣老練的戰士，對我們來
@@ -347,44 +347,44 @@ party_member_count = 6、char_spawn_count = 40。header layout 見 `resource_inf
 [PAGE_BREAK]
 　雷不敢隨便對你下手。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0002]
+[鐵諾]
 『小姐，妳為什麼會知道這些
 [PAGE_BREAK]
 　事，我‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0008]
+[希莉亞]
 『秘密！反正你加入我們就是
 [PAGE_BREAK]
 　了。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『哼！一副故作神秘的樣子，
 [PAGE_BREAK]
 　真是個古靈精怪的丫頭。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0008]
+[希莉亞]
 『你說什麼？我可是在為你們
 [PAGE_BREAK]
 　增加有力的伙伴呢！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『不希罕！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0002]
+[鐵諾]
 『我已經決定了，如果各位不
 [PAGE_BREAK]
 　嫌棄我的話，以後就請多多
 [PAGE_BREAK]
 　關照。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『歡迎！不過，我們還是趕快
 [PAGE_BREAK]
 　離開此地，剩下的事以後再
 [PAGE_BREAK]
 　說了！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0001]
+[哈諾]
 『說得對，我們上路吧！』
 [END]
 ```
@@ -392,7 +392,7 @@ party_member_count = 6、char_spawn_count = 40。header layout 見 `resource_inf
 ### Page 8
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『這‥‥這是什麼碗糕！』
 [END]
 ```
@@ -400,7 +400,7 @@ party_member_count = 6、char_spawn_count = 40。header layout 見 `resource_inf
 ### Page 9
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0006]
+[鐵諾]
 『卡蘿那‥‥‥！』
 [END]
 ```

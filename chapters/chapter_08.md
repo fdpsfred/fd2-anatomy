@@ -146,42 +146,42 @@ turn-event hooks 共 7/16 active（其餘 9 為 sentinel）：
 ### Page 0
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x000D]
+[貝克威]
 『看！城堡就在眼前了！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『可是，我們一路上居然都沒
 [PAGE_BREAK]
 　遇到敵軍，莫非‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0001]
+[哈諾]
 『你說對啦，他們都在這裡等
 [PAGE_BREAK]
 　我們呢！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0053]
+[突擊騎兵]
 『大膽的盜匪，不管你們有多
 [PAGE_BREAK]
 　厲害，這裡就是你們的葬身
 [PAGE_BREAK]
 　之處了！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0008]
+[希莉亞]
 『等等！大家聽我說，不要再
 [PAGE_BREAK]
 　打了！我們不是敵人‥‥』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0053]
+[突擊騎兵]
 『你們以為這種話我會相信？
 [PAGE_BREAK]
 　你們當我是白癡嗎？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0008]
+[希莉亞]
 『無禮者！好吧，你瞧瞧這是
 [PAGE_BREAK]
 　什麼？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0053]
+[突擊騎兵]
 『咦！這是‥這是歷代王后所
 [PAGE_BREAK]
 　擁有的「女神之淚」首飾！
@@ -190,21 +190,21 @@ turn-event hooks 共 7/16 active（其餘 9 為 sentinel）：
 [PARAGRAPH]
 　，難道‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0008]
+[希莉亞]
 『沒錯，我就是亞克斯王國的
 [PAGE_BREAK]
 　公主希莉亞，我以公主之名
 [PAGE_BREAK]
 　命令你們立刻收起武器！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0053]
+[突擊騎兵]
 『可‥可是‥殿下您們攻擊我
 [PAGE_BREAK]
 　軍的探查隊與士兵，此事證
 [PAGE_BREAK]
 　據確鑿，為何殿下您會‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0008]
+[希莉亞]
 『我們和他們間發生了點誤會
 [PAGE_BREAK]
 　這些士兵極為蠻橫，不肯聽
@@ -213,14 +213,14 @@ turn-event hooks 共 7/16 active（其餘 9 為 sentinel）：
 [PARAGRAPH]
 　掉啦！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0005]
+[洛娜]
 『隊長，這的確是公主殿下沒
 [PAGE_BREAK]
 　錯！我們先迎接公主進城，
 [PAGE_BREAK]
 　餘事以後再說‥‥』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0053]
+[突擊騎兵]
 『這‥這怎麼行！陛下親自吩
 [PAGE_BREAK]
 　咐，要我把這些亂黨消滅，
@@ -229,10 +229,10 @@ turn-event hooks 共 7/16 active（其餘 9 為 sentinel）：
 [PARAGRAPH]
 　命！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0005]
+[洛娜]
 『可是‥‥』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0053]
+[突擊騎兵]
 『不用多說了！誰敢違抗王命
 [PAGE_BREAK]
 　，一律殺無赦！弟兄們上啊
@@ -244,14 +244,14 @@ turn-event hooks 共 7/16 active（其餘 9 為 sentinel）：
 ### Page 1
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0005]
+[洛娜]
 『公主，妳放心！我身為史卡
 [PAGE_BREAK]
 　迪家的人，一定會捨命保護
 [PAGE_BREAK]
 　妳的！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0053]
+[突擊騎兵]
 『洛娜，妳竟敢違逆我的命令
 [PAGE_BREAK]
 　！妳也準備死吧！』
@@ -261,7 +261,7 @@ turn-event hooks 共 7/16 active（其餘 9 為 sentinel）：
 ### Page 2
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0053]
+[突擊騎兵]
 『公主殿下‥‥屬下也是遵命
 [PAGE_BREAK]
 　行事，冒犯之處，請您原諒
@@ -273,28 +273,28 @@ turn-event hooks 共 7/16 active（其餘 9 為 sentinel）：
 ### Page 3
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0008]
+[希莉亞]
 『唉！事情為什麼會變成這樣
 [PAGE_BREAK]
 　‥‥我得去見父王一面，
 [PAGE_BREAK]
 　把事情弄個清楚才行。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0005]
+[洛娜]
 『公主殿下，現在宮中情勢混
 [PAGE_BREAK]
 　亂，請容屬下隨行，以保護
 [PAGE_BREAK]
 　殿下的安全。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0008]
+[希莉亞]
 『剛才妳說妳是史卡迪家的人
 [PAGE_BREAK]
 　‥‥可是指騎士世家的史卡
 [PAGE_BREAK]
 　迪家族？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0005]
+[洛娜]
 『是的！我史卡迪家的族人世
 [PAGE_BREAK]
 　代都擔負保護王族的使命，
@@ -307,7 +307,7 @@ turn-event hooks 共 7/16 active（其餘 9 為 sentinel）：
 [PAGE_BREAK]
 　』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0008]
+[希莉亞]
 『我明白了，妳就跟我來吧‥
 [PAGE_BREAK]
 　‥索爾，亞雷斯，以後我還
@@ -321,19 +321,19 @@ turn-event hooks 共 7/16 active（其餘 9 為 sentinel）：
 ### Page 4
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『希莉亞‥‥是王國公主？
 [PAGE_BREAK]
 　那悠妮的身份又是怎麼
 [PAGE_BREAK]
 　一回事？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『很簡單，是我們搞錯啦。
 [PAGE_BREAK]
 　現在該怎麼辦？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『事到如今，也只有跟著希莉
 [PAGE_BREAK]
 　亞進去看看了。走吧！』

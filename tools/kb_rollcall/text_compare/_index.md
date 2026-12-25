@@ -39,4 +39,4 @@ block = 'Page (?P<page>\d+)'
 ## 比對什麼
 
 - 文字、控制碼（`[PAGE_BREAK]`、`[PARAGRAPH]`、`[SUB_DIALOG_A]`、`[SUB_DIALOG_B]`、`[NUMBER]`、`[END]`）與換行都要相同，全形空格也算。沒有對應字元的字模寫成 `〈NNNN〉`。字模對照用 `assets/tables/glyph_id_to_character.csv`。
-- **說話者標記不比對寫法**：單獨一行、以方括號包住、不是上列控制碼的，就是說話者標記；只確認它出現在遊戲檔設定頭像的位置。標記寫的是頭像編號或人名都一樣。標記寫的是誰由判斷者核對，所以引用這個比對的段落要另外寫一筆說話者的說法與證據。
+- **說話者標記不比對寫法**：單獨一行、以方括號包住、不是上列控制碼的，就是說話者標記；只確認它出現在遊戲檔設定頭像的位置。標記寫的是頭像編號或人名都一樣。標記寫的是誰由判斷者核對，所以引用這個比對的段落要另外寫一筆說話者的說法與證據：說話者的紀錄（`rebuild_info/records/dialog_speakers/`），以及 `python tools/decoders/fdtxt_dialog_decoder.py --check <文件>` 確認文件寫的名稱與紀錄相同。

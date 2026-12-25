@@ -134,34 +134,34 @@ FDFIELD entry idx **34**（= chapter_id × 3 + 1, chapter_id = 11），entry siz
 ### Page 0
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x000E]
+[珊]
 『過了這山道，就到我們位在
 [PAGE_BREAK]
 　北森林的城鎮了。你們可以
 [PAGE_BREAK]
 　先在那裡休息一下‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0001]
+[哈諾]
 『瞧，前面有人呢！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000D]
+[貝克威]
 『咦？又是一大群獸人，
 [PAGE_BREAK]
 　還有‥‥』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0011]
+[米亞斯多德]
 『哎呀，有救了有救了！
 [PAGE_BREAK]
 　救命啊！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000E]
+[珊]
 『你為什麼會被獸人追殺呢？
 [PAGE_BREAK]
 　我好想知道，
 [PAGE_BREAK]
 　趕快告訴我！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0011]
+[米亞斯多德]
 『如果你能打敗這些獸人救我
 [PAGE_BREAK]
 　一命，我不但告訴你為什麼
@@ -170,17 +170,17 @@ FDFIELD entry idx **34**（= chapter_id × 3 + 1, chapter_id = 11），entry siz
 [PARAGRAPH]
 　密！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000E]
+[珊]
 『呀！聽起來很有趣，
 [PAGE_BREAK]
 　我答應‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000D]
+[貝克威]
 『喂！
 [PAGE_BREAK]
 　不要給大夥兒找麻煩‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『沒關係，反正我們急著要過
 [PAGE_BREAK]
 　這山道，順便擺平這些獸人
@@ -189,14 +189,14 @@ FDFIELD entry idx **34**（= chapter_id × 3 + 1, chapter_id = 11），entry siz
 [PARAGRAPH]
 　索爾，我說的沒錯吧？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『亞雷斯，你越來越瞭解我了
 [PAGE_BREAK]
 　不過何必這麼囉唆一一咱們說
 [PAGE_BREAK]
 　上就上！殺啊！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『這小子真是‥‥』
 [END]
 ```
@@ -204,7 +204,7 @@ FDFIELD entry idx **34**（= chapter_id × 3 + 1, chapter_id = 11），entry siz
 ### Page 1
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x000F]
+[獸人隊長]
 『可惡‥
 [PAGE_BREAK]
 　但是還沒有結束‥‥』
@@ -214,7 +214,7 @@ FDFIELD entry idx **34**（= chapter_id × 3 + 1, chapter_id = 11），entry siz
 ### Page 2
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0011]
+[米亞斯多德]
 『‥‥我不甘心‥‥
 [PAGE_BREAK]
 　寶石的秘密‥‥
@@ -226,14 +226,14 @@ FDFIELD entry idx **34**（= chapter_id × 3 + 1, chapter_id = 11），entry siz
 ### Page 3
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0011]
+[米亞斯多德]
 『我叫做米亞斯多德。
 [PAGE_BREAK]
 　感謝各位的幫忙，
 [PAGE_BREAK]
 　我才能撿回一命。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000E]
+[珊]
 『米亞‥好囉唆的名字，
 [PAGE_BREAK]
 　你不是說，救了你你就會告
@@ -242,7 +242,7 @@ FDFIELD entry idx **34**（= chapter_id × 3 + 1, chapter_id = 11），entry siz
 [PARAGRAPH]
 　快說吧！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0011]
+[米亞斯多德]
 『嘿，其實這個秘密你們不
 [PAGE_BREAK]
 　一定會有興趣，不過我還是
@@ -260,17 +260,17 @@ FDFIELD entry idx **34**（= chapter_id × 3 + 1, chapter_id = 11），entry siz
 ### Page 4
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x000D]
+[貝克威]
 『什麼！那不是我們的故鄉
 [PAGE_BREAK]
 　嗎？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000E]
+[珊]
 『糟了，我們要趕快回去警
 [PAGE_BREAK]
 　告鎮民們才行！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000B]
+[索菲亞]
 『哈斯米爾不是位在北森林
 [PAGE_BREAK]
 　的精靈都城嗎？這可奇怪了
@@ -279,26 +279,26 @@ FDFIELD entry idx **34**（= chapter_id × 3 + 1, chapter_id = 11），entry siz
 [PARAGRAPH]
 　精靈族了？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0011]
+[米亞斯多德]
 『但我確實看到相當龐大的
 [PAGE_BREAK]
 　獸人部隊集結，牠們總該不
 [PAGE_BREAK]
 　是在大露營吧？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000D]
+[貝克威]
 『這不重要，
 [PAGE_BREAK]
 　我們趕快前往哈斯米爾，
 [PAGE_BREAK]
 　幫精靈族打退獸人大軍。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000D]
+[貝克威]
 『不好意思，
 [PAGE_BREAK]
 　這回又要麻煩你們了‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『既然是朋友的事，我們怎
 [PAGE_BREAK]
 　能袖手旁觀呢！我們快上路

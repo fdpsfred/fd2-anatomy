@@ -141,14 +141,14 @@ FDFIELD entry idx **49**（= chapter_id × 3 + 1, chapter_id=16），entry size 
 ### Page 0
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0012]
+[蜜蒂]
 『我所料果然不差，瞧，一大
 [PAGE_BREAK]
 　堆敵人集結在這小小的冰島
 [PAGE_BREAK]
 　上，一定有什麼圖謀‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0003]
+[哈瓦特]
 『讓我看看‥哎呀！有獸人
 [PAGE_BREAK]
 　黑暗戰士和沒見過的傢伙呢
@@ -157,36 +157,36 @@ FDFIELD entry idx **49**（= chapter_id × 3 + 1, chapter_id=16），entry size 
 [PARAGRAPH]
 　』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『密蒂前輩，我們‥我們現在
 [PAGE_BREAK]
 　該怎麼辦呢？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『那還用說！把他們全宰了，
 [PAGE_BREAK]
 　事情就可以告一段落了！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0012]
+[蜜蒂]
 『這樣嗎？我也同意索爾的看
 [PAGE_BREAK]
 　法‥總勝於站在這裡發呆吧
 [PAGE_BREAK]
 　！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『是啊！我們千里迢迢的趕來
 [PAGE_BREAK]
 　這裡，不就是要把事情弄清
 [PAGE_BREAK]
 　楚嗎？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0001]
+[哈諾]
 『小心！敵人已經注意到我們
 [PAGE_BREAK]
 　了！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0010]
+[水魔神]
 『劍聖密蒂嗎？妳總算來了，
 [PAGE_BREAK]
 　我知道這幾天來妳一直在調
@@ -199,12 +199,12 @@ FDFIELD entry idx **49**（= chapter_id × 3 + 1, chapter_id=16），entry size 
 [PAGE_BREAK]
 　‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000D]
+[貝克威]
 『密蒂前輩，這奇怪的傢伙就
 [PAGE_BREAK]
 　是事件的元兇首惡嗎？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0012]
+[蜜蒂]
 『我想應該是。別小看他這奇
 [PAGE_BREAK]
 　形怪狀的模樣，我感覺得到
@@ -215,12 +215,12 @@ FDFIELD entry idx **49**（= chapter_id × 3 + 1, chapter_id=16），entry size 
 [PAGE_BREAK]
 　爾你要特別小心！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『哼，我才不怕這傢伙呢！
 [PAGE_BREAK]
 　大家上啊！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0010]
+[水魔神]
 『真沒格調的傢伙，本來還想
 [PAGE_BREAK]
 　和你們聊聊的，只好早點送
@@ -234,19 +234,19 @@ FDFIELD entry idx **49**（= chapter_id × 3 + 1, chapter_id=16），entry size 
 ### Page 1
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0044]
+[士兵]
 『密蒂閣下，我們沒有來遲吧
 [PAGE_BREAK]
 　！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0012]
+[蜜蒂]
 『各位來的正好！敵人兵力強
 [PAGE_BREAK]
 　大，請各位盡力作戰，我們
 [PAGE_BREAK]
 　務必取得勝利！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0044]
+[士兵]
 『是！我們一定不會讓閣下您
 [PAGE_BREAK]
 　失望的！』
@@ -256,7 +256,7 @@ FDFIELD entry idx **49**（= chapter_id × 3 + 1, chapter_id=16），entry size 
 ### Page 2
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0012]
+[蜜蒂]
 『啊‥黑暗的力量果真強大，
 [PAGE_BREAK]
 　我的修練還是不夠‥剩下的
@@ -268,7 +268,7 @@ FDFIELD entry idx **49**（= chapter_id × 3 + 1, chapter_id=16），entry size 
 ### Page 3
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0010]
+[水魔神]
 『為什麼‥為什麼這些下賤的
 [PAGE_BREAK]
 　人類居然能打倒我？‥‥
@@ -280,19 +280,19 @@ FDFIELD entry idx **49**（= chapter_id × 3 + 1, chapter_id=16），entry size 
 ### Page 4
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0011]
+[米亞斯多德]
 『咦！這可不是‥「冰之眼」
 [PAGE_BREAK]
 　寶石？原來是在冰魔神的
 [PAGE_BREAK]
 　身上‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0012]
+[蜜蒂]
 『你也知道「魔眼寶石」的事
 [PAGE_BREAK]
 　？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0011]
+[米亞斯多德]
 『嗯，自從我知道某個古老的
 [PAGE_BREAK]
 　傳說以來，就一直在追尋
@@ -303,7 +303,7 @@ FDFIELD entry idx **49**（= chapter_id × 3 + 1, chapter_id=16），entry size 
 [PAGE_BREAK]
 　‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0012]
+[蜜蒂]
 『我們也正在調查這一點，目
 [PAGE_BREAK]
 　前唯一可以肯定的是，這
@@ -314,7 +314,7 @@ FDFIELD entry idx **49**（= chapter_id × 3 + 1, chapter_id=16），entry size 
 [PAGE_BREAK]
 　談好了‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0011]
+[米亞斯多德]
 『也好，反正這場仗已是勝利
 [PAGE_BREAK]
 　在望了！』
@@ -324,7 +324,7 @@ FDFIELD entry idx **49**（= chapter_id × 3 + 1, chapter_id=16），entry size 
 ### Page 5
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0012]
+[蜜蒂]
 『原來我們打倒的傢伙叫做冰
 [PAGE_BREAK]
 　魔神，看來和你們上次救出
@@ -341,14 +341,14 @@ FDFIELD entry idx **49**（= chapter_id × 3 + 1, chapter_id=16），entry size 
 [PAGE_BREAK]
 　起追索這批邪惡之徒？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『可是‥我們原先是要找到賢
 [PAGE_BREAK]
 　者約拿，請他醫治悠妮小姐
 [PAGE_BREAK]
 　的失憶症的‥‥』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0012]
+[蜜蒂]
 『約拿？他就是這次調查行動
 [PAGE_BREAK]
 　的發起人啊！他以各種方法
@@ -361,7 +361,7 @@ FDFIELD entry idx **49**（= chapter_id × 3 + 1, chapter_id=16），entry size 
 [PAGE_BREAK]
 　們不知道此事？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000B]
+[索菲亞]
 『約拿確是有請我前往北方的
 [PAGE_BREAK]
 　黑森林與他會合，但他並沒
@@ -375,7 +375,7 @@ FDFIELD entry idx **49**（= chapter_id × 3 + 1, chapter_id=16），entry size 
 ### Page 6
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0010]
+[凱拉斯]
 『小伙子們！是你們一行打敗
 [PAGE_BREAK]
 　冰魔神的嗎？』
@@ -385,7 +385,7 @@ FDFIELD entry idx **49**（= chapter_id × 3 + 1, chapter_id=16），entry size 
 ### Page 7
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0012]
+[蜜蒂]
 『原來我們打倒的傢伙叫做冰
 [PAGE_BREAK]
 　魔神，看來和你們上次救出
@@ -396,12 +396,12 @@ FDFIELD entry idx **49**（= chapter_id × 3 + 1, chapter_id=16），entry size 
 [PAGE_BREAK]
 　何，現在仍然是一個謎‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000F]
+[塞可邦勒]
 『密蒂閣下，那您往後有什麼
 [PAGE_BREAK]
 　打算？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0012]
+[蜜蒂]
 『繼續追查敵人的底細。此行
 [PAGE_BREAK]
 　有多麼危險，你們現在應該
@@ -421,14 +421,14 @@ FDFIELD entry idx **49**（= chapter_id × 3 + 1, chapter_id=16），entry size 
 ### Page 8
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『這還需要懷疑嗎？對了，你
 [PAGE_BREAK]
 　是從哪裡跑出來的？和冰魔
 [PAGE_BREAK]
 　神是一夥的嗎？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0010]
+[凱拉斯]
 『別誤會，我是龍人族的劍士
 [PAGE_BREAK]
 　凱拉斯，奉命前來冰島調查
@@ -441,14 +441,14 @@ FDFIELD entry idx **49**（= chapter_id × 3 + 1, chapter_id=16），entry size 
 [PAGE_BREAK]
 　結跑出來。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『冰魔神和其部下確實已被我
 [PAGE_BREAK]
 　們打倒了，我想你可以放心
 [PAGE_BREAK]
 　了。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0010]
+[凱拉斯]
 『這樣嗎？能夠打倒冰魔神，
 [PAGE_BREAK]
 　真是一件了不起的成就‥‥
@@ -457,7 +457,7 @@ FDFIELD entry idx **49**（= chapter_id × 3 + 1, chapter_id=16），entry size 
 [PARAGRAPH]
 　呢？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『這哪需要理由！那些傢伙在
 [PAGE_BREAK]
 　大陸各地胡作非為，我們的
@@ -468,7 +468,7 @@ FDFIELD entry idx **49**（= chapter_id × 3 + 1, chapter_id=16），entry size 
 [PAGE_BREAK]
 　怎麼可以置之不理？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『我們一路上與敵人交戰，不
 [PAGE_BREAK]
 　但因此交了不少朋友，戰技
@@ -479,7 +479,7 @@ FDFIELD entry idx **49**（= chapter_id × 3 + 1, chapter_id=16），entry size 
 [PAGE_BREAK]
 　好與他不謀而合。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0010]
+[凱拉斯]
 『原來如此‥我族之王聖寇拉
 [PAGE_BREAK]
 　斯也受到約拿之邀出面調查
@@ -494,14 +494,14 @@ FDFIELD entry idx **49**（= chapter_id × 3 + 1, chapter_id=16），entry size 
 [PARAGRAPH]
 　就被抓了‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0011]
+[米亞斯多德]
 『聖寇拉斯陛下竟然也親自出
 [PAGE_BREAK]
 　馬了，看來事態一定非同小
 [PAGE_BREAK]
 　可。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0010]
+[凱拉斯]
 『是啊！只是我有負陛下使命
 [PAGE_BREAK]
 　被關了這麼多天，約定的日
@@ -510,7 +510,7 @@ FDFIELD entry idx **49**（= chapter_id × 3 + 1, chapter_id=16），entry size 
 [PARAGRAPH]
 　該怎麼辦‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0011]
+[米亞斯多德]
 『那你乾脆加入我們一行好了
 [PAGE_BREAK]
 　反正陛下遲早也會和賢者約
@@ -521,31 +521,31 @@ FDFIELD entry idx **49**（= chapter_id × 3 + 1, chapter_id=16），entry size 
 [PAGE_BREAK]
 　下嗎？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0010]
+[凱拉斯]
 『你說的有理，不過不知道這
 [PAGE_BREAK]
 　些朋友們‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『龍人戰士是尊貴的武士，既
 [PAGE_BREAK]
 　然目的一致，我們當然歡迎
 [PAGE_BREAK]
 　你加入！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『是啊！被抓並不可恥，這筆
 [PAGE_BREAK]
 　帳以後再和敵人清算就好了
 [PAGE_BREAK]
 　。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0010]
+[凱拉斯]
 『多謝各位！劍士凱拉斯，以
 [PAGE_BREAK]
 　後請多多指教。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『好極了，又多了一個新伙伴
 [PAGE_BREAK]
 　不過，我可不想繼續待在這
@@ -554,12 +554,12 @@ FDFIELD entry idx **49**（= chapter_id × 3 + 1, chapter_id=16），entry size 
 [PARAGRAPH]
 　我們下一步該怎麼走？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000B]
+[索菲亞]
 『應該是再往北經過山道，前
 [PAGE_BREAK]
 　往史威特平原‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0003]
+[哈瓦特]
 『那是條滿偏僻的山道，知道
 [PAGE_BREAK]
 　的人不多，想必往後的旅程
@@ -568,7 +568,7 @@ FDFIELD entry idx **49**（= chapter_id × 3 + 1, chapter_id=16），entry size 
 [PARAGRAPH]
 　哈哈哈！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『但願如此。我們這就上路吧
 [PAGE_BREAK]
 　！』

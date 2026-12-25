@@ -23,7 +23,8 @@ entry 31 是結局內容，entry 32/33 其實是第 1 章的序章對白。
 
 ## Notation
 
-- `[OPCODE]` / `[OPCODE=0xNNNN]` — dialog VM control code (詳見 `resource_info/fdtxt.md`)
+- `[人名]` — 說話者，依 `rebuild_info/records/dialog_speakers/` 的紀錄
+- `[PAGE_BREAK]`、`[PARAGRAPH]`、`[END]` 等 — dialog VM control code (詳見 `resource_info/fdtxt.md`)
 - `{ascii char}` — 直接渲染的英數字模（atlas glyph_id 0x00–0x23：0x00–0x09 為 '0'–'9'、0x0A–0x23 為 'A'–'Z'；atlas 非 ASCII 對齊，無小寫與標點，'A' 是 glyph 0x0A 非 0x41）
 - 中文字 — glyph_id 已從 `assets/text/glyph_table.md` 替換為實際字符
 - `〈NNNN〉` — 該 glyph_id 無 lookup entry 時的 fallback
@@ -37,28 +38,28 @@ range [0x1a7ea, 0x1c24e), size 6756 bytes, 46 pages.
 ### Page 0  (offset 0x5c, span 1064 bytes)
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0003]
+[哈瓦特]
 『這是馬拉大陸的土地！我們
 [PAGE_BREAK]
 　終於又回到家園了。哈，多
 [PAGE_BREAK]
 　踩幾下這堅實的土地！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0005]
+[洛娜]
 『啊～涼爽的微風，和喣的陽
 [PAGE_BREAK]
 　光！還是這個世界比較美好
 [PAGE_BREAK]
 　！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『很高興我們解決了一切的事
 [PAGE_BREAK]
 　端，並且保住了這個世界。
 [PAGE_BREAK]
 　大家都做得很好！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0008]
+[希莉亞]
 『我會叫父王辦個盛大的慶功
 [PAGE_BREAK]
 　宴，我們大家好好慶祝慶祝
@@ -67,12 +68,12 @@ range [0x1a7ea, 0x1c24e), size 6756 bytes, 46 pages.
 [PARAGRAPH]
 　不到的偉大成就哦！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0005]
+[洛娜]
 『亞雷斯，到時候我們痛快的
 [PAGE_BREAK]
 　喝一杯！你會陪我的吧？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0004]
+[亞雷斯]
 『這個‥我負責在旅途中侍衛
 [PAGE_BREAK]
 　索爾王子，如今事情已經圓
@@ -83,12 +84,12 @@ range [0x1a7ea, 0x1c24e), size 6756 bytes, 46 pages.
 [PAGE_BREAK]
 　特帝亞比較好‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0005]
+[洛娜]
 『這樣嗎‥可是，可是‥‥‥
 [PAGE_BREAK]
 　留下來玩個幾天不行嗎？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0008]
+[希莉亞]
 『洛娜，既然你捨不得亞雷斯
 [PAGE_BREAK]
 　可以和他一起回羅特帝亞啊
@@ -99,33 +100,33 @@ range [0x1a7ea, 0x1c24e), size 6756 bytes, 46 pages.
 [PAGE_BREAK]
 　再和我一起去不就好了。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0005]
+[洛娜]
 『嗯，這樣的話，那‥‥‥‥
 [PAGE_BREAK]
 　亞雷斯，那我們到時候見了
 [PAGE_BREAK]
 　！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0004]
+[亞雷斯]
 『嘿，好‥好啊！唉！這下頭
 [PAGE_BREAK]
 　大了‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『看到這些年輕人的樣子，真
 [PAGE_BREAK]
 　讓我想起自己年輕的時候。
 [PAGE_BREAK]
 　呵呵呵‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000B]
+[索菲亞]
 『是啊！打贏了這麼一場仗，
 [PAGE_BREAK]
 　輕鬆輕鬆也是應該的‥咦？
 [PAGE_BREAK]
 　索爾呢？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0018]
+[希爾法]
 『怪了，剛剛還在這裡的‥‥
 [PAGE_BREAK]
 　啊，在那邊！』
@@ -135,15 +136,15 @@ range [0x1a7ea, 0x1c24e), size 6756 bytes, 46 pages.
 ### Page 1  (offset 0x484, span 102 bytes)
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『索爾，怎麼了？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『悠妮‥悠妮在那裡，在天空
 [PAGE_BREAK]
 　之中‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0008]
+[希莉亞]
 『有嗎？我什麼都沒看到‥』
 [END]
 ```
@@ -704,35 +705,35 @@ range [0x1c24e, 0x1caea), size 2204 bytes, 11 pages。第 1 章序章第二幕�
 ### Page 0  (offset 0x16, span 356 bytes)
 
 ```text
-[PORTRAIT_RIGHT_BY_CHAR=0x0000]
+[索爾]
 『亞雷斯，趕快再來比一場！
 [PAGE_BREAK]
 　昨天輸給你，我越想越不甘
 [PAGE_BREAK]
 　心！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0001]
+[亞雷斯]
 『贏了就是贏了，何況你
 [PAGE_BREAK]
 　已經打贏我十幾場，讓我一
 [PAGE_BREAK]
 　場有什麼關係！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_CHAR=0x0000]
+[索爾]
 『這可不一樣！我老爸說過，
 [PAGE_BREAK]
 　劍技要不斷磨練才會進步‥
 [PAGE_BREAK]
 　‥』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0001]
+[亞雷斯]
 『拜託，今天休息吧！風和日
 [PAGE_BREAK]
 　麗的日子，躺在草地上曬曬
 [PAGE_BREAK]
 　太陽，不是也很愜意？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_CHAR=0x0000]
+[索爾]
 『好吧，既然如此，我回去找
 [PAGE_BREAK]
 　侍衛們練習也可以！』
@@ -742,7 +743,7 @@ range [0x1c24e, 0x1caea), size 2204 bytes, 11 pages。第 1 章序章第二幕�
 ### Page 1  (offset 0x17a, span 28 bytes)
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0001]
+[亞雷斯]
 『咦，那是什麼東西？』
 [END]
 ```
@@ -750,7 +751,7 @@ range [0x1c24e, 0x1caea), size 2204 bytes, 11 pages。第 1 章序章第二幕�
 ### Page 2  (offset 0x196, span 18 bytes)
 
 ```text
-[PORTRAIT_RIGHT_BY_CHAR=0x0000]
+[索爾]
 『怎麼了？』
 [END]
 ```
@@ -758,10 +759,10 @@ range [0x1c24e, 0x1caea), size 2204 bytes, 11 pages。第 1 章序章第二幕�
 ### Page 3  (offset 0x1a8, span 74 bytes)
 
 ```text
-[PORTRAIT_RIGHT_BY_CHAR=0x0000]
+[索爾]
 『好像是人昏倒在地呢！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_CHAR=0x0001]
+[亞雷斯]
 『是啊，旁邊那個大傢伙又是
 [PAGE_BREAK]
 　什麼？』
@@ -771,12 +772,12 @@ range [0x1c24e, 0x1caea), size 2204 bytes, 11 pages。第 1 章序章第二幕�
 ### Page 4  (offset 0x1f2, span 74 bytes)
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0003]
+[蓋亞]
 『不要再接近！否則我將照規
 [PAGE_BREAK]
 　定採取防衛行動！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_CHAR=0x0001]
+[亞雷斯]
 『搞什麼嘛！』
 [END]
 ```
@@ -784,13 +785,13 @@ range [0x1c24e, 0x1caea), size 2204 bytes, 11 pages。第 1 章序章第二幕�
 ### Page 5  (offset 0x23c, span 64 bytes)
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0004]
+[悠妮]
 『嗯，好痛‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_CHAR=0x0001]
+[亞雷斯]
 『是女孩子呢！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_CHAR=0x0000]
+[索爾]
 『我去看看！』
 [END]
 ```
@@ -798,32 +799,32 @@ range [0x1c24e, 0x1caea), size 2204 bytes, 11 pages。第 1 章序章第二幕�
 ### Page 6  (offset 0x27c, span 338 bytes)
 
 ```text
-[PORTRAIT_RIGHT_BY_CHAR=0x0000]
+[索爾]
 『小‥小姐，你沒事吧！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0004]
+[悠妮]
 『你‥你是誰？
 [PAGE_BREAK]
 　這裡是哪裡？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_CHAR=0x0000]
+[索爾]
 『這裡是羅特帝亞，我叫索爾
 [PAGE_BREAK]
 　請問小姐你的芳名？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0004]
+[悠妮]
 『我叫‥我叫‥悠妮吧。
 [PAGE_BREAK]
 　我怎麼會來到這裡的？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_CHAR=0x0000]
+[索爾]
 『悠妮？好名字。悠妮小姐，
 [PAGE_BREAK]
 　妳怎麼會記不得怎麼來到這
 [PAGE_BREAK]
 　裡的？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0004]
+[悠妮]
 『‥‥真的想不起來了，只記
 [PAGE_BREAK]
 　得‥只記得我好像是從很遠
@@ -835,10 +836,10 @@ range [0x1c24e, 0x1caea), size 2204 bytes, 11 pages。第 1 章序章第二幕�
 ### Page 7  (offset 0x3ce, span 62 bytes)
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0003]
+[蓋亞]
 『是的，主人。有何吩咐？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0004]
+[悠妮]
 『我們‥是從哪裡來的？』
 [END]
 ```
@@ -846,12 +847,12 @@ range [0x1c24e, 0x1caea), size 2204 bytes, 11 pages。第 1 章序章第二幕�
 ### Page 8  (offset 0x40c, span 456 bytes)
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0003]
+[蓋亞]
 『據我的慣性導航系統顯示，
 [PAGE_BREAK]
 　是在那個方位。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_CHAR=0x0001]
+[亞雷斯]
 『啊！我知道了，你們是從馬
 [PAGE_BREAK]
 　拉大陸來的，我聽老爸說過
@@ -860,32 +861,32 @@ range [0x1c24e, 0x1caea), size 2204 bytes, 11 pages。第 1 章序章第二幕�
 [PAGE_BREAK]
 　。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_CHAR=0x0000]
+[索爾]
 『悠妮小姐，妳是從那個馬‥
 [PAGE_BREAK]
 　馬拉大陸來的嗎？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0004]
+[悠妮]
 『我記不得了，只記得‥好可
 [PAGE_BREAK]
 　怕的惡夢‥好可怕‥不！不
 [PAGE_BREAK]
 　要！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_CHAR=0x0000]
+[索爾]
 『悠‥悠妮小姐！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0004]
+[悠妮]
 『我好怕‥帶我回家‥帶我回
 [PAGE_BREAK]
 　家，好嗎？求求你‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_CHAR=0x0000]
+[索爾]
 『‥好！好！別怕，有我在‥
 [PAGE_BREAK]
 　放心，我一定帶妳回家！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_CHAR=0x0001]
+[亞雷斯]
 『哎喲喂！這小子該不會想要
 [PAGE_BREAK]
 　‥‥』
@@ -895,7 +896,7 @@ range [0x1c24e, 0x1caea), size 2204 bytes, 11 pages。第 1 章序章第二幕�
 ### Page 9  (offset 0x5d4, span 532 bytes)
 
 ```text
-[PORTRAIT_RIGHT_BY_CHAR=0x0001]
+[亞雷斯]
 『喂！你真的要去？你瘋了！
 [PAGE_BREAK]
 　聽說那裡是與羅特帝亞完全
@@ -904,26 +905,26 @@ range [0x1c24e, 0x1caea), size 2204 bytes, 11 pages。第 1 章序章第二幕�
 [PARAGRAPH]
 　孩子去冒這種險，未免‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_CHAR=0x0000]
+[索爾]
 『我一定要去！亞雷斯，
 [PAGE_BREAK]
 　你知不知道怎麼去？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0001]
+[亞雷斯]
 『這？好‥好吧，我回去問問
 [PAGE_BREAK]
 　老爹，我想他應該會知道‥
 [PAGE_BREAK]
 　‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_CHAR=0x0000]
+[索爾]
 『好極了，我們整理一些輕便
 [PAGE_BREAK]
 　行李，我再向父王稟告一下
 [PAGE_BREAK]
 　，就可以出發了。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_CHAR=0x0001]
+[亞雷斯]
 『我也去好了！誰叫我們是
 [PAGE_BREAK]
 　從小打架打到大的朋友？
@@ -932,10 +933,10 @@ range [0x1c24e, 0x1caea), size 2204 bytes, 11 pages。第 1 章序章第二幕�
 [PARAGRAPH]
 　馬拉大陸去！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_CHAR=0x0000]
+[索爾]
 『亞雷斯，謝謝你！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_CHAR=0x0001]
+[亞雷斯]
 『不用謝了，你先帶悠妮小姐
 [PAGE_BREAK]
 　回去休養吧！陛下那邊和借
@@ -947,7 +948,7 @@ range [0x1c24e, 0x1caea), size 2204 bytes, 11 pages。第 1 章序章第二幕�
 ### Page 10  (offset 0x7e8, span 180 bytes)
 
 ```text
-[PORTRAIT_RIGHT_BY_CHAR=0x0000]
+[索爾]
 『悠妮小姐，妳就先和我回去
 [PAGE_BREAK]
 　吧！幾天後我們就啟程回馬
@@ -956,10 +957,10 @@ range [0x1c24e, 0x1caea), size 2204 bytes, 11 pages。第 1 章序章第二幕�
 [PARAGRAPH]
 　安的送妳回家。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0004]
+[悠妮]
 『謝‥謝謝你。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_CHAR=0x0000]
+[索爾]
 『嘿，我們這就走吧！還有不
 [PAGE_BREAK]
 　少事要忙呢！』
@@ -982,20 +983,20 @@ range [0x1caea, 0x1d6b6), size 3020 bytes, 6 pages。第 1 章序章第一幕：
 ### Page 0  (offset 0xc, span 272 bytes)
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『兒臣索爾，晉見父王陛下。
 [PAGE_BREAK]
 　』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0000]
+[國王]
 『你來啦！起來起來，這裡沒
 [PAGE_BREAK]
 　有別人，不用多禮。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『多謝父王。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0000]
+[國王]
 『到這裡來，讓父王好好看看
 [PAGE_BREAK]
 　你。這一陣子國務繁忙，我
@@ -1004,12 +1005,12 @@ range [0x1caea, 0x1d6b6), size 3020 bytes, 6 pages。第 1 章序章第一幕：
 [PARAGRAPH]
 　。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0001]
+[皇后]
 『是啊！我們一家人，難得這
 [PAGE_BREAK]
 　樣在一起。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『是。』
 [END]
 ```
@@ -1017,7 +1018,7 @@ range [0x1caea, 0x1d6b6), size 3020 bytes, 6 pages。第 1 章序章第一幕：
 ### Page 1  (offset 0x11c, span 1332 bytes)
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0000]
+[國王]
 『索爾，時間過得真快，你已
 [PAGE_BREAK]
 　經長得這麼高了。大臣和將
@@ -1028,29 +1029,29 @@ range [0x1caea, 0x1d6b6), size 3020 bytes, 6 pages。第 1 章序章第一幕：
 [PAGE_BREAK]
 　王位繼承人的時候了。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『是的，父王，想必是由皇弟
 [PAGE_BREAK]
 　迪恩接任王位，兒臣不勝欣
 [PAGE_BREAK]
 　喜。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0000]
+[國王]
 『錯了，索爾，朕希望能由你
 [PAGE_BREAK]
 　來接任羅特帝亞的王位。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『啊？兒‥兒臣我來接任王位
 [PAGE_BREAK]
 　？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0000]
+[國王]
 『是的，索爾。你對朕的決定
 [PAGE_BREAK]
 　有什麼疑問嗎？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『兒臣不敢。但‥‥‥但是，
 [PAGE_BREAK]
 　父王，兒臣並未繼承羅特帝
@@ -1061,7 +1062,7 @@ range [0x1caea, 0x1d6b6), size 3020 bytes, 6 pages。第 1 章序章第一幕：
 [PAGE_BREAK]
 　來繼承王位‥‥』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0000]
+[國王]
 『索爾，這是一個屬於強者的
 [PAGE_BREAK]
 　時代。只有強者才能掌握軍
@@ -1078,10 +1079,10 @@ range [0x1caea, 0x1d6b6), size 3020 bytes, 6 pages。第 1 章序章第一幕：
 [PAGE_BREAK]
 　王位。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『可是，皇弟他‥‥』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0000]
+[國王]
 『迪恩他和你不一樣。迪恩是
 [PAGE_BREAK]
 　個聰明的孩子，可以成為賢
@@ -1102,7 +1103,7 @@ range [0x1caea, 0x1d6b6), size 3020 bytes, 6 pages。第 1 章序章第一幕：
 [PARAGRAPH]
 　位繼承人。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0001]
+[皇后]
 『是的。索爾，這些年來，我
 [PAGE_BREAK]
 　們把你當成自己親生的孩子
@@ -1113,10 +1114,10 @@ range [0x1caea, 0x1d6b6), size 3020 bytes, 6 pages。第 1 章序章第一幕：
 [PAGE_BREAK]
 　望你能夠答應。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『兒臣‥兒臣‥』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0000]
+[國王]
 『我就知道你會一時無法接受
 [PAGE_BREAK]
 　這樣吧，三天之後，你再給
@@ -1127,7 +1128,7 @@ range [0x1caea, 0x1d6b6), size 3020 bytes, 6 pages。第 1 章序章第一幕：
 [PAGE_BREAK]
 　你先回去休息吧。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『‥是的。兒臣告退。』
 [END]
 ```
@@ -1135,25 +1136,25 @@ range [0x1caea, 0x1d6b6), size 3020 bytes, 6 pages。第 1 章序章第一幕：
 ### Page 2  (offset 0x650, span 240 bytes)
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0004]
+[亞雷斯]
 『哈！找你找了半天，居然是
 [PAGE_BREAK]
 　躲在這裡打瞌睡，真是一點
 [PAGE_BREAK]
 　都不像你的作風。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_CHAR=0x0003]
+[索爾]
 『‥‥』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0004]
+[亞雷斯]
 『怎麼啦？你今天好像有點不
 [PAGE_BREAK]
 　太對勁？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_CHAR=0x0003]
+[索爾]
 『‥‥唉！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0004]
+[亞雷斯]
 『嘿！待會兒是不是要打雷了
 [PAGE_BREAK]
 　你居然在嘆氣！我看我們得
@@ -1165,22 +1166,22 @@ range [0x1caea, 0x1d6b6), size 3020 bytes, 6 pages。第 1 章序章第一幕：
 ### Page 3  (offset 0x740, span 176 bytes)
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0004]
+[亞雷斯]
 『索爾，到底是發生什麼事了
 [PAGE_BREAK]
 　？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_CHAR=0x0003]
+[索爾]
 『‥其實也沒什麼啦。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0004]
+[亞雷斯]
 『少裝啦！這世界上能讓你嘆
 [PAGE_BREAK]
 　氣的事絕對不會超過十件。
 [PAGE_BREAK]
 　說來聽聽吧！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0003]
+[索爾]
 『‥父王要我繼承王位。』
 [END]
 ```
@@ -1188,7 +1189,7 @@ range [0x1caea, 0x1d6b6), size 3020 bytes, 6 pages。第 1 章序章第一幕：
 ### Page 4  (offset 0x7f0, span 14 bytes)
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0004]
+[亞雷斯]
 『嗄？』
 [END]
 ```
@@ -1196,12 +1197,12 @@ range [0x1caea, 0x1d6b6), size 3020 bytes, 6 pages。第 1 章序章第一幕：
 ### Page 5  (offset 0x7fe, span 974 bytes)
 
 ```text
-[PORTRAIT_RIGHT_BY_CHAR=0x0003]
+[索爾]
 『沒聽清楚嗎？父王要我繼承
 [PAGE_BREAK]
 　王位。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0004]
+[亞雷斯]
 『嗄？‥這‥這有什麼好嘆氣
 [PAGE_BREAK]
 　的？羅特帝亞的准王位繼承
@@ -1210,17 +1211,17 @@ range [0x1caea, 0x1d6b6), size 3020 bytes, 6 pages。第 1 章序章第一幕：
 [PARAGRAPH]
 　是啊！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_CHAR=0x0003]
+[索爾]
 『笨蛋！枉費我們從小一起長
 [PAGE_BREAK]
 　大，你竟然一點都不瞭解我
 [PAGE_BREAK]
 　！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0004]
+[亞雷斯]
 『啊？這怎麼說呢？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_CHAR=0x0003]
+[索爾]
 『我怎麼會喜歡國王一職！整
 [PAGE_BREAK]
 　天待在王城裏哪裡也不能去
@@ -1231,12 +1232,12 @@ range [0x1caea, 0x1d6b6), size 3020 bytes, 6 pages。第 1 章序章第一幕：
 [PAGE_BREAK]
 　什麼樂趣！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0004]
+[亞雷斯]
 『以你的個性來說‥這樣講也
 [PAGE_BREAK]
 　沒錯。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_CHAR=0x0003]
+[索爾]
 『我從小想做的事，就是到外
 [PAGE_BREAK]
 　地去做幾次轟轟烈烈的冒險
@@ -1253,24 +1254,24 @@ range [0x1caea, 0x1d6b6), size 3020 bytes, 6 pages。第 1 章序章第一幕：
 [PAGE_BREAK]
 　落得輕鬆，那知‥唉！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0004]
+[亞雷斯]
 『這就沒辦法啦。你已經被迫
 [PAGE_BREAK]
 　答應了嗎？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_CHAR=0x0003]
+[索爾]
 『父王要我三天後給他答覆，
 [PAGE_BREAK]
 　但是我能說不嗎？這和答應
 [PAGE_BREAK]
 　了有什麼兩樣！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0004]
+[亞雷斯]
 『說的也是‥只可惜這件事我
 [PAGE_BREAK]
 　幫不上什麼忙。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_CHAR=0x0003]
+[索爾]
 『唉！如果你想幫忙的話，現
 [PAGE_BREAK]
 　在就陪我到後山去練劍，痛
@@ -1279,7 +1280,7 @@ range [0x1caea, 0x1d6b6), size 3020 bytes, 6 pages。第 1 章序章第一幕：
 [PARAGRAPH]
 　會覺得好過一點。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0004]
+[亞雷斯]
 『這是小事一樁！我們現在就
 [PAGE_BREAK]
 　走吧！』

@@ -170,21 +170,21 @@ turn-event hooks：3 / 16 active（其餘 13 為 sentinel）：
 ### Page 0 (Init 含凱麗)
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『我看到獸人軍了，他們就位
 [PAGE_BREAK]
 　在北方，更遠的地方好像是
 [PAGE_BREAK]
 　豹人族的部隊。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000C]
+[凱麗]
 『談到豹人，我就想起我的師
 [PAGE_BREAK]
 　兄賽可邦勒‥‥咦？
 [PAGE_BREAK]
 　那不就是我師兄嗎？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000C]
+[凱麗]
 『賽可邦勒師兄！是你嗎？
 [PAGE_BREAK]
 　我是凱麗啊！』
@@ -194,7 +194,7 @@ turn-event hooks：3 / 16 active（其餘 13 為 sentinel）：
 ### Page 1 (Init 含凱麗)
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x000F]
+[塞可邦勒]
 『誰在叫我？』
 [END]
 ```
@@ -202,12 +202,12 @@ turn-event hooks：3 / 16 active（其餘 13 為 sentinel）：
 ### Page 2 (Init 含凱麗)
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x000F]
+[塞可邦勒]
 『咦！是凱麗啊！真是湊巧，
 [PAGE_BREAK]
 　怎麼會在這時候遇上妳‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000C]
+[凱麗]
 『我聽說獸人大軍攻打豹人族
 [PAGE_BREAK]
 　就帶朋友們來幫忙，也沒預
@@ -216,7 +216,7 @@ turn-event hooks：3 / 16 active（其餘 13 為 sentinel）：
 [PARAGRAPH]
 　』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x000F]
+[塞可邦勒]
 『既然如此，就先謝謝妳了！
 [PAGE_BREAK]
 　還有，這批獸人是由其首領
@@ -225,24 +225,24 @@ turn-event hooks：3 / 16 active（其餘 13 為 sentinel）：
 [PARAGRAPH]
 　心！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000C]
+[凱麗]
 『知道了！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000C]
+[凱麗]
 『索爾，亞雷斯，大家幫我這
 [PAGE_BREAK]
 　個忙好嗎？我一個人是打不
 [PAGE_BREAK]
 　過這批獸人大軍的‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『放心吧，我們本來就是要來
 [PAGE_BREAK]
 　幫豹人的，索爾，你說是不
 [PAGE_BREAK]
 　是？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『是啊！來這裡不就是要打架
 [PAGE_BREAK]
 　的嗎？眼前就有一大堆欠揍
@@ -251,10 +251,10 @@ turn-event hooks：3 / 16 active（其餘 13 為 sentinel）：
 [PARAGRAPH]
 　上吧！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000C]
+[凱麗]
 『謝謝大家！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0010]
+[薩卡]
 『哼，又有妨礙者了嗎？
 [PAGE_BREAK]
 　通通都去死吧！
@@ -266,19 +266,19 @@ turn-event hooks：3 / 16 active（其餘 13 為 sentinel）：
 ### Page 3 (Init 不含凱麗)
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『我看到獸人軍了，他們就位
 [PAGE_BREAK]
 　在北方，更遠的地方好像是
 [PAGE_BREAK]
 　豹人族的部隊。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0003]
+[哈瓦特]
 『看來豹人情勢不妙，我們趕
 [PAGE_BREAK]
 　快去助他們一臂之力！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『喂！豹人的老兄們別怕，
 [PAGE_BREAK]
 　我們來幫忙了！』
@@ -288,7 +288,7 @@ turn-event hooks：3 / 16 active（其餘 13 為 sentinel）：
 ### Page 4 (Init 不含凱麗)
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x000F]
+[塞可邦勒]
 『是誰來了？
 [PAGE_BREAK]
 　是敵方援軍嗎？』
@@ -298,7 +298,7 @@ turn-event hooks：3 / 16 active（其餘 13 為 sentinel）：
 ### Page 5 (Init 不含凱麗)
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x000F]
+[塞可邦勒]
 『咦！是一群年輕小伙子‥‥
 [PAGE_BREAK]
 　此地戰況險惡，你們來這裡
@@ -307,14 +307,14 @@ turn-event hooks：3 / 16 active（其餘 13 為 sentinel）：
 [PARAGRAPH]
 　！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『老兄你心地不錯啊！放心，
 [PAGE_BREAK]
 　我們是來幫你們的，這些雜
 [PAGE_BREAK]
 　碎交給我們就沒錯啦！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000F]
+[塞可邦勒]
 『這樣嗎？看你們信心十足的
 [PAGE_BREAK]
 　樣子‥好吧，我在此先謝謝
@@ -325,12 +325,12 @@ turn-event hooks：3 / 16 active（其餘 13 為 sentinel）：
 [PAGE_BREAK]
 　特別小心！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『知道啦！各位，咱們上吧！
 [PAGE_BREAK]
 　』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0010]
+[薩卡]
 『哼，又有妨礙者了嗎？
 [PAGE_BREAK]
 　通通都去死吧！
@@ -342,7 +342,7 @@ turn-event hooks：3 / 16 active（其餘 13 為 sentinel）：
 ### Page 6
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x000F]
+[塞可邦勒]
 『沒退路了，
 [PAGE_BREAK]
 　大家跟他們拼了！』
@@ -352,7 +352,7 @@ turn-event hooks：3 / 16 active（其餘 13 為 sentinel）：
 ### Page 7
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0040]
+[塞可邦勒]
 『師父，
 [PAGE_BREAK]
 　我對不起您‥‥』
@@ -362,7 +362,7 @@ turn-event hooks：3 / 16 active（其餘 13 為 sentinel）：
 ### Page 8
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0010]
+[薩卡]
 『就這幾個人還解決不了，
 [PAGE_BREAK]
 　第二隊再上！』
@@ -372,7 +372,7 @@ turn-event hooks：3 / 16 active（其餘 13 為 sentinel）：
 ### Page 9
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0010]
+[薩卡]
 『‥啊‥主人，救救我‥
 [PAGE_BREAK]
 　你答應要給我‥
@@ -381,7 +381,7 @@ turn-event hooks：3 / 16 active（其餘 13 為 sentinel）：
 [PARAGRAPH]
 　永恆的‥生命的‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『糟啦，這一下打得太重了些
 [PAGE_BREAK]
 　等一下沒人可以問話了，
@@ -393,10 +393,10 @@ turn-event hooks：3 / 16 active（其餘 13 為 sentinel）：
 ### Page 10
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x004A]
+[獸人]
 『哎呀，我們好像來遲啦！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x004B]
+[獸人]
 『首領命令我們攜帶這批貴重
 [PAGE_BREAK]
 　寶物，為了避免引起注意所
@@ -405,30 +405,30 @@ turn-event hooks：3 / 16 active（其餘 13 為 sentinel）：
 [PARAGRAPH]
 　的。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x004C]
+[獸人]
 『不知道現在戰況如何？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_CHAR=0x001E]
+[獸人]
 『喂！你們不是負責運送寶物
 [PAGE_BREAK]
 　的嗎？來這裡幹什麼？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x004A]
+[獸人]
 『首領吩咐我們帶著東西，
 [PAGE_BREAK]
 　到這裡和他們會合‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_CHAR=0x001E]
+[獸人]
 『笨蛋！你沒看到戰況不妙嗎
 [PAGE_BREAK]
 　趕快離開這裡，把東西帶到
 [PAGE_BREAK]
 　艾斯島去！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x004A]
+[獸人]
 『‥知‥知道了！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x004B]
+[獸人]
 『趕快逃啊！』
 [END]
 ```
@@ -436,14 +436,14 @@ turn-event hooks：3 / 16 active（其餘 13 為 sentinel）：
 ### Page 11
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0011]
+[米亞斯多德]
 『咦？這‥這不是「光之眼」
 [PAGE_BREAK]
 　寶石嗎？為何獸人族也在收
 [PAGE_BREAK]
 　集這些東西‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000E]
+[珊]
 『傳說中的「魔眼寶石」嗎？
 [PAGE_BREAK]
 　我聽老師說過，聽說它們有
@@ -452,7 +452,7 @@ turn-event hooks：3 / 16 active（其餘 13 為 sentinel）：
 [PARAGRAPH]
 　有什麼關係？‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0011]
+[米亞斯多德]
 『妳也知道嗎？據說它們的價
 [PAGE_BREAK]
 　值並不只是魔力而已，而是
@@ -461,12 +461,12 @@ turn-event hooks：3 / 16 active（其餘 13 為 sentinel）：
 [PARAGRAPH]
 　關係‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『你們在談些什麼？
 [PAGE_BREAK]
 　好像很有趣的樣子！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0011]
+[米亞斯多德]
 『不聊了，
 [PAGE_BREAK]
 　先把仗打完再說！』
@@ -476,7 +476,7 @@ turn-event hooks：3 / 16 active（其餘 13 為 sentinel）：
 ### Page 12 (End 含凱麗)
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0040]
+[塞可邦勒]
 『感謝各位的協助，我們才能
 [PAGE_BREAK]
 　夠抵擋獸人軍的攻勢，我們
@@ -485,7 +485,7 @@ turn-event hooks：3 / 16 active（其餘 13 為 sentinel）：
 [PARAGRAPH]
 　萬分的謝意。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000C]
+[凱麗]
 『師兄，不用客氣了啦，我這
 [PAGE_BREAK]
 　些朋友們都是正義的熱血好
@@ -494,7 +494,7 @@ turn-event hooks：3 / 16 active（其餘 13 為 sentinel）：
 [PARAGRAPH]
 　幫了多少人呢。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0040]
+[塞可邦勒]
 『話雖然這麼說，我還是要謝
 [PAGE_BREAK]
 　謝他們。對了，凱麗，妳可
@@ -503,7 +503,7 @@ turn-event hooks：3 / 16 active（其餘 13 為 sentinel）：
 [PARAGRAPH]
 　方出現？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000C]
+[凱麗]
 『有啊！他們先是攻打精靈族
 [PAGE_BREAK]
 　的都城哈斯米爾，然後又和
@@ -512,15 +512,15 @@ turn-event hooks：3 / 16 active（其餘 13 為 sentinel）：
 [PARAGRAPH]
 　最近獸人都看得都厭了。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0040]
+[塞可邦勒]
 『有這種事？看來陰謀之說果
 [PAGE_BREAK]
 　然是真的。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『什麼意思？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0040]
+[塞可邦勒]
 『最近我得到消息，說有人在
 [PAGE_BREAK]
 　背後操縱黑森林一帶的獸人
@@ -535,14 +535,14 @@ turn-event hooks：3 / 16 active（其餘 13 為 sentinel）：
 [PARAGRAPH]
 　就遇上了。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000D]
+[貝克威]
 『我們精靈族也差點慘遭屠戮
 [PAGE_BREAK]
 　到底是誰在背後操縱這一切
 [PAGE_BREAK]
 　？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0040]
+[塞可邦勒]
 『這我也不清楚，不過據我那
 [PAGE_BREAK]
 　朋友所言，有更大群的獸人
@@ -557,19 +557,19 @@ turn-event hooks：3 / 16 active（其餘 13 為 sentinel）：
 [PARAGRAPH]
 　會合。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000B]
+[索菲亞]
 『嗯，約拿似乎也是往這個方
 [PAGE_BREAK]
 　向而去，看來這些事情似乎
 [PAGE_BREAK]
 　有所關連‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『既然順路的話，那我們就一
 [PAGE_BREAK]
 　起去吧！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『就這麼辦吧，我倒想看看到
 [PAGE_BREAK]
 　底是誰在搞鬼！走吧！』
@@ -579,7 +579,7 @@ turn-event hooks：3 / 16 active（其餘 13 為 sentinel）：
 ### Page 13 (End 不含凱麗)
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0040]
+[塞可邦勒]
 『感謝各位的協助，我們才能
 [PAGE_BREAK]
 　夠抵擋獸人軍的攻勢，我們
@@ -588,12 +588,12 @@ turn-event hooks：3 / 16 active（其餘 13 為 sentinel）：
 [PARAGRAPH]
 　萬分的謝意。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『小事一樁！正好也可讓我們
 [PAGE_BREAK]
 　活動活動筋骨。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0040]
+[塞可邦勒]
 『話雖然這麼說，我還是要謝
 [PAGE_BREAK]
 　謝你們。對了，各位可有看
@@ -602,7 +602,7 @@ turn-event hooks：3 / 16 active（其餘 13 為 sentinel）：
 [PARAGRAPH]
 　現？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000D]
+[貝克威]
 『有啊！他們先是攻打我們精
 [PAGE_BREAK]
 　靈族族的都城哈斯米爾，然
@@ -613,15 +613,15 @@ turn-event hooks：3 / 16 active（其餘 13 為 sentinel）：
 [PAGE_BREAK]
 　不得了。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0040]
+[塞可邦勒]
 『有這種事？看來陰謀之說果
 [PAGE_BREAK]
 　然是真的。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『什麼意思？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0040]
+[塞可邦勒]
 『最近我得到消息，說有人在
 [PAGE_BREAK]
 　背後操縱黑森林一帶的獸人
@@ -636,14 +636,14 @@ turn-event hooks：3 / 16 active（其餘 13 為 sentinel）：
 [PARAGRAPH]
 　就遇上了。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000D]
+[貝克威]
 『我們精靈族也差點慘遭屠戮
 [PAGE_BREAK]
 　到底是誰在背後操縱這一切
 [PAGE_BREAK]
 　？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0040]
+[塞可邦勒]
 『這我也不清楚，不過據我那
 [PAGE_BREAK]
 　朋友所言，有更大群的獸人
@@ -658,19 +658,19 @@ turn-event hooks：3 / 16 active（其餘 13 為 sentinel）：
 [PARAGRAPH]
 　會合。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000B]
+[索菲亞]
 『嗯，約拿似乎也是往這個方
 [PAGE_BREAK]
 　向而去，看來這些事情似乎
 [PAGE_BREAK]
 　有所關連‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『既然順路的話，那我們就一
 [PAGE_BREAK]
 　起去吧！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『就這麼辦吧，我倒想看看到
 [PAGE_BREAK]
 　底是誰在搞鬼！走吧！』

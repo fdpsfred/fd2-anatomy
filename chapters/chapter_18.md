@@ -144,37 +144,37 @@ FDFIELD tile_event entry idx **52**（= chapter_id × 3 + 1，chapter_id = 17）
 ### Page 0
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『好長的吊橋！在這山岳絕頂
 [PAGE_BREAK]
 　構築這麼長的吊橋，
 [PAGE_BREAK]
 　一定很不容易吧！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『這吊橋通往哪裡？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000B]
+[索菲亞]
 『過了這道吊橋，地形便急轉
 [PAGE_BREAK]
 　直下，通往史威特平原和
 [PAGE_BREAK]
 　黑暗沼澤‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0003]
+[哈瓦特]
 『咦！有人比我們先到此地了
 [PAGE_BREAK]
 　呢！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0001]
+[哈諾]
 『老爹，吊橋上有一個高大的
 [PAGE_BREAK]
 　騎士和一位老者，是吧？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000D]
+[貝克威]
 『老者？莫非是‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000B]
+[索菲亞]
 『是他的背影沒錯！約拿先生
 [PAGE_BREAK]
 　！』
@@ -184,19 +184,19 @@ FDFIELD tile_event entry idx **52**（= chapter_id × 3 + 1，chapter_id = 17）
 ### Page 1
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0015]
+[約拿]
 『哎呀！可不是索菲亞和貝克
 [PAGE_BREAK]
 　威嗎？還帶了一票小朋友呢
 [PAGE_BREAK]
 　你們什麼時候來的？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000D]
+[貝克威]
 『剛剛才到的，約拿先生，
 [PAGE_BREAK]
 　真高興能遇見您‥』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0015]
+[約拿]
 『呵呵呵！聽說你們一路上戰
 [PAGE_BREAK]
 　績卓著，想必法術戰技也都
@@ -207,7 +207,7 @@ FDFIELD tile_event entry idx **52**（= chapter_id × 3 + 1，chapter_id = 17）
 [PAGE_BREAK]
 　益‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000E]
+[珊]
 『小心，約拿先生，您的背後
 [PAGE_BREAK]
 　有人！』
@@ -217,12 +217,12 @@ FDFIELD tile_event entry idx **52**（= chapter_id × 3 + 1，chapter_id = 17）
 ### Page 2
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x006C]
+[魔鬼]
 『嘿嘿，由他們的話聽來，這
 [PAGE_BREAK]
 　老頭果然是約拿沒錯！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0055]
+[黑暗騎士]
 『大家聽清楚了，宰了他就可
 [PAGE_BREAK]
 　以獲得豐厚的賞金！大家努
@@ -231,22 +231,22 @@ FDFIELD tile_event entry idx **52**（= chapter_id × 3 + 1，chapter_id = 17）
 [PARAGRAPH]
 　日了！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x004E]
+[鎧甲武士]
 『那還等什麼？
 [PAGE_BREAK]
 　大夥兒上吧！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0003]
+[哈瓦特]
 『糟啦，由他們鎧甲上的紋飾
 [PAGE_BREAK]
 　看來，我們好像有大麻煩了
 [PAGE_BREAK]
 　‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『怎麼回事？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0003]
+[哈瓦特]
 『如果我沒記錯的話，這是一
 [PAGE_BREAK]
 　支叫做「死亡骷髏」的黑暗
@@ -257,7 +257,7 @@ FDFIELD tile_event entry idx **52**（= chapter_id × 3 + 1，chapter_id = 17）
 [PAGE_BREAK]
 　為了賺血腥錢無所不為！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0006]
+[萊汀]
 『我想起來了，以前我們王國
 [PAGE_BREAK]
 　騎士團曾對他們發動過一次
@@ -266,19 +266,19 @@ FDFIELD tile_event entry idx **52**（= chapter_id × 3 + 1，chapter_id = 17）
 [PARAGRAPH]
 　他們的消息了。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000D]
+[貝克威]
 『他們在此出現，難道是為了
 [PAGE_BREAK]
 　約拿先生而來？‥‥糟了，
 [PAGE_BREAK]
 　約拿先生有危險！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『敵人人數不少，我們趕快過
 [PAGE_BREAK]
 　去支援！走吧！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0007]
+[蘭斯洛特]
 『約拿先生，出現在橋彼端的
 [PAGE_BREAK]
 　似乎是「死亡骷髏」傭兵團
@@ -287,7 +287,7 @@ FDFIELD tile_event entry idx **52**（= chapter_id × 3 + 1，chapter_id = 17）
 [PARAGRAPH]
 　的。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0015]
+[約拿]
 『是麼？敵人終於下殺手了‥
 [PAGE_BREAK]
 　也好，我好久沒活動這把老
@@ -298,14 +298,14 @@ FDFIELD tile_event entry idx **52**（= chapter_id × 3 + 1，chapter_id = 17）
 [PAGE_BREAK]
 　應該沒問題吧？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0007]
+[蘭斯洛特]
 『請您放心，不管情勢如何，
 [PAGE_BREAK]
 　我都誓以生命來保護您的安
 [PAGE_BREAK]
 　全。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0015]
+[約拿]
 『不用這麼客氣，這又不是我
 [PAGE_BREAK]
 　們第一次聯手‥‥敵人來了
@@ -317,7 +317,7 @@ FDFIELD tile_event entry idx **52**（= chapter_id × 3 + 1，chapter_id = 17）
 ### Page 3
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0010]
+[約拿]
 『唔，我畢竟是上了年紀，
 [PAGE_BREAK]
 　玩不起這種運動了‥‥
@@ -329,7 +329,7 @@ FDFIELD tile_event entry idx **52**（= chapter_id × 3 + 1，chapter_id = 17）
 ### Page 4
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0011]
+[蘭斯洛特]
 『約拿先生，
 [PAGE_BREAK]
 　您自己要保重‥‥
@@ -341,7 +341,7 @@ FDFIELD tile_event entry idx **52**（= chapter_id × 3 + 1，chapter_id = 17）
 ### Page 5
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0055]
+[黑暗騎士]
 『可惡‥我的同伴們會為我報
 [PAGE_BREAK]
 　仇的‥‥等著瞧吧‥‥』
@@ -351,19 +351,19 @@ FDFIELD tile_event entry idx **52**（= chapter_id × 3 + 1，chapter_id = 17）
 ### Page 6
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0035]
+[突擊騎兵]
 『好耐命的老頭！約拿和那個
 [PAGE_BREAK]
 　騎士居然都還活著？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x003D]
+[鎧甲武士]
 『他們好像找來了幫手，弟兄
 [PAGE_BREAK]
 　們好像死傷慘重！首領要我
 [PAGE_BREAK]
 　們來增援果然是對的。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x0035]
+[突擊騎兵]
 『既然如此，我們就從這裡突
 [PAGE_BREAK]
 　擊他們的後方，和橋上的弟
@@ -372,7 +372,7 @@ FDFIELD tile_event entry idx **52**（= chapter_id × 3 + 1，chapter_id = 17）
 [PARAGRAPH]
 　難飛！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_CHAR=0x003D]
+[鎧甲武士]
 『好，就這麼辦！
 [PAGE_BREAK]
 　我們上吧！』
@@ -382,7 +382,7 @@ FDFIELD tile_event entry idx **52**（= chapter_id × 3 + 1，chapter_id = 17）
 ### Page 7
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0015]
+[約拿]
 『多謝大家的幫助！瑪琳，索
 [PAGE_BREAK]
 　菲亞，貝克威，很高興你們
@@ -397,7 +397,7 @@ FDFIELD tile_event entry idx **52**（= chapter_id × 3 + 1，chapter_id = 17）
 [PARAGRAPH]
 　勇士們怎麼稱呼呢？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『約拿先生，我叫索爾，這兩
 [PAGE_BREAK]
 　位是我的好友亞雷斯和悠妮
@@ -406,19 +406,19 @@ FDFIELD tile_event entry idx **52**（= chapter_id × 3 + 1，chapter_id = 17）
 [PARAGRAPH]
 　帝亞。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0015]
+[約拿]
 『啊！羅特帝亞嗎？那可真是
 [PAGE_BREAK]
 　遠道而來了。不知道你們為
 [PAGE_BREAK]
 　何大老遠前來此地？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『老實說，是想請約拿先生您
 [PAGE_BREAK]
 　醫治悠妮小姐的失憶症‥』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0015]
+[約拿]
 『失憶症？這可難倒我了，如
 [PAGE_BREAK]
 　果是魔法所造成的，我或許
@@ -440,12 +440,12 @@ FDFIELD tile_event entry idx **52**（= chapter_id × 3 + 1，chapter_id = 17）
 ### Page 8
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0015]
+[約拿]
 『嗯‥‥有趣，有趣！這種事
 [PAGE_BREAK]
 　我還是第一次見到‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『約拿先生，怎麼樣？』
 [END]
 ```
@@ -453,7 +453,7 @@ FDFIELD tile_event entry idx **52**（= chapter_id × 3 + 1，chapter_id = 17）
 ### Page 9
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0015]
+[約拿]
 『壞消息是，我無法醫治她的
 [PAGE_BREAK]
 　失憶症，這有特別的原因；
@@ -462,7 +462,7 @@ FDFIELD tile_event entry idx **52**（= chapter_id × 3 + 1，chapter_id = 17）
 [PARAGRAPH]
 　你她來自何處。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『這樣也行，我們本來就是要
 [PAGE_BREAK]
 　送她回家的。約拿先生，能
@@ -474,7 +474,7 @@ FDFIELD tile_event entry idx **52**（= chapter_id × 3 + 1，chapter_id = 17）
 ### Page 10
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0015]
+[約拿]
 『現在還不行，因為這涉及我
 [PAGE_BREAK]
 　正在調查的古代秘密，我自
@@ -487,12 +487,12 @@ FDFIELD tile_event entry idx **52**（= chapter_id × 3 + 1，chapter_id = 17）
 [PAGE_BREAK]
 　切的答案。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『那就是說，我們又得‥‥
 [PAGE_BREAK]
 　唉！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『索爾，別嘆氣啦！我們不如
 [PAGE_BREAK]
 　就跟著大家完成這場痛快的
@@ -501,19 +501,19 @@ FDFIELD tile_event entry idx **52**（= chapter_id × 3 + 1，chapter_id = 17）
 [PARAGRAPH]
 　難再有啦！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0008]
+[希莉亞]
 『是啊！索爾，
 [PAGE_BREAK]
 　你要是不在了，以後的戰鬥
 [PAGE_BREAK]
 　就沒人領導了！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『可是，我只是想趕快回復悠
 [PAGE_BREAK]
 　妮的記憶‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『沒關係，索爾，我一直有種
 [PAGE_BREAK]
 　奇異的預感，我覺得‥我覺
@@ -526,29 +526,29 @@ FDFIELD tile_event entry idx **52**（= chapter_id × 3 + 1，chapter_id = 17）
 [PAGE_BREAK]
 　程‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『真‥真的嗎？好極了，既然
 [PAGE_BREAK]
 　妳這麼認為，我就沒有意見
 [PAGE_BREAK]
 　了！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000A]
+[瑪琳]
 『萬歲！
 [PAGE_BREAK]
 　索爾他們會留下來了！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x000D]
+[貝克威]
 『索爾，我們以後要靠你出力
 [PAGE_BREAK]
 　的地方還很多，歡迎你繼續
 [PAGE_BREAK]
 　和我們一起奮鬥。』
 [PARAGRAPH]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『謝謝大家！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0015]
+[約拿]
 『呵呵呵，這裡可不是個敘舊
 [PAGE_BREAK]
 　的好地方，前面的路上有個
@@ -559,7 +559,7 @@ FDFIELD tile_event entry idx **52**（= chapter_id × 3 + 1，chapter_id = 17）
 [PAGE_BREAK]
 　息一下吧！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『我同意！大家上路吧！』
 [END]
 ```

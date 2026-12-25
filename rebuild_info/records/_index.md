@@ -330,7 +330,7 @@ commit：7f9c15479
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 對話全文與遊戲檔相同 | compare 對話 | 保留 | |
-| 說話者 | repo tools/decoders/fdtxt_dialog_decoder.py | 保留 | |
+| 說話者 | repo rebuild_info/records/dialog_speakers/entry_04.tsv；repo rebuild_info/records/dialog_speakers/characters.tsv；run `python tools/decoders/fdtxt_dialog_decoder.py --check chapters/chapter_04.md`，相同 | 保留 | |
 
 ## 刪除
 

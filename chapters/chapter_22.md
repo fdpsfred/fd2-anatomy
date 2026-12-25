@@ -128,27 +128,27 @@ FDFIELD entry idx **64** (= chapter_id × 3 + 1, chapter_id=21)，entry size 195
 ### Page 0
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『一路來到了塔頂，居然都沒
 [PAGE_BREAK]
 　有遇到敵人，真是奇怪！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『索爾，不要掉以輕心！說不
 [PAGE_BREAK]
 　定敵人都集中在塔頂等我們
 [PAGE_BREAK]
 　呢！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0001]
+[哈諾]
 『亞雷斯，你好像說對了！塔
 [PAGE_BREAK]
 　頂上有一大群人耶！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『嗄？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x007C]
+[風魔神]
 『呼呼呼，你們來得比我預期
 [PAGE_BREAK]
 　的還早些，不過也沒關係，
@@ -157,14 +157,14 @@ FDFIELD entry idx **64** (= chapter_id × 3 + 1, chapter_id=21)，entry size 195
 [PARAGRAPH]
 　事就好了‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0018]
+[希爾法]
 『你們執意要佔領這聖靈之塔
 [PAGE_BREAK]
 　的理由，想必和你們在此進
 [PAGE_BREAK]
 　行的勾當有關吧！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x007C]
+[風魔神]
 『哈哈哈，反正你們別想活著
 [PAGE_BREAK]
 　離開這塔頂，所以告訴你們
@@ -179,12 +179,12 @@ FDFIELD entry idx **64** (= chapter_id × 3 + 1, chapter_id=21)，entry size 195
 [PARAGRAPH]
 　城送到這大陸來‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0018]
+[希爾法]
 『居城？你們究竟是來自何處
 [PAGE_BREAK]
 　？你的主人又是誰？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x007C]
+[風魔神]
 『我的主人是支配者，是創造
 [PAGE_BREAK]
 　者，也是毀滅者‥‥其他的
@@ -193,12 +193,12 @@ FDFIELD entry idx **64** (= chapter_id × 3 + 1, chapter_id=21)，entry size 195
 [PARAGRAPH]
 　死吧！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『準備要死的是你吧！看劍！
 [PAGE_BREAK]
 　』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0018]
+[希爾法]
 『對手的底細不明，大家要小
 [PAGE_BREAK]
 　心為戰！』
@@ -208,15 +208,15 @@ FDFIELD entry idx **64** (= chapter_id × 3 + 1, chapter_id=21)，entry size 195
 ### Page 1
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x006C]
+[魔鬼]
 『嘎嘎‥‥‥！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x007C]
+[風魔神]
 『來了嗎‥‥，
 [PAGE_BREAK]
 　宰了這些傢伙！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x006C]
+[魔鬼]
 『嘎嘎嘎‥‥‥！』
 [END]
 ```
@@ -224,29 +224,29 @@ FDFIELD entry idx **64** (= chapter_id × 3 + 1, chapter_id=21)，entry size 195
 ### Page 2
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0014]
+[莎拉]
 『咦，這是怎麼回事？塔頂打
 [PAGE_BREAK]
 　成一片？‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『喂，這裡打的正起勁，如果
 [PAGE_BREAK]
 　不想受傷就別過來！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0014]
+[莎拉]
 『別把人看扁了！我起碼也是
 [PAGE_BREAK]
 　個龍騎士耶！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0018]
+[希爾法]
 『龍騎士？好久沒聽到這個崇
 [PAGE_BREAK]
 　高的名號了‥‥妳怎麼會恰
 [PAGE_BREAK]
 　好來到這裡呢？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0014]
+[莎拉]
 『說來話長，我自從不小心被
 [PAGE_BREAK]
 　抓之後，就一直被關在所在
@@ -261,24 +261,24 @@ FDFIELD entry idx **64** (= chapter_id × 3 + 1, chapter_id=21)，entry size 195
 [PARAGRAPH]
 　看看。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『原來如此，現在妳打算怎麼
 [PAGE_BREAK]
 　辦？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0014]
+[莎拉]
 『當然是加入你們一行，修理
 [PAGE_BREAK]
 　那個大傢伙啊！我要好好和
 [PAGE_BREAK]
 　清算這筆帳！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x007C]
+[風魔神]
 『手下敗將，還不認輸嗎？這
 [PAGE_BREAK]
 　次我不會再客氣了！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『少囉唆！先應付完我這一劍
 [PAGE_BREAK]
 　再說！』
@@ -288,17 +288,17 @@ FDFIELD entry idx **64** (= chapter_id × 3 + 1, chapter_id=21)，entry size 195
 ### Page 3
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0010]
+[風魔神]
 『‥這些卑賤的蟲蟻‥為何會
 [PAGE_BREAK]
 　如此厲害‥‥主人‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『唉！又失手了，本來這回我
 [PAGE_BREAK]
 　有更多話想問他‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0018]
+[希爾法]
 『沒關係，我們得到了這傳送
 [PAGE_BREAK]
 　法杖，只要啟動他們布下的
@@ -312,14 +312,14 @@ FDFIELD entry idx **64** (= chapter_id × 3 + 1, chapter_id=21)，entry size 195
 ### Page 4
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『希爾法，這種單程傳送很可
 [PAGE_BREAK]
 　能一去不回，你不覺得太冒
 [PAGE_BREAK]
 　險了嗎？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0018]
+[希爾法]
 『沒辦法，眼看著敵人就要大
 [PAGE_BREAK]
 　舉進攻了，只有前往他們的
@@ -332,7 +332,7 @@ FDFIELD entry idx **64** (= chapter_id × 3 + 1, chapter_id=21)，entry size 195
 [PAGE_BREAK]
 　有犧牲的決心。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『這樣嗎‥‥』
 [END]
 ```
@@ -340,7 +340,7 @@ FDFIELD entry idx **64** (= chapter_id × 3 + 1, chapter_id=21)，entry size 195
 ### Page 5
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0018]
+[希爾法]
 『等一下我就啟動傳送場，想
 [PAGE_BREAK]
 　去的就自行走進這魔法陣中
@@ -352,10 +352,10 @@ FDFIELD entry idx **64** (= chapter_id × 3 + 1, chapter_id=21)，entry size 195
 ### Page 6
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0018]
+[希爾法]
 『你‥你們‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『希爾法，如果就這樣讓你一
 [PAGE_BREAK]
 　個人去，我約拿的名字會被
@@ -368,7 +368,7 @@ FDFIELD entry idx **64** (= chapter_id × 3 + 1, chapter_id=21)，entry size 195
 [PAGE_BREAK]
 　』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『既然都到了這裡，那還有什
 [PAGE_BREAK]
 　麼好怕的！我們相信，幾位
@@ -377,7 +377,7 @@ FDFIELD entry idx **64** (= chapter_id × 3 + 1, chapter_id=21)，entry size 195
 [PARAGRAPH]
 　帶領我們度過難關的。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『就是說啊！馬拉大陸上的強
 [PAGE_BREAK]
 　者在此濟濟一堂，要擊潰敵
@@ -388,19 +388,19 @@ FDFIELD entry idx **64** (= chapter_id × 3 + 1, chapter_id=21)，entry size 195
 [PAGE_BREAK]
 　信心才對！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0018]
+[希爾法]
 『謝謝‥謝謝大家這麼相信我
 [PAGE_BREAK]
 　！既然如此，我這就啟動傳
 [PAGE_BREAK]
 　送魔法！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0008]
+[希莉亞]
 『哎，我等不及想看看我們會
 [PAGE_BREAK]
 　去的是個怎麼樣的地方！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0018]
+[希爾法]
 『馬那德拉、亞布利加﹑艾米
 [PAGE_BREAK]
 　西德拉、伊多卡那瓦！‥‥

@@ -152,12 +152,12 @@ FDFIELD entry idx **76**（= chapter_id × 3 + 1，chapter_id = 25），entry si
 ### Page 0
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『嘿，這是什麼怪地方？‥這
 [PAGE_BREAK]
 　種景色以前從沒看過！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x001D]
+[亞齊梅吉]
 『這條通道據說是古代人所建
 [PAGE_BREAK]
 　造的，歷代的惡魔族之王都
@@ -168,29 +168,29 @@ FDFIELD entry idx **76**（= chapter_id × 3 + 1，chapter_id = 25），entry si
 [PAGE_BREAK]
 　禍‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x001A]
+[聖寇拉斯]
 『我感到災禍好像已經在眼前
 [PAGE_BREAK]
 　了，那些看起來像玩偶的東
 [PAGE_BREAK]
 　西是什麼？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0074]
+[機甲隊長]
 『入侵者發現！指令﹕防衛及
 [PAGE_BREAK]
 　消除威脅的存在，方法﹕接
 [PAGE_BREAK]
 　戰並消滅。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x006F]
+[機甲兵]
 『命令確認！目標分析完畢！
 [PAGE_BREAK]
 　啟動！執行接戰指令！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x001A]
+[聖寇拉斯]
 『那是什麼？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『簡單的說，那是古代人建造
 [PAGE_BREAK]
 　的機器守衛，用來防守他們
@@ -199,10 +199,10 @@ FDFIELD entry idx **76**（= chapter_id × 3 + 1，chapter_id = 25），entry si
 [PARAGRAPH]
 　釋了，我們準備動手吧！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0008]
+[希莉亞]
 『小心！它們要衝過來了！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『敵人的數量比上次更多了，
 [PAGE_BREAK]
 　大家小心應戰！』
@@ -212,7 +212,7 @@ FDFIELD entry idx **76**（= chapter_id × 3 + 1，chapter_id = 25），entry si
 ### Page 1
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0010]
+[機甲隊長]
 『‥嚴重受損，指揮控制不能
 [PAGE_BREAK]
 　‥系統關閉‥‥』
@@ -244,38 +244,38 @@ FDFIELD entry idx **76**（= chapter_id × 3 + 1，chapter_id = 25），entry si
 ### Page 4
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x001F]
+[渥德]
 『系統啟始，請指示操作碼及
 [PAGE_BREAK]
 　行動模式。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『這‥好像是01E0C244一FE2C5
 [PAGE_BREAK]
 　1932。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x001F]
+[渥德]
 『確認。主人，01279943渥德
 [PAGE_BREAK]
 　，回復到正常操作狀態，請
 [PAGE_BREAK]
 　指示。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『我為什麼記得這些東西？‥
 [PAGE_BREAK]
 　好吧，幫我們打倒那些機兵
 [PAGE_BREAK]
 　！能理解嗎？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x001F]
+[渥德]
 『理解，指令內容確認，系統
 [PAGE_BREAK]
 　資料重設‥待命狀態完成。
 [PAGE_BREAK]
 　完畢。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『目標清除後即解除一級戰鬥
 [PAGE_BREAK]
 　狀態，並確認所有我方目標
@@ -284,18 +284,18 @@ FDFIELD entry idx **76**（= chapter_id × 3 + 1，chapter_id = 25），entry si
 [PARAGRAPH]
 　』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x001F]
+[渥德]
 『了解。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『悠妮，妳在那邊做什麼？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『沒‥沒什麼，我說服了這個
 [PAGE_BREAK]
 　機甲兵幫我們作戰。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『哇塞，悠妮妳真厲害！』
 [END]
 ```
@@ -303,7 +303,7 @@ FDFIELD entry idx **76**（= chapter_id × 3 + 1，chapter_id = 25），entry si
 ### Page 5
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x001D]
+[亞齊梅吉]
 『好極了，我們迅速擊潰了敵
 [PAGE_BREAK]
 　方機甲兵，現在可以馬上前
@@ -316,12 +316,12 @@ FDFIELD entry idx **76**（= chapter_id × 3 + 1，chapter_id = 25），entry si
 [PAGE_BREAK]
 　所造的機甲兵吧？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『是的，她初次和我們相遇時
 [PAGE_BREAK]
 　就帶著蓋亞。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x001D]
+[亞齊梅吉]
 『是這樣嗎？‥悠妮小姐，我
 [PAGE_BREAK]
 　看妳一定知道些什麼，有關
@@ -330,7 +330,7 @@ FDFIELD entry idx **76**（= chapter_id × 3 + 1，chapter_id = 25），entry si
 [PARAGRAPH]
 　‥‥是吧？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『古代人？機甲兵？‥‥那是
 [PAGE_BREAK]
 　什麼東西？我不知道！』
@@ -340,7 +340,7 @@ FDFIELD entry idx **76**（= chapter_id × 3 + 1，chapter_id = 25），entry si
 ### Page 6
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x001D]
+[亞齊梅吉]
 『好極了，我們迅速擊潰了敵
 [PAGE_BREAK]
 　方機甲兵，現在可以馬上前
@@ -349,24 +349,24 @@ FDFIELD entry idx **76**（= chapter_id × 3 + 1，chapter_id = 25），entry si
 [PAGE_BREAK]
 　個敵方機甲兵？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『那是悠妮幫我們拉進伙的，
 [PAGE_BREAK]
 　她和機甲兵一直很有緣。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『是啊，她初次和我們相遇
 [PAGE_BREAK]
 　時就帶著蓋亞。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x001D]
+[亞齊梅吉]
 『是這樣嗎？‥悠妮小姐，我
 [PAGE_BREAK]
 　看妳好像知道機甲兵的啟動
 [PAGE_BREAK]
 　碼，是吧？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『啊？啟動碼‥那是什麼東西
 [PAGE_BREAK]
 　？我不知道！』
@@ -376,7 +376,7 @@ FDFIELD entry idx **76**（= chapter_id × 3 + 1，chapter_id = 25），entry si
 ### Page 7
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x001D]
+[亞齊梅吉]
 『是嗎？悠妮小姐，我看妳一
 [PAGE_BREAK]
 　定知道！妳到底是從哪裡來
@@ -387,7 +387,7 @@ FDFIELD entry idx **76**（= chapter_id × 3 + 1，chapter_id = 25），entry si
 [PAGE_BREAK]
 　吧！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『‥不‥不要再說了！‥我什
 [PAGE_BREAK]
 　麼都不知道‥‥』
@@ -397,26 +397,26 @@ FDFIELD entry idx **76**（= chapter_id × 3 + 1，chapter_id = 25），entry si
 ### Page 8
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『亞奇梅吉，夠了！你要是把
 [PAGE_BREAK]
 　她弄哭了，我絕不饒你！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『‥算啦，不要逼問她了，反
 [PAGE_BREAK]
 　正上了黃金城，相信一切的
 [PAGE_BREAK]
 　謎題自然都會解開的！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『好，那就一鼓作氣衝過去，
 [PAGE_BREAK]
 　我們這就走吧！悠妮，跟著
 [PAGE_BREAK]
 　我！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『‥‥‥』
 [END]
 ```
@@ -424,39 +424,39 @@ FDFIELD entry idx **76**（= chapter_id × 3 + 1，chapter_id = 25），entry si
 ### Page 9
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『亞奇梅吉，夠了！你要是把
 [PAGE_BREAK]
 　她弄哭了，我絕不饒你！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『‥算啦，不要逼問她了，問
 [PAGE_BREAK]
 　這個機甲兵也是一樣‥‥喂
 [PAGE_BREAK]
 　，那個機甲兵。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x001F]
+[渥德]
 『01279943渥德，命令確認。
 [PAGE_BREAK]
 　』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『你叫渥德嗎？請回答我的問
 [PAGE_BREAK]
 　題。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x001F]
+[渥德]
 『了解，記憶庫連接，資料載
 [PAGE_BREAK]
 　入待命。請指示。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『你們的種族來自何方？領導
 [PAGE_BREAK]
 　者又是誰？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x001F]
+[渥德]
 『記憶庫搜尋，資料#73324﹕
 [PAGE_BREAK]
 　01279943渥德隸屬第六機甲
@@ -481,14 +481,14 @@ FDFIELD entry idx **76**（= chapter_id × 3 + 1，chapter_id = 25），entry si
 [PAGE_BREAK]
 　之內。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『‥從未聽過這種事‥好吧，
 [PAGE_BREAK]
 　那你們為何要攻擊這個大陸
 [PAGE_BREAK]
 　？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x001F]
+[渥德]
 『資料庫搜尋，資料#2074213
 [PAGE_BREAK]
 　﹕第六機甲戰鬥團奉命執行
@@ -513,12 +513,12 @@ FDFIELD entry idx **76**（= chapter_id × 3 + 1，chapter_id = 25），entry si
 [PAGE_BREAK]
 　的作戰命令。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0018]
+[希爾法]
 『這傢伙的話還真是難懂‥約
 [PAGE_BREAK]
 　拿老頭，你聽懂了多少？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『我只知道這位渥德老兄好像
 [PAGE_BREAK]
 　並未參與這次的攻擊，不過
@@ -535,7 +535,7 @@ FDFIELD entry idx **76**（= chapter_id × 3 + 1，chapter_id = 25），entry si
 [PAGE_BREAK]
 　能力‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x001A]
+[聖寇拉斯]
 『古代人不是早在數萬年前的
 [PAGE_BREAK]
 　最終戰爭中就死光了嗎？為
@@ -544,7 +544,7 @@ FDFIELD entry idx **76**（= chapter_id × 3 + 1，chapter_id = 25），entry si
 [PARAGRAPH]
 　？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『這個「黃金城」會不會是由
 [PAGE_BREAK]
 　類似的機甲兵所控制，由於
@@ -555,7 +555,7 @@ FDFIELD entry idx **76**（= chapter_id × 3 + 1，chapter_id = 25），entry si
 [PAGE_BREAK]
 　戰行動？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0006]
+[萊汀]
 『很有可能，古代人建造這種
 [PAGE_BREAK]
 　飛行要塞，主要目的應該就
@@ -568,7 +568,7 @@ FDFIELD entry idx **76**（= chapter_id × 3 + 1，chapter_id = 25），entry si
 [PAGE_BREAK]
 　開始行動？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『看來只有上黃金城一趟，這
 [PAGE_BREAK]
 　一切的謎題才能夠解開！渥
@@ -577,19 +577,19 @@ FDFIELD entry idx **76**（= chapter_id × 3 + 1，chapter_id = 25），entry si
 [PAGE_BREAK]
 　？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x001F]
+[渥德]
 『就位在這地下通道的出口處
 [PAGE_BREAK]
 　。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『好，那就一鼓作氣衝過去，
 [PAGE_BREAK]
 　我們這就走吧！悠妮，跟著
 [PAGE_BREAK]
 　我！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『‥‥‥』
 [END]
 ```
@@ -597,14 +597,14 @@ FDFIELD entry idx **76**（= chapter_id × 3 + 1，chapter_id = 25），entry si
 ### Page 10
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『悠妮，怎麼了？是不是‥我
 [PAGE_BREAK]
 　的口氣太粗魯了？對不起！
 [PAGE_BREAK]
 　』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『不是的，索爾，我好迷惑‥
 [PAGE_BREAK]
 　‥我到底是誰？這一切‥到
@@ -617,7 +617,7 @@ FDFIELD entry idx **76**（= chapter_id × 3 + 1，chapter_id = 25），entry si
 [PAGE_BREAK]
 　該救我的‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『悠妮，我永遠都會相信妳的
 [PAGE_BREAK]
 　！只要有妳和我在一起，我
@@ -626,10 +626,10 @@ FDFIELD entry idx **76**（= chapter_id × 3 + 1，chapter_id = 25），entry si
 [PARAGRAPH]
 　到這裡了嗎？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『可是‥可是‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『剛才的事就當它沒發生過，
 [PAGE_BREAK]
 　來，我們一起走過去！』
@@ -639,19 +639,19 @@ FDFIELD entry idx **76**（= chapter_id × 3 + 1，chapter_id = 25），entry si
 ### Page 11
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0018]
+[希爾法]
 『其實亞奇梅吉說的也沒錯‥
 [PAGE_BREAK]
 　這樣子好嗎？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『這個年輕人得到神的庇佑，
 [PAGE_BREAK]
 　我想我們應該尊重他的決定
 [PAGE_BREAK]
 　‥不多說了，我們走吧！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x001D]
+[亞齊梅吉]
 『也只能這樣了！』
 [END]
 ```

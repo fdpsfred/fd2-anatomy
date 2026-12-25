@@ -178,14 +178,14 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 ### Page 0
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『呼！難過死了‥咦！這裡是
 [PAGE_BREAK]
 　‥敵人的根據地嗎？為何看
 [PAGE_BREAK]
 　起來一點都不像？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『在傳送魔法啟動後，我感覺
 [PAGE_BREAK]
 　到有極強的魔力從中干擾，
@@ -196,7 +196,7 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 [PAGE_BREAK]
 　吧？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0018]
+[希爾法]
 『是的，傳送過程受到這種干
 [PAGE_BREAK]
 　擾，我們沒有全部嵌到岩壁
@@ -209,7 +209,7 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 [PAGE_BREAK]
 　‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『可惡，原來又是敵人搞的鬼
 [PAGE_BREAK]
 　！』
@@ -219,7 +219,7 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 ### Page 1
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0016]
+[卡里斯]
 『咦？什麼時候多了好大一票
 [PAGE_BREAK]
 　人出來？他們是怎麼來到這
@@ -233,23 +233,23 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 ### Page 2
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0013]
+[羅德曼]
 『什麼？是敵人嗎？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0016]
+[卡里斯]
 『看起來不像，還是先過去打
 [PAGE_BREAK]
 　個照面再說！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0008]
+[希莉亞]
 『哎呀，有人比我們先來了呢
 [PAGE_BREAK]
 　！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x001B]
+[巴拿羅西亞]
 『敵人這麼快就來了嗎？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0003]
+[哈瓦特]
 『不像，對方只有兩個人而已
 [PAGE_BREAK]
 　‥好像想和我們談話的樣子
@@ -261,7 +261,7 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 ### Page 3
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0016]
+[卡里斯]
 『不知各位為何跋涉千里，來
 [PAGE_BREAK]
 　到這沙漠之中的廢墟？是和
@@ -270,31 +270,31 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 [PARAGRAPH]
 　的嗎？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『啊！你不是‥卡里斯叔叔嗎
 [PAGE_BREAK]
 　？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0016]
+[卡里斯]
 『你說什麼？你怎麼知道我叫
 [PAGE_BREAK]
 　卡里斯？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『卡里斯叔叔，我是索爾啊！
 [PAGE_BREAK]
 　小時候你經常帶我出去玩，
 [PAGE_BREAK]
 　還教我武術的‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『你這麼一說，我也想起來了
 [PAGE_BREAK]
 　！他的確是曾經教過我們武
 [PAGE_BREAK]
 　術的卡里斯叔叔！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0016]
+[卡里斯]
 『你是‥索爾王子嗎？那你就
 [PAGE_BREAK]
 　是巴拉多的兒子亞雷斯了！
@@ -303,28 +303,28 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 [PARAGRAPH]
 　。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『答對啦！卡里斯叔叔，你果
 [PAGE_BREAK]
 　然還記得我們！真是好久不
 [PAGE_BREAK]
 　見了。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『聽父王說你到海外來探險，
 [PAGE_BREAK]
 　我們都神往不已呢！真沒想
 [PAGE_BREAK]
 　到會在這裡遇到您。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0016]
+[卡里斯]
 『時間過的真快，你們都長大
 [PAGE_BREAK]
 　啦！雷特王子‥‥，陛下這
 [PAGE_BREAK]
 　些日子還好嗎？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『父王母后都很安健，不過老
 [PAGE_BREAK]
 　嫌生活平淡了些，大概是等
@@ -333,7 +333,7 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 [PARAGRAPH]
 　故事吧！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『哪！又遇見了一個熟人，這
 [PAGE_BREAK]
 　可不是羅德曼嗎？你一個好
@@ -342,7 +342,7 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 [PARAGRAPH]
 　這裡考古啦？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0013]
+[羅德曼]
 『果然是約拿你這把老骨頭，
 [PAGE_BREAK]
 　世界上就你最清楚我的習性
@@ -351,14 +351,14 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 [PARAGRAPH]
 　野外來了？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『我倒忘了問你，這裡到底是
 [PAGE_BREAK]
 　哪裡？我們是被魔法傳送來
 [PAGE_BREAK]
 　的。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0013]
+[羅德曼]
 『喲，這趟路可真遠了！這裡
 [PAGE_BREAK]
 　是大陸西北方的沙漠中央的
@@ -369,7 +369,7 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 [PAGE_BREAK]
 　朋友一起來調查。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0016]
+[卡里斯]
 『不瞞各位，最近有一位學者
 [PAGE_BREAK]
 　幫我解讀了一篇上古經典的
@@ -385,22 +385,22 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 ### Page 4
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0074]
+[機甲隊長]
 『嗶，發現入侵者！指令﹕保
 [PAGE_BREAK]
 　護飛行岩，交戰並殲滅入侵
 [PAGE_BREAK]
 　者。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x006F]
+[機甲兵]
 『嗶，指令確認！開始動作！
 [PAGE_BREAK]
 　』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0013]
+[羅德曼]
 『嘿，那是什麼怪東西？』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0016]
+[卡里斯]
 『那是典籍中所記載的古代機
 [PAGE_BREAK]
 　兵，他們負責保護所有古代
@@ -413,7 +413,7 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 [PAGE_BREAK]
 　這些傢伙吧！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『說到打架，我精神就來了！
 [PAGE_BREAK]
 　我們上！』
@@ -423,7 +423,7 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 ### Page 5
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0012]
+[機甲隊長]
 『嗶，指令系統失效‥任務中
 [PAGE_BREAK]
 　止‥指令傳輸關閉‥‥』
@@ -433,7 +433,7 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 ### Page 6
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0010]
+[卡里斯]
 『我怎能‥在這種時候‥倒下
 [PAGE_BREAK]
 　‥‥』
@@ -443,7 +443,7 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 ### Page 7
 
 ```text
-[PORTRAIT_LEFT_BY_CHAR=0x0011]
+[羅德曼]
 『可惡‥我還沒‥這廢墟的秘
 [PAGE_BREAK]
 　密‥‥』
@@ -453,7 +453,7 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 ### Page 8
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0016]
+[卡里斯]
 『不愧是古代人建造的機兵，
 [PAGE_BREAK]
 　應付起來真是棘手的很‥幸
@@ -462,19 +462,19 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 [PAGE_BREAK]
 　順利消滅這些敵人。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0013]
+[羅德曼]
 『危機已過，現在我們可以仔
 [PAGE_BREAK]
 　細研究這個遺跡了。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『卡里斯叔叔，這遺跡到底有
 [PAGE_BREAK]
 　什麼秘密，你還沒告訴我們
 [PAGE_BREAK]
 　呢！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0016]
+[卡里斯]
 『是這樣嗎？其實我也是從古
 [PAGE_BREAK]
 　籍上看來的。據說眼前這個
@@ -489,22 +489,22 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 [PARAGRAPH]
 　。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『天空之鑰？那不就在我們手
 [PAGE_BREAK]
 　上嗎？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『「傳送之杖」也有啊！我們
 [PAGE_BREAK]
 　就是被它傳送到這裡來的。
 [PAGE_BREAK]
 　』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0016]
+[卡里斯]
 『真的？那真是太巧了！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『我一直認為，最近大陸上的
 [PAGE_BREAK]
 　天地異變和神秘敵人都和這
@@ -519,7 +519,7 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 [PARAGRAPH]
 　。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0016]
+[卡里斯]
 『這確是有加以查明的必要。
 [PAGE_BREAK]
 　索爾殿下，既然這兩件東西
@@ -528,14 +528,14 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 [PARAGRAPH]
 　一起去看看嗎？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『當然可以！有卡里斯叔叔同
 [PAGE_BREAK]
 　行，什麼對手都不足為懼了
 [PAGE_BREAK]
 　！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『是呀！』
 [END]
 ```
@@ -543,7 +543,7 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 ### Page 9
 
 ```text
-[PORTRAIT_LEFT_BY_ID=0x0016]
+[卡里斯]
 『不愧是古代人建造的機兵，
 [PAGE_BREAK]
 　應付起來真是棘手的很‥幸
@@ -552,31 +552,31 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 [PARAGRAPH]
 　順利消滅這些敵人。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0013]
+[羅德曼]
 『危機已過，現在我們可以仔
 [PAGE_BREAK]
 　細研究這個遺跡了。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『卡里斯叔叔，這遺跡到底有
 [PAGE_BREAK]
 　什麼秘密，你還沒告訴我們
 [PAGE_BREAK]
 　呢！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0016]
+[卡里斯]
 『是這樣嗎？其實我也是從古
 [PAGE_BREAK]
 　籍上看來的，據說此地可能
 [PAGE_BREAK]
 　藏有「天空之鑰」。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『我聽過這東西，據說它是通
 [PAGE_BREAK]
 　往黃金城堡的唯一方法。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0016]
+[卡里斯]
 『我們並未遇料到會有敵人出
 [PAGE_BREAK]
 　現，這回算是相當的驚險‥
@@ -587,12 +587,12 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 [PAGE_BREAK]
 　裡就先交給你了。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『卡里斯叔叔，你要多保重喔
 [PAGE_BREAK]
 　！』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0016]
+[卡里斯]
 『索爾殿下，您和亞雷斯也要
 [PAGE_BREAK]
 　多小心！不過以你們的表現
@@ -606,7 +606,7 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 ### Page 10
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『羅德曼，那你打算怎麼辦呢
 [PAGE_BREAK]
 　？我很希望能有像你這樣的
@@ -615,7 +615,7 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 [PAGE_BREAK]
 　有很大的提昇。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0013]
+[羅德曼]
 『我‥唉，我想‥我還是不太
 [PAGE_BREAK]
 　適合。老友，我也要回城了
@@ -629,15 +629,15 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 ### Page 11
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0012]
+[蜜蒂]
 『唉，都是因為我的關係‥‥
 [PAGE_BREAK]
 　』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0006]
+[萊汀]
 『前輩，這怎麼說？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0012]
+[蜜蒂]
 『這是一件很久以前的往事了
 [PAGE_BREAK]
 　‥‥那時羅德曼將軍還在禁
@@ -646,12 +646,12 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 [PARAGRAPH]
 　為禁衛軍騎士不久‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0006]
+[萊汀]
 『啊！我想起來了！那時前輩
 [PAGE_BREAK]
 　妳向將軍他‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0012]
+[蜜蒂]
 『是的，那時還年輕的我被感
 [PAGE_BREAK]
 　情沖昏了頭，在大庭廣眾面
@@ -668,10 +668,10 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 [PAGE_BREAK]
 　‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0006]
+[萊汀]
 『原來是這樣‥‥。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0012]
+[蜜蒂]
 『那時的我傷心欲絕，雖把全
 [PAGE_BREAK]
 　部心思用在劍術上，仍然忘
@@ -688,7 +688,7 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 [PAGE_BREAK]
 　他多麼困擾了。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『沒關係！密蒂前輩，將軍的
 [PAGE_BREAK]
 　份就算是由妳代替了，今後
@@ -701,7 +701,7 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 [PAGE_BREAK]
 　煙消雲散！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0012]
+[蜜蒂]
 『‥索爾，謝謝你。我會記住
 [PAGE_BREAK]
 　這句話的。』
@@ -711,7 +711,7 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 ### Page 12
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『羅德曼，那你打算怎麼辦呢
 [PAGE_BREAK]
 　？我很希望能有像你這樣的
@@ -720,7 +720,7 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 [PAGE_BREAK]
 　有很大的提昇。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0013]
+[羅德曼]
 『老友，我很希望能與你們同行
 [PAGE_BREAK]
 　，可是我是受陛下的任命，
@@ -731,14 +731,14 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 [PAGE_BREAK]
 　離職守視同抗命。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0012]
+[蜜蒂]
 『是這樣嗎？‥真是遺憾，我本
 [PAGE_BREAK]
 　來以為可以再看到你昔日的
 [PAGE_BREAK]
 　英姿呢‥‥』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0013]
+[羅德曼]
 『這也是件沒辦法的事‥老友，
 [PAGE_BREAK]
 　保重！我得回城了。願你們
@@ -750,7 +750,7 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 ### Page 13
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『羅德曼，那你打算怎麼辦呢
 [PAGE_BREAK]
 　？我很希望能有像你這樣的
@@ -759,7 +759,7 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 [PARAGRAPH]
 　有很大的提昇。』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0013]
+[羅德曼]
 『是嗎？難得聽你這樣誇讚我
 [PAGE_BREAK]
 　，如果我這把老骨頭還能派
@@ -768,28 +768,28 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 [PARAGRAPH]
 　至。哈哈哈！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0008]
+[希莉亞]
 『太好啦！我知道羅德曼將軍
 [PAGE_BREAK]
 　的戰技一直都是沒話說的！
 [PAGE_BREAK]
 　』
 [PAGE_BREAK]
-[PORTRAIT_LEFT_BY_ID=0x0013]
+[羅德曼]
 『咦，妳不是‥妳不是希莉亞
 [PAGE_BREAK]
 　公主嗎？為何殿下‥會在這
 [PAGE_BREAK]
 　裡？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0008]
+[希莉亞]
 『將軍你都可以蹺班來考古了
 [PAGE_BREAK]
 　，我怎麼可以待在宮裏發呆
 [PAGE_BREAK]
 　呢？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『好啦，別大驚小怪了，為了
 [PAGE_BREAK]
 　解決這件事情，王國的強者
@@ -803,7 +803,7 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 ### Page 14
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0018]
+[希爾法]
 『‥我試了一下，這小丘上的
 [PAGE_BREAK]
 　法陣好像對這法杖上的魔力
@@ -814,12 +814,12 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 [PAGE_BREAK]
 　』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0008]
+[希莉亞]
 『快試，快試！我等不及要看
 [PAGE_BREAK]
 　了！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0018]
+[希爾法]
 『好吧，那我現在就開始‥米
 [PAGE_BREAK]
 　洛耶爾．希里卡恩．耶．哈
@@ -831,7 +831,7 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 ### Page 15
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『地震了！』
 [END]
 ```
@@ -839,10 +839,10 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 ### Page 16
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『哇啊啊，好可怕！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0018]
+[希爾法]
 『可能要起飛了，大家站穩！
 [PAGE_BREAK]
 　』
@@ -852,24 +852,24 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 ### Page 17
 
 ```text
-[PORTRAIT_RIGHT_BY_ID=0x0008]
+[希莉亞]
 『哇！飛了，飛了！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x001B]
+[巴拿羅西亞]
 『真是神奇！古代人的智慧和
 [PAGE_BREAK]
 　力量，果然不是我們所能想
 [PAGE_BREAK]
 　像的。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0015]
+[約拿]
 『這飛行岩開始高速飛行了‥
 [PAGE_BREAK]
 　希爾法，你知道它是要飛到
 [PAGE_BREAK]
 　哪裡去嗎？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0018]
+[希爾法]
 『嗄？這‥我也太不清楚，我
 [PAGE_BREAK]
 　只有使用這法杖啟動它而已
@@ -878,12 +878,12 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 [PARAGRAPH]
 　己的。』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『那‥那怎麼辦？我們總不能
 [PAGE_BREAK]
 　就這樣一直飛下去吧！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『別緊張‥‥這飛天丘總會飛
 [PAGE_BREAK]
 　到一個目的地的，這是在很
@@ -892,22 +892,22 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 [PARAGRAPH]
 　‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0018]
+[希爾法]
 『悠妮小姐，妳知道和這飛行
 [PAGE_BREAK]
 　岩有關的事嗎？』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0009]
+[悠妮]
 『‥好像有點印象‥‥』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0000]
+[索爾]
 『既然悠妮這麼說，我們就靜
 [PAGE_BREAK]
 　觀其變吧！看看這玩意到底
 [PAGE_BREAK]
 　會把我們帶到哪裡去！』
 [PAGE_BREAK]
-[PORTRAIT_RIGHT_BY_ID=0x0004]
+[亞雷斯]
 『呀呼！這樣飛真是過癮呢！
 [PAGE_BREAK]
 　』
