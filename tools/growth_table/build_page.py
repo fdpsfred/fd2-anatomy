@@ -23,7 +23,7 @@ PUBLISHED = REPO / "docs" / "character-stat-comparison" / "fd2_growth_tables.htm
 def render() -> str:
     """The template with /*__DATA__*/ and every {{address:<Ghidra name>}} filled in."""
     game = gen_growth.load()
-    data = json.dumps(gen_growth.page_data(game.characters), ensure_ascii=False, indent=1)
+    data = json.dumps(gen_growth.page_data(game), ensure_ascii=False, indent=1)
     html = re.sub(r"\{\{address:(\w+)\}\}", lambda m: f"0x{game.address(m.group(1)):05X}",
                   TEMPLATE.read_text(encoding="utf-8"))
     return html.replace("/*__DATA__*/", data.replace("</", "<\\/"))

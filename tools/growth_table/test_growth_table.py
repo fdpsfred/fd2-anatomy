@@ -133,6 +133,23 @@ def guide_rankings() -> list[tuple[str, str, str, int]]:
     return [(stat, name, job, corrected.get((stat, name), value)) for stat, name, job, value in out]
 
 
+def guide_spells() -> dict[tuple[str, str], list[tuple[int, str]]]:
+    """First table of spell_by_character.md: (character, job) -> (level, spell); level 0 for a spell the
+    character joins with."""
+    text = (GUIDE / "spell_by_character.md").read_text(encoding="utf-8")
+    text = text[text.index("*** 人物職業等級擁有的法術"):text.index("*** 法術列表")]
+    for wrong, right in (("麻痹術", "麻庳術"), ("麻痺術", "麻庳術"), ("祛麻術", "袪麻術"), ("祭司", "祭師")):
+        text = text.replace(wrong, right)                               # as in the name table
+    out, name = {}, ""
+    for who, job, spells in re.findall(r"^(\S*) +(\S+) +((?:(?:--|\d+) \S+ *)+)$", text, re.M):
+        name = guide_name(who) if who else name
+        out[name, job] = [(0 if level == "--" else int(level), spell)
+                          for level, spell in re.findall(r"(--|\d+) (\S+)", spells)]
+    # The guide leaves out his second entry of the same spell, which teaches nothing: 0x62783 is 17 0B
+    out["達克塞", "？？？"].append((23, "地震術"))
+    return out
+
+
 class Data(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -232,6 +249,52 @@ class Data(unittest.TestCase):
                 with self.subTest(character=c.name, job=f.job_name):
                     self.assertEqual(f.key_item, items.get(f.job_name))
 
+    def test_promotion_before_the_level_cap(self):
+        """洛娜 joins at level 12 with HP 72 + 6 * 11 = 138. At level 20 she has 138 + 8 * 6 to 138 + 8 * 7;
+        fd2_execute_class_promotion_with_dialog (0x31602) then adds one roll of the new growth, 11 to 14, and
+        sets the level to 1, and 39 level-ups follow."""
+        lorna, = (c for c in self.chars if c.name == "洛娜")
+        knight = lorna.forms[1]
+        rows = lorna.promoted_at(knight, 20)
+        self.assertEqual([r.level for r in rows], list(range(1, 41)))
+        self.assertEqual((rows[0].low["hp"], rows[0].high["hp"]), (186 + 11, 194 + 14))
+        self.assertEqual((rows[-1].low["hp"], rows[-1].high["hp"]), (186 + 40 * 11, 194 + 40 * 14))
+        self.assertEqual(lorna.promoted_at(knight, 40), knight.rows)
+
+    def test_spells_learned_at_a_level_are_the_guide_s(self):
+        guide = {k: [s for s in v if s[0]] for k, v in guide_spells().items()}
+        self.assertEqual({(c.name, f.job_name): list(f.learns) for c in self.chars for f in c.forms if f.learns},
+                         {k: v for k, v in guide.items() if v})
+
+    def test_spells_a_character_joins_with_are_the_guide_s(self):
+        known = {(name, job): sorted(s for level, s in v if not level) for (name, job), v in guide_spells().items()}
+        self.assertEqual({(c.name, c.forms[0].job_name): sorted(c.spells) for c in self.chars if c.spells},
+                         {k: v for k, v in known.items() if v})
+
+    def test_when_and_on_what_condition_a_character_joins(self):
+        joins = {c.name: (c.join.chapter, c.join.when, c.join.condition) for c in self.chars}
+        self.assertEqual(joins["索爾"], (1, "開場", ""))
+        self.assertEqual(joins["莎拉"], (22, "第 5 回合我方行動前", ""))
+        self.assertEqual(joins["鐵諾"], (3, "結尾", "他在這一場戰鬥中沒有陣亡"))
+        # fd2_chapter_23_end (0x24836-0x24842, 0x248B5-0x248BC)
+        self.assertEqual(joins["羅德曼"], (23, "結尾", "蜜蒂不在隊伍中，而且在第 14 回合以內結束戰鬥"))
+        # the page has no item numbers and no notes to refer to
+        self.assertEqual(joins["卡里斯"], (23, "結尾", "出戰的隊員持有天空之鑰"))
+        self.assertEqual(joins["凱麗"], (7, "結尾", "她在戰鬥中登場，而且沒有陣亡。凱麗要登場，必須有我方或友軍單位在"
+                                               "第 10 回合的敵方行動之前走到第 7 章的事件格"))
+        for name, (_, when, condition) in joins.items():
+            with self.subTest(name):
+                self.assertNotRegex(when + condition, "0x|見表|`|\\[")
+
+    def test_a_character_joins_in_the_chapter_the_game_says(self):
+        """The chapter of assets/characters.md against the code that puts the character into the party."""
+        s = gen_growth.survey.Survey()
+        chapters = {}
+        for a in s.p.call_args("fd2_init_runtime_char_from_base_growth", 0):
+            found = re.search(r"chapter_(\d+)_[ei]|__ch(\d+)_", a.func)     # chapter_08_end, event_handler_00__ch1_
+            chapters[s.page_text(0, a.value + 1)] = int(found.group(1) or found.group(2))
+        self.assertEqual({c.name: c.join.chapter for c in self.chars}, chapters)
+
     def test_races(self):
         self.assertEqual({c.name: c.race_name for c in self.chars}, races())
 
@@ -248,29 +311,35 @@ class Page(unittest.TestCase):
 
     def test_the_page_holds_the_parameters_of_every_character(self):
         self.assertEqual(build_page.main(["--out", str(self.page)]), 0)
-        chars = {c["name"]: c for c in self.data()["chars"]}
+        data = self.data()
+        self.assertEqual((data["promote_min"], data["cap"]), (20, 40))      # assets/tables/class_promotion.md
+        chars = {c["name"]: c for c in data["chars"]}
         self.assertEqual(len(chars), 32)
         # 洛娜: level 12 and growth as in the guide, base values as in assets/characters.md
         self.assertEqual(chars["洛娜"], {
             "id": 5, "name": "洛娜", "race": "人類", "base_job": "騎士", "join": 12, "cap": 40,
             "base": {"hp": 72, "mp": 0, "ap": 0, "dp": 0, "dx": 0}, "base_mv": 7, "promotable": True, "buggy": [],
+            "chapter": 8, "when": "結尾", "condition": "", "spells": [],
             "segments": [
                 {"kind": "base", "form": 0x05, "job_name": "騎士", "item_name": None, "mv_bonus": 0, "mv": 7,
-                 "from": 12, "to": 40, "spell_idx": 255,
+                 "from": 12, "to": 40, "spell_idx": 255, "learns": [],
                  "growth": {"hp": [6, 7], "mp": [0, 0], "ap": [6, 7], "dp": [5, 6], "dx": [2, 2]}},
                 {"kind": "promotion", "form": 0x25, "job_name": "聖騎士", "item_name": None, "mv_bonus": 1, "mv": 8,
-                 "from": 1, "to": 40, "spell_idx": 255,
+                 "from": 1, "to": 40, "spell_idx": 255, "learns": [],
                  "growth": {"hp": [11, 14], "mp": [0, 0], "ap": [9, 12], "dp": [8, 9], "dx": [2, 3]}},
                 {"kind": "promotion", "form": 0x37, "job_name": "龍騎士", "item_name": "飛龍卵", "mv_bonus": 2,
-                 "mv": 9, "from": 1, "to": 40, "spell_idx": 255,
+                 "mv": 9, "from": 1, "to": 40, "spell_idx": 255, "learns": [],
                  "growth": {"hp": [11, 14], "mp": [0, 0], "ap": [9, 13], "dp": [8, 9], "dx": [2, 3]}}]})
+        marin = chars["瑪琳"]
+        self.assertEqual((marin["spells"], marin["segments"][0]["learns"][:2]),
+                         (["治療術"], [[7, "解毒術"], [11, "回復術"]]))
         self.assertEqual(chars["凱拉斯"]["buggy"], [{"job_name": "聖戰士"}])
         self.assertFalse(chars["凱拉斯"]["promotable"])
 
     def test_the_parameters_of_the_page_give_the_stats_of_the_guide(self):
         """What the page holds is enough to reach the guide's stats: spawn stats, then one gain per level-up; a
         promotion adds one gain at once and starts at level 1. The page's own JavaScript is not run here:
-        verify_js_browser.js compares it."""
+        test_page.py does that."""
         build_page.main(["--out", str(self.page)])
         got = {}
         for c in self.data()["chars"]:

@@ -1,13 +1,17 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
 <meta charset="utf-8">
-<title>炎龍騎士團 2 · 角色成長數值表</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<title>炎龍騎士團 2 · 角色成長數值表</title>
+<meta name="description" content="炎龍騎士團 2 三十二名可加入角色，每條轉職路線、每一級的 HP／MP／AP／DP／DX 範圍：屬性排名、成長曲線比較、角色明細。">
 <style>
 /* ============================ tokens ============================ */
 :root{
   color-scheme: light dark;
   /* warm-biased neutrals + ember (flame-dragon) accent + steel counter-tone */
   --bg:#f4f1ea; --plane:#efeae0; --surface:#fbf9f4; --surface-2:#f2ede3;
-  --ink:#211c15; --ink-2:#5c554a; --ink-3:#8a8175;
+  --ink:#211c15; --ink-2:#5c554a; --ink-3:#6f675a;
   --line:#e2dccf; --line-2:#ccc4b3;
   --accent:#c0631b; --accent-2:#9c4d12; --accent-soft:#f6e3cf; --accent-ink:#fff8f0;
   --min:#2f6fae;      /* floor  (steel) */
@@ -26,7 +30,7 @@
 @media (prefers-color-scheme: dark){
   :root{
     --bg:#12100c; --plane:#0c0a07; --surface:#1b1712; --surface-2:#221d16;
-    --ink:#f3ede1; --ink-2:#c3baa9; --ink-3:#8f8676;
+    --ink:#f3ede1; --ink-2:#c3baa9; --ink-3:#a39a89;
     --line:#2c261d; --line-2:#3b3327;
     --accent:#e8933a; --accent-2:#f0a942; --accent-soft:#3a2a16; --accent-ink:#1a1206;
     --min:#5aa0e4; --min-soft:#152532;
@@ -40,7 +44,7 @@
 }
 :root[data-theme="light"]{
   --bg:#f4f1ea; --plane:#efeae0; --surface:#fbf9f4; --surface-2:#f2ede3;
-  --ink:#211c15; --ink-2:#5c554a; --ink-3:#8a8175;
+  --ink:#211c15; --ink-2:#5c554a; --ink-3:#6f675a;
   --line:#e2dccf; --line-2:#ccc4b3;
   --accent:#c0631b; --accent-2:#9c4d12; --accent-soft:#f6e3cf; --accent-ink:#fff8f0;
   --min:#2f6fae; --min-soft:#dfeaf5; --max:#c0631b; --max-soft:#f6e3cf; --hero:#8a5a12;
@@ -50,7 +54,7 @@
 }
 :root[data-theme="dark"]{
   --bg:#12100c; --plane:#0c0a07; --surface:#1b1712; --surface-2:#221d16;
-  --ink:#f3ede1; --ink-2:#c3baa9; --ink-3:#8f8676;
+  --ink:#f3ede1; --ink-2:#c3baa9; --ink-3:#a39a89;
   --line:#2c261d; --line-2:#3b3327;
   --accent:#e8933a; --accent-2:#f0a942; --accent-soft:#3a2a16; --accent-ink:#1a1206;
   --min:#5aa0e4; --min-soft:#152532; --max:#e8933a; --max-soft:#33240f; --hero:#e6b24d;
@@ -70,6 +74,7 @@ body{
 h1,h2,h3{margin:0; text-wrap:balance; font-weight:800; letter-spacing:-.01em}
 a{color:var(--accent)}
 button{font-family:inherit}
+small{font-size:14px; color:var(--ink-3)}
 
 /* ============================ shell ============================ */
 .wrap{max-width:1680px; margin:0 auto; padding:0 28px}
@@ -80,19 +85,26 @@ header.top{
 .top-inner{display:flex; align-items:flex-end; gap:20px; flex-wrap:wrap; padding:22px 0 16px}
 .brand{display:flex; flex-direction:column; gap:5px; min-width:0}
 .eyebrow{
-  font:600 11px/1 "Cascadia Code",ui-monospace,Consolas,monospace;
-  letter-spacing:.22em; text-transform:uppercase; color:var(--accent);
+  font-size:14px; line-height:1; font-weight:600; letter-spacing:.12em; color:var(--accent);
   display:flex; align-items:center; gap:8px;
 }
 .eyebrow::before{content:""; width:16px; height:2px; background:var(--accent); display:inline-block}
 h1{font-size:clamp(23px,3.4vw,33px); line-height:1.05}
-.brand p{margin:0; color:var(--ink-2); font-size:13.5px; max-width:60ch}
-.top-tools{margin-left:auto; display:flex; gap:8px; align-items:center}
+.brand p{margin:0; color:var(--ink-2); font-size:14px; max-width:60ch}
+.top-tools{margin-left:auto; display:flex; gap:8px; align-items:flex-end}
+@media(max-width:560px){.wrap{padding:0 16px} .top-tools{flex-wrap:wrap} .tab{padding:10px 11px}}
 .iconbtn{
   border:1px solid var(--line-2); background:var(--surface); color:var(--ink-2);
-  border-radius:9px; padding:8px 11px; cursor:pointer; font-size:13px; display:inline-flex; gap:6px; align-items:center;
+  border-radius:9px; padding:8px 11px; cursor:pointer; font-size:14px; display:inline-flex; gap:6px; align-items:center;
 }
 .iconbtn:hover{border-color:var(--accent); color:var(--accent)}
+
+.promote{border:1px solid var(--accent); border-radius:12px; padding:10px 14px; background:var(--accent-soft)}
+.promote label{font-weight:700; font-size:15px}
+.promote-row{display:flex; align-items:center; gap:14px}
+.promote input{flex:1 1 200px; min-width:0; height:28px; accent-color:var(--accent); cursor:pointer}
+.promote output{font-size:24px; font-weight:800; color:var(--accent-2)}
+.promote p{margin:0; font-size:14px; color:var(--ink-2)}
 
 /* tabs */
 .tabs{display:flex; gap:4px; padding:0 0 0}
@@ -106,7 +118,7 @@ h1{font-size:clamp(23px,3.4vw,33px); line-height:1.05}
 }
 .tab:hover:not([aria-selected="true"]){color:var(--ink)}
 
-main{padding:22px 0 60px}
+main.wrap{padding-top:22px; padding-bottom:60px}
 .panel{display:none}
 .panel.active{display:block}
 
@@ -117,24 +129,20 @@ main{padding:22px 0 60px}
   padding:14px 16px; margin-bottom:18px; box-shadow:var(--shadow);
 }
 .ctl{display:flex; flex-direction:column; gap:6px}
-.ctl > label{font:600 11px/1 "Cascadia Code",ui-monospace,monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-3)}
-.seg{display:inline-flex; background:var(--surface-2); border:1px solid var(--line); border-radius:10px; padding:3px; gap:2px}
+.ctl > label{font-size:14px; line-height:1; font-weight:600; color:var(--ink-3)}
+.ctlbuttons{display:flex; gap:8px}
+button,h3{white-space:nowrap}
+.seg{display:inline-flex; flex-wrap:wrap; background:var(--surface-2); border:1px solid var(--line); border-radius:10px; padding:3px; gap:2px}
 .seg button{
   appearance:none; border:none; background:transparent; color:var(--ink-2);
-  padding:6px 12px; border-radius:7px; cursor:pointer; font-size:13px; font-weight:600;
+  padding:6px 12px; border-radius:7px; cursor:pointer; font-size:14px; font-weight:600;
 }
 .seg button[aria-pressed="true"]{background:var(--accent); color:var(--accent-ink)}
-select{
-  appearance:none; border:1px solid var(--line-2); background:var(--surface); color:var(--ink);
-  border-radius:9px; padding:8px 30px 8px 11px; font-size:13.5px; cursor:pointer;
-  background-image:linear-gradient(45deg,transparent 50%,var(--ink-3) 50%),linear-gradient(135deg,var(--ink-3) 50%,transparent 50%);
-  background-position:calc(100% - 15px) 55%,calc(100% - 10px) 55%; background-size:5px 5px,5px 5px; background-repeat:no-repeat;
-}
 
 /* ============================ detail view ============================ */
 /* selection sidebar on the LEFT (3 category columns), detail content on the right */
-.detail-grid{display:grid; grid-template-columns:392px 1fr; gap:18px; align-items:start}
-@media(max-width:900px){.detail-grid{grid-template-columns:1fr}}
+.detail-grid{display:grid; grid-template-columns:450px minmax(0,1fr); gap:18px; align-items:start}
+@media(max-width:900px){.detail-grid{grid-template-columns:minmax(0,1fr)}}
 .roster{
   background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:6px 8px 10px;
   box-shadow:var(--shadow); position:sticky; top:12px; max-height:calc(100vh - 24px); overflow:auto;
@@ -143,18 +151,17 @@ select{
 .rostercols{display:grid; grid-template-columns:repeat(3,1fr); gap:2px 8px; align-items:start}
 @media(max-width:560px){.rostercols{grid-template-columns:1fr}}
 .rostercol{min-width:0}
-.roster h3{font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-3);
-  font-family:"Cascadia Code",ui-monospace,monospace; padding:8px 6px 5px}
+.roster h3{font-size:14px; color:var(--ink-3); padding:8px 6px 5px}
 .rbtn{
   display:flex; align-items:center; gap:5px; width:100%; text-align:left; border:none; background:transparent;
-  color:var(--ink); padding:5px 6px; border-radius:7px; cursor:pointer; font-size:13px;
+  color:var(--ink); padding:5px 6px; border-radius:7px; cursor:pointer; font-size:14px;
 }
 .rbtn .nm{white-space:nowrap}
 .rbtn:hover{background:var(--surface-2)}
 .rbtn[aria-current="true"]{background:var(--accent-soft); color:var(--accent-2); font-weight:700}
-.rbtn .rid{font:600 9px/1 "Cascadia Code",monospace; color:var(--ink-3); min-width:15px}
+.rbtn .rid{font:600 14px/1 "Cascadia Code",monospace; color:var(--ink-3); min-width:15px}
 .rbtn[aria-current="true"] .rid{color:var(--accent)}
-.rbtn .tag{margin-left:auto; font-size:9px; padding:1px 4px; border-radius:99px; background:var(--surface-2); color:var(--ink-3); flex:none}
+.rbtn .tag{margin-left:auto; font-size:14px; padding:1px 4px; border-radius:99px; background:var(--surface-2); color:var(--ink-3); flex:none}
 .tag.hero{background:color-mix(in srgb,var(--hero) 18%,transparent); color:var(--hero)}
 .tag.promo{background:color-mix(in srgb,var(--accent) 15%,transparent); color:var(--accent-2)}
 
@@ -163,39 +170,36 @@ select{
 .idcard{padding:18px 20px}
 .idhead{display:flex; align-items:baseline; gap:12px; flex-wrap:wrap}
 .idhead h2{font-size:26px}
-.idhead .sub{color:var(--ink-2); font-size:13.5px}
+.idhead .sub{color:var(--ink-2); font-size:14px}
 .chips{display:flex; gap:8px; flex-wrap:wrap; margin-top:12px}
-.chip{font-size:12.5px; padding:5px 10px; border-radius:8px; background:var(--surface-2); border:1px solid var(--line); color:var(--ink-2)}
+.chip{font-size:14px; padding:5px 10px; border-radius:8px; background:var(--surface-2); border:1px solid var(--line); color:var(--ink-2)}
 .chip b{color:var(--ink); font-weight:700}
 .chip.hero{border-color:color-mix(in srgb,var(--hero) 40%,var(--line)); color:var(--hero)}
+.joinfacts{display:grid; grid-template-columns:auto minmax(0,1fr); gap:4px 16px; margin:14px 0 0; font-size:15px}
+.joinfacts dt{color:var(--ink-2)}
+.joinfacts dd{margin:0}
 .basegrid{display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin-top:14px}
 @media(max-width:560px){.basegrid{grid-template-columns:repeat(3,1fr)}}
 .statcell{background:var(--surface-2); border:1px solid var(--line); border-radius:10px; padding:9px 10px}
-.statcell .k{font:600 10px/1 "Cascadia Code",monospace; letter-spacing:.1em; color:var(--ink-3)}
+.statcell .k{font-size:14px; line-height:1.2; color:var(--ink-3)}
 .statcell .v{font-size:19px; font-weight:800; margin-top:4px}
-.note-dx{margin:12px 0 0; font-size:12px; color:var(--ink-3); line-height:1.55}
+.note-dx{margin:12px 0 0; font-size:14px; color:var(--ink-3); line-height:1.55}
 
 /* segment table */
 .seg-block{padding:16px 18px 18px}
+.multiples{display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr)); gap:14px 20px}
+.mult{min-width:0}
+.mult h4{margin:0; font-size:15px}
 .seg-head{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px}
-.seg-head .badge{
-  font:700 11px/1 "Cascadia Code",monospace; letter-spacing:.08em; text-transform:uppercase;
-  padding:5px 9px; border-radius:7px; background:var(--accent-soft); color:var(--accent-2);
-}
-.seg-head .badge.base{background:var(--surface-2); color:var(--ink-2)}
 .seg-head h3{font-size:17px}
-.seg-head .rng{color:var(--ink-3); font-size:12.5px; margin-left:auto}
-.seg-meta{color:var(--ink-2); font-size:12.5px; margin:-2px 0 12px; display:flex; gap:14px; flex-wrap:wrap}
-.seg-meta .gspec b{color:var(--min)}
-.gm{display:inline-flex; gap:5px; align-items:baseline}
-.gm .lbl{font:600 10px/1 "Cascadia Code",monospace; color:var(--ink-3)}
+.xscroll{overflow-x:auto}
 
 .tbl-scroll{max-height:420px; overflow:auto; border:1px solid var(--line); border-radius:10px}
-table.grow{border-collapse:collapse; width:100%; font-size:13px}
+table.grow{border-collapse:collapse; width:100%; font-size:14px}
 table.grow th,table.grow td{padding:6px 10px; text-align:right; white-space:nowrap}
 table.grow thead th{
   position:sticky; top:0; background:var(--surface-2); color:var(--ink-2); z-index:1;
-  font:700 11px/1.2 "Cascadia Code",monospace; letter-spacing:.06em; border-bottom:1px solid var(--line-2);
+  font-weight:700; border-bottom:1px solid var(--line-2);
 }
 table.grow th.lv,table.grow td.lv{text-align:left; color:var(--ink-2); position:sticky; left:0; background:var(--surface)}
 table.grow thead th.lv{background:var(--surface-2); z-index:2}
@@ -206,54 +210,54 @@ table.grow td .mn{color:var(--min); font-weight:700}
 table.grow td .sep{color:var(--ink-3); margin:0 2px}
 table.grow td .mx{color:var(--max); font-weight:700}
 table.grow td.eq{color:var(--ink)}
+table.grow .sp{text-align:left; white-space:normal; min-width:11em}
+table.grow tr.promo td{text-align:left; white-space:normal; padding:10px 12px; background:var(--accent-soft) !important;
+  color:var(--ink); border-top:2px solid var(--accent); border-bottom:2px solid var(--accent)}
 .milestone td{box-shadow:inset 0 1px 0 var(--line-2)}
 
 /* per-char sparkchart */
 .spark-wrap{padding:14px 18px 6px}
-.spark-head{display:flex; align-items:center; gap:10px; margin-bottom:6px}
+.spark-head{display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:6px}
 .spark-head h3{font-size:15px}
 
 /* ============================ compare view ============================ */
 /* selection sidebar on the LEFT (4 columns), comparison chart on the right (kept wide) */
-.cmp-layout{display:grid; grid-template-columns:440px 1fr; gap:18px; align-items:start}
-@media(max-width:900px){.cmp-layout{grid-template-columns:1fr}}
+.cmp-layout{display:grid; grid-template-columns:504px minmax(0,1fr); gap:18px; align-items:start}
+@media(max-width:1360px){.cmp-layout{grid-template-columns:392px minmax(0,1fr)} .buildgroups{--columns:3}}
+@media(max-width:900px){.cmp-layout{grid-template-columns:minmax(0,1fr)}}
 .charpick{
   background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:10px 12px; box-shadow:var(--shadow);
   position:sticky; top:12px; max-height:calc(100vh - 24px); overflow:auto;
 }
-.charpick h3{font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-3);
-  font-family:"Cascadia Code",monospace; margin-bottom:9px; line-height:1.5}
+.charpick h3{font-size:16px}
+.charpick > p{margin:2px 0 9px; font-size:14px; color:var(--ink-2)}
 /* right column of the compare grid: chart + (on this tab) the relocated method,
    making the column tall enough for the sticky picker to actually stick */
 .cmp-right{min-width:0; display:flex; flex-direction:column; gap:18px}
 .cmp-right .method{margin-top:0}
-.cmp-right .method-grid{grid-template-columns:1fr 1fr}
-@media(max-width:900px){.cmp-right .method-grid{grid-template-columns:1fr}}
-.pickgrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:7px}
+
 .pick{
   display:flex; align-items:center; gap:8px; border:1px solid var(--line); background:var(--surface-2);
-  border-radius:9px; padding:6px 9px; cursor:pointer; font-size:13.5px; user-select:none;
+  border-radius:9px; padding:6px 9px; cursor:pointer; font-size:14px; user-select:none;
 }
 .pick:hover{border-color:var(--line-2)}
-.pick input{display:none}
+.pick:disabled{opacity:.45; cursor:not-allowed}
 .pick .dot{width:11px; height:11px; border-radius:3px; background:var(--line-2); flex:none}
-.pick.on{border-color:var(--sc); background:color-mix(in srgb,var(--sc) 12%,var(--surface))}
-.pick.on .dot{background:var(--sc)}
-.pick.on .nm{color:var(--sc); font-weight:700}   /* selected chip text = its line colour */
+.pick[aria-pressed="true"]{border-color:var(--sc); background:color-mix(in srgb,var(--sc) 12%,var(--surface))}
+.pick[aria-pressed="true"] .dot{background:var(--sc)}
+.pick[aria-pressed="true"] .nm{color:var(--sc); font-weight:700}   /* the name in the colour of its line */
 .pick .nm{white-space:nowrap}
-.pick .build{margin-left:auto}
-.pick select{padding:3px 22px 3px 7px; font-size:11.5px; border-radius:6px}
 
 /* build picker grouped by character (each build = one full growth path);
    four narrow side-by-side columns in the left sidebar, chart stays wide on the right */
-.buildgroups{display:grid; grid-template-columns:repeat(4,1fr); gap:7px; align-items:start}
-@media(max-width:560px){.buildgroups{grid-template-columns:repeat(2,1fr)}}
+.buildgroups{display:grid; grid-template-columns:repeat(var(--columns,4),1fr); gap:7px; align-items:start}
+@media(max-width:560px){.buildgroups{--columns:2}}
 .cgroup{border:1px solid var(--line); border-radius:10px; background:var(--surface-2); padding:6px 7px; min-width:0}
 .cghead{display:flex; align-items:baseline; gap:4px; flex-wrap:wrap; margin-bottom:6px}
-.cghead .rid{font:600 9px/1 "Cascadia Code",monospace; color:var(--ink-3)}
-.cghead .cgname{font-weight:800; font-size:13px; color:var(--ink); white-space:nowrap}
-.cghead .cgsub{flex-basis:100%; font-size:9.5px; color:var(--ink-3); line-height:1.3}
-.cghead .cgtag{font-size:9px; padding:0 5px; border-radius:99px;
+.cghead .rid{font:600 14px/1 "Cascadia Code",monospace; color:var(--ink-3)}
+.cghead .cgname{font-weight:800; font-size:14px; color:var(--ink); white-space:nowrap}
+.cghead .cgsub{flex-basis:100%; font-size:14px; color:var(--ink-3); line-height:1.3}
+.cghead .cgtag{font-size:14px; padding:0 5px; border-radius:99px;
   background:color-mix(in srgb,var(--hero) 18%,transparent); color:var(--hero)}
 .cgbuilds{display:flex; flex-wrap:wrap; gap:4px}
 .cgbuilds .pick{flex:0 0 auto; padding:3px 7px; gap:5px}
@@ -262,47 +266,52 @@ table.grow td.eq{color:var(--ink)}
 .chart-card{background:var(--chart-surface); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow); padding:16px 18px 10px}
 .chart-head{display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:6px}
 .chart-head h2{font-size:19px}
-.chart-head .yl{color:var(--ink-3); font-size:12.5px}
+.chart-head .yl{color:var(--ink-3); font-size:14px}
 .chart-box{position:relative; width:100%}
-svg.chart{display:block; width:100%; height:auto; overflow:visible}
+svg.chart{display:block; width:100%; height:auto; overflow:visible; font-size:14px}
 .legend{display:flex; gap:14px; flex-wrap:wrap; padding:10px 2px 2px}
-.lg{display:inline-flex; align-items:center; gap:7px; font-size:13px; color:var(--ink-2)}
+.lg{display:inline-flex; align-items:center; gap:7px; font-size:14px; color:var(--ink-2)}
 .lg .sw{width:14px; height:3px; border-radius:2px}
-.lg .sw.d{width:16px; height:0; border-top:2px dashed}
-.lg.lgnote{color:var(--ink-3); font-size:12px}
+.lg .sw.d{width:22px; height:0; border-top:2px dashed; border-radius:0}
+.lg.lgnote{color:var(--ink-3); font-size:14px}
 .tip{
   position:absolute; pointer-events:none; background:var(--surface); border:1px solid var(--line-2);
-  border-radius:9px; padding:8px 10px; font-size:12.5px; box-shadow:var(--shadow); min-width:130px; z-index:5;
+  border-radius:9px; padding:8px 10px; font-size:14px; box-shadow:var(--shadow); min-width:130px; z-index:5;
   opacity:0; transition:opacity .08s;
 }
-.tip h4{font-size:12px; margin:0 0 5px; color:var(--ink-3); font-weight:700}
+.tip h4{font-size:14px; margin:0 0 5px; color:var(--ink-3); font-weight:700}
 .tip .row{display:flex; align-items:center; gap:7px; justify-content:space-between}
 .tip .row .nm{display:flex; align-items:center; gap:6px}
 .tip .row .sw{width:10px; height:10px; border-radius:3px; flex:none}
 .tip .row .val{font-weight:700}
+.tip em{font-style:normal; color:var(--ink-3)}
 
 .empty{padding:50px 20px; text-align:center; color:var(--ink-3)}
 
 /* ============================ method ============================ */
 .method{margin-top:26px; background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:20px 22px; box-shadow:var(--shadow)}
-.method h2{font-size:16px; margin-bottom:12px; display:flex; align-items:center; gap:9px}
-.method h2 .eyebrow{margin:0}
-.method-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px 26px}
-.method h4{font:700 12px/1 "Cascadia Code",monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); margin:0 0 7px}
-.method p{margin:0 0 8px; font-size:13px; color:var(--ink-2)}
-.method code{font-family:"Cascadia Code",ui-monospace,monospace; font-size:12px; background:var(--surface-2); padding:1px 5px; border-radius:5px; color:var(--ink)}
+.method summary{cursor:pointer; font-size:17px; font-weight:800}
+.method-grid{margin-top:14px; display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px 26px}
+.method h3{font-size:16px; margin:0 0 6px}
+.method code{font-family:"Cascadia Code",ui-monospace,monospace; font-size:14px; background:var(--surface-2); padding:1px 5px; border-radius:5px; color:var(--ink)}
 .method .warn{border-left:3px solid var(--max); padding-left:12px}
-footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:center}
+footer{padding:26px 0 40px; color:var(--ink-3); font-size:14px; text-align:center}
 
 /* ============================ ranking view ============================ */
 /* one column per attribute; each column ranks every (character x class build)
    endpoint by that attribute's final value as a left-aligned horizontal bar. */
 .rankintro{background:var(--surface); border:1px solid var(--line); border-radius:14px;
-  padding:12px 16px; margin-bottom:16px; box-shadow:var(--shadow); font-size:13px; color:var(--ink-2); line-height:1.6}
+  padding:12px 16px; margin-bottom:16px; box-shadow:var(--shadow); font-size:14px; color:var(--ink-2); line-height:1.6}
 .rankintro b{color:var(--ink); font-weight:700}
 .rankgrid{display:grid; grid-template-columns:repeat(5,1fr); gap:12px; align-items:start}
-@media(max-width:1200px){.rankgrid{grid-template-columns:repeat(3,1fr)}}
-@media(max-width:760px){.rankgrid{grid-template-columns:1fr}}
+@media(max-width:1480px){.rankgrid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:980px){.rankgrid{grid-template-columns:repeat(2,1fr)}}
+#rankStat{display:none; margin-bottom:12px}
+@media(max-width:760px){
+  .rankgrid{grid-template-columns:minmax(0,1fr)}
+  #rankStat{display:inline-flex}
+  .rcol:not(.on){display:none !important}
+}
 .rcol{background:var(--surface); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow);
   padding:11px 11px 13px; min-width:0; display:flex; flex-direction:column}
 .rhead{display:flex; flex-direction:column; gap:8px; padding-bottom:9px; border-bottom:1px solid var(--line)}
@@ -311,23 +320,29 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
 .rctls{display:flex; gap:6px; flex-wrap:wrap}
 .rseg{display:inline-flex; background:var(--surface-2); border:1px solid var(--line); border-radius:8px; padding:2px; gap:2px}
 .rseg button{appearance:none; border:none; background:transparent; color:var(--ink-2);
-  padding:4px 8px; border-radius:6px; cursor:pointer; font-size:11px; font-weight:600; white-space:nowrap}
+  padding:4px 8px; border-radius:6px; cursor:pointer; font-size:14px; font-weight:600; white-space:nowrap}
 .rseg button[aria-pressed="true"]{background:var(--accent); color:var(--accent-ink)}
 .rlist{overflow-y:auto; max-height:calc(100vh - 232px); margin-top:9px; padding-right:3px}
 .rrow{position:relative; height:26px; margin:0 0 4px; border-radius:6px; overflow:hidden;
   background:var(--surface-2); border:1px solid var(--line)}
-.rbar{position:absolute; left:0; top:0; bottom:0; border-radius:6px 0 0 6px; opacity:.5; transition:width .25s ease}
+/* up to the smallest value, from there to the largest, and the end the column is sorted by */
+.rbar,.rspan,.rend{position:absolute; top:0; bottom:0; background:var(--rc)}
+.rbar{left:0; opacity:.5}
+.rspan{opacity:.22}
+.rend{width:3px}
 .rlab{position:absolute; left:9px; top:0; height:100%; display:flex; align-items:center; gap:7px; z-index:2;
-  font-size:12px; font-weight:600; white-space:nowrap; color:var(--ink); text-shadow:var(--bar-outline)}
-.rlab .rk{font:700 10px/1 "Cascadia Code",ui-monospace,monospace; color:var(--ink-3); min-width:16px; text-align:right}
+  font-size:14px; font-weight:600; white-space:nowrap; color:var(--ink); text-shadow:var(--bar-outline)}
+.rlab .rk{font:700 14px/1 "Cascadia Code",ui-monospace,monospace; color:var(--ink-3); min-width:16px; text-align:right}
 .rval{position:absolute; right:9px; top:0; height:100%; display:flex; align-items:center; z-index:2;
-  font-size:12px; font-weight:800; color:var(--ink); text-shadow:var(--bar-outline)}
-@media(prefers-reduced-motion:reduce){.rbar{transition:none}}
+  font-size:14px; color:var(--ink-2); text-shadow:var(--bar-outline)}
+.rval b{font-weight:800; color:var(--ink)}
 
 .hidden{display:none !important}
 :focus-visible{outline:2px solid var(--accent); outline-offset:2px; border-radius:6px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+</head>
+<body>
 
 <header class="top">
   <div class="wrap">
@@ -335,16 +350,21 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
       <div class="brand">
         <span class="eyebrow">炎龍騎士團 2 · 逆向工程資料</span>
         <h1>角色成長數值表</h1>
-        <p>每位可加入角色從初始等級到最高等級、每一級的 HP／MP／AP／DP／DX。數值直接由 <span class="mono">FD2.LE</span> 的角色基礎表與成長表推導，並附「全程最小成長」與「全程最大成長」兩個界限版本。</p>
+        <p>三十二名可加入角色，從加入到等級上限每一級的 HP／MP／AP／DP／DX。每次升級的成長是隨機的，所以每個數值都有兩個界限：每次都擲到最小的「全程最小」，與每次都擲到最大的「全程最大」。</p>
       </div>
       <div class="top-tools">
+        <div class="promote">
+          <label for="promoteAt">轉職時的等級</label>
+          <div class="promote-row"><input type="range" id="promoteAt" step="1"><output id="promoteOut" for="promoteAt" class="num">LV40</output></div>
+          <p>LV20 起可以轉職，轉職後等級回到 1。三個分頁都依這個等級計算。</p>
+        </div>
         <button class="iconbtn" id="themeBtn" title="切換主題">◐ 主題</button>
       </div>
     </div>
     <div class="tabs" role="tablist">
       <button class="tab" role="tab" id="tab-rank" aria-selected="true" aria-controls="panel-rank">屬性排名</button>
-      <button class="tab" role="tab" id="tab-compare" aria-selected="false" aria-controls="panel-compare">成長曲線比較</button>
-      <button class="tab" role="tab" id="tab-detail" aria-selected="false" aria-controls="panel-detail">角色明細</button>
+      <button class="tab" role="tab" id="tab-compare" aria-selected="false" tabindex="-1" aria-controls="panel-compare">成長曲線比較</button>
+      <button class="tab" role="tab" id="tab-detail" aria-selected="false" tabindex="-1" aria-controls="panel-detail">角色明細</button>
     </div>
   </div>
 </header>
@@ -370,18 +390,21 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
         <div class="seg" id="cmpVer" role="group" aria-label="版本">
           <button data-v="max" aria-pressed="true">全程最大數值成長</button>
           <button data-v="min" aria-pressed="false">全程最小數值成長</button>
+          <button data-v="band" aria-pressed="false">範圍</button>
         </div>
       </div>
       <div class="ctl">
-        <div class="seg" style="background:transparent;border:none;padding:0">
+        <div class="ctlbuttons">
           <button class="iconbtn" id="cmpClear">清除所有選擇</button>
+          <button class="iconbtn" id="cmpTable" aria-expanded="false" aria-controls="cmpTableView">顯示數值表</button>
         </div>
       </div>
     </div>
 
     <div class="cmp-layout">
       <div class="charpick">
-        <h3>職業組合（最多 8 條 · 依序上色 · 可同時比較同角色不同進階職）</h3>
+        <h3>職業組合</h3>
+        <p>最多 8 條，選滿時要先取消一條。可以同時比較同一名角色的不同進階職業。</p>
         <div class="buildgroups" id="pickgrid"></div>
       </div>
 
@@ -395,6 +418,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
             <div class="empty" id="chartEmpty">請於左方勾選至少一個職業組合。</div>
           </div>
           <div class="legend" id="legend"></div>
+          <div class="tbl-scroll" id="cmpTableView" hidden></div>
         </div>
         <!-- 推導依據 (method) is relocated here on the compare tab so the right
              column is tall enough for the left picker to stay sticky -->
@@ -405,48 +429,53 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
   <!-- ================= RANKING ================= -->
   <section class="panel active" id="panel-rank" role="tabpanel" aria-labelledby="tab-rank">
     <div class="rankintro">
-      每一欄為一項屬性，把所有<b>「角色 × 職業組合」</b>依該屬性在<b>各自最高等級的最終值</b>排名（一般 LV40／蓋亞・渥德 LV99；可轉職角色每條轉職線各一條、承接基礎職 LV40）。每欄可獨立切換<b>最大／最小成長</b>與<b>升／降冪</b>；橫條長度相對於該欄目前的最大值，名次與名字寫在橫條左端，數值在右端。
+      每一欄把所有<b>「角色 × 職業組合」</b>依該屬性在<b>各自最高等級的數值</b>排名：可轉職的角色每條轉職路線各一列，<b>在 LV<span id="rankPromote"></span> 轉職</b>；蓋亞、渥德到 LV99，其他角色到 LV40。橫條的淺色段是全程最小到全程最大成長的範圍，豎線是目前排名用的那一端。每欄可以各自切換<b>最大／最小成長</b>與<b>升／降冪</b>。
     </div>
+    <div class="seg" id="rankStat" role="group" aria-label="排名的屬性"></div>
     <div class="rankgrid" id="rankGrid"></div>
   </section>
 
   <!-- ================= METHOD ================= -->
-  <div class="method">
-    <h2><span class="eyebrow">推導依據</span></h2>
+  <details class="method">
+    <summary>推導依據</summary>
     <div class="method-grid">
       <div>
-        <h4>初始等級與基礎值</h4>
-        <p>基礎 HP／MP／AP／DP／DX 取自角色基礎表（<code>@0x61DA1</code>，每筆 24 byte）。初始等級是剛成為隊員時的等級：有些角色加入後，資料又在該章結尾被戰場上的自己整筆蓋過，等級以 <span class="mono">FDFIELD.DAT</span> 的出場紀錄為準（在那場戰鬥中升的等級另計）；其他角色以基礎表的等級欄為準。</p>
+        <h3>加入時的數值</h3>
+        <p>基礎值取自角色基礎表（<code>@0x61DA1</code>，每筆 24 byte）。加入時的數值是固定的：<code>HP、MP = 基礎 + 最小成長 ×（等級 − 1）</code>，<code>AP、DP、DX = 基礎 + 最小成長 × 等級</code>。</p>
+        <p>加入等級是剛成為隊員時的等級。有些角色加入後，資料又在該章結尾被戰場上的自己整筆蓋過，等級以 <span class="mono">FDFIELD.DAT</span> 的出場紀錄為準；其他角色以基礎表的等級欄為準。每名角色都只有一種加入等級。</p>
       </div>
       <div>
-        <h4>每級成長公式</h4>
-        <p>登場（招募）當下屬性為固定值：<code>HP/MP = 基礎 + 最小成長×(LV−1)</code>；<code>AP/DP/DX = 基礎 + 最小成長×LV</code>。之後每升一級，各屬性各擲一次成長。</p>
+        <h3>每次升級的成長</h3>
+        <p>成長表（<code>@0x620A1</code>）的每項屬性是一對數字 <code>(最小, 上界)</code>。每升一級，五項屬性各擲一次，結果落在最小到上界減 1；兩個數字相等時固定是那個值。</p>
+        <p><b style="color:var(--min)">全程最小</b>是每次都擲到最小，<b style="color:var(--max)">全程最大</b>是每次都擲到最大。實際遊玩會落在兩者之間。</p>
       </div>
       <div>
-        <h4>命中／迴避／MV</h4>
-        <p><b>命中</b>與<b>迴避</b>由 DX 導出（<code>recalculate_combat_stats</code>）：未裝備且沒有加速狀態時皆＝DX，裝備才分別加 HT／EV 加成，故不另列欄。<b>MV 移動力</b>不隨等級變化，轉職時依新職業增加 0～2 點。使用道具永久增加的屬性與移動力都沒有算進來。EX 為經驗值 carry，非屬性。</p>
+        <h3>轉職</h3>
+        <p>LV20 以上就能轉職。轉職時立刻依新職業的成長範圍擲一次，加在原來的屬性上，等級回到 1，之後依新職業的成長升到 LV40。移動力依新職業增加 0～2 點，不隨等級變化。</p>
+        <p>越早轉職，少掉的基礎職業成長越多，最後的數值越低。加入時已經超過所選等級的角色，以加入等級轉職。</p>
       </div>
       <div>
-        <h4>最小 vs 最大版本</h4>
-        <p>成長表 <code>@0x620A1</code> 每屬性記 <code>(最小, 上界)</code>；每級實際成長落在 <code>[最小, 上界−1]</code>，兩值相等時固定是最小值。<b style="color:var(--min)">最小版本</b>＝每級都擲最小；<b style="color:var(--max)">最大版本</b>＝登場後每級都擲最大。升到 LV40 才轉職、且不使用永久提高屬性的道具時，兩者就是下限與上限；提早轉職會少掉基礎職業剩下的成長，可能低於最小版本。登場當級兩版本相同。</p>
+        <h3>法術</h3>
+        <p>升級後的等級等於習得表的等級時學會法術，學什麼由當時的職業決定。加入時已經超過的等級，或轉職前沒有升到的等級，都不會補學。</p>
       </div>
       <div>
-        <h4>轉職（第二段成長）</h4>
-        <p>等級 20 以上就能轉職，本頁以練到 LV40 才轉職計算：等級歸 1、屬性沿用基礎職 LV40 的結果，並立即獲得一次新職業的成長，再從 LV1 練到 LV40。多條轉職線者分別列出。</p>
+        <h3>等級上限</h3>
+        <p>一般角色是 LV40。<b style="color:var(--hero)">蓋亞、渥德</b>不能轉職，但可以升到 <b style="color:var(--hero)">LV99</b>（程式以形態編號 0x1E、0x1F 判定）。</p>
       </div>
       <div>
-        <h4>等級上限</h4>
-        <p>一般角色上限 LV40。<b style="color:var(--hero)">蓋亞、渥德</b>不能轉職，但可一路升到 <b style="color:var(--hero)">LV99</b>（程式以形態編號 0x1E／0x1F 判定）。</p>
+        <h3>沒有算進來的</h3>
+        <p>裝備；永久提高能力的道具（生命之實、魔力水晶、力量藥水、耐力藥水、速度藥水，以及增加移動力的風精之羽）；加入的那場戰鬥中升的等級。</p>
+        <p>命中與迴避由 DX 導出：沒有裝備也沒有加速狀態時都等於 DX，所以不另外列。</p>
       </div>
-      <div>
-        <h4 class="warn" style="color:var(--max)">已知例外</h4>
-        <p class="warn">凱拉斯（龍劍士）程式上被判定可轉職成「聖戰士」，但實際轉職會使遊戲 crash，因此不列為有效路線。其他一加入就是進階職業的角色都不能轉職。</p>
+      <div class="warn">
+        <h3>凱拉斯不能轉職</h3>
+        <p>凱拉斯（龍劍士）會出現在轉職選單，可以轉成「聖戰士」，但確認後遊戲會當掉，所以不列入。其他一加入就是進階職業的角色都不會出現在選單。</p>
       </div>
     </div>
-  </div>
+  </details>
 
   <footer>
-    數值來源：<span class="mono">FD2.LE</span>（炎龍騎士團合輯版 · 二代）逆向工程。成長為隨機區間：升到 LV40 才轉職、且不使用永久提高屬性的道具時，數值落在最小～最大之間。
+    數值來源：<span class="mono">FD2.LE</span> 與 <span class="mono">FDFIELD.DAT</span>（炎龍騎士團合輯版 · 二代），公式取自逆向還原的遊戲程式。
   </footer>
 </main>
 
@@ -458,13 +487,19 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
   "dp",
   "dx"
  ],
+ "promote_min": 20,
+ "cap": 40,
  "chars": [
   {
    "id": 0,
    "name": "索爾",
    "race": "人類",
    "base_job": "劍士",
+   "chapter": 1,
+   "when": "開場",
+   "condition": "",
    "join": 1,
+   "spells": [],
    "cap": 40,
    "base": {
     "hp": 42,
@@ -508,7 +543,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        2
       ]
      },
-     "spell_idx": 255
+     "spell_idx": 255,
+     "learns": []
     },
     {
      "kind": "promotion",
@@ -541,7 +577,13 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        4
       ]
      },
-     "spell_idx": 4
+     "spell_idx": 4,
+     "learns": [
+      [
+       4,
+       "破龍擊"
+      ]
+     ]
     },
     {
      "kind": "promotion",
@@ -574,7 +616,33 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        3
       ]
      },
-     "spell_idx": 10
+     "spell_idx": 10,
+     "learns": [
+      [
+       4,
+       "再生術"
+      ],
+      [
+       8,
+       "天火術"
+      ],
+      [
+       14,
+       "神雷術"
+      ],
+      [
+       20,
+       "聖光彈"
+      ],
+      [
+       24,
+       "裂地術"
+      ],
+      [
+       30,
+       "傳送術"
+      ]
+     ]
     }
    ]
   },
@@ -583,7 +651,11 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "name": "哈諾",
    "race": "人類",
    "base_job": "戰士",
+   "chapter": 1,
+   "when": "第 3 回合友軍行動前",
+   "condition": "",
    "join": 1,
+   "spells": [],
    "cap": 40,
    "base": {
     "hp": 36,
@@ -627,7 +699,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        2
       ]
      },
-     "spell_idx": 255
+     "spell_idx": 255,
+     "learns": []
     },
     {
      "kind": "promotion",
@@ -660,7 +733,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        3
       ]
      },
-     "spell_idx": 255
+     "spell_idx": 255,
+     "learns": []
     },
     {
      "kind": "promotion",
@@ -693,7 +767,21 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        2
       ]
      },
-     "spell_idx": 15
+     "spell_idx": 15,
+     "learns": [
+      [
+       4,
+       "魔鎧術"
+      ],
+      [
+       11,
+       "再生術"
+      ],
+      [
+       18,
+       "解毒術"
+      ]
+     ]
     }
    ]
   },
@@ -702,7 +790,11 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "name": "鐵諾",
    "race": "人類",
    "base_job": "劍士",
+   "chapter": 3,
+   "when": "結尾",
+   "condition": "他在這一場戰鬥中沒有陣亡",
    "join": 4,
+   "spells": [],
    "cap": 40,
    "base": {
     "hp": 40,
@@ -746,7 +838,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        2
       ]
      },
-     "spell_idx": 255
+     "spell_idx": 255,
+     "learns": []
     },
     {
      "kind": "promotion",
@@ -779,7 +872,13 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        3
       ]
      },
-     "spell_idx": 6
+     "spell_idx": 6,
+     "learns": [
+      [
+       4,
+       "熾炎刀"
+      ]
+     ]
     }
    ]
   },
@@ -788,7 +887,11 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "name": "哈瓦特",
    "race": "人類",
    "base_job": "戰士",
+   "chapter": 13,
+   "when": "結尾",
+   "condition": "",
    "join": 23,
+   "spells": [],
    "cap": 40,
    "base": {
     "hp": 30,
@@ -832,7 +935,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        1
       ]
      },
-     "spell_idx": 255
+     "spell_idx": 255,
+     "learns": []
     },
     {
      "kind": "promotion",
@@ -865,7 +969,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        3
       ]
      },
-     "spell_idx": 255
+     "spell_idx": 255,
+     "learns": []
     },
     {
      "kind": "promotion",
@@ -898,7 +1003,21 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        2
       ]
      },
-     "spell_idx": 16
+     "spell_idx": 16,
+     "learns": [
+      [
+       3,
+       "風行術"
+      ],
+      [
+       9,
+       "再生術"
+      ],
+      [
+       16,
+       "解毒術"
+      ]
+     ]
     }
    ]
   },
@@ -907,7 +1026,11 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "name": "亞雷斯",
    "race": "人類",
    "base_job": "騎士",
+   "chapter": 1,
+   "when": "開場",
+   "condition": "",
    "join": 1,
+   "spells": [],
    "cap": 40,
    "base": {
     "hp": 48,
@@ -951,7 +1074,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        2
       ]
      },
-     "spell_idx": 255
+     "spell_idx": 255,
+     "learns": []
     },
     {
      "kind": "promotion",
@@ -984,7 +1108,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        3
       ]
      },
-     "spell_idx": 255
+     "spell_idx": 255,
+     "learns": []
     },
     {
      "kind": "promotion",
@@ -1017,7 +1142,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        3
       ]
      },
-     "spell_idx": 255
+     "spell_idx": 255,
+     "learns": []
     }
    ]
   },
@@ -1026,7 +1152,11 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "name": "洛娜",
    "race": "人類",
    "base_job": "騎士",
+   "chapter": 8,
+   "when": "結尾",
+   "condition": "",
    "join": 12,
+   "spells": [],
    "cap": 40,
    "base": {
     "hp": 72,
@@ -1070,7 +1200,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        2
       ]
      },
-     "spell_idx": 255
+     "spell_idx": 255,
+     "learns": []
     },
     {
      "kind": "promotion",
@@ -1103,7 +1234,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        3
       ]
      },
-     "spell_idx": 255
+     "spell_idx": 255,
+     "learns": []
     },
     {
      "kind": "promotion",
@@ -1136,7 +1268,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        3
       ]
      },
-     "spell_idx": 255
+     "spell_idx": 255,
+     "learns": []
     }
    ]
   },
@@ -1145,7 +1278,11 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "name": "萊汀",
    "race": "人類",
    "base_job": "騎士",
+   "chapter": 10,
+   "when": "結尾",
+   "condition": "",
    "join": 18,
+   "spells": [],
    "cap": 40,
    "base": {
     "hp": 70,
@@ -1189,7 +1326,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        2
       ]
      },
-     "spell_idx": 255
+     "spell_idx": 255,
+     "learns": []
     },
     {
      "kind": "promotion",
@@ -1222,7 +1360,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        3
       ]
      },
-     "spell_idx": 255
+     "spell_idx": 255,
+     "learns": []
     },
     {
      "kind": "promotion",
@@ -1255,7 +1394,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        3
       ]
      },
-     "spell_idx": 255
+     "spell_idx": 255,
+     "learns": []
     }
    ]
   },
@@ -1264,7 +1404,11 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "name": "蘭斯洛特",
    "race": "人類",
    "base_job": "聖騎士",
+   "chapter": 18,
+   "when": "結尾",
+   "condition": "",
    "join": 4,
+   "spells": [],
    "cap": 40,
    "base": {
     "hp": 281,
@@ -1308,7 +1452,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        4
       ]
      },
-     "spell_idx": 255
+     "spell_idx": 255,
+     "learns": []
     }
    ]
   },
@@ -1317,7 +1462,11 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "name": "希莉亞",
    "race": "人類",
    "base_job": "弓兵",
+   "chapter": 2,
+   "when": "結尾",
+   "condition": "",
    "join": 3,
+   "spells": [],
    "cap": 40,
    "base": {
     "hp": 32,
@@ -1361,7 +1510,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        2
       ]
      },
-     "spell_idx": 255
+     "spell_idx": 255,
+     "learns": []
     },
     {
      "kind": "promotion",
@@ -1394,7 +1544,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        3
       ]
      },
-     "spell_idx": 255
+     "spell_idx": 255,
+     "learns": []
     },
     {
      "kind": "promotion",
@@ -1427,7 +1578,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        3
       ]
      },
-     "spell_idx": 255
+     "spell_idx": 255,
+     "learns": []
     }
    ]
   },
@@ -1436,7 +1588,13 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "name": "悠妮",
    "race": "人類",
    "base_job": "法師",
+   "chapter": 1,
+   "when": "開場",
+   "condition": "",
    "join": 1,
+   "spells": [
+    "火炎術"
+   ],
    "cap": 40,
    "base": {
     "hp": 28,
@@ -1480,7 +1638,29 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        2
       ]
      },
-     "spell_idx": 0
+     "spell_idx": 0,
+     "learns": [
+      [
+       5,
+       "魔刃術"
+      ],
+      [
+       9,
+       "烈炎術"
+      ],
+      [
+       15,
+       "毒擊術"
+      ],
+      [
+       21,
+       "炎龍術"
+      ],
+      [
+       26,
+       "麻庳術"
+      ]
+     ]
     },
     {
      "kind": "promotion",
@@ -1513,7 +1693,25 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        4
       ]
      },
-     "spell_idx": 7
+     "spell_idx": 7,
+     "learns": [
+      [
+       3,
+       "麻庳術"
+      ],
+      [
+       7,
+       "天火術"
+      ],
+      [
+       13,
+       "風行術"
+      ],
+      [
+       22,
+       "地震術"
+      ]
+     ]
     },
     {
      "kind": "promotion",
@@ -1546,7 +1744,29 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        4
       ]
      },
-     "spell_idx": 14
+     "spell_idx": 14,
+     "learns": [
+      [
+       3,
+       "再生術"
+      ],
+      [
+       9,
+       "聖光彈"
+      ],
+      [
+       16,
+       "袪麻術"
+      ],
+      [
+       21,
+       "魔鎧術"
+      ],
+      [
+       25,
+       "天火術"
+      ]
+     ]
     },
     {
      "kind": "promotion",
@@ -1579,7 +1799,33 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        4
       ]
      },
-     "spell_idx": 19
+     "spell_idx": 19,
+     "learns": [
+      [
+       2,
+       "破壞神"
+      ],
+      [
+       6,
+       "暗邪鬼"
+      ],
+      [
+       11,
+       "傳送術"
+      ],
+      [
+       15,
+       "天火術"
+      ],
+      [
+       19,
+       "風妖精"
+      ],
+      [
+       23,
+       "熾天使"
+      ]
+     ]
     }
    ]
   },
@@ -1588,7 +1834,13 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "name": "瑪琳",
    "race": "人類",
    "base_job": "僧侶",
+   "chapter": 5,
+   "when": "結尾",
+   "condition": "",
    "join": 6,
+   "spells": [
+    "治療術"
+   ],
    "cap": 40,
    "base": {
     "hp": 38,
@@ -1632,7 +1884,29 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        1
       ]
      },
-     "spell_idx": 1
+     "spell_idx": 1,
+     "learns": [
+      [
+       7,
+       "解毒術"
+      ],
+      [
+       11,
+       "回復術"
+      ],
+      [
+       16,
+       "魔鎧術"
+      ],
+      [
+       24,
+       "封咒術"
+      ],
+      [
+       30,
+       "傳送術"
+      ]
+     ]
     },
     {
      "kind": "promotion",
@@ -1665,7 +1939,25 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        4
       ]
      },
-     "spell_idx": 9
+     "spell_idx": 9,
+     "learns": [
+      [
+       3,
+       "再生術"
+      ],
+      [
+       9,
+       "袪麻術"
+      ],
+      [
+       18,
+       "風行術"
+      ],
+      [
+       23,
+       "神恩術"
+      ]
+     ]
     },
     {
      "kind": "promotion",
@@ -1698,7 +1990,29 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        4
       ]
      },
-     "spell_idx": 11
+     "spell_idx": 11,
+     "learns": [
+      [
+       3,
+       "再生術"
+      ],
+      [
+       9,
+       "聖光彈"
+      ],
+      [
+       16,
+       "風行術"
+      ],
+      [
+       21,
+       "袪麻術"
+      ],
+      [
+       26,
+       "神恩術"
+      ]
+     ]
     }
    ]
   },
@@ -1707,7 +2021,14 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "name": "索菲亞",
    "race": "人類",
    "base_job": "僧侶",
+   "chapter": 10,
+   "when": "結尾",
+   "condition": "",
    "join": 16,
+   "spells": [
+    "回復術",
+    "封咒術"
+   ],
    "cap": 40,
    "base": {
     "hp": 30,
@@ -1751,7 +2072,21 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        1
       ]
      },
-     "spell_idx": 2
+     "spell_idx": 2,
+     "learns": [
+      [
+       18,
+       "風行術"
+      ],
+      [
+       24,
+       "袪麻術"
+      ],
+      [
+       30,
+       "行動術"
+      ]
+     ]
     },
     {
      "kind": "promotion",
@@ -1784,7 +2119,25 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        4
       ]
      },
-     "spell_idx": 18
+     "spell_idx": 18,
+     "learns": [
+      [
+       4,
+       "再生術"
+      ],
+      [
+       10,
+       "封咒術"
+      ],
+      [
+       18,
+       "神恩術"
+      ],
+      [
+       24,
+       "魔鎧術"
+      ]
+     ]
     },
     {
      "kind": "promotion",
@@ -1817,7 +2170,29 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        4
       ]
      },
-     "spell_idx": 12
+     "spell_idx": 12,
+     "learns": [
+      [
+       3,
+       "再生術"
+      ],
+      [
+       8,
+       "聖光彈"
+      ],
+      [
+       15,
+       "麻庳術"
+      ],
+      [
+       20,
+       "袪麻術"
+      ],
+      [
+       25,
+       "神恩術"
+      ]
+     ]
     }
    ]
   },
@@ -1826,7 +2201,11 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "name": "凱麗",
    "race": "人類",
    "base_job": "武者",
+   "chapter": 7,
+   "when": "結尾",
+   "condition": "她在戰鬥中登場，而且沒有陣亡。凱麗要登場，必須有我方或友軍單位在第 10 回合的敵方行動之前走到第 7 章的事件格",
    "join": 10,
+   "spells": [],
    "cap": 40,
    "base": {
     "hp": 52,
@@ -1870,7 +2249,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        3
       ]
      },
-     "spell_idx": 255
+     "spell_idx": 255,
+     "learns": []
     },
     {
      "kind": "promotion",
@@ -1903,7 +2283,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        4
       ]
      },
-     "spell_idx": 255
+     "spell_idx": 255,
+     "learns": []
     },
     {
      "kind": "promotion",
@@ -1936,7 +2317,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        5
       ]
      },
-     "spell_idx": 255
+     "spell_idx": 255,
+     "learns": []
     }
    ]
   },
@@ -1945,7 +2327,11 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "name": "貝克威",
    "race": "精靈",
    "base_job": "弓兵",
+   "chapter": 6,
+   "when": "結尾",
+   "condition": "",
    "join": 9,
+   "spells": [],
    "cap": 40,
    "base": {
     "hp": 40,
@@ -1989,7 +2375,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        2
       ]
      },
-     "spell_idx": 255
+     "spell_idx": 255,
+     "learns": []
     },
     {
      "kind": "promotion",
@@ -2022,7 +2409,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        3
       ]
      },
-     "spell_idx": 255
+     "spell_idx": 255,
+     "learns": []
     },
     {
      "kind": "promotion",
@@ -2055,7 +2443,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        3
       ]
      },
-     "spell_idx": 255
+     "spell_idx": 255,
+     "learns": []
     }
    ]
   },
@@ -2064,7 +2453,15 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "name": "珊",
    "race": "精靈",
    "base_job": "法師",
+   "chapter": 11,
+   "when": "結尾",
+   "condition": "",
    "join": 16,
+   "spells": [
+    "烈炎術",
+    "電擊術",
+    "落雷術"
+   ],
    "cap": 40,
    "base": {
     "hp": 66,
@@ -2108,7 +2505,17 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        2
       ]
      },
-     "spell_idx": 3
+     "spell_idx": 3,
+     "learns": [
+      [
+       20,
+       "碎岩術"
+      ],
+      [
+       24,
+       "轟雷術"
+      ]
+     ]
     },
     {
      "kind": "promotion",
@@ -2141,7 +2548,21 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        3
       ]
      },
-     "spell_idx": 8
+     "spell_idx": 8,
+     "learns": [
+      [
+       4,
+       "炎龍術"
+      ],
+      [
+       8,
+       "神雷術"
+      ],
+      [
+       12,
+       "地震術"
+      ]
+     ]
     },
     {
      "kind": "promotion",
@@ -2174,7 +2595,29 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        4
       ]
      },
-     "spell_idx": 13
+     "spell_idx": 13,
+     "learns": [
+      [
+       4,
+       "再生術"
+      ],
+      [
+       10,
+       "聖光彈"
+      ],
+      [
+       15,
+       "封咒術"
+      ],
+      [
+       20,
+       "解毒術"
+      ],
+      [
+       24,
+       "神雷術"
+      ]
+     ]
     }
    ]
   },
@@ -2183,7 +2626,11 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "name": "塞可邦勒",
    "race": "豹人",
    "base_job": "武者",
+   "chapter": 15,
+   "when": "結尾",
+   "condition": "",
    "join": 23,
+   "spells": [],
    "cap": 40,
    "base": {
     "hp": 100,
@@ -2227,7 +2674,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        2
       ]
      },
-     "spell_idx": 255
+     "spell_idx": 255,
+     "learns": []
     },
     {
      "kind": "promotion",
@@ -2260,7 +2708,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        3
       ]
      },
-     "spell_idx": 255
+     "spell_idx": 255,
+     "learns": []
     },
     {
      "kind": "promotion",
@@ -2293,7 +2742,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        4
       ]
      },
-     "spell_idx": 255
+     "spell_idx": 255,
+     "learns": []
     }
    ]
   },
@@ -2302,7 +2752,11 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "name": "凱拉斯",
    "race": "龍人",
    "base_job": "龍劍士",
+   "chapter": 17,
+   "when": "結尾",
+   "condition": "",
    "join": 2,
+   "spells": [],
    "cap": 40,
    "base": {
     "hp": 330,
@@ -2350,7 +2804,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        3
       ]
      },
-     "spell_idx": 255
+     "spell_idx": 255,
+     "learns": []
     }
    ]
   },
@@ -2359,7 +2814,11 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "name": "米亞斯多德",
    "race": "龍人",
    "base_job": "劍士",
+   "chapter": 12,
+   "when": "結尾",
+   "condition": "",
    "join": 21,
+   "spells": [],
    "cap": 40,
    "base": {
     "hp": 65,
@@ -2403,7 +2862,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        2
       ]
      },
-     "spell_idx": 255
+     "spell_idx": 255,
+     "learns": []
     },
     {
      "kind": "promotion",
@@ -2436,7 +2896,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        3
       ]
      },
-     "spell_idx": 255
+     "spell_idx": 255,
+     "learns": []
     }
    ]
   },
@@ -2445,7 +2906,11 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "name": "蜜蒂",
    "race": "人類",
    "base_job": "劍聖",
+   "chapter": 16,
+   "when": "結尾",
+   "condition": "索爾的 HP 上限至少 320、在第 18 回合以內結束戰鬥、與蜜蒂一同出場的 8 名友軍士兵最多陣亡 4 名，三項都要成立",
    "join": 1,
+   "spells": [],
    "cap": 40,
    "base": {
     "hp": 280,
@@ -2489,7 +2954,13 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        3
       ]
      },
-     "spell_idx": 5
+     "spell_idx": 5,
+     "learns": [
+      [
+       2,
+       "音速刃"
+      ]
+     ]
     }
    ]
   },
@@ -2498,7 +2969,13 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "name": "羅德曼",
    "race": "人類",
    "base_job": "劍聖",
+   "chapter": 23,
+   "when": "結尾",
+   "condition": "蜜蒂不在隊伍中，而且在第 14 回合以內結束戰鬥",
    "join": 20,
+   "spells": [
+    "淒煌斬"
+   ],
    "cap": 40,
    "base": {
     "hp": 272,
@@ -2542,7 +3019,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        2
       ]
      },
-     "spell_idx": 255
+     "spell_idx": 255,
+     "learns": []
     }
    ]
   },
@@ -2551,7 +3029,11 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "name": "莎拉",
    "race": "人類",
    "base_job": "龍騎士",
+   "chapter": 22,
+   "when": "第 5 回合我方行動前",
+   "condition": "",
    "join": 12,
+   "spells": [],
    "cap": 40,
    "base": {
     "hp": 290,
@@ -2595,7 +3077,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        2
       ]
      },
-     "spell_idx": 255
+     "spell_idx": 255,
+     "learns": []
     }
    ]
   },
@@ -2604,7 +3087,20 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "name": "約拿",
    "race": "人類",
    "base_job": "聖者",
+   "chapter": 18,
+   "when": "結尾",
+   "condition": "",
    "join": 5,
+   "spells": [
+    "聖光彈",
+    "回復術",
+    "再生術",
+    "魔鎧術",
+    "風行術",
+    "解毒術",
+    "袪麻術",
+    "封咒術"
+   ],
    "cap": 40,
    "base": {
     "hp": 220,
@@ -2648,7 +3144,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        2
       ]
      },
-     "spell_idx": 255
+     "spell_idx": 255,
+     "learns": []
     }
    ]
   },
@@ -2657,7 +3154,11 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "name": "卡里斯",
    "race": "人類",
    "base_job": "武聖",
+   "chapter": 23,
+   "when": "結尾",
+   "condition": "出戰的隊員持有天空之鑰",
    "join": 20,
+   "spells": [],
    "cap": 40,
    "base": {
     "hp": 316,
@@ -2701,7 +3202,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        3
       ]
      },
-     "spell_idx": 255
+     "spell_idx": 255,
+     "learns": []
     }
    ]
   },
@@ -2710,7 +3212,11 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "name": "羅蘭",
    "race": "精靈",
    "base_job": "神射手",
+   "chapter": 21,
+   "when": "結尾",
+   "condition": "",
    "join": 7,
+   "spells": [],
    "cap": 40,
    "base": {
     "hp": 235,
@@ -2754,7 +3260,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        4
       ]
      },
-     "spell_idx": 255
+     "spell_idx": 255,
+     "learns": []
     }
    ]
   },
@@ -2763,7 +3270,20 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "name": "希爾法",
    "race": "精靈",
    "base_job": "祭師",
+   "chapter": 21,
+   "when": "結尾",
+   "condition": "",
    "join": 8,
+   "spells": [
+    "治療術",
+    "回復術",
+    "再生術",
+    "神恩術",
+    "風行術",
+    "解毒術",
+    "袪麻術",
+    "封咒術"
+   ],
    "cap": 40,
    "base": {
     "hp": 190,
@@ -2807,7 +3327,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        4
       ]
      },
-     "spell_idx": 255
+     "spell_idx": 255,
+     "learns": []
     }
    ]
   },
@@ -2816,7 +3337,16 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "name": "謝多",
    "race": "豹人",
    "base_job": "忍者",
+   "chapter": 20,
+   "when": "結尾",
+   "condition": "",
    "join": 7,
+   "spells": [
+    "炎龍術",
+    "轟雷術",
+    "地震術",
+    "風行術"
+   ],
    "cap": 40,
    "base": {
     "hp": 380,
@@ -2860,7 +3390,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        5
       ]
      },
-     "spell_idx": 255
+     "spell_idx": 255,
+     "learns": []
     }
    ]
   },
@@ -2869,7 +3400,11 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "name": "聖寇拉斯",
    "race": "龍人",
    "base_job": "龍劍士",
+   "chapter": 25,
+   "when": "結尾",
+   "condition": "",
    "join": 18,
+   "spells": [],
    "cap": 40,
    "base": {
     "hp": 294,
@@ -2913,7 +3448,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        3
       ]
      },
-     "spell_idx": 255
+     "spell_idx": 255,
+     "learns": []
     }
    ]
   },
@@ -2922,7 +3458,11 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "name": "巴拿羅西亞",
    "race": "龍人",
    "base_job": "龍劍士",
+   "chapter": 19,
+   "when": "第 6 回合友軍行動前",
+   "condition": "",
    "join": 5,
+   "spells": [],
    "cap": 40,
    "base": {
     "hp": 300,
@@ -2966,7 +3506,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        3
       ]
      },
-     "spell_idx": 255
+     "spell_idx": 255,
+     "learns": []
     }
    ]
   },
@@ -2975,7 +3516,15 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "name": "達克塞",
    "race": "魔族",
    "base_job": "？？？",
+   "chapter": 20,
+   "when": "結尾",
+   "condition": "在第 15 回合以內結束戰鬥",
    "join": 10,
+   "spells": [
+    "回復術",
+    "魔刃術",
+    "毒擊術"
+   ],
    "cap": 40,
    "base": {
     "hp": 300,
@@ -3019,7 +3568,21 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        2
       ]
      },
-     "spell_idx": 17
+     "spell_idx": 17,
+     "learns": [
+      [
+       15,
+       "地震術"
+      ],
+      [
+       20,
+       "魔鎧術"
+      ],
+      [
+       23,
+       "地震術"
+      ]
+     ]
     }
    ]
   },
@@ -3028,7 +3591,18 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "name": "亞齊梅吉",
    "race": "魔族",
    "base_job": "大法師",
+   "chapter": 25,
+   "when": "結尾",
+   "condition": "",
    "join": 20,
+   "spells": [
+    "碎岩術",
+    "地震術",
+    "裂地術",
+    "魔刃術",
+    "毒擊術",
+    "麻庳術"
+   ],
    "cap": 40,
    "base": {
     "hp": 150,
@@ -3072,7 +3646,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        5
       ]
      },
-     "spell_idx": 8
+     "spell_idx": 8,
+     "learns": []
     }
    ]
   },
@@ -3081,7 +3656,11 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "name": "蓋亞",
    "race": "機械",
    "base_job": "機兵",
+   "chapter": 1,
+   "when": "開場",
+   "condition": "",
    "join": 1,
+   "spells": [],
    "cap": 99,
    "base": {
     "hp": 50,
@@ -3125,7 +3704,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        3
       ]
      },
-     "spell_idx": 255
+     "spell_idx": 255,
+     "learns": []
     }
    ]
   },
@@ -3134,7 +3714,11 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "name": "渥德",
    "race": "機械",
    "base_job": "機兵",
+   "chapter": 26,
+   "when": "戰鬥中",
+   "condition": "持有控制中樞的單位在事件格上完成行動；道具會用掉",
    "join": 50,
+   "spells": [],
    "cap": 99,
    "base": {
     "hp": 12,
@@ -3178,7 +3762,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
        3
       ]
      },
-     "spell_idx": 255
+     "spell_idx": 255,
+     "learns": []
     }
    ]
   }
@@ -3223,80 +3808,47 @@ function promoRows(fmin, fmax, growth, cap){
   }
   return rows;
 }
-// returns array of {seg, rows} for a character; base first then each promotion
+// {seg, rows} of the first job up to its cap, then of each promotion when it is taken at promoteAt
+let promoteAt=DATA.cap;
+// a character that joins above the chosen level is promoted at once
+function promotedAt(c){ return Math.max(promoteAt, c.join); }
 function computeChar(c){
   const out=[];
   const baseSeg=c.segments[0];
   const brows=baseRows(c.base, baseSeg.growth, c.join, c.cap);
   out.push({seg:baseSeg, rows:brows});
-  const lv40=brows.find(r=>r.lv===40); // undefined for heroes (cap 99)
+  const before=brows.find(r=>r.lv===promotedAt(c));
   for(let i=1;i<c.segments.length;i++){
     const s=c.segments[i];
-    const prows=promoRows(lv40.min, lv40.max, s.growth, s.to);
+    const prows=promoRows(before.min, before.max, s.growth, s.to);
     out.push({seg:s, rows:prows});
   }
   return out;
 }
 const CHARS = DATA.chars;
 const CH_BY_ID = {}; CHARS.forEach(c=>CH_BY_ID[c.id]=c);
-const COMPUTED = {}; CHARS.forEach(c=>COMPUTED[c.id]=computeChar(c));
+const COMPUTED = {};
+function computeAll(){ CHARS.forEach(c=>COMPUTED[c.id]=computeChar(c)); }
+computeAll();
 
-/* ---------- chart scale helper ---------- */
-function niceMax(v){
-  if(v<=0) return 10;
-  const p=Math.pow(10,Math.floor(Math.log10(v)));
-  const n=v/p;
-  const step=n<=1?1:n<=1.2?1.2:n<=1.5?1.5:n<=2?2:n<=2.5?2.5:n<=3?3:n<=4?4:n<=5?5:n<=8?8:10;
-  return step*p;
-}
-
-/* ---------- builds & split-axis paths (placement by JOB TIER) ----------
-   The split X axis separates a character's BASE-tier job (left half) from its
-   ADVANCED job (right half). Placement is by tier, NOT by segment order:
-     - a promotable character's base job -> base tier (left,  x = lv)
-     - any promotion, AND any non-promotable LV40 unit (recruited already as an
-       advanced class, e.g. 莎拉/蘭斯洛特) -> advanced tier (right, x = 40 + lv)
-     - Gaia/Ward (LV99)                  -> hero (no split, x = lv, 1..99)
-   The +40 right-half offset only kicks in when the view actually mixes both a
-   base-tier job and an advanced job; a lone advanced unit uses a plain axis.    */
-const PROMO_SPLIT=40;
-function buildsOf(c){ const segs=COMPUTED[c.id]; return segs.length>1 ? segs.slice(1).map((_,i)=>i+1) : [0]; }
-function tierOf(c){ return c.cap===99 ? "hero" : (c.promotable ? "base" : "adv"); }  // tier of the BASE segment
-function buildLabel(cid,seg){
-  const segs=COMPUTED[cid];
-  if(seg===0) return segTitle(segs[0].seg);
-  return "→"+segTitle(segs[seg].seg);
-}
-// legend/tooltip name: "索爾（劍聖）" (char + the job of this build, easy to read)
-function legendName(cid,seg){ return CH_BY_ID[cid].name+"（"+segTitle(COMPUTED[cid][seg].seg)+"）"; }
-// tiered raw points for a build: base segment (its own tier) [+ promotion segment (adv)]
-function buildTiered(cid,seg){
-  const c=CH_BY_ID[cid], segs=COMPUTED[cid], bt=tierOf(c), out=[];
-  segs[0].rows.forEach(r=>out.push({lv:r.lv, tier:bt, min:r.min, max:r.max}));
-  if(seg>=1 && seg<segs.length) segs[seg].rows.forEach(r=>out.push({lv:r.lv, tier:"adv", min:r.min, max:r.max}));
+/* ---------- builds and the points of their curves ----------
+   A build is one way to play a character: {cid, seg}, seg the promotion it takes or 0 for none.
+   The horizontal axis counts the levels of both jobs: LV n after the promotion is at the level of the
+   promotion + n. A character that joins in an advanced job (莎拉, 蘭斯洛特 ...) is shifted the same way
+   when it is compared with one that promotes; 蓋亞 and 渥德 never promote and keep their own level. */
+function buildsOf(c){ const n=c.segments.length; return n>1 ? c.segments.slice(1).map((_,i)=>i+1) : [0]; }
+const joinsAdvanced=c=>!c.promotable && c.cap===DATA.cap;
+function buildLabel(cid,seg){ return (seg?"→":"")+CH_BY_ID[cid].segments[seg].job_name; }
+// legend and tooltip name: "索爾（英雄）"
+function legendName(cid,seg){ return CH_BY_ID[cid].name+"（"+CH_BY_ID[cid].segments[seg].job_name+"）"; }
+function shortName(cid,seg){ const c=CH_BY_ID[cid]; return c.name+(seg?"→":" ")+c.segments[seg].job_name; }
+// {x, lv, job, mn, mx} for every level of a build; shift moves a curve that has no promotion
+function points(cid,seg,stat,shift=0){
+  const c=CH_BY_ID[cid], [first,...promos]=COMPUTED[cid], at=promotedAt(c), out=[];
+  const add=(s,rows,dx)=>rows.forEach(r=>out.push({x:r.lv+dx, lv:r.lv, job:s.job_name, mn:r.min[stat], mx:r.max[stat]}));
+  add(first.seg, seg?first.rows.filter(r=>r.lv<=at):first.rows, shift);
+  if(seg) add(promos[seg-1].seg, promos[seg-1].rows, at);
   return out;
-}
-// axis title when a LV99 unit shares a split axis: its own level runs on past the divider
-const MIXED_AXIS="等級（進階職業的 LV1 從 41 起算，LV99 角色照實際等級）";
-function placeX(lv,tier,splitActive){ return (splitActive && tier==="adv") ? PROMO_SPLIT+lv : lv; }
-function seriesPts(tiered,stat,splitActive){
-  return tiered.map(p=>({x:placeX(p.lv,p.tier,splitActive), tier:p.tier, lv:p.lv, mn:p.min[stat], mx:p.max[stat]}));
-}
-
-/* per-view domains: split ONLY when the view mixes a base-tier and an advanced job. */
-function viewDomain(builds, stat, mode, verKey){
-  let hasBase=false, hasAdv=false, hasHero=false, ymax=0;
-  const tiered=builds.map(b=>buildTiered(b.cid,b.seg));
-  tiered.forEach(pts=>pts.forEach(p=>{
-    if(p.tier==="base") hasBase=true; else if(p.tier==="adv") hasAdv=true; else hasHero=true;
-    const yv = mode==="band" ? p.max[stat] : p[verKey][stat];
-    if(yv>ymax) ymax=yv;
-  }));
-  const splitActive = hasBase && hasAdv;
-  let xmax=10;
-  tiered.forEach(pts=>pts.forEach(p=>{ const x=placeX(p.lv,p.tier,splitActive); if(x>xmax) xmax=x; }));
-  const rightIsAdvanced = splitActive && !hasHero && xmax<=PROMO_SPLIT*2;
-  return {xmax, ymax:niceMax(ymax), splitAt: splitActive?PROMO_SPLIT:null, rightIsAdvanced, splitActive};
 }
 
 /* ---------- helpers ---------- */
@@ -3304,13 +3856,8 @@ function cell(mn,mx){
   if(mn===mx) return '<span class="eq num">'+mn+'</span>';
   return '<span class="mn num">'+mn+'</span><span class="sep">–</span><span class="mx num">'+mx+'</span>';
 }
-function gspecStr(g){
-  return STATS.map(s=>{
-    const a=g[s][0],b=g[s][1];
-    return '<span class="gm"><span class="lbl">'+STAT_LABEL[s]+'</span>'+(a===b?a:a+'~'+b)+'</span>';
-  }).join(" ");
-}
-function segTitle(seg){ return seg.job_name; }
+function rangeText(g){ return g[0]===g[1] ? String(g[0]) : g[0]+'–'+g[1]; }
+
 
 /* ============================ DETAIL RENDER ============================ */
 const roster=document.getElementById("roster");
@@ -3339,10 +3886,32 @@ function buildRoster(){
   }
   html+='</div>';
   roster.innerHTML=html;
-  roster.querySelectorAll(".rbtn").forEach(b=>b.onclick=()=>{curId=+b.dataset.id; buildRoster(); renderDetail();});
+  roster.querySelectorAll(".rbtn").forEach(b=>b.onclick=()=>{curId=+b.dataset.id; curRoute=1; buildRoster(); renderDetail();});
 }
 
-let sparkStat="hp";
+/* the levels in the first job, then those after the promotion to segment si (0: no promotion) */
+function levelTable(c,si){
+  const segs=COMPUTED[c.id];
+  // spells taught again are marked: the character already has them
+  const known=new Set(c.spells);
+  const taught=(seg,lv)=>seg.learns.filter(x=>x[0]===lv).map(([,name])=>{
+    const again=known.has(name); known.add(name); return name+(again?'（已經會了）':'');
+  }).join("、");
+  const row=(seg,r)=>'<tr'+(r.lv%10===0?' class="milestone"':'')+'><td class="lv num">'+seg.job_name+' '+r.lv+'</td>'+
+    STATS.map(s=>'<td>'+cell(r.min[s],r.max[s])+'</td>').join("")+'<td class="sp">'+taught(seg,r.lv)+'</td></tr>';
+  const last=si?promotedAt(c):c.cap;
+  const rows=i=>segs[i].rows.filter(r=>i||r.lv<=last).map(r=>row(segs[i].seg,r)).join("");
+  const promo=()=>{
+    const s=segs[si].seg;
+    return '<tr class="promo"><td colspan="7">在 LV'+last+' 轉職為'+s.job_name+'，'+(s.item_name?'需要'+s.item_name:'不需要道具')+
+      '。等級回到 1，移動力'+(s.mv_bonus?' +'+s.mv_bonus:'不變')+'，並立刻得到一次新職業的成長：'+
+      STATS.filter(k=>s.growth[k][1]).map(k=>STAT_LABEL[k]+' +'+rangeText(s.growth[k])).join('、')+'（已算進下一列）。</td></tr>';
+  };
+  return '<table class="grow levels"><thead><tr><th class="lv">等級</th>'+STATS.map(s=>'<th>'+STAT_LABEL[s]+'</th>').join("")+
+    '<th class="sp">學會的法術</th></tr></thead><tbody>'+rows(0)+(si?promo()+rows(si):'')+'</tbody></table>';
+}
+
+let sparkStat="all", curRoute=1;
 function renderDetail(){
   const c=CH_BY_ID[curId];
   const segs=COMPUTED[curId];
@@ -3350,12 +3919,15 @@ function renderDetail(){
   // id card
   const heroChip = c.cap===99?'<span class="chip hero">等級上限 <b>LV99</b></span>':'<span class="chip">等級上限 <b>LV40</b></span>';
   html+='<div class="card idcard"><div class="idhead"><h2>'+c.name+'</h2>'+
-    '<span class="sub mono">char_id '+String(c.id).padStart(2,"0")+' · '+c.base_job+' · '+c.race+'族</span></div>'+
+    '<span class="sub">角色編號 '+String(c.id).padStart(2,"0")+' · '+c.base_job+' · '+c.race+'族</span></div>'+
     '<div class="chips">'+
-      '<span class="chip">初始等級 <b>LV'+c.join+'</b></span>'+heroChip+
+      heroChip+
       '<span class="chip">移動力 <b>'+c.base_mv+'</b></span>'+
       (c.promotable?'<span class="chip">可轉職 <b>'+(c.segments.length-1)+'</b> 種</span>':'<span class="chip">不可轉職</span>')+
     '</div>'+
+    '<dl class="joinfacts"><dt>加入時機</dt><dd>第 '+c.chapter+' 章'+c.when+'，LV'+c.join+'</dd>'+
+      '<dt>加入條件</dt><dd>'+(c.condition||(/^(開場|結尾)$/.test(c.when)?'一定會加入':'戰鬥進行到這個時候就會加入'))+'</dd>'+
+      '<dt>加入時會的法術</dt><dd>'+(c.spells.join("、")||'無')+'</dd></dl>'+
     '<div class="basegrid">'+STATS.map(s=>'<div class="statcell"><div class="k">'+STAT_LABEL[s]+' 基礎</div><div class="v num">'+c.base[s]+'</div></div>').join("")+'</div>'+
     '<p class="note-dx">命中／迴避未裝備且沒有加速狀態時皆＝DX（遊戲由 DX 導出，裝備才分別加 HT／EV 加成，故不另列欄）；MV 移動力不隨等級變化，轉職時依新職業增加 0～2 點。使用道具永久增加的屬性與移動力都沒有算進來。</p>';
   if(c.buggy && c.buggy.length){
@@ -3365,59 +3937,42 @@ function renderDetail(){
 
   // spark chart
   html+='<div class="card spark-wrap"><div class="spark-head"><h3>成長曲線</h3>'+
-    '<div class="seg" id="sparkSeg" style="margin-left:auto">'+STATS.map(s=>'<button data-s="'+s+'" '+(s===sparkStat?'aria-pressed="true"':'')+'>'+STAT_LABEL[s]+'</button>').join("")+'</div>'+
+    '<div class="seg" id="sparkSeg" role="group" aria-label="曲線的屬性">'+["all",...STATS].map(s=>'<button type="button" data-s="'+s+'" aria-pressed="'+(s===sparkStat)+'">'+(STAT_LABEL[s]||'全部')+'</button>').join("")+'</div>'+
     '</div><div class="chart-box" id="sparkBox"></div><div class="legend" id="sparkLegend"></div></div>';
 
-  // segment tables
-  for(const {seg,rows} of segs){
-    const isBase=seg.kind==="base";
-    const badge=isBase
-      ? (c.promotable ? '<span class="badge base">基礎職業</span>' : '<span class="badge">不可轉職</span>')
-      : '<span class="badge">轉職 '+(seg.item_name?'· '+seg.item_name:'')+'</span>';
-    const rng=isBase?('LV'+seg.from+' → LV'+seg.to):('LV1 → LV40（承接基礎職 LV40）');
-    html+='<div class="card seg-block">'+
-      '<div class="seg-head">'+badge+'<h3>'+segTitle(seg)+'</h3><span class="rng mono">'+rng+'</span></div>'+
-      '<div class="seg-meta"><span class="gspec">每級成長：'+gspecStr(seg.growth)+'</span>'+
-        '<span>移動力 '+seg.mv+(seg.mv_bonus?'（轉職 +'+seg.mv_bonus+'）':'')+'</span></div>'+
-      '<div class="tbl-scroll"><table class="grow"><thead><tr><th class="lv">LV</th>'+
-        STATS.map(s=>'<th>'+STAT_LABEL[s]+'</th>').join("")+'</tr></thead><tbody>'+
-        rows.map(r=>{
-          const ms=(r.lv%10===0)||r.lv===seg.from?' milestone':'';
-          return '<tr class="'+ms+'"><td class="lv num">'+r.lv+'</td>'+
-            STATS.map(s=>'<td>'+cell(r.min[s],r.max[s])+'</td>').join("")+'</tr>';
-        }).join("")+
-      '</tbody></table></div></div>';
-  }
+  html+='<div class="card seg-block"><div class="seg-head"><h3>每次升級的成長</h3></div><div class="xscroll"><table class="grow forms"><thead><tr>'+
+    '<th class="lv">職業</th>'+STATS.map(s=>'<th>'+STAT_LABEL[s]+'</th>').join("")+'<th>移動力</th><th class="sp">怎麼成為這個職業</th></tr></thead><tbody>'+
+    segs.map(({seg},i)=>'<tr><td class="lv">'+seg.job_name+'</td>'+STATS.map(s=>'<td class="num">'+rangeText(seg.growth[s])+'</td>').join("")+
+      '<td class="num">'+seg.mv+(seg.mv_bonus?'（+'+seg.mv_bonus+'）':'')+'</td><td class="sp">'+
+      (i?'轉職，'+(seg.item_name?'需要'+seg.item_name:'不需要道具'):'加入時的職業')+'</td></tr>').join("")+'</tbody></table></div></div>';
+
+  // every level, along one promotion
+  const routes=c.promotable?buildsOf(c):[];
+  html+='<div class="card seg-block"><div class="seg-head"><h3>逐級數值</h3>'+
+    (routes.length?'<div class="seg" id="routePick" role="group" aria-label="轉職路線">'+routes.map(si=>
+      '<button type="button" data-seg="'+si+'" aria-pressed="'+(si===curRoute)+'">轉職為'+segs[si].seg.job_name+'</button>').join("")+'</div>':'')+
+    '</div><div class="tbl-scroll">'+levelTable(c,routes.length?curRoute:0)+'</div></div>';
   dpanel.innerHTML=html;
+  dpanel.querySelectorAll("#routePick button").forEach(b=>b.onclick=()=>{curRoute=+b.dataset.seg; renderDetail();});
 
   dpanel.querySelectorAll("#sparkSeg button").forEach(b=>b.onclick=()=>{sparkStat=b.dataset.s; renderDetail();});
-  drawSpark(c,segs,sparkStat);
+  drawSpark(c,sparkStat);
 }
 
-/* ---------- per-character spark: base job on the LEFT half, each promotion on
-   the RIGHT half of one split axis (min dashed + max solid band per curve). ---------- */
-function drawSpark(c,segs,stat){
-  const box=document.getElementById("sparkBox");
-  const single = segs.length===1;
-  const builds = single ? [{cid:c.id,seg:0}] : buildsOf(c).map(si=>({cid:c.id,seg:si}));
-  const dom = viewDomain(builds, stat, "band");
-  const sa=dom.splitActive, bt=tierOf(c);
-  const basePts = seriesPts(segs[0].rows.map(r=>({lv:r.lv,tier:bt,min:r.min,max:r.max})), stat, sa);
-  const seriesList=[];
-  if(single){
-    seriesList.push({name:segTitle(segs[0].seg), pts:basePts, color:"--accent"});
-  }else{
-    seriesList.push({name:segTitle(segs[0].seg)+"（基礎職）", pts:basePts, color:"--ink-3"});
-    const baseLast=basePts[basePts.length-1];           // base LV40 -> right curves emanate from here
-    buildsOf(c).forEach((si,i)=>{
-      const pr=seriesPts(segs[si].rows.map(r=>({lv:r.lv,tier:"adv",min:r.min,max:r.max})), stat, sa);
-      seriesList.push({name:segTitle(segs[si].seg), pts:[baseLast].concat(pr), color:SERIES[i%SERIES.length]});
-    });
-  }
-  const opt={mode:"band", fill:single, xmax:dom.xmax, ymax:dom.ymax, splitAt:dom.splitAt, rightIsAdvanced:dom.rightIsAdvanced};
-  box.innerHTML = lineChart(box, seriesList, opt);
-  attachHover(box, seriesList, opt);
-  renderLegend(document.getElementById("sparkLegend"), seriesList, opt);
+/* ---------- the curves of one character, a line for each promotion, of one stat or "all" ---------- */
+function drawSpark(c,stat){
+  const box=document.getElementById("sparkBox"), opt={mode:"band", marks:c.promotable?[promotedAt(c)]:[]};
+  const seriesOf=s=>{
+    const out=buildsOf(c).map((si,i)=>({name:(si?c.base_job+"→":"")+c.segments[si].job_name, color:SERIES[i], pts:points(c.id,si,s)}));
+    // staying in the first job leaves the other lines only when the promotion comes before its last level
+    if(c.promotable && promotedAt(c)<c.cap) out.push({name:"不轉職（"+c.base_job+"）", color:"--ink-3", pts:points(c.id,0,s)});
+    return out;
+  };
+  if(stat==="all"){
+    box.innerHTML='<div class="multiples">'+STATS.map(s=>'<div class="mult"><h4>'+STAT_FULL[s]+'</h4><div class="chart-box" data-stat="'+s+'"></div></div>').join("")+'</div>';
+    box.querySelectorAll(".chart-box").forEach(b=>drawChart(b, seriesOf(b.dataset.stat), {...opt, small:true, title:c.name+" "+STAT_FULL[b.dataset.stat]}));
+  }else drawChart(box, seriesOf(stat), {...opt, title:c.name+" "+STAT_FULL[stat]});
+  renderLegend(document.getElementById("sparkLegend"), seriesOf(STATS[0]), opt);
 }
 
 /* ============================ COMPARE ============================ */
@@ -3425,7 +3980,13 @@ const cmpStatEl=document.getElementById("cmpStat");
 const cmpVerEl=document.getElementById("cmpVer");
 const pickgrid=document.getElementById("pickgrid");
 let cmpStat="hp", cmpVer="max";        // default: whole-path MAXIMUM growth
-let selected=[]; // [{cid, seg}]  seg = 0 (base-only) or a promotion index
+// "cid/seg" -> colour slot, kept for as long as the build stays selected
+const selected=new Map();
+const buildKey=(cid,seg)=>cid+"/"+seg;
+const FIRST_SHOWN=[0x32, 0x21, 0x3E, 0x1E];      // forms: 英雄 索爾, 聖戰士 哈諾, 武聖 凱麗, 蓋亞
+CHARS.forEach(c=>c.segments.forEach((s,seg)=>{ const i=FIRST_SHOWN.indexOf(s.form); if(i>=0) selected.set(buildKey(c.id,seg),i); }));
+const freeSlot=()=>SERIES.findIndex((_,i)=>![...selected.values()].includes(i));
+const selectedBuilds=()=>[...selected].map(([key,slot])=>{ const [cid,seg]=key.split("/").map(Number); return {cid,seg,slot}; });
 
 STATS.forEach((s,i)=>{
   const b=document.createElement("button"); b.dataset.s=s; b.textContent=STAT_LABEL[s];
@@ -3442,214 +4003,154 @@ cmpVerEl.querySelectorAll("button").forEach(b=>b.onclick=()=>{
 /* Picker: grouped by character; each character contributes one chip per build
    (promotable -> one chip per promotion; others -> a single base-job chip). */
 function buildPicker(){
-  const css=getComputedStyle(document.documentElement);
   let html="";
   for(const c of CHARS){
     const capTag = c.cap===99?'<span class="cgtag">LV99</span>':'';
     html+='<div class="cgroup"><div class="cghead">'+
       '<span class="rid mono">'+String(c.id).padStart(2,"0")+'</span>'+
       '<span class="cgname">'+c.name+'</span>'+
-      '<span class="cgsub">'+c.base_job+' · 初LV'+c.join+'</span>'+capTag+'</div>'+
+      '<span class="cgsub">'+c.base_job+' 初LV'+c.join+'</span>'+capTag+'</div>'+
       '<div class="cgbuilds">';
     for(const si of buildsOf(c)){
-      const idx=selected.findIndex(s=>s.cid===c.id && s.seg===si);
-      const on=idx>=0;
-      const col=on?css.getPropertyValue(SERIES[idx%SERIES.length]):"";
-      html+='<label class="pick '+(on?'on':'')+'" style="--sc:'+(col||'var(--line-2)')+'"'+
-        ' title="'+legendName(c.id,si)+'">'+
-        '<span class="dot"></span><input type="checkbox" '+(on?'checked':'')+
-        ' data-cid="'+c.id+'" data-seg="'+si+'">'+
-        '<span class="nm">'+buildLabel(c.id,si)+'</span></label>';
+      const key=buildKey(c.id,si), on=selected.has(key);
+      html+='<button type="button" class="pick" aria-pressed="'+on+'" data-key="'+key+'"'+
+        (!on && selected.size>=SERIES.length?' disabled':'')+(on?' style="--sc:var('+SERIES[selected.get(key)]+')"':'')+' title="'+legendName(c.id,si)+'">'+
+        '<span class="dot"></span><span class="nm">'+buildLabel(c.id,si)+'</span></button>';
     }
     html+='</div></div>';
   }
   pickgrid.innerHTML=html;
-  pickgrid.querySelectorAll('input[type=checkbox]').forEach(cb=>cb.onchange=()=>toggle(+cb.dataset.cid,+cb.dataset.seg));
+  pickgrid.querySelectorAll(".pick").forEach(b=>b.onclick=()=>toggle(b.dataset.key));
 }
-function toggle(cid,seg){
-  const i=selected.findIndex(s=>s.cid===cid && s.seg===seg);
-  if(i>=0) selected.splice(i,1);
-  else{ if(selected.length>=8) return; selected.push({cid,seg}); }
+function toggle(key){
+  if(!selected.delete(key)) selected.set(key,freeSlot());
   buildPicker(); drawCompare();
+  pickgrid.querySelector('[data-key="'+key+'"]').focus();
 }
 
-function compareSeries(splitActive){
-  // Each selected build = ONE full path plotted on the tier-aware split X axis.
-  return selected.map((sel,i)=>({
-    name: legendName(sel.cid, sel.seg),
-    color: SERIES[i%SERIES.length],
-    pts: seriesPts(buildTiered(sel.cid, sel.seg), cmpStat, splitActive),
-  }));
+const cmpTableBtn=document.getElementById("cmpTable"), cmpTableView=document.getElementById("cmpTableView");
+let cmpShowTable=false;
+cmpTableBtn.onclick=()=>{ cmpShowTable=!cmpShowTable; drawCompare(); };
+/* every fifth level and the last */
+function compareTable(series,cumulative){
+  const xmax=Math.max(...series.flatMap(s=>s.pts.map(p=>p.x))), xs=[];
+  for(let x=5; x<xmax; x+=5) xs.push(x);
+  xs.push(xmax);
+  const value=p=>cmpVer==="band"?cell(p.mn,p.mx):'<span class="num">'+(cmpVer==="min"?p.mn:p.mx)+'</span>';
+  return '<table class="grow"><thead><tr><th class="lv">'+(cumulative?"累計等級":"等級")+'</th>'+series.map(s=>'<th>'+s.name+'</th>').join("")+
+    '</tr></thead><tbody>'+xs.map(x=>'<tr><td class="lv num">'+x+'</td>'+series.map(s=>{
+      const p=s.pts.find(q=>q.x===x);
+      return '<td>'+(p?value(p)+' <small>'+p.job+' LV'+p.lv+'</small>':'')+'</td>';
+    }).join("")+'</tr>').join("")+'</tbody></table>';
 }
 function drawCompare(){
-  const verLabel = cmpVer==="min"?"全程最小數值成長":"全程最大數值成長";
+  const builds=selectedBuilds();
+  cmpTableView.hidden=!cmpShowTable||!builds.length;
+  cmpTableBtn.textContent=cmpShowTable?"隱藏數值表":"顯示數值表"; cmpTableBtn.setAttribute("aria-expanded",cmpShowTable);
+  const verLabel = {min:"全程最小數值成長", max:"全程最大數值成長", band:"全程最小到最大數值成長的範圍"}[cmpVer];
   document.getElementById("chartTitle").textContent=STAT_FULL[cmpStat]+" 成長曲線";
-  const setSubtitle=x=>document.getElementById("chartY").textContent=verLabel+" · Y＝屬性值　X＝"+x;
-  const box=document.getElementById("chartBox");
-  const legend=document.getElementById("legend");
-  if(!selected.length){ setSubtitle("等級"); box.innerHTML='<div class="empty">請於左方勾選至少一個職業組合。</div>'; legend.innerHTML=""; return; }
-  // Y range is fixed to the MAX-growth extent (verKey "max") so toggling
-  // min/max never rescales the axis -- only the plotted lines change.
-  const dom = viewDomain(selected, cmpStat, "line", "max");
-  setSubtitle(!dom.splitAt ? "等級" : dom.rightIsAdvanced ? "等級（左半基礎職／右半進階職）" : MIXED_AXIS);
-  const series=compareSeries(dom.splitActive);
-  const opt={mode:"line", lineKey: cmpVer==="min"?"mn":"mx", verLabel, xmax:dom.xmax, ymax:dom.ymax, splitAt:dom.splitAt, rightIsAdvanced:dom.rightIsAdvanced};
-  box.innerHTML=lineChart(box, series, opt);
-  attachHover(box, series, opt);
+  const box=document.getElementById("chartBox"), legend=document.getElementById("legend"), sub=document.getElementById("chartY");
+  if(!builds.length){ sub.textContent=verLabel; box.innerHTML='<div class="empty">請於左方勾選至少一個職業組合。</div>'; legend.innerHTML=""; return; }
+  const chars=[...new Set(builds.map(s=>CH_BY_ID[s.cid]))], promoted=chars.filter(c=>c.promotable);
+  const shifted=promoted.length ? chars.filter(joinsAdvanced) : [];
+  const names=cs=>cs.map(c=>c.name).join("、");
+  const late=promoted.filter(c=>promotedAt(c)!==promoteAt), heroes=chars.filter(c=>c.cap>DATA.cap);
+  sub.textContent=verLabel+"。"+(!promoted.length ? "橫軸是等級。" :
+    "橫軸是累計等級：在 LV"+promoteAt+" 轉職，轉職後的 LV1 接在第 "+(promoteAt+1)+" 級。"+
+    late.map(c=>c.name+"加入時已經 LV"+c.join+"，所以在 LV"+c.join+" 轉職。").join("")+
+    (shifted.length ? names(shifted)+"加入時已經是進階職業，LV1 也畫在第 "+(promoteAt+1)+" 級。" : "")+
+    (heroes.length ? names(heroes)+"不能轉職，照實際等級畫。" : ""));
+  const series=builds.map(s=>({name:legendName(s.cid,s.seg), short:shortName(s.cid,s.seg), color:SERIES[s.slot],
+    pts:points(s.cid,s.seg,cmpStat,shifted.includes(CH_BY_ID[s.cid])?promoteAt:0)}));
+  const marks=[...new Set([...promoted.map(promotedAt), ...(shifted.length?[promoteAt]:[])])];
+  const opt={title:STAT_FULL[cmpStat]+" 成長曲線", mode:cmpVer, marks, labels:true};
+  drawChart(box, series, opt);
   renderLegend(legend, series, opt);
+  if(cmpShowTable) cmpTableView.innerHTML=compareTable(series,marks.length>0);
 }
-/* shared legend: series colours + line-style key + split explainer */
+/* series colours and what the line styles mean */
 function renderLegend(el, series, opt){
-  if(!el) return;
-  const css=getComputedStyle(document.documentElement);
-  let html=series.map(s=>{
-    const col=css.getPropertyValue(s.color).trim();
-    return '<span class="lg" style="color:'+col+';font-weight:700"><span class="sw" style="background:'+col+'"></span>'+s.name+'</span>';
-  }).join("");
-  if(opt.mode==="band"){
-    html+='<span class="lg lgnote"><span class="sw" style="background:var(--ink-2)"></span>實線＝全程最大'+
-          '<span class="sw d" style="border-top-color:var(--ink-2);margin-left:12px"></span>虛線＝全程最小</span>';
-  }else{
-    html+='<span class="lg lgnote">實線＝'+(opt.verLabel||"所選版本")+'</span>';
-  }
-  if(opt.splitAt){
-    const right = opt.rightIsAdvanced ? "左半＝基礎職 LV／右半＝進階職 LV" : "只適用於可轉職的角色";
-    html+='<span class="lg lgnote"><span class="sw d" style="border-top-color:var(--accent);width:16px"></span>轉職分隔（'+right+'）</span>';
-  }
+  let html=series.map(s=>'<span class="lg"><span class="sw" style="background:var('+s.color+')"></span>'+s.name+'</span>').join("");
+  if(opt.mode==="band") html+='<span class="lg lgnote"><span class="sw" style="background:var(--ink-2)"></span>實線＝全程最大</span>'+
+    '<span class="lg lgnote"><span class="sw d" style="border-top-color:var(--ink-2)"></span>虛線＝全程最小</span>';
   el.innerHTML=html;
 }
 
 /* ============================ LINE CHART (SVG) ============================ */
-// opt = {mode:"band"|"line", lineKey:"mn"|"mx", xmax, ymax, splitAt, rightIsAdvanced, fill}
-function lineChart(box, series, opt){
-  const W=box.clientWidth||720, H=Math.max(320, Math.min(560, W*0.5));
-  const m={t:16,r:20,b:opt.splitAt?52:40,l:46};
-  const iw=W-m.l-m.r, ih=H-m.t-m.b;
-  const xmin=1, xmax=Math.max(opt.xmax,10), ymax=opt.ymax||niceMax(1);
-  const X=x=>m.l+(x-xmin)/((xmax-xmin)||1)*iw;
-  const Y=y=>m.t+ih-(y/ymax)*ih;
-  const css=getComputedStyle(document.documentElement);
-  const grid=css.getPropertyValue("--grid"), axis=css.getPropertyValue("--axis"),
-        ink3=css.getPropertyValue("--ink-3"), ink2=css.getPropertyValue("--ink-2"),
-        accent=css.getPropertyValue("--accent");
-  let svg='<svg class="chart" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" data-w="'+W+'" data-h="'+H+'" data-xmin="'+xmin+'" data-xmax="'+xmax+'" data-ymax="'+ymax+'" data-ml="'+m.l+'" data-mr="'+m.r+'" data-mt="'+m.t+'" data-mb="'+m.b+'" data-split="'+(opt.splitAt||0)+'" data-radv="'+(opt.rightIsAdvanced?1:0)+'">';
-  // y gridlines
-  const yticks=5;
-  for(let i=0;i<=yticks;i++){
-    const yv=ymax*i/yticks, yy=Y(yv);
-    svg+='<line x1="'+m.l+'" y1="'+yy+'" x2="'+(W-m.r)+'" y2="'+yy+'" stroke="'+grid+'" stroke-width="1"/>';
-    svg+='<text x="'+(m.l-8)+'" y="'+(yy+4)+'" text-anchor="end" font-size="11" fill="'+ink3+'" font-family="ui-monospace,monospace">'+Math.round(yv)+'</text>';
-  }
-  // x ticks (split-aware)
-  function xtick(xv,label){
-    const xx=X(xv);
-    svg+='<line x1="'+xx+'" y1="'+m.t+'" x2="'+xx+'" y2="'+(m.t+ih)+'" stroke="'+grid+'" stroke-width="1" opacity="0.6"/>';
-    svg+='<text x="'+xx+'" y="'+(m.t+ih+15)+'" text-anchor="middle" font-size="11" fill="'+ink3+'" font-family="ui-monospace,monospace">'+label+'</text>';
-  }
-  if(opt.splitAt){
-    [10,20,30,40].forEach(v=>{ if(v<=xmax) xtick(v,v); });
-    if(opt.rightIsAdvanced){
-      [10,20,30,40].forEach(v=>{ const xv=opt.splitAt+v; if(xv<=xmax) xtick(xv,v); });
-    }else{
-      for(let v=Math.ceil((opt.splitAt+20)/20)*20; v<=xmax; v+=20) xtick(v,v);
-    }
-  }else{
-    const step = xmax<=45?10:20;
-    for(let v=step; v<=xmax; v+=step) xtick(v,v);
-  }
-  // promotion divider + region titles
-  if(opt.splitAt){
-    const dx=X(opt.splitAt);
-    svg+='<line x1="'+dx+'" y1="'+m.t+'" x2="'+dx+'" y2="'+(m.t+ih)+'" stroke="'+accent+'" stroke-width="1.4" stroke-dasharray="3 3" opacity="0.75"/>';
-    svg+='<text x="'+dx+'" y="'+(m.t-5)+'" text-anchor="middle" font-size="10" fill="'+accent+'" font-family="ui-monospace,monospace">轉職</text>';
-    if(opt.rightIsAdvanced){
-      svg+='<text x="'+X(20)+'" y="'+(H-6)+'" text-anchor="middle" font-size="10.5" fill="'+ink2+'">基礎職 LV</text>';
-      svg+='<text x="'+X(opt.splitAt+20)+'" y="'+(H-6)+'" text-anchor="middle" font-size="10.5" fill="'+ink2+'">進階職 LV</text>';
-    }else{
-      svg+='<text x="'+((m.l+W-m.r)/2)+'" y="'+(H-6)+'" text-anchor="middle" font-size="10.5" fill="'+ink2+'">'+MIXED_AXIS+'</text>';
-    }
-  }else{
-    svg+='<text x="'+((m.l+W-m.r)/2)+'" y="'+(H-6)+'" text-anchor="middle" font-size="10.5" fill="'+ink2+'">等級 LV</text>';
-  }
-  // marks
-  series.forEach(s=>{
-    const col=css.getPropertyValue(s.color);
-    if(opt.mode==="band"){
-      let dmin="",dmax="";
-      s.pts.forEach((p,i)=>{ dmin+=(i?"L":"M")+X(p.x)+" "+Y(p.mn)+" "; });
-      s.pts.forEach((p,i)=>{ dmax+=(i?"L":"M")+X(p.x)+" "+Y(p.mx)+" "; });
-      if(opt.fill){
-        let up="",dn="";
-        s.pts.forEach((p,i)=>{ up+=(i?"L":"M")+X(p.x)+" "+Y(p.mx)+" "; });
-        for(let i=s.pts.length-1;i>=0;i--){ dn+="L"+X(s.pts[i].x)+" "+Y(s.pts[i].mn)+" "; }
-        svg+='<path d="'+up+dn+'Z" fill="'+col+'" opacity="0.13"/>';
-      }
-      svg+='<path d="'+dmin+'" fill="none" stroke="'+col+'" stroke-width="1.4" opacity="0.6" stroke-dasharray="4 3"/>';
-      svg+='<path d="'+dmax+'" fill="none" stroke="'+col+'" stroke-width="2.3"/>';
-      const last=s.pts[s.pts.length-1];
-      svg+='<circle cx="'+X(last.x)+'" cy="'+Y(last.mx)+'" r="3.2" fill="'+col+'"/>';
-    }else{
-      const key=opt.lineKey;
-      let d=""; s.pts.forEach((p,i)=>{ d+=(i?"L":"M")+X(p.x)+" "+Y(p[key])+" "; });
-      svg+='<path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="2.2"/>';
-      const last=s.pts[s.pts.length-1];
-      // when a LV99 hero stretches the axis past this build's cap, hold its final
-      // value flat (dashed) to the end so it stays comparable beyond LV80.
-      if(last.x<xmax){
-        svg+='<path d="M'+X(last.x)+' '+Y(last[key])+' L'+X(xmax)+' '+Y(last[key])+'" fill="none" stroke="'+col+'" stroke-width="1.5" stroke-dasharray="2 3" opacity="0.5"/>';
-      }
-      svg+='<circle cx="'+X(last.x)+'" cy="'+Y(last[key])+'" r="3.2" fill="'+col+'"/>';
-    }
-  });
-  // hover overlay group
-  svg+='<g class="hoverg" style="opacity:0"><line class="hx" y1="'+m.t+'" y2="'+(m.t+ih)+'" stroke="'+axis+'" stroke-width="1"/></g>';
-  svg+='<rect class="hitrect" x="'+m.l+'" y="'+m.t+'" width="'+iw+'" height="'+ih+'" fill="transparent"/>';
-  svg+='</svg><div class="tip" id="tip_'+box.id+'"></div>';
-  return svg;
+/* four or five steps of 1, 2, 2.5 or 5 times a power of ten that reach v */
+function yScale(v){
+  const rough=Math.max(v,4)/4, p=Math.pow(10,Math.floor(Math.log10(rough))), n=rough/p;
+  const step=Math.max(1,(n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*p);
+  return {step, top:Math.ceil(Math.max(v,1)/step)*step};
 }
-function attachHover(box, series, opt){
-  const svg=box.querySelector("svg.chart"); if(!svg) return;
-  const tip=box.querySelector(".tip"), hg=svg.querySelector(".hoverg"), hx=svg.querySelector(".hx");
-  const xmin=+svg.dataset.xmin, xmax=+svg.dataset.xmax;
-  const W=+svg.dataset.w, ml=+svg.dataset.ml, mr=+svg.dataset.mr, iw=W-ml-mr;
-  const split=+svg.dataset.split, radv=+svg.dataset.radv;
-  const X=x=>ml+(x-xmin)/((xmax-xmin)||1)*iw;
-  const css=getComputedStyle(document.documentElement);
-  const rect=svg.querySelector(".hitrect");
-  function lvLabel(x){                       // x is a split-space coordinate
-    if(!split) return "LV"+x;
-    if(!radv) return "橫軸 "+x;              // each row then shows its own level
-    return x<=split ? "基礎 LV"+x : "進階 LV"+(x-split);
+/* series: [{name, color, pts}], pts from points(); opt: {mode:"max"|"min"|"band", marks:[levels of promotion],
+   labels: name the lines at their end, small, title: what a screen reader says}.
+   The vertical scale always reaches the largest growth, so it does not move when the mode changes. */
+function drawChart(box, series, opt){
+  const css=getComputedStyle(document.documentElement), color=n=>css.getPropertyValue(n).trim();
+  const W=Math.max(280,box.clientWidth||720), H=opt.small?240:Math.round(Math.max(320,Math.min(560,W*.5)));
+  const labelled=opt.labels && series.length<=4 && W>=560;      // where there is room; the legend names every line
+  const m={t:24,r:labelled?190:20,b:46,l:52}, iw=W-m.l-m.r, ih=H-m.t-m.b, cumulative=opt.marks.length>0;
+  const all=series.flatMap(s=>s.pts), xmax=Math.max(10,...all.map(p=>p.x)), {step,top}=yScale(Math.max(...all.map(p=>p.mx)));
+  const X=x=>m.l+(x-1)/(xmax-1)*iw, Y=y=>m.t+ih-y/top*ih;
+  const text=(x,y,anchor,fill,cls,s)=>'<text class="'+cls+'" x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" fill="'+color(fill)+'">'+s+'</text>';
+  const line=(x1,y1,x2,y2,rest)=>'<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" '+rest+'/>';
+  let svg='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+opt.title+'">';
+  for(let v=0; v<=top; v+=step) svg+=line(m.l,Y(v),W-m.r,Y(v),'stroke="'+color("--grid")+'"')+text(m.l-8,Y(v)+5,"end","--ink-3","ytick",v);
+  const xstep=xmax<=45?10:20;
+  for(let v=xstep; v<=xmax; v+=xstep) svg+=text(X(v),m.t+ih+19,"middle","--ink-3","xtick",v);
+  svg+=text(m.l+iw/2,H-5,"middle","--ink-2","xtitle",cumulative?"累計等級":"等級");
+  opt.marks.forEach(at=>svg+=line(X(at),m.t,X(at),m.t+ih,'class="mark" stroke="'+color("--accent")+'" stroke-width="1.4" stroke-dasharray="3 3"')+
+    text(X(at),m.t-8,"middle","--accent-2","marklabel","轉職"));
+  const path=(pts,key)=>pts.map((p,i)=>(i?"L":"M")+X(p.x).toFixed(1)+" "+Y(p[key]).toFixed(1)).join("");
+  const key=opt.mode==="min"?"mn":"mx";
+  series.forEach(s=>{
+    const col=color(s.color), last=s.pts[s.pts.length-1];
+    if(opt.mode==="band") svg+='<path d="'+path(s.pts,"mx")+path(s.pts.slice().reverse(),"mn").replace("M","L")+'Z" fill="'+col+'" opacity=".13"/>'+
+      '<path d="'+path(s.pts,"mn")+'" fill="none" stroke="'+col+'" stroke-width="1.4" stroke-dasharray="4 3" opacity=".7"/>';
+    svg+='<path class="curve" d="'+path(s.pts,key)+'" fill="none" stroke="'+col+'" stroke-width="2.2"/>';
+    // a build that ends before the axis does holds its last value
+    if(last.x<xmax) svg+=line(X(last.x),Y(last[key]),X(xmax),Y(last[key]),'stroke="'+col+'" stroke-width="1.5" stroke-dasharray="2 3" opacity=".5"');
+    svg+='<circle cx="'+X(last.x)+'" cy="'+Y(last[key])+'" r="3.2" fill="'+col+'"/>';
+  });
+  if(labelled){
+    const tags=series.map(s=>{ const v=s.pts[s.pts.length-1][key]; return {s,v,y:Y(v)}; }).sort((a,b)=>a.y-b.y);
+    tags.forEach((t,i)=>{ if(i) t.y=Math.max(t.y,tags[i-1].y+20); });
+    // pushed below the plot: move the whole run back up
+    const over=tags[tags.length-1].y-(m.t+ih); if(over>0) for(let i=tags.length-1,y=m.t+ih; i>=0; i--,y-=20) tags[i].y=Math.min(tags[i].y,y);
+    tags.forEach(t=>svg+='<circle cx="'+(W-m.r+14)+'" cy="'+t.y+'" r="5" fill="'+color(t.s.color)+'"/>'+
+      text(W-m.r+25,t.y+5,"start","--ink-2","endlabel",t.s.short+' <tspan font-weight="700" fill="'+color("--ink")+'">'+t.v+'</tspan>'));
   }
+  svg+='<line class="hx" y1="'+m.t+'" y2="'+(m.t+ih)+'" stroke="'+color("--axis")+'" opacity="0"/>'+
+    '<rect class="hitrect" x="'+m.l+'" y="'+m.t+'" width="'+iw+'" height="'+ih+'" fill="transparent"/></svg><div class="tip"></div>';
+  box.innerHTML=svg;
+  attachHover(box, series, opt, {W, m, iw, xmax, X, cumulative});
+}
+function attachHover(box, series, opt, g){
+  const svg=box.querySelector("svg"), tip=box.querySelector(".tip"), hx=svg.querySelector(".hx"), hit=svg.querySelector(".hitrect");
+  const hide=()=>{ tip.style.opacity=0; hx.setAttribute("opacity",0); };
   function move(ev){
-    const r=svg.getBoundingClientRect();
-    const px=(ev.clientX-r.left)/r.width*W;
-    let sx=Math.round(xmin+(px-ml)/iw*(xmax-xmin));
-    sx=Math.max(xmin,Math.min(xmax,sx));
+    const r=svg.getBoundingClientRect(), px=(ev.clientX-r.left)/r.width*g.W;
+    const x=Math.max(1,Math.min(g.xmax,Math.round(1+(px-g.m.l)/g.iw*(g.xmax-1))));
     let rows="";
     series.forEach(s=>{
-      let p=s.pts.find(q=>q.x===sx);
-      if(!p){ const last=s.pts[s.pts.length-1]; if(last && sx>last.x) p=last; }  // hold flat past the build's end
-      if(!p) return;                       // before this build joined -> nothing to show
-      const col=css.getPropertyValue(s.color);
-      const val = opt.mode==="band"
-        ? (p.mn===p.mx?p.mx:('<span style="color:var(--min)">'+p.mn+'</span>–<span style="color:var(--max)">'+p.mx+'</span>'))
-        : p[opt.lineKey];
-      rows+='<div class="row"><span class="nm"><span class="sw" style="background:'+col+'"></span>'+s.name+(split&&!radv?' LV'+p.lv:'')+'</span><span class="val num">'+val+'</span></div>';
+      const last=s.pts[s.pts.length-1], p=x>last.x ? last : s.pts.find(q=>q.x===x);
+      if(!p) return;                       // before the character joins
+      const val=opt.mode!=="band" ? (opt.mode==="min"?p.mn:p.mx) : p.mn===p.mx ? p.mx : p.mn+"–"+p.mx;
+      rows+='<div class="row"><span class="nm"><span class="sw" style="background:var('+s.color+')"></span>'+s.name+
+        ' <em>'+p.job+' LV'+p.lv+'</em></span><span class="val num">'+val+'</span></div>';
     });
-    if(!rows){ hg.style.opacity=0; tip.style.opacity=0; return; }
-    hg.style.opacity=1; hx.setAttribute("x1",X(sx)); hx.setAttribute("x2",X(sx));
-    tip.innerHTML='<h4>'+lvLabel(sx)+'</h4>'+rows;
+    if(!rows){ hide(); return; }
+    hx.setAttribute("x1",g.X(x)); hx.setAttribute("x2",g.X(x)); hx.setAttribute("opacity",1);
+    tip.innerHTML='<h4>'+(g.cumulative?"第 "+x+" 級（累計）":"LV"+x)+'</h4>'+rows;
     tip.style.opacity=1;
-    const bx=box.getBoundingClientRect();
-    let tx=(ev.clientX-bx.left)+14, ty=(ev.clientY-bx.top)-10;
-    if(tx+150>bx.width) tx=(ev.clientX-bx.left)-160;
-    tip.style.left=tx+"px"; tip.style.top=ty+"px";
+    const b=box.getBoundingClientRect(), left=ev.clientX-b.left;
+    tip.style.left=Math.max(0, left+14+tip.offsetWidth>b.width ? left-tip.offsetWidth-14 : left+14)+"px";
+    tip.style.top=Math.max(0, ev.clientY-b.top-10)+"px";
   }
-  rect.addEventListener("mousemove",move);
-  rect.addEventListener("mouseleave",()=>{hg.style.opacity=0; tip.style.opacity=0;});
-  // touch
-  rect.addEventListener("touchmove",e=>{if(e.touches[0]){move(e.touches[0]); e.preventDefault();}},{passive:false});
+  hit.addEventListener("mousemove",move);
+  hit.addEventListener("mouseleave",hide);
+  hit.addEventListener("touchmove",e=>{ if(e.touches[0]){ move(e.touches[0]); e.preventDefault(); } },{passive:false});
 }
 
 /* ============================ RANKING ============================ */
@@ -3661,28 +4162,26 @@ const rankGrid=document.getElementById("rankGrid");
 // build endpoints: promotable -> one per promotion line; others -> sole path.
 const RANK_BUILDS=[];
 CHARS.forEach(c=>buildsOf(c).forEach(si=>RANK_BUILDS.push({cid:c.id,si})));
-function rankLabel(cid,si){
-  const nm=CH_BY_ID[cid].name, segs=COMPUTED[cid];
-  return si===0 ? nm+"　"+segTitle(segs[0].seg) : nm+"→"+segTitle(segs[si].seg);
-}
-function finalVal(cid,si,stat,ver){
-  const rows=COMPUTED[cid][si].rows, last=rows[rows.length-1];
-  return ver==="max" ? last.max[stat] : last.min[stat];
-}
+
 const RANK_STATE={}; STATS.forEach(s=>RANK_STATE[s]={ver:"max",order:"desc"});
 function rankColumn(stat){
   const st=RANK_STATE[stat], col=STAT_COLOR[stat];
-  const items=RANK_BUILDS.map(b=>({cid:b.cid,si:b.si,v:finalVal(b.cid,b.si,stat,st.ver)}));
-  const vmax=items.reduce((m,i)=>i.v>m?i.v:m,0);
+  const items=RANK_BUILDS.map(({cid,si})=>{
+    const last=COMPUTED[cid][si].rows.at(-1), lo=last.min[stat], hi=last.max[stat];
+    return {cid,si,lo,hi,v:st.ver==="max"?hi:lo};
+  });
+  const top=Math.max(1,...items.map(i=>i.hi)), percent=v=>(v/top*100).toFixed(2)+"%";
   items.sort((a,b)=> st.order==="desc" ? b.v-a.v : a.v-b.v);
   const rows=items.map((it,i)=>{
-    const pct=vmax>0?(it.v/vmax*100):0;
-    return '<div class="rrow">'+
-      '<span class="rbar" style="width:'+pct.toFixed(1)+'%;background:var('+col+')"></span>'+
-      '<span class="rlab"><span class="rk">'+(i+1)+'</span>'+rankLabel(it.cid,it.si)+'</span>'+
-      '<span class="rval num">'+it.v+'</span></div>';
+    const mark=(v,on)=>on?'<b>'+v+'</b>':v, max=st.ver==="max";
+    return '<div class="rrow" style="--rc:var('+col+')">'+
+      '<span class="rbar" style="width:'+percent(it.lo)+'"></span>'+
+      '<span class="rspan" style="left:'+percent(it.lo)+';width:'+percent(it.hi-it.lo)+'"></span>'+
+      (it.v?'<span class="rend" style="left:calc('+percent(it.v)+' - 3px)"></span>':'')+
+      '<span class="rlab"><span class="rk">'+(i+1)+'</span><span class="rname">'+shortName(it.cid,it.si)+'</span></span>'+
+      '<span class="rval num">'+(it.lo===it.hi?'<b>'+it.hi+'</b>':mark(it.lo,!max)+'–'+mark(it.hi,max))+'</span></div>';
   }).join("");
-  return '<div class="rcol" data-stat="'+stat+'">'+
+  return '<div class="rcol'+(stat===rankStat?' on':'')+'" data-stat="'+stat+'">'+
     '<div class="rhead"><h3><span class="swatch" style="background:var('+col+')"></span>'+STAT_FULL[stat]+'</h3>'+
     '<div class="rctls">'+
       '<div class="seg rseg" data-stat="'+stat+'" data-kind="ver">'+
@@ -3694,7 +4193,16 @@ function rankColumn(stat){
     '</div></div>'+
     '<div class="rlist">'+rows+'</div></div>';
 }
-function buildRanking(){ rankGrid.innerHTML=STATS.map(rankColumn).join(""); }
+// the column a narrow screen shows
+let rankStat=STATS[0];
+const rankStatEl=document.getElementById("rankStat");
+rankStatEl.innerHTML=STATS.map(s=>'<button type="button" data-s="'+s+'">'+STAT_LABEL[s]+'</button>').join("");
+rankStatEl.onclick=e=>{ const b=e.target.closest("button"); if(b){ rankStat=b.dataset.s; buildRanking(); } };
+function buildRanking(){
+  document.getElementById("rankPromote").textContent=promoteAt;
+  rankStatEl.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===rankStat));
+  rankGrid.innerHTML=STATS.map(rankColumn).join("");
+}
 rankGrid.addEventListener("click",e=>{
   const btn=e.target.closest(".rseg button"); if(!btn) return;
   const seg=btn.closest(".rseg"), stat=seg.dataset.stat, kind=seg.dataset.kind;
@@ -3710,36 +4218,57 @@ const panDetail=document.getElementById("panel-detail"), panCompare=document.get
 const methodEl=document.querySelector(".method"), cmpRightEl=document.querySelector(".cmp-right"),
       footerEl=document.querySelector("main.wrap > footer"), mainEl=document.querySelector("main.wrap");
 function selectTab(which){
+  try{ history.replaceState(null,"","#"+which); }catch(e){}       // some viewers do not allow it
   const isD=which==="detail", isC=which==="compare", isR=which==="rank";
-  tabDetail.setAttribute("aria-selected",isD); tabCompare.setAttribute("aria-selected",isC); tabRank.setAttribute("aria-selected",isR);
+  for(const [tab,on] of [[tabDetail,isD],[tabCompare,isC],[tabRank,isR]]){ tab.setAttribute("aria-selected",on); tab.tabIndex=on?0:-1; }
   panDetail.classList.toggle("active",isD); panCompare.classList.toggle("active",isC); panRank.classList.toggle("active",isR);
   // Relocate 推導依據 so the compare tab's right column is tall enough for the
   // sticky picker to stay put; on the other tabs it returns to its normal place.
   if(isC){ cmpRightEl.appendChild(methodEl); drawCompare(); }
-  else { mainEl.insertBefore(methodEl, footerEl); }
+  else { mainEl.insertBefore(methodEl, footerEl); if(isD) renderDetail(); }
 }
-tabDetail.onclick=()=>selectTab("detail");
-tabCompare.onclick=()=>selectTab("compare");
-tabRank.onclick=()=>selectTab("rank");
+const TABS=[[tabRank,"rank"],[tabCompare,"compare"],[tabDetail,"detail"]];
+TABS.forEach(([tab,name],i)=>{
+  tab.onclick=()=>selectTab(name);
+  tab.onkeydown=e=>{
+    const step={ArrowRight:1,ArrowLeft:TABS.length-1}[e.key]; if(!step) return;
+    e.preventDefault();
+    const [next,to]=TABS[(i+step)%TABS.length]; selectTab(to); next.focus();
+  };
+});
 
+const THEME_KEY="fd2-growth-theme";
+try{ const saved=localStorage.getItem(THEME_KEY); if(saved) document.documentElement.setAttribute("data-theme",saved); }catch(e){}
 const themeBtn=document.getElementById("themeBtn");
 themeBtn.onclick=()=>{
   const cur=document.documentElement.getAttribute("data-theme");
   const sysDark=matchMedia("(prefers-color-scheme: dark)").matches;
   const next = cur ? (cur==="dark"?"light":"dark") : (sysDark?"light":"dark");
   document.documentElement.setAttribute("data-theme",next);
-  // ranking bars recolour automatically via CSS vars; only redraw canvas-style views
+  try{ localStorage.setItem(THEME_KEY,next); }catch(e){}         // the browser may keep nothing for the page
+  // the ranking follows the CSS variables by itself; the charts hold fixed colours
   if(panCompare.classList.contains("active")) drawCompare();
   else if(panDetail.classList.contains("active")) renderDetail();
 };
 
-/* preset & clear */
-document.getElementById("cmpClear").onclick=()=>{selected=[]; buildPicker(); drawCompare();};
+const promoteInput=document.getElementById("promoteAt");
+promoteInput.min=DATA.promote_min; promoteInput.max=DATA.cap; promoteInput.value=promoteAt;
+promoteInput.oninput=()=>{
+  promoteAt=+promoteInput.value; document.getElementById("promoteOut").textContent="LV"+promoteAt;
+  computeAll(); buildRanking();
+  if(panCompare.classList.contains("active")) drawCompare(); else if(panDetail.classList.contains("active")) renderDetail();
+};
+
+
+document.getElementById("cmpClear").onclick=()=>{selected.clear(); buildPicker(); drawCompare();};
 
 /* init */
-buildRoster(); renderDetail(); buildPicker(); buildRanking();
+buildRoster(); buildPicker(); buildRanking();
+{ const tab=location.hash.slice(1); if(["detail","compare"].includes(tab)) selectTab(tab); }
 window.addEventListener("resize",()=>{ clearTimeout(window._rz); window._rz=setTimeout(()=>{
   if(panCompare.classList.contains("active")) drawCompare();
   else if(panDetail.classList.contains("active")) renderDetail();
 },180);});
 </script>
+</body>
+</html>
