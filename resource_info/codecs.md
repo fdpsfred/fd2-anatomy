@@ -1,153 +1,153 @@
-# FD2 sprite 編碼 (codecs)
+# FD2 圖像編碼 (codecs)
 
-FD2 的 sprite 圖檔用三種像素編碼。本檔是這三種編碼的唯一正典，都
-從 `src/gfx/blitspr.c` 定案。各資源檔 (bg / tai / fdshap / fdother / ani /
-figani / fdicon / dato) 只描述自己專屬的 header / stride / index，像素解碼一律
-引用本檔，不重述 opcode。
+FD2 的 sprite 與背景圖用三種像素編碼：RLE 4-op、dialog-pixel、raw。本檔是這三種編碼的唯一正本；
+各資源檔的文件只描述自己的檔頭、索引與用途，像素解碼一律引用本檔。
 
-三種編碼互不相容，不可混用：
+除了 24×24 的圖塊（見「24×24 圖塊」），每張圖都以同一種 4 byte 檔頭開始，像素資料緊接在後：
 
-| 編碼 | decoder | 典型用途 | 消費資源 |
-|------|---------|------|---------|
-| RLE 4-op | `fd2_rle_blit_sprite @ 0x4E63D` | 一般 sprite / tile / 背景 | FDOTHER sprite、FIGANI、BG、TAI、FDSHAP tile、FDICON |
-| dialog-pixel | `fd2_decode_dialog_pixel_byte @ 0x4E916` | 對話 portrait + 戰鬥/動畫 sprite | DATO 對話 portrait、FDOTHER 及戰鬥/動畫 sprite |
-| raw | `fd2_blit_sprite_raw_with_header @ 0x4E9BB` | 未壓縮的 UI 圖 | FDOTHER 部分圖集格與單張圖 |
+```
++0  u16 LE  width    每列的像素數
++2  u16 LE  height   列數
++4  ...     像素資料
+```
+
+檔頭沒有標示編碼，用哪一種由繪圖的函式決定，拿錯就會解出亂碼。
+
+| 編碼 | 解碼函式 | 使用的資源 |
+|------|---------|---------|
+| RLE 4-op，有檔頭 | `fd2_rle_blit_sprite @ 0x4E63D`、`fd2_rle_blit_with_palette_remap @ 0x4E583` | BG.DAT、TAI.DAT、FIGANI.DAT、FDOTHER.DAT 的部分圖 |
+| RLE 4-op，24×24 圖塊，沒有檔頭 | `fd2_tile_blit_24x24_*`（7 個） | FDSHAP.DAT 的地形圖塊、FDICON.B24、FDOTHER.DAT[1] 的游標 |
+| dialog-pixel | `fd2_decode_dialog_pixel_byte @ 0x4E916` | DATO.DAT、FDOTHER.DAT 的部分圖 |
+| raw | `fd2_blit_sprite_raw_with_header @ 0x4E9BB`、`fd2_blit_sprite_with_stride_setup @ 0x4E9E4` 等 | FDOTHER.DAT 的部分圖 |
+
+FDOTHER.DAT 的圖集常常混用三種編碼，見 [`fdother.md`](fdother.md)。不屬於這三種的有兩類：
+ANI.DAT 的動畫畫格（見 [`ani.md`](ani.md)）與 1bpp 的中文字模
+（見 [`chinese_glyph_encoding.md`](chinese_glyph_encoding.md)）。
+
+以下函式除另外註明的以外都在 `src/gfx/blitspr.c`。
 
 ---
 
-## A. RLE 4-op sprite 編碼
-
-主解碼 blit 是 `fd2_rle_blit_sprite @ 0x4E63D` (blitspr.c:470)，遊戲裡以這種編碼
-儲存、帶尺寸標頭的圖都經這裡或姊妹版上到畫面。姊妹版
-`fd2_rle_blit_with_palette_remap @ 0x4E583` (blitspr.c:848) 用同一套 stream 格式與
-opcode，差別只在輸出像素改走 256-entry 調色盤轉換表 (詳「palette remap 姊妹版」)。
-
-### stream header
-
-stream 前 4 個 byte 是尺寸標頭，之後接 command byte 流：
-
-```
-+0  u16 LE  width    (row 的像素寬度)
-+2  u16 LE  height   (row 數 = 列數)
-+4  ...     command byte 流
-```
-
-(blitspr.c:486-488。)
+## A. RLE 4-op
 
 ### command byte
 
-每個 command byte：高 2 bit 選 op、低 6 bit 是 len-1，所以
+像素資料是一串 command byte。高 2 bit 選操作，低 6 bit 是長度減 1：
 
 ```
 len = (cmd & 0x3F) + 1        (1..64)
 ```
 
-高 2 bit 對應四個 op (blitspr.c:432-439、497-535)：
-
-| 高 2 bit | op | 行為 | row 欄消耗 |
+| 高 2 bit | 操作 | 行為 | 用掉的欄數 |
 |---------|-----|------|-----------|
-| `0b00` | RLE fill | 讀下一個 byte，填 `len` 個 dst 像素 | `len` |
-| `0b01` | stretched fill | 讀下一個 byte，寫到 `len` 個「隔一格」的 dst 像素 (`dst += 2`) | `2*len` |
-| `0b10` | literal copy | 從 stream 複製 `len` 個 byte 到 dst | `len` |
-| `0b11` | skip (透明) | dst 前進 `len` 像素，不寫入 | `len` |
+| `0b00` | fill | 讀下一個 byte 當顏色，連續寫 `len` 個像素 | `len` |
+| `0b01` | spaced fill | 讀下一個 byte 當顏色，重複 `len` 次「跳過一個像素、寫一個像素」；跳過的像素保持原樣 | `2 * len` |
+| `0b10` | copy | 接下來的 `len` 個 byte 依序是 `len` 個像素的顏色 | `len` |
+| `0b11` | skip（透明） | 前進 `len` 個像素，不寫入 | `len` |
 
-### row 推進
+### 換列
 
-decoder 維護兩個 state global (blitspr.c:19-20、486-487)：
+兩個全域變數記錄尺寸，只在繪圖期間有效：
 
-- `data_fd2_graphics_blit_width @ 0x627B4` — 目前 row 寬度
-- `data_fd2_graphics_blit_row_count @ 0x627B6` — 剩餘 row 數
+- `data_fd2_graphics_blit_width @ 0x627B4`：圖的寬度，畫每一列之前從這裡重新載入欄數。
+- `data_fd2_graphics_blit_row_count @ 0x627B6`：剩下的列數，每畫完一列減 1，到 0 結束。
 
-每個 command 從 row 寬度計數扣掉它消耗的欄數 (stretched 扣 `2*len`，其餘扣
-`len`)。計數歸零時，dst 前進到下一列 (`dst += stride - width`)，剩餘 row 數遞減，
-共畫 `height` 列 (blitspr.c:534-539)。
+每個 command 從欄數扣掉它用掉的欄數，恰好扣到 0 才換列，目的位址再加上 `stride - width`。
+函式不檢查也不裁切：command 超出列尾時欄數會繞回，繼續在同一列讀下去。上表的資源檔裡，
+每一列都恰好在寬度處結束。
 
-### palette_op 三模式
+### palette_op 三種模式
 
-`fd2_rle_blit_sprite` 的第 6 個引數 `palette_op` 選三種輸出模式 (blitspr.c:493、
-543、595)。三模式的 stream 解析完全相同，只差每個不透明像素怎麼算出寫入值；即使
-在會忽略 source byte 的模式，RLE fill / stretched / literal 也照樣把 source
-byte 從 stream 讀掉，以維持 stream 同步 (blitspr.c:610、621、630)。
+`fd2_rle_blit_sprite` 的第 6 個引數 `palette_op` 決定寫入的顏色，command 的解讀方式不變。
 
-| `palette_op` 值 | 模式 | 輸出像素 |
+| `palette_op` | 模式 | 寫入的顏色 |
 |----------------|------|---------|
-| `0xFFFFFFFF` | passthrough | source byte 原樣寫入 |
-| `(u16) > 0xFF` | translucent overlay | `out = ((src + rotation_key) & 7) + color_base`，其中 `color_base = palette_op & 0xFF`、`rotation_key = (palette_op >> 8) & 0xFF` |
-| `(u16) <= 0xFF` | silhouette fill | 每個不透明像素都寫成單一 byte `palette_op & 0xFF`；source byte 仍照消耗 |
+| `0xFFFFFFFF`（比對全部 32 bit） | passthrough | 來源 byte 原樣 |
+| 其他，低 16 bit 大於 `0xFF` | tint | `((src + (bit 8-15)) & 7) + (bit 0-7)`：換成從 bit 0-7 那個顏色開始的 8 色漸層 |
+| 其他，低 16 bit 不大於 `0xFF` | silhouette | 每個不透明像素都是 bit 0-7 那個顏色；來源 byte 只跳過，不使用 |
 
-- passthrough 是直接貼圖。
-- translucent overlay 用於法術特效染色與章節 palette swap (blitspr.c:544-546、561)。
-- silhouette fill 用於陰影、閃白、陣亡剪影 (blitspr.c:595-597、612)。
+- 遊戲中絕大多數的圖用 passthrough。
+- tint 只用在 `fd2_play_spell_cast_sequence @ 0x2A6BD`（`src/anim/anispell.c`）：法術命中時，目標的精靈染成漸層色並逐格輪轉。
+- silhouette 只用在 `fd2_execute_combat_hit_cinematic @ 0x2939D`（`src/anim/anicine.c`）與
+  `fd2_execute_special_attack_skill @ 0x276EC`（`src/spell/spellcin.c`）：被打中的一方閃成顏色 `0x21` 的剪影。
 
-### palette remap 姊妹版
+### 換色表版本
 
-`fd2_rle_blit_with_palette_remap @ 0x4E583` 用同一套 header 與四 op，但輸出恆為
+`fd2_rle_blit_with_palette_remap @ 0x4E583` 的檔頭、command 與換列都和 `fd2_rle_blit_sprite` 相同，
+但每個不透明像素都經過一張 256 byte 的換色表：
 
 ```
 out = remap_table[src]
 ```
 
-`remap_table` 是 256-entry 調色盤轉換表，用 source 像素 byte 當索引 (blitspr.c:887、
-899、909)。四個 op 對 remap 的作用：RLE fill 讀 1 byte 寫 `remap[byte]` 到 `len`
-像素、stretched fill 同理但隔格寫、literal copy 每個 byte 都經 `remap[byte]`、
-skip 前進透明。用於特殊技 / 施法 cinematic 逐幀替換 backdrop 與地形底座的
-配色 (blitspr.c:832-836)。
+它用在施放法術的動畫：`fd2_play_figani_animation_loop @ 0x2B659` 與 `fd2_play_spell_cast_sequence @ 0x2A6BD`
+以 FDOTHER.DAT[3] 的換色表重畫 BG.DAT 背景與 TAI.DAT 地形底座，讓畫面閃色再逐步恢復。
 
-### 消費資源
+### 24×24 圖塊
 
-FDOTHER sprite、FIGANI、BG、TAI、FDSHAP tile、FDICON 都是這套 RLE 4-op stream。
-各檔的 archive / offset table / index 公式見各自的 resource_info 檔。
+地形圖塊、地圖小圖與游標固定為 24×24，每張圖只有 command byte，沒有寬高檔頭。
+command 與換列的規則和上面相同，由 `src/gfx/blittile.c` 的 7 個函式繪製，差別在寫入的顏色與 `0b11` 的處理：
+
+| 函式 | 寫入的顏色 | `0b11` |
+|------|---------|------|
+| `fd2_tile_blit_24x24_passthrough @ 0x4DEDA` | 來源 byte 原樣 | 跳過 |
+| `fd2_tile_blit_24x24_with_tint_offset @ 0x4DC34` | `((src + tint_offset) & 7) + color_base` | 跳過 |
+| `fd2_tile_blit_24x24_dimmed_grayscale @ 0x4DE56` | `(src & 7) + 0x18` | 跳過 |
+| `fd2_tile_blit_24x24_solid_color @ 0x4DDD7` | 單一顏色，值是 stride 引數的低 8 bit | 跳過 |
+| `fd2_tile_blit_24x24_with_remap_table @ 0x4DD52` | `remap_table[src]` | 跳過 |
+| `fd2_tile_blit_24x24_remap @ 0x4DCC6` | `palette_remap[src]` | 把目的處原有的 `len` 個像素也各自換色 |
+| `fd2_tile_blit_24x24_with_dialog_bg_fill @ 0x4DF4C` | 來源 byte 原樣 | 寫入 `len` 個顏色 `0x49`（選單清單的底色） |
 
 ---
 
-## B. dialog-pixel 編碼
+## B. dialog-pixel
 
-逐像素 run 編碼，解碼器是 `fd2_decode_dialog_pixel_byte @ 0x4E916`
-(blitspr.c:779)。它是逐像素 state machine，每次回傳一個 16-bit 打包值
-`(run_remain << 8) | pixel`：高 byte 是這個像素之後還有幾個像素沿用同值、低 byte
-是本次要寫的像素。呼叫端把回傳值當下一次的 `state` 續傳，逐像素寫低 byte。
-
-矩形尺寸不寫死：由每個 sprite 自己的 header 決定（`+0 u16 width / +2 u16 height /
-+4 stream`，與 RLE 同一套 header 佈局），所以同一套 codec 能解任意大小的圖，80×80
-對話 portrait 只是其中一種消費者。
-
-### stream byte 語意 (blitspr.c:790-796)
+`fd2_decode_dialog_pixel_byte @ 0x4E916` 每呼叫一次產生一個像素，並記住目前這段重複還剩幾個像素。
 
 | byte 範圍 | 意義 |
 |----------|------|
-| `0x00..0xC0` | 直接像素值 (193 個相異值)，`run_remain = 0` |
-| `0xC1..0xFF` | run marker：下一個 byte 是這段 run 的像素值，run 長度 = `(b - 0xC1) + 1` (1..63 像素) |
+| `0x00..0xC0` | 一個像素，值就是這個 byte |
+| `0xC1..0xFF` | 重複標記 `b`：下一個 byte 是像素值，共畫 `(b - 0xC1) + 1` 個（1..63） |
 
-因此像素值 `0xC1..0xFF` 只會作為 run 的值出現在 run marker 的第二個 byte，永遠
-不會是裸 literal。這是 portrait 大面積純色背景的壓縮手段。
+因此像素值 `0xC1..0xFF` 只能寫在重複標記之後，單獨一個也一樣。重複狀態只在整張圖開始時清除一次，
+所以一段重複可以跨過列尾，接到下一列。
 
-### 消費資源
+有三個函式呼叫它，差別在怎麼寫入：
 
-`fd2_decode_dialog_pixel_byte` 有 3 個直接 caller，此編碼**不限 DATO**：
+| 函式 | 值 0 | 用途 |
+|------|------|------|
+| `fd2_dialog_sprite_blit_normal @ 0x4E8AF` | 照寫 | 對話與選單的頭像、面板、捲動箭頭 |
+| `fd2_dialog_sprite_blit_mirrored @ 0x4E8E1` | 照寫 | 左右翻轉的頭像；目的位址是第一列最右邊的像素，往左寫 |
+| `fd2_blit_sprite_with_decoded_pixels @ 0x4E85B` | 透明，不寫入 | 疊在戰場畫面上的特效圖 |
 
-- DATO 對話 portrait 走 `fd2_dialog_sprite_blit_normal @ 0x4E8AF` 與
-  `fd2_dialog_sprite_blit_mirrored @ 0x4E8E1`；每個 portrait 有 4 個表情 frame，每
-  frame 自帶 `+0 u16 width / +2 u16 height / +4 dialog-pixel stream`，archive 與
-  entry 佈局見 `dato.md`。
-- 第三個 caller `fd2_blit_sprite_with_decoded_pixels @ 0x4E85B` 是通用矩形 painter
-  （尺寸讀自 sprite header；值 0 透明，不寫入，DATO 的兩個 painter 則全部寫入），另有 8 個戰鬥／動畫 caller 用它解非 DATO sprite——法術
-  命中／彈道／疊染特效、傳送門、陣亡動畫、以及新角色登場的爆炸 sprite
-  （`fd2_animate_party_addition_with_appear_effect` 以 `FDOTHER.DAT[9]` 經此 codec 解）。
+DATO.DAT 的頭像由前兩個函式繪製，檔案佈局見 [`dato.md`](dato.md)。第三個函式畫的都是 FDOTHER.DAT 的圖：
+
+- 特效圖集 FDOTHER.DAT[6]：法術命中、傳送門、戰鬥面板。
+- UI 圖集 FDOTHER.DAT[5]：飄動的傷害數字、陣亡動畫、回合數與敵我回合的橫幅。
+- FDOTHER.DAT[9]：新角色登場的閃光。
 
 ---
 
-## C. raw 編碼
+## C. raw
 
-與另外兩種相同的 `+0 u16 width / +2 u16 height` 標頭，之後是 `width × height` 個未壓縮的
-像素 byte。值 0 的意義由繪圖函式決定：
+檔頭之後是 `width × height` 個未壓縮的像素 byte，逐列緊接。值 0 的意義由繪圖函式決定：
 
-- `fd2_blit_sprite_raw_with_header @ 0x4E9BB`：全部寫入。
-- `fd2_blit_sprite_with_stride_setup @ 0x4E9E4`（迴圈在 `fd2_blit_sprite_with_stride_loop
-  @ 0x4E9FF`）：值 0 透明，不寫入。
+| 函式 | 值 0 | 用途 |
+|------|------|------|
+| `fd2_blit_sprite_raw_with_header @ 0x4E9BB` | 照寫 | 對話框的框線與底、狀態面板的小圖、金幣圖示 |
+| `fd2_blit_sprite_with_stride_setup @ 0x4E9E4`（迴圈在 `fd2_blit_sprite_with_stride_loop @ 0x4E9FF`） | 透明，不寫入 | 十字選單與是／否的選項、城鎮選單的選項、對話框開啟與關閉時在畫面上滑動的圖 |
+
+另外，下面兩個函式直接讀 raw 圖的一部分，不看檔頭的寬高：`fd2_blit_money_digit_sprite @ 0x2D620`
+從選單圖集的數字長條取金錢數字；`fd2_blit_buffer_with_per_row_offset @ 0x4EB90`
+從 320×200 的戰場背景 FDOTHER.DAT[0x0F] 或 FDOTHER.DAT[0x37] 複製出波動的畫面。
+
+`fd2_blit_palette_remap_with_sprite_mask @ 0x4E445` 與 `fd2_blit_sprite_scaled_with_skip @ 0x4EAE6`
+也讀 raw 圖，但遊戲不會執行到它們。
 
 ---
 
 ## 工具
 
-RLE 4-op 與 dialog-pixel 的參考解碼實作都在 `rle_decoder.py` (`rle_decode` /
-`rle_decode_sized` 與 `dialog_pixel_decode`)，用法見 `tools/decoders/_index.md`。
+三種編碼中 RLE 4-op 與 dialog-pixel 的解碼程式在 `tools/decoders/rle_decoder.py`：
+`rle_decode`（沒有檔頭）、`rle_decode_sized`（有檔頭）與 `dialog_pixel_decode`。
+用法見 [`tools/decoders/_index.md`](../tools/decoders/_index.md)。
