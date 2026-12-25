@@ -506,6 +506,17 @@ class LiveRun(unittest.TestCase):
         # the battle screen is drawn: many distinct palette indices, not a blank frame
         self.assertGreater(len(set(S.screen(last))), 16)
 
+    def test_screen_position(self):
+        # fd2_composite_battle_frame copies a 312x192 view to (4, 4) (src/gfx/rndscene.c), so a
+        # battle frame keeps a 4-pixel border of colour 0; a frame read at a shifted offset does not
+        meta = LIVE["run_original"]
+        last = [s for s in meta["snapshots"] if "error" not in s][-1]
+        px = S.screen(Path(meta["run_dir"]) / "snap" / last["snap"])
+        border = {px[y * 320 + x] for y in range(200) for x in range(320)
+                  if not (4 <= y < 196 and 4 <= x < 316)}
+        self.assertEqual(border, {0})
+        self.assertTrue(any(px[4 * 320 + 4:4 * 320 + 316]) and any(px[195 * 320 + 4:195 * 320 + 316]))
+
 
 class Compare(unittest.TestCase):
     def setUp(self):

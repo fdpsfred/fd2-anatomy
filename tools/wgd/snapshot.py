@@ -30,7 +30,7 @@ REPO = Path(__file__).resolve().parents[2]
 INCLUDE = REPO / "src" / "include"
 SRC = REPO / "src"
 MEMSIZE_MB = 16                 # [dosbox] memsize written by dosrun.py
-VRAM_SIZE = 2 << 20             # DOSBox-X default vmemsize (2 MB), the tail of the 'Vga' component
+VRAM_SIZE = 2 << 20             # DOSBox-X default vmemsize (2 MB)
 
 # BIOS data area (public PC BIOS layout) and the injector's words (keyinj.S)
 BDA_TICK = 0x46C
@@ -67,9 +67,16 @@ def keylog(ram: bytes, log_off: int) -> bytes:
 
 def screen(sav: Path) -> bytes:
     """The 320x200 mode-13h frame as palette indices. DOSBox-X keeps VRAM planar (4 planes
-    interleaved per byte address); in chain-4 mode pixel x is at byte ((x & ~3) << 2) + (x & 3)."""
+    interleaved per byte address); in chain-4 mode pixel x is at byte ((x & ~3) << 2) + (x & 3).
+
+    The component goes on after the VRAM (DOSBox-X SerializeVga::getBytes): the mapping of the
+    0xA0000 window (POD_Save_VGA_Memory's vgapages, 64-bit base page and mask), then the VRAM
+    size, then card state. The VRAM ends where that mapping and size start."""
     vga = zipfile.ZipFile(sav).read("Vga")
-    base = len(vga) - VRAM_SIZE
+    end = vga.rfind(struct.pack("<QQI", 0xA0, 0xFFFF, VRAM_SIZE))
+    if end < VRAM_SIZE:
+        raise ValueError("no mode-13h VRAM in the Vga component of %s" % sav)
+    base = end - VRAM_SIZE
     return bytes(vga[base + ((x & ~3) << 2) + (x & 3)] for x in range(64000))
 
 
