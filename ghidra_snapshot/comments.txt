@@ -10188,7 +10188,7 @@ character's epilogue.
   - Draws the FDOTHER_CH30_ENDING_BACKDROP image into the backdrop buffer
     and starts BGM_TRACK_FINAL_ENDING.
   - Walks the party from the last member down to index 0. Indexes 0 and
-    1 show each other's character, so the card of party slot 0 comes
+    1 show each other's character, so the card of party slot 1 comes
     last. For every card:
       * loads the idle and attack FIGANI.DAT sheets of the member's form,
         slides the idle pose in from the side while the picture brightens,
@@ -11346,7 +11346,7 @@ Flow:
      the checksum of the plaintext at SAVE_FILE_CHECKSUM_OFFSET,
      encrypt, write the whole buffer, close, and decrypt again so the
      buffer is plaintext for the next round.
-  4. In a story chapter (category byte 0 in
+  4. In a chapter with a town (flag 0 in
      data_fd2_chapter_no_town_flag_table) close the selector
      panel and show the "saved" message (GAME_TEXT_RECORD_SAVED) with
      the camp speaker's portrait, waiting for a key.
@@ -11924,9 +11924,10 @@ On a miss:
   - opens the dialog with the system speaker's portrait
     (UNIT_SYSTEM_SPEAKER);
   - stores req_char_id + 1 in
-    data_fd2_dialog_last_action_text_id_param: the [SUB_DIALOG_A]
-    code of text page GAME_TEXT_CHAR_MUST_DEPLOY inserts that page,
-    and page char_id + 1 is the character's name;
+    data_fd2_dialog_last_action_text_id_param: the
+    EMBED_LAST_ACTION_TEXT code of text page
+    GAME_TEXT_CHAR_MUST_DEPLOY inserts that page, and page
+    char_id + 1 is the character's name;
   - shows the page in the right-hand portrait dialog text area;
   - paints portrait frame 0;
   - waits for a key with data_fd2_battle_tile_map_ptr set to

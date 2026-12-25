@@ -368,7 +368,7 @@ void fd2_battle_reset_tile_transient_state(uint32 tile_map)
  *      the checksum of the plaintext at SAVE_FILE_CHECKSUM_OFFSET,
  *      encrypt, write the whole buffer, close, and decrypt again so the
  *      buffer is plaintext for the next round.
- *   4. In a story chapter (category byte 0 in
+ *   4. In a chapter with a town (flag 0 in
  *      data_fd2_chapter_no_town_flag_table) close the selector
  *      panel and show the "saved" message (GAME_TEXT_RECORD_SAVED) with
  *      the camp speaker's portrait, waiting for a key.
@@ -430,7 +430,7 @@ void fd2_save_current_state_to_slot(uint32 use_dialog_blink_wait)
             fclose(fp);
             fd2_save_crypt_buffer((uint32)save_buf, SAVE_FILE_SIZE);
 
-            /* 0x3017C: CMP byte [..],0 is the !x form; category 0 is a story chapter. */
+            /* 0x3017C: CMP byte [..],0 is the !x form; flag 0 is a chapter with a town. */
             if (!data_fd2_chapter_no_town_flag_table[data_fd2_chapter_current_chapter_id]) {
                 fd2_close_intro_dialog_with_slide_out();
                 fd2_dialog_open_speaker_portrait(

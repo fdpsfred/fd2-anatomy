@@ -163,9 +163,10 @@ uint32 fd2_check_party_has_char_id(uint32 char_id)
  *   - opens the dialog with the system speaker's portrait
  *     (UNIT_SYSTEM_SPEAKER);
  *   - stores req_char_id + 1 in
- *     data_fd2_dialog_last_action_text_id_param: the [SUB_DIALOG_A]
- *     code of text page GAME_TEXT_CHAR_MUST_DEPLOY inserts that page,
- *     and page char_id + 1 is the character's name;
+ *     data_fd2_dialog_last_action_text_id_param: the
+ *     EMBED_LAST_ACTION_TEXT code of text page
+ *     GAME_TEXT_CHAR_MUST_DEPLOY inserts that page, and page
+ *     char_id + 1 is the character's name;
  *   - shows the page in the right-hand portrait dialog text area;
  *   - paints portrait frame 0;
  *   - waits for a key with data_fd2_battle_tile_map_ptr set to

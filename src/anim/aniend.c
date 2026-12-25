@@ -704,7 +704,7 @@ void fd2_play_game_ending_cinematic(void)
  *   - Draws the FDOTHER_CH30_ENDING_BACKDROP image into the backdrop buffer
  *     and starts BGM_TRACK_FINAL_ENDING.
  *   - Walks the party from the last member down to index 0. Indexes 0 and
- *     1 show each other's character, so the card of party slot 0 comes
+ *     1 show each other's character, so the card of party slot 1 comes
  *     last. For every card:
  *       * loads the idle and attack FIGANI.DAT sheets of the member's form,
  *         slides the idle pose in from the side while the picture brightens,
@@ -802,7 +802,7 @@ void fd2_play_final_chapter_30_ending(void)
     fd2_set_bgm_track_with_fade(BGM_TRACK_FINAL_ENDING, BGM_LOOP_FOREVER);
 
     for (i = data_fd2_shared_menu_party_member_count - 1; i >= 0; i--) {
-        /* party slot; indexes 0 and 1 trade characters, so slot 0 gets the last card */
+        /* party slot; indexes 0 and 1 trade characters, so slot 1 gets the last card */
         if (i == 0) {
             shared_byte = 1;
         } else if (i == 1) {

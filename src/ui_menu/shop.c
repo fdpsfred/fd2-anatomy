@@ -381,7 +381,7 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
 
         if (data_fd2_shared_party_total_gold
                 < data_fd2_dialog_last_action_value_param) {
-            /* Two lines below "buy for whom?", in the same dialog. */
+            /* Two lines below the price question, in the same dialog. */
             fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
                 no_money_page[data_fd2_ui_town_menu_cursor],
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 157),

@@ -98,7 +98,8 @@ enum game_text_page {
 };
 
 /* Page numbers of FDTXT.DAT entry 31, the ending text that
- * fd2_play_final_chapter_30_ending loads into data_fd2_current_chapter_text_ptr. */
+ * fd2_chapter_30_end and fd2_play_final_chapter_30_ending load into
+ * data_fd2_current_chapter_text_ptr. */
 enum ending_text_page {
     ENDING_TEXT_NAME_LABEL         = 0x0A,  /* "name:" label of a character card */
     ENDING_TEXT_JOB_LABEL          = 0x0B,  /* "job:" label of a character card */
