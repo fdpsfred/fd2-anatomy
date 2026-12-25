@@ -15,6 +15,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import compare_kb  # noqa: E402
 import extract_names  # noqa: E402
 
 REPO = HERE.parents[1]
@@ -33,6 +34,18 @@ class Names(unittest.TestCase):
         # enum job_id in common.h ends with JOB_UNKNOWN_1C; its name page reads ？？？
         names = {r["id"]: r["name"] for r in tables()["job"]}
         self.assertEqual((max(names), names[0x1B].strip(), names[0x1C]), (0x1C, "", "？？？"))
+
+
+class KnowledgeBase(unittest.TestCase):
+    def test_the_name_lists_of_the_knowledge_base_are_those_of_the_game(self):
+        # the lists are complete, except for the names of ids that only have a blank page
+        game = tables()
+        kb, stride_errors = compare_kb.kb_tables(0x61AF9)
+        self.assertEqual(stride_errors, [])
+        for kind in ("character", "unit", "race", "job", "item", "spell"):
+            with self.subTest(kind=kind):
+                self.assertEqual({i: n for i, n in kb[kind].items() if n},
+                                 {r["id"]: r["name"].strip() for r in game[kind] if r["name"].strip()})
 
 
 class Identifiers(unittest.TestCase):

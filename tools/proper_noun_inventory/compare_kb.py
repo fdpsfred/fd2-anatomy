@@ -6,11 +6,11 @@ jobs,races}.md and reports every row whose name differs from FDTXT entry 0,
 plus ids missing on either side. Output: workspace/proper_noun_inventory/
 kb_compare.json and a summary on stdout.
 
-The enemy table in assets/enemies.md is keyed by address; its base address
+Each row of assets/enemies.md also has an address; the base address of the table
 is passed on the command line (--enemy-base, read from Ghidra symbol
 data_fd2_battle_enemy_data_table) so the script never trusts the KB for it.
-Enemy entry size 10 is the size of Ghidra data type `enemy_entry`; unit
-char_id = 0x44 + enemy_id is the enemy branch of
+Entry size 10 is the size of Ghidra data type `enemy_data`; unit char_id =
+0x44 + index is the enemy branch of
 fd2_init_runtime_char_for_battle (char_id >= 0x44). Every KB row address is
 re-checked against that stride.
 """
@@ -21,19 +21,22 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 WS = REPO / "workspace" / "proper_noun_inventory"
-ENEMY_ENTRY_SIZE = 10        # Ghidra get_type_size("enemy_entry")
+ENEMY_DATA_SIZE = 10         # Ghidra get_type_size("enemy_data")
 FIRST_UNIT_CHAR_ID = 0x44
 
 
-def rows(md, section=None):
-    text = (REPO / md).read_text(encoding="utf-8")
-    if section:
-        start = text.index(section)
-        nxt = text.find("\n## ", start + 1)
-        text = text[start:nxt if nxt > 0 else None]
-    for line in text.splitlines():
-        if line.startswith("|") and not line.startswith("|---"):
-            yield [c.strip() for c in line.strip().strip("|").split("|")]
+def table_rows(md):
+    """Every row of every Markdown table of a document, as {column title: cell}."""
+    header = None
+    for line in (REPO / md).read_text(encoding="utf-8").splitlines():
+        if not line.startswith("|"):
+            header = None
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if header is None:
+            header = cells
+        elif not line.startswith("|---"):
+            yield dict(zip(header, cells))
 
 
 def clean(name):
@@ -41,28 +44,28 @@ def clean(name):
     return re.sub(r"\s*[（(][^）)]*[）)]", "", name).strip()
 
 
+# kind -> (document, title of the id column, title of the name column); every table of the document
+# that has both columns is part of the list
+LISTS = {"character": ("assets/characters.md", "編號", "角色"),
+         "unit": ("assets/enemies.md", "單位編號", "名稱"),
+         "item": ("assets/items.md", "編號", "名稱"),
+         "spell": ("assets/spells.md", "ID", "名稱"),
+         "job": ("assets/jobs.md", "編號", "職業"),
+         "race": ("assets/races.md", "編號", "種族")}
+
+
 def kb_tables(enemy_base):
-    t = {}
-    t["character"] = {int(r[0]): clean(r[1]) for r in rows(
-        "assets/characters.md", "## 角色列表") if r[0].isdigit()}
-    t["item"] = {int(r[0], 16): clean(r[1]) for r in rows(
-        "assets/items.md", "## 完整裝備一覽") if re.fullmatch(r"[0-9A-F]{2}", r[0])}
-    t["spell"] = {int(r[0], 16): clean(r[1]) for r in rows(
-        "assets/spells.md", "## 法術 ID 對照") if r[0].startswith("0x")}
-    t["job"] = {int(r[0], 16): clean(r[1]) for r in rows(
-        "assets/jobs.md", "## 職業列表") if r[0].startswith("0x")}
-    t["race"] = {int(r[0], 16): clean(r[1]) for r in rows(
-        "assets/races.md", "## race_id") if re.fullmatch(r"[0-9A-F]{1,2}", r[0])}
-    units, stride_errors = {}, []
-    for r in rows("assets/enemies.md"):
-        if not re.fullmatch(r"[0-9A-F]{5}", r[0]):
-            continue
-        off = int(r[0], 16) - enemy_base
-        if off % ENEMY_ENTRY_SIZE:
-            stride_errors.append(r[0])
-            continue
-        units[FIRST_UNIT_CHAR_ID + off // ENEMY_ENTRY_SIZE] = clean(r[1])
-    t["unit"] = units
+    t, stride_errors = {}, []
+    for kind, (md, id_col, name_col) in LISTS.items():
+        t[kind] = {}
+        for r in table_rows(md):
+            if id_col not in r or name_col not in r:
+                continue
+            i, name = int(r[id_col], 16), clean(r[name_col])
+            if t[kind].setdefault(i, name) != name:
+                raise SystemExit(f"{md}: 0x{i:02X} has two names: {t[kind][i]}, {name}")
+            if kind == "unit" and int(r["位址"], 16) != enemy_base + (i - FIRST_UNIT_CHAR_ID) * ENEMY_DATA_SIZE:
+                stride_errors.append(r["位址"])
     return t, stride_errors
 
 

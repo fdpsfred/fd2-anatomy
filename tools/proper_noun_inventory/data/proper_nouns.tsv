@@ -1,8 +1,8 @@
 kind	id	ident	existing	note
-character	00	SOL	src: Sol (uitab.c); KB: Lan (assets/characters.md, chapters/chapter_01.md)	自訂拼寫；沿用 src
+character	00	SOL	src: Sol (uitab.c); KB: Lan (chapters/chapter_01.md)	自訂拼寫；沿用 src
 character	01	HANNO		自訂拼寫
 character	02	TINO		自訂拼寫
-character	03	HAWAT		自訂拼寫
+character	03	HAWAT		自訂拼寫；對白另作哈瓦那
 character	04	ARES		西方原名
 character	05	LORNA		西方原名
 character	06	LAITEN	src: laiting (fd2_chapter_event_handler_1e__ch9_laiting_defeat)	自訂拼寫；同名敵方單位見 unit 0x76
@@ -14,10 +14,10 @@ character	0B	SOPHIA	src: Sophia (chinit.c)	西方原名
 character	0C	KELLY		西方原名
 character	0D	BECKWITH		西方原名
 character	0E	SHAN	src: Shan	自訂拼寫；沿用 src
-character	0F	SECOBANLE		自訂拼寫；名表正名塞可邦勒（對白另作賽可邦勒）
+character	0F	SECOBANLE		自訂拼寫；對白另作賽可邦勒、賽可邦德
 character	10	KAILAS		自訂拼寫
 character	11	MIASTOD	"src: Sumeti (battle.c fd2_flash_char_hit_sprite 註解 ""char 0x11 (Sumeti)"")，對不上任何名稱"	自訂拼寫
-character	12	MITTI	src: Mitti (rndstat.c)	自訂拼寫；沿用 src
+character	12	MITTI	src: Mitti (rndstat.c)	自訂拼寫；沿用 src；對白與結局作密蒂
 character	13	RODMAN		西方原名
 character	14	SARA	src: Sara / sara (chevt2.c, fd2_ch22 handler)	西方原名
 character	15	JONAH		西方原名
@@ -32,12 +32,12 @@ character	1D	AZIMEGI		自訂拼寫；名表正名亞齊梅吉（對白另作亞�
 character	1E	GAIA		西方原名
 character	1F	WARD		西方原名
 unit	44	SOLDIER_ALLY		只以友軍出場（ch1,5,16,17）；與 4C 同名
-unit	45	CAVALRY_ALLY	KB: 王國正規軍 (assets/enemies.md)	遊戲名稱為騎兵，KB 名稱不在遊戲中；與 52 同名
+unit	45	CAVALRY_ALLY	KB: 王國正規軍 (chapters/chapter_05.md、chapter_10.md)	遊戲名稱為騎兵；與 52 同名
 unit	46	MERCENARY_ALLY		只以友軍出場（ch6）；與 4F 同名
 unit	47	LEOPARDFOLK_ALLY		只以友軍出場（ch15）
 unit	48	ELF_ALLY		只以友軍出場（ch13,20,21）
-unit	49	DRAGONKIN_ALLY	KB: 龍劍士 (assets/enemies.md)	遊戲名稱為龍人；只以友軍出場（ch25）
-unit	4A	DEMON_UNUSED		30 章出場紀錄皆未使用；與 6D 同名；KB 未列
+unit	49	DRAGONKIN_ALLY	KB: 龍劍士 (chapters/chapter_25.md)	遊戲名稱為龍人；只以友軍出場（ch25）
+unit	4A	DEMON_UNUSED		30 章出場紀錄皆未使用；與 6D 同名
 unit	4B	SYSTEM_SPEAKER		名稱頁空白；只在序章第二個場景出場一筆；頭像是系統對話（存檔、離開、章節轉換、出擊、錯誤訊息）的說話者
 unit	4C	SOLDIER		
 unit	4D	ELITE_WARRIOR		
@@ -75,9 +75,9 @@ unit	6C	DEVIL
 unit	6D	DEMON		
 unit	6E	ARCHDEMON		
 unit	6F	MECH_SOLDIER		
-unit	70	MECH_ASSAULT_TROOPER	KB: 機甲射手 (assets/enemies.md)	KB 與 72 名稱互換
-unit	71	BEAM_TURRET	KB: 光束炮座	遊戲字模為砲
-unit	72	MECH_GUNNER	KB: 機甲突擊兵 (assets/enemies.md)	KB 與 70 名稱互換
+unit	70	MECH_ASSAULT_TROOPER	KB: 機甲射手 (chapters/chapter_23.md 等)	章節文件與 72 名稱互換
+unit	71	BEAM_TURRET	KB: 光束炮座 (chapters/chapter_27.md 等)	遊戲字模為砲
+unit	72	MECH_GUNNER	KB: 機甲突擊兵 (chapters/chapter_23.md 等)	章節文件與 70 名稱互換
 unit	73	MECH_GUARD		
 unit	74	MECH_CAPTAIN		
 unit	75	KATNA		自訂拼寫；只以敵方出場（ch5）
@@ -96,18 +96,18 @@ unit	81	TAVERN_SPEAKER		名稱頁空白；未出場；頭像是酒店的說話�
 unit	82	ITEM_SHOP_SPEAKER		名稱頁空白；未出場；頭像是道具店的說話者
 unit	83	CHURCH_SPEAKER		名稱頁空白；未出場；頭像是教會的說話者
 unit	84	MYSTERY_SHOP_SPEAKER		名稱頁空白；未出場；頭像是神秘商店的說話者
-unit	85	VILLAGER_FEMALE	KB: 男村民 (assets/enemies.md)	KB 與 86 名稱互換
-unit	86	VILLAGER_MALE	KB: 女村民 (assets/enemies.md)	KB 與 85 名稱互換
-unit	87	CANAAN_III	src: Kanaan III (chinit.c)	西方原名 + 羅馬數字世代；以 NPC 陣營出場（ch10，被俘的國王）；KB 未列
+unit	85	VILLAGER_FEMALE	KB: 男村民 (chapters/chapter_02.md)	章節文件與 86 名稱互換
+unit	86	VILLAGER_MALE	KB: 女村民 (chapters/chapter_02.md)	章節文件與 85 名稱互換
+unit	87	CANAAN_III		西方原名 + 羅馬數字世代；以 NPC 陣營出場（ch10，被俘的國王）
 race	01	HUMAN		
 race	02	ELF		精靈 作種族譯 ELF
 race	03	LEOPARDFOLK		
 race	04	DRAGONKIN		
 race	05	DEMON		
 race	06	MACHINE		
-race	07	ELEMENTAL	KB: 魔神 (assets/races.md)	遊戲名稱為元素
+race	07	ELEMENTAL		
 race	08	ORC		
-race	09	OTHER	KB: 魔物 (assets/races.md)	遊戲名稱為其他
+race	09	OTHER		
 race	0A	DRAGON		
 job	00	DRAGON		無單位使用此 job_id
 job	01	SWORDSMAN		
@@ -217,12 +217,12 @@ item	4B	IMPACT_ARM
 item	4C	BEAM_SWORD		
 item	4D	SNIPER_RIFLE		
 item	4E	BEAM_GUN		
-item	4F	BEAM_CANNON	KB: 光束砲	遊戲字模為炮
+item	4F	BEAM_CANNON		遊戲字模為炮
 item	50	FIST		怪物天生武器
 item	51	TALON		
 item	52	TENTACLE		
 item	53	BOULDER_ARM		
-item	54	WATER_CANNON	KB: 激水砲	遊戲字模為炮；水魔神的天生武器（ch17,30）
+item	54	WATER_CANNON		遊戲字模為炮；水魔神的天生武器（ch17,30）
 item	55	WIND_FANG		
 item	56	DEMON_FLAME_WAVE		
 item	57	SKY_THUNDER_QUAKE		
@@ -241,10 +241,10 @@ item	63	THUNDER_GOD_WHIP
 item	64	SKY_KEY	src: Sky Key (chinit.c, status.c)	沿用 src
 item	65	TELEPORT_STAFF		
 item	66	REPAIR_KIT		
-item	67	FLAME	KB: 火焰	遊戲字模為燄
+item	67	FLAME		遊戲字模為燄
 item	68	FIRE_GOD_BOW		
 item	69	BATTLE_GOD_KNUCKLE		
-item	6A	ICE_FLAME	KB: 冰焰	遊戲字模為燄
+item	6A	ICE_FLAME		遊戲字模為燄
 item	6B	DARK_WAVE		
 item	6C	UNUSED_6C		名稱頁空白
 item	6D	UNUSED_6D		名稱頁空白
@@ -305,7 +305,7 @@ item	A3	DRAGON_GOD_PLATE
 item	A4	ROBE		
 item	A5	MAGE_ROBE		
 item	A6	CLERIC_ROBE		
-item	A7	PRIEST_ROBE	KB: 祭師袍	遊戲字模為祭司袍
+item	A7	PRIEST_ROBE	KB: 祭師袍 (chapters/chapter_09.md、chapter_10.md)	遊戲字模為祭司袍
 item	A8	SAINT_ROBE		
 item	A9	MIST_ROBE		
 item	AA	DARK_ROBE		
@@ -315,7 +315,7 @@ item	AD	FIGHTING_GARB
 item	AE	GLADIATOR_GARB		
 item	AF	FIGHTER_ARMOR		武者 與職業 FIGHTER 同譯
 item	B0	DEMONIC_BATTLE_GARB		
-item	B1	MARTIAL_GOD_ARMOR	KB: 武神鬥服	遊戲名稱為武神護甲；武神 譯 martial god，與 戰神 WAR_GOD 區隔
+item	B1	MARTIAL_GOD_ARMOR	KB: 武神鬥服 (chapters/chapter_26.md)	遊戲名稱為武神護甲；武神 譯 martial god，與 戰神 WAR_GOD 區隔
 item	B2	COMBAT_ARMOR		
 item	B3	ASSAULT_ARMOR		
 item	B4	HEAVY_ARMOR		
@@ -330,12 +330,12 @@ item	BC	GLADIATOR_ARMOR
 item	BD	EARTH_ROBE		
 item	BE	WATER_ROBE		
 item	BF	EARTH_ARMOR		
-item	C0	HERB	KB: 草藥	遊戲名稱為藥草
+item	C0	HERB	KB: 草藥 (chapters/)	遊戲名稱為藥草
 item	C1	RESTORATIVE		
 item	C2	REGEN_MEDICINE		
 item	C3	HOLY_WATER		
 item	C4	ANTIDOTE		
-item	C5	ANTI_PARALYTIC	KB: 退麻藥	遊戲名稱為退麻劑
+item	C5	ANTI_PARALYTIC	KB: 退麻藥 (chapters/)	遊戲名稱為退麻劑
 item	C6	POWER_POTION		
 item	C7	STAMINA_POTION		
 item	C8	SPEED_POTION		
@@ -374,13 +374,13 @@ spell	11	MAGIC_BLADE		95 版名稱為攻擊術
 spell	12	MAGIC_ARMOR		95 版名稱為防禦術
 spell	13	HASTE	src: Haste	95 版名稱為速度術；沿用 src
 spell	14	CURE_POISON		
-spell	15	CURE_PARALYSIS	KB: 祛麻術	遊戲字模為袪麻術
+spell	15	CURE_PARALYSIS		遊戲字模為袪麻術
 spell	16	SILENCE		
 spell	17	TELEPORT	src: teleport / Teleport	沿用 src
 spell	18	DRAGON_BREAKER		劍技（索爾）
 spell	19	REACTIVATE		使行動過的人再次行動
 spell	1A	POISON_STRIKE		95 版名稱為施毒術
-spell	1B	PARALYZE	KB: 麻痹術 / 麻痺術	遊戲字模為麻庳術
+spell	1B	PARALYZE		遊戲字模為麻庳術
 spell	1C	BLEAK_RADIANCE_SLASH		劍技（羅德曼）
 spell	1D	BLAZING_BLADE		劍技（鐵諾）
 spell	1E	SONIC_BLADE		劍技（蜜蒂）
