@@ -18,7 +18,7 @@ from a different sub-region of the per-chapter tile_event_data_table blob
   P2 kill_drop   (fd2_process_battle_drop_entries @0x1AC1A, drop type 2):
        char_spawn_record +0x16 kind / +0x17 param; when the collected drop
        entry type==2 the u16 value is the table index. Only spawning records
-       (race_id != 0xFF) can ever die and fire their drop.
+       (spawn_group != 0xFF) can ever die and fire their drop.
 
 Field extraction reuses the byte-verified decoders in tools/decoders/. This
 script only adds the per-path liveness filter + aggregation. It emits ONLY
@@ -45,6 +45,7 @@ import fdfield_event_decoder as fev  # noqa: E402
 import fdfield_char_spawn_decoder as fcs  # noqa: E402
 
 TABLE_SIZE = 90  # 360 bytes / 4; verified via Ghidra read of 0x51B91
+UNPLACED = "UNPLACED_group0xFF"  # no handler places this group
 
 
 class Ref:
@@ -125,19 +126,19 @@ def enum_chapter(blob: bytes, offsets: list[int], chapter_n: int) -> list[Ref]:
         if r["pickup_kind"] != 2:
             continue
         param = r["pickup_param"]
-        spawns = r["race_id"] != 0xFF
-        note = "" if spawns else "NONSPAWN_race0xFF"
+        spawns = r["spawn_group"] != 0xFF
+        note = "" if spawns else UNPLACED
         if param >= TABLE_SIZE:
             note = (note + ";INDEX_OOR").lstrip(";")
         refs.append(Ref(chapter_n, "P2_kill_drop", i, param,
-                        f"kind=2 param=0x{param:04X} race=0x{r['race_id']:02X}",
+                        f"kind=2 param=0x{param:04X} group=0x{r['spawn_group']:02X}",
                         note))
     return refs
 
 
 def is_live(ref: Ref) -> bool:
     """True iff this reference can actually dispatch its index at runtime."""
-    if ref.note.startswith("DEAD") or ref.note == "NONSPAWN_race0xFF":
+    if ref.note.startswith("DEAD") or ref.note == UNPLACED:
         return False
     if "INDEX_OOR" in ref.note:
         return False

@@ -64,12 +64,12 @@ def classify_pickup(kind: int, param: int) -> dict | None:
 
 
 # A spawn record only ever spawns when a chapter handler calls
-# fd2_place_spawn_group_and_dump_tmp(target_race_id) with target_race_id ==
-# record.race_id (record +0x15). No handler ever passes 0xFF (verified: 68 call
+# fd2_place_spawn_group_and_dump_tmp with a group equal to
+# record.spawn_group (record +0x15). No handler ever passes 0xFF (verified: 68 call
 # sites in src, none with a 0xFF arg), and that function is the sole caller of
-# fd2_init_runtime_char_for_battle, so race_id == 0xFF records never spawn — they
+# fd2_init_runtime_char_for_battle, so spawn_group == 0xFF records never spawn — they
 # are reserved/padding slots and MUST be excluded from the enemy roster.
-RESERVED_RACE_ID = 0xFF
+RESERVED_SPAWN_GROUP = 0xFF
 
 
 def group_records(entry: bytes, char_count: int) -> dict:
@@ -82,7 +82,7 @@ def group_records(entry: bytes, char_count: int) -> dict:
             break
         team = r["team"]
         cid = r["char_id"]
-        if r["race_id"] == RESERVED_RACE_ID:
+        if r["spawn_group"] == RESERVED_SPAWN_GROUP:
             reserved.append({"idx": i, "team": team, "char_id": cid,
                              "level": r["level"]})
             continue
@@ -93,7 +93,7 @@ def group_records(entry: bytes, char_count: int) -> dict:
             "enemy_data_idx": (cid - 0x44) if cid >= 0x44 else None,
             "player_char_id": cid if cid < 0x44 else None,
             "level": r["level"],
-            "race_id": r["race_id"],
+            "spawn_group": r["spawn_group"],
             "ai_class": r["ai_class"],
             "ai_class_name": fcs.AI_CLASS_NAMES.get(r["ai_class"], f"ai_{r['ai_class']}"),
         }
@@ -117,14 +117,14 @@ def aggregate_units(records: list[dict]) -> list[dict]:
                 "level": r["level"],
                 "count": 0,
                 "ai_classes": [],
-                "race_ids": [],
+                "spawn_groups": [],
             }
             order.append(key)
         acc[key]["count"] += 1
         if r["ai_class_name"] not in acc[key]["ai_classes"]:
             acc[key]["ai_classes"].append(r["ai_class_name"])
-        if r["race_id"] not in acc[key]["race_ids"]:
-            acc[key]["race_ids"].append(r["race_id"])
+        if r["spawn_group"] not in acc[key]["spawn_groups"]:
+            acc[key]["spawn_groups"].append(r["spawn_group"])
     return [acc[k] for k in order]
 
 

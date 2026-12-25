@@ -11,13 +11,13 @@ Each tile_event entry layout:
 char_spawn_record (0x1A bytes; derived from fd2_init_runtime_char_for_battle @ 0x10C50):
     +0x00 bTeam              (0=enemy, 1=NPC, 2=player)
     +0x01 char_id            (<0x44 = player class; >=0x44 = enemy class)
-    +0x02 ai_target_id
+    +0x02 ai_tile_event      (tile event looted by AI class 5)
     +0x04 level
     +0x05..+0x0C inventory slots (0x05==0xFF means slot 0 special)
     +0x0D..+0x10 spell_bitmap (4 bytes)
     +0x11 ai_class+flags     (low 4 = ai_class 0..11; high 4 = flags)
-    +0x12 ai_aux
-    +0x13 ai_target_pos
+    +0x12 ai_param1          (target char_id for AI class 3, 9; destination x for 4, 7, 10)
+    +0x13 ai_param2          (destination y for AI class 4, 7, 10)
     +0x15 spawn_group        (placed when the group equals the one requested)
     +0x16 pickup_kind
     +0x17..+0x18 pickup_param (u16 LE)
@@ -30,6 +30,7 @@ CLI:
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from pathlib import Path
 
@@ -47,20 +48,16 @@ TILE_STEP_EVENT_OFFSET = 0x33
 TILE_STEP_EVENT_COUNT = 16
 TILE_STEP_EVENT_STRIDE = 2
 
-AI_CLASS_NAMES = {
-    0: "default_attacker",
-    1: "defensive_kiter",
-    2: "aggressive_physical",
-    3: "targeted_approach",
-    4: "pass_turn",
-    5: "item_pickup",
-    6: "(unused?)",
-    7: "charge_dash",
-    8: "hard_skip",
-    9: "advance_to_char",
-    10: "hardcoded_attack",
-    11: "smart_caster",
-}
+COMMON_H = REPO_ROOT / "src" / "include" / "common.h"
+
+
+def ai_class_names() -> dict[int, str]:
+    """The members of enum ai_class in common.h that name a class (decimal values), by value."""
+    body = re.search(r"enum ai_class \{(.*?)\};", COMMON_H.read_text(encoding="utf-8"), re.S).group(1)
+    return {int(v): n for n, v in re.findall(r"(AI_CLASS_\w+)\s*=\s*(\d+)\s*,", body)}
+
+
+AI_CLASS_NAMES = ai_class_names()
 
 
 def decode_record(entry: bytes, record_idx: int) -> dict | None:
@@ -81,7 +78,7 @@ def decode_record(entry: bytes, record_idx: int) -> dict | None:
     return {
         "team": rec[0x00],
         "char_id": rec[0x01],
-        "ai_target_id": rec[0x02],
+        "ai_tile_event": rec[0x02],
         "_pad03": rec[0x03],
         "level": rec[0x04],
         "inv_special": inv_special,
@@ -91,8 +88,8 @@ def decode_record(entry: bytes, record_idx: int) -> dict | None:
         "ai_class": rec[0x11] & 0x0F,
         "ai_class_flags": (rec[0x11] >> 4) & 0x0F,
         "ai_class_raw": rec[0x11],
-        "ai_aux": rec[0x12],
-        "ai_target_pos": rec[0x13],
+        "ai_param1": rec[0x12],
+        "ai_param2": rec[0x13],
         "_pad14": rec[0x14],
         "spawn_group": rec[0x15],
         "pickup_kind": rec[0x16],
@@ -136,8 +133,8 @@ def fmt_record(idx: int, r: dict) -> list[str]:
     lines.append(
         f"  [{idx:2d}] @+0x{r['_offset_in_entry']:03X}  team={r['team']} "
         f"{cl_lbl} lv{r['level']} group={r['spawn_group']:2d}  ai={ai_name}({flags}) "
-        f"aux=0x{r['ai_aux']:02X} target_pos=0x{r['ai_target_pos']:02X} "
-        f"ai_target_id=0x{r['ai_target_id']:02X}"
+        f"ai_param1=0x{r['ai_param1']:02X} ai_param2=0x{r['ai_param2']:02X} "
+        f"ai_tile_event=0x{r['ai_tile_event']:02X}"
     )
     if r["inv_items_packed"]:
         items = " ".join(f"0x{i:02X}" for i in r["inv_items_packed"])

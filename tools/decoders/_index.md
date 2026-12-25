@@ -21,6 +21,7 @@ LLLLLL DAT archive parser + 各遊戲資源檔解碼器。
   的紀錄寫成人名；`--idx` 輸出一筆，`--update`／`--check` 改寫或檢查章節文件與結局文字中的全文區塊。
 - `fdfield_event_decoder.py` — FDFIELD turn-event hook table parser (16 × 3 byte)。
 - `fdfield_char_spawn_decoder.py` — FDFIELD char_spawn_record (0x1A bytes/record) parser。
+- `test_fdfield_char_spawn_decoder.py` — 出場紀錄解碼器與使用它的工具（`tools/kb_overhaul/`、`tools/chevt_audit/`）的測試。
 - `fdfield_layout_inspector.py` — FDFIELD per-chapter entry layout 統計與驗證。
 - `fdshap_decoder.py` — FDSHAP.DAT 戰鬥地形 24×24 tile sheet decoder（解 `[24][24]
   [count][int32 offsets]` + 各 tile 的 command-only rle_blit 指令流，輸出 tile

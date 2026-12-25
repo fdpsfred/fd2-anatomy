@@ -121,7 +121,7 @@ def fmt_chapter(d: dict, enemy_names, item_names, char_names,
     note = (f"本章 FDFIELD entry {d['fdfield_idx']} 共 {d['spawning_record_count']} "
             f"個會生成的 spawn 記錄")
     if reserved:
-        note += f"（另有 {reserved} 筆 race_id 0xFF 保留記錄不生成）"
+        note += f"（另有 {reserved} 筆出場群組 0xFF 的紀錄不生成）"
     note += "。含初始佈署與各回合援軍波次（波次時序見 §FDFIELD event script）。"
     lines.append(note)
     lines.append("")
