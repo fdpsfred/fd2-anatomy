@@ -5,7 +5,6 @@ names and constants come from Ghidra (FD2.LE open on 127.0.0.1:8089), the values
 """
 from __future__ import annotations
 
-import json
 import re
 import sys
 from collections.abc import Callable
@@ -253,20 +252,3 @@ def page_data(game: Game) -> dict:
          "base_mv": c.forms[0].move_range, "promotable": len(c.forms) > 1,
          "buggy": [{"job_name": j} for j in c.crashing_jobs],
          "segments": [segment(f) for f in c.forms]} for c in game.characters]}
-
-
-def main() -> int:
-    """Writes every level, which verify_js_browser.js compares with the page."""
-    levels = {"characters": [
-        {"char_id": c.char_id, "name": c.name, "segments": [
-            {"rows": [{"lv": r.level, "min": r.low, "max": r.high} for r in f.rows]} for f in c.forms]}
-        for c in load().characters]}
-    OUT.mkdir(parents=True, exist_ok=True)
-    path = OUT / "growth_data.json"
-    path.write_text(json.dumps(levels, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
-    print(f"寫出 {path}")
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())

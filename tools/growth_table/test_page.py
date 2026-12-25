@@ -81,21 +81,16 @@ def cells(rows) -> list[list[str]]:
     return [[str(r.low[s]) if r.low[s] == r.high[s] else f"{r.low[s]}–{r.high[s]}" for s in STATS] for r in rows]
 
 
-# For every character and promotion: [character and promotion, the level table without the promotion row]
+# For every character and job, all at once on the page: [character and heading, the level table without the rows on the promotion]
 READ_LEVEL_TABLES = """() => {
   const out = [];
-  const read = (name, route) => out.push([name + route, [...document.querySelectorAll("table.levels tbody tr:not(.promo)")]
-    .map(tr => [...tr.cells].slice(0, 6).map(td => td.textContent))]);
+
   for (let i = 0; i < document.querySelectorAll("#roster button").length; i++) {
     document.querySelectorAll("#roster button")[i].click();
     const name = document.querySelector("#dpanel h2").textContent;
-    const routes = document.querySelectorAll("#routePick button").length;
-    if (!routes) read(name, "");
-    for (let k = 0; k < routes; k++) {
-      const button = document.querySelectorAll("#routePick button")[k];
-      button.click();
-      read(name, document.querySelector("#routePick [aria-pressed=true]").textContent);
-    }
+    for (const job of document.querySelectorAll(".job")) if (job.checkVisibility())
+      out.push([name + " " + job.querySelector("h4").textContent, [...job.querySelectorAll("tbody tr:not(.promo)")]
+        .map(tr => [...tr.cells].slice(0, 6).map(td => td.textContent))]);
   }
   return out;
 }"""
@@ -114,27 +109,32 @@ def builds(promote_at: int):
 def level_tables(promote_at: int = 40) -> dict[str, list]:
     """What READ_LEVEL_TABLES should find when characters are promoted at promote_at, or when they join."""
     out = {}
-    for c, f, before, after in builds(promote_at):
-        jobs = [c.forms[0].job_name] * len(before) + [f.job_name for _ in after]
-        rows = (*before, *after)
-        out[c.name + (f"轉職為{f.job_name}" if f else "")] = [
-            [f"{job} {r.level}", *x] for job, r, x in zip(jobs, rows, cells(rows))]
+    for c, f, _, after in builds(promote_at):
+        basic = c.forms[0]                                              # to its last level, whenever it is left
+        out[f"{c.name} {basic.job_name}"] = [[f"{basic.job_name} {r.level}", *x]
+                                             for r, x in zip(basic.rows, cells(basic.rows))]
+        if f:
+            out[f"{c.name} 轉職為{f.job_name}"] = [[f"{f.job_name} {r.level}", *x] for r, x in zip(after, cells(after))]
     return out
 
 
-def show(page: Page, name: str, route: str = "", promoted: int = 40):
-    """The details of a character, promoted to the job `route` at level `promoted`."""
+def show(page: Page, name: str, promoted: int = 40):
+    """The details of a character, promoted at level `promoted`."""
     page.get_by_role("tab", name="角色明細").click()
     promote_at(page, promoted)
     page.locator("#roster button", has_text=name).click()
-    if route:
-        page.get_by_role("button", name=f"轉職為{route}").click()
 
 
-def learned(page: Page) -> dict[str, str]:
-    """Level -> text of the column 「學會的法術」 of the level table, where there is any."""
-    head = page.locator("table.levels thead th").all_text_contents()
-    rows = page.locator("table.levels tbody tr:not(.promo)").evaluate_all(
+def job(page: Page, name: str):
+    """The level table under the heading `name`."""
+    return page.locator(".job", has=page.get_by_role("heading", name=name, exact=True)).locator("table.levels")
+
+
+def learned(page: Page, name: str) -> dict[str, str]:
+    """Level -> text of the column 「學會的法術」 of the level table `name`, where there is any."""
+    table = job(page, name)
+    head = table.locator("thead th").all_text_contents()
+    rows = table.locator("tbody tr:not(.promo)").evaluate_all(
         "trs => trs.map(tr => [...tr.cells].map(td => td.textContent))")
     k = head.index("學會的法術")
     return {r[0]: r[k] for r in rows if r[k]}
@@ -169,8 +169,9 @@ def promote_at(page: Page, level: int):
 
 class Detail(Case):
     def check_level_tables(self, page: Page, promote_at: int):
-        shown, want = dict(page.evaluate(READ_LEVEL_TABLES)), level_tables(promote_at)
-        self.assertEqual(sorted(shown), sorted(want))
+        tables, want = page.evaluate(READ_LEVEL_TABLES), level_tables(promote_at)
+        shown = dict(tables)
+        self.assertEqual(sorted(who for who, _ in tables), sorted(want))
         for who in want:
             with self.subTest(who, promote_at=promote_at):
                 self.assertEqual(len(shown[who]), len(want[who]))
@@ -222,16 +223,28 @@ class Detail(Case):
 
     def test_a_row_marks_the_promotion(self):
         page = self.open()
-        row = page.locator("table.levels tr.promo")
-        show(page, "洛娜", "龍騎士", promoted=20)
-        self.assertEqual(page.locator("table.levels tbody tr").nth(9).text_content(), row.text_content())  # 12 to 20
+        show(page, "洛娜", promoted=20)
+        row = job(page, "轉職為龍騎士").locator("tbody tr").first
         # growth and move range of form 0x37 in assets/characters.md and class_promotion.md
         expect(row).to_have_text("在 LV20 轉職為龍騎士，需要飛龍卵。等級回到 1，移動力 +2，並立刻得到一次新職業的成長："
                                  "HP +11–14、AP +9–13、DP +8–9、DX +2–3（已算進下一列）。")
-        show(page, "哈瓦特", "聖戰士", promoted=20)
-        expect(row).to_contain_text("在 LV23 轉職為聖戰士，不需要道具。等級回到 1，移動力不變，")
+        show(page, "哈瓦特", promoted=20)
+        expect(job(page, "轉職為聖戰士").locator("tbody tr").first).to_contain_text("在 LV23 轉職為聖戰士，不需要道具。等級回到 1，移動力不變，")
         show(page, "蓋亞")
-        expect(row).to_have_count(0)
+        expect(page.locator("tr.promo")).to_have_count(0)
+
+    def test_the_first_job_shows_where_the_promotion_leaves_it(self):
+        page = self.open()
+        for name, basic, promoted, above, said in (
+                ("洛娜", "騎士", 20, "騎士 20", "在 LV20 轉職就到這裡為止，以下是不轉職時的數值。"),
+                ("哈瓦特", "戰士", 20, "戰士 23", "在 LV23 轉職就到這裡為止，以下是不轉職時的數值。"),       # joins at 23
+                ("洛娜", "騎士", 40, "騎士 40", "在 LV40 轉職。")):
+            with self.subTest(name, promoted=promoted):
+                show(page, name, promoted=promoted)
+                row = job(page, basic).locator("tr.promo")
+                expect(row).to_have_text(said)
+                expect(row.locator("xpath=preceding-sibling::tr[1]/td[1]")).to_have_text(above)
+                self.assertEqual(row.locator("xpath=following-sibling::tr").count(), 40 - int(above.split()[1]))
 
     def test_how_a_character_joins(self):
         page = self.open()
@@ -266,7 +279,7 @@ class Detail(Case):
         for name in ("莎拉", "蓋亞", "達克塞"):
             show(page, name)
             expect(page.locator("#dpanel .chip", has_text="不可轉職")).to_have_count(1)
-            expect(page.locator("#routePick")).to_have_count(0)
+            expect(page.locator(".job")).to_have_count(1)
         show(page, "凱拉斯")
         expect(page.locator("#dpanel")).to_contain_text("可轉 聖戰士，但轉職會 crash")
 
@@ -283,16 +296,19 @@ class Detail(Case):
 
     def test_the_spells_learned_on_the_way(self):
         page = self.open()
-        show(page, "悠妮", "大法師")
-        self.assertEqual(learned(page), {
-            "法師 5": "魔刃術", "法師 9": "烈炎術", "法師 15": "毒擊術", "法師 21": "炎龍術", "法師 26": "麻庳術",
+        show(page, "悠妮")
+        self.assertEqual(learned(page, "法師"), {
+            "法師 5": "魔刃術", "法師 9": "烈炎術", "法師 15": "毒擊術", "法師 21": "炎龍術", "法師 26": "麻庳術"})
+        self.assertEqual(learned(page, "轉職為大法師"), {
             "大法師 3": "麻庳術（已經會了）", "大法師 7": "天火術", "大法師 13": "風行術", "大法師 22": "地震術"})
-        show(page, "悠妮", "大法師", promoted=25)
-        self.assertEqual(learned(page)["大法師 3"], "麻庳術")          # the promotion comes before 法師 26
-        show(page, "索菲亞", "祭師")
-        self.assertEqual(learned(page)["祭師 10"], "封咒術（已經會了）")  # she joins with it
+        show(page, "悠妮", promoted=25)
+        self.assertEqual(learned(page, "轉職為大法師")["大法師 3"], "麻庳術")          # the promotion comes before 法師 26
+        self.assertEqual(learned(page, "法師")["法師 26"], "麻庳術")
+        show(page, "索菲亞")
+        self.assertEqual(learned(page, "轉職為祭師")["祭師 10"], "封咒術（已經會了）")  # she joins with it
         show(page, "達克塞")
-        self.assertEqual(learned(page), {"？？？ 15": "地震術", "？？？ 20": "魔鎧術", "？？？ 23": "地震術（已經會了）"})
+        self.assertEqual(learned(page, "？？？"),
+                         {"？？？ 15": "地震術", "？？？ 20": "魔鎧術", "？？？ 23": "地震術（已經會了）"})
 
 
 class Compare(Case):
@@ -403,24 +419,25 @@ class Compare(Case):
         stat_buttons = page.get_by_role("group", name="屬性", exact=True)
         for promoted in (40, 25):
             promote_at(page, promoted)
-            tables = level_tables(promoted)
-            choices = [(c, f) for c, f, *_ in builds(promoted)]
+            choices = list(builds(promoted))
             self.assertEqual(chips.count(), len(choices))
             for start in range(0, len(choices), 8):
                 group = choices[start:start + 8]
                 page.get_by_role("button", name="清除所有選擇").click()
                 for k in range(start, start + len(group)):
                     chips.nth(k).click()
-                mixed = any(f for _, f in group)
+                mixed = any(f for _, f, *_ in group)
                 for i, stat in enumerate(STATS):
                     stat_buttons.get_by_role("button", name=stat.upper()).click()
                     expect(page.locator("#chartTitle")).to_contain_text(stat.upper())
                     shown = page.locator("#cmpTableView tbody tr").evaluate_all(
                         "trs => trs.map(tr => [...tr.cells].map(td => td.textContent))")
-                    for k, (c, f) in enumerate(group, 1):
+                    for k, (c, f, before, after) in enumerate(group, 1):
                         shift = promoted if mixed and not f and c.forms[0].rows[-1].level == 40 else 0
-                        want = {shift + c.join_level + n: f"{row[i + 1]} {row[0].replace(' ', ' LV')}" for n, row in
-                                enumerate(tables[c.name + (f"轉職為{f.job_name}" if f else "")])}
+                        jobs = [c.forms[0].job_name] * len(before) + [f.job_name for _ in after]
+                        rows = (*before, *after)
+                        want = {shift + c.join_level + n: f"{x[i]} {name} LV{r.level}"
+                                for n, (name, r, x) in enumerate(zip(jobs, rows, cells(rows)))}
                         with self.subTest(c.name, job=f and f.job_name, stat=stat, promoted=promoted):
                             self.assertEqual({int(r[0]): r[k] for r in shown if r[k]},
                                              {x: v for x, v in want.items() if x in {int(r[0]) for r in shown}})
@@ -592,7 +609,7 @@ class Tabs(Case):
         for tab, group in (("屬性排名", '.rcol[data-stat="ap"] [data-kind="ver"]'),
                            ("屬性排名", '.rcol[data-stat="ap"] [data-kind="order"]'),
                            ("成長曲線比較", "#cmpStat"), ("成長曲線比較", "#cmpVer"), ("成長曲線比較", "#pickgrid"),
-                           ("角色明細", "#roster"), ("角色明細", "#sparkSeg"), ("角色明細", "#routePick")):
+                           ("角色明細", "#roster"), ("角色明細", "#sparkSeg")):
             with self.subTest(group):
                 page.get_by_role("tab", name=tab).click()
                 button = page.locator(f"{group} button").nth(1)
@@ -720,6 +737,28 @@ class Layout(Case):
             for tab, page in self.views(size):
                 with self.subTest(size=size, tab=tab):
                     self.assertEqual(page.evaluate(TIGHT), [])
+
+    def test_what_a_promotion_gives_is_read_without_scrolling_sideways(self):
+        """The table is wider than a phone; the text of its rows on the promotion stays in what can be seen."""
+        for size in (WIDE, PHONE):
+            page = self.open(size=size)
+            show(page, "悠妮", promoted=30)
+            self.assertEqual(page.evaluate(TIGHT), [])
+            rows = page.locator("tr.promo")
+            expect(rows).to_have_count(4)
+            for row in rows.all():
+                with self.subTest(size=size, row=row.text_content()[:20]):
+                    outside = row.evaluate("""tr => {
+                      const box = tr.closest(".tbl-scroll");
+                      const text = document.createRange();
+                      text.selectNodeContents(document.createTreeWalker(tr, NodeFilter.SHOW_TEXT).nextNode());
+                      return [0, 200].flatMap(x => {
+                        box.scrollLeft = x;
+                        const seen = box.getBoundingClientRect();
+                        return [...text.getClientRects()].filter(r => r.left < seen.left || r.right > seen.right).map(r => r.right);
+                      });
+                    }""")
+                    self.assertEqual(outside, [])
 
     def test_nothing_covers_the_page_on_a_narrow_screen(self):
         for size in (PHONE, (800, 1000)):
