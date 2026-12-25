@@ -30,3 +30,9 @@ Blocked by: 43, 45
 - 第 45 張交接（說話者怎麼引用）：對話全文的段落除了 `compare <名稱>`，另寫一列說話者的說法，證據寫 `repo rebuild_info/records/dialog_speakers/entry_NN.tsv` 與 `characters.tsv`（沒有 `entry_NN.tsv` 的筆改寫 `entries.tsv`），並以 `python tools/decoders/fdtxt_dialog_decoder.py --check <文件>` 確認文件與紀錄相同。改了紀錄就用同一支程式的 `--update` 改寫文件，不手改全文。比對規則的寫法：章節的 `heading` 是 `對話`、`block` 要容許頁標題後的括號註記；`endgame_text.md` 有 3 個 `Pages` 標題，第 31 筆要寫 `nth = 1`。
 - 第 45 張交接（後續事項）：判斷者讀每一章的 src/ 與 asm 時發現的章節文件不符，逐章列在 [`speaker_kb_followups.md`](../speaker_kb_followups.md)。核對該章時逐則處理；每則都只是線索，處理前要依 asm 核對。
 - 第 39 張交接：核對 `resource_info/` 與 `assets/` 時發現的不符，列在 [`kb39_followups.tsv`](../kb39_followups.tsv)（`n ticket doc text`），`ticket` 是 46 的由本票處理。每則都是線索，處理前要依 asm 核對。其中商店段每一章都差一章，改正後的段落用 `python tools/kb_overhaul/gen_ch_shops.py --chapter N` 產生；敵人與寶物的名稱用 `gen_ch_section3.py`。對話全文的控制碼名稱與一格兩字的橫線（ASR-07）已在第 39 張重新產生，不必再改。
+- 第 42 張交接（都已對 asm 確認）：
+  - 名稱：`chapter_27.md`、`chapter_28.md`、`chapter_29.md` 的「光束炮座」是「光束砲座」；`chapter_23.md` 的機甲射手（0x72）與機甲突擊兵（0x70）互換了，第 18 回合的 8 名援軍是機甲突擊兵。
+  - `chapter_28.md`：踩格事件 0x41、0x43 把援軍排到目前這一回合（0x359B5-0x359BB、0x35A3E-0x35A44），援軍在同一回合的敵方階段開頭出現，不是「下一回合」。寫入下一回合的是第 27 章的 0x3E。
+  - `chapter_09.md`、`chapter_27.md`、`chapter_28.md`、`chapter_29.md`：`turn=0xFF` 不是「永遠不會等於回合數」，第 255 回合會等於，那時遊戲會停住，見 `program_info/known_bugs.md` 第 2 項。
+  - `chapters/_index.md`：第 29 章的勝利旗標由擊倒三隻龍的掉落物事件設定，不是踩格事件；第 26 章的結尾對話只看渥德是否加入（0x24F35、0x24FB6），不是五個寶箱選哪一個；開場函式最小的是第 16、19～21 章的 10 bytes，不是第 13 章的 17 bytes；`game_event_flag` 是舊名。
+  - 章節特有的原版 bug（援軍不來、援軍疊格、莎拉不加入、說話者頭像不對等）的正本是 `program_info/known_bugs.md`，章節文件寫一句話加連結。各章的勝敗條件與事件函式對照表的正本是 `program_info/field.md`。

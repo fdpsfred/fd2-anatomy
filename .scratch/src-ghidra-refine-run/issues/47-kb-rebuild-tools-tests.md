@@ -37,3 +37,4 @@ Blocked by: 46, 103
 - 使用者決定（2026-12-25）：範圍內的文件比開票時多（第 67 張的範圍清單現為 278 份、約 19,100 行，增加的多數是 `tests/timing/`、`tests/func_io/` 的測試規格檔），仍然每份文件一個 agent 逐份核對，規格檔也一樣，不合併、不排除。
 - 第 39 張交接：核對 `resource_info/` 與 `assets/` 時發現的不符，列在 [`kb39_followups.tsv`](../kb39_followups.tsv)（`n ticket doc text`），`ticket` 是 47 的由本票處理。每則都是線索，處理前要依 asm 核對。
 - 使用者決定（2026-12-25）：同意刪除 `tools/kb_overhaul/rebase_row_addr.py`（已沒有用途，而且一執行就會改寫兩份文件），由本票處理，相對應的 `_index.md` 一併更新。
+- 第 42 張交接：`rebuild_info/ail/inventory.md`、`rebuild_info/ail/public_api_semantics.md` 各改了一句（SETSOUND 寫的是 `MDI.INI` 與 `DIG.INI`；`AIL_set_sequence_loop_count` 在轉職、復活與復活後的曲子傳 1），`rebuild_info/verification.md` 補上整局差分沒有音效卡時不涵蓋的範圍，`rebuild_info/src_map.md` 的 `fd2_game_main_loop` 移到 ui_menu 一列。其餘沒有核對。

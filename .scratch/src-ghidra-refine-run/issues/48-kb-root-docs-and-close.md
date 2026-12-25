@@ -31,3 +31,5 @@ Blocked by: 41, 47, 70
 - 第 24 張交接：刪除對照表的「既有寫法」欄之前，重跑 `tools/proper_noun_occurrences/proper_noun_occurrences.py`，確認 `occurrences.tsv` 剩下的每一處都有判斷者「不是錯誤寫法」的紀錄（src/ 與 Ghidra 在第 3 階段的對照紀錄，知識庫在第 4 階段的核對紀錄）；欄刪除後這個工具就沒有輸入，一併從 `tools/` 與 `tools/_index.md` 移除。
 - 第 60 張第三批交接：`rebuild_info/records/data/consts_job_id.md`「## 交出的事項」第 39 張一則的 (2)：`GLOSSARY.md`「空槽」的定義要排除「名稱頁空白但有單位使用」的編號（職業 0x1B 叫 `BLANK`），「？？？」一條補上職業 0x1C 也顯示 ？？？、識別字 `UNKNOWN_1C`。
 - 第 39 張交接：核對 `resource_info/` 與 `assets/` 時發現的不符，列在 [`kb39_followups.tsv`](../kb39_followups.tsv)（`n ticket doc text`），`ticket` 是 48 的由本票處理。每則都是線索，處理前要依 asm 核對。
+- 第 42 張交接：`README.md` 的「釐清敵人會升級的bug原因」與 `program_info/` 一列已依核對結果更正，其餘沒有核對。
+- 第 42 張交接：`program_info/` 被推翻或刪除的說法寫在 `rebuild_info/records/kb/program_info/` 的「修改」列與「## 刪除」段，用 `python tools/kb_rollcall/kb_rollcall.py changes --ticket 42` 列出。

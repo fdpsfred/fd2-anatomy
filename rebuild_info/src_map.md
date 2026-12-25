@@ -23,7 +23,7 @@ vaddr，會隨 Ghidra 重分析穩定不變，但若要引用具體數值請即�
 | `ail` | dllload | `VMM_lock` @0x36316、`MEM_alloc_DOS` @0x361cc、`DLL_load` @0x3647b、`FILE_read` @0x36955；全域 `MEM_alloc` @0x52758 | `ail.md`（vendor 的支援模組 `DLLLOAD.C`）；程式庫本體見 `ail/`，編譯設定見 `original_compiler.md` |
 | `anim` | anicine, anicombt, anidec, aniend, anispell, anisummn, aniui, aniwalk | `fd2_walk_path_animation_loop` @0x13488、`fd2_animate_floating_damage_queue` @0x1df58、`fd2_animate_bg_scroll_right_transition` @0x29c90 | `anim.md` |
 | `audio` | audio | `fd2_set_bgm_track_with_fade` @0x25977、`fd2_play_sfx_with_handle` @0x25a96 | `audio.md`（game 端）；Miles AIL vendor 見 `ail/` |
-| `battle` | battle, btl_ai, btl_aisc, btl_aitg, btl_init, btl_turn | `fd2_game_main_loop` @0x117e7、`fd2_calculate_combat_hit_outcome` @0x29f72 | `battle.md` |
+| `battle` | battle, btl_ai, btl_aisc, btl_aitg, btl_init, btl_turn | `fd2_calculate_combat_hit_outcome` @0x29f72 | `battle.md` |
 | `crt` | crt | `crt_equivalent_get_eflags` @0x3ed58、`crt_equivalent_get_eflags_thunk` @0x37f86，以及 atexit／fpe／matherr 的預設處理函式（共 6 個 `crt_equivalent_*`）| 無（CRT 層，見 `crt/symbol_inventory.md`）|
 | `dialog` | dialog | `fd2_display_dialog_scene` @0x15f84 | `dialog.md` |
 | `field` | chinit, chend1, chend2, chevt1, chevt2, chpost, chtrans | `fd2_chapter_NN_post_action`（各章）、章節 init/end handler | `field.md` + `chapters/` |
@@ -34,7 +34,7 @@ vaddr，會隨 Ghidra 重分析穩定不變，但若要引用具體數值請即�
 | `save` | save | `fd2_save_current_state_to_slot` @0x30012、`fd2_save_crypt_buffer` @0x4dbd8、`fd2_save_compute_checksum` @0x4dbb9 | `save.md` |
 | `spell` | spell, spellcin, spelleff, spellsel | `fd2_cast_*` 系列（如 `fd2_cast_status_inflict_spell` @0x22d1b、`fd2_cast_screen_wide_spell_with_fade` @0x24618）| `spell.md`（dispatch/cinematic/effect 三層）；cinematic 視覺基元見 `anim.md`、傷害公式見 `battle.md` |
 | `table` | table, anitab, audtab, btltab, btltab2, btltab3, chtab, chtab2, chtab3, dlgtab, gfxtab, strtab, uitab, orphan | `fd2_get_*_entry` accessor（如 `fd2_get_item_effect_entry` @0x4e56c、`fd2_get_spell_effect_entry` @0x4e516）；資料表如 `data_fd2_battle_item_effect_table`、`data_fd2_battle_spell_effect_table` | `table.md`；表的數值內容見 `assets/` |
-| `ui_menu` | menu, menucfg, menufld, cursor, chintro, promote, shop, status | `fd2_player_action_menu_loop` @0x18890、`fd2_cursor_move_up/down/left/right` @0x11b48.. | `ui_menu.md`（戰場側 menu/cursor/menufld/menucfg）+ `town_menu.md`（城鎮側 chintro/shop/promote/status）|
+| `ui_menu` | menu, menucfg, menufld, cursor, chintro, promote, shop, status | `fd2_game_main_loop` @0x117e7、`fd2_player_action_menu_loop` @0x18890、`fd2_cursor_move_up/down/left/right` @0x11b48.. | `ui_menu.md`（戰場側 menu/cursor/menufld/menucfg）+ `town_menu.md`（城鎮側 chintro/shop/promote/status）|
 | `util` | misc, noop, pathfnd | `fd2_delay_400ms` @0x353cc、`fd2_check_party_has_char_id` @0x33499、`fd2_pathfind_*`（如 `fd2_pathfind_to_destination` @0x4e1a6）| `util.md`（misc/noop）+ `pathfind.md`（pathfnd.c 移動範圍與尋路）|
 
 ## 資料表落點

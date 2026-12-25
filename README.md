@@ -118,7 +118,7 @@ workspace/fd2_build/exe/out/FD2.EXE
 | Folder | 內容 |
 | --- | --- |
 | [`src/`](src) | 逆向工程重建的完整 C 原始碼，64 個 `.c` 依 anim / battle / field / gfx / spell / ui_menu / table / save 等子系統目錄組織，用 Watcom 9.5a 可編譯成在 DOS 下正確執行的 `FD2.EXE`。解析遊戲資訊時以 src/ 為主要依據，Ghidra 反組譯為輔 |
-| [`program_info/`](program_info) | 對遊戲程式系統的解析。包含整體架構、12 個 system (battle / animation / save_load / ...)、章節生命週期與事件派遣機制 (field) |
+| [`program_info/`](program_info) | 遊戲程式怎麼運作，依系統分成一份份文件：整體架構、戰鬥、法術、尋路、章節與事件、操作與選單、存讀檔、畫面、聲音，以及原版的 bug |
 | [`resource_info/`](resource_info) | 對每一個遊戲資源檔案格式的解析。FD2.LE 結構、FD2.SAV 存檔、11 個 LLLLLL DAT (FDTXT / FDFIELD / FDSHAP / FDOTHER / DATO / FDMUS / ...)、FDICON.B24、中文字編碼 |
 | [`rebuild_info/`](rebuild_info) | 重建 FD2.LE / FD2.EXE 所需的 toolchain / lib / 連結環境資料，含等價鐵則、AIL 抽取、wlink 設定與實機 build test |
 | [`libs/`](libs) | 重建連結所需的第三方 vendor lib（AIL v3 音訊函式庫 [`ailv3.lib`](libs/ailv3/ailv3.lib) 與標頭） |
