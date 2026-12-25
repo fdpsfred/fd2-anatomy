@@ -25,7 +25,7 @@
   - fd2_play_palette_fade_to_black（0x27A31、0x27F96）、fd2_play_palette_fade_in（0x27FB9）：調色盤淡出淡入。
   - fd2_play_sfx_with_handle（0x27CF1、0x27F2C）：音效。
   - fd2_wait_n_bios_ticks（0x27E35、0x27F8E）：等待 BIOS tick。
-  - fd2_restore_map_sprite_cache_from_tmp（0x27F87）：從暫存檔讀回頭像快取。
+  - fd2_restore_map_sprite_cache_from_tmp（0x27F87）：從暫存檔讀回地圖小圖快取。
   - fd2_composite_battle_frame（0x27FB1）：合成並送出戰場畫面。
   替身的參數不在比對之內（呼叫順序在），各參數由靜態 review 對照。
 - 堆積擁有者與指標欄位：函式讀出並當基底的堆積指標全域 `data_fd2_battle_runtime_char_array_ptr`（0x2780F、0x279D6、0x27A5E、0x27C06）、`data_fd2_chapter_battle_setup_ptr`（0x27F5D），以及被釋放或改寫的 `data_fd2_map_sprite_cache`、`data_fd2_graphics_work_area_ptr`、`data_fd2_battle_scene_tile_gfx_ptr`，與 callee 讀的 `data_fd2_battle_tile_map_ptr`、`data_fd2_tile_attribute_table_ptr`（fd2_read_tile_attribute_at_pos）。
