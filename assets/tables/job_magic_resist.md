@@ -1,51 +1,33 @@
 # data_fd2_battle_job_magic_resist_table
 
-`.object2 @ 0x51F96`，dword[28] = 112 bytes（`[0x51F96, 0x52006)`）。位址空間換算見
-`assets/tables/_index.md`。下一張表（供 `fd2_animate_spell_overlay_blink` 用）從 `0x52006`
-起。
+`.object2 @ 0x51F96`，28 個 `int32`，共 112 bytes，每個職業承受魔法傷害的比例。Ghidra 型別 `int[28]`。
+`src/` 沒有這個全域：這段資料是 `fd2_calc_magic_damage`（`src/battle/battle.c`）的區域陣列
+`job_damage_tenths` 的初值。與檔案 offset 的換算見 [`_index.md`](_index.md)。
 
-Ghidra type `int[28]`；C 端沒有這個全域，是 `fd2_calc_magic_damage` 的區域陣列 `int32 job_damage_tenths[JOB_COUNT - 1]`
-的初值。
+## 內容與索引
 
-## struct 與 entry 語意（28 dword = job_id 0x01..0x1C）
+每個值是該職業承受的魔法傷害，單位是十分之一：10 是全額傷害，值越低抗性越高。換算成魔法抗性是
+`(10 − 值) × 10%`，例如法師的值 7 是 30%，大法師的值 5 是 50%，職業 0x1A（？？？）的值 4 是 60%。
 
-```
-dword[28]   每個值是該職業承受法術傷害的縮放係數（十分之幾，u32 LE）
-```
+索引是 `job_id − 1`，28 筆依序對應 job_id 0x01..0x1C，每一筆都是真的資料，不是填充：
 
-消費端以 `table[job_id − 1]` 索引，故 28 個 dword 對應 job_id 0x01..0x1C（index 0..27），全部
-是真 entry：
+- index 0..25 是 job 0x01（劍士）到 0x1A（？？？）。
+- index 26 是 job 0x1B，使用它的單位是女村民、男村民、卡納恩三世，值 10，沒有抗性。
+- index 27 是 job 0x1C，使用它的單位是達克塞與沼澤怪物，值 7，抗性 30%。
+- job 0x00（龍）在表中沒有資料。角色、敵人、轉職三張資料表都沒有使用職業 0x00，所以不會以它查表。
 
-- index 0..25 = job_id 0x01..0x1A 的 26 個標準職業。
-- index 26 = job_id 0x1B（村民類敵人的 class_id；值 10 → 0% 抗）。
-- index 27 = job_id 0x1C（達克塞與一隻沼澤怪物共用的 class_id；值 7 → 30% 抗）。達克塞是可加入的
-  玩家角色（char_id 0x1C、class_id 0x1C），受魔法攻擊時確實讀出 index 27，故此筆並非尾端 padding。
-- job_id 0x00（職業名稱表作「龍」）沒有任何單位使用，也永不查此表。
+緊接在表後的 0x52006 是另一個區域陣列的初值，由 `fd2_animate_spell_overlay_blink` 使用。
 
-（`fd2_calc_magic_damage` 以 `REP MOVSD`，`ECX = 0x1C = 28` 整批複製 28 dword 到堆疊暫存區後再索引，
-複製筆數與真 entry 數一致。）
+每個職業的數值見 [`assets/jobs.md`](../jobs.md)。
 
-## 消費端與計算公式
+## 讀取端
 
-唯一消費者 `fd2_calc_magic_damage @ 0x1C75E`：
+只有 `fd2_calc_magic_damage @ 0x1C75E` 讀這張表。它先把 28 筆整批複製到堆疊，再以目標的 `job_id` 查堆疊上的
+副本：
 
 ```
-MOV ECX,0x1C ; MOV EDI,ESP ; MOV ESI,0x51F96 ; REP MOVSD   ; 整批複製 28 dword 到 stack
-resist = table[job_id − 1]
-魔法傷害 = (s32)(spell_base_power × resist) / 10
+基礎傷害 = 法術威力 × job_damage_tenths[job_id − 1] / 10
 ```
 
-`resist = 10` 表示滿傷（無抗性）；值越低抗性越高，遊戲內魔法抗性 = (10 − resist) × 10 %。
-例：job 0x05 法師 → 7 → 30% 抗；job 0x0D 大法師 → 5 → 50% 抗；job 0x1A → 4 → 60% 抗。
-
-## entry sample
-
-```
-0x51F96   0A 00 00 00      index 0 (job 0x01) = u32 10
-0x51F9A   0A 00 00 00      index 1 (job 0x02) = u32 10
-0x51F9E   0A 00 00 00      index 2 (job 0x03) = u32 10
-```
-
-## 全 28 dword
-
-每職業魔抗係數數值見 `assets/jobs.md`。
+法術威力是 [`spell_effect.md`](spell_effect.md) 的 `damage` 欄。乘除都是有號整數運算，小數捨去。命中判定與
+其餘步驟見 [`program_info/battle.md`](../../program_info/battle.md) 的「法術傷害公式」。
