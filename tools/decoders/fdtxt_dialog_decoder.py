@@ -20,27 +20,18 @@ blocks that differ, exit code 1. --all stands for every document that has transc
 from __future__ import annotations
 
 import argparse
-import csv
 import re
 import sys
-from functools import lru_cache
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(REPO_ROOT / "tools" / "dialog_speakers"))
-from fdtxt_parser import FdtxtArchive, tokenize  # noqa: E402
+from fdtxt_parser import FdtxtArchive, glyphs, tokenize  # noqa: E402
 from speakers import OPS, RecordError, Speakers, page_markers  # noqa: E402
 
-GLYPHS = REPO_ROOT / "assets" / "tables" / "glyph_id_to_character.csv"
 ENDGAME = "assets/text/endgame_text.md"
 DOCUMENTS = [f"chapters/chapter_{n:02d}.md" for n in range(1, 31)] + [ENDGAME]
-
-
-@lru_cache(maxsize=None)
-def glyphs() -> dict[int, str]:
-    with open(GLYPHS, encoding="utf-8-sig", newline="") as f:
-        return {int(r["glyph_id_hex"], 16): r["character"] for r in csv.DictReader(f)}
 
 
 def render_page(archive: FdtxtArchive, speakers: Speakers, idx: int, page: int) -> str:
@@ -95,6 +86,8 @@ def rewrite(archive: FdtxtArchive, speakers: Speakers, doc: str, text: str) -> t
         elif line.startswith("#"):
             page = None
         elif line.startswith("```"):
+            if "```" not in lines[i:]:
+                raise ValueError(f"{doc}:{i}: 程式碼區塊沒有結尾的 ```")
             end = lines.index("```", i)
             body = lines[i:end]
             if line == "```text" and page is not None:
@@ -142,7 +135,13 @@ def main(argv=None) -> int:
     p.add_argument("--out", type=Path, help="--idx 寫到這個檔案（預設 stdout）")
     args = p.parse_args(argv)
     sys.stdout.reconfigure(encoding="utf-8")
+    if args.all and (args.list or args.idx is not None):
+        p.error("--all 只用在 --update、--check")
+    if args.out and args.idx is None:
+        p.error("--out 只用在 --idx")
     archive = FdtxtArchive.from_default()
+    if args.idx is not None and not 0 <= args.idx < archive.entry_count:
+        p.error(f"沒有第 {args.idx} 筆")
     if args.list:
         print(f"{'idx':>3}  {'pages':>5}  purpose")
         for m in archive.all_metas():

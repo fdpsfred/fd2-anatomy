@@ -16,7 +16,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "tools" / "decoders"))
-from fdtxt_parser import FdtxtArchive, tokenize  # noqa: E402
+from fdtxt_parser import OPCODES, FdtxtArchive, tokenize  # noqa: E402
 
 RECORDS = REPO / "rebuild_info" / "records" / "dialog_speakers"
 STATUSES = ("確定", "待確認")
@@ -29,6 +29,7 @@ OPS = {
     "PORTRAIT_LEFT_BY_CHAR": "TOP_BY_SLOT",
     "PORTRAIT_RIGHT_BY_CHAR": "BOTTOM_BY_SLOT",
 }
+CONTROLS = {name for name, _ in OPCODES.values()}
 HEX2 = re.compile(r"0x[0-9A-F]{2}")
 
 
@@ -82,6 +83,8 @@ def row_problems(row: dict[str, str]) -> list[str]:
     bad = []
     if not row["name"] or re.search(r"[\[\]\s]|0x|\d", row["name"]):
         bad.append(f"名稱 {row['name']!r} 不能是空的，也不能有方括號、空白或編號")
+    if row["name"] in CONTROLS:
+        bad.append(f"名稱 {row['name']!r} 和控制碼同名")
     if row["status"] not in STATUSES:
         bad.append(f"status 要是 {'、'.join(STATUSES)}")
     if not row["basis"]:
@@ -101,6 +104,7 @@ class Speakers:
         self.problems: list[str] = []
         self.chars: dict[int, str] = {}
         self.places: dict[tuple[int, int, int], str] = {}
+        self.read_through: set[int] = set()     # entries a judge has read whole
         self._read_chars()
         for path in sorted(records.glob("entry_*.tsv")):
             self._read_places(path)
@@ -122,7 +126,7 @@ class Speakers:
 
     def _read_places(self, path: Path) -> None:
         number = path.stem[len("entry_"):]
-        if not number.isdigit() or int(number) >= self.archive.entry_count:
+        if not re.fullmatch(r"\d\d", number) or int(number) >= self.archive.entry_count:
             self.problems.append(f"{path.name}: 檔名不是 entry_NN.tsv")
             return
         entry = int(number)
@@ -140,6 +144,8 @@ class Speakers:
                 bad.append(f"遊戲檔是 {m.op} 0x{m.operand:02X}")
             elif key in self.places:
                 bad.append("同一個標記出現兩次")
+            elif not m.by_slot and row["status"] == "確定" and self.chars.get(m.operand) == row["name"]:
+                bad.append("說話者與對照表相同，不必另寫一列")
             else:
                 self.places[key] = row["name"]
             self.problems += [f"{path.name}:{line}: {b}" for b in bad]
@@ -147,7 +153,6 @@ class Speakers:
     def _read_entries(self) -> None:
         """entries.tsv: which entries a judge has read through, and how many markers that was."""
         path = self.records / "entries.tsv"
-        self.read_through: set[int] = set()
         for line, row in rows(path, ENTRY_COLUMNS):
             where = f"{path.name}:{line}"
             entry = int(row["entry"]) if row["entry"].isdigit() else -1
@@ -191,9 +196,11 @@ def main(argv=None) -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     archive = FdtxtArchive.from_default()
     entries = args.entry or range(archive.entry_count)
+    if bad := [e for e in entries if not 0 <= e < archive.entry_count]:
+        ap.error(f"沒有第 {bad[0]} 筆")
     try:
         s = Speakers(archive)
-    except (RecordError, OSError) as e:
+    except (RecordError, UnicodeDecodeError, OSError) as e:
         print(f"FAIL {e}")
         return 1
     problems = s.problems + s.missing(entries)

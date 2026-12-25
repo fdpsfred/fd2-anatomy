@@ -10,32 +10,26 @@ has to stand where the game sets a portrait. Exit code 1 when anything differs.
 """
 from __future__ import annotations
 
-import csv
 import re
 import sys
-from functools import lru_cache
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from facts import REPO, Facts  # noqa: E402
 from kb_doc import Doc, KbError, Outcome, Rule, runs  # noqa: E402
 import fdtxt_parser  # noqa: E402  (tools/decoders/, on the path through facts)
+from fdtxt_parser import glyphs  # noqa: E402
 
-GLYPHS = REPO / "assets" / "tables" / "glyph_id_to_character.csv"
 CONTROLS = {name for name, _ in fdtxt_parser.OPCODES.values() if not name.startswith("PORTRAIT_")}
 OWN_LINE = CONTROLS - {"NUMBER"}
 SPEAKER = "[說話者]"
 KEYS = {"kind", "basis", "file", "entry", "heading", "nth", "block", "pages"}
 
 
-@lru_cache(maxsize=None)
-def glyphs() -> dict[int, str]:
-    with open(GLYPHS, encoding="utf-8-sig", newline="") as f:
-        return {int(r["glyph_id_hex"], 16): r["character"] for r in csv.DictReader(f)}
-
-
 def decode(page: bytes) -> list[str]:
-    """The lines of one page as the documents write them, with every portrait as SPEAKER."""
+    """The lines of one page as the documents write them, with every portrait as SPEAKER.
+
+    Written apart from the decoder that writes the documents, which this comparison checks."""
     lines, cur = [], ""
     for t in fdtxt_parser.tokenize(page):
         if t.name == "GLYPH":

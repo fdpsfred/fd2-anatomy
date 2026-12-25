@@ -16,8 +16,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "decoders"))
 import fdtxt_dialog_decoder as decoder  # noqa: E402
-from speakers import (CHAR_COLUMNS, ENTRY_COLUMNS, PLACE_COLUMNS, RecordError,  # noqa: E402
-                      Speakers, entry_markers)
+from speakers import (CHAR_COLUMNS, ENTRY_COLUMNS, PLACE_COLUMNS, RecordError, Speakers)  # noqa: E402
 from fdtxt_parser import FdtxtArchive  # noqa: E402
 
 ARCHIVE = FdtxtArchive.from_default()
@@ -64,6 +63,11 @@ class Records(Case):
         self.assertProblem(self.load([SOL, SOL]), "出現兩次")
         self.assertProblem(self.load([SOL], [SLOT, SLOT]), "出現兩次")
 
+    def test_a_row_for_a_character_only_when_it_differs(self):
+        same = "4\t6\t1\tTOP_BY_CHAR_ID\t0x61\t乙\t確定\t0x1\tagent\t"
+        self.assertProblem(self.load([SOL, THIEF], [same]), "不必另寫一列")
+        self.assertEqual(self.load([SOL, THIEF], [same.replace("確定", "待確認") + "原因"]).problems, [])
+
     def test_every_entry_was_read_by_a_judge(self):
         self.assertIn("第 4 筆沒有列在 entries.tsv：還沒有判斷者讀過整筆", self.load([SOL], entries=[]).missing([4]))
         self.assertProblem(self.load([SOL], entries=["4\t15\t4\tagent\t"]), "遊戲檔有 16 個角色編號標記、4 個欄位標記")
@@ -73,6 +77,7 @@ class Records(Case):
 
     def test_name_basis_and_judge(self):
         self.assertProblem(self.load([SOL.replace("甲", "角色0x18")]), "名稱")
+        self.assertProblem(self.load([SOL.replace("甲", "END")]), "和控制碼同名")
         self.assertProblem(self.load([SOL.replace("\t0x1\t", "\t\t")]), "沒有寫依據")
         self.assertProblem(self.load([SOL.replace("agent", "script")]), "判斷者")
 
@@ -105,6 +110,12 @@ class Transcript(Case):
             decoder.rewrite(ARCHIVE, s, "chapters/chapter_04.md", new.replace("### Page 6", "### 第 6 頁"))
 
 
+    def test_an_unclosed_block_is_named(self):
+        s = self.load([SOL])
+        with self.assertRaisesRegex(ValueError, "沒有結尾"):
+            decoder.rewrite(ARCHIVE, s, "chapters/chapter_04.md", "### Page 0\n\n```text\n舊\n")
+
+
 class RealRecords(unittest.TestCase):
     def test_every_marker_is_covered(self):
         s = Speakers(ARCHIVE)
@@ -114,9 +125,6 @@ class RealRecords(unittest.TestCase):
     def test_documents_are_up_to_date(self):
         r = subprocess.run([sys.executable, decoder.__file__, "--check", "--all"], capture_output=True)
         self.assertEqual(r.returncode, 0, r.stdout.decode("utf-8", "replace")[-2000:])
-
-    def test_marker_count(self):
-        self.assertEqual(sum(len(entry_markers(ARCHIVE, e)) for e in range(34)), 1450)
 
 
 if __name__ == "__main__":

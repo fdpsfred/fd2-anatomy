@@ -395,7 +395,7 @@ kind = "text"
 
 ## dialog_speakers/：對話說話者
 
-FDTXT.DAT 的每個說話者標記（控制碼加一個運算元）是誰。對話解碼工具依這份紀錄輸出 `[人名]`；章節文件的核對紀錄以 `repo rebuild_info/records/dialog_speakers/entry_NN.tsv` 與 `repo rebuild_info/records/dialog_speakers/characters.tsv` 為說話者的證據。UTF-8、tab 分隔，第一行是欄名。
+FDTXT.DAT 的每個說話者標記（控制碼加一個運算元）是誰。對話解碼工具依這份紀錄輸出 `[人名]`；章節文件的核對紀錄以 `repo rebuild_info/records/dialog_speakers/entry_NN.tsv` 與 `repo rebuild_info/records/dialog_speakers/characters.tsv` 為說話者的證據；沒有 `entry_NN.tsv` 的筆（沒有需要逐處寫的標記）改引用 `repo rebuild_info/records/dialog_speakers/entries.tsv` 與 `characters.tsv`。UTF-8、tab 分隔，第一行是欄名。
 
 **`characters.tsv`**：`char_id name status picture basis judge note`，每個用到的角色編號一列。標記的運算元是角色編號（`fd2_find_char_by_id_or_template`），畫面顯示的頭像是那個角色當時的 `form_id`；只有 `TOP_BY_CHAR_ID` 的 0x27 直接當頭像編號。程式指定頭像的畫面（系統對話、城鎮選單、結局）與只在序章以欄位指定的人用到的頭像也列在這裡；這些列的 `char_id` 欄是 DATO.DAT 的頭像編號，不是角色編號，`note` 寫明用處。
 
@@ -408,7 +408,7 @@ FDTXT.DAT 的每個說話者標記（控制碼加一個運算元）是誰。對�
 | `char_id`、`operand` | `0xNN` |
 | `page`、`n` | 頁碼從 0 起算；`n` 是該頁第幾個說話者標記，從 1 起算 |
 | `op` | `TOP_BY_CHAR_ID`、`BOTTOM_BY_CHAR_ID`、`TOP_BY_SLOT`、`BOTTOM_BY_SLOT`（控制碼 −0x11～−0x14，名稱同 `src/include/dialog.h`） |
-| `name` | 輸出在對話中的名稱。有名字的角色寫名稱表正名；共用頭像、沒有名字的寫身分，也就是名稱表的單位名（例如 `獸人`）。會隨玩家的隊伍而不同的寫 `我方隊員`，`note` 寫明範圍。不寫編號。名稱以畫面顯示的頭像為準：台詞的情節像是另一個人說的（可能是原版資料寫錯編號）時，仍寫畫面上的人，另寫一列標 `待確認`，`note` 寫明像誰與理由 |
+| `name` | 輸出在對話中的名稱。有名字的角色寫名稱表正名；共用頭像、沒有名字的寫身分，也就是名稱表的單位名（例如 `獸人`）；名稱表是空白、或對白中另有名字的，寫對白的稱呼或用途（例如 `國王`、`史恩`、`武器店的人`），`note` 寫明。會隨玩家的隊伍而不同的寫 `我方隊員`，`note` 寫明範圍。不寫編號。名稱以畫面顯示的頭像為準：台詞的情節像是另一個人說的（可能是原版資料寫錯編號）時，仍寫畫面上的人，另寫一列標 `待確認`，`note` 寫明像誰與理由 |
 | `status` | `確定`，或 `待確認`（把握不足，`note` 寫原因與還缺什麼證據） |
 | `picture` | 判斷者看到的頭像：DATO.DAT 第幾張、畫的是什麼人 |
 | `basis` | 依據：asm 位址、`FDFIELD.DAT` 的出場紀錄、戰場存檔、名稱表的頁、對白中的稱呼 |

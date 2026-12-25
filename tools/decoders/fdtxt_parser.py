@@ -25,10 +25,11 @@ Page bytecode opcodes (u16 little-endian):
     0xFFFC  SUB_DIALOG_A                 recurse using last_action_sprite_id
     0xFFFB  SUB_DIALOG_B                 recurse using drop_dialog_swap_text_id
     0xFFFA  NUMBER                       runtime numeric substitution
-    0xFFEF  PORTRAIT_LEFT_BY_ID  arg     show portrait_id arg, left slot
-    0xFFEE  PORTRAIT_RIGHT_BY_ID arg     show portrait_id arg, right slot
-    0xFFED  PORTRAIT_LEFT_BY_CHAR arg    show runtime_char[arg].bPortrait_id, left
-    0xFFEC  PORTRAIT_RIGHT_BY_CHAR arg   same, right slot
+    0xFFEF  PORTRAIT_LEFT_BY_ID  arg     top box, speaker = char_id arg, portrait = its form_id
+                                         (0x27 is used as the portrait itself)
+    0xFFEE  PORTRAIT_RIGHT_BY_ID arg     bottom box, speaker = char_id arg
+    0xFFED  PORTRAIT_LEFT_BY_CHAR arg    top box, speaker = runtime_char[arg]
+    0xFFEC  PORTRAIT_RIGHT_BY_CHAR arg   bottom box, speaker = runtime_char[arg]
     other (0x0000..0xFFEB)               TEXT glyph index into chinese_font_sheet
 
 CLI:
@@ -41,9 +42,11 @@ CLI:
 from __future__ import annotations
 
 import argparse
+import csv
 import struct
 import sys
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
@@ -53,6 +56,7 @@ from typing import Optional
 # tools/decoders/fdtxt_parser.py -> decoders -> tools -> fd2_reverse
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FDTXT_PATH = shared_cache.game_dir() / "FDTXT.DAT"
+GLYPHS_PATH = REPO_ROOT / "assets" / "tables" / "glyph_id_to_character.csv"
 
 MAGIC = b"LLLLLL"
 MAGIC_LEN = 6
@@ -69,6 +73,13 @@ class EntryMeta:
     end: int
     size: int
     purpose: str
+
+
+@lru_cache(maxsize=None)
+def glyphs() -> dict[int, str]:
+    """The character of every glyph id that has one."""
+    with open(GLYPHS_PATH, encoding="utf-8-sig", newline="") as f:
+        return {int(r["glyph_id_hex"], 16): r["character"] for r in csv.DictReader(f)}
 
 
 def purpose_for(idx: int) -> str:

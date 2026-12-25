@@ -17,15 +17,16 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from speakers import OPS, REPO, FdtxtArchive, tokenize  # noqa: E402
 
-for _d in ("fd2_play", "shared_cache", "kb_rollcall/text_compare", "kb_rollcall"):
+for _d in ("fd2_play", "shared_cache"):
     sys.path.insert(0, str(HERE.parent / _d))
 import gen_scenario  # noqa: E402  (the save cipher)
 import shared_cache  # noqa: E402
 from dat_header_parser import parse_dat_header  # noqa: E402
-from text_compare import glyphs  # noqa: E402
+from fdfield_char_spawn_decoder import decode_record  # noqa: E402
+from fdtxt_parser import glyphs  # noqa: E402
 
 TEAMS = {0: "敵", 1: "友軍", 2: "玩家"}
-UNIT, SETUP_RECORDS, RECORD = 0x50, 0x83, 0x1A
+UNIT = 0x50
 SAVE_ROSTER, SAVE_UNITS, SAVE_UNIT_COUNT, SAVE_ROSTER_COUNT = 0x8A3, 0x12A3, 0x30C4, 0x30CC
 
 
@@ -48,13 +49,13 @@ def setup_lines(archive: FdtxtArchive, chapter_id: int) -> list[str]:
     out = [f"隊伍欄位數 party_slot_count = {party}（欄位 0x00～0x{party - 1:02X}）；出場紀錄 {count} 筆",
            "出場紀錄（同一群組依紀錄順序放進陣列尾端；群組 0 在載入時就放）："]
     slot = party
-    records = [s[SETUP_RECORDS + i * RECORD:][:RECORD] for i in range(count)]
-    for i, r in enumerate(records):
+    for i in range(count):
+        r = decode_record(s, i)
         where = ""
-        if r[0x15] == 0:
+        if r["spawn_group"] == 0:
             where, slot = f"  → 欄位 0x{slot:02X}", slot + 1
-        out.append(f"  紀錄 {i:2d} 群組 {r[0x15]:3d} {TEAMS.get(r[0], r[0])} 0x{r[1]:02X} "
-                   f"{name_of(archive, r[1])} LV{r[4]}{where}")
+        out.append(f"  紀錄 {i:2d} 群組 {r['spawn_group']:3d} {TEAMS.get(r['team'], r['team'])} 0x{r['char_id']:02X} "
+                   f"{name_of(archive, r['char_id'])} LV{r['level']}{where}")
     out.append(f"群組 0 放完後單位數 0x{slot:02X}；之後的群組依實際呼叫 fd2_place_spawn_group_and_dump_tmp "
                "的順序接在後面")
     return out
@@ -99,6 +100,8 @@ def main(argv=None) -> int:
     ap.add_argument("--out", type=Path)
     args = ap.parse_args(argv)
     archive = FdtxtArchive.from_default()
+    if not 1 <= args.entry < archive.entry_count:
+        ap.error("筆號從 1 起；第 0 筆是全域文字，不屬於任何一章")
     lines = [f"FDTXT.DAT 第 {args.entry} 筆，chapter_id 0x{args.entry - 1:02X}"]
     lines += setup_lines(archive, args.entry - 1) + save_lines(archive, args.entry)
     lines += page_lines(archive, args.entry)
