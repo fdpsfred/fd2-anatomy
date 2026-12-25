@@ -2107,7 +2107,7 @@ codes read until DIALOG_OP_END. A non-negative code is a glyph of
 data_fd2_chinese_font_sheet, drawn at the output address with
 fd2_blit_glyph_1bpp_with_outline in the three given palette indices;
 the address then moves GLYPH_WIDTH bytes right. The negative codes
-are enum dialog_op:
+are enum dialog_opcode:
 
   LINE_ADVANCE   start the next line: render_pos + render_pitch *
                  line_height * line number. In a speaker box whose
@@ -10284,8 +10284,9 @@ Town menu keys (INT 16h AH=10h, scan code in AH):
   keypad Enter (AH 0xE0) and Insert are turned into Enter;
   G plays the next FDMUS.DAT track 0..9 (no on-screen hint: a debug
     leftover);
-  Right moves the cursor one option down, wrapping from 0 to
-    TOWN_MENU_CYCLE_LAST; Left one option up, wrapping back to 0;
+  Right moves the cursor to the option one index lower, wrapping from
+    0 to TOWN_MENU_CYCLE_LAST; Left to the one higher, wrapping back
+    to 0;
   the chapter's hidden hotkey, pressed while the cursor is on the
     option the metadata entry names, moves the cursor to
     TOWN_MENU_MYSTERY_SHOP;

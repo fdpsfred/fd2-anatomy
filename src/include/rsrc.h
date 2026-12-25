@@ -135,7 +135,10 @@ enum cinematic_palette_arg {
 };
 
 /* Fixed resource indices of BG.DAT (data_fd2_string_resource_filename_bg_dat).
- * Other BG.DAT loads index it by tile_attribute.cinematic_terrain. */
+ * Other BG.DAT loads take the index from tile_attribute.cinematic_terrain, for
+ * a flying unit from data_fd2_chapter_combat_cinematic_default_terrain_table
+ * (0 = use the tile), and in the staff-roll duels from
+ * data_fd2_battle_scripted_cinematic_mode_or_terrain_idx. */
 enum bg_resource {
     BG_SPECIAL_CINEMATIC_LAYER_0 = 0, /* data_fd2_battle_special_cinematic_bg_layers[0] */
     BG_SPECIAL_CINEMATIC_LAYER_1 = 1, /* data_fd2_battle_special_cinematic_bg_layers[1] */
@@ -143,7 +146,7 @@ enum bg_resource {
 };
 
 /* Fixed resource indices of TAI.DAT (data_fd2_string_resource_filename_tai_dat).
- * Other TAI.DAT loads index it by tile_attribute.cinematic_terrain. */
+ * Other TAI.DAT loads take the same index as the BG.DAT picture. */
 enum tai_resource {
     TAI_EMPTY = 3  /* 10x3 sprite whose rows are all skipped: draws nothing */
 };

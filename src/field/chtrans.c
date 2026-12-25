@@ -294,8 +294,9 @@ void fd2_setup_chars_and_camera_for_intro(uint32 pos_x_table,
  *   keypad Enter (AH 0xE0) and Insert are turned into Enter;
  *   G plays the next FDMUS.DAT track 0..9 (no on-screen hint: a debug
  *     leftover);
- *   Right moves the cursor one option down, wrapping from 0 to
- *     TOWN_MENU_CYCLE_LAST; Left one option up, wrapping back to 0;
+ *   Right moves the cursor to the option one index lower, wrapping from
+ *     0 to TOWN_MENU_CYCLE_LAST; Left to the one higher, wrapping back
+ *     to 0;
  *   the chapter's hidden hotkey, pressed while the cursor is on the
  *     option the metadata entry names, moves the cursor to
  *     TOWN_MENU_MYSTERY_SHOP;

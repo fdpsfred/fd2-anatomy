@@ -45,7 +45,7 @@ void fd2_cleanup_dialog_sprite_buffer(saved_screen_block_header *saved_block, ui
  * data_fd2_chinese_font_sheet, drawn at the output address with
  * fd2_blit_glyph_1bpp_with_outline in the three given palette indices;
  * the address then moves GLYPH_WIDTH bytes right. The negative codes
- * are enum dialog_op:
+ * are enum dialog_opcode:
  *
  *   LINE_ADVANCE   start the next line: render_pos + render_pitch *
  *                  line_height * line number. In a speaker box whose
