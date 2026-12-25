@@ -50,9 +50,9 @@ FDSHAP[shap_id × 2 + 1] = tile_attribute_flags    (4 bytes/tile)
 | ch28 | 82 | 0x1B | 54 | 55 |
 | ch29 | 85 | 0x1C | 56 | 57 |
 | ch30 | 88 | 0x1D | 58 | 59 |
-| endgame_ch30 | 91 | 0x1E | 60 | 61 |
-| endgame_ch31 | 94 | 0x1F | 62 | 63 |
-| endgame_ch32 | 97 | 0x20 | 64 | 65 |
+| ending_map | 91 | 0x1E | 60 | 61 |
+| prologue_map_b | 94 | 0x1F | 62 | 63 |
+| prologue_map_a | 97 | 0x20 | 64 | 65 |
 
 特性：33 章 × 2 = 66 FDSHAP idx **完整 1:1 對應**；shap_id 線性連續 0x00..0x20；
 0 unused、0 共用 — 每章獨佔一對。

@@ -1,6 +1,6 @@
 # 69: 刪減與未用：資料面調查
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: (none)
 
 ## What to build
@@ -23,12 +23,21 @@ Blocked by: (none)
 
 ## Acceptance criteria
 
-- [ ] 上列每種資源都有調查結果；每種的「被引用」規則寫明 asm 依據
-- [ ] 每種資源的項目總數與遊戲檔的實際筆數一致（讀檔的程式以 `fd2_game_files/` 的真實檔案測試）
-- [ ] 線索以第 68 張的工具可以讀入的格式寫出
-- [ ] 調查中「判斷不出來」的項目照實列出，不猜
-- [ ] 工具放在 `tools/cut_content/`，它的 `_index.md` 與 `tools/_index.md` 已寫
+- [x] 上列每種資源都有調查結果；每種的「被引用」規則寫明 asm 依據
+- [x] 每種資源的項目總數與遊戲檔的實際筆數一致（讀檔的程式以 `fd2_game_files/` 的真實檔案測試）
+- [x] 線索以第 68 張的工具可以讀入的格式寫出
+- [x] 調查中「判斷不出來」的項目照實列出，不猜
+- [x] 工具放在 `tools/cut_content/`，它的 `_index.md` 與 `tools/_index.md` 已寫
 
 依據：[spec](../spec.md)。
 
 ## Comments
+
+- 線索清單在 `.scratch/src-ghidra-refine-run/cut_content_clues.tsv`，欄位與讀法見 [`tools/cut_content/_index.md`](../../../tools/cut_content/_index.md)；每種資源的規則與 asm 依據見 [`reference_rules.md`](../../../tools/cut_content/reference_rules.md)。用 `survey.py clues` 重新產生。
+- 共 30 種資源，除了票列出的，另外調查了圖磚、字模、戰鬥背景與平台、片頭動畫、出場紀錄、習得法術、轉職資料、寶箱、過場腳本、城鎮資料、執行檔資料物件與遊戲檔案。
+- 判斷不出來的只有 `NULL.MDI`：SETSOUND.EXE 用 `*.mdi` 找驅動程式，會不會列給玩家選，要逆向 SETSOUND.EXE 才知道。
+- 給第 68 張：
+  - 線索只表示沒有遊戲路徑會用到，不表示是刪減內容。「玩家接觸不到」多半是敵方專用的道具與法術；「內容是空的」多半是空的編號。
+  - 圖磚的線索每組一列；圖磚組沒用到其中一部分很常見，不必逐張看。
+  - 位址欄有兩種寫法（Ghidra 位址、`檔名+位移`）。合併的列只有第一項的位址，其餘項目的編號在原文。
+  - `FDTXT.DAT` 名稱頁的線索多半與同一編號的道具、法術或單位線索是同一件事（例如法術 0x0D 的名稱頁與法術本身），位址不同，不會自動分到同一桶。

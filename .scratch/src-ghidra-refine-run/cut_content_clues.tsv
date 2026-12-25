@@ -1,0 +1,285 @@
+來源	函式或資料	位址	原文	資源種類	狀態
+第 69 張	FDOTHER.DAT 的條目	FDOTHER.DAT+0x32516c	FDOTHER.DAT 第 0x60 條：查過 fd2_load_dat_resource 的每一個呼叫點與它們讀的資源編號表（24156 byte，tiles，84 個）	圖像條目	零引用
+第 69 張	FDOTHER.DAT 的條目	FDOTHER.DAT+0x32afc8	FDOTHER.DAT 第 0x61 條：查過 fd2_load_dat_resource 的每一個呼叫點與它們讀的資源編號表（39358 byte）	圖像條目	零引用
+第 69 張	FDOTHER.DAT 的條目	FDOTHER.DAT+0x334986	FDOTHER.DAT 第 0x62 條：查過 fd2_load_dat_resource 的每一個呼叫點與它們讀的資源編號表（3273 byte）	圖像條目	零引用
+第 69 張	FDOTHER.DAT 圖集裡的圖	FDOTHER.DAT+0xd49	第 0x01 條圖集第 0x13 格：查過所有用這個圖集的繪圖呼叫與直接讀 offset 表的指令（24 byte）	圖集格	零引用
+第 69 張	FDOTHER.DAT 圖集裡的圖	FDOTHER.DAT+0x2365	第 0x02 條圖集的格 0xb、0xe、0x11、0x14、0x17、0x1a、0x20、0x23、0x26、0x2f、0x32、0x35、0x38、0x3b、0x3e、0x41、0x44、0x47、0x4a、0x4d（共 20 項）：查過所有用這個圖集的繪圖呼叫與直接讀 offset 表的指令	圖集格	零引用
+第 69 張	FDOTHER.DAT 圖集裡的圖	FDOTHER.DAT+0x1ca68	第 0x05 條圖集第 0x3a 格：查過所有用這個圖集的繪圖呼叫與直接讀 offset 表的指令（484 byte）	圖集格	零引用
+第 69 張	FDOTHER.DAT 圖集裡的圖	FDOTHER.DAT+0x292d2	第 0x06 條圖集第 0x7d 格：查過所有用這個圖集的繪圖呼叫與直接讀 offset 表的指令（43 byte）	圖集格	零引用
+第 69 張	FDOTHER.DAT 圖集裡的圖	FDOTHER.DAT+0x58372	第 0x0d 條圖集的格 0x1-0x2、0xf、0x12-0x1b（共 13 項）：查過所有用這個圖集的繪圖呼叫與直接讀 offset 表的指令（0x1 和有用到的第 0x3f 條第 0x1 格內容相同；0x2 和有用到的第 0x3f 條第 0x2 格內容相同；0xf 和有用到的第 0x3f 條第 0xf 格內容相同；0x12 和有用到的第 0x3f 條第 0x12 格內容相同；0x13 和有用到的第 0x3f 條第 0x13 格內容相同；0x14 和有用到的第 0x3f 條第 0x14 格內容相同；0x15 和有用到的第 0x3f 條第 0x15 格內容相同；0x16 和有用到的第 0x3f 條第 0x16 格內容相同）	圖集格	零引用
+第 69 張	FDOTHER.DAT 圖集裡的圖	FDOTHER.DAT+0x66a94	第 0x0e 條圖集的格 0x12-0x16（共 5 項）：查過所有用這個圖集的繪圖呼叫與直接讀 offset 表的指令（0x12 和有用到的第 0x3f 條第 0x12 格內容相同；0x13 和有用到的第 0x3f 條第 0x13 格內容相同；0x14 和有用到的第 0x3f 條第 0x14 格內容相同；0x15 和有用到的第 0x3f 條第 0x15 格內容相同；0x16 和有用到的第 0x3f 條第 0x16 格內容相同）	圖集格	零引用
+第 69 張	FDOTHER.DAT 圖集裡的圖	FDOTHER.DAT+0x1d7865	第 0x36 條圖集的格 0xa-0xb、0x6d-0x6e（共 4 項）：查過所有用這個圖集的繪圖呼叫與直接讀 offset 表的指令（0x6e 和有用到的第 0x2c 條第 0x1e 格內容相同）	圖集格	零引用
+第 69 張	FDOTHER.DAT 圖集裡的圖	FDOTHER.DAT+0x3252c6	第 0x60 條圖集的格 0x0-0x53（共 84 項）：查過所有用這個圖集的繪圖呼叫與直接讀 offset 表的指令	圖集格	零引用
+第 69 張	DATO.DAT 的頭像與表情	DATO.DAT+0xda4ae	頭像 0x39 的表情 0x0-0x3（共 4 項）：查過 fd2_dialog_open_speaker_portrait、狀態畫面、結局與每一頁顯示文字的頭像控制碼	頭像	內容是空的
+第 69 張	DATO.DAT 的頭像與表情	DATO.DAT+0xfd475	頭像 0x42 的表情 0x0-0x3（共 4 項）：查過 fd2_dialog_open_speaker_portrait、狀態畫面、結局與每一頁顯示文字的頭像控制碼	頭像	零引用
+第 69 張	DATO.DAT 的頭像與表情	DATO.DAT+0x100de9	頭像 0x43 的表情 0x0-0x3（共 4 項）：查過 fd2_dialog_open_speaker_portrait、狀態畫面、結局與每一頁顯示文字的頭像控制碼	頭像	零引用
+第 69 張	DATO.DAT 的頭像與表情	DATO.DAT+0x118c13	頭像 0x4a 的表情 0x0-0x3（共 4 項）：查過 fd2_dialog_open_speaker_portrait、狀態畫面、結局與每一頁顯示文字的頭像控制碼	頭像	零引用
+第 69 張	DATO.DAT 的頭像與表情	DATO.DAT+0x172659	頭像 0x68 表情 3：引用：狀態畫面與狀態結束的訊息：地圖 24 出場紀錄 1（第 0 組）；FDTXT.DAT 第 29 條第 0x3 頁的頭像控制碼；FDTXT.DAT 第 29 條第 0x4 頁的頭像控制碼（208 byte）	頭像	有引用但內容是空的
+第 69 張	DATO.DAT 的頭像與表情	DATO.DAT+0x172739	頭像 0x69 的表情 0x0-0x3（共 4 項）：引用：狀態畫面與狀態結束的訊息：地圖 28 出場紀錄 2（第 1 組）；fd2_play_game_ending_cinematic 0x2be79	頭像	有引用但內容是空的
+第 69 張	DATO.DAT 的頭像與表情	DATO.DAT+0x1a91cf	頭像 0x79 表情 3：引用：狀態畫面與狀態結束的訊息：地圖 19 出場紀錄 0（第 0 組）（208 byte）	頭像	有引用但內容是空的
+第 69 張	DATO.DAT 的頭像與表情	DATO.DAT+0x1bd1f2	頭像 0x7f 的表情 0x0-0x3（共 4 項）：引用：狀態畫面與狀態結束的訊息：地圖 28 出場紀錄 1（第 1 組）	頭像	有引用但內容是空的
+第 69 張	FIGANI.DAT 的畫格	FIGANI.DAT+0x13cc4	施法圖是空的條目 0x2、0x5、0x8、0xb、0xe、0x11、0x14、0x17、0x1a、0x1d、0x20、0x23、0x26、0x29、0x2c、0x2f、0x32、0x35、0x3e、0x41、0x44、0x47、0x4a、0x50、0x53、0x56、0x59、0x5c、0x5f、0x65、0x6b、0x6e、0x71、0x74、0x77、0x7a、0x7d、0x80、0x83、0x86、0x89、0x8c、0x8f、0x92、0x95、0x9b、0x9e、0xa1、0xa4、0xa7、0xaa、0xad、0xb0、0xb3、0xb6、0xb9、0xbc、0xbf、0xc2、0xc5、0xc8、0xcb、0xce、0xd1、0xd4、0xd7、0xda、0xdd、0xe0、0xe3、0xe6、0xe9、0xec、0xef、0xf2、0xf5、0xf8、0xfb、0xfe、0x101、0x104、0x107、0x10a、0x10d、0x119、0x11c、0x11f、0x122、0x125、0x128、0x12b、0x12e、0x131、0x134、0x137、0x140、0x146、0x149、0x14f、0x152、0x155、0x158、0x15b、0x15e、0x161、0x164、0x167、0x16a、0x16d、0x170、0x173、0x182、0x185、0x188、0x18b、0x18e、0x191、0x194、0x197（共 119 項）：這個形態不會出現在戰鬥畫面，或施法圖的這一格沒有法術或特技會播放	戰鬥圖	內容是空的
+第 69 張	FIGANI.DAT 的畫格	FIGANI.DAT+0x5bc7dc	形態 0x30 的待機圖（第 144 條）：引用：角色 0x10 轉職後的形態	戰鬥圖	有引用但內容是空的
+第 69 張	FIGANI.DAT 的畫格	FIGANI.DAT+0x5bc7df	攻擊圖是空的條目 0x91、0x190、0x193、0x196（共 4 項）：引用：角色 0x10 轉職後的形態	戰鬥圖	有引用但內容是空的
+第 69 張	FIGANI.DAT 的畫格	FIGANI.DAT+0x6f1417	待機圖是空的條目 0xab、0xc6、0xc9、0xde、0xe1、0x180、0x183、0x186、0x189、0x18c（共 10 項）：這個形態不會出現在戰鬥畫面，或施法圖的這一格沒有法術或特技會播放	戰鬥圖	內容是空的
+第 69 張	FIGANI.DAT 的畫格	FIGANI.DAT+0x6f141a	攻擊圖是空的條目 0xac、0xc7、0xca、0xdf、0xe2、0x181、0x184、0x187、0x18a、0x18d（共 10 項）：這個形態不會出現在戰鬥畫面，或施法圖的這一格沒有法術或特技會播放	戰鬥圖	內容是空的
+第 69 張	BG.DAT	BG.DAT+0x1e139	BG.DAT 的空條目 0xb-0xd、0xf、0x14、0x17、0x1a、0x27、0x2e、0x36（共 10 項）：沒有任何戰鬥地圖的格子、預設地形表或結局地形表用這個地形	戰鬥背景	內容是空的
+第 69 張	BG.DAT	BG.DAT+0x61f8f	BG.DAT 第 38 條：沒有任何戰鬥地圖的格子、預設地形表或結局地形表用這個地形（13938 byte）	戰鬥背景	零引用
+第 69 張	BG.DAT	BG.DAT+0x76508	BG.DAT 第 45 條：沒有任何戰鬥地圖的格子、預設地形表或結局地形表用這個地形（12785 byte）	戰鬥背景	零引用
+第 69 張	TAI.DAT	TAI.DAT+0xea	TAI.DAT 的空條目 0x0、0x3、0x19、0x30（共 4 項）：引用：data_fd2_chapter_combat_cinematic_default_terrain_table[24]	戰鬥平台	有引用但內容是空的
+第 69 張	TAI.DAT	TAI.DAT+0xf1	TAI.DAT 的空條目 0x1-0x2、0xb-0xd、0xf、0x14、0x17、0x1a、0x27、0x2e、0x36（共 12 項）：沒有任何戰鬥地圖的格子、預設地形表或結局地形表用這個地形	戰鬥平台	內容是空的
+第 69 張	TAI.DAT	TAI.DAT+0xdb88	TAI.DAT 第 38 條：沒有任何戰鬥地圖的格子、預設地形表或結局地形表用這個地形（3382 byte）	戰鬥平台	零引用
+第 69 張	TAI.DAT	TAI.DAT+0x11907	TAI.DAT 第 45 條：沒有任何戰鬥地圖的格子、預設地形表或結局地形表用這個地形（2225 byte）	戰鬥平台	零引用
+第 69 張	FDICON.B24	FDICON.B24+0x32428	形態 0x27 的地圖圖示 0x0-0xb（共 12 項）：這個形態不會被放到任何地圖上	地圖圖示	內容是空的
+第 69 張	FDICON.B24	FDICON.B24+0x3cc21	形態 0x30 的地圖圖示 0x3-0xb（共 9 項）：引用：角色 0x10 轉職後的形態	地圖圖示	有引用但內容是空的
+第 69 張	FDICON.B24	FDICON.B24+0x47169	形態 0x39 的地圖圖示 0x0-0xb（共 12 項）：這個形態不會被放到任何地圖上	地圖圖示	內容是空的
+第 69 張	FDICON.B24	FDICON.B24+0x51943	形態 0x42 的地圖圖示 0x3-0xb（共 9 項）：引用：地圖 32 出場紀錄 1（第 0 組）	地圖圖示	有引用但內容是空的
+第 69 張	FDICON.B24	FDICON.B24+0x51a1b	形態 0x43 的地圖圖示 0x0-0x2（共 3 項）：這個形態不會被放到任何地圖上	地圖圖示	零引用
+第 69 張	FDICON.B24	FDICON.B24+0x51ee9	形態 0x43 的地圖圖示 0x3-0xb（共 9 項）：這個形態不會被放到任何地圖上	地圖圖示	內容是空的
+第 69 張	FDICON.B24	FDICON.B24+0x5911a	形態 0x4a 的地圖圖示 0x0-0x2（共 3 項）：這個形態不會被放到任何地圖上	地圖圖示	零引用
+第 69 張	FDICON.B24	FDICON.B24+0x595f7	形態 0x4a 的地圖圖示 0x3-0xb（共 9 項）：這個形態不會被放到任何地圖上	地圖圖示	內容是空的
+第 69 張	FDICON.B24	FDICON.B24+0x59bc4	形態 0x4b 的地圖圖示 0x3-0xb（共 9 項）：引用：地圖 31 出場紀錄 2（第 3 組）	地圖圖示	有引用但內容是空的
+第 69 張	FDICON.B24	FDICON.B24+0x7ac4a	形態 0x68 的地圖圖示 0x0-0xb（共 12 項）：引用：地圖 24 出場紀錄 1（第 0 組）	地圖圖示	有引用但內容是空的
+第 69 張	FDICON.B24	FDICON.B24+0x7ad6a	形態 0x69 的地圖圖示 0x0-0xb（共 12 項）：引用：地圖 28 出場紀錄 2（第 1 組）	地圖圖示	有引用但內容是空的
+第 69 張	FDICON.B24	FDICON.B24+0x8d747	形態 0x79 的地圖圖示 0x0-0xb（共 12 項）：引用：地圖 19 出場紀錄 0（第 0 組）	地圖圖示	有引用但內容是空的
+第 69 張	FDICON.B24	FDICON.B24+0x94195	形態 0x7f 的地圖圖示 0x0-0xb（共 12 項）：引用：地圖 28 出場紀錄 1（第 1 組）	地圖圖示	有引用但內容是空的
+第 69 張	FDICON.B24	FDICON.B24+0x942b5	形態 0x80 的地圖圖示 0x0-0xb（共 12 項）：這個形態不會被放到任何地圖上	地圖圖示	內容是空的
+第 69 張	FDICON.B24	FDICON.B24+0x943d5	形態 0x81 的地圖圖示 0x0-0xb（共 12 項）：這個形態不會被放到任何地圖上	地圖圖示	內容是空的
+第 69 張	FDICON.B24	FDICON.B24+0x944f5	形態 0x82 的地圖圖示 0x0-0xb（共 12 項）：這個形態不會被放到任何地圖上	地圖圖示	內容是空的
+第 69 張	FDICON.B24	FDICON.B24+0x94615	形態 0x83 的地圖圖示 0x0-0xb（共 12 項）：這個形態不會被放到任何地圖上	地圖圖示	內容是空的
+第 69 張	FDICON.B24	FDICON.B24+0x94735	形態 0x84 的地圖圖示 0x0-0xb（共 12 項）：這個形態不會被放到任何地圖上	地圖圖示	內容是空的
+第 69 張	FDICON.B24	FDICON.B24+0x9810a	形態 0x88 的地圖圖示 0x0-0xb（共 12 項）：這個形態不會被放到任何地圖上	地圖圖示	內容是空的
+第 69 張	FDICON.B24	FDICON.B24+0x9822a	形態 0x89 的地圖圖示 0x0-0xb（共 12 項）：這個形態不會被放到任何地圖上	地圖圖示	內容是空的
+第 69 張	FDICON.B24	FDICON.B24+0x9834a	形態 0x8a 的地圖圖示 0x0-0xb（共 12 項）：這個形態不會被放到任何地圖上	地圖圖示	內容是空的
+第 69 張	FDICON.B24	FDICON.B24+0x9846a	形態 0x8b 的地圖圖示 0x0-0xb（共 12 項）：這個形態不會被放到任何地圖上	地圖圖示	內容是空的
+第 69 張	FDSHAP.DAT 的圖磚	FDSHAP.DAT+0x598	第 0 組圖磚的 0x0-0x7、0xe、0x15、0x29、0x2d、0x36-0x3f、0x50-0x51、0x54、0x56、0x58、0x5a、0x5c、0x5e、0x67-0x68、0x6b、0x70、0x73-0x77、0x7a-0x7b、0x7e-0x7f、0x85、0x98、0xa1-0xa3、0xa6-0xca、0xd1-0xd6、0xda-0xf3、0xf5-0xf7、0xfc-0x10f（共 140 項）：這組圖磚的地圖沒有任何格子用到，動畫與開過的寶箱也沒有	圖磚	零引用
+第 69 張	FDSHAP.DAT 的圖磚	FDSHAP.DAT+0x25eab	第 1 組圖磚的 0xc、0x17-0x19、0x1c-0x1d、0x20-0x21、0x24-0x25、0x28-0x2f、0x32、0x35-0x37、0x39-0x3c、0x41、0x45、0x72-0x73、0x76-0x86、0x89、0x8e-0x8f、0x92-0x93、0x9b-0x9d、0xa0-0xa1、0xa7-0xa8、0xab-0xae、0xba-0xbf（共 69 項）：這組圖磚的地圖沒有任何格子用到，動畫與開過的寶箱也沒有	圖磚	零引用
+第 69 張	FDSHAP.DAT 的圖磚	FDSHAP.DAT+0x3b7c1	第 2 組圖磚的 0x7-0x8、0xb、0x10-0x1e、0x20-0x47、0x4a-0x4c、0x4e-0x53、0x56-0x77、0x7c、0x7f-0x80、0x83、0x88-0x93、0x98-0xac、0xae-0xb0、0xb2-0xbf、0xd3-0xe5、0xe7、0xe9-0x11f（共 230 項）：這組圖磚的地圖沒有任何格子用到，動畫與開過的寶箱也沒有	圖磚	零引用
+第 69 張	FDSHAP.DAT 的圖磚	FDSHAP.DAT+0x602c6	第 3 組圖磚的 0x15-0x17、0x20-0x24、0x28、0x2b、0x2d-0x35、0x38-0x67、0x6a-0x6b、0x6f、0x87、0x8c、0x92-0x93、0x96-0xbf（共 116 項）：這組圖磚的地圖沒有任何格子用到，動畫與開過的寶箱也沒有	圖磚	零引用
+第 69 張	FDSHAP.DAT 的圖磚	FDSHAP.DAT+0x76c9d	第 4 組圖磚的 0x17-0x1d、0x20-0x31、0x35-0x36、0x38-0x3c、0x3e-0x3f、0x47-0x49、0x50、0x55-0x5d、0x63、0x6a-0x6b、0x70-0x71、0x77-0x79、0x7c、0x7e-0x83、0x88-0x8f、0x92-0x97、0x9e-0x9f、0xa2、0xa6、0xaa、0xae、0xc1-0xc2、0xc9-0xcd、0xdc-0xdf、0xe1-0xe2、0xec、0xef、0xf4-0xf9、0xfc-0xfd、0x100-0x11f（共 137 項）：這組圖磚的地圖沒有任何格子用到，動畫與開過的寶箱也沒有	圖磚	零引用
+第 69 張	FDSHAP.DAT 的圖磚	FDSHAP.DAT+0x94c0f	第 5 組圖磚的 0x8-0x21、0x24-0x25、0x2a-0x2d、0x30-0x43、0x45、0x47-0x52、0x55-0x63、0x66、0x6a-0x6b、0x77-0x79、0x7c-0x83、0x88-0x90、0x92-0xa7、0xaa、0xae、0xb1-0xb2、0xb4、0xc1-0xc2、0xc4-0xc5、0xc8-0xcd、0xd0-0xdb、0xe0-0xe3、0xe8、0xeb-0xf0、0xf2、0xf4、0xf6-0xf8、0xfa-0xfd、0x107、0x109、0x10e、0x110、0x116-0x11d（共 184 項）：這組圖磚的地圖沒有任何格子用到，動畫與開過的寶箱也沒有	圖磚	零引用
+第 69 張	FDSHAP.DAT 的圖磚	FDSHAP.DAT+0xb815d	第 6 組圖磚的 0x7-0x8、0xb、0x12-0x13、0x1a-0x1d、0x31-0x32、0x38、0x42-0x43、0x48-0x5f、0x70-0x7b、0x7e、0x82、0x86、0x8a、0x8d、0x8f、0x95-0x96、0x9a、0xa2-0xbf（共 89 項）：這組圖磚的地圖沒有任何格子用到，動畫與開過的寶箱也沒有	圖磚	零引用
+第 69 張	FDSHAP.DAT 的圖磚	FDSHAP.DAT+0xd0f25	第 7 組圖磚的 0xc-0x11、0x14-0x15、0x18-0x19、0x1c-0x27、0x2a-0x2d、0x30-0x38、0x3a-0x3c、0x3e-0x44、0x46-0x52、0x55-0x62、0x66、0x6a-0x6b、0x70-0x71、0x77-0x79、0x7c-0x7f、0x83、0x88-0x8d、0x90、0x92-0x9f、0xa2、0xa6、0xaa、0xae、0xc4-0xcf、0xdc-0xf3、0xf6、0xf8-0xfb、0x106-0x10b、0x110-0x113、0x116、0x119-0x11a、0x11d、0x120-0x12b、0x12d-0x12e、0x130-0x135、0x137-0x13a、0x13c-0x144、0x147-0x14b、0x151、0x153、0x159-0x15b、0x168-0x16b、0x16f-0x170、0x174、0x176-0x178、0x17c（共 219 項）：這組圖磚的地圖沒有任何格子用到，動畫與開過的寶箱也沒有	圖磚	零引用
+第 69 張	FDSHAP.DAT 的圖磚	FDSHAP.DAT+0xff938	第 8 組圖磚的 0x12-0x13、0x15-0x2f、0x42-0x45、0x49、0x4f、0x53、0x58-0x5b、0x74-0x8d、0x90-0x91、0x98-0xbf（共 108 項）：這組圖磚的地圖沒有任何格子用到，動畫與開過的寶箱也沒有	圖磚	零引用
+第 69 張	FDSHAP.DAT 的圖磚	FDSHAP.DAT+0x110e89	第 9 組圖磚的 0x16-0x17、0x1a-0x1b、0x1e、0x30-0x32、0x3c-0x43、0x46-0x47、0x49、0x4c-0x4d、0x60-0x6f、0x72-0x73、0x75-0xbf（共 114 項）：這組圖磚的地圖沒有任何格子用到，動畫與開過的寶箱也沒有	圖磚	零引用
+第 69 張	FDSHAP.DAT 的圖磚	FDSHAP.DAT+0x11ca5d	第 10 組圖磚的 0x0-0x17、0x1a-0x1d、0x3b、0x42-0x43、0x46-0x47、0x49-0x5f、0x71-0x73、0x7e、0x82、0x86、0x8a、0x8c-0x8d、0x8f、0xa0、0xac-0xbf（共 87 項）：這組圖磚的地圖沒有任何格子用到，動畫與開過的寶箱也沒有	圖磚	零引用
+第 69 張	FDSHAP.DAT 的圖磚	FDSHAP.DAT+0x135719	第 11 組圖磚的 0x6-0x7、0xb-0xe、0x11-0x14、0x18-0x19、0x23、0x28、0x2a-0x3a、0x3d-0x41、0x43-0x46、0x49-0x4c、0x4e、0x50-0x51、0x54、0x56-0x58、0x5a-0x5f、0x61-0x63、0x65-0x66、0x6b、0x70-0x7f、0x82、0x86、0x8a、0x8e、0x98、0x9d、0xa2-0xa3、0xa6-0xa7、0xac-0xb0、0xb2、0xbd-0xbf、0xc1、0xc7-0xc8、0xcc、0xd2-0xd5、0xd8-0xff、0x102、0x118-0x119、0x11c-0x11f（共 153 項）：這組圖磚的地圖沒有任何格子用到，動畫與開過的寶箱也沒有	圖磚	零引用
+第 69 張	FDSHAP.DAT 的圖磚	FDSHAP.DAT+0x15a8de	第 12 組圖磚的 0x2、0x22-0x24、0x28-0x2b、0x2e-0x30、0x34、0x38、0x3a-0x3b、0x48、0x51-0x53、0x56-0x57、0x5a、0x5d、0x64、0x66-0x67、0x72-0x75、0x78-0xdf、0xff-0x102、0x105-0x10c、0x11c-0x11e（共 149 項）：這組圖磚的地圖沒有任何格子用到，動畫與開過的寶箱也沒有	圖磚	零引用
+第 69 張	FDSHAP.DAT 的圖磚	FDSHAP.DAT+0x17b33b	第 13 組圖磚的 0x12-0x15、0x1a-0x1d、0x42-0x45、0x48-0x49、0x4c-0x4d、0x50-0x55、0x5a-0x5b、0x5e-0x63、0x66-0x67、0x6a-0x6b、0x6e-0x73、0x76-0x87、0x98、0x9a、0x9d、0xa0-0xad、0xb2-0x11f（共 185 項）：這組圖磚的地圖沒有任何格子用到，動畫與開過的寶箱也沒有	圖磚	零引用
+第 69 張	FDSHAP.DAT 的圖磚	FDSHAP.DAT+0x19e033	第 14 組圖磚的 0x12-0x15、0x18-0x1d、0x30-0x47、0x4a-0x4b、0x4e-0x4f、0x52-0x53、0x56-0x57、0x60-0x61、0x64-0x65、0x68-0x77、0x98-0x99、0x9e-0xa0、0xa4-0xac、0xb0、0xb2-0xb3、0xbc-0xbf、0xd5、0xe6-0xff、0x106-0x11e（共 135 項）：這組圖磚的地圖沒有任何格子用到，動畫與開過的寶箱也沒有	圖磚	零引用
+第 69 張	FDSHAP.DAT 的圖磚	FDSHAP.DAT+0x1c01c3	第 15 組圖磚的 0x8、0x12-0x14、0x16-0x17、0x1a-0x1d、0x38、0x42-0x43、0x46-0x47、0x4a-0x4b、0x4d、0x64、0x6a-0x7f、0x92、0x96、0x98-0x9b、0xa0-0xa1、0xa6-0xbf（共 75 項）：這組圖磚的地圖沒有任何格子用到，動畫與開過的寶箱也沒有	圖磚	零引用
+第 69 張	FDSHAP.DAT 的圖磚	FDSHAP.DAT+0x1d57af	第 16 組圖磚的 0x0-0x2f、0x42-0x65、0x68、0x6a-0x6f、0x90-0x97、0x99-0x9f、0xa7、0xab-0xbf、0xc9-0x11f（共 215 項）：這組圖磚的地圖沒有任何格子用到，動畫與開過的寶箱也沒有	圖磚	零引用
+第 69 張	FDSHAP.DAT 的圖磚	FDSHAP.DAT+0x1f2b2b	第 17 組圖磚的 0x6-0x7、0x9-0xf、0x11-0x14、0x18-0x19、0x22、0x25、0x27-0x28、0x2a-0x39、0x3b-0x40、0x43-0x46、0x48-0x4c、0x4e-0x51、0x58、0x5a、0x5c-0x62、0x64-0x6a、0x6c-0x7f、0x82、0x86、0x88-0x8f、0x94、0x97-0x99、0x9b、0x9d-0x9e、0xa0、0xa2-0xa3、0xa6-0xa7、0xaa-0xb0、0xb2-0xb3、0xbd-0xbf、0xc4、0xcb、0xd2-0xd3、0xd8-0xe3、0xe8-0xf4、0xf6、0x102、0x108、0x111、0x113-0x118、0x11b-0x132、0x146-0x17f（共 245 項）：這組圖磚的地圖沒有任何格子用到，動畫與開過的寶箱也沒有	圖磚	零引用
+第 69 張	FDSHAP.DAT 的圖磚	FDSHAP.DAT+0x21e229	第 18 組圖磚的 0x10-0x13、0x16-0x1e、0x30-0x33、0x36-0x37、0x40-0x47、0x4a、0x4e、0x55、0x60、0x62-0x63、0x66-0xbf（共 123 項）：這組圖磚的地圖沒有任何格子用到，動畫與開過的寶箱也沒有	圖磚	零引用
+第 69 張	FDSHAP.DAT 的圖磚	FDSHAP.DAT+0x22e0d6	第 19 組圖磚的 0x10-0x13、0x17-0x1b、0x24、0x27、0x30-0x31、0x33-0x34、0x3b-0x3c、0x3e-0x3f、0x56-0x58、0x5f-0x64、0x6a-0x6b、0x6f、0x7b、0x83、0x87、0x8b-0x8f、0x91、0x93、0x97、0xa8-0xbf（共 66 項）：這組圖磚的地圖沒有任何格子用到，動畫與開過的寶箱也沒有	圖磚	零引用
+第 69 張	FDSHAP.DAT 的圖磚	FDSHAP.DAT+0x2430b4	第 20 組圖磚的 0x8、0xb、0xd、0x10-0x1f、0x23-0x2b、0x32、0x38、0x3b、0x3d、0x40-0x54、0x5c-0x5d、0x5f、0x6a-0x6b、0x80-0x81、0x84-0x91、0xa6-0xab、0xb1-0xb2、0xb5-0xb6、0xb9-0xba、0xc0-0xd7、0xe0-0xf7、0xfa-0xfb、0xfe-0xff、0x10c-0x10f、0x112-0x113、0x11b、0x11d-0x11f（共 148 項）：這組圖磚的地圖沒有任何格子用到，動畫與開過的寶箱也沒有	圖磚	零引用
+第 69 張	FDSHAP.DAT 的圖磚	FDSHAP.DAT+0x263f0d	第 21 組圖磚的 0x0-0x3、0x8-0xb、0xe、0x11、0x17-0x18、0x1e、0x22-0x2f、0x32、0x38、0x3b、0x3e、0x42-0x43、0x47-0x48、0x4d、0x4f、0x53-0x58、0x66、0x68、0x6a、0x6c-0x6f、0x72-0x73、0x7a-0x7b、0x7e-0x8b、0x8d、0x98-0x99、0x9b-0x9e、0xa0-0xab、0xae-0xc7、0xca-0xcd、0xe2、0xeb、0xed-0xef、0xf6-0xf7、0x104-0x11f（共 152 項）：這組圖磚的地圖沒有任何格子用到，動畫與開過的寶箱也沒有	圖磚	零引用
+第 69 張	FDSHAP.DAT 的圖磚	FDSHAP.DAT+0x28082a	第 22 組圖磚的 0x0-0xf、0x17-0x18、0x1e、0x23-0x3f、0x45-0x49、0x4b、0x4d、0x4f、0x53-0x58、0x64-0x6b、0x6e-0x73、0x7c-0x7d、0x80-0xb4、0xb7-0xbb、0xc6-0xf7、0xfa-0xff、0x117-0x118、0x124、0x12b、0x132-0x133、0x135-0x13c、0x13f-0x14f、0x153-0x155、0x159-0x17f（共 265 項）：這組圖磚的地圖沒有任何格子用到，動畫與開過的寶箱也沒有	圖磚	零引用
+第 69 張	FDSHAP.DAT 的圖磚	FDSHAP.DAT+0x2a70ca	第 23 組圖磚的 0x0-0x4、0x7、0x9-0xa、0x1c、0x1e-0x1f、0x34、0x3b、0x3d、0x42-0x43、0x4a-0x4b、0x4e-0x4f、0x52、0x54、0x57-0x59、0x5b（共 26 項）：這組圖磚的地圖沒有任何格子用到，動畫與開過的寶箱也沒有	圖磚	零引用
+第 69 張	FDSHAP.DAT 的圖磚	FDSHAP.DAT+0x2b9af6	第 24 組圖磚的 0x48-0x4b、0x4e-0x4f、0x65-0x66、0x68、0x6b-0x6f、0x72-0x73、0x79-0xbf（共 87 項）：這組圖磚的地圖沒有任何格子用到，動畫與開過的寶箱也沒有	圖磚	零引用
+第 69 張	FDSHAP.DAT 的圖磚	FDSHAP.DAT+0x2c31fe	第 25 組圖磚的 0xa、0xc、0xf-0x12、0x18、0x1b-0x1c、0x1f、0x28-0x2b、0x34-0x36、0x38、0x3b、0x40-0x43、0x46-0x47、0x4e-0x4f、0x5c-0x5f（共 31 項）：這組圖磚的地圖沒有任何格子用到，動畫與開過的寶箱也沒有	圖磚	零引用
+第 69 張	FDSHAP.DAT 的圖磚	FDSHAP.DAT+0x2cd3de	第 26 組圖磚的 0x0-0x1f、0x2c-0x2d、0x2f、0x42-0x43、0x46-0x47、0x49、0x4d、0x66-0x67、0x6a-0x6d、0x78、0x7b、0x9b、0xa2-0xa3、0xc1、0xc4、0xcb、0xcd、0xd0-0xd3、0xd7-0xd9、0xe7-0x11f（共 120 項）：這組圖磚的地圖沒有任何格子用到，動畫與開過的寶箱也沒有	圖磚	零引用
+第 69 張	FDSHAP.DAT 的圖磚	FDSHAP.DAT+0x2e39ee	第 27 組圖磚的 0x0、0xb、0xf-0x11、0x13、0x15、0x17-0x1b、0x1f-0x2d、0x30-0x3f、0x44-0x45、0x4e-0x59、0x60-0x63、0x65、0x67、0x69-0x6b、0x6f、0x72-0x77、0x7f-0x85、0x87、0x89-0x8b、0x8e-0x8f、0x91-0x92、0x98、0x9b、0xbc、0xc0-0xc3、0xc8、0xcc-0xcd、0xd0-0xd8、0xdf、0xe8、0xec-0xef、0xf3、0x100-0x11f（共 146 項）：這組圖磚的地圖沒有任何格子用到，動畫與開過的寶箱也沒有	圖磚	零引用
+第 69 張	FDSHAP.DAT 的圖磚	FDSHAP.DAT+0x2f826a	第 28 組圖磚的 0xd-0xe、0x12-0x13、0x1e、0x26-0x2f、0x32、0x3b、0x3d、0x48、0x4b、0x54、0x57、0x72-0x87、0x8f、0xa0-0xa1、0xaa-0xaf、0xb4、0xbb、0xca-0xcc、0xcf-0xd7、0xda-0xdb、0xe8-0xed、0xef、0xf1、0xfb、0xfd、0x10c-0x10f（共 83 項）：這組圖磚的地圖沒有任何格子用到，動畫與開過的寶箱也沒有	圖磚	零引用
+第 69 張	FDSHAP.DAT 的圖磚	FDSHAP.DAT+0x313b92	第 29 組圖磚的 0x7、0xb-0x4f、0x54、0x60-0x6f、0x80-0x87、0x92-0x97、0x9c、0xa0-0xa1、0xaa-0xaf、0xb4、0xd0-0xdd、0xe0-0xe3、0xe8-0xef、0xf1、0xf4-0xf6、0xfb-0xff、0x106-0x10f（共 156 項）：這組圖磚的地圖沒有任何格子用到，動畫與開過的寶箱也沒有	圖磚	零引用
+第 69 張	FDSHAP.DAT 的圖磚	FDSHAP.DAT+0x324e9a	第 30 組圖磚的 0x0-0x17、0x1a-0x1d、0x3b、0x42-0x43、0x46-0x47、0x49-0x5f、0x71-0x73、0x7e、0x82、0x86、0x8a、0x8c-0x8f、0xa0、0xa5、0xa7、0xa9、0xab-0xbf（共 92 項）：這組圖磚的地圖沒有任何格子用到，動畫與開過的寶箱也沒有	圖磚	零引用
+第 69 張	FDSHAP.DAT 的圖磚	FDSHAP.DAT+0x341bcd	第 31 組圖磚的 0x23-0x24、0x26、0x2c、0x32-0x33、0x36-0x3d、0x41-0x45、0x4c-0x4f、0x5c、0x60-0x6f、0x71、0x73-0x7f、0x8c-0x8d、0x93、0x96、0x98、0x9c、0xa2-0xbf（共 90 項）：這組圖磚的地圖沒有任何格子用到，動畫與開過的寶箱也沒有	圖磚	零引用
+第 69 張	FDSHAP.DAT 的圖磚	FDSHAP.DAT+0x354e94	第 32 組圖磚的 0xb、0x51、0x53、0x58-0x59、0x5b、0x5f、0x61、0x68、0x6b、0x6d、0x71、0x73-0x75、0x77、0x79、0x7b、0x7d、0x84-0x89、0x9b、0xb7、0xbe（共 28 項）：這組圖磚的地圖沒有任何格子用到，動畫與開過的寶箱也沒有	圖磚	零引用
+第 69 張	FDOTHER.DAT 第 0x04 條的字模	FDOTHER.DAT+0xb937	字模 0xa-0x10、0x12-0x15、0x17-0x18、0x1a-0x23、0x112-0x113、0x1a4-0x1a5、0x328、0x32a、0x3ae、0x67e-0x681（共 34 項）：會顯示的文字頁都沒有用到（「A」；「B」；「C」；「D」；「E」；「F」；「G」；「I」；「J」；「K」；「L」；「N」；「O」；「Q」；「R」；「S」；「T」；「U」；「V」；「W」；「X」；「Y」；「Z」；「11」；「22」；「淒」；「煌」；「奈」；「捏」；「碗」；「77」；「一0」；「3一」；「複」）	字模	零引用
+第 69 張	TITLE.DAT	TITLE.DAT+0x26	TITLE.DAT 第 0 條：FD2.LE 裡沒有這個檔名，程式不開這個檔（內容與 FDOTHER.DAT 第 0x07 條第 0 格相同）	TITLE.DAT 的圖	零引用
+第 69 張	TITLE.DAT	TITLE.DAT+0x53c4	TITLE.DAT 第 1 條：FD2.LE 裡沒有這個檔名，程式不開這個檔（內容與 FDOTHER.DAT 第 0x07 條第 1 格相同）	TITLE.DAT 的圖	零引用
+第 69 張	TITLE.DAT	TITLE.DAT+0x54aa	TITLE.DAT 第 2 條：FD2.LE 裡沒有這個檔名，程式不開這個檔（內容與 FDOTHER.DAT 第 0x07 條第 2 格相同）	TITLE.DAT 的圖	零引用
+第 69 張	TITLE.DAT	TITLE.DAT+0x55e7	TITLE.DAT 第 3 條：FD2.LE 裡沒有這個檔名，程式不開這個檔（內容與 FDOTHER.DAT 第 0x07 條第 3 格相同）	TITLE.DAT 的圖	零引用
+第 69 張	TITLE.DAT	TITLE.DAT+0x56ba	TITLE.DAT 第 4 條：FD2.LE 裡沒有這個檔名，程式不開這個檔（內容與 FDOTHER.DAT 第 0x07 條第 4 格相同）	TITLE.DAT 的圖	零引用
+第 69 張	TITLE.DAT	TITLE.DAT+0x57e9	TITLE.DAT 第 5 條：FD2.LE 裡沒有這個檔名，程式不開這個檔（內容與 FDOTHER.DAT 第 0x07 條第 5 格相同）	TITLE.DAT 的圖	零引用
+第 69 張	TITLE.DAT	TITLE.DAT+0x5975	TITLE.DAT 第 6 條：FD2.LE 裡沒有這個檔名，程式不開這個檔（內容與 FDOTHER.DAT 第 0x07 條第 6 格相同）	TITLE.DAT 的圖	零引用
+第 69 張	FDTXT.DAT 的頁	FDTXT.DAT+0x5bc	全遊戲文字第 0x0 頁：查過 fd2_display_dialog_scene 的每一個呼叫點與內嵌頁參數（「0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ」）	文字	零引用
+第 69 張	FDTXT.DAT 的頁	FDTXT.DAT+0x6f4	全遊戲文字的空白頁 0x21-0x44、0x4c、0x81-0x85、0x89-0x8c、0xb3-0xb4、0x121-0x12f、0x18c-0x199、0x1d8、0x1dd、0x220-0x224、0x244-0x248（共 89 項）：查過 fd2_display_dialog_scene 的每一個呼叫點與內嵌頁參數	文字	內容是空的
+第 69 張	FDTXT.DAT 的頁	FDTXT.DAT+0x760	全遊戲文字第 0x4b 頁：查過 fd2_display_dialog_scene 的每一個呼叫點與內嵌頁參數（「惡魔」）	文字	零引用
+第 69 張	FDTXT.DAT 的頁	FDTXT.DAT+0xa9e	全遊戲文字第 0xc1 頁：查過 fd2_display_dialog_scene 的每一個呼叫點與內嵌頁參數（「小刀」）	文字	零引用
+第 69 張	FDTXT.DAT 的頁	FDTXT.DAT+0xcc2	全遊戲文字第 0x107 頁：查過 fd2_display_dialog_scene 的每一個呼叫點與內嵌頁參數（「觸手」）	文字	零引用
+第 69 張	FDTXT.DAT 的頁	FDTXT.DAT+0xdd6	全遊戲文字第 0x132 頁：查過 fd2_display_dialog_scene 的每一個呼叫點與內嵌頁參數（「11」）	文字	零引用
+第 69 張	FDTXT.DAT 的頁	FDTXT.DAT+0xdda	全遊戲文字第 0x133 頁：查過 fd2_display_dialog_scene 的每一個呼叫點與內嵌頁參數（「22」）	文字	零引用
+第 69 張	FDTXT.DAT 的頁	FDTXT.DAT+0xf16	全遊戲文字第 0x158 頁：查過 fd2_display_dialog_scene 的每一個呼叫點與內嵌頁參數（「龍神鎧甲」）	文字	零引用
+第 69 張	FDTXT.DAT 的頁	FDTXT.DAT+0xfd2	全遊戲文字第 0x16e 頁：查過 fd2_display_dialog_scene 的每一個呼叫點與內嵌頁參數（「勒皮」）	文字	零引用
+第 69 張	FDTXT.DAT 的頁	FDTXT.DAT+0x13da	全遊戲文字第 0x1c2 頁：查過 fd2_display_dialog_scene 的每一個呼叫點與內嵌頁參數（「咒殺術」）	文字	零引用
+第 69 張	FDTXT.DAT 的頁	FDTXT.DAT+0x13fa	全遊戲文字第 0x1c6 頁：查過 fd2_display_dialog_scene 的每一個呼叫點與內嵌頁參數（「治療術」）	文字	零引用
+第 69 張	FDTXT.DAT 的頁	FDTXT.DAT+0x1472	全遊戲文字第 0x1d5 頁：查過 fd2_display_dialog_scene 的每一個呼叫點與內嵌頁參數（「淒煌斬」）	文字	零引用
+第 69 張	FDTXT.DAT 的頁	FDTXT.DAT+0x1878	全遊戲文字第 0x226 頁：查過 fd2_display_dialog_scene 的每一個呼叫點與內嵌頁參數（「孤島」）	文字	零引用
+第 69 張	FDTXT.DAT 的頁	FDTXT.DAT+0x2f46	地圖 0 的文字第 0xa 頁：查過 fd2_display_dialog_scene 的每一個呼叫點與內嵌頁參數（「『奈野啊捏？』」）	文字	零引用
+第 69 張	FDTXT.DAT 的頁	FDTXT.DAT+0x3634	地圖 1 的文字第 0x5 頁：查過 fd2_display_dialog_scene 的每一個呼叫點與內嵌頁參數（「『奈野啊捏？』」）	文字	零引用
+第 69 張	FDTXT.DAT 的頁	FDTXT.DAT+0x467c	地圖 2 的文字第 0x8 頁：查過 fd2_display_dialog_scene 的每一個呼叫點與內嵌頁參數（「『這‥‥這是什麼碗糕！』」）	文字	零引用
+第 69 張	FDTXT.DAT 的頁	FDTXT.DAT+0x49de	地圖 3 的文字第 0x5 頁：查過 fd2_display_dialog_scene 的每一個呼叫點與內嵌頁參數（「『這‥‥這是什麼碗糕！』」）	文字	零引用
+第 69 張	FDTXT.DAT 的頁	FDTXT.DAT+0x55ec	地圖 4 的文字第 0xa 頁：查過 fd2_display_dialog_scene 的每一個呼叫點與內嵌頁參數（「『這‥‥這是什麼碗糕！』」）	文字	零引用
+第 69 張	FDTXT.DAT 的頁	FDTXT.DAT+0x62a8	地圖 5 的文字第 0x7 頁：查過 fd2_display_dialog_scene 的每一個呼叫點與內嵌頁參數（「『奈野啊捏？』」）	文字	零引用
+第 69 張	FDTXT.DAT 的頁	FDTXT.DAT+0x17a78	地圖 27 的文字第 0x1 頁：查過 fd2_display_dialog_scene 的每一個呼叫點與內嵌頁參數（「『注意！發現並確認敵單位！／　』／『一級警告！敵單位與ASR一07／　從轉送站進入C一01地區，本／　地區防衛部隊立刻進入防衛／　體勢，座標0177一03一42。重／　複一次，敵單位已進入要塞／　，立刻採取防衛體勢。』／『本區防衛隊立刻開始防衛行／　動，交戰並殲滅敵目標。』／『有麻煩了，我們趕快解決這／　些防衛隊，在這裡作戰無險／　可守。』／『這些機甲衛兵還不都是一些／　老貨色，相信很快就可以解／　決掉。我們上吧！』／『我們身處敵境，大家要特別／　小心些！』」）	文字	零引用
+第 69 張	FDTXT.DAT 的頁	FDTXT.DAT+0x1ca36	地圖 31 的文字第 0xa 頁：查過 fd2_display_dialog_scene 的每一個呼叫點與內嵌頁參數（「『悠妮小姐，妳就先和我回去／　吧！幾天後我們就啟程回馬／　拉大陸，妳放心，我一定平／　安的送妳回家。』／『謝‥謝謝你。』／『嘿，我們這就走吧！還有不／　少事要忙呢！』」）	文字	零引用
+第 69 張	單位形態（角色、敵兵、友軍）	0x6224e	形態 0x27：查過 33 份章節資料中會被放置的出場紀錄、入隊、轉職與改寫形態的指令	單位	零引用
+第 69 張	單位形態（角色、敵兵、友軍）	0x62314	形態 0x39：查過 33 份章節資料中會被放置的出場紀錄、入隊、轉職與改寫形態的指令	單位	零引用
+第 69 張	單位形態（角色、敵兵、友軍）	0x62382	形態 0x43：查過 33 份章節資料中會被放置的出場紀錄、入隊、轉職與改寫形態的指令	單位	零引用
+第 69 張	單位形態（角色、敵兵、友軍）	0x61b35	形態 0x4a UNIT_DEMON_UNUSED：查過 33 份章節資料中會被放置的出場紀錄、入隊、轉職與改寫形態的指令（能力資料 (1, 2, 12, 0, 5, 2, 1, 4, 30)）	單位	零引用
+第 69 張	單位形態（角色、敵兵、友軍）	0x61d51	形態 0x80 UNIT_UNUSED_80：查過 33 份章節資料中會被放置的出場紀錄、入隊、轉職與改寫形態的指令（能力資料 (9, 26, 500, 20, 20, 10, 5, 5, 255)；頭像用在系統或商店對話）	單位	零引用
+第 69 張	單位形態（角色、敵兵、友軍）	0x61d5b	形態 0x81 UNIT_UNUSED_81：查過 33 份章節資料中會被放置的出場紀錄、入隊、轉職與改寫形態的指令（能力資料 (9, 26, 500, 20, 20, 10, 5, 5, 255)；頭像用在系統或商店對話）	單位	零引用
+第 69 張	單位形態（角色、敵兵、友軍）	0x61d65	形態 0x82 UNIT_UNUSED_82：查過 33 份章節資料中會被放置的出場紀錄、入隊、轉職與改寫形態的指令（能力資料 (9, 26, 500, 20, 20, 10, 5, 5, 255)；頭像用在系統或商店對話）	單位	零引用
+第 69 張	單位形態（角色、敵兵、友軍）	0x61d6f	形態 0x83 UNIT_UNUSED_83：查過 33 份章節資料中會被放置的出場紀錄、入隊、轉職與改寫形態的指令（能力資料 (9, 26, 500, 20, 20, 10, 5, 5, 255)；頭像用在系統或商店對話）	單位	零引用
+第 69 張	單位形態（角色、敵兵、友軍）	0x61d79	形態 0x84 UNIT_UNUSED_84：查過 33 份章節資料中會被放置的出場紀錄、入隊、轉職與改寫形態的指令（能力資料 (1, 22, 12, 0, 1, 3, 0, 4, 1)；頭像用在系統或商店對話）	單位	零引用
+第 69 張	單位形態（角色、敵兵、友軍）	FDICON.B24+0x9810a	形態 0x88：查過 33 份章節資料中會被放置的出場紀錄、入隊、轉職與改寫形態的指令（只有地圖圖示，沒有能力資料）	單位	零引用
+第 69 張	單位形態（角色、敵兵、友軍）	FDICON.B24+0x9822a	形態 0x89：查過 33 份章節資料中會被放置的出場紀錄、入隊、轉職與改寫形態的指令（只有地圖圖示，沒有能力資料）	單位	零引用
+第 69 張	單位形態（角色、敵兵、友軍）	FDICON.B24+0x9834a	形態 0x8a：查過 33 份章節資料中會被放置的出場紀錄、入隊、轉職與改寫形態的指令（只有地圖圖示，沒有能力資料）	單位	零引用
+第 69 張	單位形態（角色、敵兵、友軍）	FDICON.B24+0x9846a	形態 0x8b：查過 33 份章節資料中會被放置的出場紀錄、入隊、轉職與改寫形態的指令（只有地圖圖示，沒有能力資料）	單位	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0xd73	地圖 0 的出場紀錄 0x17-0x19（共 3 項）：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 11 組：UNIT_ORC_CAPTAIN，陣營 0，等級 1，道具 0x01、0x80；第 11 組：UNIT_ORC_CAPTAIN，陣營 0，等級 1，道具 0x34、0x80）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0xdc1	地圖 0 的出場紀錄 0x1a-0x1d（共 4 項）：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 10 組：UNIT_SOLDIER，陣營 0，等級 1，道具 0x00、0x81）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0xe29	地圖 0 紀錄 30：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 10 組（超出紀錄數）：UNIT_SOLDIER，陣營 0，等級 1，道具 0x00、0x81）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0x1aca	地圖 1 的出場紀錄 0x17-0x27（共 17 項）：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 255 組：UNIT_THIEF，陣營 0，等級 2，道具 0x00、0x80）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0x278d	地圖 2 的出場紀錄 0x15-0x27（共 19 項）：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 255 組：UNIT_SOLDIER，陣營 0，等級 4，道具 0x80）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0x337a	地圖 3 的出場紀錄 0x15-0x27（共 19 項）：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 255 組：CHAR_TINO，陣營 0，等級 4，道具 0x00、0x84）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0x49a1	地圖 4 的出場紀錄 0x2d-0x31（共 5 項）：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 255 組：CHAR_TINO，陣營 0，等級 4，道具 0x15、0x84；第 255 組：CHAR_TINO，陣營 0，等級 4，道具 0x00、0x84）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0x6ce1	地圖 6 的出場紀錄 0x23-0x27（共 5 項）：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 255 組：UNIT_THIEF，陣營 0，等級 5，道具 0x01、0x84）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0x8564	地圖 7 的出場紀錄 0x13-0x14（共 2 項）：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 1 組：UNIT_CAVALRY，陣營 0，等級 12，道具 0x15、0x86）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0x86d0	地圖 7 的出場紀錄 0x21-0x22（共 2 項）：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 8 組：UNIT_CAVALRY，陣營 0，等級 12，道具 0x15、0x86）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0x8704	地圖 7 的出場紀錄 0x23-0x24（共 2 項）：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 9 組：UNIT_CAVALRY，陣營 0，等級 12，道具 0x15、0x86）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0x8738	地圖 7 的出場紀錄 0x25-0x26（共 2 項）：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 10 組：UNIT_CAVALRY，陣營 0，等級 12，道具 0x15、0x86）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0x876c	地圖 7 的出場紀錄 0x27-0x3b（共 21 項）：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 255 組：UNIT_CAVALRY，陣營 0，等級 11，道具 0x01、0x86；第 255 組：UNIT_CAVALRY，陣營 0，等級 11，道具 0x01、0x84）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0x9d8d	地圖 8 的出場紀錄 0x25-0x3b（共 23 項）：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 255 組：UNIT_THIEF，陣營 0，等級 5，道具 0x01、0x84）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0xbcf6	地圖 9 的出場紀錄 0x32-0x3b（共 10 項）：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 255 組：UNIT_THIEF，陣營 0，等級 5，道具 0x01、0x84）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0xdb6d	地圖 10 的出場紀錄 0x1a-0x27（共 14 項）：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 255 組：UNIT_THIEF，陣營 0，等級 5，道具 0x01、0x84）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0xf7a6	地圖 11 的出場紀錄 0x1f-0x3b（共 29 項）：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 255 組：UNIT_THIEF，陣營 0，等級 6，道具 0x01、0x84；第 255 組：UNIT_THIEF，陣營 0，等級 5，道具 0x01、0x84）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0x11247	地圖 12 的出場紀錄 0x39-0x45（共 13 項）：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 255 組：UNIT_THIEF，陣營 0，等級 5，道具 0x01、0x84）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0x12fbc	地圖 13 的出場紀錄 0x6-0xa、0x39-0x45（共 18 項）：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 255 組：UNIT_ORC，陣營 0，等級 17，道具 0x0f、0x88；第 255 組：UNIT_THIEF，陣營 0，等級 5，道具 0x01、0x84）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0x16625	地圖 14 的出場紀錄 0x3e-0x4f（共 18 項）：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 255 組：UNIT_THIEF，陣營 0，等級 5，道具 0x01、0x84）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0x1b12f	地圖 16 的出場紀錄 0x2e-0x3b（共 14 項）：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 255 組：UNIT_THIEF，陣營 0，等級 5，道具 0x01、0x84）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0x1ce72	地圖 17 的出場紀錄 0x3b-0x45（共 11 項）：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 255 組：UNIT_THIEF，陣營 0，等級 5，道具 0x01、0x84；第 255 組：UNIT_THIEF，陣營 0，等級 30，道具 0x01、0x84）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0x1e6b7	地圖 18 的出場紀錄 0x31-0x45（共 21 項）：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 255 組：UNIT_THIEF，陣營 0，等級 5，道具 0x01、0x84）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0x20b4e	地圖 19 的出場紀錄 0x44-0x45（共 2 項）：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 255 組：UNIT_THIEF，陣營 0，等級 5，道具 0x01、0x84）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0x22f4d	地圖 20 的出場紀錄 0x4b-0x4f（共 5 項）：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 255 組：UNIT_THIEF，陣營 0，等級 5，道具 0x01、0x84）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0x25c26	地圖 21 的出場紀錄 0x3f-0x45（共 7 項）：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 255 組：UNIT_THIEF，陣營 0，等級 5，道具 0x01、0x84）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0x27ce5	地圖 22 的出場紀錄 0x26-0x2b（共 6 項）：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 4 組：UNIT_MECH_ASSAULT_TROOPER，陣營 0，等級 21，道具 0x4e、0xb4；第 4 組：UNIT_MECH_GUNNER，陣營 0，等級 21，道具 0x4d、0xb3）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0x27d81	地圖 22 的出場紀錄 0x2c-0x31（共 6 項）：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 5 組：UNIT_MECH_ASSAULT_TROOPER，陣營 0，等級 21，道具 0x4e、0xb4；第 5 組：UNIT_MECH_GUNNER，陣營 0，等級 21，道具 0x4d、0xb3）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0x27e1d	地圖 22 的出場紀錄 0x32-0x37（共 6 項）：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 6 組：UNIT_MECH_ASSAULT_TROOPER，陣營 0，等級 23，道具 0x4e、0xb4；第 6 組：UNIT_MECH_GUNNER，陣營 0，等級 23，道具 0x4d、0xb3）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0x27eb9	地圖 22 的出場紀錄 0x38-0x3d（共 6 項）：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 7 組：UNIT_MECH_ASSAULT_TROOPER，陣營 0，等級 23，道具 0x4e、0xb4；第 7 組：UNIT_MECH_GUNNER，陣營 0，等級 23，道具 0x4d、0xb3）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0x2a07e	地圖 23 的出場紀錄 0x3c-0x45（共 10 項）：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 255 組：UNIT_THIEF，陣營 0，等級 5，道具 0x01、0x84；第 255 組：UNIT_BEAM_TURRET，陣營 0，等級 5，道具 0x4f、0x84）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0x2be59	地圖 24 的出場紀錄 0x37-0x45（共 15 項）：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 255 組：UNIT_THIEF，陣營 0，等級 5，道具 0x01、0x84）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0x2e032	地圖 25 紀錄 69：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 255 組：UNIT_THIEF，陣營 0，等級 5，道具 0x01、0x84）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0x32156	地圖 27 的出場紀錄 0x2c-0x3b（共 16 項）：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 255 組：UNIT_THIEF，陣營 0，等級 5，道具 0x01、0x84）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0x34be3	地圖 28 的出場紀錄 0x4a-0x4b（共 2 項）：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 255 組：UNIT_THIEF，陣營 0，等級 24，道具 0x4e、0xb4；第 255 組：UNIT_THIEF，陣營 0，等級 34，道具 0x4c、0xb5）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0x36c52	地圖 29 的出場紀錄 0xd-0x45（共 57 項）：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 255 組：UNIT_THIEF，陣營 0，等級 5，道具 0x01、0x84）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0x38d5d	地圖 30 紀錄 0：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 255 組：CHAR_GAIA，陣營 0，等級 5，道具 0x01、0x84）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0x39ee2	地圖 31 的出場紀錄 0x5-0x9（共 5 項）：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 255 組：CHAR_MITTI，陣營 1，等級 2，道具 0x00、0x80；第 255 組：CHAR_RODMAN，陣營 1，等級 2，道具 0x00、0x80；第 255 組：CHAR_LANCELOT，陣營 1，等級 2，道具 0x00、0x80；第 255 組：CHAR_LAITEN，陣營 1，等級 3，道具 0x00、0x80；第 255 組：CHAR_MIASTOD，陣營 1，等級 1，道具 0x00、0x80）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0x39f64	地圖 31 的出場紀錄 0xa-0x16（共 13 項）：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 9 組：UNIT_DARK_MAGE，陣營 0，等級 2，道具 0x00、0x80；第 9 組：UNIT_WIND_FIEND，陣營 0，等級 2，道具 0x00、0x80；第 9 組：UNIT_KATNA，陣營 0，等級 2，道具 0x00、0x80；第 9 組：UNIT_EARTH_FIEND，陣營 0，等級 2，道具 0x00、0x80；第 9 組：UNIT_MARL，陣營 0，等級 3，道具 0x00、0x80；第 9 組：UNIT_MECH_GUARD，陣營 0，等級 2，道具 0x00、0x80；第 9 組：UNIT_DEVIL，陣營 0，等級 2，道具 0x00、0x80；第 9 組：UNIT_DARK_WARRIOR，陣營 0，等級 2，道具 0x00、0x80；第 9 組：UNIT_BEAM_TURRET，陣營 0，等級 2，道具 0x00、0x80；第 9 組：UNIT_DRAGON_KNIGHT，陣營 0，等級 2，道具 0x00、0x80；第 9 組：UNIT_SOLDIER_ALLY，陣營 1，等級 2，道具 0x00、0x80）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0x3a0b6	地圖 31 紀錄 23：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 19 組：UNIT_ORC_CAPTAIN，陣營 0，等級 1，道具 0x01、0x80）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0x3a0d0	地圖 31 的出場紀錄 0x18-0x19（共 2 項）：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 11 組：UNIT_ORC_CAPTAIN，陣營 0，等級 1，道具 0x01、0x80；第 11 組：UNIT_ORC_CAPTAIN，陣營 0，等級 1，道具 0x34、0x80）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0x3a104	地圖 31 的出場紀錄 0x1a-0x1d（共 4 項）：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 10 組：UNIT_SOLDIER，陣營 0，等級 1，道具 0x00、0x81）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0x3a16c	地圖 31 紀錄 30：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 10 組（超出紀錄數）：UNIT_SOLDIER，陣營 0，等級 1，道具 0x00、0x81）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0x3b33d	地圖 32 的出場紀錄 0x15-0x1d（共 9 項）：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 255 組：UNIT_THIEF，陣營 0，等級 5，道具 0x01、0x84）	出場紀錄	零引用
+第 69 張	FDFIELD.DAT 的 char_spawn_record	FDFIELD.DAT+0x3b427	地圖 32 的出場紀錄 0x1e-0x27（共 10 項）：查過三個放置函式的每一個呼叫點，沒有放置這一組（第 255 組（超出紀錄數）：UNIT_THIEF，陣營 0，等級 5，道具 0x01、0x84）	出場紀錄	零引用
+第 69 張	data_fd2_battle_item_effect_table	0x603c1	道具 0x0c ITEM_KNIFE：查過初始道具、商店、寶箱與埋藏物、掉落、事件給予、敵方裝備（類型 0x1，AP 8，DP 0，效果 0x0，價格 30）	道具	零引用
+第 69 張	data_fd2_battle_item_effect_table	0x603d8	道具 0x0d ITEM_DAGGER：只有出場單位帶著，玩家沒有取得途徑：地圖 3 出場紀錄 17、地圖 3 出場紀錄 18、地圖 3 出場紀錄 19 等（類型 0x1，AP 20，DP 0，效果 0x0，價格 200）	道具	玩家接觸不到
+第 69 張	data_fd2_battle_item_effect_table	0x60406	道具 0x0f ITEM_THIEF_DAGGER：只有出場單位帶著，玩家沒有取得途徑：地圖 10 出場紀錄 1、地圖 10 出場紀錄 2、地圖 10 出場紀錄 3 等（類型 0x1，AP 80，DP 0，效果 0x0，價格 2000）	道具	玩家接觸不到
+第 69 張	data_fd2_battle_item_effect_table	0x60981	道具 0x4c ITEM_BEAM_SWORD：只有出場單位帶著，玩家沒有取得途徑：地圖 22 出場紀錄 2、地圖 22 出場紀錄 5、地圖 22 出場紀錄 6 等（類型 0x9，AP 200，DP 0，效果 0x0，價格 0）	道具	玩家接觸不到
+第 69 張	data_fd2_battle_item_effect_table	0x60998	道具 0x4d ITEM_SNIPER_RIFLE：只有出場單位帶著，玩家沒有取得途徑：地圖 22 出場紀錄 29、地圖 22 出場紀錄 30、地圖 22 出場紀錄 31 等（類型 0xa，AP 200，DP 0，效果 0x0，價格 0）	道具	玩家接觸不到
+第 69 張	data_fd2_battle_item_effect_table	0x609af	道具 0x4e ITEM_BEAM_GUN：只有出場單位帶著，玩家沒有取得途徑：地圖 22 出場紀錄 3、地圖 22 出場紀錄 4、地圖 22 出場紀錄 12 等（類型 0xb，AP 200，DP 0，效果 0x0，價格 0）	道具	玩家接觸不到
+第 69 張	data_fd2_battle_item_effect_table	0x609c6	道具 0x4f ITEM_BEAM_CANNON：只有出場單位帶著，玩家沒有取得途徑：地圖 26 出場紀錄 0、地圖 26 出場紀錄 1、地圖 26 出場紀錄 2 等（類型 0xc，AP 450，DP 0，效果 0x18，價格 0）	道具	玩家接觸不到
+第 69 張	data_fd2_battle_item_effect_table	0x609dd	道具 0x50 ITEM_FIST：只有出場單位帶著，玩家沒有取得途徑：地圖 9 出場紀錄 0（類型 0xd，AP 115，DP 0，效果 0x0，價格 0）	道具	玩家接觸不到
+第 69 張	data_fd2_battle_item_effect_table	0x609f4	道具 0x51 ITEM_TALON：只有出場單位帶著，玩家沒有取得途徑：地圖 23 出場紀錄 0、地圖 23 出場紀錄 1、地圖 23 出場紀錄 2 等（類型 0xe，AP 200，DP 0，效果 0x0，價格 0）	道具	玩家接觸不到
+第 69 張	data_fd2_battle_item_effect_table	0x60a0b	道具 0x52 ITEM_TENTACLE：查過初始道具、商店、寶箱與埋藏物、掉落、事件給予、敵方裝備（類型 0xf，AP 300，DP 0，效果 0x0，價格 0）	道具	零引用
+第 69 張	data_fd2_battle_item_effect_table	0x60a22	道具 0x53 ITEM_BOULDER_ARM：只有出場單位帶著，玩家沒有取得途徑：地圖 29 出場紀錄 4（類型 0x10，AP 240，DP 0，效果 0x0，價格 0）	道具	玩家接觸不到
+第 69 張	data_fd2_battle_item_effect_table	0x60a39	道具 0x54 ITEM_WATER_CANNON：只有出場單位帶著，玩家沒有取得途徑：地圖 16 出場紀錄 0、地圖 29 出場紀錄 3（類型 0x11，AP 200，DP 0，效果 0x0，價格 0）	道具	玩家接觸不到
+第 69 張	data_fd2_battle_item_effect_table	0x60a50	道具 0x55 ITEM_WIND_FANG：只有出場單位帶著，玩家沒有取得途徑：地圖 21 出場紀錄 0、地圖 29 出場紀錄 2（類型 0x12，AP 200，DP 0，效果 0x0，價格 0）	道具	玩家接觸不到
+第 69 張	data_fd2_battle_item_effect_table	0x60a67	道具 0x56 ITEM_DEMON_FLAME_WAVE：只有出場單位帶著，玩家沒有取得途徑：地圖 24 出場紀錄 45、地圖 29 出場紀錄 1（類型 0x13，AP 250，DP 0，效果 0x0，價格 0）	道具	玩家接觸不到
+第 69 張	data_fd2_battle_item_effect_table	0x60a7e	道具 0x57 ITEM_SKY_THUNDER_QUAKE：只有出場單位帶著，玩家沒有取得途徑：地圖 29 出場紀錄 0（類型 0x14，AP 360，DP 0，效果 0x0，價格 0）	道具	玩家接觸不到
+第 69 張	data_fd2_battle_item_effect_table	0x60b92	道具 0x63 ITEM_THUNDER_GOD_WHIP：只有出場單位帶著，玩家沒有取得途徑：地圖 20 出場紀錄 10（類型 0x1，AP 200，DP 0，效果 0x15，價格 50）	道具	玩家接觸不到
+第 69 張	data_fd2_battle_item_effect_table	0x60bd7	道具 0x66 ITEM_REPAIR_KIT：只有出場單位帶著，玩家沒有取得途徑：地圖 22 出場紀錄 3、地圖 22 出場紀錄 3、地圖 22 出場紀錄 3 等（類型 0x20，AP 0，DP 0，效果 0x5，價格 1000）	道具	玩家接觸不到
+第 69 張	data_fd2_battle_item_effect_table	0x60bee	道具 0x67 ITEM_FLAME：只有出場單位帶著，玩家沒有取得途徑：地圖 24 出場紀錄 1、地圖 28 出場紀錄 0（類型 0x1，AP 350，DP 0，效果 0x0，價格 2）	道具	玩家接觸不到
+第 69 張	data_fd2_battle_item_effect_table	0x60c33	道具 0x6a ITEM_ICE_FLAME：只有出場單位帶著，玩家沒有取得途徑：地圖 28 出場紀錄 2（類型 0x1，AP 350，DP 0，效果 0x0，價格 50）	道具	玩家接觸不到
+第 69 張	data_fd2_battle_item_effect_table	0x60c4a	道具 0x6b ITEM_DARK_WAVE：只有出場單位帶著，玩家沒有取得途徑：地圖 28 出場紀錄 1（類型 0x1，AP 400，DP 0，效果 0x0，價格 50）	道具	玩家接觸不到
+第 69 張	data_fd2_battle_item_effect_table	0x60c61	道具 0x6c ITEM_UNUSED_6C：查過初始道具、商店、寶箱與埋藏物、掉落、事件給予、敵方裝備（類型 0x1，AP 10，DP 0，效果 0x0，價格 50）	道具	零引用
+第 69 張	data_fd2_battle_item_effect_table	0x60c78	道具 0x6d ITEM_UNUSED_6D：查過初始道具、商店、寶箱與埋藏物、掉落、事件給予、敵方裝備（類型 0x1，AP 10，DP 0，效果 0x0，價格 50）	道具	零引用
+第 69 張	data_fd2_battle_item_effect_table	0x60c8f	道具 0x6e ITEM_UNUSED_6E：查過初始道具、商店、寶箱與埋藏物、掉落、事件給予、敵方裝備（類型 0x1，AP 10，DP 0，效果 0x0，價格 50）	道具	零引用
+第 69 張	data_fd2_battle_item_effect_table	0x60ca6	道具 0x6f ITEM_UNUSED_6F：查過初始道具、商店、寶箱與埋藏物、掉落、事件給予、敵方裝備（類型 0x1，AP 10，DP 0，效果 0x0，價格 50）	道具	零引用
+第 69 張	data_fd2_battle_item_effect_table	0x60cbd	道具 0x70 ITEM_UNUSED_70：查過初始道具、商店、寶箱與埋藏物、掉落、事件給予、敵方裝備（類型 0x1，AP 10，DP 0，效果 0x0，價格 50）	道具	零引用
+第 69 張	data_fd2_battle_item_effect_table	0x60cd4	道具 0x71 ITEM_UNUSED_71：查過初始道具、商店、寶箱與埋藏物、掉落、事件給予、敵方裝備（類型 0x1，AP 10，DP 0，效果 0x0，價格 50）	道具	零引用
+第 69 張	data_fd2_battle_item_effect_table	0x60ceb	道具 0x72 ITEM_UNUSED_72：查過初始道具、商店、寶箱與埋藏物、掉落、事件給予、敵方裝備（類型 0x1，AP 10，DP 0，效果 0x0，價格 50）	道具	零引用
+第 69 張	data_fd2_battle_item_effect_table	0x60d02	道具 0x73 ITEM_UNUSED_73：查過初始道具、商店、寶箱與埋藏物、掉落、事件給予、敵方裝備（類型 0x1，AP 10，DP 0，效果 0x0，價格 50）	道具	零引用
+第 69 張	data_fd2_battle_item_effect_table	0x60d19	道具 0x74 ITEM_UNUSED_74：查過初始道具、商店、寶箱與埋藏物、掉落、事件給予、敵方裝備（類型 0x1，AP 10，DP 0，效果 0x0，價格 50）	道具	零引用
+第 69 張	data_fd2_battle_item_effect_table	0x60d30	道具 0x75 ITEM_UNUSED_75：查過初始道具、商店、寶箱與埋藏物、掉落、事件給予、敵方裝備（類型 0x1，AP 10，DP 0，效果 0x0，價格 50）	道具	零引用
+第 69 張	data_fd2_battle_item_effect_table	0x60d47	道具 0x76 ITEM_UNUSED_76：查過初始道具、商店、寶箱與埋藏物、掉落、事件給予、敵方裝備（類型 0x1，AP 10，DP 0，效果 0x0，價格 50）	道具	零引用
+第 69 張	data_fd2_battle_item_effect_table	0x60d5e	道具 0x77 ITEM_UNUSED_77：查過初始道具、商店、寶箱與埋藏物、掉落、事件給予、敵方裝備（類型 0x1，AP 10，DP 0，效果 0x0，價格 50）	道具	零引用
+第 69 張	data_fd2_battle_item_effect_table	0x60d75	道具 0x78 ITEM_UNUSED_78：查過初始道具、商店、寶箱與埋藏物、掉落、事件給予、敵方裝備（類型 0x1，AP 10，DP 0，效果 0x0，價格 50）	道具	零引用
+第 69 張	data_fd2_battle_item_effect_table	0x60d8c	道具 0x79 ITEM_UNUSED_79：查過初始道具、商店、寶箱與埋藏物、掉落、事件給予、敵方裝備（類型 0x1，AP 10，DP 0，效果 0x0，價格 50）	道具	零引用
+第 69 張	data_fd2_battle_item_effect_table	0x60da3	道具 0x7a ITEM_UNUSED_7A：查過初始道具、商店、寶箱與埋藏物、掉落、事件給予、敵方裝備（類型 0x1，AP 10，DP 0，效果 0x0，價格 50）	道具	零引用
+第 69 張	data_fd2_battle_item_effect_table	0x60dba	道具 0x7b ITEM_BOULDER_ARMOR：只有出場單位帶著，玩家沒有取得途徑：地圖 29 出場紀錄 4（類型 0x15，AP 0，DP 300，效果 0x0，價格 50）	道具	玩家接觸不到
+第 69 張	data_fd2_battle_item_effect_table	0x60dd1	道具 0x7c ITEM_FIEND_ARMOR：只有出場單位帶著，玩家沒有取得途徑：地圖 21 出場紀錄 0、地圖 29 出場紀錄 2（類型 0x18，AP 0，DP 200，效果 0x0，價格 50）	道具	玩家接觸不到
+第 69 張	data_fd2_battle_item_effect_table	0x60de8	道具 0x7d ITEM_PLACEHOLDER_7D：查過初始道具、商店、寶箱與埋藏物、掉落、事件給予、敵方裝備（類型 0x1，AP 10，DP 0，效果 0x0，價格 50）	道具	零引用
+第 69 張	data_fd2_battle_item_effect_table	0x60dff	道具 0x7e ITEM_PLACEHOLDER_7E：查過初始道具、商店、寶箱與埋藏物、掉落、事件給予、敵方裝備（類型 0x1，AP 10，DP 0，效果 0x0，價格 70）	道具	零引用
+第 69 張	data_fd2_battle_item_effect_table	0x60e16	道具 0x7f ITEM_DEMON_ROCK_ARMOR：只有出場單位帶著，玩家沒有取得途徑：地圖 9 出場紀錄 0（類型 0x15，AP 0，DP 40，效果 0x0，價格 50）	道具	玩家接觸不到
+第 69 張	data_fd2_battle_item_effect_table	0x60e72	道具 0x83 ITEM_ELEMENTAL_WARD：只有出場單位帶著，玩家沒有取得途徑：地圖 24 出場紀錄 45、地圖 29 出場紀錄 1（類型 0x15，AP 0，DP 250，效果 0x0，價格 0）	道具	玩家接觸不到
+第 69 張	data_fd2_battle_item_effect_table	0x61152	道具 0xa3 ITEM_DRAGON_GOD_PLATE：查過初始道具、商店、寶箱與埋藏物、掉落、事件給予、敵方裝備（類型 0x18，AP 0，DP 300，效果 0x0，價格 0）	道具	零引用
+第 69 張	data_fd2_battle_item_effect_table	0x612d9	道具 0xb4 ITEM_HEAVY_ARMOR：只有出場單位帶著，玩家沒有取得途徑：地圖 22 出場紀錄 5、地圖 22 出場紀錄 6、地圖 22 出場紀錄 7 等（類型 0x1b，AP 0，DP 150，效果 0x0，價格 2）	道具	玩家接觸不到
+第 69 張	data_fd2_battle_item_effect_table	0x61307	道具 0xb6 ITEM_HARD_HIDE：只有出場單位帶著，玩家沒有取得途徑：地圖 19 出場紀錄 0、地圖 19 出場紀錄 1、地圖 19 出場紀錄 2 等（類型 0x1c，AP 0，DP 80，效果 0x0，價格 0）	道具	玩家接觸不到
+第 69 張	data_fd2_battle_item_effect_table	0x6131e	道具 0xb7 ITEM_BLUE_HIDE：只有出場單位帶著，玩家沒有取得途徑：地圖 23 出場紀錄 0、地圖 23 出場紀錄 1、地圖 23 出場紀錄 2 等（類型 0x1c，AP 0，DP 160，效果 0x0，價格 0）	道具	玩家接觸不到
+第 69 張	data_fd2_battle_item_effect_table	0x61335	道具 0xb8 ITEM_DRAGON_SCALES：只有出場單位帶著，玩家沒有取得途徑：地圖 24 出場紀錄 1、地圖 28 出場紀錄 0、地圖 28 出場紀錄 1 等（類型 0x1d，AP 0，DP 260，效果 0x0，價格 0）	道具	玩家接觸不到
+第 69 張	data_fd2_battle_item_effect_table	0x6134c	道具 0xb9 ITEM_TANNED_HIDE：查過初始道具、商店、寶箱與埋藏物、掉落、事件給予、敵方裝備（類型 0x1e，AP 0，DP 200，效果 0x0，價格 0）	道具	零引用
+第 69 張	data_fd2_battle_item_effect_table	0x61363	道具 0xba ITEM_VOID_ARMOR：只有出場單位帶著，玩家沒有取得途徑：地圖 29 出場紀錄 0（類型 0x1f，AP 0，DP 300，效果 0x0，價格 0）	道具	玩家接觸不到
+第 69 張	data_fd2_battle_item_effect_table	0x6137a	道具 0xbb ITEM_ROYAL_ROBE：只有出場單位帶著，玩家沒有取得途徑：地圖 9 出場紀錄 39（類型 0x15，AP 0，DP 60，效果 0x0，價格 50）	道具	玩家接觸不到
+第 69 張	data_fd2_battle_item_effect_table	0x613bf	道具 0xbe ITEM_WATER_ROBE：只有出場單位帶著，玩家沒有取得途徑：地圖 23 出場紀錄 40、地圖 23 出場紀錄 45、地圖 23 出場紀錄 50 等（類型 0x19，AP 0，DP 210，效果 0x0，價格 24000）	道具	玩家接觸不到
+第 69 張	data_fd2_battle_spell_effect_table	0x61a3c	法術 0x09 SPELL_DEATH_CURSE：玩家學不到，只有形態 0x6b 使用（地圖 24 出場紀錄 2）；玩家學不到，只有形態 0x7f 使用（地圖 28 出場紀錄 1）（資料 (999, 50, 3, 0, 30, 0)）	法術	玩家接觸不到
+第 69 張	data_fd2_battle_spell_effect_table	0x61a58	法術 0x0d SPELL_HEAL：玩家學不到，只有形態 0x0a 使用（地圖 4 出場紀錄 34）；玩家學不到，只有形態 0x18 使用（地圖 20 出場紀錄 0）；玩家學不到，只有形態 0x5d 使用（地圖 3 出場紀錄 13）（資料 (70, 0, 4, 0, 3, 1)）	法術	玩家接觸不到
+第 69 張	data_fd2_battle_spell_effect_table	0x61ac1	法術 0x1c SPELL_BLEAK_RADIANCE_SLASH：玩家學不到，只有形態 0x13 使用（地圖 22 出場紀錄 1）（資料 (0, 0, 1, 0, 22, 0)）	法術	玩家接觸不到
+第 69 張	data_fd2_battle_spell_effect_table	0x61ad6	法術 0x1f SPELL_UNUSED_1F：查過角色初始法術、升級習得表、出場紀錄的法術與道具的使用效果（資料 (0, 0, 0, 2, 26, 0)）	法術	零引用
+第 69 張	data_fd2_battle_spell_learning_table	0x626bf	第 1 列第 0 格：這一格的等級到達時不會觸發習得（形態 0x0a：7 級習得法術 0x14）	習得法術	零引用
+第 69 張	data_fd2_battle_spell_learning_table	0x6277f	第 17 列第 0 格：這一格的等級到達時不會觸發習得（形態 0x1c：15 級習得法術 0x0b）	習得法術	零引用
+第 69 張	data_fd2_battle_class_promotion_data_table	0x6160c	形態 0x27：fd2_build_promotion_candidates_with_targets 不會選出這個形態（職業 JOB_HOLY_KNIGHT，移動力加 1）	轉職資料	零引用
+第 69 張	data_fd2_battle_class_promotion_data_table	0x61630	形態 0x39：fd2_build_promotion_candidates_with_targets 不會選出這個形態（職業 JOB_DRAGON_KNIGHT，移動力加 2）	轉職資料	零引用
+第 69 張	data_fd2_battle_class_promotion_data_table	0x61642	形態 0x42：fd2_build_promotion_candidates_with_targets 不會選出這個形態（職業 JOB_MAGIC_WARRIOR，移動力加 0）	轉職資料	零引用
+第 69 張	data_fd2_battle_class_promotion_data_table	0x61644	形態 0x43：fd2_build_promotion_candidates_with_targets 不會選出這個形態（職業 JOB_NINJA，移動力加 1）	轉職資料	零引用
+第 69 張	FDFIELD.DAT 的 turn_events	FDFIELD.DAT+0x2fdf8	地圖 26 回合事件 1：回合是 0xFF，沒有事件改寫這一格（第 255 回合、陣營階段 0、處理函式 0x41）	回合事件	零引用
+第 69 張	FDFIELD.DAT 的 turn_events	FDFIELD.DAT+0x39de0	地圖 31 回合事件 0：這張地圖只演過場，不進入戰鬥流程（第 3 回合、陣營階段 1、處理函式 0x0）	回合事件	零引用
+第 69 張	FDFIELD.DAT 的 turn_events	FDFIELD.DAT+0x39de3	地圖 31 回合事件 1：這張地圖只演過場，不進入戰鬥流程（第 4 回合、陣營階段 0、處理函式 0x1）	回合事件	零引用
+第 69 張	FDFIELD.DAT 的 turn_events	FDFIELD.DAT+0x39de6	地圖 31 回合事件 2：這張地圖只演過場，不進入戰鬥流程（第 5 回合、陣營階段 0、處理函式 0x2）	回合事件	零引用
+第 69 張	FDFIELD.DAT 的 turn_events	FDFIELD.DAT+0x39de9	地圖 31 回合事件 3：這張地圖只演過場，不進入戰鬥流程（第 6 回合、陣營階段 1、處理函式 0x3）	回合事件	零引用
+第 69 張	FDFIELD.DAT 的 pickups	FDFIELD.DAT+0xb11	地圖 0 的寶箱或埋藏物 12：地圖上沒有對應的寶箱或埋藏格（種類 2、參數 0x0）	寶箱與埋藏物	零引用
+第 69 張	FDFIELD.DAT 的 pickups	FDFIELD.DAT+0xb14	地圖 0 的寶箱或埋藏物 13：地圖上沒有對應的寶箱或埋藏格（種類 0、參數 0x3d）	寶箱與埋藏物	零引用
+第 69 張	FDFIELD.DAT 的 pickups	FDFIELD.DAT+0xb17	地圖 0 的寶箱或埋藏物 14：地圖上沒有對應的寶箱或埋藏格（種類 0、參數 0x28）	寶箱與埋藏物	零引用
+第 69 張	FDFIELD.DAT 的 pickups	FDFIELD.DAT+0xb1a	地圖 0 的寶箱或埋藏物 15：地圖上沒有對應的寶箱或埋藏格（種類 1、參數 0x0）	寶箱與埋藏物	零引用
+第 69 張	FDFIELD.DAT 的 pickups	FDFIELD.DAT+0x1868	地圖 1 的寶箱或埋藏物 12：地圖上沒有對應的寶箱或埋藏格（種類 2、參數 0x0）	寶箱與埋藏物	零引用
+第 69 張	FDFIELD.DAT 的 pickups	FDFIELD.DAT+0x186b	地圖 1 的寶箱或埋藏物 13：地圖上沒有對應的寶箱或埋藏格（種類 0、參數 0x3d）	寶箱與埋藏物	零引用
+第 69 張	FDFIELD.DAT 的 pickups	FDFIELD.DAT+0x186e	地圖 1 的寶箱或埋藏物 14：地圖上沒有對應的寶箱或埋藏格（種類 0、參數 0x28）	寶箱與埋藏物	零引用
+第 69 張	FDFIELD.DAT 的 pickups	FDFIELD.DAT+0x1871	地圖 1 的寶箱或埋藏物 15：地圖上沒有對應的寶箱或埋藏格（種類 1、參數 0x0）	寶箱與埋藏物	零引用
+第 69 張	FDFIELD.DAT 的 pickups	FDFIELD.DAT+0x39e30	地圖 31 的寶箱或埋藏物 0：這張地圖只演過場，不進入戰鬥流程（種類 0、參數 0xc0）	寶箱與埋藏物	零引用
+第 69 張	FDFIELD.DAT 的 pickups	FDFIELD.DAT+0x39e33	地圖 31 的寶箱或埋藏物 1：這張地圖只演過場，不進入戰鬥流程（種類 1、參數 0xbb8）	寶箱與埋藏物	零引用
+第 69 張	FDFIELD.DAT 的 pickups	FDFIELD.DAT+0x39e36	地圖 31 的寶箱或埋藏物 2：這張地圖只演過場，不進入戰鬥流程（種類 1、參數 0x1388）	寶箱與埋藏物	零引用
+第 69 張	FDFIELD.DAT 的 pickups	FDFIELD.DAT+0x39e54	地圖 31 的寶箱或埋藏物 12：這張地圖只演過場，不進入戰鬥流程（種類 2、參數 0x0）	寶箱與埋藏物	零引用
+第 69 張	FDFIELD.DAT 的 pickups	FDFIELD.DAT+0x39e57	地圖 31 的寶箱或埋藏物 13：這張地圖只演過場，不進入戰鬥流程（種類 0、參數 0x3d）	寶箱與埋藏物	零引用
+第 69 張	FDFIELD.DAT 的 pickups	FDFIELD.DAT+0x39e5a	地圖 31 的寶箱或埋藏物 14：這張地圖只演過場，不進入戰鬥流程（種類 0、參數 0x28）	寶箱與埋藏物	零引用
+第 69 張	FDFIELD.DAT 的 pickups	FDFIELD.DAT+0x39e5d	地圖 31 的寶箱或埋藏物 15：這張地圖只演過場，不進入戰鬥流程（種類 1、參數 0x0）	寶箱與埋藏物	零引用
+第 69 張	FDFIELD.DAT 的地圖格事件編號	FDFIELD.DAT+0x378aa	地圖 30 的事件標記 0x0-0x8（共 9 項）：這張地圖沒有對應的踩踏事件	地圖事件標記	零引用
+第 69 張	data_fd2_chapter_event_handler_table	0x51ce5	事件處理函式 0x55-0x59（共 5 項）：沒有任何章節資料會觸發	事件處理函式	零引用
+第 69 張	data_fd2_chapter_town_metadata_table	0x62618	章節 id 22 的城鎮：data_fd2_chapter_no_town_flag_table 標示這一章沒有城鎮	城鎮資料	內容是空的
+第 69 張	data_fd2_chapter_town_metadata_table	0x62637	章節 id 23 的城鎮：data_fd2_chapter_no_town_flag_table 標示這一章沒有城鎮	城鎮資料	內容是空的
+第 69 張	data_fd2_chapter_town_metadata_table	0x62656	章節 id 24 的城鎮：data_fd2_chapter_no_town_flag_table 標示這一章沒有城鎮	城鎮資料	內容是空的
+第 69 張	FD2.LE 的資料物件	0x5014f	data_fd2_string_shared_sprintf_fmt_d_debug_ans：fd2_debug_print_ans_and_length 0x16f1d（3 byte，內容 b'%d\x00'）	執行檔資料	只被走不到的程式引用
+第 69 張	FD2.LE 的資料物件	0x50152	data_fd2_string_shared_debug_ans_length_fmt_50152：fd2_debug_print_ans_and_length 0x16f40（26 byte，內容 b' Ans = %s,   Length = %d\n\x00'）	執行檔資料	只被走不到的程式引用
+第 69 張	FD2.LE 的資料物件	0x501f8	data_fd2_graphics_radian_per_degree_const：fd2_scatter_sprite_around_origin_with_random_offset 0x21dfe（8 byte，內容 b'\xaf\x99\xd7l@\xdf\x91?'）	執行檔資料	只被走不到的程式引用
+第 69 張	FD2.LE 的資料物件	0x50200	data_fd2_graphics_scatter_y_offset_neg8：fd2_scatter_sprite_around_origin_with_random_offset 0x21e77（8 byte，內容 b'\x00\x00\x00\x00\x00\x00 \xc0'）	執行檔資料	只被走不到的程式引用
+第 69 張	FD2.LE 的資料物件	0x502c5	沒有名稱的資料 0x502c5：FD2.LE 的重定位沒有任何一筆指到它（35 byte，內容 b'\nSorry your password is wrong !!'）	執行檔資料	零引用
+第 69 張	FD2.LE 的資料物件	0x502e8	data_fd2_string_graphics_sprintf_fmt_02d_chapter_number：fd2_render_battle_preview_screen 0x34053（5 byte，內容 b'%02d\x00'）	執行檔資料	只被走不到的程式引用
+第 69 張	FD2.LE 的資料物件	0x51555	data_orphan_string_51555_T_space_3b_final_unreachable_unknown：FD2.LE 的重定位沒有任何一筆指到它（3 byte，內容 b'T \x00'）	執行檔資料	零引用
+第 69 張	FD2.LE 的資料物件	0x515af	data_orphan_string_515af_space_1b_final_unreachable_unknown：FD2.LE 的重定位沒有任何一筆指到它（1 byte，內容 b' '）	執行檔資料	零引用
+第 69 張	FD2.LE 的資料物件	0x51ec5	沒有名稱的資料 0x51ec5：FD2.LE 的重定位沒有任何一筆指到它（16 byte，內容 b'\x00\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00'）	執行檔資料	零引用
+第 69 張	FD2.LE 的資料物件	0x6017b	data_fd2_graphics_sprite_mask_blit_width：fd2_blit_palette_remap_with_sprite_mask 0x4e46f；fd2_blit_palette_remap_with_sprite_mask 0x4e45d（2 byte，內容 b'\x00\x00'）	執行檔資料	只被走不到的程式引用
+第 69 張	FD2.LE 的資料物件	0x60181	"data_fd2_orphan_packed3_table：fd2_get_orphan_packed3_table_entry 0x4db94（300 byte，內容 b""\x01-)\x0b\x12'\x15\x0c\x1b\x01!\x18!\x01\x0b\x15\x1f\r>\x0c\x1f\x16\x18\x1b\x02!\x18\r\x02\n\x19\x0c""）"	執行檔資料	只被走不到的程式引用
+第 69 張	FD2.LE 的資料物件	0x627ba	data_fd2_graphics_sprite_blit_scaler_loop_state：fd2_blit_sprite_scaled_with_skip 0x4eb80；fd2_blit_sprite_scaled_with_skip 0x4eaf4；fd2_blit_sprite_scaled_with_skip 0x4eb87（6 byte，內容 b'@\x01\x00\x00\x00\x00'）	執行檔資料	只被走不到的程式引用
+第 69 張	FD2.LE 的資料物件	0x627c0	data_fd2_graphics_sprite_blit_src_width：fd2_blit_sprite_scaled_with_skip 0x4eb31；fd2_blit_sprite_scaled_with_skip 0x4eb12（2 byte，內容 b'\x00\x00'）	執行檔資料	只被走不到的程式引用
+第 69 張	FD2.LE 的資料物件	0x627c2	data_fd2_graphics_sprite_blit_src_height：fd2_blit_sprite_scaled_with_skip 0x4eb4c；fd2_blit_sprite_scaled_with_skip 0x4eb38；fd2_blit_sprite_scaled_with_skip 0x4eb1a（2 byte，內容 b'\x00\x00'）	執行檔資料	只被走不到的程式引用
+第 69 張	FD2.LE 的資料物件	0x627c4	data_fd2_graphics_sprite_blit_dst_width：fd2_blit_sprite_scaled_with_skip 0x4eb57；fd2_blit_sprite_scaled_with_skip 0x4eafe（2 byte，內容 b'\x00\x00'）	執行檔資料	只被走不到的程式引用
+第 69 張	FD2.LE 的資料物件	0x627c6	data_fd2_graphics_sprite_blit_dst_height：fd2_blit_sprite_scaled_with_skip 0x4eb43；fd2_blit_sprite_scaled_with_skip 0x4eb21；fd2_blit_sprite_scaled_with_skip 0x4eb08（2 byte，內容 b'\x00\x00'）	執行檔資料	只被走不到的程式引用
+第 69 張	遊戲資料夾	FLAME.ICO+0x0	FLAME.ICO：FD2.LE、SETSOUND.EXE、DOS4GW.EXE 與音效驅動程式的字串裡都沒有這個檔名（766 byte）	遊戲檔案	零引用
+第 69 張	遊戲資料夾	NULL.MDI+0x0	NULL.MDI：SETSOUND.EXE 用萬用字元 *.MDI 找驅動程式，會不會列出這個檔給玩家選，沒有逆向 SETSOUND.EXE 就不知道；AILDRVR.LST 沒有它（1609 byte）	遊戲檔案	判斷不出來
+第 69 張	遊戲資料夾	SAMPLE.BNK+0x0	SAMPLE.BNK：FD2.LE、SETSOUND.EXE、DOS4GW.EXE 與音效驅動程式的字串裡都沒有這個檔名（10780 byte）	遊戲檔案	零引用
+第 69 張	遊戲資料夾	TITLE.DAT+0x0	TITLE.DAT：FD2.LE、SETSOUND.EXE、DOS4GW.EXE 與音效驅動程式的字串裡都沒有這個檔名（23377 byte）	遊戲檔案	零引用
+第 69 張	FDMUS.DAT 的曲目	FDMUS.DAT+0x5a	曲目 0：引用：城鎮畫面的 G 鍵輪播 0 到 9（fd2_chapter_transition_menu 0x2ce6c）	音樂	有引用但內容是空的
+第 69 張	FDMUS.DAT 的曲目	FDMUS.DAT+0x1871	曲目 2：引用：城鎮畫面的 G 鍵輪播 0 到 9（fd2_chapter_transition_menu 0x2ce6c）	音樂	有引用但內容是空的
+第 69 張	FDMUS.DAT 的曲目	FDMUS.DAT+0x4b78	曲目 5：引用：城鎮畫面的 G 鍵輪播 0 到 9（fd2_chapter_transition_menu 0x2ce6c）	音樂	有引用但內容是空的
+第 69 張	FDMUS.DAT 的曲目	FDMUS.DAT+0x7137	曲目 7：引用：城鎮畫面的 G 鍵輪播 0 到 9（fd2_chapter_transition_menu 0x2ce6c）	音樂	有引用但內容是空的
+第 69 張	FDMUS.DAT 的曲目	FDMUS.DAT+0xa32a	曲目 9：引用：城鎮畫面的 G 鍵輪播 0 到 9（fd2_chapter_transition_menu 0x2ce6c）	音樂	有引用但內容是空的
+第 69 張	FDOTHER.DAT 音效庫的取樣	FDOTHER.DAT+0x1bcc9f	第 0x33 條音效庫的取樣 3：查過兩個播放函式的每一個呼叫點、法術與武器動畫的音效欄位（973 byte）	音效	零引用

@@ -16,13 +16,13 @@ chapter_id × 3 + 2  →  char_spawn_pos_table   (data_fd2_chapter_char_spawn_po
 ```
 
 `chapter_id` 是 0-indexed (ch1 = 0, ch30 = 29)。30 章 × 3 = 90 entries 對應正章。
-另外 9 個 idx (90..98) 是 endgame cinematic：
+另外 9 個 idx (90..98) 是只演過場、不進入戰鬥流程的地圖，一張用在結局，兩張用在序章：
 
 | chapter_id | FDFIELD idx | tile_map | tile_event | spawn_pos | 用途 |
 |---|---|---|---|---|---|
 | 30 (extra) | 90/91/92 | 6304 B | 157 B | 194 B | 結局 map：`ch30_end`（結局對話背景 + staff roll）與 `fd2_play_final_chapter_30_ending`，皆 `fd2_load_chapter_battle_data(30)` |
-| 31 (extra) | 93/94/95 | 4004 B | 937 B | 182 B | endgame map（載入路徑未確認）|
-| 32 (extra) | 96/97/98 | 3676 B | 1171 B | 182 B | endgame map（載入路徑未確認）|
+| 31 (extra) | 93/94/95 | 4004 B | 937 B | 182 B | 序章第二個場景：`fd2_chapter_01_init` 0x3252E 把章節 id 設成 0x1F 後載入，放置第 0、1、3、5 組 |
+| 32 (extra) | 96/97/98 | 3676 B | 1171 B | 182 B | 序章第一個場景：`fd2_chapter_01_init` 0x32326 把章節 id 設成 0x20 後載入，只放置第 0 組 |
 
 ## 30 章 idx 對照表
 
@@ -113,14 +113,14 @@ Header total = 3 + 16×3 + 16×2 + 16×3 = **131 bytes = 0x83** ✓
 | ch28 | 0x1B | 60 | 1691 | 3 |
 | ch29 | 0x1C | 76 | 2107 | 3 |
 | ch30 | 0x1D | 70 | 1951 | 1 |
-| endgame_ch30 | 0x1E | 1 | 157 | 0 |
-| endgame_ch31 | 0x1F | 30 | 937 (+1 reserved) | 4 |
-| endgame_ch32 | 0x20 | 30 | 1171 (+10 records) | 0 |
+| ending_map | 0x1E | 1 | 157 | 0 |
+| prologue_map_b | 0x1F | 30 | 937 (+1 reserved) | 4 |
+| prologue_map_a | 0x20 | 30 | 1171 (+10 records) | 0 |
 
-ch1 與 endgame_ch31 各多 1 個 reserved record (char_id=0x4C、spawn_group=0x0A，兩章
+ch1 與 prologue_map_b 各多 1 個 reserved record (char_id=0x4C、spawn_group=0x0A，兩章
 byte-identical)，永不被 load — 其 record idx 30 ≥ char_spawn_count 30，超出 loader
-迴圈上界（與下述 endgame_ch32 dead payload 同機制，非靠群組編號）。
-endgame_ch32 的 char_spawn_count = 30 但實際 file payload 含 40 records (10 個
+迴圈上界（與下述 prologue_map_a dead payload 同機制，非靠群組編號）。
+prologue_map_a 的 char_spawn_count = 30 但實際 file payload 含 40 records (10 個
 額外 = 260 bytes)。
 
 **Loader 行為**：`fd2_place_spawn_group_and_dump_tmp @ 0x10b4e` 的核心 loop
@@ -134,8 +134,8 @@ for (i = 0; i < char_spawn_count; i++) {
 ```
 
 `char_spawn_count` 絕對控制讀取範圍 — 之後的 record bytes 完全不被存取。
-endgame_ch32 的 10 個額外 records 是 dead payload（cut content / reserved
-expansion / 編譯殘留），永遠不被 loader 觸碰，binary 行為上等於不存在。
+prologue_map_a 的 10 個額外 records（第 255 組，全部是 UNIT_THIEF）
+永遠不被 loader 觸碰，binary 行為上等於不存在。
 
 全 33 章每章 16/16 tile_step_event_hooks active（**0 sentinel**）；16/16 pickup
 entries active（**0 sentinel**）；turn_event_hooks variable (78 active 跨 33 章，

@@ -58,6 +58,7 @@
 | `data_design/` | 第 2 階段資料物件設計的單位、派工、套用到 src/ 與 Ghidra、一致性檢查與紀錄轉錄 |
 | `data_rollcall/` | 點名 `rebuild_info/records/data/` 的紀錄與資料定義例外。改過這些紀錄後用 |
 | `kb_rollcall/` | 點名知識庫文件的核對紀錄（`rebuild_info/records/kb/`）與正文引用，並比對大型資料表、對話全文與遊戲資料。核對或改動知識庫文件後用 |
+| `cut_content/` | 找出遊戲檔與執行檔資料中沒有任何路徑會用到的內容，產生刪減與未用的線索清單 |
 
 ## 原版的分析與資源檔
 
