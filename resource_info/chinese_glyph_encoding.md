@@ -1,70 +1,58 @@
-# 中文字元編碼 / 字型 (FDOTHER.DAT[4])
+# 中文字模與字模編號（FDOTHER.DAT[4]）
 
-`data_fd2_chinese_font_sheet @ 0x53A75` 是由 FDOTHER.DAT[4] 載入的 1bpp 16×16 字模圖集，
-共 1824 glyphs × 32 bytes = 58,368 bytes。FDTXT.DAT bytecode 用 u16 glyph_id
-直接索引這張圖集。
+遊戲文字用的字模是 FDOTHER.DAT 第 4 筆，共 1,824 個 16×16 的 1bpp 點陣，58,368 bytes。`main` 啟動時載入一次，指標存在 `data_fd2_chinese_font_sheet @ 0x53A75`。
 
-## 編碼性質
+## 編號
 
-**直接圖集索引**，不是 Big5 / GB 等標準中文編碼。每個 u16 glyph_id 是圖集
-內 fixed-size sprite 的索引。這意味遊戲執行不需要任何中文編碼解碼器，純粹靠位置
-查找。
+FDTXT.DAT 的文字是一串 u16，控制碼以外的值就是字模編號，也就是字模在這一筆裡的順序。它不是 Big5、GB 或其他標準編碼，程式直接用編號算出字模的位置，不做任何轉碼。FDTXT.DAT 的格式與控制碼見 [`fdtxt.md`](fdtxt.md)。
 
-觀察到的 glyph_id 範圍：`0x0000..0x071F` (1824 個字模格)。
+編號範圍是 `0x0000`–`0x071F`，1,824 個編號在 FDTXT.DAT 中都出現過。繪製函式不檢查編號是否超出範圍。
 
-> 版本差異:95 初版與 98 合輯版的字模圖集 是同一組 1824 字的重新編號(751 個字換了
-> glyph_id),見 `version_diff.md`(含逐字對照全表)。
+95 初版是同一組字模，但編號的排法不同，見 [`version_diff.md`](version_diff.md)。
 
-## 英數字區塊
+## 內容
 
-圖集 **不是** ASCII 對齊。英數字模集中在低索引：glyph_id `0x00..0x09` = 數字
-'0'..'9'、`0x0A..0x23` = 大寫 'A'..'Z'，`0x24` 起即為中文。因此不能拿 ASCII 碼直接
-當 glyph_id（'A' 是 glyph 0x0A 而非 0x41；無小寫、無標點區塊）。
+| 種類 | 數量 | 編號 |
+|---|---|---|
+| 數字 0–9 | 10 | `0x0000`–`0x0009` |
+| 大寫字母 A–Z | 26 | `0x000A`–`0x0023` |
+| 中文字 | 1,722 | 分散在 `0x0024` 之後 |
+| 標點符號 | 22 | 分散在 `0x00B4`–`0x0715` 之間 |
+| 空白 | 1 | `0x00B5` |
+| 一格兩個半形字元 | 43 | `0x0112`、`0x0113`、`0x040C`，其餘分散在 `0x063E`–`0x0695` 之間 |
 
-`NUMBER` opcode (FDTXT bytecode `0xFFFA`) 把數值交給 `sprintf @ 0x377D9`（格式字串
-`"%d" @ 0x5014C`），再逐位 `digit_buf[i] - 0x30` 換成圖集索引 0..9，對應數字
-'0'..'9' 字模（數字在低索引，**不**從 ASCII 0x30 起算）。
+- 數字與字母的編號不是 ASCII 碼，例如 A 是 `0x000A`，不是 0x41。沒有小寫字母。
+- 顯示數值的控制碼 `EMBED_NUMBER` 先把數值轉成十進位字串，再把每個字元減去 `'0'` 當作字模編號（0x1610A–0x16113），靠的就是數字 0–9 排在最前面。
+- 一格兩個半形字元的字模用來拼出台詞中的代號與座標，例如第 27 章的「ASR-07」由 AS、R-、07 三格組成。`0x0112`（11）與 `0x0113`（22）是道具 0x7D、0x7E 的佔位名稱，`0x040C` 是兩條橫線組成的破折號。
 
-## 字模渲染
+完整的編號與文字對照在 [`assets/text/glyph_table.md`](../assets/text/glyph_table.md)。
 
-由 `fd2_blit_glyph_1bpp_with_outline @ 0x4EA2A` 渲染。函式名「1bpp」指 **input glyph**
-是 1bpp (58368 ÷ 1824 ÷ 32 = 1.0)；輸出寫進 VGA mode-13h 8bpp framebuffer（每像素一個
-palette-index byte，非 2bpp channel buffer）。
+## 字模格式
 
-兩階段：
-1. 可選背景色填 16×16 矩形
-2. scan 16 rows × 16 bits；每 set bit 寫 `fill_color`，並在其正下方 (`+pitch`) 與
-   左下 (`+pitch-1`) 各寫一個 `outline_color` 像素 (左下 L 形 drop-shadow)
+每個字模 32 bytes，沒有檔頭：由上到下 16 列，每列 2 bytes。第一個 byte 是左半邊 8 個像素，每個 byte 的最高位元在最左邊。所有字模的最下面一列都是空的，實際筆畫只用到上面 15 列。
 
-## glyph_id ↔ 中文字 lookup
+## 繪製
 
-完整 1824 glyph 的中文字對應已建立。lookup table 來自倚天 (ET3) STDFONT.15 的
-pixel-level match + 人工校正：
+由 `fd2_blit_glyph_1bpp_with_outline @ 0x4EA2A` 畫到每像素 1 byte 的畫面上：先視需要填背景色，再畫筆畫與陰影，步驟見 [`program_info/dialog.md`](../program_info/dialog.md)。
 
-| 統計 | 值 |
-|---|---|
-| entry_count | 1824 (= 1824 FDOTHER[4] glyphs) |
-| filled (有中文字) | 1824 |
-| unfilled | 0 |
-| blank (字模本身全空) | 0 |
-| multi_char (一格 2+ 字；未解字模的 placeholder / 雜訊字串) | 43 |
-| user_edited (校正 ET3 自動 pre-fill) | 100 |
-| distinct characters | 1824 |
+編號 `0x000A` 是例外：函式遇到它只填背景，不畫字（0x4EA9B–0x4EA9E）。字模檔的這一格是完整的 A，不是空白。FDTXT.DAT 只有第 0 筆第 0 頁用到這個編號，那一頁是 0–9 與 A–Z 依序排列的字模清單。
 
-## ET3 STDFONT.15 layout
+## 對照表的由來
 
-ET3 STDFONT.15 的真實 layout 與標準 Big5 lead/tail 線性 formula 不同：
-- idx 0 = `一` (Big5 0xA440)，**不是** `、` (0xA140) — 不含 symbols block 0xA1xx-0xA3xx
-- Lead 0xC6 只有 63 entries (tail 0x40..0x7E)；0xA1..0xFE 是 HKSCS 擴充 (cp950 解但 ET3 沒)
-- Lead 0xF9 完整 116 entries (tail 0x40..0x7E + 0xA1..0xD5)
-- 41 個倚天 (ETEN) 擴充字在 idx 13053..13093 = cp950 0xF9D6..0xF9FE (標準 Big5 無此 codepoint，須用 cp950 解碼；例 0xF9D8 = 裏 = glyph_id 0x02FD)
+中文字模與倚天中文系統（ET3）的 15 點字型 `STDFONT.15` 相同：1,722 個中文字的上面 15 列都能在其中找到完全一樣的點陣，可以由位置直接得出是哪個字。標點符號中的 `<`（`0x01D9`）與 `>`（`0x01DD`）與半形字型 `ASCFONT.15` 完全相同。其餘 100 格（數字、字母、另外 20 個標點、空白與一格兩字）在這兩個字型檔裡沒有可直接對應的字，對照表依字模的圖形填寫。
 
-## 完整 1824 字 lookup 表
+`STDFONT.15` 每字 30 bytes（15 列 × 2 bytes），共 13,094 字，依 Big5 的順序排列，但不含符號區：
 
-存放在 `assets/text/glyph_table.md` (純資料，1824 行 markdown 表)。
+| 位置 | 字數 | Big5 碼 | 內容 |
+|---|---|---|---|
+| 0–5400 | 5,401 | 0xA440–0xC67E | 常用字，第一個是「一」 |
+| 5401–13052 | 7,652 | 0xC940–0xF9D5 | 次常用字 |
+| 13053–13093 | 41 | 0xF9D6–0xF9FE | 倚天擴充：碁、銹、裏、墻、恒、粧、嫺 7 個字與 34 個框線、方塊符號 |
+
+倚天擴充這一段不在標準 Big5 內，要用 cp950 解碼。遊戲用到其中的「裏」（0xF9D8，字模編號 `0x02FD`）。
 
 ## 工具
 
-- 從 FDOTHER[4] 抽 1824 個 1bpp 16×16 glyphs：`tools/glyph/render_glyph_atlas.py`
-- ET3 字型像素比對 + 產生 glyph_id ↔ Big5 候選：`tools/glyph/et3_pixel_match.py`
-- ET3 字型檔本身：`tools/glyph/ET3_fonts/{ASCFONT.15, STDFONT.15}` (解 glyph 必備)
+- `tools/glyph/render_glyph_atlas.py`：把 1,824 個字模畫成 PNG。
+- `tools/glyph/et3_pixel_match.py`：逐像素比對字模與倚天字型，列出每個編號最接近的字。
+- `tools/glyph/ET3_fonts/`：比對用的 `STDFONT.15` 與 `ASCFONT.15`。
