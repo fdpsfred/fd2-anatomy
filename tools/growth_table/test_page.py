@@ -582,6 +582,10 @@ class Tabs(Case):
         for tab in ("detail", "compare", "rank"):
             page.goto(f"{URL}#{tab}")
             expect(page.get_by_role("tabpanel")).to_have_attribute("id", f"panel-{tab}")
+        for other in ("", "#nothing"):                                  # these open the first tab, as when loaded
+            page.goto(f"{URL}#detail")
+            page.evaluate("hash => { location.hash = hash; }", other)
+            expect(page.get_by_role("tabpanel")).to_have_attribute("id", "panel-rank")
 
     def test_the_keyboard_stays_on_the_button_it_pressed(self):
         page = self.open()
@@ -595,6 +599,15 @@ class Tabs(Case):
                 button.focus()
                 page.keyboard.press("Enter")
                 expect(button).to_be_focused()
+
+    def test_the_keyboard_stays_where_it_was_when_the_window_changes(self):
+        page = self.open("detail")
+        button = page.locator("#sparkSeg button").nth(1)
+        button.focus()
+        before = page.locator("#sparkBox svg").first.get_attribute("viewBox")
+        page.set_viewport_size({"width": 1000, "height": 800})
+        expect(page.locator("#sparkBox svg").first).not_to_have_attribute("viewBox", before)
+        expect(button).to_be_focused()
 
     def test_the_level_of_the_promotion_after_going_back(self):
         """The browser may bring the slider back where it was: the page has to agree with it."""
@@ -618,6 +631,16 @@ class Tabs(Case):
                 page.reload()
                 expect(body).to_have_css("background-color", other)
 
+    def test_every_button_can_be_read_in_the_other_theme(self):
+        """A theme chosen on the page, against that of the system: the text of a button against what is behind it."""
+        for system in ("light", "dark"):
+            page = self.open(color_scheme=system)
+            page.get_by_role("button", name="主題").click()
+            for tab in ("屬性排名", "成長曲線比較", "角色明細"):
+                page.get_by_role("tab", name=tab).click()
+                with self.subTest(system=system, tab=tab):
+                    self.assertEqual(page.evaluate(FAINT), [])
+
     def test_the_charts_follow_the_theme(self):
         page = self.open(color_scheme="light")
         for tab, box in (("成長曲線比較", "#chartBox"), ("角色明細", "#sparkBox")):
@@ -632,6 +655,25 @@ class Tabs(Case):
 SMALL_TEXT = """() => [...new Set([...document.querySelectorAll("body *")].filter(e =>
   [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && e.checkVisibility()
   && parseFloat(getComputedStyle(e).fontSize) < 14).map(e => e.tagName + "." + (e.getAttribute("class") || "") + " " + getComputedStyle(e).fontSize))]"""
+
+# Buttons whose contrast with what is behind them is below 4.5
+FAINT = """() => {
+  const dot = document.createElement("canvas").getContext("2d", {willReadFrequently: true});
+  const over = colours => {                       // from the back to the front, as they add up
+    dot.clearRect(0, 0, 1, 1);
+    for (const c of colours) { dot.fillStyle = c; dot.fillRect(0, 0, 1, 1); }
+    return [...dot.getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+  };
+  const light = rgb => .2126 * rgb[0] + .7152 * rgb[1] + .0722 * rgb[2];
+  return [...document.querySelectorAll("button:not(:disabled)")].filter(b => b.checkVisibility()).filter(b => {
+    b.getAnimations().forEach(a => a.finish());
+    const behind = [];
+    for (let e = b; e; e = e.parentElement) behind.unshift(getComputedStyle(e).backgroundColor);
+    const words = b.querySelector(".nm") || b;
+    const [x, y] = [light(over(behind)), light(over([...behind, getComputedStyle(words).color]))].sort((p, q) => q - p);
+    return (x + .05) / (y + .05) < 4.5;
+  }).map(b => b.textContent);
+}"""
 
 # Texts of the page that are wider than the box that should hold them, run over their neighbour, or are a label
 # broken into more than one line

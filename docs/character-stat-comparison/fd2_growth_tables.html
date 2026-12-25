@@ -13,7 +13,7 @@
   --bg:#f4f1ea; --surface:#fbf9f4; --surface-2:#f2ede3;
   --ink:#211c15; --ink-2:#5c554a; --ink-3:#6f675a;
   --line:#e2dccf; --line-2:#ccc4b3;
-  --accent:#c0631b; --accent-2:#9c4d12; --accent-soft:#f6e3cf; --accent-ink:#fff8f0;
+  --accent:#ad5513; --accent-2:#9c4d12; --accent-soft:#f6e3cf; --accent-ink:#fff8f0;
   --min:#2f6fae;      /* floor  (steel) */
   --max:#c0631b;      /* ceiling(ember) */
   --hero:#8a5a12;     /* LV99 marker */
@@ -41,16 +41,18 @@
   }
 }
 :root[data-theme="light"]{
+  color-scheme:light;
   --bg:#f4f1ea; --surface:#fbf9f4; --surface-2:#f2ede3;
   --ink:#211c15; --ink-2:#5c554a; --ink-3:#6f675a;
   --line:#e2dccf; --line-2:#ccc4b3;
-  --accent:#c0631b; --accent-2:#9c4d12; --accent-soft:#f6e3cf; --accent-ink:#fff8f0;
+  --accent:#ad5513; --accent-2:#9c4d12; --accent-soft:#f6e3cf; --accent-ink:#fff8f0;
   --min:#2f6fae; --max:#c0631b; --hero:#8a5a12;
   --s1:#2a78d6; --s2:#eda100; --s3:#e87ba4; --s4:#e34948;
   --s5:#4a3aa7; --s6:#eb6834; --s7:#1baf7a; --s8:#008300;
   --chart-surface:#fbf9f4; --grid:#e6e0d3; --axis:#cabfad;
 }
 :root[data-theme="dark"]{
+  color-scheme:dark;
   --bg:#12100c; --surface:#1b1712; --surface-2:#221d16;
   --ink:#f3ede1; --ink-2:#c3baa9; --ink-3:#a39a89;
   --line:#2c261d; --line-2:#3b3327;
@@ -71,7 +73,7 @@ body{
 .num{font-variant-numeric:tabular-nums}
 h1,h2,h3{margin:0; text-wrap:balance; font-weight:800; letter-spacing:-.01em}
 a{color:var(--accent)}
-button{font-family:inherit}
+button{font-family:inherit; color:var(--ink)}
 small{font-size:14px; color:var(--ink-3)}
 
 /* ============================ shell ============================ */
@@ -241,7 +243,7 @@ table.grow tr.promo td{text-align:left; white-space:normal; padding:10px 12px; b
 .pick .dot{width:11px; height:11px; border-radius:3px; background:var(--line-2); flex:none}
 .pick[aria-pressed="true"]{border-color:var(--sc); background:color-mix(in srgb,var(--sc) 12%,var(--surface))}
 .pick[aria-pressed="true"] .dot{background:var(--sc)}
-.pick[aria-pressed="true"] .nm{color:var(--sc); font-weight:700}   /* the name in the colour of its line */
+.pick[aria-pressed="true"] .nm{font-weight:700}
 .pick .nm{white-space:nowrap}
 
 /* build picker grouped by character (each build = one full growth path);
@@ -4030,7 +4032,7 @@ const methodEl=document.querySelector(".method"), cmpRightEl=document.querySelec
       footerEl=document.querySelector("main.wrap > footer"), mainEl=document.querySelector("main.wrap");
 let curTab="rank";
 // draws what is open anew; the ranking follows the CSS variables by itself, the charts hold sizes and colours
-function redrawCharts(){ if(curTab==="compare") drawCompare(); else if(curTab==="detail") renderDetail(); }
+function redrawCharts(){ if(curTab==="compare") drawCompare(); else if(curTab==="detail") redraw(dpanel,renderDetail); }
 function selectTab(which){
   curTab=which;
   try{ history.replaceState(null,"","#"+which); }catch(e){}       // some viewers do not allow it
@@ -4051,7 +4053,8 @@ TABS.forEach(({name,tab},i)=>{
     const next=TABS[(i+step)%TABS.length]; selectTab(next.name); next.tab.focus();
   };
 });
-function openHash(){ const name=location.hash.slice(1); if(TABS.some(t=>t.name===name)) selectTab(name); }
+// an address that names no tab opens the first
+function openHash(){ const name=location.hash.slice(1); selectTab(TABS.some(t=>t.name===name) ? name : TABS[0].name); }
 window.addEventListener("hashchange",openHash);
 
 const THEME_KEY="fd2-growth-theme";
