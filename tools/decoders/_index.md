@@ -17,8 +17,8 @@ LLLLLL DAT archive parser + 各遊戲資源檔解碼器。
   run 格式，非 rle_blit）。rle_blit 適用資源：FIGANI / BG / FDICON / FDOTHER sprite /
   FDSHAP tile（皆 round-trip render 驗證）。
 - `fdtxt_parser.py` — FDTXT.DAT parser + dialog VM tokeniser。
-- `fdtxt_dialog_decoder.py` — 從 FDTXT entry 渲染為 markdown，含 `[OPCODE]` 標註；
-  optional `--readable` 模式可帶 `--glyph-table` 指定 lookup JSON。
+- `fdtxt_dialog_decoder.py` — FDTXT.DAT 的對話全文，說話者依 `rebuild_info/records/dialog_speakers/`
+  的紀錄寫成人名；`--idx` 輸出一筆，`--update`／`--check` 改寫或檢查章節文件與結局文字中的全文區塊。
 - `fdfield_event_decoder.py` — FDFIELD turn-event hook table parser (16 × 3 byte)。
 - `fdfield_char_spawn_decoder.py` — FDFIELD char_spawn_record (0x1A bytes/record) parser。
 - `fdfield_layout_inspector.py` — FDFIELD per-chapter entry layout 統計與驗證。

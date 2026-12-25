@@ -65,6 +65,7 @@
 | 資料夾 | 做什麼、什麼時候用 |
 |---|---|
 | `decoders/` | DAT archive 與各資源檔的解碼器（FDTXT、FDFIELD、FDSHAP、DATO、FDMUS、BG、FDICON、RLE） |
+| `dialog_speakers/` | 對話說話者的紀錄（`rebuild_info/records/dialog_speakers/`）：點名、列出判斷用的證據。改了說話者的紀錄後用 |
 | `media_convert/` | 把一張圖、一首樂曲或一個音效從遊戲檔轉成 PNG、標準 MIDI 或 WAV |
 | `glyph/` | 渲染中文字 glyph，並與倚天字型比對，得出 glyph id 與 Big5 的對照 |
 | `rsrc_unresolved/` | 以真實遊戲檔驗證 FDOTHER、ANI、FDSHAP、TAI 的格式結論 |

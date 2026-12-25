@@ -21,6 +21,7 @@
 | `exceptions/` | 附理由的例外紀錄：每項一份 `<主題>.md` | 需要時 | `tools/data_rollcall/`（只看 `## 資料定義缺陷` 一節） |
 | `requests/` | 詞彙補充請求：每個請求一份 `<編號>-<主題>.md` | 逐函式改寫時 | — |
 | `kb/` | 知識庫核對紀錄：每份文件一份，路徑是 `kb/<文件路徑>.md` | 知識庫翻新時 | `tools/kb_rollcall/` |
+| `dialog_speakers/` | 對話說話者：角色編號對人名的對照表 `characters.tsv`，與 FDTXT.DAT 每一筆的逐處判斷 `entry_NN.tsv` | 對話說話者改成人名時 | `tools/dialog_speakers/` |
 | `emulation/` | 函式級模擬差分的輸入清單：每個函式一份 `<函式>.md` | 逐函式改寫時 | — |
 | `ghidra/` | Ghidra 對齊：保留的 flow override 與理由（`flow_overrides.tsv`）、確定沒有 src/ 定義的遊戲函式（`no_src.tsv`） | 逐函式改寫時 | `tools/ghidra_align/` |
 | `register_state/` | 手寫組語函式之間經暫存器共用的狀態：`functions.tsv`，有手寫組語成員的單位每個成員一列 | 逐函式改寫開跑前；之後發現新的一組時 | `tools/rewrite_run/plan.py` |
@@ -391,6 +392,26 @@ kind = "text"
 **`## 引用例外`**：點名說正文的引用不成立、但判斷者確認沒有錯時，一列寫一個引用（照點名列出的文字）與理由。
 
 **`## 比對 <名稱>`**：大型資料表（`kind = "table"`）與對話全文（`kind = "text"`）的對應規則，由判斷者寫，寫法見 `tools/kb_rollcall/table_compare/_index.md` 與 `tools/kb_rollcall/text_compare/_index.md`。段落以 `compare <名稱>` 引用。
+
+## dialog_speakers/：對話說話者
+
+FDTXT.DAT 的每個說話者標記（控制碼加一個運算元）是誰。對話解碼工具依這份紀錄輸出 `[人名]`；章節文件的核對紀錄以 `repo rebuild_info/records/dialog_speakers/entry_NN.tsv` 與 `repo rebuild_info/records/dialog_speakers/characters.tsv` 為說話者的證據。UTF-8、tab 分隔，第一行是欄名。
+
+**`characters.tsv`**：`char_id name status picture basis judge note`，每個用到的角色編號一列。標記的運算元是角色編號（`fd2_find_char_by_id_or_template`），畫面顯示的頭像是那個角色當時的 `form_id`；只有 `TOP_BY_CHAR_ID` 的 0x27 直接當頭像編號。不是由對話資料、而是由程式指定說話者的編號也列在這裡，`note` 寫明用處。
+
+**`entry_NN.tsv`**：`entry page n op operand name status basis judge note`，NN 是 FDTXT 的筆號（兩位數）。以戰場欄位指定的標記（`TOP_BY_SLOT`、`BOTTOM_BY_SLOT`）每處一列；以角色編號指定的標記只有在說話者與對照表不同時才寫一列，這一列優先於對照表。
+
+| 欄 | 內容 |
+| --- | --- |
+| `char_id`、`operand` | `0xNN` |
+| `page`、`n` | 頁碼從 0 起算；`n` 是該頁第幾個說話者標記，從 1 起算 |
+| `op` | `TOP_BY_CHAR_ID`、`BOTTOM_BY_CHAR_ID`、`TOP_BY_SLOT`、`BOTTOM_BY_SLOT`（控制碼 −0x11～−0x14，名稱同 `src/include/dialog.h`） |
+| `name` | 輸出在對話中的名稱。有名字的角色寫名稱表正名；共用頭像、沒有名字的寫身分，也就是名稱表的單位名（例如 `獸人`）。會隨玩家的隊伍而不同的寫 `我方隊員`，`note` 寫明範圍。不寫編號 |
+| `status` | `確定`，或 `待確認`（把握不足，`note` 寫原因與還缺什麼證據） |
+| `picture` | 判斷者看到的頭像：DATO.DAT 第幾張、畫的是什麼人 |
+| `basis` | 依據：asm 位址、`FDFIELD.DAT` 的出場紀錄、戰場存檔、名稱表的頁、對白中的稱呼 |
+| `judge` | 判斷者，不能是 `script` |
+| `note` | 補充，可以是空的 |
 
 ## emulation/<函式>.md：函式級模擬差分的輸入清單
 

@@ -1,196 +1,171 @@
-"""FDTXT.DAT dialog dump generator — renders every page's bytecode as a
-markdown document with inline control-code annotations.
+"""FDTXT.DAT dialogue transcripts: every page as text, with the name of whoever speaks.
 
-Notation produced:
-    [OPCODE]            zero-arg control (END / PAGE_BREAK / PARAGRAPH / ...)
-    [OPCODE=0xNNNN]     one-arg control (PORTRAIT_*=arg)
-    {ascii char}        printable ASCII glyph (0x20..0x7E rendered as-is)
-    <NNNN>              non-ASCII glyph (rendered as half-width angle bracket + hex id)
-
-Optional readable mode (--readable) substitutes glyph IDs with the actual
-Chinese characters using a JSON lookup file you supply via --glyph-table.
-The expected JSON shape is {"lookup": {"0x0123": "字", ...}}.
+Notation:
+    [NAME]              a speaker box opens; NAME comes from the judges' records
+                        (rebuild_info/records/dialog_speakers/, read by tools/dialog_speakers/)
+    [PAGE_BREAK] ...    the other control codes, by their fdtxt_parser.py name
+    a character         a glyph, from assets/tables/glyph_id_to_character.csv
+    〈NNNN〉            a glyph without a character
 
 CLI:
-    python tools/decoders/fdtxt_dialog_decoder.py --idx 1
-    python tools/decoders/fdtxt_dialog_decoder.py --stdout 0
-    python tools/decoders/fdtxt_dialog_decoder.py --idx 1 --out chapter_01.md
-    python tools/decoders/fdtxt_dialog_decoder.py --idx 1 --readable \
-        --glyph-table /path/to/glyph_lookup.json
+    python tools/decoders/fdtxt_dialog_decoder.py --list
+    python tools/decoders/fdtxt_dialog_decoder.py --idx 1 [--out FILE]
+    python tools/decoders/fdtxt_dialog_decoder.py --update chapters/chapter_04.md ...
+    python tools/decoders/fdtxt_dialog_decoder.py --check  chapters/chapter_04.md ...
+
+--update rewrites the transcript blocks of a document (chapters/chapter_NN.md and
+assets/text/endgame_text.md) and leaves everything else alone; --check only reports the
+blocks that differ, exit code 1. --all stands for every document that has transcripts.
 """
 from __future__ import annotations
 
 import argparse
-import json
+import csv
+import re
 import sys
+from functools import lru_cache
 from pathlib import Path
 
-# tools/decoders/fdtxt_dialog_decoder.py -> decoders -> tools -> fd2_reverse
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_OUT_DIR = REPO_ROOT / "workspace" / "decoders" / "fdtxt_dialog"
-
-# Make sibling fdtxt_parser importable
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from fdtxt_parser import FdtxtArchive, Token, tokenize  # noqa: E402
+sys.path.insert(0, str(REPO_ROOT / "tools" / "dialog_speakers"))
+from fdtxt_parser import FdtxtArchive, tokenize  # noqa: E402
+from speakers import OPS, RecordError, Speakers, page_markers  # noqa: E402
+
+GLYPHS = REPO_ROOT / "assets" / "tables" / "glyph_id_to_character.csv"
+ENDGAME = "assets/text/endgame_text.md"
+DOCUMENTS = [f"chapters/chapter_{n:02d}.md" for n in range(1, 31)] + [ENDGAME]
 
 
-READABLE_MODE = False
-_glyph_lookup: dict[str, str] = {}
-
-LINE_BREAK_OPCODES = {
-    "PAGE_BREAK",
-    "PARAGRAPH",
-    "SUB_DIALOG_A",
-    "SUB_DIALOG_B",
-    "PORTRAIT_LEFT_BY_ID",
-    "PORTRAIT_RIGHT_BY_ID",
-    "PORTRAIT_LEFT_BY_CHAR",
-    "PORTRAIT_RIGHT_BY_CHAR",
-}
+@lru_cache(maxsize=None)
+def glyphs() -> dict[int, str]:
+    with open(GLYPHS, encoding="utf-8-sig", newline="") as f:
+        return {int(r["glyph_id_hex"], 16): r["character"] for r in csv.DictReader(f)}
 
 
-def load_glyph_lookup(path: Path) -> dict[str, str]:
-    if not path.exists():
-        raise FileNotFoundError(f"glyph table not found: {path}")
-    data = json.loads(path.read_text(encoding="utf-8"))
-    return data.get("lookup", data)
-
-
-def render_token(tok: Token) -> str:
-    """Render a single token. Glyph ids 0x20..0x7E NOT treated as ASCII because
-    FD2's font_sheet has Chinese glyphs at low fids too (e.g. 0x007D = 大 bitmap,
-    not '}'). The only correct way to substitute Chinese is the glyph lookup."""
-    if tok.name == "GLYPH":
-        v = tok.value
-        if READABLE_MODE:
-            ch = _glyph_lookup.get(f"0x{v:04X}", "")
-            if ch:
-                return ch
-            return f"<{v:04X}>"
-        return f"<{v:04X}>"
-    if not tok.args:
-        return f"[{tok.name}]"
-    arg_str = ",".join(f"0x{a:04X}" for a in tok.args)
-    return f"[{tok.name}={arg_str}]"
-
-
-def render_page(page_bytes: bytes) -> str:
-    lines: list[str] = []
-    current: list[str] = []
-
-    def flush():
-        if current:
-            lines.append("".join(current))
-            current.clear()
-
-    for tok in tokenize(page_bytes):
-        rendered = render_token(tok)
-        if tok.name in LINE_BREAK_OPCODES:
-            flush()
-            lines.append(rendered)
-        elif tok.name == "END":
-            flush()
-            lines.append(rendered)
-            break
+def render_page(archive: FdtxtArchive, speakers: Speakers, idx: int, page: int) -> str:
+    """One page: a line per control code or speaker, and the text between them."""
+    lines, text = [], ""
+    markers = iter(page_markers(archive, idx, page))
+    for tok in tokenize(archive.page_bytes(idx, page)):
+        if tok.name == "GLYPH":
+            text += glyphs().get(tok.value, f"〈{tok.value:04X}〉")
+        elif tok.name == "NUMBER":
+            text += "[NUMBER]"
         else:
-            current.append(rendered)
-    flush()
+            if text:
+                lines.append(text)
+            text = ""
+            lines.append(f"[{speakers.name(next(markers)) if tok.name in OPS else tok.name}]")
     return "\n".join(lines)
 
 
-def render_entry_markdown(archive: FdtxtArchive, idx: int) -> str:
+def render_entry_markdown(archive: FdtxtArchive, speakers: Speakers, idx: int) -> str:
     meta = archive.entry_meta(idx)
-    n_pages = archive.page_count(idx)
-    out: list[str] = []
-    out.append(f"# FDTXT entry {idx} - {meta.purpose}")
-    out.append("")
-    out.append("## Entry metadata")
-    out.append("")
-    out.append(f"- idx: {idx}")
-    out.append(f"- purpose: {meta.purpose}")
-    out.append(f"- range: [0x{meta.start:x}, 0x{meta.end:x}) size {meta.size} bytes")
-    out.append(f"- page_count: {n_pages}")
-    out.append("")
-    out.append("## Notation")
-    out.append("")
-    out.append("- `[OPCODE]` / `[OPCODE=0xNNNN]` - dialog VM control codes")
-    out.append("- `{ascii char}` - printable ASCII glyph (atlas indices 0x20-0x7E)")
-    if READABLE_MODE:
-        out.append("- Chinese characters - readable mode: substituted from glyph lookup table")
-        out.append("- `<NNNN>` - fallback when glyph_id has no lookup entry")
-    else:
-        out.append("- `<NNNN>` - non-ASCII glyph index into chinese_font_sheet (FDOTHER.DAT[4])")
-    out.append("")
-    out.append("## Pages")
-    out.append("")
-    page_offsets = archive.page_offsets(idx)
-    for p in range(n_pages):
-        start = page_offsets[p]
-        end = page_offsets[p + 1] if p + 1 < n_pages else meta.size
-        out.append(f"### Page {p}  (offset 0x{start:x}, span {end - start} bytes)")
-        out.append("")
-        out.append("```text")
-        try:
-            page_bytes = archive.page_bytes(idx, p)
-            out.append(render_page(page_bytes))
-        except Exception as e:
-            out.append(f"<decode error: {e}>")
-        out.append("```")
-        out.append("")
+    offsets = [*archive.page_offsets(idx), meta.size]
+    out = [f"# FDTXT entry {idx} - {meta.purpose}", "",
+           f"range [0x{meta.start:x}, 0x{meta.end:x}), size {meta.size} bytes, "
+           f"{archive.page_count(idx)} pages.", ""]
+    for p in range(archive.page_count(idx)):
+        out += [f"### Page {p}  (offset 0x{offsets[p]:x}, span {offsets[p + 1] - offsets[p]} bytes)", "",
+                "```text", render_page(archive, speakers, idx, p), "```", ""]
     return "\n".join(out)
 
 
-def _build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(description="FDTXT.DAT dialog dump generator")
+def rewrite(archive: FdtxtArchive, speakers: Speakers, doc: str, text: str) -> tuple[str, list[str]]:
+    """The document with its transcript blocks decoded again, and where they differed.
+
+    A chapter holds the entry of its own number; endgame_text.md names the entry in a
+    `## Entry N` heading. A block belongs to the `### Page N` heading right above it."""
+    chapter = re.fullmatch(r"chapters/chapter_(\d\d)\.md", doc)
+    if not chapter and doc != ENDGAME:
+        raise ValueError(f"{doc}: 不是有對話全文的文件")
+    entry = int(chapter.group(1)) if chapter else None
+    page, seen, diffs, out = None, set(), [], []
+    lines = text.split("\n")
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        out.append(line)
+        i += 1
+        if m := re.match(r"## Entry (\d+)\b", line):
+            entry, page = int(m.group(1)), None
+        elif m := re.match(r"### Page (\d+)\b", line):
+            page = int(m.group(1))
+        elif line.startswith("#"):
+            page = None
+        elif line.startswith("```"):
+            end = lines.index("```", i)
+            body = lines[i:end]
+            if line == "```text" and page is not None:
+                if (entry, page) in seen:
+                    raise ValueError(f"{doc}:{i}: 第 {entry} 筆第 {page} 頁出現兩次")
+                seen.add((entry, page))
+                new = render_page(archive, speakers, entry, page).split("\n")
+                if new != body:
+                    diffs.append(f"{doc}:{i}: 第 {entry} 筆第 {page} 頁與解碼結果不同")
+                body, page = new, None
+            out += [*body, "```"]
+            i = end + 1
+    want = {(e, p) for e in {e for e, _ in seen} | ({entry} if chapter else {31, 32, 33})
+            for p in range(archive.page_count(e))}
+    if missing := sorted(want - seen):
+        raise ValueError(f"{doc}: 缺 " + "、".join(f"第 {e} 筆第 {p} 頁" for e, p in missing))
+    return "\n".join(out), diffs
+
+
+def documents(archive: FdtxtArchive, speakers: Speakers, docs: list[str], update: bool) -> int:
+    changed = 0
+    for doc in docs:
+        path = REPO_ROOT / doc
+        with open(path, encoding="utf-8", newline="") as f:
+            raw = f.read()
+        new, diffs = rewrite(archive, speakers, doc, raw.replace("\r\n", "\n"))
+        changed += len(diffs)
+        if update and diffs:
+            with open(path, "w", encoding="utf-8", newline="") as f:
+                f.write(new.replace("\n", "\r\n") if "\r\n" in raw else new)
+            print(f"{doc}: 改寫 {len(diffs)} 頁")
+        elif not update:
+            print("\n".join(diffs) if diffs else f"{doc}: 相同")
+    return 0 if update or not changed else 1
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(description="FDTXT.DAT 對話全文")
     g = p.add_mutually_exclusive_group(required=True)
-    g.add_argument("--idx", type=int, metavar="IDX",
-                   help="render entry IDX to stdout or --out")
-    g.add_argument("--stdout", type=int, metavar="IDX",
-                   help="alias for --idx (printed to stdout)")
-    g.add_argument("--list", action="store_true",
-                   help="list all 34 entries with their page counts")
-    p.add_argument("--out", type=Path,
-                   help=f"write rendered markdown to file (default: stdout). "
-                   f"When writing files, prefer workspace/decoders/fdtxt_dialog/")
-    p.add_argument("--readable", action="store_true",
-                   help="substitute glyph ids with Chinese chars from --glyph-table")
-    p.add_argument("--glyph-table", type=Path,
-                   help="JSON file with {'lookup': {'0xNNNN': 'char', ...}}")
-    return p
-
-
-def main(argv=None):
-    global READABLE_MODE, _glyph_lookup
-    args = _build_parser().parse_args(argv)
-    if args.readable:
-        if not args.glyph_table:
-            sys.stderr.write(
-                "--readable requires --glyph-table /path/to/lookup.json\n"
-            )
-            return 2
-        _glyph_lookup = load_glyph_lookup(args.glyph_table)
-        READABLE_MODE = True
-        print(f"[readable mode] loaded {len(_glyph_lookup)} glyph entries",
-              file=sys.stderr)
-
+    g.add_argument("--list", action="store_true", help="列出每一筆與頁數")
+    g.add_argument("--idx", type=int, help="輸出這一筆的全文")
+    g.add_argument("--update", nargs="*", metavar="DOC", help="改寫文件中的對話全文區塊")
+    g.add_argument("--check", nargs="*", metavar="DOC", help="列出與解碼結果不同的區塊")
+    p.add_argument("--all", action="store_true", help="--update、--check 處理全部有對話全文的文件")
+    p.add_argument("--out", type=Path, help="--idx 寫到這個檔案（預設 stdout）")
+    args = p.parse_args(argv)
+    sys.stdout.reconfigure(encoding="utf-8")
     archive = FdtxtArchive.from_default()
-
     if args.list:
         print(f"{'idx':>3}  {'pages':>5}  purpose")
         for m in archive.all_metas():
-            try:
-                n = archive.page_count(m.idx)
-            except Exception:
-                n = -1
-            print(f"{m.idx:>3}  {n:>5}  {m.purpose}")
+            print(f"{m.idx:>3}  {archive.page_count(m.idx):>5}  {m.purpose}")
         return 0
-
-    idx = args.idx if args.idx is not None else args.stdout
-    md = render_entry_markdown(archive, idx)
+    try:
+        speakers = Speakers(archive)
+        if speakers.problems:
+            raise RecordError("說話者紀錄有問題，先跑 tools/dialog_speakers/speakers.py：\n"
+                              + "\n".join(speakers.problems))
+        if args.idx is None:
+            docs = args.update if args.update is not None else args.check
+            if bool(docs) == args.all:
+                p.error("給文件名稱或 --all，二擇一")
+            return documents(archive, speakers, DOCUMENTS if args.all else
+                             [d.replace("\\", "/") for d in docs], args.update is not None)
+        md = render_entry_markdown(archive, speakers, args.idx)
+    except (RecordError, ValueError, OSError) as e:
+        print(f"FAIL {e}", file=sys.stderr)
+        return 1
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(md + "\n", encoding="utf-8")
-        print(f"wrote {args.out}", file=sys.stderr)
     else:
         print(md)
     return 0
