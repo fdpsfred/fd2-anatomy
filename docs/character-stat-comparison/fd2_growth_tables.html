@@ -424,7 +424,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
       </div>
       <div>
         <h4>命中／迴避／MV</h4>
-        <p><b>命中</b>與<b>迴避</b>由 DX 導出（<code>recalculate_combat_stats</code>）：未裝備時皆＝DX，裝備才分別加 HT／EV 加成，故不另列欄。<b>MV 移動力</b>固定不隨等級、只在轉職時 +bonus。EX 為經驗值 carry，非屬性。</p>
+        <p><b>命中</b>與<b>迴避</b>由 DX 導出（<code>recalculate_combat_stats</code>）：未裝備時皆＝DX，裝備才分別加 HT／EV 加成，故不另列欄。<b>MV 移動力</b>不隨等級變化，轉職時依新職業增加；使用風精之羽永久增加的部分沒有算進來。EX 為經驗值 carry，非屬性。</p>
       </div>
       <div>
         <h4>最小 vs 最大版本</h4>
@@ -3355,7 +3355,7 @@ function renderDetail(){
       (c.promotable?'<span class="chip">可轉職 <b>'+(c.segments.length-1)+'</b> 種</span>':'<span class="chip">不可轉職</span>')+
     '</div>'+
     '<div class="basegrid">'+STATS.map(s=>'<div class="statcell"><div class="k">'+STAT_LABEL[s]+' 基礎</div><div class="v num">'+c.base[s]+'</div></div>').join("")+'</div>'+
-    '<p class="note-dx">命中／迴避未裝備時皆＝DX（遊戲由 DX 導出，裝備才分別加 HT／EV 加成，故不另列欄）；MV 移動力固定不隨等級，僅轉職時 +bonus。</p>';
+    '<p class="note-dx">命中／迴避未裝備時皆＝DX（遊戲由 DX 導出，裝備才分別加 HT／EV 加成，故不另列欄）；MV 移動力不隨等級變化，轉職時依新職業增加，不含使用風精之羽的增加。</p>';
   if(c.buggy && c.buggy.length){
     html+='<div class="chips" style="margin-top:12px"><span class="chip" style="border-color:var(--max);color:var(--max)">⚠ 機制上可轉 '+c.buggy.map(b=>b.job_name).join("、")+'，但轉職會 crash，不列入</span></div>';
   }

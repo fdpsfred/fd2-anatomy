@@ -2,8 +2,10 @@
 
     python tools/growth_table/test_growth_table.py [-k NAME]
 
-The expected values come from the strategy guide transcribed in .claude/skills/fd2-knowledge/data/,
-which was measured by players and knows nothing of this tool.
+Most expected values come from the strategy guide transcribed in .claude/skills/fd2-knowledge/data/: its
+growth table is a dump of FD2.EXE, its stats at each level are the guide's own figures. Where the guide is
+wrong the expected value was judged by FD2.LE and the asm; each such place says so. Races, promotion items
+and a few base values come from assets/.
 """
 from __future__ import annotations
 
@@ -64,7 +66,7 @@ GUIDE_ERRORS = {
     ("謝多", "dx"): -27,         # 0x6200F: 50, so 50 + 3 * 7 = 71; the guide says 44
     ("巴拿羅西亞", "dp"): 30,    # 0x6203D: 130, so 130 + 9 * 5 = 175; the guide says 205
 }
-# The guide lets 米亞斯多德 join at level 18, the level of his spawn record in chapter 12. But
+# The guide first lists 米亞斯多德 at level 18, as a guest in chapter 12, and counts his growth from there. But
 # fd2_chapter_12_end writes the units on the field back (0x2388B) before he joins (0x23892), so he has the
 # level of his base entry, 21: three level-ups fewer are left to chance.
 MIASTOD_JOINS = (21, {"ap": 147, "dp": 105, "dx": 56, "hp": 245, "mp": 0})
@@ -156,6 +158,13 @@ class Data(unittest.TestCase):
     def test_move_range_is_the_guide_s(self):
         self.assertEqual({(c.name, f.job_name): f.move_range for c in self.chars for f in c.forms},
                          {(name, j[0]): int(j[6]) for name, jobs in guide_jobs().items() for j in jobs})
+
+    def test_gains_are_the_guide_s(self):
+        """First table: the largest gain, and the smallest in brackets when it differs."""
+        listed = {(name, j[0]): [tuple(map(int, re.findall(r"\d+", cell)))[::-1] for cell in j[1:6]]
+                  for name, jobs in guide_jobs().items() for j in jobs}
+        self.assertEqual({(c.name, f.job_name): [tuple(sorted(set(f.gains[s]))) for s in STATS]
+                          for c in self.chars for f in c.forms}, listed)
 
     def test_join_level_is_the_guide_s(self):
         self.assertEqual({c.name: c.join_level for c in self.chars},
@@ -257,6 +266,30 @@ class Page(unittest.TestCase):
                  "growth": {"hp": [11, 14], "mp": [0, 0], "ap": [9, 13], "dp": [8, 9], "dx": [2, 3]}}]})
         self.assertEqual(chars["凱拉斯"]["buggy"], [{"job_name": "聖戰士"}])
         self.assertFalse(chars["凱拉斯"]["promotable"])
+
+    def test_the_parameters_of_the_page_give_the_stats_of_the_guide(self):
+        """The formulas of the page, applied to what it holds: spawn stats, then one gain per level-up; a
+        promotion adds one gain at once and starts at level 1."""
+        build_page.main(["--out", str(self.page)])
+        got = {}
+        for c in self.data()["chars"]:
+            first, *promotions = c["segments"]
+            joined = {s: c["base"][s] + first["growth"][s][0] * (c["join"] - (s in ("hp", "mp"))) for s in STATS}
+            got[c["name"], first["job_name"], c["join"]] = joined, joined
+            low, high = ({s: joined[s] + first["growth"][s][k] * (c["cap"] - c["join"]) for s in STATS}
+                         for k in (0, 1))
+            got[c["name"], first["job_name"], c["cap"]] = low, high
+            for p in promotions:
+                got[c["name"], p["job_name"], p["to"]] = tuple(
+                    {s: start[s] + p["growth"][s][k] * p["to"] for s in STATS} for k, start in enumerate((low, high)))
+        joins = {(name, level) for name, (level, _) in guide_joins().items()}
+        listed = [r for r in guide_stats() if r[3] != "M" and (r[2] in (40, 99) or (r[0], r[2]) in joins)
+                  and (r[0], r[2]) not in (("蓋亞", 40), ("渥德", 40))]
+        self.assertEqual({r[:3] for r in listed}, set(got))
+        for name, job, level, which, stats in listed:
+            low, high = got[name, job, level]
+            with self.subTest(character=name, job=job, level=level, which=which):
+                self.assertEqual({s: high[s] if which else (low[s] + high[s]) / 2 for s in STATS}, stats)
 
     def test_check_tells_whether_the_page_is_up_to_date(self):
         build_page.main(["--out", str(self.page)])

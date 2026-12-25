@@ -19,8 +19,8 @@ OUT = Path(__file__).resolve().parents[2] / "workspace" / "growth_table"
 PAGE_STATS = ("hp", "mp", "ap", "dp", "dx")             # the order of the page
 GROWTH_FIELDS = ("ap", "dp", "dx", "hp", "mp")          # the order of struct character_growth
 
-# Promotions the menu offers but that stop the game: program_info/known_bugs.md, item 1.
-CRASHING_PROMOTIONS = {"CHAR_KAILAS": 0x30}
+# Characters whose default promotion the menu offers but that stops the game: program_info/known_bugs.md, item 1.
+CRASHING_PROMOTIONS = {"CHAR_KAILAS"}
 
 
 class Row(NamedTuple):
@@ -134,7 +134,8 @@ class _Reader:
         job, bonus = self.promotion[form_id - self.promoted_base]
         gains = self.gains(form_id)
         return Form(form_id, self.name("JOB", job), self.key_item(basic.form_id, form_id), bonus,
-                    basic.move_range + bonus, gains, self.growth[form_id][10], _grow(basic.rows[-1], range(1, self.level_max + 1), gains))
+                    basic.move_range + bonus, gains, self.growth[form_id][10],
+                    _grow(basic.rows[-1], range(1, self.level_max + 1), gains))
 
     def join_level(self, char_id: int) -> int:
         """fd2_init_runtime_char_from_base_growth gives a new member the level of its base entry. Then
@@ -157,7 +158,7 @@ class _Reader:
         return level
 
     def character(self, char_id: int) -> Character:
-        crash = {f for c, f in CRASHING_PROMOTIONS.items() if self.s.u.id[c] == char_id}
+        crash = {self.promoted_base + char_id for c in CRASHING_PROMOTIONS if self.s.u.id[c] == char_id}
         targets = [f for f in self.s.u.promotions.get(char_id, ()) if f not in crash]
         level = self.join_level(char_id)
         basic = self.basic_form(char_id, level, self.level_cap.get(char_id, self.level_max))
