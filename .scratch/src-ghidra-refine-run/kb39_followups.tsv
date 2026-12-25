@@ -1,0 +1,83 @@
+n	ticket	doc	text
+1	42	program_info/battle.md	第 114 行的暴擊公式沒有含武器加成；「weapon_elem」在 src/ 是 special_chance，「武器 class」是 special_type（0x1EE17-0x1EE20）。
+2	42	program_info/table.md	第 28 行、第 49-50 行對魔抗表的說法不對：btltab.c 只有註解，程式整批複製到堆疊後讀副本。
+3	42	program_info/spell.md	TAI.DAT 不是「必殺技／召喚背景層」，是地形底座，一般法術也載入（0x2A93A）。必殺技名稱：0x18 破龍擊、0x1C 淒煌斬。
+4	42	program_info/anim.md	0x51F75 是第 0 格播放的音效編號（0 表示不播），不是「主 SFX 觸發 frame」；三張表各 33 項，不是 spell_id 0..35；在 src/ 是 fd2_animate_spell_impact_per_target 的區域陣列初值。
+5	42	program_info/anim.md	FIGANI 一節仍用舊說法（portrait_id × 3 + {basic/extended/placeholder}、+4 type、sfx_hook_id、「所有特殊攻擊與召喚」），改用 resource_info/figani.md 的名稱；一般法術也用這個播放函式（0x2A6BD）。
+6	42	program_info/save.md	`+0x30C5 != 0xFF` 不是「通關旗標」，是戰場存檔的 chapter_id，0xFF 代表沒有；沒有存檔或 checksum 不符時標題選單只有 1 個選項（0x1F8A5、0x1FDEC-0x1FE07）；「讀流程一律比對 checksum」不對，分三種，見 resource_info/save_format.md；檔案結構摘要重複可改連結。
+7	42	program_info/town_menu.md	第 268 行附近「酒館」應為「酒店」。
+8	42	program_info/known_bugs.md	戰場存檔 checksum 不符時顯示「戰況記錄被破壞了，放棄讀取！」，按鍵後照樣載入（0x100B5-0x1010A）；沒有 runtime 實測。
+9	42	program_info/battle.md、field.md、rsrc.md	battle.md 315–316 行：踩格事件的索引寫成 terrain_class，實際是格子的事件編號（tile_info +2；0x13A6B–0x13A7F）；121 行附近「tile_id 取自 buffer +5」不對，+5 是 terrain_class，圖磚編號在 +0（0x12E76、0x12E96）。
+10	42	program_info/battle.md、field.md、rsrc.md	field.md 312–314、354–357 行：同樣把事件編號稱為 terrain class；0x3A 的處理函式讀的也是 +2（0x355AF），「ch1 classes {0,1,2}」這類統計要重新核對。
+11	42	program_info/battle.md、field.md、rsrc.md	rsrc.md 82 行：`scene_id` 應為 `tile_set_id`。
+12	42	program_info/battle.md、table.md、spell.md	battle.md「升級與屬性成長」：「升級 roll 的組語證據見 character_growth.md」要改，依據是 0x1E53F-0x1E558；growth_pair[0]/[1] 改 min/max。
+13	42	program_info/battle.md、table.md、spell.md	table.md：character_growth 一段的 byte[0]、byte[1] 改用新欄位名。
+14	42	program_info/battle.md、table.md、spell.md	spell.md 92 行附近：cast_range 在 0x10 以上寫成「直線長度」；fd2_compute_aoe_targets 標的是十字形（0x148C7-0x1493E），只有音速刃收集目標時才掃直線。
+15	42	program_info/dialog.md、rsrc.md	dialog.md「Speaker 切換」左右寫反：0x728 是第 5 列第 232 欄（畫面右上，原樣繪製），0x9017 是第 115 列第 87 欄（左下，翻轉繪製）（0x16174、0x1625E、0x1657E）。
+16	42	program_info/dialog.md、rsrc.md	dialog.md 控制碼：0xFFEF／0xFFEE 寫「載敵方」、0xFFED／0xFFEC 寫「載友方」都不對，前兩個以角色編號尋找單位，後兩個以陣列位置指定；「首 byte = header 大小」應是畫格 0 位移的低 byte。
+17	42	program_info/dialog.md、rsrc.md	rsrc.md 133 行：0x80～0x84 寫成「五個固定座標的劇情角色特例」，應是城鎮設施的說話者。
+18	42	program_info/spell.md	第四節 effect_code 表改連結到 assets/tables/item_effect.md「使用效果」；舊欄名 combat_aux_block、status_flags_block、dx_total；永久提高的道具不是「屬性卷軸」；0x20C6F 只處理道具，不是道具／法術分派（呼叫者 0x1BE45、0x152F0）。
+19	42	program_info/town_menu.md	「轉職」一節：`portrait_id`、byte[0]／byte[1]、`combat_aux_block[0x14]` 應改 `form_id`、`job_id`／`mv_bonus`、`move_range`；「等級／職業細節見 assets/jobs.md」改指 assets/tables/class_promotion.md。
+20	42	program_info/known_bugs.md	第 1 項仍用 `portrait_id`，並引用 src/ 已不存在的註解「basic classes 0..0x11 only」「a fixed class with no promotion path」；「槽位 0x30 是殘留的錯配佔位資料」沒有列依據，要核對或標推論。
+21	42	program_info/field.md、rsrc.md	field.md 305、332-335 行：等劇情函式啟動的回合事件漏了第 9 章（0x34AA7-0x34AC5）；329-330 行「第 1 回合沒有 phase 1／0、但有 phase 2」說反了（phase 2 只在回合數加 1 之後觸發，0x1A5B9、0x1A78B；第 12 章有一項在第 1 回合敵方開始前觸發，FDFIELD.DAT[34]+0x3）；仍用 event_code、consequence_idx、event_type 等舊名，phase 1 是友軍回合開始前（0x1A4C5）；可補上「最近空格／指定位置」的放置機制（0x10CB7-0x10D5A，見 resource_info/fdfield.md）。
+22	42	program_info/field.md、rsrc.md	rsrc.md 80-91 行：區段名稱是舊的。
+23	42	program_info/spell.md、battle.md、known_bugs.md、table.md	spell.md：0x18 寫成「淒煌斬」應是破龍擊；必殺技一段 0x1C 寫成熾炎刀、0x1D 寫成音速刃，應是 0x1C 淒煌斬、0x1D 熾炎刀、0x1E 音速刃（倍率 0x277B5-0x277FA）；法術名「祛麻」「麻痺」改正名「袪麻術」「麻庳術」。
+24	42	program_info/spell.md、battle.md、known_bugs.md、table.md	battle.md「法術傷害公式」沒有寫 90%~99.9% 的亂數算式（0x1C850-0x1C895），補好後 assets/spells.md 的算式可改連結。
+25	42	program_info/spell.md、battle.md、known_bugs.md、table.md	known_bugs.md 候選（只讀程式，沒有實跑）：劍技的 AP×倍率小於目標 DP 時傷害是負數，0x27C31-0x27C35 與 0x1C81F 沒有下限檢查，目標 HP 會增加，也不受 HP 上限截止。
+26	42	program_info/spell.md、battle.md、known_bugs.md、table.md	battle.md「出場數值 pipeline」：移動力不用於「施法選點」，把 +0x3B 當步數預算的只有玩家行動選單（0x188D9）、AI 物理攻擊評分（0x142C2）、AI 走位（0x14B9F）；EX、MV、CL、promotion byte[1] 等舊稱換新欄名；物理攻擊的經驗值只在攻擊者是玩家隊伍時計算（0x1EFD6、0x2A20D）。
+27	42	program_info/spell.md、battle.md、known_bugs.md、table.md	table.md 83～87 行：同樣的舊欄名 MV、EX、byte[0]/byte[1]。
+28	42	program_info/dialog.md	「Speaker 切換」一節與 globals 表把 0x728 稱左側、0x9017 稱右側，相反，「左邊面向右、右邊面向左」一起重核；Yes/No 一節的「打字機式逐字動畫」不對，只讓頭像眨眼（見 rebuild_info/records/data/rest_dialog_dialog.md「重大翻案」）。
+29	42	program_info/battle.md、ui_menu.md	`archetype_flag` 改 `race_id`：battle.md 270 行（4/5 是龍人、魔族；「portrait 0x1C」是 form_id 達克塞），ui_menu.md 46 行（10 是龍；「portrait_id == 0x79」是 form_id 沼澤怪物）。
+30	42	program_info/known_bugs.md、battle.md	known_bugs.md 第 2 項把形態 0x1E、0x1F 稱為「主角索爾系」，其實是蓋亞與渥德（0x1E2E0-0x1E2F2）；第 1、2 項仍用 `portrait_id`，應為 `form_id`。
+31	42	program_info/known_bugs.md、battle.md	battle.md「出場數值 pipeline」補上角色加入隊伍的 0x112A5 與章末 fd2_save_runtime_char_to_template（0x11506）寫回會蓋掉隊伍資料；改標題時要一起改 assets/enemies.md 的連結錨點；仍用 class、RA／CL／MV、character_base +7 等舊寫法。
+32	42	program_info/table.md、town_menu.md、rsrc.md	table.md 58 行 `chapter_id - 1`（1-based 章號）應為從 0 起算的 chapter_id；92 行 `bCategory` 應為 `category`。
+33	42	program_info/table.md、town_menu.md、rsrc.md	town_menu.md 81～97 行：`bCategory`；0x526D7 不是 src/ 的全域表；設施位置表進入設施時的縮放也用到（0x2D1EB-0x2D227）；隱藏熱鍵補「游標停在指定選項、熱鍵只移動游標、再按 Enter 或空白鍵」。
+34	42	program_info/table.md、town_menu.md、rsrc.md	rsrc.md 139 行「章節 intro metadata」是舊名。
+35	42	program_info/known_bugs.md、town_menu.md	known_bugs.md 候選（由程式與資料得出，沒有實跑）：商店購買時的「（名字）帶不動了！」（0x2F385）與賣出時的「（名字）沒東西可賣！」（0x2F6A2）用 form_id + 1 查名字，轉職後的形態 0x20–0x43 對到空白頁，所以已轉職的隊員不顯示名字；交付道具用 char_id，沒有這個問題。
+36	42	program_info/known_bugs.md、town_menu.md	town_menu.md 買的一節「五張 short[6] 文字 id 表」：購買流程讀的是 4 個區域陣列（初值 0x526FA、0x52706、0x52712、0x5271E）加全域表 0x5265F；各頁內容連到 assets/text/global_text.md。
+37	42	program_info/battle.md	「出場數值 pipeline」：assets/tables/character_base.md 連到這個標題，改標題要同步；還沒寫 0x112A5 用同樣公式但等級取自 character_base（0x112EE-0x1131B、0x113D5-0x11422）；78 行仍寫 `character_base +7`。
+38	42	program_info/rsrc.md、save.md、_index.md	rsrc.md「地圖小圖快取與 FD2.TMP 往返」：寫入處漏 fd2_load_save_and_init_engine（0x103A9–0x103D4）；「釋放並改寫」快取應為只釋放；結局劇情對戰不走還原路徑；「跳 6-byte magic」其實是三個 uint16（0x18、0x18、0x690）；佈局改連 resource_info/fd2_tmp.md。
+39	42	program_info/rsrc.md、save.md、_index.md	save.md「FD2.TMP swap file」：同樣漏了讀取戰場存檔時的寫入；0x53A61 是指標，快取由 malloc 配置（0x110A3–0x110B0）。
+40	42	program_info/rsrc.md、save.md、_index.md	_index.md 22 行「FD2.TMP portrait roundtrip」應為地圖小圖快取。
+41	42	program_info/town_menu.md	56、70 行附近「劇情章／戰鬥章」改「有城鎮／沒有城鎮」。
+42	42	program_info/	town_menu.md「轉職」：等級／職業細節改指 assets/tables/class_promotion.md；`portrait_id`、`combat_aux_block[0x14]`、byte[1] 是舊名，應為 form_id、move_range、mv_bonus。
+43	42	program_info/	battle.md「物理傷害公式」：爆擊一行只寫 `rng % 100 < 表值`，武器加成寫在後面，翻新時合併。
+44	42	program_info/	spell.md 238 行附近：行動選單的加成沒有上限，0x19～0x1C 也加 30（0x19031-0x19036）；「boss/免疫職」改成職業名機兵、？？？。
+45	42	program_info/	rsrc.md：「已在快取則不做 I/O」不對（0x11033-0x1105E 先讀位移表，才在 0x11117 查找）。
+46	42	program_info/	dialog.md「地圖小圖快取（FDICON.B24）」與 rsrc.md 重複，改連結；`pSprite_state[0]` 現名 sprite_slot（+0x02）。
+47	42	program_info/	known_bugs.md 凱拉斯轉職：0x30 是形態不是頭像；FDICON.B24 中形態 0x30 只有朝下的 3 張，其餘 9 張全透明（仍是合法資料，不能當成當機原因）。
+48	42	program_info/table.md、pathfind.md	table.md 63、64 行：「29 實體列 × 7 B（job 0..0x1A 可定址）」「job_id（0..0x1A）」改 0x00..0x1C；兩個存取函式都不檢查範圍（0x4E53E-0x4E554、0x4E555-0x4E56B）；64 行「移動類別（0x13 飛行、0x10 特殊單位）」是龍騎士、鬥士的職業編號。
+49	42	program_info/table.md、pathfind.md	pathfind.md「Per-job 移動成本表選定」：同上；「特殊單位 0x1C」是達克塞；`portrait_id`（+0x07）應為 form_id；AI 換用劍士的函式漏了 fd2_ai_seek_optimal_position（0x14175）；移動力的來源漏了風精之羽（0x20F0A-0x20F57、0x210D8）。
+50	42	program_info/	town_menu.md：沒有寫 G 鍵依序換曲（0x2CE4D-0x2CE6D）。audio.md：0x10、0x11 是轉職與復活的樂曲、友軍行動時不換曲（0x1A4C5-0x1A51D）可補。
+51	42	program_info/	dialog.md「字模渲染」（約 104 行）：「glyph_idx != 10（空白跳過）」錯；10 是字母 A 的字模，程式遇到它只填背景（0x4EA9B–0x4EA9E）；空白是 0x00B5。
+52	42	program_info/	save.md 12、30-31 行：`pBuf[0x30C5] != 0xFF` 不是「通關旗標」，是戰場存檔的 chapter_id，0xFF＝沒有戰場存檔，決定主選單有沒有 CONTINUE（0x1FDD8-0x1FE07）；checksum 不符或沒有 FD2.SAV 時只有 1 個選項。23 行主選單是 START／LOAD／CONTINUE。
+53	42	program_info/audio.md、rsrc.md	audio.md「隨片附的 AIL driver / patch 檔」：設定程式寫的是 MDI.INI、DIG.INI（遊戲啟動時讀這兩個，0x43EF0、0x41070），.MDI／.DIG 是隨附的驅動程式；SAMPLE.BNK 找不到讀取它的程式。
+54	42	program_info/audio.md、rsrc.md	rsrc.md 3-6 行「所有從資源檔取資料的路徑最終都經過核心載入器」不對：ANI.DAT（0x20497）與 FDICON.B24（0x10A20）自己開檔；列舉漏了 FIGANI、BG、TAI。
+55	42	program_info/known_bugs.md	傳送法杖的 MP 下溢（交接 n=90）已在原版 runtime 重現：第 28 章存檔把希爾法的 mp_current 改成 5（mp_max 276 不變），用傳送法杖後 mp_current 是 65521（5 − 20 取 16 位元餘數，0x1CA89）。狀態畫面與 MP 條顯示 000／276（顯示時轉成有號數），但選法術時以無號數比較，下一回合仍能施法：施放治療術後是 65518。玩家使用時只檢查 mp_max 至少 20 與使用者是希爾法，不看目前 MP（src/ui_menu/status.c 的 fd2_item_command_menu_dispatch）。
+56	42	program_info/	`rebuild_info/records/data/base_work_area_geometry.md`、`base_composite_area.md`（gfx.md）、`consts_exp_level_rule.md`（known_bugs.md、battle.md）、`consts_target_candidate_buffer.md`（fd2_compute_aoe_targets）、`consts_ch16_rule.md`（field.md 第 245 行）、`consts_job_id.md` 第 94 行（spell.md）、`consts_char_id.md`（ui_menu.md 的 0x79）：交接 n=83～89，原文沒有動過。
+57	46	chapters/chapter_23.md	153 行 `tile_attribute_flags_buffer` 應是 `data_fd2_tile_attribute_table_ptr`（0x24A87）。
+58	46	chapters/chapter_15.md	第 33 筆出場紀錄的掉落種類是 0xCB（FDFIELD.DAT[43]+0x3F3），擊倒後得不到東西（0x1AC29）；可補進章節文件。
+59	46	chapters/chapter_28.md、chapter_01.md	chapter_28.md 117 行：第 1–6 頁由回合／踩格事件引用不對；第 1 頁沒有任何地方引用，第 2 頁由死亡掉落指定的事件處理函式 0x47 顯示。chapter_01.md 可補第 32 筆第 10 頁不會顯示（fd2_chapter_01_init 0x32580-0x327AF 只顯示第 0–9 頁）。
+60	46	chapters/_index.md、chapter_26.md	_index.md 第 21 章的條件「收齊 6 件」：實際是前 16 個欄位中「道具 × 持有的單位」恰好六件（0x2418A-0x24229），同一種道具由兩個單位各帶一件會多算，總數 7 就換不到。chapter_26.md「武神鬥服」應為「武神護甲」。
+61	46	chapters/	chapter_01.md 11、12、148、157、175、177 行：悠妮、蓋亞第 1 章就加入並出戰，不是過場 NPC；fd2_mark_char_as_dead(9) 的 9 是戰場格號（盜賊，單位 0x60），不是悠妮。
+62	46	chapters/	chapters/_index.md「條件招募矩陣」：凱麗的 tile_event[0x11] 是她登場時設定的旗標（事件函式 0x19），登場的前提是旗標 0x10（事件函式 0x1A，走到事件格時設定）。
+63	46	chapters/	敵人配置表的舊名稱：chapter_02.md 24-25（索引 66 男村民、65 女村民）；chapter_05.md 31、chapter_10.md 32（索引 1 騎兵；chapter_05.md 26 的「王國正規軍」對白原文確有此詞，由該票判斷）；chapter_10.md 30（索引 67 卡納恩三世；class_id 是舊欄名）；chapter_23.md 21-28、chapter_26.md 24-25、chapter_27.md 18-19、chapter_28.md 19-20、chapter_29.md 19/22/24/25（索引 44 機甲突擊兵、46 機甲射手）；chapter_27.md 15、chapter_28.md 18、chapter_29.md 18（光束砲座）；chapter_25.md 35（索引 5 龍人）。
+64	46	chapters/chapter_NN.md 的「商店」段	全部差一章：第 N 章現在寫的是第 N + 1 章的商店（清單內容本身正確）。第 1 章沒有城鎮與商店；第 2～21 章改用第 N − 2 筆（前一章文件現在的內容）；第 22 章是第 20 筆（Alt+F1，現在寫在第 21 章）；第 23～25 章沒有商店；第 26 章是第 24 筆（Shift+F5，停在教會；目前沒有文件寫到）；第 27 章是第 25 筆（Ctrl+F6，現在寫在第 26 章），它才是最後一個有商店的章；第 28～30 章沒有商店。依據與全表：assets/tables/chapter_town_metadata.md。`python tools/kb_overhaul/gen_ch_shops.py --all` 已改正，可直接產生各章的段落。舊名 `intro_metadata`、「intro 商店選單」一起改；「以隱藏熱鍵開啟」要加上游標停在哪個選項。
+65	46	chapters/chapter_30.md、chapter_01.md	chapter_30.md 40 行：結局第 0/1 頁「包含悠妮的真相說明與道別」不對（第 0 頁眾人慶祝、第 1 頁索爾看見悠妮在天空中，道別在第 5 頁）；137、155 行「chapter 31」是 chapter_id 0x1E 的結局地圖與 FDTXT 第 31 筆；139 行「0x2d fallback」是最後一張介紹的後半段。
+66	46	chapters/chapter_30.md、chapter_01.md	chapter_01.md 148、158 行：fd2_mark_char_as_dead(9) 的 9 是戰場格號，不是悠妮。
+67	46	chapters/	chapters/_index.md 89–91 行：譯名說明改成一句話加連結到 assets/names.md。chapter_13.md 57 行：只有第 1、9 頁有「哈瓦那」，第 2 頁沒有。chapter_15.md 11 行可改成連結。
+68	47	tests/saves/_index.md	同上的舊稱。
+69	47	tools/growth_table/_index.md	仍寫 `_max`；「growth_table[portrait_id]」應為 form_id。
+70	47	tools/rsrc_unresolved/	_index.md 11、23 行，verify_dead.py 2、98、171 行，analyze.py 160 行：仍說 fdother.md 列了 12 個 dead 編號，現在只有 3 個。
+71	47	tools/glyph/_index.md	「使用流程」第 3 步提到產生 glyph_table.json，兩支腳本都不產生。
+72	47	rebuild_info/link/le_layout.md、rebuild_info/ail/inventory.md	le_layout.md「FD2.LE 位址 <-> 另一發行版…」：「未在本專案內獨立複核」過時，.object3 的差 0x19014 已用 95 初版核對（13 張表內容相同）；.object2 沒有固定的差（0x25014、0x25121、0x24D42），後面以此推論編譯器擺放資料的那句要重新核對。
+73	47	rebuild_info/link/le_layout.md、rebuild_info/ail/inventory.md	ail/inventory.md 8-9 行：「SETSOUND.EXE 會產生 .MDI／.DIG」不對，它寫的是 MDI.INI、DIG.INI。
+74	48	.claude/skills/fd2-knowledge/data/offsets.md	72–76 行：「DS 的 10h 位元表直線、最低 4 位元為距離」不符，程式把整個 byte 當範圍代碼；「攻擊範圍最大 3」不對，0x0A、0x0B、0x0C 是 5、7、9；「作用對象只有 00、01」不對，傳送術是 3。
+75	48	.claude/skills/fd2-knowledge/data/offsets.md	道具表起點不是 0x540AC（`0B` 是前一張表的最後 1 byte），是 0x540AD；類型「02=刀」不對，沒有任何道具是 2，刀都是 1；「EV=速度增值」應為迴避率。
+76	48	open_issues.md	84 行「真 dead」用詞與 GLOSSARY 的「殘留內容」不一致。
+77	48	README.md「95 年初版和 98 年合輯版的差異」	沒提到哈諾補上 3 個像素；字模重新編號是 5 個法術改名造成的順延，不是另一件改動。
+78	48	.claude/skills/fd2-knowledge	offsets.md 暴擊率表寫 0x773AF，在 95 初版 FD2.EXE 是 0x774BC。
+79	48	README.md	121 行說 resource_info/ 收有「FD2.LE 結構」，沒有這種文件。
+80	48	.claude/skills/fd2-knowledge/SKILL.md	說明檔的「job IDs (00h-1Ah)」應為 00h-1Ch（交接 n=52）；職業共 29 個，見 assets/jobs.md。
+81	48	GLOSSARY.md	「空槽」說名稱頁空白的編號識別字是 `UNUSED_xx`，有例外：單位 0x4B、0x80～0x84 是系統與城鎮設施的說話者，識別字依用途（UNIT_SYSTEM_SPEAKER 等），職業 0x1B 是 JOB_BLANK（有單位使用）。「？？？」說是職業 0x1A 的正名，職業 0x1C 的名稱頁也是「？？？」（JOB_UNKNOWN_1C，達克塞與沼澤怪物）。
+82	48	README.md	126 行 assets/ 的說明仍寫「27 職業」，應為 29 個，也沒提到種族與專有名詞對照表。
