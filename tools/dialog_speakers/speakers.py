@@ -22,6 +22,7 @@ RECORDS = REPO / "rebuild_info" / "records" / "dialog_speakers"
 STATUSES = ("確定", "待確認")
 CHAR_COLUMNS = ["char_id", "name", "status", "picture", "basis", "judge", "note"]
 PLACE_COLUMNS = ["entry", "page", "n", "op", "operand", "name", "status", "basis", "judge", "note"]
+ENTRY_COLUMNS = ["entry", "by_char_id", "by_slot", "judge", "note"]
 OPS = {
     "PORTRAIT_LEFT_BY_ID": "TOP_BY_CHAR_ID",
     "PORTRAIT_RIGHT_BY_ID": "BOTTOM_BY_CHAR_ID",
@@ -103,6 +104,7 @@ class Speakers:
         self._read_chars()
         for path in sorted(records.glob("entry_*.tsv")):
             self._read_places(path)
+        self._read_entries()
 
     def _read_chars(self) -> None:
         path = self.records / "characters.tsv"
@@ -142,6 +144,24 @@ class Speakers:
                 self.places[key] = row["name"]
             self.problems += [f"{path.name}:{line}: {b}" for b in bad]
 
+    def _read_entries(self) -> None:
+        """entries.tsv: which entries a judge has read through, and how many markers that was."""
+        path = self.records / "entries.tsv"
+        self.read_through: set[int] = set()
+        for line, row in rows(path, ENTRY_COLUMNS):
+            where = f"{path.name}:{line}"
+            entry = int(row["entry"]) if row["entry"].isdigit() else -1
+            if not 0 <= entry < self.archive.entry_count or entry in self.read_through:
+                self.problems.append(f"{where}: 筆號 {row['entry']!r} 不存在或出現兩次")
+                continue
+            self.read_through.add(entry)
+            real = entry_markers(self.archive, entry)
+            slots = sum(m.by_slot for m in real)
+            if (row["by_char_id"], row["by_slot"]) != (str(len(real) - slots), str(slots)):
+                self.problems.append(f"{where}: 遊戲檔有 {len(real) - slots} 個角色編號標記、{slots} 個欄位標記")
+            if row["judge"] in ("", "script"):
+                self.problems.append(f"{where}: 判斷者不能是空的或 script")
+
     def name(self, marker: Marker) -> str:
         """The place's own row first; a marker by char_id falls back to the character table."""
         found = self.places.get(marker.key)
@@ -154,6 +174,8 @@ class Speakers:
     def missing(self, entries) -> list[str]:
         out = []
         for entry in entries:
+            if entry not in self.read_through and entry_markers(self.archive, entry):
+                out.append(f"第 {entry} 筆沒有列在 entries.tsv：還沒有判斷者讀過整筆")
             for m in entry_markers(self.archive, entry):
                 try:
                     self.name(m)

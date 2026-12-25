@@ -401,6 +401,8 @@ FDTXT.DAT 的每個說話者標記（控制碼加一個運算元）是誰。對�
 
 **`entry_NN.tsv`**：`entry page n op operand name status basis judge note`，NN 是 FDTXT 的筆號（兩位數）。以戰場欄位指定的標記（`TOP_BY_SLOT`、`BOTTOM_BY_SLOT`）每處一列；以角色編號指定的標記只有在說話者與對照表不同時才寫一列，這一列優先於對照表。
 
+**`entries.tsv`**：`entry by_char_id by_slot judge note`，每筆有說話者標記的 FDTXT 一列，表示判斷者讀完了整筆：`by_char_id` 處以角色編號指定的標記逐處對過台詞（與對照表不同的寫在 `entry_NN.tsv`），`by_slot` 處以戰場欄位指定的標記逐處判斷過。
+
 | 欄 | 內容 |
 | --- | --- |
 | `char_id`、`operand` | `0xNN` |

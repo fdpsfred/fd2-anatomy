@@ -16,7 +16,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "decoders"))
 import fdtxt_dialog_decoder as decoder  # noqa: E402
-from speakers import CHAR_COLUMNS, PLACE_COLUMNS, RecordError, Speakers, entry_markers  # noqa: E402
+from speakers import (CHAR_COLUMNS, ENTRY_COLUMNS, PLACE_COLUMNS, RecordError,  # noqa: E402
+                      Speakers, entry_markers)
 from fdtxt_parser import FdtxtArchive  # noqa: E402
 
 ARCHIVE = FdtxtArchive.from_default()
@@ -26,11 +27,12 @@ SLOT = "4\t2\t1\tTOP_BY_SLOT\t0x18\t丙\t確定\t0x1\tagent\t"
 
 
 class Case(unittest.TestCase):
-    def load(self, chars: list[str], places: list[str] = (), entry: int = 4) -> Speakers:
+    def load(self, chars, places=(), entries=("4\t16\t4\tagent\t",)) -> Speakers:
         d = tempfile.TemporaryDirectory()
         self.addCleanup(d.cleanup)
         for name, columns, body in (("characters.tsv", CHAR_COLUMNS, chars),
-                                    (f"entry_{entry:02d}.tsv", PLACE_COLUMNS, places)):
+                                    ("entry_04.tsv", PLACE_COLUMNS, places),
+                                    ("entries.tsv", ENTRY_COLUMNS, entries)):
             (Path(d.name) / name).write_text("\n".join(["\t".join(columns), *body]) + "\n", encoding="utf-8")
         return Speakers(ARCHIVE, Path(d.name))
 
@@ -61,6 +63,10 @@ class Records(Case):
     def test_duplicates(self):
         self.assertProblem(self.load([SOL, SOL]), "出現兩次")
         self.assertProblem(self.load([SOL], [SLOT, SLOT]), "出現兩次")
+
+    def test_every_entry_was_read_by_a_judge(self):
+        self.assertIn("第 4 筆沒有列在 entries.tsv：還沒有判斷者讀過整筆", self.load([SOL], entries=[]).missing([4]))
+        self.assertProblem(self.load([SOL], entries=["4\t15\t4\tagent\t"]), "遊戲檔有 16 個角色編號標記、4 個欄位標記")
 
     def test_uncertain_needs_a_reason(self):
         self.assertProblem(self.load([SOL.replace("確定", "待確認")]), "待確認的要在 note 寫原因")
