@@ -1,25 +1,25 @@
 kind	id	ident	existing	note
-character	00	SOL	src: Sol (uitab.c); KB: Lan (chapters/chapter_01.md)	自訂拼寫；沿用 src
+character	00	SOL	KB: Lan (chapters/chapter_01.md)	自訂拼寫
 character	01	HANNO		自訂拼寫
 character	02	TINO		自訂拼寫
-character	03	HAWAT		自訂拼寫；對白另作哈瓦那
+character	03	HAWAT		自訂拼寫；對白與結局另作哈瓦那
 character	04	ARES		西方原名
 character	05	LORNA		西方原名
 character	06	LAITEN	src: laiting (fd2_chapter_event_handler_1e__ch9_laiting_defeat)	自訂拼寫；同名敵方單位見 unit 0x76
-character	07	LANCELOT	src: Lancelot (promote.c)	西方原名
+character	07	LANCELOT		西方原名
 character	08	CELIA		西方原名
-character	09	YUNI	src: Yuni / yuni (chevt2.c, promote.c, fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger)	自訂拼寫；沿用 src
+character	09	YUNI		自訂拼寫
 character	0A	MARIN		自訂拼寫
-character	0B	SOPHIA	src: Sophia (chinit.c)	西方原名
+character	0B	SOPHIA		西方原名
 character	0C	KELLY		西方原名
 character	0D	BECKWITH		西方原名
-character	0E	SHAN	src: Shan	自訂拼寫；沿用 src
-character	0F	SECOBANLE		自訂拼寫；對白另作賽可邦勒、賽可邦德
+character	0E	SHAN		自訂拼寫
+character	0F	SECOBANLE		自訂拼寫；對白與結局另作賽可邦勒、賽可邦德
 character	10	KAILAS		自訂拼寫
-character	11	MIASTOD	"src: Sumeti (battle.c fd2_flash_char_hit_sprite 註解 ""char 0x11 (Sumeti)"")，對不上任何名稱"	自訂拼寫
-character	12	MITTI	src: Mitti (rndstat.c)	自訂拼寫；沿用 src；對白與結局作密蒂
+character	11	MIASTOD		自訂拼寫
+character	12	MITTI		自訂拼寫；失敗條件、對白與結局作密蒂
 character	13	RODMAN		西方原名
-character	14	SARA	src: Sara / sara (chevt2.c, fd2_ch22 handler)	西方原名
+character	14	SARA		西方原名
 character	15	JONAH		西方原名
 character	16	KARIS		自訂拼寫
 character	17	ROLAND		西方原名
@@ -27,70 +27,70 @@ character	18	SYLPHA		自訂拼寫
 character	19	SHEDO		自訂拼寫
 character	1A	SAINT_KOLAS		自訂拼寫；聖 意譯
 character	1B	BANAROSIA		自訂拼寫
-character	1C	DAKSE	src: Dakuse (btltab.c); rebuild_info/equivalence/rules.md: Dakuse	自訂拼寫
-character	1D	AZIMEGI		自訂拼寫；名表正名亞齊梅吉（對白另作亞奇梅吉）
+character	1C	DAKSE	KB: Dakuse (rebuild_info/equivalence/rules.md)	自訂拼寫
+character	1D	AZIMEGI		自訂拼寫；對白與結局另作亞奇梅吉
 character	1E	GAIA		西方原名
 character	1F	WARD		西方原名
-unit	44	SOLDIER_ALLY		只以友軍出場（ch1,5,16,17）；與 4C 同名
-unit	45	CAVALRY_ALLY	KB: 王國正規軍 (chapters/chapter_05.md、chapter_10.md)	遊戲名稱為騎兵；與 52 同名
+unit	44	SOLDIER_ALLY		第 1～30 章只以友軍出場（ch1,5,16,17），序章第一個場景以敵方出場；與 4C 同名
+unit	45	CAVALRY_ALLY	KB: 王國正規軍 (chapters/chapter_05.md、chapter_10.md)	遊戲名稱為騎兵；第 1～30 章只以友軍出場（ch5,10），序章第一個場景以敵方出場；與 52 同名
 unit	46	MERCENARY_ALLY		只以友軍出場（ch6）；與 4F 同名
 unit	47	LEOPARDFOLK_ALLY		只以友軍出場（ch15）
 unit	48	ELF_ALLY		只以友軍出場（ch13,20,21）
 unit	49	DRAGONKIN_ALLY	KB: 龍劍士 (chapters/chapter_25.md)	遊戲名稱為龍人；只以友軍出場（ch25）
-unit	4A	DEMON_UNUSED		30 章出場紀錄皆未使用；與 6D 同名
-unit	4B	SYSTEM_SPEAKER		名稱頁空白；只在序章第二個場景出場一筆；頭像是系統對話（存檔、離開、章節轉換、出擊、錯誤訊息）的說話者
-unit	4C	SOLDIER		
-unit	4D	ELITE_WARRIOR		
-unit	4E	ARMORED_WARRIOR		
-unit	4F	MERCENARY		
-unit	50	DARK_WARRIOR		
-unit	51	BERSERKER		
-unit	52	CAVALRY		
-unit	53	ASSAULT_CAVALRY		
-unit	54	HELL_KNIGHT		
-unit	55	DARK_KNIGHT		
-unit	56	DRAGON_KNIGHT		
-unit	57	ARCHER		
-unit	58	DARK_ARCHER		
-unit	59	SNIPER		
-unit	5A	MAGICIAN		
-unit	5B	DARK_MAGE		
-unit	5C	SORCERER		
-unit	5D	CLERIC		
-unit	5E	DARK_CLERIC		
-unit	5F	HIGH_PRIEST		
-unit	60	THIEF		
-unit	61	THIEF_BOSS		
-unit	62	SHADOW_NINJA		
-unit	63	DARK_ASSASSIN		
-unit	64	MARTIAL_ARTIST		
-unit	65	DARK_GLADIATOR		
-unit	66	ORC	src: orc (fd2_ch handler 名稱)	獸人 譯 orc 沿用 src
-unit	67	ORC_CAPTAIN	src: orc leader / captain (chevt1.c)	
+unit	4A	DEMON_UNUSED		沒有任何出場紀錄；與 6D 同名
+unit	4B	SYSTEM_SPEAKER		名稱頁空白；只在序章第二個場景出場一筆；頭像是系統對話（結束回合、存檔、讀檔、離開戰場、出擊、錯誤訊息）的說話者
+unit	4C	SOLDIER
+unit	4D	ELITE_WARRIOR
+unit	4E	ARMORED_WARRIOR
+unit	4F	MERCENARY
+unit	50	DARK_WARRIOR
+unit	51	BERSERKER
+unit	52	CAVALRY
+unit	53	ASSAULT_CAVALRY
+unit	54	HELL_KNIGHT
+unit	55	DARK_KNIGHT
+unit	56	DRAGON_KNIGHT
+unit	57	ARCHER
+unit	58	DARK_ARCHER
+unit	59	SNIPER
+unit	5A	MAGICIAN
+unit	5B	DARK_MAGE
+unit	5C	SORCERER
+unit	5D	CLERIC
+unit	5E	DARK_CLERIC
+unit	5F	HIGH_PRIEST
+unit	60	THIEF
+unit	61	THIEF_BOSS
+unit	62	SHADOW_NINJA
+unit	63	DARK_ASSASSIN
+unit	64	MARTIAL_ARTIST
+unit	65	DARK_GLADIATOR
+unit	66	ORC
+unit	67	ORC_CAPTAIN	src: orc_leader (fd2_chapter_event_handler_25__ch12_orc_leader_defeat)
 unit	68	FIRE_DRAGON		ch25 以友軍、ch29 以敵軍出場
-unit	69	THUNDER_DRAGON		
-unit	6A	DRAGONKIN_WARRIOR		
-unit	6B	DRAGONKIN_MAGE		
-unit	6C	DEVIL		
-unit	6D	DEMON		
-unit	6E	ARCHDEMON		
-unit	6F	MECH_SOLDIER		
+unit	69	THUNDER_DRAGON
+unit	6A	DRAGONKIN_WARRIOR
+unit	6B	DRAGONKIN_MAGE
+unit	6C	DEVIL
+unit	6D	DEMON
+unit	6E	ARCHDEMON
+unit	6F	MECH_SOLDIER
 unit	70	MECH_ASSAULT_TROOPER	KB: 機甲射手 (chapters/chapter_23.md 等)	章節文件與 72 名稱互換
 unit	71	BEAM_TURRET	KB: 光束炮座 (chapters/chapter_27.md 等)	遊戲字模為砲
 unit	72	MECH_GUNNER	KB: 機甲突擊兵 (chapters/chapter_23.md 等)	章節文件與 70 名稱互換
-unit	73	MECH_GUARD		
-unit	74	MECH_CAPTAIN		
+unit	73	MECH_GUARD
+unit	74	MECH_CAPTAIN
 unit	75	KATNA		自訂拼寫；只以敵方出場（ch5）
 unit	76	LAITEN_ENEMY		自訂拼寫；與角色 0x06 同名，敵方版本（ch6,9）
 unit	77	SAKA		自訂拼寫；只以敵方出場（ch15）
 unit	78	MARL		自訂拼寫；只以敵方出場（ch21）
-unit	79	SWAMP_MONSTER		
+unit	79	SWAMP_MONSTER
 unit	7A	EARTH_FIEND		魔神 一律譯 FIEND
 unit	7B	WATER_FIEND		對白另稱冰魔神（ch17）
-unit	7C	WIND_FIEND		
-unit	7D	FIRE_FIEND		
-unit	7E	SKY_FIEND		
-unit	7F	DARK_DRAGON		
+unit	7C	WIND_FIEND
+unit	7D	FIRE_FIEND
+unit	7E	SKY_FIEND
+unit	7F	DARK_DRAGON
 unit	80	WEAPON_SHOP_SPEAKER		名稱頁空白；未出場；頭像是武器店的說話者
 unit	81	TAVERN_SPEAKER		名稱頁空白；未出場；頭像是酒店的說話者
 unit	82	ITEM_SHOP_SPEAKER		名稱頁空白；未出場；頭像是道具店的說話者
@@ -99,153 +99,153 @@ unit	84	MYSTERY_SHOP_SPEAKER		名稱頁空白；未出場；頭像是神秘商�
 unit	85	VILLAGER_FEMALE	KB: 男村民 (chapters/chapter_02.md)	章節文件與 86 名稱互換
 unit	86	VILLAGER_MALE	KB: 女村民 (chapters/chapter_02.md)	章節文件與 85 名稱互換
 unit	87	CANAAN_III		西方原名 + 羅馬數字世代；以 NPC 陣營出場（ch10，被俘的國王）
-race	01	HUMAN		
+race	01	HUMAN
 race	02	ELF		精靈 作種族譯 ELF
-race	03	LEOPARDFOLK		
-race	04	DRAGONKIN		
-race	05	DEMON		
-race	06	MACHINE		
-race	07	ELEMENTAL		
-race	08	ORC		
-race	09	OTHER		
-race	0A	DRAGON		
+race	03	LEOPARDFOLK
+race	04	DRAGONKIN
+race	05	DEMON
+race	06	MACHINE
+race	07	ELEMENTAL
+race	08	ORC
+race	09	OTHER
+race	0A	DRAGON
 job	00	DRAGON		無單位使用此 job_id
-job	01	SWORDSMAN		
-job	02	WARRIOR		
-job	03	KNIGHT		
-job	04	ARCHER		
-job	05	MAGE		
-job	06	CLERIC		
-job	07	THIEF		
-job	08	FIGHTER	src: monk (uitab.c)	src 的 monk 與 僧侶 易混
-job	09	SWORD_MASTER	src: SwordMaster (btltab3.c)	沿用 src
-job	0A	HOLY_WARRIOR	src: Paladin (btltab3.c)	src 把 0x0A 標成 Paladin，易與 0B 混淆
-job	0B	HOLY_KNIGHT	src: HolyKnight (btltab3.c)	沿用 src
-job	0C	SNIPER	src: Sniper	沿用 src
-job	0D	ARCHMAGE	src: ArchMage / Archmage	沿用 src
-job	0E	PRIEST	src: Priest	沿用 src
-job	0F	DRAGON_SWORDSMAN	src: DragonKnightL (btltab3.c)	src 名稱易與 13 混淆
-job	10	GLADIATOR	src: Gladiator	沿用 src
-job	11	HERO	src: Hero	沿用 src
-job	12	MAGIC_WARRIOR	src: RuneWarrior (btltab3.c); magic-warrior (uitab.c)	src 兩種寫法
-job	13	DRAGON_KNIGHT	src: DragonKnight	沿用 src
-job	14	SHARPSHOOTER	src: SharpShooter	沿用 src
-job	15	SUMMONER	src: Summoner	沿用 src
-job	16	SAINT	src: Saint	沿用 src
-job	17	NINJA	src: Ninja	沿用 src
-job	18	WAR_SAINT	src: WarSaint (btltab3.c); martial-saint (uitab.c); Magician (status.c，疑誤)	status.c 把 job 0x18 寫成 Magician，與名稱表不符
-job	19	MECH		
-job	1A	UNKNOWN		名稱表顯示 ？？？；龍、魔神、魔族 boss 共用
+job	01	SWORDSMAN
+job	02	WARRIOR
+job	03	KNIGHT
+job	04	ARCHER
+job	05	MAGE
+job	06	CLERIC
+job	07	THIEF
+job	08	FIGHTER
+job	09	SWORD_MASTER
+job	0A	HOLY_WARRIOR
+job	0B	HOLY_KNIGHT
+job	0C	SNIPER
+job	0D	ARCHMAGE
+job	0E	PRIEST
+job	0F	DRAGON_SWORDSMAN
+job	10	GLADIATOR
+job	11	HERO
+job	12	MAGIC_WARRIOR
+job	13	DRAGON_KNIGHT
+job	14	SHARPSHOOTER
+job	15	SUMMONER
+job	16	SAINT
+job	17	NINJA
+job	18	WAR_SAINT
+job	19	MECH
+job	1A	UNKNOWN		名稱表顯示 ？？？；火龍、雷龍、暗黑龍、魔鬼、惡魔（6D）、大惡魔與五個魔神使用，沒有名稱的單位 80–83 也是這個編號
 job	1B	BLANK		名稱頁是兩個全形空白；女村民、男村民、卡納恩三世使用
 job	1C	UNKNOWN_1C		名稱表顯示 ？？？；沼澤怪物、達克塞使用
-item	00	SHORT_SWORD		
-item	01	BROADSWORD		
-item	02	LONG_SWORD		
-item	03	GREAT_SWORD		
-item	04	DARK_SWORD		
-item	05	WARRIOR_SWORD		
+item	00	SHORT_SWORD
+item	01	BROADSWORD
+item	02	LONG_SWORD
+item	03	GREAT_SWORD
+item	04	DARK_SWORD
+item	05	WARRIOR_SWORD
 item	06	TROLL_SWORD		巨魔 譯 troll
-item	07	IRONCUT_SWORD		
-item	08	FLOWING_WATER_SWORD		
-item	09	EARTH_SWORD		
-item	0A	DRAGON_GOD_SWORD		
+item	07	IRONCUT_SWORD
+item	08	FLOWING_WATER_SWORD
+item	09	EARTH_SWORD
+item	0A	DRAGON_GOD_SWORD
 item	0B	FLAME_DRAGON_SWORD		炎龍 譯 flame dragon（與法術 02 同譯）
-item	0C	KNIFE		
-item	0D	DAGGER		
-item	0E	POISON_BLADE		
-item	0F	THIEF_DAGGER		
-item	10	ASSASSIN_BLADE		
-item	11	GUARD_BLADE		
-item	12	NINJA_BLADE		
-item	13	HELL_BLADE		
-item	14	PIKE		
-item	15	LANCE		
-item	16	LONG_HALBERD		
-item	17	VANGUARD_SPEAR		
+item	0C	KNIFE
+item	0D	DAGGER
+item	0E	POISON_BLADE
+item	0F	THIEF_DAGGER
+item	10	ASSASSIN_BLADE
+item	11	GUARD_BLADE
+item	12	NINJA_BLADE
+item	13	HELL_BLADE
+item	14	PIKE
+item	15	LANCE
+item	16	LONG_HALBERD
+item	17	VANGUARD_SPEAR
 item	18	HORSE_SLAYER		斬馬刀，屬槍類
-item	19	DEMON_SPEAR		
-item	1A	GOLDEN_HALBERD		
-item	1B	DRAGON_LANCE		
-item	1C	EVILBANE_LANCE		
-item	1D	WAR_GOD_HALBERD		
-item	1E	HOLY_LANCE		
+item	19	DEMON_SPEAR
+item	1A	GOLDEN_HALBERD
+item	1B	DRAGON_LANCE
+item	1C	EVILBANE_LANCE
+item	1D	WAR_GOD_HALBERD
+item	1E	HOLY_LANCE
 item	1F	TITAN_HALBERD		巨神 譯 titan
-item	20	HAND_AXE		
-item	21	BOOMERANG_AXE		
-item	22	BATTLE_AXE		
-item	23	WAR_HAMMER		
-item	24	GREAT_AXE		
-item	25	BLOOD_AXE		
-item	26	LIGHTNING_HAMMER		
-item	27	BERSERK_AXE		
-item	28	LIGHT_AXE		
-item	29	POWER_AXE		
-item	2A	EARTH_HAMMER		
+item	20	HAND_AXE
+item	21	BOOMERANG_AXE
+item	22	BATTLE_AXE
+item	23	WAR_HAMMER
+item	24	GREAT_AXE
+item	25	BLOOD_AXE
+item	26	LIGHTNING_HAMMER
+item	27	BERSERK_AXE
+item	28	LIGHT_AXE
+item	29	POWER_AXE
+item	2A	EARTH_HAMMER
 item	2B	FIEND_AXE		魔神 一律譯 FIEND
-item	2C	SHORT_BOW		
-item	2D	LONG_BOW		
-item	2E	DARK_BOW		
-item	2F	GREAT_BOW		
-item	30	ELVEN_BOW		
-item	31	SNIPER_BOW		
+item	2C	SHORT_BOW
+item	2D	LONG_BOW
+item	2E	DARK_BOW
+item	2F	GREAT_BOW
+item	30	ELVEN_BOW
+item	31	SNIPER_BOW
 item	32	SEALING_BOW		封魔弓
-item	33	WIND_GOD_BOW		
-item	34	QUARTERSTAFF		
-item	35	SPIKED_MACE		
-item	36	GREAT_MACE		
-item	37	FLAIL		
-item	38	MAGIC_STAFF		
+item	33	WIND_GOD_BOW
+item	34	QUARTERSTAFF
+item	35	SPIKED_MACE
+item	36	GREAT_MACE
+item	37	FLAIL
+item	38	MAGIC_STAFF
 item	39	SILENCE_STAFF		封咒 與法術 SILENCE 同譯
-item	3A	POWER_STAFF		
-item	3B	DARK_STAFF		
-item	3C	DRAGON_STAFF		
-item	3D	LIGHT_STAFF		
-item	3E	IRON_KNUCKLES		
-item	3F	IRON_CLAW		
+item	3A	POWER_STAFF
+item	3B	DARK_STAFF
+item	3C	DRAGON_STAFF
+item	3D	LIGHT_STAFF
+item	3E	IRON_KNUCKLES
+item	3F	IRON_CLAW
 item	40	EMPEROR_KNUCKLE		爪類的 指環 譯 knuckle
-item	41	POISON_CLAW		
-item	42	ZOMBIE_CLAW		
-item	43	ROCKBREAKER_CLAW		
+item	41	POISON_CLAW
+item	42	ZOMBIE_CLAW
+item	43	ROCKBREAKER_CLAW
 item	44	ADAMANT_KNUCKLE		金鋼 譯 adamant
-item	45	RENDING_CLAW		
-item	46	TITAN_KNUCKLE		
-item	47	DEMON_DRAGON_CLAW		
-item	48	POWER_ARM		
-item	49	ADAMANT_ARM		
-item	4A	THUNDER_GOD_ARM		
-item	4B	IMPACT_ARM		
-item	4C	BEAM_SWORD		
-item	4D	SNIPER_RIFLE		
-item	4E	BEAM_GUN		
+item	45	RENDING_CLAW
+item	46	TITAN_KNUCKLE
+item	47	DEMON_DRAGON_CLAW
+item	48	POWER_ARM
+item	49	ADAMANT_ARM
+item	4A	THUNDER_GOD_ARM
+item	4B	IMPACT_ARM
+item	4C	BEAM_SWORD
+item	4D	SNIPER_RIFLE
+item	4E	BEAM_GUN
 item	4F	BEAM_CANNON		遊戲字模為炮
-item	50	FIST		怪物天生武器
-item	51	TALON		
-item	52	TENTACLE		
-item	53	BOULDER_ARM		
+item	50	FIST		地魔神的天生武器（ch10）
+item	51	TALON
+item	52	TENTACLE
+item	53	BOULDER_ARM
 item	54	WATER_CANNON		遊戲字模為炮；水魔神的天生武器（ch17,30）
-item	55	WIND_FANG		
-item	56	DEMON_FLAME_WAVE		
-item	57	SKY_THUNDER_QUAKE		
-item	58	SAINTS_RING		
-item	59	HERO_BADGE		
-item	5A	SPIRIT_PACT_SEAL	src: Sword (uitab.c, promote.c，疑誤)	src 把 0x5A 寫成 Sword；精靈 在此取 spirit（悠妮召喚師轉職道具）
-item	5B	BOOK_OF_INSIGHT		
-item	5C	MIND_EYE_BOOK		
-item	5D	PLATINUM_BADGE		
-item	5E	LIFE_FRUIT		
-item	5F	MANA_CRYSTAL		
-item	60	WIND_SPIRIT_FEATHER		
-item	61	CROSSBOW		
-item	62	CRYSTAL_BOW		
-item	63	THUNDER_GOD_WHIP		
-item	64	SKY_KEY	src: Sky Key (chinit.c, status.c)	沿用 src
-item	65	TELEPORT_STAFF		
-item	66	REPAIR_KIT		
+item	55	WIND_FANG
+item	56	DEMON_FLAME_WAVE
+item	57	SKY_THUNDER_QUAKE
+item	58	SAINTS_RING
+item	59	HERO_BADGE
+item	5A	SPIRIT_PACT_SEAL		精靈 在此取 spirit（悠妮轉職召喚師的道具）
+item	5B	BOOK_OF_INSIGHT
+item	5C	MIND_EYE_BOOK
+item	5D	PLATINUM_BADGE
+item	5E	LIFE_FRUIT
+item	5F	MANA_CRYSTAL
+item	60	WIND_SPIRIT_FEATHER
+item	61	CROSSBOW
+item	62	CRYSTAL_BOW
+item	63	THUNDER_GOD_WHIP
+item	64	SKY_KEY
+item	65	TELEPORT_STAFF
+item	66	REPAIR_KIT
 item	67	FLAME		遊戲字模為燄
-item	68	FIRE_GOD_BOW		
-item	69	BATTLE_GOD_KNUCKLE		
+item	68	FIRE_GOD_BOW
+item	69	BATTLE_GOD_KNUCKLE
 item	6A	ICE_FLAME		遊戲字模為燄
-item	6B	DARK_WAVE		
+item	6B	DARK_WAVE
 item	6C	UNUSED_6C		名稱頁空白
 item	6D	UNUSED_6D		名稱頁空白
 item	6E	UNUSED_6E		名稱頁空白
@@ -261,125 +261,125 @@ item	77	UNUSED_77		名稱頁空白
 item	78	UNUSED_78		名稱頁空白
 item	79	UNUSED_79		名稱頁空白
 item	7A	UNUSED_7A		名稱頁空白
-item	7B	BOULDER_ARMOR		
-item	7C	FIEND_ARMOR		
+item	7B	BOULDER_ARMOR
+item	7C	FIEND_ARMOR
 item	7D	PLACEHOLDER_7D		名稱頁為佔位字串「11」
 item	7E	PLACEHOLDER_7E		名稱頁為佔位字串「22」
-item	7F	DEMON_ROCK_ARMOR		
-item	80	CLOTHES		
-item	81	TRAVEL_CLOTHES		
-item	82	ELVEN_CLOAK		
-item	83	ELEMENTAL_WARD		
-item	84	LEATHER_ARMOR		
-item	85	HARD_LEATHER_ARMOR		
-item	86	NIGHT_SUIT		
-item	87	MAGIC_LEATHER_ARMOR		
-item	88	THIEF_GARB		
-item	89	NINJA_GARB		
-item	8A	STEALTH_SUIT		
-item	8B	MYSTIC_GARB		
-item	8C	ASSASSIN_GARB		
-item	8D	DARK_GARB		
-item	8E	DEMON_LEATHER_ARMOR		
-item	8F	THUNDER_GOD_GARB		
-item	90	RING_MAIL		
-item	91	CHAIN_MAIL		
-item	92	SCALE_MAIL		
-item	93	LINKED_STEEL_MAIL		
-item	94	ALLOY_CHAIN_MAIL		
-item	95	MAGIC_SCALE_MAIL		
-item	96	BLOOD_RING_MAIL		
-item	97	ADAMANT_CHAIN_MAIL		
-item	98	DARK_SCALE_MAIL		
-item	99	POWER_CHAIN_MAIL		
-item	9A	DEMON_SCALE_MAIL		
-item	9B	DRAGON_SCALE_MAIL		
-item	9C	PLATE_ARMOR		
-item	9D	SILVER_PLATE		
-item	9E	MAGIC_PLATE		
-item	9F	HEAVY_PLATE		
-item	A0	HELL_PLATE		
-item	A1	HOLY_PLATE		
-item	A2	EARTH_PLATE		
-item	A3	DRAGON_GOD_PLATE		
-item	A4	ROBE		
-item	A5	MAGE_ROBE		
-item	A6	CLERIC_ROBE		
+item	7F	DEMON_ROCK_ARMOR
+item	80	CLOTHES
+item	81	TRAVEL_CLOTHES
+item	82	ELVEN_CLOAK
+item	83	ELEMENTAL_WARD
+item	84	LEATHER_ARMOR
+item	85	HARD_LEATHER_ARMOR
+item	86	NIGHT_SUIT
+item	87	MAGIC_LEATHER_ARMOR
+item	88	THIEF_GARB
+item	89	NINJA_GARB
+item	8A	STEALTH_SUIT
+item	8B	MYSTIC_GARB
+item	8C	ASSASSIN_GARB
+item	8D	DARK_GARB
+item	8E	DEMON_LEATHER_ARMOR
+item	8F	THUNDER_GOD_GARB
+item	90	RING_MAIL
+item	91	CHAIN_MAIL
+item	92	SCALE_MAIL
+item	93	LINKED_STEEL_MAIL
+item	94	ALLOY_CHAIN_MAIL
+item	95	MAGIC_SCALE_MAIL
+item	96	BLOOD_RING_MAIL
+item	97	ADAMANT_CHAIN_MAIL
+item	98	DARK_SCALE_MAIL
+item	99	POWER_CHAIN_MAIL
+item	9A	DEMON_SCALE_MAIL
+item	9B	DRAGON_SCALE_MAIL
+item	9C	PLATE_ARMOR
+item	9D	SILVER_PLATE
+item	9E	MAGIC_PLATE
+item	9F	HEAVY_PLATE
+item	A0	HELL_PLATE
+item	A1	HOLY_PLATE
+item	A2	EARTH_PLATE
+item	A3	DRAGON_GOD_PLATE
+item	A4	ROBE
+item	A5	MAGE_ROBE
+item	A6	CLERIC_ROBE
 item	A7	PRIEST_ROBE	KB: 祭師袍 (chapters/chapter_09.md、chapter_10.md)	遊戲字模為祭司袍
-item	A8	SAINT_ROBE		
-item	A9	MIST_ROBE		
-item	AA	DARK_ROBE		
-item	AB	HEAVEN_ROBE		
-item	AC	MARTIAL_ARTS_GI		
-item	AD	FIGHTING_GARB		
-item	AE	GLADIATOR_GARB		
+item	A8	SAINT_ROBE
+item	A9	MIST_ROBE
+item	AA	DARK_ROBE
+item	AB	HEAVEN_ROBE
+item	AC	MARTIAL_ARTS_GI
+item	AD	FIGHTING_GARB
+item	AE	GLADIATOR_GARB
 item	AF	FIGHTER_ARMOR		武者 與職業 FIGHTER 同譯
-item	B0	DEMONIC_BATTLE_GARB		
+item	B0	DEMONIC_BATTLE_GARB
 item	B1	MARTIAL_GOD_ARMOR	KB: 武神鬥服 (chapters/chapter_26.md)	遊戲名稱為武神護甲；武神 譯 martial god，與 戰神 WAR_GOD 區隔
-item	B2	COMBAT_ARMOR		
-item	B3	ASSAULT_ARMOR		
-item	B4	HEAVY_ARMOR		
-item	B5	SPECIAL_ARMOR		
-item	B6	HARD_HIDE		
-item	B7	BLUE_HIDE		
-item	B8	DRAGON_SCALES		
-item	B9	TANNED_HIDE		30 章無單位攜帶、無拾取點；勒 推測為 鞣 之誤（未證實）
-item	BA	VOID_ARMOR		
-item	BB	ROYAL_ROBE		
-item	BC	GLADIATOR_ARMOR		
-item	BD	EARTH_ROBE		
-item	BE	WATER_ROBE		
-item	BF	EARTH_ARMOR		
+item	B2	COMBAT_ARMOR
+item	B3	ASSAULT_ARMOR
+item	B4	HEAVY_ARMOR
+item	B5	SPECIAL_ARMOR
+item	B6	HARD_HIDE
+item	B7	BLUE_HIDE
+item	B8	DRAGON_SCALES
+item	B9	TANNED_HIDE		沒有單位攜帶，沒有拾取點，商店也不賣；推論「勒」是「鞣」之誤（未證實）
+item	BA	VOID_ARMOR
+item	BB	ROYAL_ROBE
+item	BC	GLADIATOR_ARMOR
+item	BD	EARTH_ROBE
+item	BE	WATER_ROBE
+item	BF	EARTH_ARMOR
 item	C0	HERB	KB: 草藥 (chapters/)	遊戲名稱為藥草
-item	C1	RESTORATIVE		
-item	C2	REGEN_MEDICINE		
-item	C3	HOLY_WATER		
-item	C4	ANTIDOTE		
+item	C1	RESTORATIVE
+item	C2	REGEN_MEDICINE
+item	C3	HOLY_WATER
+item	C4	ANTIDOTE
 item	C5	ANTI_PARALYTIC	KB: 退麻藥 (chapters/)	遊戲名稱為退麻劑
-item	C6	POWER_POTION		
-item	C7	STAMINA_POTION		
-item	C8	SPEED_POTION		
-item	C9	EMERALD		
-item	CA	RUBY		
-item	CB	SAPPHIRE		
-item	CC	DIAMOND		
-item	CD	WYVERN_EGG		
-item	CE	MAGIC_WATER		
-item	CF	CRYSTAL_SHARD		
-item	D0	CONTROL_CORE		
-item	D1	GOLD_BADGE		
-item	D2	STAR_EYE		
-item	D3	LIGHT_EYE		
-item	D4	DARK_EYE		
-item	D5	ICE_EYE		
-item	D6	FIRE_EYE		
-spell	00	FIRE		
-spell	01	BLAZE		
+item	C6	POWER_POTION
+item	C7	STAMINA_POTION
+item	C8	SPEED_POTION
+item	C9	EMERALD
+item	CA	RUBY
+item	CB	SAPPHIRE
+item	CC	DIAMOND
+item	CD	WYVERN_EGG
+item	CE	MAGIC_WATER
+item	CF	CRYSTAL_SHARD
+item	D0	CONTROL_CORE
+item	D1	GOLD_BADGE
+item	D2	STAR_EYE
+item	D3	LIGHT_EYE
+item	D4	DARK_EYE
+item	D5	ICE_EYE
+item	D6	FIRE_EYE
+spell	00	FIRE
+spell	01	BLAZE
 spell	02	FLAME_DRAGON		炎龍 譯 flame dragon（與道具 0B 同譯）
-spell	03	SKYFIRE		
-spell	04	SHOCK		
-spell	05	THUNDERBOLT		
-spell	06	THUNDERCLAP		
-spell	07	DIVINE_THUNDER		
-spell	08	HOLY_BOLT		
-spell	09	DEATH_CURSE		95 版名稱為咒殺
-spell	0A	STONE_BREAK		
-spell	0B	EARTHQUAKE	src: earthquake / Earthquake	沿用 src
-spell	0C	FISSURE		
-spell	0D	HEAL	src: heal	沿用 src
-spell	0E	RECOVER		
-spell	0F	REGENERATE		
-spell	10	DIVINE_GRACE		
-spell	11	MAGIC_BLADE		95 版名稱為攻擊術
-spell	12	MAGIC_ARMOR		95 版名稱為防禦術
-spell	13	HASTE	src: Haste	95 版名稱為速度術；沿用 src
-spell	14	CURE_POISON		
+spell	03	SKYFIRE
+spell	04	SHOCK
+spell	05	THUNDERBOLT
+spell	06	THUNDERCLAP
+spell	07	DIVINE_THUNDER
+spell	08	HOLY_BOLT
+spell	09	DEATH_CURSE		95 初版名稱為咒　殺（中間是全形空格）
+spell	0A	STONE_BREAK
+spell	0B	EARTHQUAKE
+spell	0C	FISSURE
+spell	0D	HEAL
+spell	0E	RECOVER
+spell	0F	REGENERATE
+spell	10	DIVINE_GRACE
+spell	11	MAGIC_BLADE		95 初版名稱為攻擊術
+spell	12	MAGIC_ARMOR		95 初版名稱為防禦術
+spell	13	HASTE		95 初版名稱為速度術
+spell	14	CURE_POISON
 spell	15	CURE_PARALYSIS		遊戲字模為袪麻術
-spell	16	SILENCE		
-spell	17	TELEPORT	src: teleport / Teleport	沿用 src
+spell	16	SILENCE
+spell	17	TELEPORT
 spell	18	DRAGON_BREAKER		劍技（索爾）
 spell	19	REACTIVATE		使行動過的人再次行動
-spell	1A	POISON_STRIKE		95 版名稱為施毒術
+spell	1A	POISON_STRIKE		95 初版名稱為施毒術
 spell	1B	PARALYZE		遊戲字模為麻庳術
 spell	1C	BLEAK_RADIANCE_SLASH		劍技（羅德曼）
 spell	1D	BLAZING_BLADE		劍技（鐵諾）
@@ -389,7 +389,7 @@ spell	20	SERAPH		召喚
 spell	21	SYLPH		召喚
 spell	22	DESTROYER		召喚
 spell	23	DARK_WRAITH		召喚；鬼 譯 wraith，FIEND 專屬 魔神
-chapter	00	CH01	src: 初試身手 (chinit.c)	Lonely Island；攻略本的章名是初試身手
+chapter	00	CH01		Lonely Island；攻略本的章名是初試身手
 chapter	01	CH02		Rhode Town
 chapter	02	CH03		On the Way to Sera Village
 chapter	03	CH04		Before Sera Village
@@ -400,17 +400,17 @@ chapter	07	CH08		Battle Before the Royal Castle
 chapter	08	CH09		The Knight's Choice
 chapter	09	CH10		Fierce Battle in the Cave
 chapter	0A	CH11		Phantom Forest
-chapter	0B	CH12	src: Bei Shan Dao (chtab2.c)	North Mountain Road；北山道 為描述性地名
-chapter	0C	CH13	src: Battle of Hasmir (chevt1.c)	Battle of Hasmir
-chapter	0D	CH14	src: Ping Yuan battle (chtab2.c)	Battle on the Plains；平原 不是專有名詞
+chapter	0B	CH12		North Mountain Road；北山道 為描述性地名
+chapter	0C	CH13		Battle of Hasmir
+chapter	0D	CH14		Battle on the Plains；平原 不是專有名詞
 chapter	0E	CH15		Fierce Battle at Laka Lake
-chapter	0F	CH16	src: Ice Plain battle (chtab2.c)	Battle on the Ice Field
-chapter	10	CH17	src: Blade of Blood and Ice (chtab2.c)	Blade of Blood and Ice；沿用 src
-chapter	11	CH18	src: Distant Shore (chtab2.c)	The Distant Shore；沿用 src
+chapter	0F	CH16		Battle on the Ice Field
+chapter	10	CH17		Blade of Blood and Ice
+chapter	11	CH18		The Distant Shore
 chapter	12	CH19		Sniping in the Dark
 chapter	13	CH20		Deathly Silence
 chapter	14	CH21		Assyria Forest
-chapter	15	CH22	src: 遠古呼喚 (chinit.c, chend2.c)	Call of the Ancients；攻略本的章名是遠古呼喚
+chapter	15	CH22		Call of the Ancients；攻略本的章名是遠古呼喚
 chapter	16	CH23		Journey to the Sky
 chapter	17	CH24		Beyond the Sky
 chapter	18	CH25		Judgment of Flame
@@ -418,32 +418,37 @@ chapter	19	CH26		The Unknown Corridor
 chapter	1A	CH27		Crossroads of Fate
 chapter	1B	CH28		The Seeker
 chapter	1C	CH29		In the Boundless Darkness
-chapter	1D	CH30	src: 傳說的終章－結局 (chend2.c)	Final Chapter of the Legend；攻略本的章名是傳說的終章－結局
-place	馬拉大陸	MALA_CONTINENT		自訂拼寫 + 類別字意譯；ch1,2,17,22,29,30、結局
-place	亞克斯王國	AKES_KINGDOM		自訂拼寫 + 類別字意譯；ch1,2,6,8、結局；王城 = AKES_ROYAL_CASTLE
-place	羅特帝亞王國	ROTEDIA_KINGDOM		自訂拼寫；結局
-place	羅德鎮	RHODE_TOWN		自訂拼寫；ch2 副標
-place	塞拉村	SERA_VILLAGE		自訂拼寫；ch3–5 副標；對白另作賽拉村
-place	普里茲港	PRITZ_PORT		自訂拼寫；ch6 副標
+chapter	1D	CH30		Final Chapter of the Legend；攻略本的章名是傳說的終章－結局
+place	馬拉大陸	MALA_CONTINENT		自訂拼寫 + 類別字意譯；序章、ch1,2,17,22,29,30、結局
+place	亞克斯王國	AKES_KINGDOM		自訂拼寫 + 類別字意譯；ch1,2,6,8,10、結局；王城 = AKES_ROYAL_CASTLE
+place	羅特帝亞王國	ROTEDIA_KINGDOM		自訂拼寫；序章；ch16,18,27,29,30 與結局只稱羅特帝亞
+place	羅德鎮	RHODE_TOWN		自訂拼寫；ch2 副標與對白
+place	塞拉村	SERA_VILLAGE		自訂拼寫；ch3–5 副標；ch3,4 的對白另作賽拉村
+place	普里茲港	PRITZ_PORT		自訂拼寫；ch6 副標；ch5–7,9 對白
 place	維克勒城	VICKLE_CASTLE		自訂拼寫；ch6
-place	哈斯米爾鎮	HASMIR_TOWN	src: Hasmir (chevt1.c)	自訂拼寫；沿用 src；ch13
-place	拉卡湖	LAKA_LAKE		自訂拼寫；ch14,15 副標
-place	艾斯島	ICE_ISLAND		艾斯 為 ice 音譯，對白另稱冰島；ch15,16
-place	亞述森林	ASSYRIA_FOREST		西方原名；ch20,21 副標
-place	愛爾夫森林	ELF_FOREST		愛爾夫 為 elf 音譯（貝克威的故鄉、精靈族居地）；ch11
+place	哈斯米爾	HASMIR		自訂拼寫；精靈族的都城；ch13 副標；ch12–15,20 對白、結局
+place	拉卡湖	LAKA_LAKE		自訂拼寫；ch15 副標；ch14 對白
+place	蘭迪平原	LANDI_PLAIN		自訂拼寫；ch13,15
+place	史威特平原	SWITT_PLAIN		自訂拼寫；ch17,18
+place	艾斯島	ICE_ISLAND		艾斯 為 ice 音譯；ch15,16；ch15,17 的對白另稱冰島
+place	亞述森林	ASSYRIA_FOREST		西方原名；ch21 副標；ch20,21 對白
+place	愛爾夫森林	ELF_FOREST		愛爾夫 為 elf 音譯（貝克威的故鄉、精靈族居地）；ch11（另作艾爾夫森林）
 place	幻之森林	PHANTOM_FOREST		描述性地名意譯；ch11 副標
 place	迷霧森林	MISTY_FOREST		描述性；ch11
-place	黑森林	BLACK_FOREST		描述性；ch11,15,19、結局
+place	黑森林	BLACK_FOREST		描述性；ch11,15,17,19、結局
 place	北森林	NORTH_FOREST		描述性；ch12
-place	精靈都城	ELF_CAPITAL		描述性；ch12,13（另稱精靈城）
-place	北山道	NORTH_MOUNTAIN_ROAD	src: Bei Shan Dao (chtab2.c)	描述性；ch12 副標
-place	冰原	ICE_FIELD	src: Ice Plain (chtab2.c)	描述性；ch11,16
-place	西方高塔	WEST_TOWER		描述性；ch19
+place	精靈都城	ELF_CAPITAL		描述性；ch12；指哈斯米爾（另稱精靈城鎮）
+place	北山道	NORTH_MOUNTAIN_ROAD		描述性；ch12 副標
+place	黑暗沼澤	DARK_SWAMP		描述性；ch18
+place	死之沼澤	DEATH_SWAMP		描述性；ch19,20（ch19 另作死亡沼澤）
+place	冰原	ICE_FIELD		描述性；ch16 副標；ch11 對白
+place	西方高塔	WEST_TOWER		描述性；ch19；就是聖靈之塔
 place	聖靈之塔	HOLY_SPIRIT_TOWER		描述性；ch19–22
 place	惡魔之山	DEMON_MOUNTAIN		描述性；ch24
-place	火焰之谷	FLAME_VALLEY		描述性；ch24,25
+place	火焰之谷	FLAME_VALLEY		描述性；ch24
 place	熔岩洞窟	LAVA_CAVE		描述性；ch25
-place	黃金城	GOLDEN_CITY		描述性；ch21–30、結局（另作黃金之城）
-place	第一空中要塞	FIRST_SKY_FORTRESS		描述性；ch26–28
+place	黃金城	GOLDEN_CITY		描述性；ch23,25–29、結局（另作黃金之城、黃金的城堡）
+place	第一空中要塞	FIRST_SKY_FORTRESS		描述性；ch26,27,30；就是黃金城
 place	禁衛軍	ROYAL_GUARD		組織；ch3,9,10,21,23、結局（另作禁衛騎士團）
 place	黑暗軍	DARK_ARMY		組織；ch20,21、結局
+place	死亡骷髏	DEATH_SKULL		組織；傭兵團；ch18–21

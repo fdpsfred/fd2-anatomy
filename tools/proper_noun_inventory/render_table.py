@@ -12,8 +12,8 @@ Checks (any failure exits non-zero, nothing is written):
   * every game id in character/unit/race/job/item/spell/chapter_subtitle has
     exactly one row, and the table has no id the game lacks;
   * identifiers match ^[A-Z][A-Z0-9_]*$ and are unique within a kind;
-  * every `place` row's Chinese name occurs in chapters/*.md or
-    assets/text/endgame_text.md;
+  * every `place` row's Chinese name occurs in the text of FDTXT.DAT (line ends and
+    blanks left out);
   * every KB name diff found by compare_kb.py is mentioned in the table's
     existing column (so no KB inconsistency is silently dropped).
 """
@@ -25,6 +25,10 @@ from collections import Counter
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(REPO / "tools" / "decoders")]
+from extract_names import GLYPHS, load_glyphs  # noqa: E402
+from fdtxt_parser import FdtxtArchive  # noqa: E402
+
 WS = REPO / "workspace" / "proper_noun_inventory"
 TABLE = Path(__file__).resolve().parent / "data" / "proper_nouns.tsv"
 KIND_OF_TABLE = {"character": "character", "unit": "unit", "race": "race",
@@ -39,6 +43,14 @@ TITLES = [("character", "角色（char_id 0x00–0x1F）"),
           ("chapter", "章節（chapter_id；中文為場景副標）"),
           ("place", "地名與組織（對白與副標）")]
 IDENT = re.compile(r"^[A-Z][A-Z0-9_]*$")
+
+
+def missing_places(names):
+    """The names that no page of FDTXT.DAT has."""
+    archive, glyphs = FdtxtArchive.from_default(), load_glyphs(GLYPHS)
+    text = "\n".join("".join(glyphs[t.value].strip() for t in archive.tokenize_page(entry, page) if t.name == "GLYPH")
+                     for entry in range(archive.entry_count) for page in range(archive.page_count(entry)))
+    return [n for n in names if n not in text]
 
 
 def main():
@@ -67,12 +79,8 @@ def main():
         for i in dids:
             if i not in gids:
                 errors.append(f"{kind} 0x{i:02X}: id not in game table")
-    corpus = "".join(p.read_text(encoding="utf-8") for p in
-                     sorted((REPO / "chapters").glob("chapter_*.md")))
-    corpus += (REPO / "assets/text/endgame_text.md").read_text(encoding="utf-8")
-    for r in by_kind.get("place", []):
-        if r["id"] not in corpus:
-            errors.append(f"place {r['id']} not found in chapter/endgame text")
+    errors += [f"place {name} not found in FDTXT.DAT"
+               for name in missing_places([r["id"] for r in by_kind.get("place", [])])]
     for kind, v in kbc["kinds"].items():
         drows = {int(r["id"], 16): r for r in by_kind.get(kind, [])}
         for d in v["diffs"]:
@@ -89,12 +97,12 @@ def main():
     out = ["# 專有名詞識別字對照表", "",
            "遊戲專有名詞的英文識別字。命名規則見 `GLOSSARY.md`「專有名詞識別字」。", "",
            "- 中文名一律照遊戲字模：角色、單位、種族、職業、道具、法術、章節副標"
-           "取自遊戲檔 FDTXT.DAT entry 0 名稱表，地名與組織取自對白與結局文字。",
+           "取自遊戲檔 FDTXT.DAT entry 0 名稱表，地名與組織取自對白、結局文字與章節副標。",
            "- 章節的中文名是存檔格顯示的場景副標，也就是本專案的章名；"
            "攻略本另有三章寫法不同，對照見 `chapters/_index.md`「章名的出處」。",
            "- 「識別字」欄只列識別字本體，類別前綴（如 `ITEM_`）與 enum 寫法見 `rebuild_info/src_conventions.md`「命名」。",
-           "- 「src／知識庫既有寫法」欄記錄與名稱表或本表不一致的既有寫法，"
-           "是 src/ 註解與知識庫的待修正清單。格式為以「; 」分隔的段落，每段是可省略的「來源: 」、"
+           "- 「src／知識庫既有寫法」欄記錄還留在 src/ 或知識庫、與名稱表或本表不一致的寫法，"
+           "是待修正清單。格式為以「; 」分隔的段落，每段是可省略的「來源: 」、"
            "以「 / 」分隔的寫法、可省略的「 (位置)」與可省略的「，」開頭附註；"
            "每種寫法在 src/、Ghidra、知識庫的出現位置由 `tools/proper_noun_occurrences/` 列出。",
            "- 本檔由 `tools/proper_noun_inventory/render_table.py` 產生，"

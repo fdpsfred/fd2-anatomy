@@ -17,6 +17,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import compare_kb  # noqa: E402
 import extract_names  # noqa: E402
+import render_table  # noqa: E402
 
 REPO = HERE.parents[1]
 OUT = REPO / "workspace" / "proper_noun_inventory" / "test"
@@ -46,6 +47,13 @@ class KnowledgeBase(unittest.TestCase):
             with self.subTest(kind=kind):
                 self.assertEqual({i: n for i, n in kb[kind].items() if n},
                                  {r["id"]: r["name"].strip() for r in game[kind] if r["name"].strip()})
+
+
+class Places(unittest.TestCase):
+    def test_a_place_that_no_text_of_the_game_has_is_reported(self):
+        # 哈斯米爾 and 蘭迪平原 are in the dialogue (蘭迪平原 of chapter 15 and 拉卡湖 are cut by line
+        # ends elsewhere); 哈斯米爾鎮 is only in the prose of the knowledge base
+        self.assertEqual(render_table.missing_places(["哈斯米爾", "蘭迪平原", "拉卡湖", "哈斯米爾鎮"]), ["哈斯米爾鎮"])
 
 
 class Identifiers(unittest.TestCase):
