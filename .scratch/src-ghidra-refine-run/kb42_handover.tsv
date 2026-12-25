@@ -87,7 +87,7 @@ K-32	program_info/known_bugs.md	kb39_followups.tsv n=32	known_bugs.md 候選（�
 K-33	program_info/town_menu.md	kb39_followups.tsv n=33	town_menu.md 買的一節「五張 short[6] 文字 id 表」：購買流程讀的是 4 個區域陣列（初值 0x526FA、0x52706、0x52712、0x5271E）加全域表 0x5265F；各頁內容連到 assets/text/global_text.md。	
 K-34	program_info/battle.md	kb39_followups.tsv n=34	「出場數值 pipeline」：assets/tables/character_base.md 連到這個標題，改標題要同步；還沒寫 0x112A5 用同樣公式但等級取自 character_base（0x112EE-0x1131B、0x113D5-0x11422）；78 行仍寫 `character_base +7`。	
 K-35	program_info/rsrc.md	kb39_followups.tsv n=35	rsrc.md「地圖小圖快取與 FD2.TMP 往返」：寫入處漏 fd2_load_save_and_init_engine（0x103A9–0x103D4）；「釋放並改寫」快取應為只釋放；結局劇情對戰不走還原路徑；「跳 6-byte magic」其實是三個 uint16（0x18、0x18、0x690）；佈局改連 resource_info/fd2_tmp.md。	成立，已改：演出只釋放快取；結局的劇情對戰不釋放也不讀回；檔頭 6 bytes 不是 magic；寫入處（含 0x103A9～0x103D4 的讀檔）與佈局改連 resource_info/fd2_tmp.md。
-K-36	program_info/save.md	kb39_followups.tsv n=36	save.md「FD2.TMP swap file」：同樣漏了讀取戰場存檔時的寫入；0x53A61 是指標，快取由 malloc 配置（0x110A3–0x110B0）。	
+K-36	program_info/save.md	kb39_followups.tsv n=36	save.md「FD2.TMP swap file」：同樣漏了讀取戰場存檔時的寫入；0x53A61 是指標，快取由 malloc 配置（0x110A3–0x110B0）。	已改：FD2.TMP 一節改成連結到 resource_info/fd2_tmp.md；讀取戰場存檔也會寫入（0x103A9-0x103D4），0x53A61 是 malloc 區塊的指標（0x29136-0x29143）
 K-37	program_info/_index.md	kb39_followups.tsv n=37	_index.md 22 行「FD2.TMP portrait roundtrip」應為地圖小圖快取。	
 K-38	program_info/town_menu.md	kb39_followups.tsv n=38	56、70 行附近「劇情章／戰鬥章」改「有城鎮／沒有城鎮」。	
 K-39	program_info/town_menu.md	kb39_followups.tsv n=39	town_menu.md「轉職」：等級／職業細節改指 assets/tables/class_promotion.md；`portrait_id`、`combat_aux_block[0x14]`、byte[1] 是舊名，應為 form_id、move_range、mv_bonus。	
@@ -101,7 +101,7 @@ K-46	program_info/pathfind.md	kb39_followups.tsv n=46	pathfind.md「Per-job 移�
 K-47	program_info/town_menu.md	kb39_followups.tsv n=47	town_menu.md：沒有寫 G 鍵依序換曲（0x2CE4D-0x2CE6D）。audio.md：0x10、0x11 是轉職與復活的樂曲、友軍行動時不換曲（0x1A4C5-0x1A51D）可補。	
 K-47	program_info/audio.md	kb39_followups.tsv n=47	town_menu.md：沒有寫 G 鍵依序換曲（0x2CE4D-0x2CE6D）。audio.md：0x10、0x11 是轉職與復活的樂曲、友軍行動時不換曲（0x1A4C5-0x1A51D）可補。	
 K-48	program_info/dialog.md	kb39_followups.tsv n=48	dialog.md「字模渲染」（約 104 行）：「glyph_idx != 10（空白跳過）」錯；10 是字母 A 的字模，程式遇到它只填背景（0x4EA9B–0x4EA9E）；空白是 0x00B5。	
-K-49	program_info/save.md	kb39_followups.tsv n=49	save.md 12、30-31 行：`pBuf[0x30C5] != 0xFF` 不是「通關旗標」，是戰場存檔的 chapter_id，0xFF＝沒有戰場存檔，決定主選單有沒有 CONTINUE（0x1FDD8-0x1FE07）；checksum 不符或沒有 FD2.SAV 時只有 1 個選項。23 行主選單是 START／LOAD／CONTINUE。「讀流程一律比對 checksum」不對，分三種，見 resource_info/save_format.md；檔案結構摘要重複可改連結。	
+K-49	program_info/save.md	kb39_followups.tsv n=49	save.md 12、30-31 行：`pBuf[0x30C5] != 0xFF` 不是「通關旗標」，是戰場存檔的 chapter_id，0xFF＝沒有戰場存檔，決定主選單有沒有 CONTINUE（0x1FDD8-0x1FE07）；checksum 不符或沒有 FD2.SAV 時只有 1 個選項。23 行主選單是 START／LOAD／CONTINUE。「讀流程一律比對 checksum」不對，分三種，見 resource_info/save_format.md；檔案結構摘要重複可改連結。	已改：+0x30C5 是戰場存檔的 chapter_id，決定有沒有 CONTINUE（0x1FDF4-0x1FE07）；檔案不存在或 checksum 不符只有 START；檔案結構改成連結；checksum 只有標題選單與戰場存檔會比對（呼叫者 0x1FDE4、0x100AD），讀 slot 的兩處不比對
 K-50	program_info/audio.md	kb39_followups.tsv n=50	audio.md「隨片附的 AIL driver / patch 檔」：設定程式寫的是 MDI.INI、DIG.INI（遊戲啟動時讀這兩個，0x43EF0、0x41070），.MDI／.DIG 是隨附的驅動程式；SAMPLE.BNK 找不到讀取它的程式。	
 K-51	program_info/rsrc.md	kb39_followups.tsv n=51	rsrc.md 3-6 行「所有從資源檔取資料的路徑最終都經過核心載入器」不對：ANI.DAT（0x20497）與 FDICON.B24（0x10A20）自己開檔；列舉漏了 FIGANI、BG、TAI。	成立，已改：ANI.DAT（0x2049C）、FDICON.B24（例如 0x10A25）與 FD2.TMP 都自己開檔；FIGANI、BG、TAI 補進檔名字串表（0x52388、0x52381、0x52393）。
 K-52	program_info/known_bugs.md	kb39_followups.tsv n=52	傳送法杖的 MP 下溢，內容見第 42 張 Comments。	
@@ -111,7 +111,7 @@ K-53	program_info/battle.md	kb39_followups.tsv n=53	`rebuild_info/records/data/b
 K-53	program_info/field.md	kb39_followups.tsv n=53	`rebuild_info/records/data/base_work_area_geometry.md`、`base_composite_area.md`（gfx.md）、`consts_exp_level_rule.md`（known_bugs.md、battle.md）、`consts_target_candidate_buffer.md`（fd2_compute_aoe_targets）、`consts_ch16_rule.md`（field.md 第 245 行）、`consts_job_id.md` 第 94 行（spell.md）、`consts_char_id.md`（ui_menu.md 的 0x79）：交接 n=83～89，原文沒有動過。	
 K-53	program_info/spell.md	kb39_followups.tsv n=53	`rebuild_info/records/data/base_work_area_geometry.md`、`base_composite_area.md`（gfx.md）、`consts_exp_level_rule.md`（known_bugs.md、battle.md）、`consts_target_candidate_buffer.md`（fd2_compute_aoe_targets）、`consts_ch16_rule.md`（field.md 第 245 行）、`consts_job_id.md` 第 94 行（spell.md）、`consts_char_id.md`（ui_menu.md 的 0x79）：交接 n=83～89，原文沒有動過。	
 K-53	program_info/ui_menu.md	kb39_followups.tsv n=53	`rebuild_info/records/data/base_work_area_geometry.md`、`base_composite_area.md`（gfx.md）、`consts_exp_level_rule.md`（known_bugs.md、battle.md）、`consts_target_candidate_buffer.md`（fd2_compute_aoe_targets）、`consts_ch16_rule.md`（field.md 第 245 行）、`consts_job_id.md` 第 94 行（spell.md）、`consts_char_id.md`（ui_menu.md 的 0x79）：交接 n=83～89，原文沒有動過。	
-K-54	program_info/save.md	kb39_followups.tsv n=54	第 38、44、56、57、65–67 行的 0x59CB、0x59C7 加註 SAVE_FILE_SIZE、SAVE_FILE_CHECKSUM_OFFSET（rebuild_info/records/data/base_save_file.md 第 65 行）。	
+K-54	program_info/save.md	kb39_followups.tsv n=54	第 38、44、56、57、65–67 行的 0x59CB、0x59C7 加註 SAVE_FILE_SIZE、SAVE_FILE_CHECKSUM_OFFSET（rebuild_info/records/data/base_save_file.md 第 65 行）。	已處理：原來寫 0x59CB、0x59C7 的段落改成連結 resource_info/save_format.md，那裡已寫 SAVE_FILE_SIZE、SAVE_FILE_CHECKSUM_OFFSET，本檔不再出現這兩個數值
 K-55	program_info/spell.md	kb39_followups.tsv n=55	183–202 行說明解除與附加狀態時沒有寫：成功時一律恢復或傷害 9 點（傳入的基礎值是 10；0x22B8C、0x22DD0、0x1C947-0x1C982、0x1C850-0x1C891）。	
 K-56	program_info/battle.md	kb39_followups.tsv n=56	狀態名「麻痹」改「麻痺」（遊戲文字的字模是「痺」，法術名才是「麻庳術」）。	
 K-56	program_info/anim.md	kb39_followups.tsv n=56	狀態名「麻痹」改「麻痺」（遊戲文字的字模是「痺」，法術名才是「麻庳術」）。	
@@ -144,7 +144,7 @@ C-dlgop	program_info/dialog.md	第 42 張 Comments：第 60 張第八批	rest_di
 C-blink	program_info/dialog.md	第 42 張 Comments：第 60 張第八批	「打字機」說法改正：等鍵時說話者肖像隨機眨眼（0x1997C-0x19C07）	
 C-blink	program_info/input.md	第 42 張 Comments：第 60 張第八批	「打字機」說法改正：等鍵時說話者肖像隨機眨眼（0x1997C-0x19C07）	
 C-blink	program_info/ui_menu.md	第 42 張 Comments：第 60 張第八批	「打字機」說法改正：等鍵時說話者肖像隨機眨眼（0x1997C-0x19C07）	
-C-title3	program_info/save.md	第 42 張 Comments：第 60 張第八批	rest_anim_aniend：標題選單第 3 個選項出現的條件是存檔 +0x30C3 狀態區的章號不是 0xFF（0x1FDD8-0x1FE07）	
+C-title3	program_info/save.md	第 42 張 Comments：第 60 張第八批	rest_anim_aniend：標題選單第 3 個選項出現的條件是存檔 +0x30C3 狀態區的章號不是 0xFF（0x1FDD8-0x1FE07）	成立，已寫進「標題選單」：第 3 個選項 CONTINUE 的條件是 +0x30C3 區的 chapter_id（+0x30C5）不是 0xFF（0x1FDD8、0x1FDFC-0x1FE07）
 C-title3	program_info/overview.md	第 42 張 Comments：第 60 張第八批	rest_anim_aniend：標題選單第 3 個選項出現的條件是存檔 +0x30C3 狀態區的章號不是 0xFF（0x1FDD8-0x1FE07）	
 C-keys	program_info/input.md	第 42 張 Comments：第 60 張第八批	rest_input_input：0x52、0x53 是 Insert、Delete（當 Enter、Esc 用）；章節轉場選單輪替樂曲的是 G 鍵（0x22），不是 F8	
 C-keys	program_info/town_menu.md	第 42 張 Comments：第 60 張第八批	rest_input_input：0x52、0x53 是 Insert、Delete（當 Enter、Esc 用）；章節轉場選單輪替樂曲的是 G 鍵（0x22），不是 F8	
@@ -176,7 +176,7 @@ C-townpic	program_info/town_menu.md	第 42 張 Comments：詞彙補充請求 4	0
 C-mp	program_info/known_bugs.md	第 42 張 Comments：第 39 張	傳送法杖的 MP 下溢，已在原版 runtime 重現，全文見票的 Comments 最後一則	
 C-mp	program_info/ui_menu.md	第 42 張 Comments：第 39 張	傳送法杖的 MP 下溢，已在原版 runtime 重現，全文見票的 Comments 最後一則	
 R-base_composite_area	program_info/gfx.md	rebuild_info/records/data/base_composite_area.md 第 58 行	見原文	
-R-base_save_file	program_info/save.md	rebuild_info/records/data/base_save_file.md 第 65 行	見原文	
+R-base_save_file	program_info/save.md	rebuild_info/records/data/base_save_file.md 第 65 行	見原文	同 K-54：數值所在的段落改成連結，正本 save_format.md 已有兩個常數名稱
 R-base_work_area_geometry	program_info/gfx.md	rebuild_info/records/data/base_work_area_geometry.md 第 71-72、105 行	見原文	
 R-consts_ch16_rule	program_info/field.md	rebuild_info/records/data/consts_ch16_rule.md 第 55 行	見原文	
 R-consts_char_id	program_info/ui_menu.md	rebuild_info/records/data/consts_char_id.md 第 93 行	見原文	
