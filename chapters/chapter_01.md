@@ -596,7 +596,7 @@ End handler 引用 page 9，其餘 pages 由 FDFIELD turn-event handler 內部
 『老爸，我‥我不行啦！』
 [PAGE_BREAK]
 [PORTRAIT_LEFT_BY_ID=0x0003]
-『小子，你先回屋子裡休息一
+『小子，你先回屋子裏休息一
 [PAGE_BREAK]
 　下吧！這裡有老爸擋著！』
 [PAGE_BREAK]

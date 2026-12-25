@@ -57,6 +57,7 @@
 | `data_evidence/` | 每個資料項目被哪些指令、以什麼寬度與位移存取。決定全域或 struct 的型別時用 |
 | `data_design/` | 第 2 階段資料物件設計的單位、派工、套用到 src/ 與 Ghidra、一致性檢查與紀錄轉錄 |
 | `data_rollcall/` | 點名 `rebuild_info/records/data/` 的紀錄與資料定義例外。改過這些紀錄後用 |
+| `kb_rollcall/` | 點名知識庫文件的核對紀錄（`rebuild_info/records/kb/`）與正文引用，並比對大型資料表、對話全文與遊戲資料。核對或改動知識庫文件後用 |
 
 ## 原版的分析與資源檔
 
