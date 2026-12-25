@@ -1,228 +1,215 @@
-# FDFIELD.DAT — 章節地圖 + tile event + char spawn
+# FDFIELD.DAT — 戰場地圖、事件設定與出場紀錄
 
-每章地圖、tile event 表（含 char spawn 記錄）與 char spawn 位置表都在這。
-file size 243,169 bytes，99 entries (idx 0..98)。
+FDFIELD.DAT 存放每張戰場地圖的三份資料：地圖格子、戰場設定（回合事件、踩格事件、寶物、出場紀錄）
+與單位的出場位置。檔案大小 243,169 bytes，外層是 LLLLLL archive（格式見 [overview.md](overview.md)），
+共 99 筆（編號 0–98）。
 
-## 檔案格式
+## 編號規則
 
-LLLLLL archive (詳 `overview.md`)。
+每個 chapter_id 占連續三筆，由 `fd2_load_chapter_battle_data` @ 0x1088D 載入：
 
-## idx 公式
-
-```
-chapter_id × 3 + 0  →  tile_map               (battle_tile_map: map dimensions + tile data)
-chapter_id × 3 + 1  →  tile_event             (chapter_battle_setup: shap_id + event hooks + char spawns)
-chapter_id × 3 + 2  →  char_spawn_pos_table   (data_fd2_chapter_char_spawn_pos_table: 每 char 戰場 spawn 位置表，讀 +2 desired_x / +4 desired_y；+0 sprite ref 未被讀取)
-```
-
-`chapter_id` 是 0-indexed (ch1 = 0, ch30 = 29)。30 章 × 3 = 90 entries 對應正章。
-另外 9 個 idx (90..98) 是只演過場、不進入戰鬥流程的地圖，一張用在結局，兩張用在序章：
-
-| chapter_id | FDFIELD idx | tile_map | tile_event | spawn_pos | 用途 |
-|---|---|---|---|---|---|
-| 30 (extra) | 90/91/92 | 6304 B | 157 B | 194 B | 結局 map：`ch30_end`（結局對話背景 + staff roll）與 `fd2_play_final_chapter_30_ending`，皆 `fd2_load_chapter_battle_data(30)` |
-| 31 (extra) | 93/94/95 | 4004 B | 937 B | 182 B | 序章第二個場景：`fd2_chapter_01_init` 0x3252E 把章節 id 設成 0x1F 後載入，放置第 0、1、3、5 組 |
-| 32 (extra) | 96/97/98 | 3676 B | 1171 B | 182 B | 序章第一個場景：`fd2_chapter_01_init` 0x32326 把章節 id 設成 0x20 後載入，只放置第 0 組 |
-
-## 30 章 idx 對照表
-
-| Chapter | binary id | tile_map | tile_event | spawn_pos |
-|---|---|---|---|---|
-| ch1  | 0  | 0  | 1  | 2  |
-| ch2  | 1  | 3  | 4  | 5  |
-| ch3  | 2  | 6  | 7  | 8  |
-| ch4  | 3  | 9  | 10 | 11 |
-| ch5  | 4  | 12 | 13 | 14 |
-| ch6  | 5  | 15 | 16 | 17 |
-| ch7  | 6  | 18 | 19 | 20 |
-| ch8  | 7  | 21 | 22 | 23 |
-| ch9  | 8  | 24 | 25 | 26 |
-| ch10 | 9  | 27 | 28 | 29 |
-| ch11 | 10 | 30 | 31 | 32 |
-| ch12 | 11 | 33 | 34 | 35 |
-| ch13 | 12 | 36 | 37 | 38 |
-| ch14 | 13 | 39 | 40 | 41 |
-| ch15 | 14 | 42 | 43 | 44 |
-| ch16 | 15 | 45 | 46 | 47 |
-| ch17 | 16 | 48 | 49 | 50 |
-| ch18 | 17 | 51 | 52 | 53 |
-| ch19 | 18 | 54 | 55 | 56 |
-| ch20 | 19 | 57 | 58 | 59 |
-| ch21 | 20 | 60 | 61 | 62 |
-| ch22 | 21 | 63 | 64 | 65 |
-| ch23 | 22 | 66 | 67 | 68 |
-| ch24 | 23 | 69 (0x45) | 70 (0x46) | 71 (0x47) |
-| ch25 | 24 | 72 | 73 | 74 |
-| ch26 | 25 | 75 | 76 | 77 |
-| ch27 | 26 | 78 | 79 | 80 |
-| ch28 | 27 | 81 | 82 | 83 |
-| ch29 | 28 | 84 | 85 | 86 |
-| ch30 | 29 | 87 | 88 | 89 |
-
-ch23_end 中段 `current_chapter_id += 1` (22 → 23) 然後直接載入 FDFIELD idx 0x45
-(= ch24 tile_map)，**共用 ch24 場景**作為 ch23 第二段戰場。30 章中**唯一**一個
-章內 mid-handler reload FDFIELD 的章節。
-
-## tile_event entry layout (chapter_id × 3 + 1)
-
-每個 tile_event entry 包含 fixed `0x83` byte header + N × `0x1A` 個 char_spawn_records：
-
-| Offset | Size | Field | Description |
+| 編號 | 內容 | src/ 的型別 | 載入到 |
 |---|---|---|---|
-| `+0x00` | 1 | `shap_id` | FDSHAP idx 計算用 (×2 / ×2+1) |
-| `+0x01` | 1 | `party_member_count` | 玩家方角色數 |
-| `+0x02` | 1 | `char_spawn_count` (N) | char_spawn_records[] 總數 |
-| `+0x03..+0x32` | 48 | `turn_event_hooks[16]` | 16 × 3 byte (turn, event_code, phase) |
-| `+0x33..+0x52` | 32 | `tile_step_event_hooks[16]` | 16 × 2 byte (consequence_idx, event_type) |
-| `+0x53..+0x82` | 48 | `tile_pickup_table[16]` | 16 × 3 byte pickup records |
-| `+0x83..` | N × 0x1A | `char_spawn_records[N]` | per-record 26 byte char setup |
+| chapter_id × 3 | 地圖格子 | `battle_tile_map` | `data_fd2_battle_tile_map_ptr` @ 0x53A51 |
+| chapter_id × 3 + 1 | 戰場設定 | `chapter_battle_setup` | `data_fd2_chapter_battle_setup_ptr` @ 0x53A55 |
+| chapter_id × 3 + 2 | 出場位置表 | `char_spawn_pos_table` | `data_fd2_chapter_char_spawn_pos_table` @ 0x53A59 |
 
-Header total = 3 + 16×3 + 16×2 + 16×3 = **131 bytes = 0x83** ✓
+chapter_id 0–29 是第 1–30 章，比章號小 1。另外三個 chapter_id 是只演過場、不進入戰鬥的地圖：
 
-### 33 章 layout 統計
+| chapter_id | 用途 |
+|---|---|
+| 30 | 結局。`fd2_chapter_30_end` @ 0x25757 在最終戰後載入它演出對話，`fd2_play_final_chapter_30_ending` @ 0x2C405 再載入一次 |
+| 31 | 序章第二個場景。`fd2_chapter_01_init` 在 0x3252E 設定 chapter_id 後載入，放置出場群組 0、1、3、5 |
+| 32 | 序章第一個場景。`fd2_chapter_01_init` 在 0x32326 設定 chapter_id 後載入，只放置出場群組 0 |
 
-| Chapter | shap_id | char_count | size | turn_hooks_active |
-|---|---|---|---|---|
-| ch1 | 0x00 | 30 | 937 (+1 reserved) | 4 |
-| ch2 | 0x01 | 40 | 1171 | 1 |
-| ch3 | 0x02 | 40 | 1171 | 1 |
-| ch4 | 0x03 | 40 | 1171 | 1 |
-| ch5 | 0x04 | 50 | 1431 | 4 |
-| ch6 | 0x05 | 40 | 1171 | 3 |
-| ch7 | 0x06 | 40 | 1171 | 1 |
-| ch8 | 0x07 | 60 | 1691 | 7 |
-| ch9 | 0x08 | 60 | 1691 | 2 |
-| ch10 | 0x09 | 60 | 1691 | 2 |
-| ch11 | 0x0A | 40 | 1171 | 0 |
-| ch12 | 0x0B | 60 | 1691 | 2 |
-| ch13 | 0x0C | 70 | 1951 | 2 |
-| ch14 | 0x0D | 70 | 1951 | 0 |
-| ch15 | 0x0E | 80 | 2211 | 3 |
-| ch16 | 0x0F | 60 | 1691 | 0 |
-| ch17 | 0x10 | 60 | 1691 | 1 |
-| ch18 | 0x11 | 70 | 1951 | 2 |
-| ch19 | 0x12 | 70 | 1951 | 3 |
-| ch20 | 0x13 | 70 | 1951 | 0 |
-| ch21 | 0x14 | 80 | 2211 | 5 |
-| ch22 | 0x15 | 70 | 1951 | 3 |
-| ch23 | 0x16 | 70 | 1951 | 4 |
-| ch24 | 0x17 | 70 | 1951 | 4 |
-| ch25 | 0x18 | 70 | 1951 | 1 |
-| ch26 | 0x19 | 70 | 1951 | 9 |
-| ch27 | 0x1A | 80 | 2211 | 2 |
-| ch28 | 0x1B | 60 | 1691 | 3 |
-| ch29 | 0x1C | 76 | 2107 | 3 |
-| ch30 | 0x1D | 70 | 1951 | 1 |
-| ending_map | 0x1E | 1 | 157 | 0 |
-| prologue_map_b | 0x1F | 30 | 937 (+1 reserved) | 4 |
-| prologue_map_a | 0x20 | 30 | 1171 (+10 records) | 0 |
+**不照這個規則載入的地方**：
 
-ch1 與 prologue_map_b 各多 1 個 reserved record (char_id=0x4C、spawn_group=0x0A，兩章
-byte-identical)，永不被 load — 其 record idx 30 ≥ char_spawn_count 30，超出 loader
-迴圈上界（與下述 prologue_map_a dead payload 同機制，非靠群組編號）。
-prologue_map_a 的 char_spawn_count = 30 但實際 file payload 含 40 records (10 個
-額外 = 260 bytes)。
+- 第 23 章結尾 `fd2_chapter_23_end` 直接載入第 69 筆，也就是第 24 章的地圖，當作後半段演出的場景（0x24A3E）。
+  這裡只換地圖，不重新載入戰場設定與出場位置。
+- 讀取戰場進度時，`fd2_load_save_and_init_engine` 只從 FDFIELD.DAT 載入地圖與出場位置表，
+  戰場設定用存檔裡的那一份（見 [save_format.md](save_format.md)）。
 
-**Loader 行為**：`fd2_place_spawn_group_and_dump_tmp @ 0x10b4e` 的核心 loop
-用 `field_char_record_count = char_spawn_count` (header byte +2) 當迭代
-上限：
+## 各地圖一覽
 
-```
-for (i = 0; i < char_spawn_count; i++) {
-  if (records[i].spawn_group == 引數) fd2_init_runtime_char_for_battle(i, ...)
-}
-```
+「回合事件」與「踩格事件」是有內容的項數，每張地圖最多各 16 項。
 
-`char_spawn_count` 絕對控制讀取範圍 — 之後的 record bytes 完全不被存取。
-prologue_map_a 的 10 個額外 records（第 255 組，全部是 UNIT_THIEF）
-永遠不被 loader 觸碰，binary 行為上等於不存在。
+| 章 | chapter_id | 編號 | 地圖寬×高 | 我方欄位數 | 出場紀錄數 | 回合事件 | 踩格事件 |
+|---|---|---|---|---|---|---|---|
+| 1 | 0 | 0–2 | 24×24 | 4 | 30 | 4 | 0 |
+| 2 | 1 | 3–5 | 27×21 | 5 | 40 | 1 | 0 |
+| 3 | 2 | 6–8 | 18×26 | 6 | 40 | 1 | 0 |
+| 4 | 3 | 9–11 | 20×20 | 7 | 40 | 1 | 0 |
+| 5 | 4 | 12–14 | 39×23 | 7 | 50 | 4 | 0 |
+| 6 | 5 | 15–17 | 20×26 | 8 | 40 | 3 | 0 |
+| 7 | 6 | 18–20 | 30×33 | 9 | 40 | 1 | 1 |
+| 8 | 7 | 21–23 | 29×45 | 10 | 60 | 7 | 0 |
+| 9 | 8 | 24–26 | 25×36 | 11 | 60 | 2 | 0 |
+| 10 | 9 | 27–29 | 31×45 | 11 | 60 | 2 | 0 |
+| 11 | 10 | 30–32 | 35×45 | 13 | 40 | 0 | 0 |
+| 12 | 11 | 33–35 | 28×50 | 14 | 60 | 2 | 0 |
+| 13 | 12 | 36–38 | 40×25 | 15 | 70 | 2 | 1 |
+| 14 | 13 | 39–41 | 40×40 | 16 | 70 | 0 | 1 |
+| 15 | 14 | 42–44 | 50×50 | 16 | 80 | 3 | 0 |
+| 16 | 15 | 45–47 | 40×40 | 16 | 60 | 0 | 0 |
+| 17 | 16 | 48–50 | 46×45 | 16 | 60 | 1 | 0 |
+| 18 | 17 | 51–53 | 50×25 | 16 | 70 | 2 | 0 |
+| 19 | 18 | 54–56 | 25×40 | 16 | 70 | 3 | 0 |
+| 20 | 19 | 57–59 | 40×40 | 16 | 70 | 0 | 0 |
+| 21 | 20 | 60–62 | 41×40 | 16 | 80 | 5 | 0 |
+| 22 | 21 | 63–65 | 45×50 | 16 | 70 | 3 | 0 |
+| 23 | 22 | 66–68 | 41×40 | 16 | 70 | 4 | 0 |
+| 24 | 23 | 69–71 | 41×37 | 16 | 70 | 4 | 0 |
+| 25 | 24 | 72–74 | 25×53 | 16 | 70 | 1 | 1 |
+| 26 | 25 | 75–77 | 31×47 | 16 | 70 | 9 | 3 |
+| 27 | 26 | 78–80 | 31×57 | 16 | 80 | 2 | 2 |
+| 28 | 27 | 81–83 | 48×26 | 20 | 60 | 3 | 2 |
+| 29 | 28 | 84–86 | 31×64 | 20 | 76 | 3 | 1 |
+| 30 | 29 | 87–89 | 45×40 | 20 | 70 | 1 | 1 |
+| 結局 | 30 | 90–92 | 35×45 | 31 | 1 | 0 | 0 |
+| 序章第二個場景 | 31 | 93–95 | 20×50 | 0 | 30 | 4 | 0 |
+| 序章第一個場景 | 32 | 96–98 | 18×51 | 0 | 30 | 0 | 0 |
 
-全 33 章每章 16/16 tile_step_event_hooks active（**0 sentinel**）；16/16 pickup
-entries active（**0 sentinel**）；turn_event_hooks variable (78 active 跨 33 章，
-ch26=9 最多，多章 0)。全 char_spawn_records 共 1887 個。
+## 地圖格子（chapter_id × 3）
 
-## char_spawn_record layout (0x1A bytes)
+開頭是寬、高各一個 int16，之後逐列存放寬 × 高格，每格 4 bytes（`src/include/battle.h` 的 `battle_tile`）：
 
-per `fd2_init_runtime_char_for_battle @ 0x10C50`：
+| 位移 | 大小 | 欄位 | 意義 |
+|---|---|---|---|
+| +0 | 2 | `tile_word` | 低 10 位元是圖磚編號，對應 FDSHAP.DAT 的圖磚圖與屬性表（見 [fdshap.md](fdshap.md)） |
+| +2 | 1 | `flags` | 低 5 位元是格子的事件編號 |
+| +3 | 1 | `range_mark` | 執行時的範圍標記，檔案裡都是 0 |
 
-```c
-struct char_spawn_record {
-    uint8_t bTeam;              // +0x00 (0=team0/enemy, 1=NPC, 2=player)
-    uint8_t char_id;            // +0x01 (< 0x44 = player class via char_base/growth;
-                                //        ≥ 0x44 = data_fd2_battle_enemy_data_table[id-0x44])
-    uint8_t ai_target_id;       // +0x02 (initial AI target char_idx)
-    uint8_t _pad03;             // +0x03 (unread pad; ch1 值多為 1，亦見 2/11，非固定)
-    uint8_t level;              // +0x04
-    uint8_t inv_slot_0_special; // +0x05 (若 0xFF, slot 0 takes item from +0x06,
-                                //        slot 1 empty; else slot 0 = +0x05)
-    uint8_t inv_slot_1;         // +0x06
-    uint8_t inv_slot_2;         // +0x07 (loop; 0xFF = empty slot)
-    uint8_t inv_slot_3;         // +0x08
-    uint8_t inv_slot_4;         // +0x09
-    uint8_t inv_slot_5;         // +0x0A
-    uint8_t inv_slot_6;         // +0x0B
-    uint8_t inv_slot_7;         // +0x0C
-    uint8_t spell_bitmap[4];    // +0x0D..+0x10 (copied to runtime_char.pSpells_known_bitmap[0..3])
-    uint8_t ai_class_flags;     // +0x11 (low 4 bits = ai_class 0..11; high 4 = flags)
-    uint8_t ai_aux;             // +0x12 (e.g., target char_idx for class 1/9/11)
-    uint8_t ai_target_pos;      // +0x13 (e.g., destination tile for class 7 charge)
-    uint8_t _pad14;             // +0x14 (always 0 observed)
-    uint8_t spawn_group;            // +0x15 (出場群組 — 見下方)
-    uint8_t pickup_kind;        // +0x16 (-> runtime_char.pCombat_aux_block[0x0A])
-    uint8_t pickup_param_lo;    // +0x17 (-> [0x0B])
-    uint8_t pickup_param_hi;    // +0x18 (-> [0x0C])
-    uint8_t _pad19;             // +0x19 (always 0 observed)
-};
-```
+`tile_word` 的高 6 位元與 `flags` 的高 3 位元也只在執行時使用，檔案裡都是 0。載入地圖後，
+`fd2_battle_reset_tile_transient_state` @ 0x4DBFC 把這兩處清成 0，把 `range_mark` 設成 0xFF（不在範圍內）。
 
-### spawn_group (+0x15)：conditional spawn 機制的關鍵
+**事件編號**指向戰場設定裡的兩張表之一，由圖磚屬性決定是哪一張：
 
-`fd2_place_spawn_group_and_dump_tmp(spawn_group)` 在 chapter init / turn-event
-handler 內被呼叫時，loop 全 records 篩選 `record.spawn_group == 引數`，
-匹配的 records 才呼 `fd2_init_runtime_char_for_battle` 載入到 battle map。
+- 圖磚有寶箱或埋藏寶物的位元時，指向 `pickups[事件編號]`。編號 0 也是有效的寶物。
+- 其他圖磚指向 `step_events[事件編號 − 1]`，編號 0 表示沒有事件。
 
-- chapter init 不同階段 (prologue/intro/start) 可呼叫不同 spawn_group 載 cinematic 角色
-- turn-event handler 可在特定 turn 載入新的群組 = 援軍 / 轉場
-- ch1「turn 3 哈諾加入」 = handler_00 呼 `fd2_place_spawn_group_and_dump_tmp(3)`
-  載群組 3 的 records (含 char_id 0x01 = 哈諾)
+## 戰場設定（chapter_id × 3 + 1）
 
-## turn-event hook table (offset +0x03..+0x32)
+固定 0x83 bytes 的開頭，後面接出場紀錄（`src/include/field.h` 的 `chapter_battle_setup`）：
 
-16 entries × 3 bytes：
+| 位移 | 大小 | 欄位 | 意義 |
+|---|---|---|---|
+| +0x00 | 1 | `tile_set_id` | FDSHAP.DAT 的圖磚組編號；33 份都等於自己的 chapter_id |
+| +0x01 | 1 | `party_slot_count` | 開場時的我方欄位數 |
+| +0x02 | 1 | `spawn_record_count` | 出場紀錄數 |
+| +0x03 | 16 × 3 | `turn_events` | 回合事件 |
+| +0x33 | 16 × 2 | `step_events` | 踩格事件 |
+| +0x53 | 16 × 3 | `pickups` | 寶物 |
+| +0x83 | N × 0x1A | `spawn_records` | 出場紀錄 |
 
-```c
-struct turn_event_hook {
-    uint8_t turn;        // matches save_metadata_block (1-based player turn)
-    uint8_t event_code;  // index into data_fd2_chapter_event_handler_table @ 0x51B91
-    uint8_t phase;       // 0=enemy_turn_intro, 1=end_of_player_turn,
-                         // 2=new_player_turn_intro
-};
-```
+程式只讀前 `spawn_record_count` 筆出場紀錄（0x10BCC）。有兩份檔案在後面還有多的紀錄，永遠不會出場：
 
-Sentinel：`(turn=0xFF, event_code=0xFF, phase=0)`。30 章共 406 個 sentinel slot。
-ch9 / ch27 / ch28 / ch29 / ch30 有 `(turn=0xFF, event_code≠0xFF)` 形態，是動態
-啟動候選 (詳 `program_info/field.md`)。
+- 第 1 章與 chapter_id 31 各多 1 筆，兩筆的內容完全相同（char_id 0x4C，出場群組 10）。
+- chapter_id 32 多 10 筆，內容都是盜賊（char_id 0x60，出場群組 255）。
 
-## tile-step-event hook (offset +0x33..+0x52)
+chapter_id 31 的回合事件、踩格事件與寶物三張表和第 1 章完全相同，但它不進入戰鬥，這些資料沒有作用。
 
-16 entries × 2 bytes：
+### 回合事件 `chapter_turn_event`（3 bytes）
 
-```c
-struct tile_step_event_hook {
-    uint8_t consequence_idx;   // event_code 索引 data_fd2_chapter_event_handler_table
-    uint8_t event_type;        // 觸發 context (0/1/2 對應 post-walk/post-attack/etc.)
-};
-```
+| 位移 | 欄位 | 意義 |
+|---|---|---|
+| +0 | `turn` | 觸發的回合，從 1 起算 |
+| +1 | `handler_idx` | `data_fd2_chapter_event_handler_table` @ 0x51B91 的索引 |
+| +2 | `phase` | 哪一方的回合開始前觸發：0 敵方、1 友軍、2 我方 |
 
-機制：char 移動到一個有 `tile_event_id != 0` 的 tile 時，post-action 流程呼
-`fd2_check_tile_event_post_action`（@ 0x13A44）。詳 `program_info/field.md`。
+沒有內容的項目是 `FF FF 00`。程式沒有特別處理 0xFF，只是拿它與目前回合數比較，平常不會相等。
+第 9、27–30 章共有 11 項的 `turn` 是 0xFF 而 `handler_idx` 有效：這些項目等劇情函式在戰鬥中寫入回合數才會觸發。
+其中第 27 章第 2 項（`handler_idx` 0x41）沒有任何函式寫入它的回合，所以不會觸發。
 
-## tile_pickup_table (offset +0x53..+0x82)
+觸發流程見 [field.md](../program_info/field.md#fdfield-事件派遣機制canonical)。
 
-16 entries × 3 bytes (pickup_kind, pickup_param 2-byte LE)。寶箱、地圖物品由此
-觸發。
+### 踩格事件 `tile_step_event`（2 bytes）
+
+| 位移 | 欄位 | 意義 |
+|---|---|---|
+| +0 | `handler_idx` | 同一張事件函式表的索引，0xFF 表示沒有 |
+| +1 | `trigger` | 0 是走到格子上時觸發，1 是在格子上完成行動時觸發 |
+
+33 份共 528 項，只有 13 項有內容。檢查函式是 `fd2_check_tile_event_post_action` @ 0x13A44，
+它只記下 `handler_idx`，事件函式由行動迴圈在之後呼叫。
+
+### 寶物 `drop_record`（3 bytes）
+
+| 位移 | 欄位 | 意義 |
+|---|---|---|
+| +0 | `kind` | 種類，見下 |
+| +1 | `param` | uint16，意義依種類而定 |
+
+| `kind` | 名稱 | `param` |
+|---|---|---|
+| 0 | `DROP_ITEM` | 道具編號 |
+| 1 | `DROP_GOLD` | 金額 |
+| 2 | `DROP_EVENT` | 事件函式表的索引 |
+| 3 | `DROP_DIALOG` | 該章對話的頁碼；只用在出場紀錄的掉落物 |
+| 0xFF | `DROP_NONE` | 沒有掉落物；只用在出場紀錄的掉落物 |
+
+玩家調查寶物時由 `fd2_handle_tile_event_interaction` @ 0x190AC 讀取，它把 0、1 以外的種類都當成事件。
+AI 類別 5 的單位走到寶物格時由 `fd2_enemy_turn_action_dispatcher` @ 0x13A9F 讀取（0x13CBF）。
+沒有用到的項目多半填 0，字面上和「道具 0」相同，所以有沒有寶物要看地圖上有沒有格子指到它。
+
+### 出場紀錄 `char_spawn_record`（0x1A bytes）
+
+由 `fd2_init_runtime_char_for_battle` @ 0x10C50 讀取，建立戰場上的一個單位：
+
+| 位移 | 大小 | 欄位 | 意義 |
+|---|---|---|---|
+| +0x00 | 1 | `team` | 0 敵方、1 友軍、2 我方 |
+| +0x01 | 1 | `char_id` | 小於 0x44 是角色，能力值由角色基礎值與成長表算出；0x44 以上是 `enemy_data[char_id − 0x44]` |
+| +0x02 | 1 | `ai_tile_event` | AI 類別 5 要去取的寶物編號 |
+| +0x03 | 1 | `reserved_03` | 沒有程式讀取；檔案裡多半是 1，也有 2、11、255 |
+| +0x04 | 1 | `level` | 等級 |
+| +0x05 | 8 | `item_ids` | 8 格道具，0xFF 表示空格 |
+| +0x0D | 4 | `spells_known_bitmap` | 會用的法術，每個位元一個法術 |
+| +0x11 | 1 | `ai_class` | 低 4 位元是 AI 類別（`src/include/common.h` 的 `enum ai_class`），0x40 與 0x80 是旗標 |
+| +0x12 | 1 | `ai_param1` | AI 類別的參數，見下 |
+| +0x13 | 1 | `ai_param2` | AI 類別的參數，見下 |
+| +0x14 | 1 | `reserved_14` | 沒有程式讀取，都是 0 |
+| +0x15 | 1 | `spawn_group` | 出場群組，見下 |
+| +0x16 | 3 | `drop` | 被擊倒時的掉落物，格式同寶物的 `drop_record` |
+| +0x19 | 1 | `reserved_19` | 沒有程式讀取，都是 0 |
+
+**道具**：前兩格視為已裝備。`item_ids[0]` 是 0xFF 時，`item_ids[1]` 改放到第 1 格，第 2 格留空（0x10F06–0x10F31）。
+
+**AI 參數**的意義依 AI 類別而定，表中沒有的類別不使用：
+
+| AI 類別 | `ai_param1` | `ai_param2` |
+|---|---|---|
+| 3、9 | 目標單位的 char_id | 不使用 |
+| 4、7、10 | 目的格 x | 目的格 y |
+
+類別 5 的單位取得寶物後改成類別 7，走到目的格離場（0x13D20）。劇情函式也會在戰鬥中換掉單位的類別，
+例如第 4 章的四個獸人（0x34594）。所以其他類別的紀錄也可能填了這兩個參數，供換類別之後使用。
+
+**出場群組**：`fd2_place_spawn_group_and_dump_tmp` @ 0x10B4E 逐筆比較 `spawn_group` 與傳入的群組編號，
+相等的紀錄才放上戰場（0x10BE4–0x10BEA）。群組 0 在載入戰場資料時就放置（0x10B3C），
+其他群組由各章的開場、結尾與事件函式在需要時放置，用來演出或增援。例如第 1 章第 3 回合的事件函式
+`fd2_chapter_event_handler_00__ch1_dialog_with_state` 放置群組 3，讓哈諾登場（0x341F0）。
+
+**異常的一筆**：第 15 章第 33 筆（從 0 起算）的掉落物是 `kind` 0xCB、`param` 0，不是任何一個有效種類，
+所以擊倒這個單位什麼都不會得到。0xCB 是藍寶石的道具編號，推論是原本要填「道具 0xCB」而填錯了一格。
+
+## 出場位置表（chapter_id × 3 + 2）
+
+開頭是一個 uint16 筆數，之後每筆 6 bytes（`src/include/rsrc.h` 的 `char_spawn_pos`）：
+
+| 位移 | 大小 | 欄位 | 意義 |
+|---|---|---|---|
+| +0 | 2 | `x` | 格子座標 x，程式只讀低 byte |
+| +2 | 2 | `y` | 格子座標 y，程式只讀低 byte |
+| +4 | 2 | `char_id` | 對應出場紀錄的 char_id，沒有程式讀取 |
+
+前 `spawn_record_count` 筆依序對應各出場紀錄，後面 `party_slot_count` 筆是我方隊員的位置（0x10A5B）。
+開頭的筆數等於兩者相加，程式也不讀它。
+
+出場紀錄的單位通常放在離指定位置最近、沒有其他單位的格子；
+`data_fd2_chapter_spawn_exact_position_flag` @ 0x53AFA 不是 0 時，不管有沒有單位都放在指定位置（0x10CB7）。
 
 ## 工具
 
-- Event 解碼：`tools/decoders/fdfield_event_decoder.py`
-- char_spawn 解碼：`tools/decoders/fdfield_char_spawn_decoder.py`
+- `tools/decoders/fdfield_event_decoder.py`：列出各章的回合事件。
+- `tools/decoders/fdfield_char_spawn_decoder.py`：列出各章的踩格事件、寶物與出場紀錄。
+- `tools/decoders/fdfield_layout_inspector.py`：檢查 33 份戰場設定的長度與各表的項數。
