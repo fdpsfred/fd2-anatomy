@@ -1,106 +1,80 @@
 # data_fd2_battle_character_growth_table
 
-`.object3 @ 0x620A1`，68 entries × 11 bytes = 748 bytes，範圍 `[0x620A1, 0x6238D)`。
-entry 0 前 4 byte `06 08 04 06` 可當定位 anchor。位址空間換算見 `assets/tables/_index.md`。
+`.object3 @ 0x620A1`，68 筆，每筆 11 bytes，共 748 bytes，是每個形態升級與轉職時的能力成長。型別是 `character_growth[68]`，
+struct 定義在 `src/include/table.h`，資料在 `src/table/btltab3.c`。緊接在表後的 0x6238D 是
+`data_fd2_chapter_town_metadata_table`，中間沒有填充。與檔案 offset 的換算見 [`_index.md`](_index.md)。
 
-Ghidra type `char_growth_entry[68]`；C struct `character_growth` 定義在
-`src/include/table.h`。
+各形態的數值見 [`assets/characters.md`](../characters.md)。
 
-## struct layout（11 B）
+## 欄位
 
-每個屬性佔 2 byte：`_min` = 每級最小成長，`_max` = **exclusive 上界（= 最大成長 + 1）**。
+前 10 bytes 是五項能力的成長範圍，每項是一個 2 bytes 的 `stat_growth_range`：
 
-| offset | size | table.h 欄名 | 意義 |
+| offset | size | 欄位 | 內容 |
 |---|---|---|---|
-| +0  | 1 | ap_min | 每級 AP 最小成長 |
-| +1  | 1 | ap_max | AP exclusive 上界（最大成長 = ap_max − 1）|
-| +2  | 1 | dp_min | |
-| +3  | 1 | dp_max | DP exclusive 上界 |
-| +4  | 1 | dx_min | |
-| +5  | 1 | dx_max | DX exclusive 上界 |
-| +6  | 1 | hp_min | |
-| +7  | 1 | hp_max | HP exclusive 上界 |
-| +8  | 1 | mp_min | |
-| +9  | 1 | mp_max | MP exclusive 上界 |
-| +10 | 1 | spell_learning_idx | `spell_learning_table` 的 index；0xFF = 無 |
+| +0 | 2 | `ap` | AP 的成長範圍 |
+| +2 | 2 | `dp` | DP 的成長範圍 |
+| +4 | 2 | `dx` | DX 的成長範圍 |
+| +6 | 2 | `hp` | HP 上限的成長範圍 |
+| +8 | 2 | `mp` | MP 上限的成長範圍 |
+| +10 | 1 | `spell_learning_idx` | [`spell_learning.md`](spell_learning.md) 那張表的索引；0xFF（`SPELL_LEARNING_IDX_NONE`）表示升級時不學法術 |
 
-## 成長 roll 公式（exclusive 上界語意）
+`stat_growth_range` 的兩個欄位都是無號 byte：
 
-唯一消費 `_max` 的程式是升級 / 轉職共用的
-`fd2_roll_stat_gain_and_show_message @ 0x1E529`：
+| offset | 欄位 | 內容 |
+|---|---|---|
+| +0 | `min` | 一次成長的最小值 |
+| +1 | `max` | 成長的上界，不含這個值，所以最大成長是 `max − 1`；與 `min` 相等時，成長固定是 `min` |
 
-```
-range = _max - _min
-若 range == 0：不呼叫 RNG，gain 恆等於 _min
-否則：         gain = _min + (fd2_advance_rng_state() % range)   -> gain 均勻落在 [_min, _max-1]
-```
+以第 0 筆（索爾）為例，內容是 `06 08 04 06 02 03 08 0C 00 00 FF`：
 
-因此 raw byte `06 08` 代表每級成長 **6~7**（不是 6~8）。`_max == _min` 的 pair（如 MP
-`00 00`、哈瓦特 DX `01 01`）成長恆為 `_min`。出場屬性計算（`fd2_init_runtime_char_*`）
-只讀 `_min` 欄，不讀 `_max`。
+| 能力 | `min`、`max` | 一次成長 |
+|---|---|---|
+| AP | 6、8 | 6～7 |
+| DP | 4、6 | 4～5 |
+| DX | 2、3 | 固定 2 |
+| HP 上限 | 8、12 | 8～11 |
+| MP 上限 | 0、0 | 固定 0 |
 
-## 組語證據（最大成長 = `_max − 1`）
+最後的 0xFF 表示索爾轉職前升級不會學到法術。
 
-`fd2_roll_stat_gain_and_show_message @ 0x1E529`（`src/battle/btl_turn.c`）核心指令：
+## 索引
 
-```
-0001e53f  MOVZX EBP, byte[EAX]     ; EBP = _min
-0001e542  MOVZX ESI, byte[EAX+1]   ; ESI = _max（exclusive 上界）
-0001e546  SUB   ESI, EBP           ; range = _max − _min（無 +1）
-0001e548  JZ    0x1e558            ; range==0 → 跳過 roll，gain = _min
-0001e54a  CALL  0x4E893            ; EAX = fd2_advance_rng_state()
-0001e551  SAR   EDX, 0x1F          ; sign-extend EAX → EDX:EAX
-0001e554  IDIV  ESI                ; EDX = rng % range
-0001e558  ADD   EBP, ESI           ; gain = _min + (rng % range)
-```
+索引是形態編號，也就是 `runtime_char` 的 `form_id`：
 
-對應 C：
+- 0x00～0x1F 是 32 名角色加入時的形態，與角色編號相同。
+- 0x20～0x31 是形態 0x00～0x11 的一般轉職，編號加 0x20。
+- 0x32～0x43 是形態 0x00～0x11 持有專屬道具時的轉職，編號加 0x32。例外是 0x34：鐵諾沒有專屬道具，這一筆是悠妮
+  持有精靈契印時轉職的召喚師。
 
-```c
-range      = growth_pair[1] - growth_pair[0];               /* _max − _min，無 +1 */
-rand_extra = (range != 0) ? fd2_advance_rng_state() % range : 0;
-gain       = growth_pair[0] + rand_extra;                   /* 落在 [_min, _max − 1] */
-```
+轉職選單排除蘭斯洛特，所以他對應的 0x27 與 0x39 用不到。0x42 與 0x43 對應凱拉斯與米亞斯多德，這兩人沒有專屬道具。
+轉職的條件與結果見 [`class_promotion.md`](class_promotion.md)。
 
-`range` 沒有 `+1`，`rng % range ∈ [0, range−1]`，故原版每級最大成長 = `_min + range − 1 = _max − 1`（非 `_max`）。
+## 讀取端
 
-## 「升級最大值修改版」執行檔的 off-by-one
+所有讀取都經過 `fd2_get_char_growth_entry @ 0x4E4D1`，它以索引乘 11 算出位址，不檢查範圍。呼叫它的有四個函式：
 
-存在一支被改過 binary 的 `fd2.exe`，改法為**每次升級強制給每個屬性最大成長**。該修改把每級最大取成
-`_max` 本身（exclusive 上界那個 byte）而非原版真正上限 `_max − 1`，等效於直接用整個 `range` 當 roll 結果
-（`gain = _min + range = _max`）而非 `_min + (range − 1)`——即**每級比原版真正最大多 1**。
+| 函式 | 用途 |
+|---|---|
+| `fd2_init_runtime_char_for_battle @ 0x10C50` | 角色在戰場上出場時的能力，只用 `min` |
+| `fd2_init_runtime_char_from_base_growth @ 0x112A5` | 角色加入隊伍時的能力，只用 `min` |
+| `fd2_process_xp_and_level_up_for_char @ 0x1E292` | 升級：五項能力各成長一次，再依 `spell_learning_idx` 學法術 |
+| `fd2_execute_class_promotion_with_dialog @ 0x31602` | 轉職：以新形態的那一筆讓五項能力各成長一次，不看 `spell_learning_idx` |
 
-- **影響**：此 exe 的實機成長值每級 +1 高於原版，N 級累積多 N。例：索爾 劍士 LV40 → 轉職英雄 → LV40
-  全程最大，原版 `AP 839 / DP 559 / DX 200`，此修改版 `AP 918 / DP 638 / DX 279`。
-- `tools/growth_table` 的「全程最大」刻意保持**原版真正上限 `_max − 1`**。
-- **佐證強度**：原版 `_max − 1` 為**已驗證**（上節組語 + C @ 0x1E529）；修改版的 off-by-one 為**推論**——
-  由實機屬性值精準吻合 `_max`（全程均勻 +1／級）反推，尚未反組譯該修改版 binary。
+升級與轉職的成長都由 `fd2_roll_stat_gain_and_show_message @ 0x1E529` 決定，讀 `max` 的只有這個函式。出場能力與成長的公式見
+[`program_info/battle.md`](../../program_info/battle.md) 的「出場數值 pipeline」與「升級與屬性成長」。
 
-## entry sample
+## 「升級必最大成長」修改版執行檔
 
-Entry 0（索爾基礎）：`06 08 04 06 02 03 08 0C 00 00 FF`
+另有一個讓每次升級都得到最大成長的修改版 `FD2.EXE`，以另一個發行版為底。它把相當於 0x1E548 的那道指令從 `JZ` 改成 `JMP`
+（`74` 改成 `EB`），於是跳過亂數，直接把 `max − min` 整個加到 `min` 上，每次成長都等於 `max`。這比原版真正的最大成長
+`max − 1` 多 1；`min` 與 `max` 相等的能力不受影響。轉職也用同一個函式，所以同樣受影響。
 
-```
-AP min/上界 = 6 / 8   -> 實際每級成長 6~7
-DP min/上界 = 4 / 6   -> 4~5
-DX min/上界 = 2 / 3   -> 恆 2
-HP min/上界 = 8 / 12  -> 8~11
-MP min/上界 = 0 / 0   -> 恆 0（range==0，不 roll）
-spell_learning_idx = 0xFF（無）
-```
+以索爾為例，劍士升到 40 級後轉職成英雄，再升到 40 級，每次都得到最大成長時，不含裝備的能力是：
 
-## entry 數量與邊界
+| 執行檔 | AP | DP | DX |
+|---|---|---|---|
+| 原版 | 839 | 559 | 200 |
+| 修改版 | 918 | 638 | 279 |
 
-68 entries 涵蓋 32 角色的基礎 growth 與轉職後 growth，含少數 reserved slot。最後一筆
-（entry 67 = `08 0C 08 0A 03 03 0A 0F 00 00 FF`）結束於 `0x6238D`，其後緊接
-`data_fd2_chapter_town_metadata_table @ 0x6238D`，兩表零 padding（`0x6238D` 起的
-`00 00 54 ...` 是 intro_metadata entry[0] 的 bCategory / hotkey，不屬本表）。
-
-## 對應 spell_learning
-
-`spell_learning_idx` 指向 `data_fd2_battle_spell_learning_table @ 0x626B3` 的對應 entry，
-描述此職業在哪些等級學什麼法術。詳 `spell_learning.md`。
-
-## 全 68 entries
-
-數值與逐角色升級範圍見 `assets/characters.md`。
+用這個修改版玩出來的數值不能當作原版的數值。
