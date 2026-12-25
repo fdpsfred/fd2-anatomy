@@ -1,77 +1,87 @@
 # data_fd2_chapter_town_metadata_table
 
-`.object3 @ 0x6238D`，26 entries × 31 bytes = 806 bytes。位址空間換算見
-`assets/tables/_index.md`。table 緊接 `data_fd2_battle_character_growth_table` 最後一筆
-entry 之後（`0x6238D`，零 padding），下一張表是
-`data_fd2_battle_spell_learning_table @ 0x626B3`。
+`.object3 @ 0x6238D`，26 筆，每筆 31 bytes，共 806 bytes。前面緊接
+`data_fd2_battle_character_growth_table`，後面緊接 `data_fd2_battle_spell_learning_table @ 0x626B3`，
+都沒有填充。與檔案 offset 的換算見 [`_index.md`](_index.md)。
 
-Ghidra type `chapter_town_metadata_entry[26]`。每筆對應一章的城鎮，含城鎮
-外觀變體碼、特殊 hotkey 設定，以及**內嵌的三家商店物品清單**。
+每筆是一章出戰前的城鎮：城鎮圖的外觀、神秘商店的隱藏熱鍵，以及三家商店的道具清單。型別是
+`chapter_town_metadata_entry[26]`，struct 定義在 `src/include/table.h`，資料在 `src/table/chtab3.c`。
 
-## struct layout（31 B）
+## 欄位
 
-| offset | size | 欄名 | 意義 |
+| offset | 大小 | 欄位 | 意義 |
 |---|---|---|---|
-| +0  | 1  | bCategory | 城鎮畫面**外觀變體碼**（0/1/2），非 story/battle 旗標，見下節 |
-| +1  | 1  | bHotkey_state | 神秘商店隱藏 hotkey 對應的 `data_fd2_ui_town_menu_cursor` 值 |
-| +2  | 1  | bHotkey_scancode | 開啟神秘商店的鍵盤 scancode（F-key 組合，見下節）|
-| +3  | 12 | bWeapons[12] | 武器店 item ID（0xFF = 空 slot）|
-| +15 | 8  | bItems[8] | 道具店 item ID（0xFF = 空）|
-| +23 | 8  | bMystery[8] | 神秘商店 item ID（0xFF = 空）|
+| +0x00 | 1 | `category` | 城鎮圖的外觀編號（0～2），決定用哪一張城鎮圖，以及各設施在圖上的位置 |
+| +0x01 | 1 | `hotkey_cursor` | 按隱藏熱鍵時，城鎮選單的游標必須停在的選項 |
+| +0x02 | 1 | `hotkey_scancode` | 隱藏熱鍵的鍵盤掃描碼 |
+| +0x03 | 12 | `weapon_shop_items` | 武器店的道具編號 |
+| +0x0F | 8 | `item_shop_items` | 道具店的道具編號 |
+| +0x17 | 8 | `mystery_shop_items` | 神秘商店的道具編號 |
 
-## bCategory 語意（外觀變體碼，非 story/battle 旗標）
+商店清單沒放滿時，剩下的空位全部填 0xFF。外觀編號怎麼選圖與設施位置，見
+[`town_menu.md`](../../program_info/town_menu.md)。
 
-`bCategory` 值域 0/1/2，是城鎮畫面的外觀變體碼，**不決定** story/battle 分派（那是另一張表
-`data_fd2_chapter_no_town_flag_table @ 0x526B9` 以 chapter_id 索引，見
-`chapter_no_town_flag.md`）。它有兩個用途：
+## 哪一筆屬於哪一章
 
-1. `fd2_chapter_transition_menu` 用 `bCategory` 直接索引
-   `data_fd2_chapter_town_picture_resource_table @ 0x526D7`
-   = `{0x0B, 0x3D, 0x3E}`（0→0x0B、1→0x3D、2→0x3E），選 FDOTHER.DAT 的城鎮圖。
-2. 以 `bCategory × 6 + data_fd2_ui_town_menu_cursor` 索引城鎮設施位置表
-   `[3][6]`（`0x52635` / `0x52647`），決定游標人物畫在城鎮圖上的位置，也是離開設施時縮放過場的座標。
+`fd2_get_chapter_town_metadata_entry @ 0x4E4B9` 以 `chapter_id − 1` 為索引，不檢查範圍。`chapter_id`
+從 0 起算，比章號小 1，所以**第 N 章用第 N − 2 筆**：第 0 筆是第 2 章，第 25 筆是第 27 章。
 
-## 商店資料（內嵌，無獨立表）
+城鎮在該章出戰之前出現：打完一章時，結束處理先把 `chapter_id` 改成下一章，再進入
+`fd2_chapter_transition_menu` 顯示城鎮。例如第 0 筆是打完第 1 章之後、第 2 章出戰之前的城鎮。
+新遊戲直接從第 1 章開始，不經過城鎮，所以第 1 章沒有對應的筆。
 
-每章三家商店的物品清單就是本 entry 的 `+3 / +15 / +23` 三段，沒有獨立的 shop 表。
-`fd2_load_chapter_shop_item_ids` 依 `data_fd2_ui_town_menu_cursor` 選段（state==1 → weapons
-cap 12 src_offset 0x03；state==3 → items cap 8 src_offset 0x0F；其他 → mystery cap 8
-src_offset 0x17），逐 byte 讀到 0xFF terminator，餵給 `fd2_run_buy_item_menu` /
-`fd2_run_sell_item_menu` / `fd2_run_give_item_menu`（`src/ui_menu/shop.c`）。逐章商店品項見
-各 `chapters/chapter_NN.md` §商店。
+有沒有城鎮由另一張表 [`data_fd2_chapter_no_town_flag_table`](chapter_no_town_flag.md) 決定，不看本表的
+內容。第 23、24、25、28、29、30 章沒有城鎮：前三章在本表的第 21～23 筆全部是 0，不會用到；後三章在本表
+沒有對應的筆。
 
-- **神秘商店**（mystery，+23 段）由 `+2 bHotkey_scancode` 的隱藏 hotkey 開啟；scancode 是 F-key 組合，
-  逐章不同（Shift+F1..F10 = 0x54..0x5D、Ctrl+F1..F10 = 0x5E..0x67、Alt+F1..F10 = 0x68..0x71）。
-- **entry ↔ 章映射 = `entry_index = chapter_n − 1`**（entry0 = 第 1 章起始裝備、entry25 = 第 26 章末期裝備）。
-- **只有 story 章顯示商店**：`fd2_chapter_transition_menu` 依 `data_fd2_chapter_no_town_flag_table`
-  對 story 章（category = 0）才走城鎮主選單與商店；battle 章（ch23/24/25/28/29/30）沒有城鎮，即使 entry
-  有值也不出商店。第 22 章雖為 story 章，其 entry 為全零（無商店品項）。
+## 神秘商店的隱藏熱鍵
 
-位址 `0x62390`（= `0x6238D + 3`）落在本表 entry[0] 的 bWeapons slot 中段，並非獨立的商店表
-——FD2 沒有獨立的 28×28 商店表。商店資料一律以本表 entry 的內嵌欄位（+3 / +15 / +23）為準。
+左右鍵只會在酒店、武器店、出口、道具店、教會之間循環，選不到神秘商店。游標停在 `hotkey_cursor` 指定的
+選項時按下 `hotkey_scancode` 的組合鍵，游標就移到神秘商店；這時還沒有進店，要再按 Enter 或空白鍵。
+判斷在 `fd2_chapter_transition_menu`（0x2CEDE）。
 
-## entry sample
+掃描碼與組合鍵的對應：
 
-Entry 0（chapter 1）：
-`00 00 54 80 81 84 A5 FF FF FF FF FF FF FF FF C0 FF FF FF FF FF FF FF 01 16 35 C0 C1 84 FF FF`
+| 掃描碼 | 組合鍵 |
+|---|---|
+| 0x54～0x5D | Shift+F1～F10 |
+| 0x5E～0x67 | Ctrl+F1～F10 |
+| 0x68～0x71 | Alt+F1～F10 |
 
-```
-bCategory=00（城鎮變體 0：城鎮圖資源 0x0B、設施位置表第 0 列）
-bHotkey_state=00  bHotkey_scancode=0x54（Shift+F1，神秘商店 hotkey）
-weapons: 0x80 0x81 0x84 0xA5
-items:   0xC0
-mystery: 0x01 0x16 0x35 0xC0 0xC1 0x84
-```
+## 各筆的外觀與熱鍵
 
-## entry count 與存取
+「停在」是按熱鍵時游標要停在的選項。沒有列出的第 21～23 筆全部是 0。
 
-26 entries 對應第 1～26 章。Accessor
-`fd2_get_chapter_town_metadata_entry @ 0x4E4B9` 公式 `base + (chapter_id − 1) × 0x1F`。
-部分章節的 entry 為全零（未填商店資料）。**entry 有沒有內容與 story/battle 分派無關**：
-story/battle 只由 `data_fd2_chapter_no_town_flag_table @ 0x526B9`（chapter_id 索引，見
-`chapter_no_town_flag.md`）決定，不能用「entry 是否全零」判斷章節屬性——例如第 22 章是 story 章
-（category=0），而某些 battle 章反而帶有已填但不會被讀取的 entry。
+| 筆 | 章 | `category` | `hotkey_cursor` | 停在 | `hotkey_scancode` | 熱鍵 |
+|---|---|---|---|---|---|---|
+| 0 | 2 | 0 | 0 | 酒店 | 0x54 | Shift+F1 |
+| 1 | 3 | 2 | 1 | 武器店 | 0x5F | Ctrl+F2 |
+| 2 | 4 | 0 | 2 | 出口 | 0x6A | Alt+F3 |
+| 3 | 5 | 0 | 3 | 道具店 | 0x57 | Shift+F4 |
+| 4 | 6 | 2 | 4 | 教會 | 0x62 | Ctrl+F5 |
+| 5 | 7 | 2 | 0 | 酒店 | 0x6D | Alt+F6 |
+| 6 | 8 | 0 | 1 | 武器店 | 0x5A | Shift+F7 |
+| 7 | 9 | 0 | 2 | 出口 | 0x65 | Ctrl+F8 |
+| 8 | 10 | 2 | 3 | 道具店 | 0x70 | Alt+F9 |
+| 9 | 11 | 2 | 4 | 教會 | 0x5D | Shift+F10 |
+| 10 | 12 | 1 | 0 | 酒店 | 0x5E | Ctrl+F1 |
+| 11 | 13 | 1 | 1 | 武器店 | 0x69 | Alt+F2 |
+| 12 | 14 | 1 | 2 | 出口 | 0x56 | Shift+F3 |
+| 13 | 15 | 1 | 3 | 道具店 | 0x61 | Ctrl+F4 |
+| 14 | 16 | 1 | 4 | 教會 | 0x6C | Alt+F5 |
+| 15 | 17 | 1 | 0 | 酒店 | 0x58 | Shift+F5 |
+| 16 | 18 | 1 | 1 | 武器店 | 0x64 | Ctrl+F7 |
+| 17 | 19 | 2 | 2 | 出口 | 0x6F | Alt+F8 |
+| 18 | 20 | 1 | 3 | 道具店 | 0x5C | Shift+F9 |
+| 19 | 21 | 1 | 4 | 教會 | 0x67 | Ctrl+F10 |
+| 20 | 22 | 1 | 0 | 酒店 | 0x68 | Alt+F1 |
+| 24 | 26 | 0 | 4 | 教會 | 0x58 | Shift+F5 |
+| 25 | 27 | 0 | 0 | 酒店 | 0x63 | Ctrl+F6 |
 
-## 全 26 entries
+## 商店清單的讀取
 
-逐章商店品項見對應 `chapters/chapter_NN.md`。
+`fd2_load_chapter_shop_item_ids @ 0x2D392` 依城鎮選單的游標選清單：武器店最多 12 個、道具店最多 8 個，
+其他選項一律讀神秘商店的清單，最多 8 個；讀到 0xFF 就停。結果只交給買道具的選單
+`fd2_run_buy_item_menu`，賣出、裝備、給予道具都不看這份清單。
+
+各章賣什麼，見各章 `chapters/chapter_NN.md` 的「商店」。
