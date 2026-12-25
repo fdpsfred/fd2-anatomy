@@ -1,54 +1,41 @@
-# FD2.TMP — 地圖小圖快取 swap 檔
+# FD2.TMP — 地圖小圖快取的暫存檔
 
-FD2.TMP 是 記憶體中地圖小圖快取（`data_fd2_map_sprite_cache @ 0x53A61`）的
-raw byte image，固定 0x32A00 bytes（207,360 bytes）。它是 runtime swap / scratch 檔，不是
-靜態遊戲資源：開機不讀取，每次章節 init 都會被重新產生，遊戲關閉後留在磁碟上的內容無意義。
+FD2.TMP 是記憶體中地圖小圖快取（指標 `data_fd2_map_sprite_cache @ 0x53A61`）的完整複本，固定 0x32A00（207,360）bytes。
+它是遊戲執行時自己產生的暫存檔，不是隨遊戲提供的資源：每場戰鬥載入時都會先重寫，之後才會讀取，所以上次執行留在磁碟上的內容不會被用到。
 
-## 產生（寫）
+## 何時寫入
 
-出場群組進場後由 `fd2_place_spawn_group_and_dump_tmp @ 0x10b4e`
-（src/rsrc/rsrc.c:439）寫出：
+下列兩個函式在小圖載入快取之後，以 `fopen("FD2.TMP", "wb")` 清空舊檔，再把整塊快取寫進去。寫入的長度固定，與快取用了多少無關。
 
-```c
-fp = fopen("FD2.TMP", "wb");
-fwrite((void *)data_fd2_map_sprite_cache, 1, 0x32a00, fp);
-fclose(fp);
-```
+| 函式 | 時機 |
+| --- | --- |
+| `fd2_place_spawn_group_and_dump_tmp @ 0x10B4E` | 每次讓一個出場群組進場之後。章節的戰場載入時以出場群組 0 呼叫一次，之後由各章的開場、事件與結束劇情呼叫 |
+| `fd2_load_save_and_init_engine @ 0x10010` | 讀取戰場存檔，依存檔中的單位重建快取之後 |
 
-每次讓出場群組進場後就 truncate 並整份重寫（"wb" 開檔即清空），所以檔案永遠是
-當前章節工作快取的完整快照。
+城鎮、轉職、選擇出戰隊員等處也會重建快取，但不寫 FD2.TMP。
 
-## 讀回
+## 何時讀回
 
-`fd2_restore_map_sprite_cache_from_tmp @ 0x29117`（src/rsrc/rsrc.c:623）把整份 image 讀回：
+`fd2_restore_map_sprite_cache_from_tmp @ 0x29117` 重新配置 0x32A00 bytes，把整個檔案讀進去。
+它由三個演出函式在結尾呼叫：`fd2_play_full_combat_cinematic @ 0x28A6C`、`fd2_play_spell_cast_sequence @ 0x2A6BD` 與 `fd2_execute_special_attack_skill @ 0x276EC`。
+這些演出開始時會釋放地圖小圖快取，結束後直接讀回 FD2.TMP，不必再從 FDICON.B24 逐一載入。
+結局的劇情對戰也用 `fd2_play_full_combat_cinematic`，但不釋放快取，也不讀回。
 
-```c
-fp = fopen("FD2.TMP", "rb");
-data_fd2_map_sprite_cache = (uint32)malloc(0x32a00);
-fread((void *)data_fd2_map_sprite_cache, 1, 0x32a00, fp);
-fclose(fp);
-```
-
-呼叫者為 FIGANI 戰鬥 cinematic 的 `fd2_execute_special_attack_skill`、
-`fd2_play_full_combat_cinematic`、`fd2_play_spell_cast_sequence`。這些 cinematic 會釋放並替換
-遊戲中的地圖小圖 / tile 快取，播完後靠這個 read-back 從 FD2.TMP 重新載回章節初始化時算好的
-工作快取，不必再解析一次 FDICON.B24。
+寫入與讀回都不檢查檔案是否開啟成功。
 
 ## 內容佈局
 
-檔案內容就是 地圖小圖快取的逐 byte 複製，佈局與快取相同（src/rsrc/rsrc.c:191-199、
-714-732）：
+| 位移 | 內容 |
+| --- | --- |
+| 0x000–0x77F | 位移表：40 格 × 12 張 × 4 byte（int32） |
+| 0x780 起 | 各格的小圖資料，依載入順序緊接排列 |
 
-```
-[0 .. 0x77F]   frame-offset lookup table：40 形態（form_id）× 12 sprite × 4-byte 絕對 offset
-[0x780 ..]     每個已快取形態依序 append 的 packed sprite payload
-```
-
-sprite payload 用 RLE 4-op sprite 編碼，opcode 見 `codecs.md`。frame-offset table 的每個
-entry 是相對快取基底的絕對 offset，讀取端載入快取指標後 index `*(int32 *)(base + frame*4)`
-再加回 base 即得 sprite bytes 起點。
+- 一格放一個形態（`form_id`）的 12 張小圖，也就是 4 個面向各 3 張。格號是載入的順序，不是 `form_id`；每一格是哪個形態只記在記憶體的 `data_fd2_resource_map_sprite_cache_form_id_list @ 0x53B17`，檔案裡沒有。
+- 位移從檔案開頭（也就是快取開頭）算起。第 `slot` 格第 `n` 張的位移在 `(slot × 12 + n) × 4`。
+- 小圖資料與 FDICON.B24 中的相同，編碼見 [codecs.md 的「24×24 圖塊」](codecs.md#2424-圖塊)。
+- 還沒用到的格與最後一筆資料之後的空間沒有意義：配置快取時不清為 0，內容是記憶體中原有的值。
 
 ## 相關
 
-- 快取本身的生成與各 sprite 讀取見 `fdicon.md`。
-- FD2.TMP 在章節切換 / cinematic 流程中的程式面時序見 `program_info/save.md`。
+- FDICON.B24 的格式見 [fdicon.md](fdicon.md)。
+- 快取的載入流程見 [program_info/rsrc.md](../program_info/rsrc.md)。
