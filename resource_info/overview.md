@@ -1,69 +1,74 @@
 # 資源檔總覽
 
-FD2 的遊戲內容散布在 11 個 LLLLLL archive、1 個自定 archive (FDICON.B24)、
-FD2.SAV 存檔、FD2.LE binary 本身，以及 Miles Sound System 用的 .MDI / .DIG /
-.AD / .OPL / .BNK driver/patch 檔。
+遊戲內容分散在下列檔案。各檔的細節在自己的文件，本檔只說明共用的外層格式與各檔的用途。
+
+- 11 個 `.DAT` 檔，都是 LLLLLL archive。
+- `FDICON.B24`，格式與 `.DAT` 不同。
+- 執行檔 `FD2.EXE` 本身，內含角色、道具、法術等數值表，見 [assets/tables/_index.md](../assets/tables/_index.md)。
+- Miles 音效程式庫的驅動程式、音色庫與設定檔。
+
+遊戲執行時另外會產生存檔 `FD2.SAV` 與暫存檔 `FD2.TMP`。
 
 ## LLLLLL archive 統一格式
 
-11 個資源檔共用一個簡單的 LLLLLL archive 格式：
-
 ```
-+0x00     6 bytes      signature = b"LLLLLL"  (0x4C × 6)
-+0x06     u32 LE × N   offset[]               (last entry = sentinel = file_size)
-+0x06+N×4 payload bytes                       (concatenated entries)
++0x00       6 bytes          "LLLLLL"（0x4C × 6）
++0x06       u32 LE × (n+1)   位移表，從檔案開頭算起；n 是筆數，最後一項等於檔案大小
++0x0A+n×4                    各筆的內容，依編號順序緊接
 ```
 
-讀取 index `i` 的資源：start = offset[i]、end = offset[i+1]、size = end − start、
-內容 = file[start..end]。entry_count = N − 1（最後一個 u32 是 sentinel = file_size）。
+第 `i` 筆（從 0 起算）從 `offset[i]` 開始，到 `offset[i+1]` 之前結束。檔案裡沒有另外記錄筆數，要由位移表的長度推算：
+第一筆緊接在位移表之後，所以 n = (`offset[0]` − 6) ÷ 4 − 1。
 
-`fd2_load_dat_resource @ 0x111BA` 是統一 loader，演算法與 caller 細節見
-`program_info/rsrc.md`。
+`fd2_load_dat_resource @ 0x111BA` 是共用的載入函式：依檔名與編號取出一筆，放進新配置的記憶體。
+它不檢查開頭的 6 個字元，也不檢查編號是否超出筆數。流程見 [program_info/rsrc.md](../program_info/rsrc.md)。
 
 ## 11 個 LLLLLL 資源檔
 
-| 檔案 | size | entries | 格式詳細 | 內容 |
+| 檔案 | 大小（bytes） | 筆數 | 內容 | 編號的意義 |
 |---|---|---|---|---|
-| FDTXT.DAT | 120,502 | 34 | `fdtxt.md` | 對話文字 (中文 dialog VM bytecode) |
-| FDOTHER.DAT | 3,382,481 | 103 (+176 nested) | `fdother.md` | UI sprite / portrait / SFX / cinematic image / palette |
-| FDFIELD.DAT | 243,169 | 99 | `fdfield.md` | 章節地圖 + tile_event + char spawn |
-| FDSHAP.DAT | 3,557,794 | 66 | `fdshap.md` | 戰鬥地形 24×24 tile sheet + tile attribute |
-| DATO.DAT | 1,979,029 | 136 | `dato.md` | 80×80 4-表情 portrait (dialog-pixel) |
-| FDMUS.DAT | 80,367 | 20 | `fdmus.md` | Miles XMI MIDI 音樂 |
-| FIGANI.DAT | 15,279,582 | 408 | `figani.md` | 必殺技 / 召喚動畫 byte-stream |
-| BG.DAT | 624,564 | 56 | `bg.md` | 320×100 cinematic / battle BG (`fd2_rle_blit_sprite` RLE) |
-| TAI.DAT | 94,917 | 56 | `tai.md` | cinematic 前景 sprite 覆蓋層 (BG.DAT 配對) |
-| TITLE.DAT | 23,377 | 7 | `title.md` | dead resource (FD2 從未載入) |
-| ANI.DAT | 2,437,547 | 9 | `ani.md` | 多 frame RLE delta 動畫序列 |
+| [FDTXT.DAT](fdtxt.md) | 120,502 | 34 | 遊戲中以中文字模顯示的文字 | 0 是全遊戲共用的文字，`chapter_id` + 1 是該章的對話 |
+| [FDOTHER.DAT](fdother.md) | 3,382,481 | 103 | 介面圖、背景、演出用圖、音效庫、中文字模、調色盤；其中 29 筆本身又是 LLLLLL archive，合計 176 項 | 每一筆各有用途 |
+| [FDFIELD.DAT](fdfield.md) | 243,169 | 99 | 戰場的地圖格子、戰場設定（事件、寶物、出場紀錄）、出場位置 | `chapter_id` × 3 + 0、1、2 |
+| [FDSHAP.DAT](fdshap.md) | 3,557,794 | 66 | 戰場地圖的 24×24 圖磚圖與圖磚屬性表 | `tile_set_id` × 2 + 0、1 |
+| [DATO.DAT](dato.md) | 1,979,029 | 136 | 80×80 頭像，每筆 4 個畫格（嘴形與閉眼） | `form_id`，也就是頭像編號 |
+| [FDMUS.DAT](fdmus.md) | 80,367 | 20 | XMIDI 背景音樂 | 曲號 |
+| [FIGANI.DAT](figani.md) | 15,279,582 | 408 | 單位的全身姿勢動畫，用於全螢幕的戰鬥、法術、轉職與結局演出 | `form_id` × 3 + 0、1、2（待機、攻擊、施法） |
+| [BG.DAT](bg.md) | 624,564 | 56 | 全螢幕戰鬥演出與轉職演出的背景圖 | 0–2 是移動用的橫條紋，其餘是地形編號 |
+| [TAI.DAT](tai.md) | 94,917 | 56 | 全螢幕戰鬥演出中，畫面右側單位腳下的地形底座 | 地形編號，與 BG.DAT 共用 |
+| [TITLE.DAT](title.md) | 23,377 | 7 | 標題畫面圖集，與 FDOTHER.DAT 第 0x07 筆逐 byte 相同 | 遊戲不讀取這個檔 |
+| [ANI.DAT](ani.md) | 2,437,547 | 9 | 320×200 全螢幕動畫 | 動畫編號 |
 
-走 `fd2_load_dat_resource` 的 9 個：FDTXT、FDOTHER、FDFIELD、FDSHAP、DATO、FDMUS、
-FIGANI、BG、TAI。走獨立 fopen (但同 LLLLLL 格式) 的只有 ANI (`fopen("ANI.DAT","rb")`
-於 `fd2_play_ani_file_animation_sequence`)。TITLE.DAT 從未被任何載入路徑引用 (FD2.LE
-內 0 處 "TITLE" 字串)，是 dead resource。
+- `chapter_id` 比章號小 1；`form_id` 是單位的形態編號；`tile_set_id` 是戰場設定的第一個 byte。
+- ANI.DAT 不經過 `fd2_load_dat_resource`，由 `fd2_play_ani_file_animation_sequence @ 0x20421` 自己開檔，
+  一個畫格一個畫格邊讀邊播。TITLE.DAT 以外的其他 9 個檔都經由 `fd2_load_dat_resource` 載入。
+- TITLE.DAT 是殘留內容：執行檔裡沒有這個檔名，標題畫面用的是 FDOTHER.DAT 的那一份。
 
-## 非 LLLLLL 資源檔
+圖像的編碼見 [codecs.md](codecs.md)。
 
-- **FDICON.B24** — 唯一非 LLLLLL，由 `fopen` 直接讀。1680 個 24×24 8bpp
-  RLE icon。詳 `fdicon.md`。
-- **FD2.SAV** — 22987-byte 存檔，前段是 live-state header（tile-event 資料 + 隊伍
-  roster + runtime 角色陣列），後段是 4 個存檔 slot（各存一份隊伍 roster + 章節／設定
-  欄位），末端 4-byte checksum。詳 `save_format.md`。
-- **FD2.TMP** — runtime swap file （地圖小圖快取 dump，由 chapter handler 使用，
-  不是靜態資源檔）。檔案格式見 `fd2_tmp.md`。
+## 其他檔案
 
-## 與 program 端的對應
+- **FDICON.B24**：1680 張 24×24 的地圖小圖，有自己的檔頭，由各個使用它的函式自己開檔。見 [fdicon.md](fdicon.md)。
+- **FD2.SAV**：存檔，固定 22,987 bytes。前段是一份戰場存檔，後段是 4 個 slot，最後 4 bytes 是 checksum。
+  見 [save_format.md](save_format.md)。
+- **FD2.TMP**：地圖小圖快取的暫存檔。出場群組進場與讀取戰場存檔時寫入，三個全螢幕演出函式結束時讀回。
+  見 [fd2_tmp.md](fd2_tmp.md)。
 
-每個 chapter 開戰前 `fd2_load_chapter_battle_data @ 0x1088D` 載入該章對應的：
-- FDFIELD `chapter_id × 3 + 0` / `+1` / `+2` → tile_map / tile_event / char_spawn_pos_table
-- FDSHAP `shap_id × 2 + 0` / `+1` → data_fd2_battle_scene_tile_gfx_ptr / data_fd2_tile_attribute_table_ptr
-  (其中 `shap_id = chapter_battle_setup[0]`)
-- FDTXT `chapter_id + 1` → data_fd2_current_chapter_text_ptr
-- FDICON.B24 → 地圖小圖快取載入該章用到的 24×24 icons
+## 進入戰場地圖時載入的資源
 
-完整的 chapter ↔ DAT idx 對照見 `fdfield.md` 與 `fdshap.md`。
+`fd2_load_chapter_battle_data @ 0x1088D` 依 `chapter_id` 載入該章的文字（FDTXT.DAT）、三筆戰場資料（FDFIELD.DAT）、
+圖磚圖與屬性表（FDSHAP.DAT）、部分章節才有的戰場背景（FDOTHER.DAT），以及出場單位的地圖小圖（FDICON.B24）。
+讀取戰場存檔時改由 `fd2_load_save_and_init_engine @ 0x10010` 載入同樣的資源，但戰場設定取自存檔。
+流程見 [program_info/rsrc.md](../program_info/rsrc.md)，各地圖對應的編號見 [fdfield.md](fdfield.md) 與 [fdshap.md](fdshap.md)。
 
-## Miles Sound System driver/patch 檔
+## Miles 音效程式庫的檔案
 
-FLAME2 目錄下的 `.MDI` / `.DIG` 是 Miles AIL 的 driver；`.AD` / `.OPL` / `.BNK`
-是 instrument patch；`AILDRVR.LST` 是 driver 清單；`SETSOUND.EXE` 是 vendor
-配置工具。完整清單見 `rebuild_info/ail/inventory.md` §DOS-side driver 檔案。
+音樂與音效的內容在 FDMUS.DAT 與 FDOTHER.DAT；遊戲目錄中還有下列屬於 Miles 音效程式庫（AIL）的檔案：
+
+- `*.MDI`、`*.DIG`：音樂與數位音效的驅動程式。
+- `SAMPLE.AD`、`SAMPLE.OPL`：FM 音效卡用的音色庫，兩個檔內容相同，用哪一個由驅動程式指定。
+- `SAMPLE.BNK`：推論也是音色庫，但隨附的執行檔與驅動程式都沒有提到這個副檔名。
+- `SETSOUND.EXE`：音效設定程式。它依 `AILDRVR.LST` 的驅動程式說明與預設條件讓玩家選擇，把結果寫進
+  `MDI.INI` 與 `DIG.INI`；遊戲啟動時依這兩個檔載入驅動程式。
+
+驅動程式清單見 [program_info/audio.md](../program_info/audio.md)。
