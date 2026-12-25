@@ -205,7 +205,6 @@ commit：9d9a3068e
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 行軍時每個單位依序走向游標、執行踩格事件、標記已行動 | ghidra 0x170C8-0x1716A fd2_field_command_menu_loop；ghidra 0x14B78 fd2_ai_walk_to_target_tile | 修改 | 原寫在「End my turn」之下，並說執行 post-action consequence；實際執行的是踩格事件 |
-| 推論：麻痺的單位也會跟著走 | ghidra 0x170E4 fd2_field_command_menu_loop；ghidra 0x14B78-0x14EEB fd2_ai_walk_to_target_tile；infer 兩處都沒有讀取麻痺的剩餘回合數，沒有在執行中的遊戲確認 | 修改 | 補上，標明是推論 |
 | 行軍時麻痺的單位也會跟著走 | ghidra 0x170E4；ghidra 0x14B78 fd2_ai_walk_to_target_tile；run 以未修改的原版在第 28 章行軍，麻痺剩 3 回合的索爾從 (32,21) 走到 (33,23) | 修改 | 原來標為推論 |
 
 ## L188-188 1:c74c287f421a

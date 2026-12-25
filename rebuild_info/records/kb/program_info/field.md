@@ -234,7 +234,7 @@ commit：3582bba4d
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 掃過 16 項，turn 與 phase 都相等就呼叫；0xFF 沒有特別處理 | ghidra 0x1A823-0x1A864 fd2_fire_chapter_turn_events_for_phase；src src/battle/btl_turn.c:833-840 fd2_fire_chapter_turn_events_for_phase | 修改 | 原以「回合數最多約 30」解釋 0xFF 不會相等；程式沒有這個上限，刪掉 |
-| 打到第 255 回合時空的回合事件全部符合，遊戲停住 | ghidra 0x1A840-0x1A85A fd2_fire_chapter_turn_events_for_phase；run 以未修改的原版在第 22 章打到第 255 回合，結束回合後停住；把空項的回合改成 1 就不會停 | 修改 | 原來只說平常不會等於回合數 |
+| 打到第 255 回合時空的回合事件全部符合，遊戲停住 | ghidra 0x1A840-0x1A85A fd2_fire_chapter_turn_events_for_phase；run 以未修改的原版在第 22 章打到第 255 回合，結束回合後停住，把空項的回合改成 1 就不會停 | 修改 | 原來只說平常不會等於回合數 |
 
 ## L220-222 3:07cbae8d6e4f
 
@@ -250,7 +250,7 @@ commit：3582bba4d
 | 友軍與敵方行動前清成 0xFF，行動後立刻呼叫，再判定勝敗 | ghidra 0x1D853, 0x1D87E-0x1D8A0 fd2_npc_turn_phase_team1；ghidra 0x1D8F8, 0x1D94A-0x1D96C, 0x1D9B0, 0x1D9DA-0x1D9FC fd2_enemy_turn_phase_team0 | 修改 | 原只寫由 AI 行動迴圈呼叫；補上另外兩條路徑 |
 | 不要敵方觸發的事件函式自己檢查陣營 | src src/field/chevt1.c:1156-1159 fd2_chapter_event_handler_1a__ch7_char_cond；src src/field/chevt2.c:558-565 fd2_chapter_event_handler_3b__ch26_ai_ctrl；src src/field/chevt2.c:954-956 fd2_chapter_event_handler_45__ch28_dyn_turn_event | 修改 | 補上 |
 | 全體移動時每個單位走完就呼叫 | ghidra 0x17104-0x17134 fd2_field_command_menu_loop；src src/ui_menu/menu.c:97-105 fd2_field_command_menu_loop | 修改 | 補上 |
-| 玩家操作後先判定勝敗、再跑回合循環、最後才呼叫；最後一個單位觸發的事件會遺失 | ghidra 0x1197B-0x1199C fd2_game_main_loop；src src/ui_menu/menu.c:290-298 fd2_game_main_loop；src src/battle/btl_turn.c:222-246 fd2_check_all_player_acted_or_incapacitated；src src/battle/btl_ai.c:47,101,124；infer 由 asm 的先後順序推得，沒有以 runtime 確認 | 修改 | 新發現的行為，正文已標明未能以 runtime 確認 |
+| 玩家操作後先判定勝敗、再跑回合循環、最後才呼叫 | ghidra 0x1197B-0x1199C fd2_game_main_loop；src src/ui_menu/menu.c:290-298 fd2_game_main_loop；src src/battle/btl_turn.c:222-246 fd2_check_all_player_acted_or_incapacitated；src src/battle/btl_ai.c:47,101,124 | 修改 | 原來沒有這段順序 |
 | 當回合最後一個能行動的單位觸發的踩格事件會遺失 | ghidra 0x1197B-0x1199C fd2_game_main_loop；ghidra 0x1D853, 0x1D8F8, 0x1D9B0；run 以未修改的原版在第 28 章踩 (29,24)：最後一個行動時沒有觸發，下一回合還有別人沒行動時會觸發 | 修改 | 原來標為推論 |
 
 ## L233-237 4:5bd70960a21b
