@@ -1,149 +1,212 @@
 # anim（動畫系統）
 
-戰鬥、法術、必殺技、召喚與過場的所有動畫都由 `anim/` 這組模組驅動。核心是把
-FIGANI / 精靈圖 byte-stream 逐格合成到工作緩衝區，再以 mode-13h blit 推到螢幕，並在
-特定 frame 插入 SFX、MP 扣除與 VGA palette 特效。
+動畫大多在 `src/anim/`，分成兩種做法：
 
-## 驗證對象
+- **全螢幕演出**：戰鬥特寫、攻擊法術、必殺技、召喚、轉職與結局。離開戰場地圖，用 FIGANI.DAT 的大張人物圖重組整個畫面。
+- **地圖上的動畫**：走路、地圖上的法術效果、陣亡、傷害數字與面板滑動。直接在戰場或選單畫面上逐格重畫。
 
-**src**：`anim/anicine.c`、`anim/anidec.c`、`anim/aniend.c`、`anim/anispell.c`、
-`anim/aniui.c`、`anim/aniwalk.c`、`anim/anicombt.c`、`anim/anisummn.c`
+召喚、必殺技與地震等演出在 `src/spell/spellcin.c`；必殺技與地震的說明見 [spell.md](spell.md)。
 
-**主要 Ghidra 對象**（名稱@位址，即時核對）：
+## 程式檔案
 
-- `fd2_play_figani_animation_loop @ 0x2B659` — FIGANI pose-stream 主播放器
-- `fd2_step_figani_pose_animation @ 0x2B9A1` — 單一 pose 的 sub-frame stepper
-- `fd2_load_figani_sfx_bank @ 0x2BC9A` — 由 FIGANI header 取 FDOTHER.DAT SFX bank
-- `fd2_play_char_intro_slide_in_anim @ 0x29164` — 角色登場滑入
-- `fd2_flash_char_hit_sprite @ 0x2A289` — 施法／受擊閃光疊層
-- `fd2_animate_spell_impact_per_target @ 0x1C4CC`、`fd2_animate_spell_full_screen_flash @ 0x1CAC7`、
-  `fd2_animate_spell_overlay_blink @ 0x1CD17` — 法術視覺三段
-- `fd2_execute_summon_spell_cast @ 0x27FC9`、`fd2_interpolate_palette_range_toward_color @ 0x286BD` — 召喚 palette FX
-- `fd2_play_death_animation_and_mark_dead @ 0x1DB65` — 死亡／消散動畫
-- `fd2_slide_panel_down_step @ 0x1974C`、`fd2_slide_panel_up_partial_step @ 0x1839B`、
-  `fd2_render_status_screen_slide_frame @ 0x18409` — 面板滑動
-- `fd2_ai_pass_turn_with_heal @ 0x13FD4` — 待機回復動畫
+| 檔案 | 內容 |
+|---|---|
+| `anicine.c` | 戰鬥特寫、人物滑入、姿勢動畫的播放、法術換目標的滑動、電腦操作的單位使用直線範圍道具的演出、片頭捲動時插入的圖片 |
+| `anispell.c` | 攻擊法術的全螢幕演出、轉職演出、兩幕之間的背景捲動、ANI.DAT 的播放 |
+| `anisummn.c` | 法術 0x00～0x09 的效果圖。只有烈炎術的 `fd2_tick_cast_anim_blaze` @ 0x262EF 在 `src/gfx/rndscene.c` |
+| `anicombt.c` | 地圖上的法術動畫、快速模式的物理攻擊、傷害數字、陣亡動畫、回合橫幅 |
+| `aniwalk.c` | 單位走路、面板滑動、把已取走的寶箱改成打開的圖 |
+| `aniui.c` | 腳步聲、畫面震動與閃白、單位登場、城鎮選單與商店的動畫 |
+| `aniend.c` | 標題畫面與主選單、戰敗畫面、第 21 章隱藏關的解鎖演出、結局 |
+| `anidec.c` | ANI.DAT 的解碼，見 [ani.md](../resource_info/ani.md#chunk) |
 
-**主要資料表**：`data_fd2_animation_spell_impact_first_sprite_table @ 0x51F33`、
-`data_fd2_animation_spell_frame_count_table @ 0x51F54`、
-`data_fd2_animation_spell_sfx_id_table @ 0x51F75`、
-`data_fd2_animation_spell_overlay_blink_color_base_table @ 0x52006`、
-`data_fd2_animation_spell_palette_flash_r_table @ 0x51AAD`（`_g_table @ 0x51AD1`、`_b_table @ 0x51AF5`）、
-`data_fd2_ui_anim_sprite_sheet_ptr @ 0x53A81`、`data_fd2_vga_palette_data_ptr @ 0x53A65`
+## 全螢幕演出的共用部分
 
-**相關資源檔**：FIGANI.DAT（格式正典見 `resource_info/figani.md`）、TAI.DAT、BG.DAT、
-FDOTHER.DAT、FDSHAP.DAT。
+人物圖的格式、第一段與第二段的分法、每個姿勢的觸發效果，見 [figani.md](../resource_info/figani.md)。
+背景與腳下平台怎麼選、怎麼畫，見 [bg.md](../resource_info/bg.md) 與 [tai.md](../resource_info/tai.md)。
 
-## FIGANI 必殺技／召喚 pose-stream 播放
+| 函式 | 用途 |
+|---|---|
+| `fd2_play_char_intro_slide_in_anim` @ 0x29164 | 開場：單位用 9 格滑入，每格移動 10 像素，畫面同時由暗變亮。敵軍從左邊進來，其他單位從右邊進來。格與格之間沒有等待 |
+| `fd2_play_figani_animation_loop` @ 0x2B659 | 播放施法者姿勢表的第一段，用於法術 0x00～0x09、必殺技與召喚；戰鬥特寫不用它 |
+| `fd2_step_figani_pose_animation` @ 0x2B9A1 | 循環播放一張姿勢表，每呼叫一次前進一格。進度存在兩個全域變數，由所有呼叫者共用 |
+| `fd2_flash_char_hit_sprite` @ 0x2A289 | 名稱有 flash，但不會閃爍：它把單位的小狀態面板重畫到背景緩衝區，敵軍在左下，其他單位在右上。第 25 章戰場陣列第 0x11 格的單位固定畫在左下 |
 
-`fd2_play_figani_animation_loop @ 0x2B659` 是所有特殊攻擊與召喚視覺的核心 pose 迭代器。
-它讀 caster FIGANI byte-stream（迴圈上界 = caster_figani 的 header byte +2），逐 pose 播放，
-target FIGANI 作為包覆的伴隨 pose：
+`fd2_play_figani_animation_loop` 播到觸發效果的姿勢時，扣除施法者的 MP 並重畫他的小狀態面板。
+法術 0x00～0x09 與召喚（0x20 以上）這時還會：
 
-- pose entry 三個關鍵欄位：`+4` type（1 = 施法幀）、`+5` sfx_hook_id（0 = 無）、`+6` sub-frame 數。
-  完整 FIGANI header／pose byte layout、idx 公式（`portrait_id × 3 + {0 basic / 1 extended / 2 placeholder}`）
-  與 entry 分布見 `resource_info/figani.md`。
-- 當 spell_id 屬 `0x18`（必殺技）或 `0x1C..0x1E`（特殊技）且 pose 有 sfx hook 時，播放該 hook 音效。
-- pose type == 1（施法幀）：扣施法者 MP（`fd2_deduct_caster_mp`）、`fd2_flash_char_hit_sprite`
-  施法閃光；若 spell_id `< 10` 或 `> 0x1F`，以 remap 表（來源 `data_fd2_graphics_palette_remap_tables_base @ 0x53A6D`）
-  對背景做兩次 palette-remap blit（座標 (0, 0x32) 與 (0xA4, 0x9D)），並把 `palette_write_countdown` 設 6。
-- 每個 sub-frame：還原背景 → 依施法者 `bTeam` 決定 caster／target sprite 疊放順序合成 → flush 到 0xA0000。
-  `palette_write_countdown > 0` 期間，由三張相鄰的表 `data_fd2_animation_spell_palette_flash_r_table @ 0x51AAD`、
-  `_g_table @ 0x51AD1`、`_b_table @ 0x51AF5`（各 36 bytes）取該 spell_id 的 RGB 寫 VGA palette index 0
-  作為施法高光，延遲後復原。
+- 播放音效庫的第 0 個取樣。
+- 把背景與平台染色：0x00～0x03 用紅色，聖光彈、熾天使與風妖精用白色，其他用藍色。
+- 接下來 6 格，每格把調色盤第 0 色設成法術的顏色 30 毫秒，再改回黑色。顏色依法術編號查三張 36 bytes 的表：
+  `data_fd2_animation_spell_palette_flash_r_table` @ 0x51AAD、`data_fd2_animation_spell_palette_flash_g_table` @ 0x51AD1、
+  `data_fd2_animation_spell_palette_flash_b_table` @ 0x51AF5。
 
-| 位址 | 名稱 | 角色 |
+## 物理攻擊
+
+玩家的物理攻擊一律播放戰鬥特寫。電腦操作的單位攻擊時看 `data_fd2_ui_game_speed_flag` @ 0x53AF9：0 播放戰鬥特寫，
+不是 0 就用快速模式，留在地圖上演出。
+
+**戰鬥特寫** `fd2_play_full_combat_cinematic` @ 0x28A6C：攻擊者滑入後，由 `fd2_execute_combat_hit_cinematic` @ 0x2939D 演出攻擊；
+防守者還活著而且能反擊時，雙方對調再演一次。命中時的扣血、震動與閃光見 [figani.md](../resource_info/figani.md#姿勢資料塊)，
+分成兩幕時的背景捲動見 [bg.md](../resource_info/bg.md#繪製)。結局的劇情對打也用它，但不計算命中與傷害。
+
+**快速模式**由 `fd2_execute_ai_physical_attack` @ 0x1548E 依序呼叫：
+
+1. `fd2_animate_combat_panels_open` @ 0x1EB05：戰鬥面板用 10 格由小變大，每格 25 毫秒。攻擊者的面板只在防守者能反擊時出現。
+2. `fd2_animate_combat_hit_with_hp_drain` @ 0x1E856：演出一次或兩次攻擊，每次先播命中動畫，再逐段縮短 HP 條。
+   命中動畫 `fd2_animate_attack_hit_sequence` @ 0x1E98C 依武器類型選圖與音效，每張停 80 毫秒。
+   防守者還活著而且能反擊時，雙方對調再呼叫一次。
+
+## 法術 0x00～0x09 的全螢幕演出
+
+`fd2_play_spell_cast_sequence` @ 0x2A6BD 先把召喚與必殺技轉給各自的函式，自己只處理火炎術到咒殺術（0x00～0x09）。
+玩家施放這些法術一律走這裡；電腦操作的單位只有在 `data_fd2_ui_game_speed_flag` 是 0 時才走這裡，否則改用
+[地圖上的法術動畫](#地圖上的法術動畫)。
+
+1. 施法者滑入，播放施法姿勢表的第一段。
+2. 開場段：畫面上是施法者與第一個目標，效果圖開始出現。
+3. 命中段：每個目標各播一次。命中的目標變色、晃動，HP 分幾次減少；落空的目標照常站著。
+   換下一個目標時，`fd2_animate_spell_hit_cinematic` @ 0x2BA22 用 4 格把目前的目標移開，再用 5 格把下一個目標移進來。
+4. 收尾段。
+5. 染色的背景用 3 格逐漸變淡，再恢復原色，然後回到戰場。
+
+三段的每一格都等 1 個 BIOS tick。咒殺術在開場段之前讓施法者滑出畫面，收尾段之後再滑回來。
+
+效果圖由各法術自己的處理函式畫，依法術編號查 `data_fd2_battle_spell_cast_cinematic_phase_handler_table` @ 0x523B9。
+同一個函式在每段以三種階段呼叫：開始（回傳這一段有幾格）、畫在人物後方、畫在人物前方。命中段的前方階段回傳 1 時，
+命中的目標扣一次 HP。各法術用哪一筆效果圖與音效庫，見 [fdother.md](../resource_info/fdother.md#法術)。
+
+轟雷術（`fd2_tick_cast_anim_thunderclap` @ 0x26E39）的五顆雷球在開場段散開成圓環，收尾段收回。命中段中有一顆的位置偏高，
+是原版的 bug，只影響外觀，見 [known_bugs.md](known_bugs.md)。
+
+## 召喚
+
+`fd2_execute_summon_spell_cast` @ 0x27FC9 的演出順序：
+
+1. 施法者單獨滑入，播放攻擊姿勢表的第一段（不是施法姿勢表）。
+2. 施法者用 8 格往右滑出，召喚獸用 9 格從右側滑入，每格等 1 個 BIOS tick。
+3. 播放召喚獸的動畫，每格 2 個 BIOS tick。
+4. 只有熾天使與暗邪鬼：最後兩張圖交替 11 格，整個畫面同時逐格往目標色靠近。
+5. 畫面切回戰場，從目標色用 0x29 步淡回原色，每步 6 毫秒，接著執行法術的效果。
+
+目標色由函式的三個區域陣列以「法術編號 − 0x20」索引，每個值是 0～0x3F：
+
+| 法術 | `palette_r`（0x5254F） | `palette_g`（0x52553） | `palette_b`（0x52557） |
+|---|---|---|---|
+| 0x20 熾天使 | 0x3F | 0x3F | 0x3F |
+| 0x21 風妖精 | 0x33 | 0x39 | 0x3F |
+| 0x22 破壞神 | 0x35 | 0x00 | 0x00 |
+| 0x23 暗邪鬼 | 0x35 | 0x3A | 0x09 |
+
+括號內是初值在原版資料區的位址。召喚獸的圖與音效庫見 [fdother.md](../resource_info/fdother.md#法術)。
+
+混色由 `fd2_interpolate_palette_range_toward_color` @ 0x286BD（`src/gfx/palette.c`）計算：每個顏色分量是
+`(原色 − 目標色) × blend ÷ 0x28 + 目標色`，所以 `blend` 是 0x28 時為原色，0 時為目標色。它只改寫一次調色盤，漸變由呼叫者逐步改變
+`blend` 產生。標題畫面 `fd2_title_attract_and_main_menu` @ 0x1F894 也用它在純紅與淡藍白兩種顏色之間轉場。
+
+## 轉職演出
+
+`fd2_play_class_promotion_cinematic` @ 0x2A2E8：舊造型從右側滑入並播放 16 格待機動畫，畫面分 20 步變亮，換成新造型播放 24 格，
+再淡出、淡入回原本的畫面。角色後方輪流顯示三張橫條紋圖。
+
+新造型的第一張圖畫在 x 位移 200 的地方（0x2A4FC），隨即被位移 0 的動畫蓋過。
+
+## 電腦操作的單位使用直線範圍道具
+
+`fd2_play_figani_char_intro_animation` @ 0x28784 讓單位滑入，播放攻擊姿勢表，再回到戰場。唯一的呼叫者是
+`fd2_execute_ai_item_use` @ 0x15055。
+
+程式沒有設定姿勢的起始編號（0x288FB、0x28960），用到的是呼叫者留在暫存器裡的目標數（0x1511C）。因此動畫不是從第 0 個姿勢開始，
+有幾個目標就跳過前面幾個姿勢，見 [known_bugs.md](known_bugs.md)。
+
+## 地圖上的法術動畫
+
+輔助法術、恢復法術、道具，以及快速模式下的攻擊法術，都在地圖上演出。碎岩術、地震術、裂地術與傳送術另有自己的演出，
+見 [spell.md](spell.md)；其餘由以下四個函式組成，每個都對所有目標同時作用：
+
+| 函式 | 畫面 |
+|---|---|
+| `fd2_animate_spell_impact_per_target` @ 0x1C4CC | 在每個目標上播放效果圖，每格 1 個 BIOS tick |
+| `fd2_animate_status_effect_overlay_flicker` @ 0x1C2DA | 目標在原圖與單色剪影之間閃 5 次，每張 1 個 BIOS tick |
+| `fd2_animate_spell_overlay_blink` @ 0x1CD17 | 目標改用 8 色色帶的顏色畫，10 格中逐格輪替，每格 1 個 BIOS tick |
+| `fd2_animate_spell_full_screen_flash` @ 0x1CAC7 | 目標在精靈 0x4A 與 0x4B 之間交替 4 輪，每張 90 毫秒，共 720 毫秒 |
+
+先播效果圖，再接另外三種之一：
+
+| 接著播放 | 用於 |
+|---|---|
+| 剪影 | 恢復、能力上升、解除狀態、附加狀態與行動術，以及效果相同的道具 |
+| 色帶 | 火炎術、烈炎術、炎龍術、天火術、聖光彈，以及使用效果是 0x14、0x18 的道具 |
+| 兩張精靈交替 | 電擊術、落雷術、轟雷術、神雷術、熾天使，以及使用效果是 0x15 的道具 |
+| 沒有 | 咒殺術 |
+
+使用效果的編號見 [item_effect.md](../assets/tables/item_effect.md)。
+
+效果圖取自 `data_fd2_resource_effect_sheet_ptr` @ 0x53AD1。`fd2_animate_spell_impact_per_target` 有三個以法術編號
+（0x00～0x20）索引的區域陣列：`first_sprite`（起始圖，初值在 0x51F33）、`frame_count`（格數，初值在 0x51F54）與
+`frame0_sfx`（第 0 格播放的音效，0 表示不播，初值在 0x51F75）。部分法術在之後的格另外播放音效：
+
+| 法術 | 格 | 音效 |
 |---|---|---|
-| `0x2B659` | `fd2_play_figani_animation_loop` | pose 主迭代器 |
-| `0x2B9A1` | `fd2_step_figani_pose_animation` | 單 pose 的 sub-frame stepper |
-| `0x2BC9A` | `fd2_load_figani_sfx_bank` | FIGANI header +4 byte 經 6-byte lut 換 FDOTHER.DAT entry，載入 SFX bank |
-| `0x29164` | `fd2_play_char_intro_slide_in_anim` | 9-frame 角色登場（每幀水平滑入 10px，palette 減亮量由 0x30 降到 0 而漸亮；隊伍非 0 由右往左滑、用合成工作區左半邊，隊伍 0 由左往右滑、用右半邊）|
-| `0x2A289` | `fd2_flash_char_hit_sprite` | 依 team 選螢幕位置（enemy 0xC080／ally 0x5AB，ch24 char 0x11 例外）畫受擊高光 |
+| 0x08 聖光彈 | 3、6 | 0x0A |
+| 0x09 咒殺術 | 0x0F、0x13 | 0x0F |
+| 0x12 魔鎧術 | 4 | 7 |
+| 0x13 風行術 | 3、6 | 8 |
+| 0x16 封咒術 | 7 | 3 |
+| 0x19 行動術 | 3、6 | 5 |
 
-## 法術視覺三段管線
+色帶的起點色號取自 `fd2_animate_spell_overlay_blink` 的區域陣列 `color_base`（0x00～0x1D，初值在 0x52006）。
 
-大型攻擊法術以三個 animator 疊出完整視覺，皆對 target 陣列逐目標作用：
+剪影永遠是顏色 0xC8。`fd2_animate_status_effect_overlay_flicker` 雖然有依法術編號選顏色的陣列 `color_template`（初值在 0x51F15），
+但畫剪影的 `fd2_tile_blit_24x24_solid_color` @ 0x4DDD7 不讀這個參數，而是拿緩衝區列寬 0x1C8 的低位 byte 當顏色（0x4DDEB-0x4DDEE），
+所以這個陣列對畫面沒有作用。
 
-| 位址 | 名稱 | 用途 |
-|---|---|---|
-| `0x1C4CC` | `fd2_animate_spell_impact_per_target` | 最常用的命中動畫：逐 frame、逐 target 貼精靈幀 |
-| `0x1CAC7` | `fd2_animate_spell_full_screen_flash` | 先合成兩張戰場視窗畫面（目標改畫成精靈 0x4A 的一張在工作區、0x4B 的一張在 malloc 的緩衝區），再交替複製到畫面 4 輪，每張停 90 ms，總長約 720 ms |
-| `0x1CD17` | `fd2_animate_spell_overlay_blink` | 10 個畫格，把視窗內每個目標的圖像改畫成 8 色色帶中的顏色並逐格輪替色帶（旋轉量依序為 7～0、7、6），最後還原畫面 |
+## 陣亡動畫
 
-`fd2_animate_spell_impact_per_target` 由三張平行 byte-table 驅動（spell_id 0..35 索引）：
+`fd2_play_death_animation_and_mark_dead` @ 0x1DB65：
 
-- `data_fd2_animation_spell_impact_first_sprite_table @ 0x51F33` — sprite frame 起始偏移
-- `data_fd2_animation_spell_frame_count_table @ 0x51F54` — 動畫 frame 數
-- `data_fd2_animation_spell_sfx_id_table @ 0x51F75` — 主 SFX 觸發 frame（frame 0 觸發；值為 0 表無）
+- 先收集 HP 為 0、還沒標記陣亡，而且在戰場視窗附近的單位（左、右、上各多一格，下多兩格，0x1DBB0-0x1DBE5）。
+  一個都沒有時，只把所有 HP 為 0 的單位標記陣亡就返回。
+- 第一段 13 格：HP 為 0 的單位每格轉一個方向。結束後把所有 HP 為 0 的單位標記陣亡。標記是把整個 `flags` 寫成
+  `CHARFLAG_DEAD`（0x1DC61、0x1DD4C），其他旗標一併清掉。
+- 第二段 12 格：播放陣亡音效，在每個收集到的位置畫 `data_fd2_ui_anim_sprite_sheet_ptr` @ 0x53A81 的第 0x44 張起的 12 張圖。
+  前 6 格疊在上一格上面，後 6 格先還原成沒有陣亡單位的畫面再畫。
+- 兩段的每一格都等 1 個 BIOS tick。
 
-`fd2_animate_spell_overlay_blink` 的 8 色色帶起點色號依法術編號（0x00～0x1D）取自
-`data_fd2_animation_spell_overlay_blink_color_base_table @ 0x52006`。
+## 面板滑動
 
-impact loop 另對特定法術在特定 frame 排額外 SFX：spell 0x16（frame 7 → SFX 3）、
-0x19（frame 3/6 → 5）、0x12（frame 4 → 7）、0x13（frame 3/6 → 8）、0x08（frame 3/6 → 0xA）、
-0x09（frame 0xF/0x13 → 0xF）。
+這些滑動在格與格之間都沒有等待，速度由執行速度決定。
 
-## 召喚 palette-cycle FX
+| 函式 | 用途 |
+|---|---|
+| `fd2_slide_panel_down_step` @ 0x1974C | 畫面下方對話面板滑動的一格，滑入與滑出共用：還原背景，把 310×86 的面板貼到指定的列，再送出整個畫面 |
+| `fd2_render_status_screen_slide_frame` @ 0x18409 | 角色狀態畫面三個面板滑動的一格。畫格 0 是定位，數字越大離開越遠：左上面板從畫格 7 起往左移，右上面板從畫格 4 起往上移、畫格 9 起不畫，下方面板從畫格 1 起往下移、畫格 6 起不畫 |
+| `fd2_slide_panel_up_partial_step` @ 0x1839B | 只把狀態畫面的下方面板貼到指定的列，超出畫面底部的列不畫；不還原背景，也不送出畫面 |
 
-`fd2_execute_summon_spell_cast @ 0x27FC9` 處理召喚系法術
-0x20（熾天使）／0x21（風妖精）／0x22（破壞神）／0x23（暗邪鬼），有多階段動畫、per-summon
-SFX 掛勾與家族專屬結算。每個召喚的目標色由函式的三個區域陣列以 `spell_id - 0x20` 索引
-（括號內是初值在原版資料區的位址）：
+隊伍狀態總覽 `fd2_open_party_status_overview_screen` @ 0x1B1E7 以畫格 0～0xB 滑入、0xB～0 滑出，每格由四個函式各畫一個面板。
+畫格數字越大越接近定位：
 
-- `palette_r`（0x5254F）= `{3F, 33, 35, 35}`
-- `palette_g`（0x52553）= `{3F, 39, 00, 3A}`
-- `palette_b`（0x52557）= `{3F, 3F, 00, 09}`
+| 面板 | 函式 | 從哪一格起看得到 | 從哪一格起在定位 |
+|---|---|---|---|
+| 主面板，滑入 | `fd2_slide_panel_step_right_main` @ 0x1AF99 | 0 | 4 |
+| 主面板，滑出 | `fd2_slide_panel_step_left_main` @ 0x1AF1E | 0 | 4 |
+| 上方 | `fd2_slide_panel_step_top_small` @ 0x1B019 | 3 | 7 |
+| 下方寬條 | `fd2_slide_panel_step_bottom_main` @ 0x1B0AD | 6 | 9 |
+| 下方金錢窄條 | `fd2_slide_panel_step_bottom_small` @ 0x1B14B | 9 | 不會到達 |
 
-第四個區域陣列 `sfx_bank_index`（0x5255B）= `{5B, 5C, 5D, 5E}`
-不是 RGB 表，而是各召喚 SFX bank 的 FDOTHER.DAT entry index。
+金錢窄條滑到第 0xB0 列就結束，等待按鍵的畫面卻把它畫在第 0xAC 列，所以開關時會跳動 4 列；下方兩個面板也各少畫一格。
+這是原版的 bug，只影響外觀，見 [known_bugs.md](known_bugs.md)。
 
-`fd2_interpolate_palette_range_toward_color @ 0x286BD` 是一個 palette-range 線性內插原語：
-對 palette index 區間 `[start_idx, end_idx)`，把原始 palette（`data_fd2_vga_palette_data_ptr @ 0x53A65`）
-朝目標色 (R, G, B) 混合，係數為 `blend / 0x28`（blend = 0x28 → 純原色，blend = 0 → 純目標色），
-經 DAC port 0x3C8/0x3C9 寫入。它本身只做一趟寫入，動畫的「逐幀漸變」由呼叫端的迴圈負責：召喚的
-strobe 段以 blend 由 0x28 每步 -4 呼叫它，收尾的淡入段以 blend 0..0x28（共 0x29 次、涵蓋整段
-palette 範圍 [0, 0xFF)）逐幀呼叫產生召喚色淡入。標題／主選單畫面
-`fd2_title_attract_and_main_menu @ 0x1F894`（標題吸引 cinematic + 主選單，重用結局／credit 美術，
-main 每次回到頂層都會執行）也用它做紅／青 tint 漸變。
+## 結局的角色介紹
 
-## 死亡／消散動畫
+`fd2_play_final_chapter_30_ending` @ 0x2C405 從隊伍的最後一位往前逐一介紹，最後兩張固定是名單第 0 位與第 1 位的隊員。
+每人先滑入並播放攻擊姿勢表的第一段，再進入文字畫面。文字畫面播 220 個 BIOS tick；最後一張播 440 個，後半換成結尾文字。
 
-`fd2_play_death_animation_and_mark_dead @ 0x1DB65`：
+按任意鍵不會中斷目前這張，而是在它播完後直接跳到最後一張；在最後一張按鍵會讓它重播一次。這是原版的 bug，
+見 [known_bugs.md](known_bugs.md)。
 
-- 先掃描全部戰場單位，收集 HP 為 0、`flags` 的 `CHARFLAG_DEAD` 尚未設、而且在戰場視窗附近（左右各多一格、上多一格、下多兩格，
-  0x1DBB0-0x1DBE5）的角色。一個都沒有時，把所有 HP 為 0 的單位標記死亡就返回，不演出。
-- 第一段 13 個畫格：重畫圖塊與未標記死亡的單位，HP 為 0 的單位面向設成 `畫格 % 4`（0x1DD09-0x1DD17），每格轉一個方向；
-  之後把所有 HP 為 0 的單位標記死亡。標記是把整個 `flags` 寫成 `CHARFLAG_DEAD`（0x1DC61、0x1DD4C），其他旗標一併清掉。
-- 第二段 12 個畫格：先播死亡音效 `COMMON_SFX_DEATH`，再於每個收集到的位置畫死亡精靈，取自 `data_fd2_ui_anim_sprite_sheet_ptr @ 0x53A81`
-  的第 `UI_SPRITE_DEATH_ANIM_FIRST`（0x44）+ 畫格 張。畫格 0～5 直接疊在前一格上；畫格 6～11 每格先還原成沒有陣亡單位的畫面。
-- 兩段的每個畫格都等 1 個 BIOS tick。
+## 待機回復
 
-## 面板／對話框滑動動畫
-
-| 位址 | 名稱 | 用途 |
-|---|---|---|
-| `0x1974C` | `fd2_slide_panel_down_step` | 章節 portrait／對話面板的單幀滿版滑動：還原背景 snapshot、複製至多 0x56 列（每列 310 bytes）、把整張 320x200 workspace flush 到 VRAM；方向無關，caller 逐幀驅動 y_offset 做 slide-in／slide-out。城鎮選單、對話、商店、轉職、status 皆用它 |
-| `0x1839B` | `fd2_slide_panel_up_partial_step` | 狀態畫面下方面板的一步：把至多 0x66 列（每列 310 bytes，超出畫面底的列裁掉）複製進 workspace 的指定列，不還原背景也不 flush；`fd2_render_status_screen_slide_frame` 與 `fd2_open_char_status_screen` 每格呼叫一次 |
-| `0x18409` | `fd2_render_status_screen_slide_frame` | 狀態畫面三個面板 12-frame 滑動的一幀（frame 0..0xB）：隨 frame 增加，左上面板往左滑出（frame 7 起移動）、右上面板往上滑出（frame 4 起移動，frame ≥ 9 不畫）、下方面板往下滑出（frame < 6 才畫）；caller 驅動 intro 0xB→0 或 outro 0→0xB |
-
-左／右面板的 layer painter（`fd2_paint_status_panel_layer_left @ 0x182AD`、
-`fd2_paint_status_panel_layer_right @ 0x18312`）位於 `gfx/rndstat.c`，屬 gfx 模組，見 `gfx.md`。
-
-## 其他動畫函數族
-
-- `anidec.c`：ANI 檔的 chunk-based frame decoder（`fd2_ani_decoder_*`：palette／pixels（整個像素輸出區）／sparse 各類 chunk opcode）。
-- `aniui.c`：城鎮／UI 動畫（金錢增減滾動、商店卷動、螢幕震動、入隊 appear 特效、白光 palette pulse）。
-- `aniwalk.c`：角色四方向走一步（`fd2_walk_step_up/down/left/right`）與沿路徑走的
-  `fd2_walk_path_animation_loop`，以及 tile 事件動畫 tick。
-- `anisummn.c`：法術 0x00～0x09 的施法動畫 tick state machine（`fd2_tick_cast_anim_fire` 等，烈炎術的 `fd2_tick_cast_anim_blaze` 在 `gfx/`）。
-- `aniend.c`：標題吸引畫面＋主選單、遊戲結束（戰敗）過場（`fd2_play_game_over_sequence`：主角索爾
-  runtime_char[0] 死亡時播 2 幀 game-over sprite）、隱藏關解鎖過場、遊戲結局 cinematic。
-- `anicine.c`：戰鬥 hit cinematic、必殺技／召喚前置 cinematic、章節登場 FIGANI 動畫。
-
-## 待機回復動畫
-
-`fd2_ai_pass_turn_with_heal @ 0x13FD4` 是「待機／休息」動作：AI 回合派遣在沒有評分動作可選時的
-fall-through（case 1/3/5/7/11），以及玩家該回合未移動而選「待機」時共用。當條件成立
-（HP 未滿、`pStatus_flags_block[4]` 中毒旗標為 0、`+0x26` 麻痹旗標為 0）時，鏡頭 pan 到該角色、
-播放 glow 疊層與兩幀精靈、放回復音效（idx 4），並回復 `HP_max / 5`（20%，clamp 到上限）後回傳 1。
-這是重甲 boss「拖不死」的程式根源。AI 回合派遣脈絡見 `battle.md`。
+`fd2_ai_pass_turn_with_heal` @ 0x13FD4（`src/battle/btl_aitg.c`）用在兩種情形：電腦操作的單位沒有行動也沒有移動，或玩家的單位沒有移動就選
+「待機」。單位的 HP 未滿，而且沒有中毒也沒有麻痺時，鏡頭移到單位身上，播放回復音效，單位閃一次剪影，HP 回復最大值的五分之一，
+不超過上限。電腦操作的單位何時會走到這裡，見 [battle.md](battle.md)。
