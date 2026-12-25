@@ -1,35 +1,40 @@
 # data_fd2_chapter_no_town_flag_table
 
-`.object2 @ 0x526B9`，byte[30] = 30 bytes。位址空間換算見 `assets/tables/_index.md`。
+`.object2 @ 0x526B9`，30 筆，每筆 1 byte。與檔案 offset 的換算見 [`_index.md`](_index.md)。
 
-Ghidra type `byte[30]`；C 端 `const uint8 data_fd2_chapter_no_town_flag_table[30]`。
+這張表標示各章出戰前有沒有城鎮。Ghidra 的型別是 `byte[30]`；`src/table/chtab3.c` 的定義是
+`const uint8 data_fd2_chapter_no_town_flag_table[30]`。
 
-## struct 與語意
+## 值的意義
 
-```
-byte[30]   以 chapter_id（0..29，= 章號 − 1）索引：0 = story 章、非 0 = battle 章
-```
+以 `chapter_id`（從 0 起算，比章號小 1）為索引：0 表示這一章出戰前有城鎮，非 0 表示沒有。程式只判斷是不是
+0，表中非 0 的值都是 1。
 
-story 章先進城鎮畫面（商店 / 酒店的存讀檔 / 教會）；battle 章沒有城鎮，直接進出戰編成。
-這才是 story/battle 的分派來源；`chapter_town_metadata` 的 `bCategory` 是另一回事（城鎮外觀
-變體碼，見 `chapter_town_metadata.md`）。
+有沒有城鎮只看這張表。城鎮的外觀與商店清單在另一張表，見
+[`chapter_town_metadata.md`](chapter_town_metadata.md)；它的 `category` 是城鎮圖的外觀編號，與有沒有城鎮無關。
 
-## 消費端
+## 全表
 
-- `fd2_chapter_transition_menu`（`src/field/chtrans.c`）：
-  `if (table[current_chapter_id] == 0)` → 走城鎮分支。
-- `fd2_save_current_state_to_slot` / `fd2_load_state_from_selected_slot`
-  （`src/save/save.c`）：以本表判斷該章是否允許 story 章的存讀檔行為。
+| `chapter_id` | 章 | 值 | 出戰前的城鎮 |
+|---|---|---|---|
+| 0 | 1 | 0 | 沒有（這個 0 沒有作用，見下） |
+| 1～21 | 2～22 | 0 | 有 |
+| 22～24 | 23～25 | 1 | 沒有 |
+| 25～26 | 26～27 | 0 | 有 |
+| 27～29 | 28～30 | 1 | 沒有 |
 
-## 全表值（byte[30]，以 chapter_id 索引）
+第 1 章的值雖然是 0，但不會有城鎮：新遊戲直接執行第 1 章的初始化，不經過
+`fd2_chapter_transition_menu`；打完第 1 章時，結束處理先把 `chapter_id` 改成第 2 章，才進入這個函式。
 
-```
-chapter_id  00..15  全 0（章 1..16 皆 story）
-chapter_id  16..21  全 0（章 17..22 story）
-chapter_id  22 23 24 = 1 1 1  （章 23 24 25 = battle）
-chapter_id  25 26    = 0 0    （章 26 27 = story）
-chapter_id  27 28 29 = 1 1 1  （章 28 29 30 = battle）
-```
+## 讀取這張表的函式
 
-即 battle 章為第 23、24、25、28、29、30 章，其餘為 story 章。逐章分類與流程見
-`chapters/_index.md`（消費端 `src/field/chtrans.c`）。
+| 函式 | 索引 | 值為 0 | 值非 0 |
+|---|---|---|---|
+| `fd2_chapter_transition_menu @ 0x2CAD7` | 目前的章 | 進入城鎮選單 | 先問「要記錄戰況嗎？」，選「是」就開存檔畫面，然後進入出戰編成畫面 |
+| `fd2_save_current_state_to_slot @ 0x30012` | 目前的章 | 存檔後顯示「記錄儲存完畢！」 | 照樣存檔，但不顯示這句話 |
+| `fd2_load_state_from_selected_slot @ 0x301F4`（酒店的讀取記錄） | 存檔中的章 | 讀取存檔 | 不讀取，顯示「本章不能由商店內讀取！」，再回到選擇存檔的畫面 |
+
+酒店不能讀取的存檔，仍然可以從標題選單讀取：標題選單不看這張表，讀完存檔後直接進入
+`fd2_chapter_transition_menu`。
+
+城鎮選單與兩條路的完整流程見 [`town_menu.md`](../../program_info/town_menu.md)。
