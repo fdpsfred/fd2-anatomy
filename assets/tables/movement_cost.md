@@ -1,44 +1,85 @@
 # data_fd2_battle_movement_cost_table
 
-`.object3 @ 0x61646`，byte[580] = 29 rows × 20 bytes。位址空間換算見
-`assets/tables/_index.md`。table 結束於 `0x6188A`，接
-`data_fd2_battle_job_allowed_items_table`。
+`.object3 @ 0x61646`，29 列，每列 20 bytes，共 580 bytes，是各職業走進每一種地形要花的移動力。Ghidra 型別 `byte[580]`，
+`src/` 是 `const uint8 [580]`（`src/table/btltab3.c`）。緊接在表後的 0x6188A 是
+`data_fd2_battle_job_allowed_items_table`。與檔案 offset 的換算見 [`_index.md`](_index.md)。
 
-Ghidra type `byte[580]`。每列是某職業對 20 種 tile 屬性類別的移動花費向量。
+## 內容與索引
 
-## struct layout（每 row 20 B）
+一個職業一列，列號是 `job_id`（0x00～0x1C，見 [`assets/jobs.md`](../jobs.md)）。列中第 n 個 byte 是走進地形類別 n 的一格要花的
+移動力，無號。地形類別是圖磚屬性的 `terrain_class`，見 [`fdshap.md`](../../resource_info/fdshap.md#terrain_class1)。
 
-```
-byte[0..19]   對 tile-attribute class 0..19 的移動花費（單 byte，stride 1）
-```
+遊戲的圖磚只用到地形類別 0～5。欄 6～19 在每一列都是 1，沒有圖磚會用到。
 
-Accessor `fd2_get_movement_cost_table_for_job @ 0x4E555` 回傳 `&table[job_id × 0x14]`
-（stride 0x14 = 20）。job_id 範圍 0..0x1A（27 個邏輯職業 = rows 0..26）；實體 symbol 配置
-29 rows（580 B）到下一張表邊界，rows 27..28 是 accessor 範圍外的保留 slot。
+值 20 是 `MOVEMENT_COST_IMPASSABLE`，表示這個職業不能走進的地形。角色與敵方資料表中的移動力最高是 9，轉職最多再加 2，都不到
+20，所以走不進去。移動時沒有另外檢查這個值：風精之羽每次讓移動力永久加 1，而且沒有上限，加到 20 以上就能走進去。
 
-## 消費端語意
+## 各職業的數值
 
-取得的 row 指標被當參數傳給 floodfill / pathfind（`fd2_init_movement_range_floodfill`、
-`fd2_pathfind_to_destination`），這些函數不自己呼叫 accessor。實際扣點在
-`fd2_flood_fill_neighbor_step @ 0x4E16E`：`SUB CL, byte ptr [ESI + EAX]` 從剩餘移動預算
-（runtime +0x3B，見 `enemy_data.md`）減去 `cost_table[tile_attr]`。值意義：1 = 一般格、
-2..3 = 較難地形、20（0x14）= 幾乎不可通行（一步耗盡預算）。呼叫端對飛行類 0x13（固定 cost）
-與 unit 0x10（換用另一張 cost 表）有特例覆寫。
+欄名是地形類別。
 
-## 讀取端（8）
+| 編號 | 職業 | 0 | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|---|---|
+| 0x00 | 龍 | 1 | 1 | 1 | 1 | 1 | 1 |
+| 0x01 | 劍士 | 1 | 20 | 1 | 2 | 2 | 20 |
+| 0x02 | 戰士 | 1 | 20 | 1 | 2 | 2 | 20 |
+| 0x03 | 騎士 | 1 | 20 | 2 | 3 | 3 | 20 |
+| 0x04 | 弓兵 | 1 | 20 | 1 | 2 | 2 | 20 |
+| 0x05 | 法師 | 1 | 20 | 1 | 2 | 2 | 20 |
+| 0x06 | 僧侶 | 1 | 20 | 1 | 2 | 2 | 20 |
+| 0x07 | 盜賊 | 1 | 20 | 1 | 2 | 2 | 20 |
+| 0x08 | 武者 | 1 | 20 | 1 | 2 | 2 | 20 |
+| 0x09 | 劍聖 | 1 | 20 | 1 | 2 | 2 | 20 |
+| 0x0A | 聖戰士 | 1 | 20 | 1 | 2 | 2 | 20 |
+| 0x0B | 聖騎士 | 1 | 20 | 2 | 3 | 3 | 20 |
+| 0x0C | 狙擊手 | 1 | 20 | 1 | 2 | 2 | 20 |
+| 0x0D | 大法師 | 1 | 20 | 1 | 2 | 2 | 20 |
+| 0x0E | 祭師 | 1 | 20 | 1 | 2 | 2 | 20 |
+| 0x0F | 龍劍士 | 1 | 1 | 1 | 1 | 1 | 20 |
+| 0x10 | 鬥士 | 1 | 20 | 1 | 2 | 2 | 20 |
+| 0x11 | 英雄 | 1 | 20 | 1 | 2 | 2 | 20 |
+| 0x12 | 魔戰士 | 1 | 20 | 1 | 2 | 2 | 20 |
+| 0x13 | 龍騎士 | 1 | 1 | 1 | 1 | 1 | 20 |
+| 0x14 | 神射手 | 1 | 20 | 1 | 2 | 2 | 20 |
+| 0x15 | 召喚師 | 1 | 20 | 1 | 2 | 2 | 20 |
+| 0x16 | 聖者 | 1 | 20 | 1 | 2 | 2 | 20 |
+| 0x17 | 忍者 | 1 | 20 | 1 | 2 | 2 | 20 |
+| 0x18 | 武聖 | 1 | 20 | 1 | 2 | 2 | 20 |
+| 0x19 | 機兵 | 1 | 20 | 1 | 2 | 2 | 20 |
+| 0x1A | ？？？ | 1 | 20 | 1 | 2 | 2 | 20 |
+| 0x1B | （空白） | 1 | 20 | 1 | 2 | 2 | 20 |
+| 0x1C | ？？？ | 20 | 20 | 20 | 20 | 1 | 20 |
 
-`fd2_player_action_menu_loop @ 0x18890`、`fd2_wait_for_action_target_input @ 0x115B6`、
-`fd2_ai_score_physical_attack @ 0x14237`、`fd2_ai_score_item_use @ 0x1567E`、
-`fd2_ai_score_offensive_spell @ 0x1598A`、`fd2_ai_seek_optimal_position @ 0x14121`、
-`fd2_ai_walk_to_target_tile @ 0x14B78`、`fd2_compute_aoe_targets @ 0x14818`。
+- 大多數職業的數值相同：不能走進類別 1 與 5，類別 3、4 花 2。
+- 騎士與聖騎士在類別 2、3、4 比其他職業多花 1。
+- 龍劍士與龍騎士只有類別 5 不能走，其他地形都花 1。
+- 0x1C 是沼澤怪物與達克塞的職業，類別 0～5 之中只能走進類別 4。達克塞移動時會改用別的職業的列，見下一節。
+- 0x00（龍）每一欄都是 1，沒有單位使用這個職業，程式借這一列計算不受地形影響的距離。
 
-## entry sample
+地形類別 3 只出現在第 19 章的地圖，類別 4 只出現在第 20 章，類別 5 只出現在第 25～30 章。
 
-```
-job 0x00 (龍) : 01×20                         -> 所有地形皆 cost 1（龍飛行）
-job 0x01      : 01 14 01 02 02 14 01 01 ...    -> tile class 1/5 cost 20（不可行）、3/4 cost 2
-```
+## 讀取端
 
-## 全 29 rows
+`fd2_get_movement_cost_table_for_job @ 0x4E555` 傳回 `job_id` × 20 那一列的位址，不檢查範圍，是唯一直接引用這張表的函式。
+它有八個呼叫者：
 
-逐職業移動特性見 `assets/jobs.md`。
+| 函式 | 取得的列 | 用途 |
+|---|---|---|
+| `fd2_player_action_menu_loop @ 0x18890` | 單位的職業 | 玩家以行動選單移動時的範圍與路徑 |
+| `fd2_ai_walk_to_target_tile @ 0x14B78` | 單位的職業 | AI 移動，以及玩家命令全體移動時的範圍與路徑 |
+| `fd2_ai_seek_optimal_position @ 0x14121` | 單位的職業 | AI 尋找 28 步以內走得到的對方單位 |
+| `fd2_ai_score_physical_attack @ 0x14237` | 單位的職業 | AI 評估物理攻擊時的移動範圍 |
+| `fd2_wait_for_action_target_input @ 0x115B6` | 被傳送單位的職業 | 檢查傳送的目的地，值是 20 的格子不能選 |
+| `fd2_compute_aoe_targets @ 0x14818` | 0x00 | 找出距離以內的單位，用於攻擊、法術與道具 |
+| `fd2_ai_score_offensive_spell @ 0x1598A` | 0x00 | AI 評估法術時的施放距離 |
+| `fd2_ai_score_item_use @ 0x1567E` | 0x00 | 取得後沒有使用 |
+
+飛行單位改用龍騎士（0x13）的列。達克塞在行動選單改用鬥士（0x10）的列，在另外三處改用劍士（0x01）的列，
+這兩列的內容相同；以單位的職業取列的函式中，只有 `fd2_ai_score_physical_attack` 沒有替他換列，用的是 0x1C。
+
+移動範圍與路徑的搜尋每走進一格，就從剩餘步數減去這一格的數值，不夠減就不能走進
+（`fd2_flood_fill_neighbor_step @ 0x4E16E`、`fd2_pathfind_neighbor_step_with_tiebreak @ 0x4E330`）。搜尋的完整規則見
+[`pathfind.md`](../../program_info/pathfind.md)。
+
+`fd2_ai_walk_to_target_tile` 找不到移動力以內的路時，會改用 28 步搜尋，這時可以穿過一格值為 20 的地形。
+這條路只用來決定前進的方向，實際走的路仍以移動力為限。
