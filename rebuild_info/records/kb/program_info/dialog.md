@@ -73,7 +73,7 @@ commit：b60f6d36d
 | 只檢查不讀走，所以接下來的等待會讀到同一個鍵 | ghidra 0x10620-0x10651；ghidra 0x164B3-0x164BF fd2_display_dialog_scene；ghidra 0x16CF3-0x16CFA, 0x16DD0-0x16DE3 fd2_wait_for_input_dialog_with_blink；run 檢視 0x15F84～0x164E7，沒有呼叫清空鍵盤緩衝區的 0x4E031 | 修改 | 原本沒有寫，補上 |
 | 呼叫者先清空緩衝區時例外，例如出戰編成後的最後確認 | src src/ui_menu/promote.c:834-841 | 修改 | 同上 |
 
-## L77-85 7:5cb20d03608b
+## L77-85 7:805091f1dcad
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -83,6 +83,7 @@ commit：b60f6d36d
 | 第 10 章第 4 頁一行 15 字、第 23 章第 12 頁三行 14 字 | data FDTXT.DAT[10]；data FDTXT.DAT[23]；src src/field/chend1.c:472-520 fd2_chapter_10_end；run 自寫腳本逐頁計算說話者對話框每一行的字數 | 修改 | 原本沒有寫，補上 |
 | 是否捲動看頭像位置，頭像在下方的滑入式對話框也會捲 | ghidra 0x15FCD-0x15FE3 fd2_display_dialog_scene；ghidra 0x16E31-0x16E47 fd2_scroll_portrait_dialog_text_up_one_line；ghidra 0x19660 fd2_dialog_open_speaker_portrait | 修改 | 原本沒有寫，補上 |
 | 搬動範圍偏左 1 像素，最右一欄沒搬到 | ghidra 0x16E7D, 0x16E8B, 0x16ED3, 0x16EE1 fd2_scroll_portrait_dialog_text_up_one_line；repo program_info/known_bugs.md | 改成連結 | 原本沒有寫；完整敘述在 known_bugs.md |
+| 捲動後只有第 23、26 章結尾各一頁會留下殘影 | ghidra 0x16E7D, 0x16E8B, 0x16ED3, 0x16EE1 fd2_scroll_portrait_dialog_text_up_one_line；run 以字模模擬全部 34 筆對話的捲動，只有這兩頁留下像素；run 以未修改的原版播第 26 章結尾那一頁，第 222 欄留下 8 點，位置與模擬相同 | 修改 | 原來寫看不看得出來未能以 runtime 確認 |
 
 ## L89-99 8:b618d7f4ac36
 

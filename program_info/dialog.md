@@ -81,8 +81,8 @@ uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx, uint32 render
 有幾行文字超過 13 個字：第 10 章第 4 頁有一行 15 個字，第 23 章第 12 頁有三行 14 個字（頁碼從 0 起算），會畫到文字區外。
 
 是否捲動，看的是 `data_fd2_dialog_active_portrait_blit_offset` 是不是上方或下方對話框的位置，所以頭像在下方的滑入式對話框也會捲動。
-搬動的範圍比文字區偏左 1 像素（0x16E7D、0x16E8B），最右一欄因此沒有搬到，是原版的瑕疵；畫面上是否看得出來，未能以 runtime 確認，
-見 [`known_bugs.md`](known_bugs.md)。
+搬動的範圍比文字區偏左 1 像素（0x16E7D、0x16E8B），最右一欄因此沒有搬到。大多數字的最右一欄是空白，只有第 23、26 章的結尾各有一頁會留下看得出來的殘影，
+這是原版的 bug，見 [`known_bugs.md`](known_bugs.md)。
 
 ## 說話者對話框
 
