@@ -1,238 +1,276 @@
 # 法術系統 (spell)
 
-戰鬥中法術與道具「使用效果」的完整處理鏈：從選單選出一個法術、選定目標，到播放運鏡動畫、
-套用實際數值效果。分三層：**派遣層**（依 spell_id 查表叫出對應 handler）、**運鏡層**
-（spellcin.c 的全螢幕過場動畫）、**效果套用層**（spelleff.c 依 effect_code 分派實際傷害／
-治療／狀態）。本檔也收錄「移動 XOR 施法」規則。
+戰鬥中施放法術的流程：選法術、選目標、播放演出、套用效果。道具的使用效果借用同一批效果函式，也寫在這裡。
 
-## 驗證對象
+- 各法術的名稱、距離、範圍、MP 與數值見 [assets/spells.md](../assets/spells.md)。
+- 傷害公式與電腦單位怎麼挑法術見 [battle.md](battle.md)。
+- 施法演出中與特寫、姿勢動畫有關的部分見 [anim.md](anim.md)。
 
-- 對應 src：`src/spell/spell.c`（24 個 spell handler wrapper）、`src/spell/spellsel.c`
-  （選單／目標選取）、`src/spell/spellcin.c`（運鏡動畫 worker）、`src/spell/spelleff.c`
-  （effect_code 分派與各效果 worker）。
-- 主要 Ghidra 對象（位址皆即時核對）：
-  - 派遣表 `data_fd2_battle_spell_handler_table` @ 0x51D01（`pointer[28]`，索引 spell_id 0x00..0x1B）
-  - 選單：`fd2_spell_selection_menu_main` @ 0x1CFF0、`fd2_build_usable_spell_list` @ 0x1C269、
-    `fd2_grant_spell_to_char` @ 0x1D79C、`fd2_play_spell_palette_flash_with_sfx` @ 0x1D6C8
-  - 運鏡：`fd2_cast_earthquake_spell_with_screen_shake` @ 0x21548、
-    `fd2_animate_warp_teleport_char` @ 0x22253、`fd2_cast_screen_wide_spell_with_fade` @ 0x24618、
-    `fd2_execute_special_attack_skill` @ 0x276EC、`fd2_execute_summon_spell_cast` @ 0x27FC9
-  - 效果套用：`fd2_apply_use_effect_dispatch` @ 0x20C6F、
-    `fd2_apply_item_stat_modifier_with_anim` @ 0x21082、`fd2_cast_spell_17_teleport` @ 0x2218A
-  - 跨模組但本檔會引用（位址已核）：`fd2_play_spell_cast_sequence` @ 0x2A6BD（運鏡總指揮，正典見
-    anim.md）、`fd2_execute_ai_offensive_spell` @ 0x15311（AI 施法路徑，battle.md）、
-    `fd2_player_action_menu_loop` @ 0x18890 與 `fd2_player_inline_action_menu_dispatch` @ 0x18D8C
-    （玩家行動選單，ui_menu.md）、`fd2_mark_char_acted_this_turn` @ 0x13512、
-    `fd2_get_spell_effect_entry` @ 0x4E516（table accessor，table.md）
-- 相關資源檔：FDTXT（法術名文字，page = spell_id + 0x1B9）、FDOTHER.DAT（狀態／召喚 SFX bank、
-  召喚 sprite、warp SFX bank 索引 0x51）、FIGANI.DAT（必殺技／召喚的角色 pose）、
-  TAI.DAT／BG.DAT（必殺技／召喚背景層）、FDSHAP.DAT（戰場 tile 圖）、spell_effect 資料表
-  （每 spell 一筆，欄位細節見 assets/tables 與 table.md）。
+程式在 `src/spell/`：
 
-## 一、派遣層：spell_id -> handler
+| 檔案 | 內容 |
+|---|---|
+| `spellsel.c` | 法術選單、選目標、分派 |
+| `spell.c` | 處理函式表中的 24 個處理函式，只負責前置動畫與呼叫共用的函式 |
+| `spelleff.c` | 套用效果的函式；咒殺術、傳送術、行動術的處理函式也在這裡 |
+| `spellcin.c` | 地震、治療、傳送、劍技與召喚的演出 |
 
-核心是唯讀的函數指標表 `data_fd2_battle_spell_handler_table` @ 0x51D01，共 28 個 slot，以 spell_id
-（0x00..0x1B）直接索引。spell.c 定義其中 24 個 handler wrapper；spell_id 9、0x17、0x19 的 handler
-定義在 spelleff.c。slot 0x18 與 slot 0x10 指向同一個 handler（`fd2_cast_spell_10_variant_b`
-@ 0x22153）；0x18 是劍技「破龍擊」，由 `fd2_execute_special_attack_skill` 演出，查表的兩處都用不到
-slot 0x18：玩家選單先把 0x18 轉去過場（0x1D41C），電腦的評分對 0x18 固定是 0（0x15D83），達不到施放的門檻。
+## 一、從法術編號到處理函式
 
-多數 handler 是薄 wrapper，把 spell_id／effect_id 硬編後轉呼叫共用 worker，可分成幾族：
+### 兩種施法方式
 
-| spell_id | handler 族 | 委派的 worker |
+每個法術有兩種施放方式之一：
+
+- **全螢幕演出**：`fd2_play_spell_cast_sequence`（0x2A6BD），離開戰場地圖，切到施法者與目標的特寫。
+- **地圖演出**：以法術編號查處理函式表 `data_fd2_battle_spell_handler_table`（0x51D01），直接在戰場地圖上播放。
+  呼叫前載入法術音效庫（`FDOTHER.DAT` 第 0x50 筆），結束後釋放。
+
+選哪一種由呼叫者決定：
+
+| 呼叫者 | 全螢幕演出 | 地圖演出 |
 |---|---|---|
-| 0-3, 8 | targeted-blink 攻擊 | `fd2_execute_offensive_targeted_spell` @ 0x21227 |
-| 4-7 | full-screen-flash 攻擊 | `fd2_execute_offensive_full_screen_flash_spell` @ 0x213B7 |
-| 9 | 單體攻擊（咒殺術，AoE=0） | `fd2_execute_offensive_single_target_spell_id_9` @ 0x214AD |
-| 0xA-0xC | 地震（0xB/0xC 前置升起特效） | `fd2_cast_earthquake_spell_with_screen_shake` @ 0x21548 |
-| 0xD-0x10 | variant-B 治療 | `fd2_execute_variant_b_heal_cast` @ 0x21B18 |
-| 0x11-0x13 | AP／DP／速度 buff | `fd2_cast_ap_boost_spell` / `_dp_boost_spell` / `_speed_boost_spell` |
-| 0x14-0x15 | 狀態解除（解毒／祛麻） | `fd2_cast_status_cure_spell` @ 0x22AF6 |
-| 0x16, 0x1A, 0x1B | 狀態施加（封咒／毒擊／麻痺） | `fd2_cast_status_inflict_spell` @ 0x22D1B |
-| 0x17 | 傳送 | `fd2_cast_spell_17_teleport` @ 0x2218A |
-| 0x19 | 行動術（再行動） | `fd2_execute_reactivate_spell_id_25` @ 0x22C04 |
+| 玩家的法術選單 `fd2_spell_selection_menu_main`（0x1CFF0） | 0x00～0x08、0x18、0x1C 以上 | 0x09～0x17、0x19～0x1B，處理函式之前先閃爍調色盤 |
+| 電腦施法 `fd2_execute_ai_offensive_spell`（0x15311） | 一般速度下的 0x00～0x09 | 0x0A 以上；設定選單選快速時，0x00～0x09 也走這裡。沒有調色盤閃爍 |
 
-### 兩個派遣入口與兩條路徑
+速度設定存在 `data_fd2_ui_game_speed_flag`（0x53AF9），0 是一般，1 是快速。玩家的 0x00～0x08 一律是全螢幕演出，
+所以處理函式表的 0x00～0x09 實際上只有電腦在快速時用到（玩家的角色學不到咒殺術）。
 
-這張表有兩個消費端，各自對 spell_id 分流成「大運鏡」與「查表 handler」兩條路：
+`fd2_play_spell_cast_sequence` 再依編號分成三種：
 
-- 玩家端 `fd2_spell_selection_menu_main` @ 0x1CFF0：`spell_id < 9 || spell_id == 0x18 ||
-  spell_id > 0x1B` 走 `fd2_play_spell_cast_sequence`（大運鏡總指揮）；其餘（狀態／輔助帶 9..0x1B，
-  0x18 除外）先載入狀態 SFX、播放 `fd2_play_spell_palette_flash_with_sfx`，再呼叫
-  `handler_table[spell_id]`。
-- 敵方 AI `fd2_execute_ai_offensive_spell` @ 0x15311：`spell_id < 10 && data_fd2_ui_game_speed_flag
-  (@0x53AF9) == 0` 走 `fd2_play_spell_cast_sequence`；否則走 `handler_table[spell_id]`。因此
-  快速模式（`data_fd2_ui_game_speed_flag` != 0）下連基本攻擊法術（0-8）也改走表內的簡化 handler（略過大運鏡），
-  這正是 slot 0-8 存在的原因——玩家端永遠給基本法術完整運鏡，AI 快速模式則用表內精簡版。
+- 0x20 以上是召喚，呼叫 `fd2_execute_summon_spell_cast`（0x27FC9）。
+- 0x18 與 0x1C～0x1F 是劍技，呼叫 `fd2_execute_special_attack_skill`（0x276EC）。
+- 其餘是攻擊法術，由函式本身播放並套用傷害。
 
-`fd2_play_spell_cast_sequence` 自身再做第二層分派：`spell_id >= 0x20` -> 召喚系
-（`fd2_execute_summon_spell_cast`）；`spell_id == 0x18` 或 0x1C..0x1F -> 必殺技
-（`fd2_execute_special_attack_skill`）；其餘走內建的通用施法序列。此函數的細節屬 anim.md 正典，
-本檔只記其分派出口。
+它不檢查法術編號。攻擊法術用的動畫函式表（0x523B9）與以編號查的其他表只涵蓋 0x00～0x09，由兩個呼叫者保證不會超出。
+非敵方施法者的效果圖表只有 9 項，沒有咒殺術的，查表時會讀到沒有寫入的框架 byte（0x2AACB）；
+但會咒殺術的只有第 25、26、29 章的敵方單位，所以不會發生。
 
-## 二、選單與目標選取（spellsel.c）
+### 處理函式表
 
-- **已學法術枚舉** `fd2_build_usable_spell_list(char_idx, out_buf)` @ 0x1C269：掃 runtime_char
-  的 5-byte `spells_known_bitmap`（+0x1A，40 bit，只有 id 0x00..0x23 是真法術），每個 set bit
-  產出 `spell_id = byte*8 + bit`。`out_buf == NULL` 時只回數量（供先算緩衝大小）。此處純枚舉，不查
-  MP 是否足夠。
-- **授予法術** `fd2_grant_spell_to_char(char_idx, spell_id)` @ 0x1D79C：把 spell_id 對應的 bit
-  set 進同一張 `spells_known_bitmap`；由升級處理在該級可習得新法術時呼叫。
-- **繪製清單** `fd2_draw_spell_selection_list` @ 0x1CEED：把已學法術排成 4 欄格狀清單。每格畫
-  法術名（all_game_text page = spell_id + 0x1B9）、MP 圖示 sprite 0x5C、以及 2 位數 MP 消耗
-  （spell_effect 記錄的 +5 byte）。被 highlight 的格用色 0xC9（黃），其餘 0xCD（紅）。
-- **輸入迴圈** `fd2_spell_select_input_loop` @ 0x1D51D：一幀選單輸入。上下左右移動游標
-  （游標存共用的 `data_fd2_ui_menu_cursor_idx` @ 0x53C57，上下會 wrap、左右每步 4 格）；
-  Enter/Space 確認時重建 id 清單，只有「選中法術的 MP 消耗（record +5）<= 施法者 mp_current
-  （+0x44）」才回 1（提交），否則留在選單；Esc 回 -1。
-- **選單主體** `fd2_spell_selection_menu_main` @ 0x1CFF0：玩家在戰鬥中選 spell 後開的 modal。
-  配置三個 64000-byte 緩衝（accumulator／snapshot／composed），快照 VGA 畫面、疊上狀態版面與法術
-  清單，做 12 幀滑入；反覆呼叫輸入迴圈直到提交或取消；再 12 幀滑出、還原畫面、釋放緩衝。
-  提交後讀 `spell_effect` 記錄決定怎麼選目標：
-  - `cast_range`（+3）：施法距離的範圍代碼（低於 0x10 是步數，0x10 以上是直線長度加 0x10）；0 表示以施法者為中心
-  - `area`（+4）：選定格周圍的效果範圍代碼（選目標時的游標疊圖模式 `data_fd2_battle_cursor_overlay_mode` = `area` + 2）
-  - `target_side`（+6）：隊伍篩選，同時是等待選目標函式的模式 0～3
-  目標分三支：**傳送術**（`cast_range` 不是 0 且法術編號 0x17）做兩段選取（先在施法距離內選被傳送的
-  單位、再選目的格，等待模式 6），把傳送目的座標記進 `data_fd2_battle_teleport_dest_world_x`／`_y`（0x51CF9、0x51CFD，
-  初值都是 0x12；另一個寫入點是道具指令 `fd2_item_command_menu_dispatch`，讀取只有
-  `fd2_cast_spell_17_teleport`）；**其他施法距離不是 0 的法術**先在施法距離內選一格，
-  再收集命中的單位：音速刃（0x1E）沿施法者到選定格的直線掃描，其餘依 `area` 收集選定格周圍的單位；
-  **施法距離是 0** 的法術直接收集施法者周圍 `area` 範圍內的敵人，玩家只做確認（有敵人時等待模式 4、
-  沒有時 5，只能取消）。選目標時取消回到施法者的格子、回傳 0，呼叫者重新開啟法術選單。確定目標後依前述兩條路派遣，最後收集
-  死亡掉落、播死亡動畫、處理掉落。
-- **狀態法術色閃** `fd2_play_spell_palette_flash_with_sfx` @ 0x1D6C8：狀態類法術的施法特效，
-  播放狀態 SFX 後把 VGA DAC index 0 用該法術的招牌色閃 4 次。RGB 來自 108-byte（36×3）色表，
-  以三個相連 36-byte 平面（R/G/B）依 spell_id 索引。
+表有 28 項，索引是法術編號 0x00～0x1B。查表時不檢查編號：玩家選單先把大於 0x1B 的編號送去全螢幕演出，
+電腦則對 0x1C 以上的法術評 0 分，達不到施放需要的 6 分（0x1534F）。
 
-## 三、運鏡層（spellcin.c）
-
-全螢幕過場動畫 worker，多半自行 malloc 一塊 0x25680 背景快照、逐幀還原並疊繪、blit 到 mode-13h
-framebuffer（0xA0504／0xA0000），完成後 recomposite 戰場。實際傷害由呼叫端或下述效果 worker
-負責，運鏡本身只管畫面。
-
-- `fd2_cast_earthquake_spell_with_screen_shake` @ 0x21548：地震。3 幀大位移慢震 + 60 幀快抖
-  （每 6 幀播 SFX），之後對每個目標 `fd2_calc_magic_damage` 並顯示傷害／miss。震動參數表
-  int[9] @ 0x52096（3 組 X 偏移／Y 偏移／縮放）。
-- `fd2_play_rising_pre_cast_effect` @ 0x2189A：10 幀「升起火花」前置特效（spell 0xB/0xC 及召喚
-  ／劇情共用）。
-- `fd2_execute_variant_b_heal_cast` @ 0x21B18：variant-B 治療執行器（spell 0xD-0x10），對每個
-  目標套 `fd2_apply_heal_spell_to_target` 並顯示治療量（glyph 0x69）。
-- `fd2_play_variant_b_slide_pre_effect` @ 0x21EB1：variant-B 的 16 幀圓環「滑動」前置動畫，四個
-  0xD/0xE/0xF/0x10 thunk 各給不同 (offset0, step) 參數。
-- `fd2_cast_screen_wide_spell_with_fade` @ 0x24618：章節過場用的光柱（9 幀逐格變寬、變亮），停 500 ms
-  後整個色盤分 32 步加亮到接近全白，返回時不寫回原色。只有第 22、27、30 章結尾與第 23、27、28 章開場呼叫，
-  沒有法術使用它。
-- **角色傳送三段動畫** `fd2_animate_warp_teleport_char` @ 0x22253：在一個 tile 播放傳送動畫，
-  並在中途改寫單位的座標。單位離開與到達用同一套動畫：傳送術呼叫它兩次（先在原位置、新座標是地圖外，
-  再在目的 tile）。順序是開門、光柱升起、改寫座標、該 tile 逐列更新、光柱淡出，其中三段是
-  `fd2_animate_warp_portal_open_at` @ 0x22470（11 幀開門）、
-  `fd2_animate_warp_light_rise` @ 0x22547（6 幀，光柱由圓心列往上延伸到視窗頂端並逐幀變亮，半徑不變；回傳最後一幀的換色表位址，供改寫座標後重畫）、
-  `fd2_animate_warp_light_fade_out` @ 0x22656（10 幀，光柱範圍不變，只換用越來越弱的換色表）。改寫 pos_x/pos_y 是在光柱升起之後。
-  用 FDOTHER.DAT[0x51] 的 warp SFX bank。
-- **必殺技** `fd2_execute_special_attack_skill` @ 0x276EC：角色專屬武技（spell 0x18 破龍擊、
-  0x1C 淒煌斬多段、0x1D 熾炎刀、0x1E 音速刃走預設倍率）。傷害倍率 {0x18:15, 0x1C:20, 0x1D:12,
-  default:18}，`raw = (int16)caster.ap * 倍率 / 10`，per target 傷害 =
-  `clamp(target.hp, fd2_apply_damage_and_award_xp(tid, raw - dp))`，HP 隨動畫逐段套用
-  （0x1C 分 8 段命中，其餘 1 段）。用 BG.DAT／TAI.DAT／FIGANI.DAT 做全角色對角色 FIGANI 疊繪。
-- **召喚系** `fd2_execute_summon_spell_cast` @ 0x27FC9：spell 0x20（熾天使）／0x21（風妖精）／
-  0x22（破壞神）／0x23（暗邪鬼）的多段運鏡：施法 pose、sprite 滑入滑出、逐 pose 幀召喚動畫（含
-  per-summon SFX hook）、可選閃頻 palette 循環、淡回戰場，最後依 spell_id 做玩法效果：
-  - 0x20 -> `fd2_apply_attack_spell_damage`（攻擊魔法傷害）
-  - 0x21 -> 清目標狀態 byte [+0x25..+0x27] 後群體補血 800
-  - 0x22 -> AP + DP + 速度三 buff（各之間 reset queue idx）
-  - 0x23 -> 三次狀態施加（spell 0x1A/0x16/0x1B，byte offset 0x25/0x27/0x26）
-  每 summon 的 palette R/G/B 與 SFX bank index 存四張 4-byte 表 @ 0x5254F/53/57/5B，以
-  `spell_id - 0x20` 索引；召喚 sprite 從 FDOTHER.DAT[spell_id + 0x21] 載入。
-
-## 四、效果套用層（spelleff.c）
-
-`fd2_apply_use_effect_dispatch(caster, inv_slot, target_count, targets)` @ 0x20C6F 是道具／
-法術「使用效果」的頂層分派。先載狀態 SFX、reset AoE 計數，讀 item_effect 記錄：
-`effect_code = item_effect.use_effect`（+0xD）、`effect_param = item_effect.use_param`（+0xE 的 word，零擴展），依 effect_code
-（涵蓋 0x05..0x18）分派，最後 `pending_xp_credit = 0`、停 SFX、收集掉落＋死亡動畫＋處理掉落。
-
-| effect_code | worker | 說明 |
+| 法術編號 | 法術 | 套用效果的函式 |
 |---|---|---|
-| 0x05 | `fd2_cast_group_hp_heal_spell(param)` | 群體 HP 補；用畢消耗道具 |
-| 0x06 | `fd2_cast_status_cure_spell(0x14, byte +0x25)` | 解毒（清 status_flags_block[4]），消耗 |
-| 0x07 | `fd2_cast_status_cure_spell(0x15, byte +0x26)` | 解麻痺（清 status_paralysis_flag），消耗 |
-| 0x08 | `fd2_apply_item_stat_modifier_with_anim(field +0x37, anim 0x11)` | 永久屬性卷軸（寫 combat_aux_block[0x10]）|
-| 0x09 | 同上（field +0x39, anim 0x12） | 永久屬性卷軸（寫 combat_aux_block[0x12]）|
-| 0x0A | 同上（field +0x3E, anim 0x13） | 永久屬性卷軸（寫 dx_total，+0x3E）|
-| 0x0B | 手寫迴圈 | MP 補充：mp_max==0 顯示 miss，否則 `fd2_apply_mp_heal_and_award_xp`，消耗 |
-| 0x0C | `fd2_cast_speed_boost_spell` | 加速 buff |
-| 0x0D | `fd2_cast_group_hp_heal_spell(param)` | 群體 HP 補；此路**不**消耗道具 |
-| 0x0E | `fd2_cast_status_inflict_spell(0x1B, byte +0x26)` | 施加麻痺 |
-| 0x0F | `fd2_cast_dp_boost_spell` | 防禦 buff |
-| 0x10 | `fd2_cast_ap_boost_spell` | 攻擊 buff |
-| 0x11 | `fd2_apply_item_stat_modifier_with_anim(field +0x42, anim 0x0D)` | 永久 +HP 上限（hp_max）|
-| 0x12 | 同上（field +0x46, anim 0x0D） | 永久 +MP 上限（mp_max）|
-| 0x13 | 同上（field +0x3B, anim 0x13） | +移動力（MV 預算，見下）|
-| 0x14 / 0x18 | 手寫迴圈 | 攻擊魔法傷害（impact + overlay-blink + `fd2_calc_magic_damage`）|
-| 0x15 | `fd2_apply_attack_spell_damage` | 攻擊魔法傷害（impact + full-screen-flash）|
-| 0x16 | `fd2_cast_status_inflict_spell(0x16, byte +0x27)` | 施加封咒（combat_aux_block[0]）|
-| 0x17 | `fd2_cast_spell_17_teleport` | 傳送 |
+| 0x00～0x03、0x08 | 火炎術、烈炎術、炎龍術、天火術、聖光彈 | `fd2_execute_offensive_targeted_spell`（0x21227），目標的圖像閃爍 |
+| 0x04～0x07 | 電擊術、落雷術、轟雷術、神雷術 | `fd2_execute_offensive_full_screen_flash_spell`（0x213B7），整個戰場畫面閃爍 |
+| 0x09 | 咒殺術 | `fd2_execute_offensive_single_target_spell_id_9`（0x214AD），只對第一個目標計算傷害 |
+| 0x0A～0x0C | 碎岩術、地震術、裂地術 | `fd2_cast_earthquake_spell_with_screen_shake`（0x21548），後兩個先播擴大的光圈 |
+| 0x0D～0x10 | 治療術、回復術、再生術、神恩術 | `fd2_execute_variant_b_heal_cast`（0x21B18），先播光柱 |
+| 0x11 | 魔刃術 | `fd2_cast_ap_boost_spell`（0x22721） |
+| 0x12 | 魔鎧術 | `fd2_cast_dp_boost_spell`（0x22866） |
+| 0x13 | 風行術 | `fd2_cast_speed_boost_spell`（0x22997） |
+| 0x14、0x15 | 解毒術、袪麻術 | `fd2_cast_status_cure_spell`（0x22AF6） |
+| 0x16、0x1A、0x1B | 封咒術、毒擊術、麻庳術 | `fd2_cast_status_inflict_spell`（0x22D1B） |
+| 0x17 | 傳送術 | `fd2_cast_spell_17_teleport`（0x2218A） |
+| 0x18 | 破龍擊 | 不會用到，見下 |
+| 0x19 | 行動術 | `fd2_execute_reactivate_spell_id_25`（0x22C04） |
 
-### effect_code 0x13：移動力修改要保住 exp_carry
+第 0x18 項填的是神恩術的處理函式 `fd2_cast_spell_10_variant_b`（0x22153），與第 0x10 項相同。破龍擊是劍技，
+玩家選單把它送去全螢幕演出（0x1D419），電腦對它評 0 分（0x15D7E～0x15D98），所以兩個查表的地方都用不到這一項。
 
-永久屬性卷軸都經 `fd2_apply_item_stat_modifier_with_anim` @ 0x21082，它對 `field_offset` 做
-**16-bit** 加法（asm `ADD word ptr [EAX], DX`）。effect_code 0x13 的 field 是 +0x3B（移動力
-MV 預算，即 combat_aux_block[0x14]），16-bit 寫入會一併動到相鄰的 +0x3C（`exp_carry`，升級用的
-經驗餘額）。因此 0x13 分支在呼叫前先快照目標的 exp_carry、呼叫後再還原，避免加移動力時破壞 XP
-carry byte。（runtime_char 佈局正典見 overview.md；+0x3B = MV 移動力、+0x3C = exp_carry。）
+施法者的 MP 由 `fd2_deduct_caster_mp`（0x1CA89）扣除，它不檢查 MP 夠不夠。魔刃術的處理函式以魔鎧術的編號扣 MP
+（0x226FE），兩者都是 5，結果沒有差別。
 
-### 各 worker 的判定與 XP 給法
+## 二、選法術與選目標
 
-狀態／buff 類 worker 多有共通結構：`level_mod = status_flags_block[0]`（等級 byte），若
-`job_id` 落在進階職業區間（9..0x18）再 +30，然後把 `level_mod × 倍率` 累加進
-`data_fd2_battle_pending_xp_credit` @ 0x53EC8。唯一例外是狀態施加 worker
-`fd2_cast_status_inflict_spell`（封咒／毒擊／麻痺）：它**不套 +30**，直接以原始
-`status_flags_block[0] × 8` 給分。倍率分層：
+### 角色會哪些法術
 
-- buff（AP／DP／速度）：×2
-- 狀態解除（解毒／祛麻）：×4
-- 狀態施加、行動術：×8（最高層；其中行動術套 +30 職業加成，狀態施加不套）
-- 傳送 `fd2_cast_spell_17_teleport`：×10
+- `fd2_build_usable_spell_list`（0x1C269）列出角色學會的法術。它依編號由小到大掃描 `runtime_char` 的
+  `spells_known_bitmap`（+0x1A，5 bytes），不看 MP，也不看有沒有被封咒。
+- 傳入的緩衝區是 0 時只回傳數量，用來判斷有沒有法術，或計算游標的範圍。
+- 它不檢查緩衝區的大小。法術選單、輸入迴圈與電腦評分的清單都只有 12 格，繪製清單的有 32 格。
+  隊員最多會 12 個法術（悠妮在本職學滿 6 個，轉職召喚師再學 6 個），剛好放滿；
+  其他隊員與轉職都比較少，電腦單位最多 8 個，所以不會溢位。
+  修改法術學習表或存檔讓單位超過 12 個法術，就會蓋掉堆疊上相鄰的資料。
+- `fd2_grant_spell_to_char`（0x1D79C）把一個法術加進位元表，只有升級處理會呼叫。
 
-AP／DP／速度 buff（`fd2_cast_ap_boost_spell` @ 0x22721、`_dp_boost_spell` @ 0x22866、
-`_speed_boost_spell` @ 0x22997）都是一次性、不疊加：各自有一個 buff 計時 byte
-（status_flags_block[1]/[2]/[3]），計時非 0（已上過 buff）就顯示 miss；為 0 才生效，並把計時設成
-`(rng % 4) + 2` 回合。AP/DP 加量 = `(int)(1.0 + stat × 0.15)`（Watcom 向零截斷），速度則固定
-+15（同時加 dx_current 與 stat4_current）。狀態施加 `fd2_cast_status_inflict_spell` @ 0x22D1B
-還要過三關才命中：目標尚無該狀態、job_id 不是 boss/免疫職（0x19/0x1A）、且約 50% RNG
-（`rng % 100 < 0x32`）。（RNG 演算法正典見 battle.md；`fd2_advance_rng_state` 回 16-bit
-零擴展值，故各 signed modulo 恆非負。）
+### 法術選單
 
-## 五、移動 XOR 施法
+`fd2_spell_selection_menu_main` 以狀態畫面的版面顯示清單，12 格滑入，選完再 12 格滑出並還原畫面。
 
-法師這回合**若移動了就不能施法**，必須原地不動才能放；物理攻擊沒有這個限制（移動後仍可打）。
-此規則不是在 spell 模組內做，而是由玩家行動選單 `fd2_player_action_menu_loop` @ 0x18890 透過選單
-可用性旗標實作：
+- **清單**由 `fd2_draw_spell_selection_list`（0x1CEED）繪製：每欄 4 個，由上往下排，滿了往右換一欄。
+  每格是法術名稱、MP 標籤與兩位數的 MP 消耗。游標所在的名稱用色號 0xC9，其他用 0xCD。
+- **按鍵**由 `fd2_spell_select_input_loop`（0x1D51D）處理：上下移動一格，到頭尾會繞回；左右移動 4 格，
+  也就是換一欄，沒有那麼多法術時不動。Enter 或 Space 確認，目前的 MP 不足時沒有反應；Esc 取消。
 
-- 玩家選好目的 tile 後 `fd2_pathfind_to_destination` 算路徑步數。若步數非 0（實際走了路），
-  動畫走完後對 `portrait_id` 不在 {0x12, 0x13, 0x22} 的角色設 `menu_state[1] = 1`，然後以
-  `have_moved = 1` 呼叫 `fd2_player_inline_action_menu_dispatch` @ 0x18D8C。
-- `menu_state[1]` 對映內層選單的 Spell 槽（`slot_disabled[1]`）；設 1 即把 Spell 灰掉。
-- 因此「移動過的角色」Spell 選項不可選，只有 portrait_id 0x12/0x13/0x22 三種角色豁免（可移動後
-  再施法）。若角色**原地不動**（路徑步數 0），派遣時不強制 `menu_state[1]`，Spell 維持可選。
-- Attack 槽（slot 0）不受此移動旗標影響，移動後仍可攻擊。
+選單的回傳值是 `enum spell_menu_result`：按 Esc 是 −1，選目標時取消是 0（呼叫者會重新開啟法術選單），施放了是 1。
 
-內層派遣另有兩道與此獨立的 Spell 禁用條件：`fd2_build_usable_spell_list(char_idx, 0) == 0`
-（無已學法術）、或 `combat_aux_block[0] != 0`（被封咒／沉默）。
+### 選目標
 
-### acted 旗標（本回合已行動）
+選好法術後，依 [`spell_effect`](../assets/tables/spell_effect.md) 的 `cast_range`、`area`、`target_side` 選目標。
+範圍代碼的意義也在那份文件。
 
-角色完成動作後由 `fd2_mark_char_acted_this_turn` @ 0x13512 設 `flags`（+0x05）**bit7**
-（asm `OR byte ptr [rc + 0x5], 0x80`）；此旗標是「本回合已行動」，與 +0x3C 的 exp_carry 無關。
-回合階段起始時由 `fd2_clear_all_chars_acted_flag`（btl_turn.c）清掉。行動術（spell 0x19，
-`fd2_execute_reactivate_spell_id_25` @ 0x22C04）的效果就是對「已行動」的目標清掉 bit7，讓它可以
-再行動一次——若目標尚未行動（bit7 未設）則無事可做、顯示 miss。
+- **施法距離不是 0 的法術**：在施法距離內選一格，再收集那一格周圍 `area` 範圍內的單位。
+  音速刃例外，改由 `fd2_scan_chars_along_line_with_team_filter`（0x149F8）收集施法者往選定格方向那條直線上的敵人。
+- **施法距離是 0 的法術**：以施法者為中心收集 `area` 範圍內的敵人，玩家只要確認；範圍內沒有敵人時只能取消。
+- **傳送術**：先選要傳送的單位，不能選施法者自己；再選目的地。目的地存在
+  `data_fd2_battle_teleport_dest_world_x`（0x51CF9）與 `data_fd2_battle_teleport_dest_world_y`（0x51CFD），
+  由 `fd2_cast_spell_17_teleport` 讀取。傳送法杖的目的地由 `fd2_item_command_menu_dispatch` 寫進同一處。
 
-## 共用 FX 狀態
+玩家施放之後，依序收集陣亡單位的掉落、播放死亡動畫、處理掉落。
 
-- `data_fd2_battle_floating_damage_queue_count` @ 0x53EC4：雙用途 32-bit cell。每次施法起始
-  reset 為 0；治療／狀態 worker 以其 != 0 判斷是否先播完佇列中的飄動數字；同時也是傷害數字／miss 指示
-  寫入 FX queue 的游標（每批 +4）。
-- `data_fd2_battle_pending_xp_credit` @ 0x53EC8：戰鬥全域待結算經驗累加器。各效果 worker 把該次
-  行動賺得的 XP 加進去，升級處理再抽乾。玩家端在 Spell 提交後，會把累積值除以「施法者等級（+30
-  若為進階職業）」做節流（見 ui_menu.md 的行動選單）。
+### 調色盤閃爍
+
+玩家施放走地圖演出的法術時，`fd2_play_spell_palette_flash_with_sfx`（0x1D6C8）先播放一次法術音效庫的第 0 個音效，
+再把調色盤第 0 色閃 4 次：設成該法術的顏色 1 個 BIOS tick，再回到黑色 1 個 tick。
+顏色取自三張各 36 bytes 的表 `data_fd2_animation_spell_palette_flash_r_table`（0x51AAD）、
+`data_fd2_animation_spell_palette_flash_g_table`（0x51AD1）與 `data_fd2_animation_spell_palette_flash_b_table`（0x51AF5），索引是法術編號。
+
+## 三、演出
+
+這一節的函式大多不只畫畫面：地震、治療、劍技與召喚的函式也自己計算並套用效果。
+
+### 地圖上的演出
+
+- **地震**（`fd2_cast_earthquake_spell_with_screen_shake`）：先在記憶體中畫好 3 張戰場畫面，
+  位移各差 1 個像素、縮放比例略有不同；再依 0、1、2、1 的順序輪流顯示 60 次，每次 10 ms，前 43 次中每 6 次播放一次音效。
+  之後逐一對目標計算傷害。這三個法術打不到飛行單位。
+- **擴大的光圈**（`fd2_play_rising_pre_cast_effect`，0x2189A）：以施法者為中心，共 10 格。地震術與裂地術用它時半徑每格增加；
+  電腦使用直線範圍的道具（`fd2_execute_ai_item_use`）與第 23 章結尾也用到它。
+- **治療的光柱**（`fd2_play_variant_b_slide_pre_effect`，0x21EB1）：以游標所在格為中心，下端是橢圓、往上延伸到視窗頂端的光柱。
+  前 9 格每格變寬並變亮，停 200 ms，後 7 格寬度不變、逐漸淡去。四個治療法術的差別是起始半徑與每格增加的量：
+
+  | 法術 | 起始半徑 | 每格增加 |
+  |---|---|---|
+  | 治療術 | 1 | 2 |
+  | 回復術 | 2 | 4 |
+  | 再生術 | 8 | 4 |
+  | 神恩術 | 6 | 6 |
+
+- **治療**（`fd2_execute_variant_b_heal_cast`）：逐一恢復目標的 HP，以綠色數字顯示恢復量。
+  顯示的是截到 HP 上限之前的量，所以可能比實際恢復的多。
+- **章節過場的光柱**（`fd2_cast_screen_wide_spell_with_fade`，0x24618）：不是法術，只有第 22、27、30 章結尾與第 23、27、28 章開場使用。
+  光柱用 9 格變寬、變亮，停 500 ms，再把整個調色盤分 32 步加亮到接近全白；返回時不還原調色盤。
+  它載入兩次法術音效庫都不釋放，見 [known_bugs.md](known_bugs.md)。
+
+### 傳送
+
+`fd2_animate_warp_teleport_char`（0x22253）在一格上播放傳送動畫，並在中途改寫單位的座標。傳送術呼叫它兩次：
+先在原位置，新座標是地圖外；再在目的地。順序是：
+
+1. `fd2_animate_warp_portal_open_at`（0x22470）：11 格開門動畫。
+2. 播放音效：單位到達時是音效庫的第 1 個，離開時是第 0 個。音效庫是 `FDOTHER.DAT` 第 0x51 筆。
+3. `fd2_animate_warp_light_rise`（0x22547）：6 格，光柱由底部往上延伸到視窗頂端，逐格變亮，寬度不變。
+   回傳最後一格用的換色表位址，供第 4 步重畫。
+4. 改寫單位的座標，重畫，再把那一格由上往下逐列更新到畫面上。
+5. `fd2_animate_warp_light_fade_out`（0x22656）：10 格，光柱範圍不變，逐格淡去。
+
+過場也用它傳送角色：`fd2_cinematic_warp_char_to_tile`、`fd2_chapter_27_end` 與 `fd2_chapter_29_end`。
+
+### 劍技
+
+`fd2_execute_special_attack_skill`（0x276EC）處理破龍擊（0x18）、淒煌斬（0x1C）、熾炎刀（0x1D）與音速刃（0x1E）。
+空槽 0x1F 也會走到這裡，但沒有單位會。
+
+- **傷害**：基礎傷害是施法者的 AP 乘以倍率（捨去小數），減去目標的 DP，再交給 `fd2_apply_damage_and_award_xp`（0x1C81F）
+  加上亂數。不判定命中。倍率是破龍擊 1.5、淒煌斬 2.0、熾炎刀 1.2，其他編號（音速刃）1.8。
+- **AP 遠低於目標的 DP 時**，傷害是負數，目標的 HP 反而增加，見 [known_bugs.md](known_bugs.md)。
+- **扣 HP**：傷害算好之後先把 HP 還原，演出到命中的姿勢時才扣。淒煌斬分 8 次扣，其他一次扣完。
+  扣的次數由施法姿勢表中的命中姿勢決定，羅德曼的有 8 個，索爾、鐵諾與蜜蒂的各有 1 個，正好相符。
+- **畫面**：背景取自 `BG.DAT`，右側單位腳下的地形底座取自 `TAI.DAT`，人物姿勢取自 `FIGANI.DAT`。
+  淒煌斬的施法者與目標在同一個畫面；其他劍技先演施法者，再捲動到每個目標。
+- 收尾時施法者的背景圖會被 `free` 兩次（0x27E80、0x27EAD）。兩次之間沒有新的配置，Watcom 的 `__MemFree`
+  看到區塊已標成未使用就直接返回（0x3D331），所以沒有影響；重建版照樣保留。
+
+### 召喚
+
+`fd2_execute_summon_spell_cast`（0x27FC9）處理熾天使（0x20）、風妖精（0x21）、破壞神（0x22）與暗邪鬼（0x23）。
+演出的順序與顏色見 [anim.md](anim.md)。演出結束、回到戰場後套用效果：
+
+| 召喚 | 效果 |
+|---|---|
+| 熾天使 | `fd2_apply_attack_spell_damage`（0x2111A），攻擊法術的傷害 |
+| 風妖精 | 清除中毒、麻痺與封咒，再以基礎值 800 恢復 HP |
+| 破壞神 | 依序套用魔刃術、魔鎧術、風行術的效果 |
+| 暗邪鬼 | 依序套用毒擊術、封咒術、麻庳術的效果，各自判定 |
+
+## 四、套用效果
+
+### 道具的使用效果
+
+`fd2_apply_use_effect_dispatch`（0x20C6F）執行道具的使用效果，玩家的道具指令與電腦使用道具都呼叫它。
+各效果代碼的作用與對應的道具見 [item_effect.md 的「使用效果」](../assets/tables/item_effect.md#使用效果)。
+
+- 與法術相同的效果大多呼叫同一個效果函式，但不扣使用者的 MP。傳送法杖例外：它直接呼叫傳送術的處理函式，會扣 20 MP。
+  目前的 MP 不足時會變成用不完，見 [known_bugs.md](known_bugs.md)。
+- 結束時把待結算經驗值清成 0（0x21046），所以使用道具沒有經驗值；之後收集掉落、播放死亡動畫、處理掉落。
+
+永久提高能力的六種道具（力量藥水、耐力藥水、速度藥水、生命之實、魔力水晶、風精之羽）由
+`fd2_apply_item_stat_modifier_with_anim`（0x21082）處理，演出借用治療術、魔刃術、魔鎧術與風行術的動畫：
+
+- 增加量以 16-bit 加法寫入（0x210D8）。風精之羽加的是 `move_range`（+0x3B），只有 1 byte，寫入時會連帶動到後面的
+  `exp`（+0x3C），所以呼叫前先存下目標的 `exp`，呼叫後再寫回（0x20F25、0x20F57）。
+- 能力只加在第一個目標身上，之後重算的卻是使用者的戰鬥數值（0x210FC）。這六種道具的施用距離與範圍都是 0，
+  只能對自己使用，所以遊戲中沒有影響；如果修改道具表讓它們能對別人使用，目標的攻擊力、防禦力、命中率與迴避率
+  要等下一次重算才會更新。
+
+### 輔助與狀態法術的判定
+
+狀態的剩餘回合數記在 `runtime_char` 的 `status_turns`（+0x22 起），0 表示沒有該狀態：
+
+| 位移 | 狀態 |
+|---|---|
+| +0x22 | 魔刃術（AP 提高） |
+| +0x23 | 魔鎧術（DP 提高） |
+| +0x24 | 風行術（命中與迴避提高） |
+| +0x25 | 中毒 |
+| +0x26 | 麻痺 |
+| +0x27 | 封咒 |
+
+- **魔刃術、魔鎧術、風行術**：目標已經有同一種狀態時顯示 MISS，不疊加也不延長。生效時回合數是 `rng % 4 + 2`，也就是 2～5。
+  AP 或 DP 增加 `(int)(1.0 + 目前值 × 0.15)`；風行術讓 `hit` 與 `evade` 各加 15。
+- **解毒術、袪麻術**：目標沒有該狀態時顯示 MISS；有的話清除狀態，並恢復 9 點 HP（不超過上限）。
+- **封咒術、毒擊術、麻庳術**：目標沒有該狀態、職業不是機兵（0x19）或？？？（0x1A），而且 `rng % 100` 小於 50 時才成功。
+  成功時造成 9 點傷害，回合數是 2～5。
+- **行動術**：清除目標的「已行動」旗標，讓它可以再行動一次；目標還沒行動時顯示 MISS。
+
+這裡的 9 點來自基礎值 10：恢復與傷害的實際量是基礎值的 90% 加上不到 10% 的亂數，兩項各自捨去小數，所以固定是 9。
+亂數產生器見 [battle.md](battle.md)。
+
+### 經驗值
+
+效果函式把經驗值累加到 `data_fd2_battle_pending_xp_credit`（0x53EC8）。表中的「等級」是**目標**的等級，不是施法者的；
+標示「進階加 30」的，目標的職業編號在 0x09～0x18 時等級先加 30。
+
+| 效果 | 每個成功的目標 | 進階加 30 |
+|---|---|---|
+| 魔刃術、魔鎧術、風行術 | 等級 × 2 | 是 |
+| 解毒術、袪麻術 | 等級 × 4 | 是 |
+| 行動術 | 等級 × 8 | 是 |
+| 封咒術、毒擊術、麻庳術 | 等級 × 8 | 否 |
+| 傳送術 | 等級 × 10 | 是 |
+| 恢復 HP | 等級 × 40 × 實際恢復量 ÷ HP 上限，只有 `form_id` 小於 0x4B 的目標才有 | 是 |
+| 造成傷害 | 只有 `form_id` 是 0x44 以上的目標才有：打倒時是每級經驗值 × 等級，沒打倒時再乘以傷害 ÷ HP 上限 | 否 |
+
+解毒術、袪麻術與三個附加狀態的法術附帶的 9 點恢復或傷害，也另外依最後兩列計算經驗值。
+
+玩家施法後，行動選單把累積值除以施法者的等級（0x19029～0x19045）；施法者的職業編號大於 8 時，等級先加 30。
+這裡沒有上限的檢查，所以機兵等 0x19 以上的職業也會加。電腦施法後則把累積值清成 0。
+
+## 五、移動後不能施法
+
+玩家的角色這回合**移動過就不能施法**，物理攻擊不受限制。這是行動選單 `fd2_player_action_menu_loop`（0x18890）的規則，
+對所有職業都一樣：
+
+- 走完路之後，把「法術」選項停用（`slot_disabled[MENU_SLOT_LEFT]` 設成 1，0x18A72），再以 `have_moved` = 1 開啟
+  `fd2_player_inline_action_menu_dispatch`（0x18D8C）。
+- `form_id` 是 0x12（蜜蒂）、0x13（羅德曼）或 0x22（轉職為劍聖的鐵諾）的角色例外，移動後仍可施法。
+- 選擇原地不動時，路徑的步數是 0，不會停用「法術」。
+
+行動選單另外在兩種情況停用「法術」：角色沒有學會任何法術，或被封咒。「攻擊」是否可選只看有沒有裝備武器，
+以及射程內有沒有敵人。
+
+### 「已行動」旗標
+
+角色行動後由 `fd2_mark_char_acted_this_turn`（0x13512）設定 `flags`（+0x05）的 bit 7。
+`fd2_run_full_turn_cycle` 在敵方階段與新的玩家回合開始時，用 `fd2_clear_all_chars_acted_flag`（0x13536）清除所有單位的旗標。
+
+## 飄動數字的佇列
+
+效果函式先把每個目標的數字或 MISS 排進佇列，最後由 `fd2_animate_floating_damage_queue`（0x1DF58）一起播放。
+`data_fd2_battle_floating_damage_queue_count`（0x53EC4）是已用的格數，也是下一筆寫入的位置：
+
+- 每個數字或 MISS 用 4 格；目標不在戰場視窗附近時不排入。
+- 套用效果之前先設成 0。
+- 是 0 時沒有東西要播放。
