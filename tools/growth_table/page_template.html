@@ -10,14 +10,12 @@
 :root{
   color-scheme: light dark;
   /* warm-biased neutrals + ember (flame-dragon) accent + steel counter-tone */
-  --bg:#f4f1ea; --plane:#efeae0; --surface:#fbf9f4; --surface-2:#f2ede3;
+  --bg:#f4f1ea; --surface:#fbf9f4; --surface-2:#f2ede3;
   --ink:#211c15; --ink-2:#5c554a; --ink-3:#6f675a;
   --line:#e2dccf; --line-2:#ccc4b3;
   --accent:#c0631b; --accent-2:#9c4d12; --accent-soft:#f6e3cf; --accent-ink:#fff8f0;
   --min:#2f6fae;      /* floor  (steel) */
-  --min-soft:#dfeaf5;
   --max:#c0631b;      /* ceiling(ember) */
-  --max-soft:#f6e3cf;
   --hero:#8a5a12;     /* LV99 marker */
   --shadow:0 1px 2px rgba(40,28,10,.06),0 8px 24px -12px rgba(40,28,10,.14);
   /* solid glyph outline (theme-aware via --surface) so labels stay legible on any bar colour */
@@ -29,12 +27,12 @@
 }
 @media (prefers-color-scheme: dark){
   :root{
-    --bg:#12100c; --plane:#0c0a07; --surface:#1b1712; --surface-2:#221d16;
+    --bg:#12100c; --surface:#1b1712; --surface-2:#221d16;
     --ink:#f3ede1; --ink-2:#c3baa9; --ink-3:#a39a89;
     --line:#2c261d; --line-2:#3b3327;
     --accent:#e8933a; --accent-2:#f0a942; --accent-soft:#3a2a16; --accent-ink:#1a1206;
-    --min:#5aa0e4; --min-soft:#152532;
-    --max:#e8933a; --max-soft:#33240f;
+    --min:#5aa0e4;
+    --max:#e8933a;
     --hero:#e6b24d;
     --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px -14px rgba(0,0,0,.6);
     --s1:#3987e5; --s2:#c98500; --s3:#d55181; --s4:#e66767;
@@ -43,21 +41,21 @@
   }
 }
 :root[data-theme="light"]{
-  --bg:#f4f1ea; --plane:#efeae0; --surface:#fbf9f4; --surface-2:#f2ede3;
+  --bg:#f4f1ea; --surface:#fbf9f4; --surface-2:#f2ede3;
   --ink:#211c15; --ink-2:#5c554a; --ink-3:#6f675a;
   --line:#e2dccf; --line-2:#ccc4b3;
   --accent:#c0631b; --accent-2:#9c4d12; --accent-soft:#f6e3cf; --accent-ink:#fff8f0;
-  --min:#2f6fae; --min-soft:#dfeaf5; --max:#c0631b; --max-soft:#f6e3cf; --hero:#8a5a12;
+  --min:#2f6fae; --max:#c0631b; --hero:#8a5a12;
   --s1:#2a78d6; --s2:#eda100; --s3:#e87ba4; --s4:#e34948;
   --s5:#4a3aa7; --s6:#eb6834; --s7:#1baf7a; --s8:#008300;
   --chart-surface:#fbf9f4; --grid:#e6e0d3; --axis:#cabfad;
 }
 :root[data-theme="dark"]{
-  --bg:#12100c; --plane:#0c0a07; --surface:#1b1712; --surface-2:#221d16;
+  --bg:#12100c; --surface:#1b1712; --surface-2:#221d16;
   --ink:#f3ede1; --ink-2:#c3baa9; --ink-3:#a39a89;
   --line:#2c261d; --line-2:#3b3327;
   --accent:#e8933a; --accent-2:#f0a942; --accent-soft:#3a2a16; --accent-ink:#1a1206;
-  --min:#5aa0e4; --min-soft:#152532; --max:#e8933a; --max-soft:#33240f; --hero:#e6b24d;
+  --min:#5aa0e4; --max:#e8933a; --hero:#e6b24d;
   --s1:#3987e5; --s2:#c98500; --s3:#d55181; --s4:#e66767;
   --s5:#9085e9; --s6:#d95926; --s7:#199e70; --s8:#008300;
   --chart-surface:#1b1712; --grid:#2c261d; --axis:#3b3327;
@@ -162,7 +160,6 @@ button,h3{white-space:nowrap}
 .rbtn .rid{font:600 14px/1 "Cascadia Code",monospace; color:var(--ink-3); min-width:15px}
 .rbtn[aria-current="true"] .rid{color:var(--accent)}
 .rbtn .tag{margin-left:auto; font-size:14px; padding:1px 4px; border-radius:99px; background:var(--surface-2); color:var(--ink-3); flex:none}
-.tag.hero{background:color-mix(in srgb,var(--hero) 18%,transparent); color:var(--hero)}
 .tag.promo{background:color-mix(in srgb,var(--accent) 15%,transparent); color:var(--accent-2)}
 
 .dpanel{min-width:0; display:flex; flex-direction:column; gap:18px}
@@ -209,7 +206,6 @@ table.grow tbody tr:hover td{background:var(--accent-soft)}
 table.grow td .mn{color:var(--min); font-weight:700}
 table.grow td .sep{color:var(--ink-3); margin:0 2px}
 table.grow td .mx{color:var(--max); font-weight:700}
-table.grow td.eq{color:var(--ink)}
 table.grow .sp{text-align:left; white-space:normal; min-width:11em}
 table.grow tr.promo td{text-align:left; white-space:normal; padding:10px 12px; background:var(--accent-soft) !important;
   color:var(--ink); border-top:2px solid var(--accent); border-bottom:2px solid var(--accent)}
@@ -250,6 +246,7 @@ table.grow tr.promo td{text-align:left; white-space:normal; padding:10px 12px; b
 
 /* build picker grouped by character (each build = one full growth path);
    four narrow side-by-side columns in the left sidebar, chart stays wide on the right */
+@media(max-width:900px){.roster,.charpick{position:static; max-height:60vh}}
 .buildgroups{display:grid; grid-template-columns:repeat(var(--columns,4),1fr); gap:7px; align-items:start}
 @media(max-width:560px){.buildgroups{--columns:2}}
 .cgroup{border:1px solid var(--line); border-radius:10px; background:var(--surface-2); padding:6px 7px; min-width:0}
@@ -329,7 +326,8 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:14px; text-align:cente
 .rbar,.rspan,.rend{position:absolute; top:0; bottom:0; background:var(--rc)}
 .rbar{left:0; opacity:.5}
 .rspan{opacity:.22}
-.rend{width:3px}
+/* a tick at the top and the bottom edge, clear of the figures between */
+.rend{width:3px; background:linear-gradient(var(--rc) 5px,transparent 5px calc(100% - 5px),var(--rc) calc(100% - 5px))}
 .rlab{position:absolute; left:9px; top:0; height:100%; display:flex; align-items:center; gap:7px; z-index:2;
   font-size:14px; font-weight:600; white-space:nowrap; color:var(--ink); text-shadow:var(--bar-outline)}
 .rlab .rk{font:700 14px/1 "Cascadia Code",ui-monospace,monospace; color:var(--ink-3); min-width:16px; text-align:right}
@@ -337,7 +335,6 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:14px; text-align:cente
   font-size:14px; color:var(--ink-2); text-shadow:var(--bar-outline)}
 .rval b{font-weight:800; color:var(--ink)}
 
-.hidden{display:none !important}
 :focus-visible{outline:2px solid var(--accent); outline-offset:2px; border-radius:6px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -355,7 +352,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:14px; text-align:cente
       <div class="top-tools">
         <div class="promote">
           <label for="promoteAt">轉職時的等級</label>
-          <div class="promote-row"><input type="range" id="promoteAt" step="1"><output id="promoteOut" for="promoteAt" class="num">LV40</output></div>
+          <div class="promote-row"><input type="range" id="promoteAt" step="1" autocomplete="off"><output id="promoteOut" for="promoteAt" class="num">LV40</output></div>
           <p>LV20 起可以轉職，轉職後等級回到 1。三個分頁都依這個等級計算。</p>
         </div>
         <button class="iconbtn" id="themeBtn" title="切換主題">◐ 主題</button>
@@ -415,7 +412,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:14px; text-align:cente
             <span class="yl" id="chartY"></span>
           </div>
           <div class="chart-box" id="chartBox">
-            <div class="empty" id="chartEmpty">請於左方勾選至少一個職業組合。</div>
+            <div class="empty">請於左方勾選至少一個職業組合。</div>
           </div>
           <div class="legend" id="legend"></div>
           <div class="tbl-scroll" id="cmpTableView" hidden></div>
@@ -429,7 +426,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:14px; text-align:cente
   <!-- ================= RANKING ================= -->
   <section class="panel active" id="panel-rank" role="tabpanel" aria-labelledby="tab-rank">
     <div class="rankintro">
-      每一欄把所有<b>「角色 × 職業組合」</b>依該屬性在<b>各自最高等級的數值</b>排名：可轉職的角色每條轉職路線各一列，<b>在 LV<span id="rankPromote"></span> 轉職</b>；蓋亞、渥德到 LV99，其他角色到 LV40。橫條的淺色段是全程最小到全程最大成長的範圍，豎線是目前排名用的那一端。每欄可以各自切換<b>最大／最小成長</b>與<b>升／降冪</b>。
+      每一欄把所有<b>「角色 × 職業組合」</b>依該屬性在<b>各自最高等級的數值</b>排名：可轉職的角色每條轉職路線各一列，<b>在 LV<span id="rankPromote"></span> 轉職</b>；蓋亞、渥德到 LV99，其他角色到 LV40。橫條的淺色段是全程最小到全程最大成長的範圍，上下緣的短線是目前排名用的那一端。每欄可以各自切換<b>最大／最小成長</b>與<b>升／降冪</b>。
     </div>
     <div class="seg" id="rankStat" role="group" aria-label="排名的屬性"></div>
     <div class="rankgrid" id="rankGrid"></div>
@@ -452,7 +449,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:14px; text-align:cente
       <div>
         <h3>轉職</h3>
         <p>LV20 以上就能轉職。轉職時立刻依新職業的成長範圍擲一次，加在原來的屬性上，等級回到 1，之後依新職業的成長升到 LV40。移動力依新職業增加 0～2 點，不隨等級變化。</p>
-        <p>越早轉職，少掉的基礎職業成長越多，最後的數值越低。加入時已經超過所選等級的角色，以加入等級轉職。</p>
+        <p>越早轉職，少掉的基礎職業升級越多；基礎職業會成長的屬性，最後的數值就越低。加入時已經超過所選等級的角色，以加入等級轉職。</p>
       </div>
       <div>
         <h3>法術</h3>
@@ -519,10 +516,10 @@ function promoRows(fmin, fmax, growth, cap){
   }
   return rows;
 }
-// {seg, rows} of the first job up to its cap, then of each promotion when it is taken at promoteAt
 let promoteAt=DATA.cap;
 // a character that joins above the chosen level is promoted at once
 function promotedAt(c){ return Math.max(promoteAt, c.join); }
+// {seg, rows} of the first job up to its cap, then of each promotion when it is taken at promoteAt
 function computeChar(c){
   const out=[];
   const baseSeg=c.segments[0];
@@ -548,7 +545,8 @@ computeAll();
    promotion + n. A character that joins in an advanced job (莎拉, 蘭斯洛特 ...) is shifted the same way
    when it is compared with one that promotes; 蓋亞 and 渥德 never promote and keep their own level. */
 function buildsOf(c){ const n=c.segments.length; return n>1 ? c.segments.slice(1).map((_,i)=>i+1) : [0]; }
-const joinsAdvanced=c=>!c.promotable && c.cap===DATA.cap;
+const beyondCap=c=>c.cap>DATA.cap;                 // 蓋亞 and 渥德
+const joinsAdvanced=c=>!c.promotable && !beyondCap(c);
 function buildLabel(cid,seg){ return (seg?"→":"")+CH_BY_ID[cid].segments[seg].job_name; }
 // legend and tooltip name: "索爾（英雄）"
 function legendName(cid,seg){ return CH_BY_ID[cid].name+"（"+CH_BY_ID[cid].segments[seg].job_name+"）"; }
@@ -563,8 +561,14 @@ function points(cid,seg,stat,shift=0){
 }
 
 /* ---------- helpers ---------- */
+/* runs draw, which writes the buttons of el anew, and leaves the keyboard on the button it was on */
+function redraw(el, draw){
+  const at=[...el.querySelectorAll("button")].indexOf(document.activeElement);
+  draw();
+  if(at>=0) el.querySelectorAll("button")[at].focus({preventScroll:true});
+}
 function cell(mn,mx){
-  if(mn===mx) return '<span class="eq num">'+mn+'</span>';
+  if(mn===mx) return '<span class="num">'+mn+'</span>';
   return '<span class="mn num">'+mn+'</span><span class="sep">–</span><span class="mx num">'+mx+'</span>';
 }
 function rangeText(g){ return g[0]===g[1] ? String(g[0]) : g[0]+'–'+g[1]; }
@@ -578,8 +582,8 @@ let curId = CHARS[0].id;
 function buildRoster(){
   const groups=[
     {name:"可轉職角色", test:c=>c.promotable},
-    {name:"不可轉職", test:c=>!c.promotable && c.cap===40},
-    {name:"可升至 LV99", test:c=>c.cap===99},
+    {name:"不可轉職", test:joinsAdvanced},
+    {name:"可升至 LV99", test:beyondCap},
   ];
   let html='<div class="rostercols">';
   for(const g of groups){
@@ -587,8 +591,7 @@ function buildRoster(){
     if(!list.length) continue;
     html+='<div class="rostercol"><h3>'+g.name+'</h3>';
     for(const c of list){
-      const tag = c.cap===99?''
-        : (c.promotable?'<span class="tag promo">×'+(c.segments.length-1)+'</span>':'');
+      const tag = c.promotable?'<span class="tag promo">×'+(c.segments.length-1)+'</span>':'';
       html+='<button class="rbtn" data-id="'+c.id+'" '+(c.id===curId?'aria-current="true"':'')+'>'+
         '<span class="rid mono">'+String(c.id).padStart(2,"0")+'</span>'+
         '<span class="nm">'+c.name+'</span>'+tag+'</button>';
@@ -597,7 +600,7 @@ function buildRoster(){
   }
   html+='</div>';
   roster.innerHTML=html;
-  roster.querySelectorAll(".rbtn").forEach(b=>b.onclick=()=>{curId=+b.dataset.id; curRoute=1; buildRoster(); renderDetail();});
+  roster.querySelectorAll(".rbtn").forEach(b=>b.onclick=()=>{curId=+b.dataset.id; curRoute=1; redraw(roster,buildRoster); renderDetail();});
 }
 
 /* the levels in the first job, then those after the promotion to segment si (0: no promotion) */
@@ -628,7 +631,7 @@ function renderDetail(){
   const segs=COMPUTED[curId];
   let html="";
   // id card
-  const heroChip = c.cap===99?'<span class="chip hero">等級上限 <b>LV99</b></span>':'<span class="chip">等級上限 <b>LV40</b></span>';
+  const heroChip = '<span class="chip'+(beyondCap(c)?" hero":"")+'">等級上限 <b>LV'+c.cap+'</b></span>';
   html+='<div class="card idcard"><div class="idhead"><h2>'+c.name+'</h2>'+
     '<span class="sub">角色編號 '+String(c.id).padStart(2,"0")+' · '+c.base_job+' · '+c.race+'族</span></div>'+
     '<div class="chips">'+
@@ -664,9 +667,9 @@ function renderDetail(){
       '<button type="button" data-seg="'+si+'" aria-pressed="'+(si===curRoute)+'">轉職為'+segs[si].seg.job_name+'</button>').join("")+'</div>':'')+
     '</div><div class="tbl-scroll">'+levelTable(c,routes.length?curRoute:0)+'</div></div>';
   dpanel.innerHTML=html;
-  dpanel.querySelectorAll("#routePick button").forEach(b=>b.onclick=()=>{curRoute=+b.dataset.seg; renderDetail();});
+  dpanel.querySelectorAll("#routePick button").forEach(b=>b.onclick=()=>{curRoute=+b.dataset.seg; redraw(dpanel,renderDetail);});
 
-  dpanel.querySelectorAll("#sparkSeg button").forEach(b=>b.onclick=()=>{sparkStat=b.dataset.s; renderDetail();});
+  dpanel.querySelectorAll("#sparkSeg button").forEach(b=>b.onclick=()=>{sparkStat=b.dataset.s; redraw(dpanel,renderDetail);});
   drawSpark(c,sparkStat);
 }
 
@@ -699,7 +702,7 @@ CHARS.forEach(c=>c.segments.forEach((s,seg)=>{ const i=FIRST_SHOWN.indexOf(s.for
 const freeSlot=()=>SERIES.findIndex((_,i)=>![...selected.values()].includes(i));
 const selectedBuilds=()=>[...selected].map(([key,slot])=>{ const [cid,seg]=key.split("/").map(Number); return {cid,seg,slot}; });
 
-STATS.forEach((s,i)=>{
+STATS.forEach(s=>{
   const b=document.createElement("button"); b.dataset.s=s; b.textContent=STAT_LABEL[s];
   b.setAttribute("aria-pressed", s===cmpStat?"true":"false");
   b.onclick=()=>{cmpStat=s; cmpStatEl.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.s===s));
@@ -716,7 +719,7 @@ cmpVerEl.querySelectorAll("button").forEach(b=>b.onclick=()=>{
 function buildPicker(){
   let html="";
   for(const c of CHARS){
-    const capTag = c.cap===99?'<span class="cgtag">LV99</span>':'';
+    const capTag = beyondCap(c)?'<span class="cgtag">LV'+c.cap+'</span>':'';
     html+='<div class="cgroup"><div class="cghead">'+
       '<span class="rid mono">'+String(c.id).padStart(2,"0")+'</span>'+
       '<span class="cgname">'+c.name+'</span>'+
@@ -735,8 +738,7 @@ function buildPicker(){
 }
 function toggle(key){
   if(!selected.delete(key)) selected.set(key,freeSlot());
-  buildPicker(); drawCompare();
-  pickgrid.querySelector('[data-key="'+key+'"]').focus();
+  redraw(pickgrid,buildPicker); drawCompare();
 }
 
 const cmpTableBtn=document.getElementById("cmpTable"), cmpTableView=document.getElementById("cmpTableView");
@@ -756,8 +758,9 @@ function compareTable(series,cumulative){
 }
 function drawCompare(){
   const builds=selectedBuilds();
-  cmpTableView.hidden=!cmpShowTable||!builds.length;
-  cmpTableBtn.textContent=cmpShowTable?"隱藏數值表":"顯示數值表"; cmpTableBtn.setAttribute("aria-expanded",cmpShowTable);
+  const shown=cmpShowTable&&builds.length>0;
+  cmpTableView.hidden=!shown; cmpTableBtn.disabled=!builds.length;
+  cmpTableBtn.textContent=shown?"隱藏數值表":"顯示數值表"; cmpTableBtn.setAttribute("aria-expanded",shown);
   const verLabel = {min:"全程最小數值成長", max:"全程最大數值成長", band:"全程最小到最大數值成長的範圍"}[cmpVer];
   document.getElementById("chartTitle").textContent=STAT_FULL[cmpStat]+" 成長曲線";
   const box=document.getElementById("chartBox"), legend=document.getElementById("legend"), sub=document.getElementById("chartY");
@@ -765,7 +768,7 @@ function drawCompare(){
   const chars=[...new Set(builds.map(s=>CH_BY_ID[s.cid]))], promoted=chars.filter(c=>c.promotable);
   const shifted=promoted.length ? chars.filter(joinsAdvanced) : [];
   const names=cs=>cs.map(c=>c.name).join("、");
-  const late=promoted.filter(c=>promotedAt(c)!==promoteAt), heroes=chars.filter(c=>c.cap>DATA.cap);
+  const late=promoted.filter(c=>promotedAt(c)!==promoteAt), heroes=chars.filter(beyondCap);
   sub.textContent=verLabel+"。"+(!promoted.length ? "橫軸是等級。" :
     "橫軸是累計等級：在 LV"+promoteAt+" 轉職，轉職後的 LV1 接在第 "+(promoteAt+1)+" 級。"+
     late.map(c=>c.name+"加入時已經 LV"+c.join+"，所以在 LV"+c.join+" 轉職。").join("")+
@@ -788,7 +791,7 @@ function renderLegend(el, series, opt){
 }
 
 /* ============================ LINE CHART (SVG) ============================ */
-/* four or five steps of 1, 2, 2.5 or 5 times a power of ten that reach v */
+/* at most four steps of 1, 2, 2.5, 5 or 10 times a power of ten that reach v */
 function yScale(v){
   const rough=Math.max(v,4)/4, p=Math.pow(10,Math.floor(Math.log10(rough))), n=rough/p;
   const step=Math.max(1,(n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*p);
@@ -918,35 +921,38 @@ rankGrid.addEventListener("click",e=>{
   const btn=e.target.closest(".rseg button"); if(!btn) return;
   const seg=btn.closest(".rseg"), stat=seg.dataset.stat, kind=seg.dataset.kind;
   if(kind==="ver") RANK_STATE[stat].ver=btn.dataset.v; else RANK_STATE[stat].order=btn.dataset.o;
-  rankGrid.querySelector('.rcol[data-stat="'+stat+'"]').outerHTML=rankColumn(stat);
+  redraw(rankGrid,()=>{ rankGrid.querySelector('.rcol[data-stat="'+stat+'"]').outerHTML=rankColumn(stat); });
 });
 
 /* ============================ tabs / theme ============================ */
-const tabDetail=document.getElementById("tab-detail"), tabCompare=document.getElementById("tab-compare"),
-      tabRank=document.getElementById("tab-rank");
-const panDetail=document.getElementById("panel-detail"), panCompare=document.getElementById("panel-compare"),
-      panRank=document.getElementById("panel-rank");
+const TABS=["rank","compare","detail"].map(name=>({name, tab:document.getElementById("tab-"+name), panel:document.getElementById("panel-"+name)}));
 const methodEl=document.querySelector(".method"), cmpRightEl=document.querySelector(".cmp-right"),
       footerEl=document.querySelector("main.wrap > footer"), mainEl=document.querySelector("main.wrap");
+let curTab="rank";
+// draws what is open anew; the ranking follows the CSS variables by itself, the charts hold sizes and colours
+function redrawCharts(){ if(curTab==="compare") drawCompare(); else if(curTab==="detail") renderDetail(); }
 function selectTab(which){
+  curTab=which;
   try{ history.replaceState(null,"","#"+which); }catch(e){}       // some viewers do not allow it
-  const isD=which==="detail", isC=which==="compare", isR=which==="rank";
-  for(const [tab,on] of [[tabDetail,isD],[tabCompare,isC],[tabRank,isR]]){ tab.setAttribute("aria-selected",on); tab.tabIndex=on?0:-1; }
-  panDetail.classList.toggle("active",isD); panCompare.classList.toggle("active",isC); panRank.classList.toggle("active",isR);
-  // Relocate 推導依據 so the compare tab's right column is tall enough for the
+  for(const {name,tab,panel} of TABS){
+    const on=name===which;
+    tab.setAttribute("aria-selected",on); tab.tabIndex=on?0:-1; panel.classList.toggle("active",on);
+  }
+  // On the compare tab 推導依據 stands below the chart, which makes the right column tall enough for the
   // sticky picker to stay put; on the other tabs it returns to its normal place.
-  if(isC){ cmpRightEl.appendChild(methodEl); drawCompare(); }
-  else { mainEl.insertBefore(methodEl, footerEl); if(isD) renderDetail(); }
+  if(which==="compare") cmpRightEl.appendChild(methodEl); else mainEl.insertBefore(methodEl, footerEl);
+  redrawCharts();
 }
-const TABS=[[tabRank,"rank"],[tabCompare,"compare"],[tabDetail,"detail"]];
-TABS.forEach(([tab,name],i)=>{
+TABS.forEach(({name,tab},i)=>{
   tab.onclick=()=>selectTab(name);
   tab.onkeydown=e=>{
     const step={ArrowRight:1,ArrowLeft:TABS.length-1}[e.key]; if(!step) return;
     e.preventDefault();
-    const [next,to]=TABS[(i+step)%TABS.length]; selectTab(to); next.focus();
+    const next=TABS[(i+step)%TABS.length]; selectTab(next.name); next.tab.focus();
   };
 });
+function openHash(){ const name=location.hash.slice(1); if(TABS.some(t=>t.name===name)) selectTab(name); }
+window.addEventListener("hashchange",openHash);
 
 const THEME_KEY="fd2-growth-theme";
 try{ const saved=localStorage.getItem(THEME_KEY); if(saved) document.documentElement.setAttribute("data-theme",saved); }catch(e){}
@@ -957,17 +963,14 @@ themeBtn.onclick=()=>{
   const next = cur ? (cur==="dark"?"light":"dark") : (sysDark?"light":"dark");
   document.documentElement.setAttribute("data-theme",next);
   try{ localStorage.setItem(THEME_KEY,next); }catch(e){}         // the browser may keep nothing for the page
-  // the ranking follows the CSS variables by itself; the charts hold fixed colours
-  if(panCompare.classList.contains("active")) drawCompare();
-  else if(panDetail.classList.contains("active")) renderDetail();
+  redrawCharts();
 };
 
 const promoteInput=document.getElementById("promoteAt");
 promoteInput.min=DATA.promote_min; promoteInput.max=DATA.cap; promoteInput.value=promoteAt;
 promoteInput.oninput=()=>{
   promoteAt=+promoteInput.value; document.getElementById("promoteOut").textContent="LV"+promoteAt;
-  computeAll(); buildRanking();
-  if(panCompare.classList.contains("active")) drawCompare(); else if(panDetail.classList.contains("active")) renderDetail();
+  computeAll(); buildRanking(); redrawCharts();
 };
 
 
@@ -975,11 +978,8 @@ document.getElementById("cmpClear").onclick=()=>{selected.clear(); buildPicker()
 
 /* init */
 buildRoster(); buildPicker(); buildRanking();
-{ const tab=location.hash.slice(1); if(["detail","compare"].includes(tab)) selectTab(tab); }
-window.addEventListener("resize",()=>{ clearTimeout(window._rz); window._rz=setTimeout(()=>{
-  if(panCompare.classList.contains("active")) drawCompare();
-  else if(panDetail.classList.contains("active")) renderDetail();
-},180);});
+openHash();
+window.addEventListener("resize",()=>{ clearTimeout(window._rz); window._rz=setTimeout(redrawCharts,180); });
 </script>
 </body>
 </html>

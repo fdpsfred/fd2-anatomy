@@ -11,7 +11,7 @@
 | `page_template.html` | 網頁模板，CSS 與 JavaScript 都在這裡改 |
 | `build_page.py` | 命令列：把資料填進模板，產生或核對網頁 |
 | `test_growth_table.py` | 測試，以攻略本的數值當獨立的期望值 |
-| `test_page.py` | 測試，在無頭瀏覽器開啟網頁，核對畫面上的數值、每個控制項與版面 |
+| `test_page.py` | 測試，在無頭瀏覽器開啟網頁核對 |
 | `spot_check.py` | 列出幾名角色的部分等級，供人工和遊戲對照 |
 | `verify_js_browser.js` | 貼進瀏覽器手動執行，比對升到等級上限才轉職的逐級數值；`test_page.py` 已包含這項比對 |
 | [`page.md`](page.md) | 網頁的設計、資料的取得與公式依據、攻略本查出的錯誤 |

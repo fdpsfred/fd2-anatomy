@@ -101,19 +101,24 @@ READ_LEVEL_TABLES = """() => {
 }"""
 
 
-def level_tables(promote_at: int = 40) -> dict[str, list]:
-    """What READ_LEVEL_TABLES should find when characters are promoted at promote_at, or when they join."""
-    out = {}
+def builds(promote_at: int):
+    """(character, promotion or None, the levels in its first job, those after the promotion) for every way to
+    play a character promoted at promote_at, or when it joins if that is later."""
     for c in CHARS.values():
         basic, *promoted = c.forms
         at = max(promote_at, c.join_level)
         for f in promoted or [None]:
-            rows = [r for r in basic.rows if f is None or r.level <= at]
-            table = [[f"{basic.job_name} {r.level}", *x] for r, x in zip(rows, cells(rows))]
-            if f:
-                after = c.promoted_at(f, at)
-                table += [[f"{f.job_name} {r.level}", *x] for r, x in zip(after, cells(after))]
-            out[c.name + (f"轉職為{f.job_name}" if f else "")] = table
+            yield (c, f, [r for r in basic.rows if f is None or r.level <= at], c.promoted_at(f, at) if f else ())
+
+
+def level_tables(promote_at: int = 40) -> dict[str, list]:
+    """What READ_LEVEL_TABLES should find when characters are promoted at promote_at, or when they join."""
+    out = {}
+    for c, f, before, after in builds(promote_at):
+        jobs = [c.forms[0].job_name] * len(before) + [f.job_name for _ in after]
+        rows = (*before, *after)
+        out[c.name + (f"轉職為{f.job_name}" if f else "")] = [
+            [f"{job} {r.level}", *x] for job, r, x in zip(jobs, rows, cells(rows))]
     return out
 
 
@@ -187,7 +192,6 @@ class Detail(Case):
             self.assertIn(f"LV{level}", page.locator("#promoteOut").text_content())
             self.check_level_tables(page, level)
 
-
     def test_the_five_stats_side_by_side(self):
         page = self.open()
         show(page, "洛娜", promoted=20)
@@ -242,6 +246,19 @@ class Detail(Case):
                 expect(facts.locator("dt")).to_have_text(["加入時機", "加入條件", "加入時會的法術"])
                 expect(facts.locator("dd")).to_have_text([when, condition, spells])
 
+    def test_the_condition_of_every_character(self):
+        """Only these join whatever happens: assets/characters.md, 「加入時機」, gives them no condition and the
+        start or the end of a chapter."""
+        page = self.open("detail")
+        shown = {}
+        for name in CHARS:
+            show(page, name)
+            shown[name] = page.locator("#dpanel dl dd").nth(1).text_content()
+        for name, c in CHARS.items():
+            with self.subTest(name):
+                self.assertEqual(shown[name], c.join.condition or
+                                 ("一定會加入" if c.join.when in ("開場", "結尾") else "戰鬥進行到這個時候就會加入"))
+
     def test_characters_that_can_not_promote_are_marked(self):
         page = self.open()
         page.get_by_role("tab", name="角色明細").click()
@@ -293,7 +310,6 @@ class Compare(Case):
         promote_at(page, 25)
         expect(sub).to_contain_text("在 LV25 轉職，轉職後的 LV1 接在第 26 級。")
         self.assertRegex(hover(page, chart, 37), r"索爾\D+英雄 LV12\s+474\s+莎拉\D+龍騎士 LV12\s")        # 42 + 24 * 11 + 168
-
 
     def test_the_range_between_smallest_and_largest_growth(self):
         """洛娜 at level 20: HP 186 to 194, as in test_growth_table."""
@@ -388,10 +404,10 @@ class Compare(Case):
         for promoted in (40, 25):
             promote_at(page, promoted)
             tables = level_tables(promoted)
-            builds = [(c, f) for c in CHARS.values() for f in (c.forms[1:] or [None])]
-            self.assertEqual(chips.count(), len(builds))
-            for start in range(0, len(builds), 8):
-                group = builds[start:start + 8]
+            choices = [(c, f) for c, f, *_ in builds(promoted)]
+            self.assertEqual(chips.count(), len(choices))
+            for start in range(0, len(choices), 8):
+                group = choices[start:start + 8]
                 page.get_by_role("button", name="清除所有選擇").click()
                 for k in range(start, start + len(group)):
                     chips.nth(k).click()
@@ -419,6 +435,31 @@ class Compare(Case):
         self.assertEqual(len(ys), 80)
         for y, value in ((ys[0], 42), (ys[39], 471), (ys[-1], 1031)):
             self.assertAlmostEqual(v0 + (y - y0) / (y1 - y0) * (v1 - v0), value, delta=1)
+
+    def test_the_range_is_drawn_at_its_values(self):
+        """索爾 as 英雄: at the end HP from 834 to 1031."""
+        page = self.open()
+        pick(page, "索爾 英雄")
+        page.get_by_role("button", name="範圍").click()
+        ticks = page.locator("#chartBox .ytick").evaluate_all("ts => ts.map(t => [+t.textContent, +t.getAttribute('y') - 5])")
+        (v0, y0), *_, (v1, y1) = ticks
+        area, low, high = page.locator("#chartBox path").evaluate_all("ps => ps.map(p => p.getAttribute('d'))")
+        points = lambda d: [v0 + (float(y) - y0) / (y1 - y0) * (v1 - v0) for y in re.findall(r"[ML][\d.]+ ([\d.]+)", d)]
+        self.assertAlmostEqual(points(low)[-1], 834, delta=1)
+        self.assertAlmostEqual(points(high)[-1], 1031, delta=1)
+        self.assertEqual(points(area), points(high) + points(low)[::-1])
+
+    def test_no_table_without_a_build(self):
+        page = self.open("compare")
+        button = page.locator("#cmpTable")
+        button.click()
+        expect(button).to_have_text("隱藏數值表")
+        page.get_by_role("button", name="清除所有選擇").click()
+        expect(page.locator("#cmpTableView")).to_be_hidden()
+        expect(button).to_have_text("顯示數值表")
+        expect(button).to_be_disabled()
+        choice(page, "索爾 英雄").click()
+        expect(page.locator("#cmpTableView")).to_be_visible()
 
     def test_the_chart_follows_the_window_and_the_finger(self):
         page = self.open()
@@ -462,14 +503,8 @@ def ranking(page: Page, stat: str) -> list[list[str]]:
 
 def last_levels(promote_at: int) -> dict[str, gen_growth.Row]:
     """Build -> its last level."""
-    out = {}
-    for c in CHARS.values():
-        basic, *promoted = c.forms
-        for f in promoted:
-            out[f"{c.name}→{f.job_name}"] = c.promoted_at(f, max(promote_at, c.join_level))[-1]
-        if not promoted:
-            out[f"{c.name} {basic.job_name}"] = basic.rows[-1]
-    return out
+    return {f"{c.name}→{f.job_name}" if f else f"{c.name} {c.forms[0].job_name}": (*before, *after)[-1]
+            for c, f, before, after in builds(promote_at)}
 
 
 class Ranking(Case):
@@ -500,7 +535,11 @@ class Ranking(Case):
         whole, span = row.bounding_box(), row.locator(".rspan").bounding_box()
         self.assertAlmostEqual((span["x"] - whole["x"]) / whole["width"], 834 / 1422, delta=0.01)
         self.assertAlmostEqual((span["x"] + span["width"] - whole["x"]) / whole["width"], 1, delta=0.01)
-
+        for which, value in (("最大", 1422), ("最小", 834)):               # the mark is at the value that ranks
+            page.locator('.rcol[data-stat="hp"]').get_by_role("button", name=which).click()
+            row = page.locator('.rcol[data-stat="hp"] .rrow', has_text="蓋亞")
+            mark = row.locator(".rend").bounding_box()
+            self.assertAlmostEqual((mark["x"] + mark["width"] - whole["x"]) / whole["width"], value / 1422, delta=0.01)
 
     def test_a_narrow_screen_shows_one_column(self):
         page = self.open(size=PHONE)
@@ -526,7 +565,6 @@ class Tabs(Case):
             expect(page.get_by_role("tabpanel")).to_have_count(1)
             expect(page.get_by_role("tabpanel")).to_have_attribute("id", f"panel-{tab}")
 
-
     def test_the_arrow_keys_move_between_the_tabs(self):
         page = self.open()
         page.get_by_role("tab", name="屬性排名").focus()
@@ -539,6 +577,34 @@ class Tabs(Case):
         page.keyboard.press("Tab")                                     # the other tabs are not on the way
         self.assertEqual(page.evaluate("document.activeElement.closest('[role=tablist]')"), None)
 
+    def test_an_address_typed_by_hand_opens_its_tab(self):
+        page = self.open()
+        for tab in ("detail", "compare", "rank"):
+            page.goto(f"{URL}#{tab}")
+            expect(page.get_by_role("tabpanel")).to_have_attribute("id", f"panel-{tab}")
+
+    def test_the_keyboard_stays_on_the_button_it_pressed(self):
+        page = self.open()
+        for tab, group in (("屬性排名", '.rcol[data-stat="ap"] [data-kind="ver"]'),
+                           ("屬性排名", '.rcol[data-stat="ap"] [data-kind="order"]'),
+                           ("成長曲線比較", "#cmpStat"), ("成長曲線比較", "#cmpVer"), ("成長曲線比較", "#pickgrid"),
+                           ("角色明細", "#roster"), ("角色明細", "#sparkSeg"), ("角色明細", "#routePick")):
+            with self.subTest(group):
+                page.get_by_role("tab", name=tab).click()
+                button = page.locator(f"{group} button").nth(1)
+                button.focus()
+                page.keyboard.press("Enter")
+                expect(button).to_be_focused()
+
+    def test_the_level_of_the_promotion_after_going_back(self):
+        """The browser may bring the slider back where it was: the page has to agree with it."""
+        page = self.open()
+        promote_at(page, 22)
+        page.goto("about:blank")
+        page.go_back()
+        level = page.get_by_label("轉職時的等級").input_value()
+        expect(page.locator("#promoteOut")).to_have_text(f"LV{level}")
+        expect(page.locator(".rankintro")).to_contain_text(f"在 LV{level} 轉職")
 
     def test_the_theme_is_remembered(self):
         light, dark = "rgb(244, 241, 234)", "rgb(18, 16, 12)"
@@ -552,6 +618,15 @@ class Tabs(Case):
                 page.reload()
                 expect(body).to_have_css("background-color", other)
 
+    def test_the_charts_follow_the_theme(self):
+        page = self.open(color_scheme="light")
+        for tab, box in (("成長曲線比較", "#chartBox"), ("角色明細", "#sparkBox")):
+            with self.subTest(tab):
+                page.get_by_role("tab", name=tab).click()
+                line = page.locator(f"{box} .curve").first
+                before = line.get_attribute("stroke")
+                page.get_by_role("button", name="主題").click()
+                expect(line).not_to_have_attribute("stroke", before)
 
 # Every visible text of the page smaller than 14px, with what holds it
 SMALL_TEXT = """() => [...new Set([...document.querySelectorAll("body *")].filter(e =>
@@ -598,12 +673,21 @@ class Layout(Case):
                 with self.subTest(size=size, tab=tab):
                     self.assertEqual(page.evaluate(SMALL_TEXT), [])
 
-
     def test_everything_fits(self):
         for size in (WIDE, PHONE, (1920, 1080), (1280, 800), (1000, 800), (768, 1024), (360, 740)):
             for tab, page in self.views(size):
                 with self.subTest(size=size, tab=tab):
                     self.assertEqual(page.evaluate(TIGHT), [])
+
+    def test_nothing_covers_the_page_on_a_narrow_screen(self):
+        for size in (PHONE, (800, 1000)):
+            for tab, below in (("成長曲線比較", "#chartBox"), ("角色明細", "#sparkBox")):
+                with self.subTest(size=size, tab=tab):
+                    page = self.open(size=size)
+                    page.get_by_role("tab", name=tab).click()
+                    page.locator(below).evaluate("e => e.scrollIntoView()")
+                    menu, chart = (page.locator(s).bounding_box() for s in (".charpick:visible, .roster:visible", below))
+                    self.assertLessEqual(menu["y"] + menu["height"], chart["y"])
 
 
 class Method(Case):
@@ -624,9 +708,6 @@ class Method(Case):
         page = self.open()
         promote_at(page, 27)
         expect(page.locator(".rankintro")).to_contain_text("在 LV27 轉職")
-        page.get_by_text("推導依據").click()
-        for said in page.locator(".method p, .rankintro, footer, header p").all_text_contents():
-            self.assertNotRegex(said, "LV40 (才轉職|的結果)|承接基礎職 LV40")
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@
  *
  * WHY browser: no Node on this machine, and the claude-in-chrome javascript_tool
  * runs in an ISOLATED world (cannot read the page's JS globals like COMPUTED), so
- * this is SELF-CONTAINED: it re-implements the page's compute functions VERBATIM,
+ * this is SELF-CONTAINED: it repeats the page's calculation for a promotion at the level cap,
  * reads the page's embedded compact JSON from the DOM (#growthData), and fetches the
  * Python generator's full output (growth_data.json, same origin) to diff every value.
  *

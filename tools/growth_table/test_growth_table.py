@@ -321,14 +321,14 @@ class Page(unittest.TestCase):
             "base": {"hp": 72, "mp": 0, "ap": 0, "dp": 0, "dx": 0}, "base_mv": 7, "promotable": True, "buggy": [],
             "chapter": 8, "when": "結尾", "condition": "", "spells": [],
             "segments": [
-                {"kind": "base", "form": 0x05, "job_name": "騎士", "item_name": None, "mv_bonus": 0, "mv": 7,
-                 "from": 12, "to": 40, "spell_idx": 255, "learns": [],
+                {"form": 0x05, "job_name": "騎士", "item_name": None, "mv_bonus": 0, "mv": 7,
+                 "to": 40, "learns": [],
                  "growth": {"hp": [6, 7], "mp": [0, 0], "ap": [6, 7], "dp": [5, 6], "dx": [2, 2]}},
-                {"kind": "promotion", "form": 0x25, "job_name": "聖騎士", "item_name": None, "mv_bonus": 1, "mv": 8,
-                 "from": 1, "to": 40, "spell_idx": 255, "learns": [],
+                {"form": 0x25, "job_name": "聖騎士", "item_name": None, "mv_bonus": 1, "mv": 8,
+                 "to": 40, "learns": [],
                  "growth": {"hp": [11, 14], "mp": [0, 0], "ap": [9, 12], "dp": [8, 9], "dx": [2, 3]}},
-                {"kind": "promotion", "form": 0x37, "job_name": "龍騎士", "item_name": "飛龍卵", "mv_bonus": 2,
-                 "mv": 9, "from": 1, "to": 40, "spell_idx": 255, "learns": [],
+                {"form": 0x37, "job_name": "龍騎士", "item_name": "飛龍卵", "mv_bonus": 2,
+                 "mv": 9, "to": 40, "learns": [],
                  "growth": {"hp": [11, 14], "mp": [0, 0], "ap": [9, 13], "dp": [8, 9], "dx": [2, 3]}}]})
         marin = chars["瑪琳"]
         self.assertEqual((marin["spells"], marin["segments"][0]["learns"][:2]),

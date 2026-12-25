@@ -239,11 +239,11 @@ def load() -> Game:
 
 def page_data(game: Game) -> dict:
     """What the page embeds: the parameters its JavaScript computes every level from."""
-    def segment(form: Form, basic: bool) -> dict:
-        return {"kind": "base" if basic else "promotion", "form": form.form_id, "job_name": form.job_name,
+    def segment(form: Form) -> dict:
+        return {"form": form.form_id, "job_name": form.job_name,
                 "item_name": form.key_item, "mv_bonus": form.mv_bonus, "mv": form.move_range,
-                "from": form.rows[0].level, "to": form.rows[-1].level,
-                "growth": {s: list(form.gains[s]) for s in PAGE_STATS}, "spell_idx": form.spell_learning_idx,
+                "to": form.rows[-1].level,
+                "growth": {s: list(form.gains[s]) for s in PAGE_STATS},
                 "learns": [list(x) for x in form.learns]}
 
     return {"stats": list(PAGE_STATS), "promote_min": game.promote_min, "cap": game.level_max, "chars": [
@@ -252,20 +252,19 @@ def page_data(game: Game) -> dict:
          "join": c.join_level, "spells": list(c.spells), "cap": c.forms[0].rows[-1].level, "base": c.base,
          "base_mv": c.forms[0].move_range, "promotable": len(c.forms) > 1,
          "buggy": [{"job_name": j} for j in c.crashing_jobs],
-         "segments": [segment(f, f is c.forms[0]) for f in c.forms]} for c in game.characters]}
+         "segments": [segment(f) for f in c.forms]} for c in game.characters]}
 
 
 def main() -> int:
-    """Writes the two files verify_js_browser.js compares: the page data, and every level."""
-    game = load()
+    """Writes every level, which verify_js_browser.js compares with the page."""
     levels = {"characters": [
         {"char_id": c.char_id, "name": c.name, "segments": [
             {"rows": [{"lv": r.level, "min": r.low, "max": r.high} for r in f.rows]} for f in c.forms]}
-        for c in game.characters]}
+        for c in load().characters]}
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, data in (("growth_compact.json", page_data(game)), ("growth_data.json", levels)):
-        (OUT / name).write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
-        print(f"寫出 {OUT / name}")
+    path = OUT / "growth_data.json"
+    path.write_text(json.dumps(levels, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
+    print(f"寫出 {path}")
     return 0
 
 
