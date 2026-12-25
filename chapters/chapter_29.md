@@ -356,7 +356,7 @@ turn-event hook table 有 3 / 16 條 active（其餘 13 為 sentinel）：
 [PAGE_BREAK]
 　位，確實殲滅所有敵目標！
 [LINE_ADVANCE]
-　不需顧慮ASR一07！』
+　不需顧慮ASR-07！』
 [LINE_ADVANCE]
 [亞雷斯]
 『哼，有埋伏！』
@@ -453,7 +453,7 @@ turn-event hook table 有 3 / 16 條 active（其餘 13 為 sentinel）：
 『是‥是你！真的是你！』
 [LINE_ADVANCE]
 [空魔神]
-『ASR一07，妳的系統真的受損
+『ASR-07，妳的系統真的受損
 [LINE_ADVANCE]
 　這麼重嗎？居然認敵為友，
 [LINE_ADVANCE]
@@ -502,7 +502,7 @@ turn-event hook table 有 3 / 16 條 active（其餘 13 為 sentinel）：
 　久！已經多久了！』
 [LINE_ADVANCE]
 [悠妮]
-『ASR一06，看來你的系統果然
+『ASR-06，看來你的系統果然
 [LINE_ADVANCE]
 　故障了！在上一次的意外中
 [LINE_ADVANCE]

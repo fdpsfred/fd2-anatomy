@@ -316,7 +316,7 @@ header：`party_member_count` = 8、`char_spawn_count` = 40。header layout 見 
 [索爾]
 『這一切只是誤會而已，我
 [LINE_ADVANCE]
-　們一一』
+　們--』
 [END]
 ```
 

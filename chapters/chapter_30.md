@@ -182,12 +182,12 @@ FDFIELD entry idx 88（= chapter_id × 3 + 1，chapter_id = 29），entry size 1
 　很大。哼哼哼‥‥』
 [LINE_ADVANCE]
 [悠妮]
-『ASR一06，我們才剛撿回一條
+『ASR-06，我們才剛撿回一條
 [LINE_ADVANCE]
 　命難道你還‥？』
 [LINE_ADVANCE]
 [空魔神]
-『ASR一07，我偉大的計畫差點
+『ASR-07，我偉大的計畫差點
 [LINE_ADVANCE]
 　毀在你手裏，這次我不會再
 [LINE_ADVANCE]
@@ -230,7 +230,7 @@ FDFIELD entry idx 88（= chapter_id × 3 + 1，chapter_id = 29），entry size 1
 　們擺平了？怎麼又‥』
 [LINE_ADVANCE]
 [空魔神]
-『ASR一07，你不在的這段時間
+『ASR-07，你不在的這段時間
 [LINE_ADVANCE]
 　我致力於發展生化合成人，
 [LINE_ADVANCE]
@@ -462,9 +462,9 @@ FDFIELD entry idx 88（= chapter_id × 3 + 1，chapter_id = 29），entry size 1
 [LINE_ADVANCE]
 　塞的中樞，我控制和維持要
 [LINE_ADVANCE]
-　塞的運行，空魔神一一一一不，
+　塞的運行，空魔神----不，
 [PAGE_BREAK]
-　ASR一06則負責對地面的監視
+　ASR-06則負責對地面的監視
 [LINE_ADVANCE]
 　和武器的使用，換言之，這
 [LINE_ADVANCE]
@@ -548,7 +548,7 @@ FDFIELD entry idx 88（= chapter_id × 3 + 1，chapter_id = 29），entry size 1
 [LINE_ADVANCE]
 　系統誤報要塞遭受攻擊‥‥
 [LINE_ADVANCE]
-　ASR一06認為那是來自地面上
+　ASR-06認為那是來自地面上
 [PAGE_BREAK]
 　的攻擊，堅持要繼續以前的
 [LINE_ADVANCE]
@@ -570,7 +570,7 @@ FDFIELD entry idx 88（= chapter_id × 3 + 1，chapter_id = 29），entry size 1
 [PAGE_BREAK]
 　到再一次的慘劇‥‥‥‥‥
 [LINE_ADVANCE]
-　結果ASR一06發現了我的意圖
+　結果ASR-06發現了我的意圖
 [LINE_ADVANCE]
 　在爭奪晶片的途中，我失足
 [PAGE_BREAK]

@@ -180,7 +180,7 @@ turn-event hook table：2 / 16 active hooks（其餘 14 為 sentinel）：
 
 ```text
 [機甲隊長]
-『‥警告，任務中止‥ASR一07
+『‥警告，任務中止‥ASR-07
 [LINE_ADVANCE]
 　出現異常現象，原因無法解
 [LINE_ADVANCE]
@@ -221,7 +221,7 @@ turn-event hook table：2 / 16 active hooks（其餘 14 為 sentinel）：
 
 ```text
 [悠妮]
-『呀一一一一一一』
+『呀------』
 [END]
 ```
 
@@ -234,7 +234,7 @@ turn-event hook table：2 / 16 active hooks（其餘 14 為 sentinel）：
 　！我饒不了你們！』
 [LINE_ADVANCE]
 [機甲突擊兵]
-『制御及管理中樞ASR一07，完
+『制御及管理中樞ASR-07，完
 [LINE_ADVANCE]
 　成記憶庫連接。進行控制程
 [LINE_ADVANCE]
@@ -256,7 +256,7 @@ turn-event hook table：2 / 16 active hooks（其餘 14 為 sentinel）：
 [機甲突擊兵]
 『故障排除完成，初步檢查對
 [LINE_ADVANCE]
-　應﹕各系統完好無損。ASR一
+　應﹕各系統完好無損。ASR-
 [LINE_ADVANCE]
 　07，繼續執行你的任務。完
 [LINE_ADVANCE]
@@ -280,14 +280,14 @@ turn-event hook table：2 / 16 active hooks（其餘 14 為 sentinel）：
 　後再說‥‥』
 [LINE_ADVANCE]
 [機甲突擊兵]
-『ASR一07，你有敵對反應！你
+『ASR-07，你有敵對反應！你
 [LINE_ADVANCE]
 　是我們的中樞之一，不該對
 [LINE_ADVANCE]
 　我們有敵對意志！』
 [LINE_ADVANCE]
 [機甲突擊兵]
-『緊急狀況，ASR一07出現預期
+『緊急狀況，ASR-07出現預期
 [LINE_ADVANCE]
 　外現象，快通知最高控制中
 [LINE_ADVANCE]
@@ -496,7 +496,7 @@ turn-event hook table：2 / 16 active hooks（其餘 14 為 sentinel）：
 
 ```text
 [悠妮]
-『‥01327一一344621073。識別
+『‥01327--344621073。識別
 [LINE_ADVANCE]
 　碼辨識完成‥第一空中要塞
 [LINE_ADVANCE]
@@ -580,7 +580,7 @@ turn-event hook table：2 / 16 active hooks（其餘 14 為 sentinel）：
 [悠妮]
 『系統權限強制插入，A1型分
 [LINE_ADVANCE]
-　解傳送啟動待命，座標1一1一
+　解傳送啟動待命，座標1-1-
 [LINE_ADVANCE]
 　72‥』
 [LINE_ADVANCE]

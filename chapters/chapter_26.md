@@ -250,7 +250,7 @@ FDFIELD entry idx **76**（= chapter_id × 3 + 1，chapter_id = 25），entry si
 　行動模式。』
 [LINE_ADVANCE]
 [悠妮]
-『這‥好像是01E0C244一FE2C5
+『這‥好像是01E0C244-FE2C5
 [LINE_ADVANCE]
 　1932。』
 [LINE_ADVANCE]
@@ -495,7 +495,7 @@ FDFIELD entry idx **76**（= chapter_id × 3 + 1，chapter_id = 25），entry si
 [LINE_ADVANCE]
 　第七號戰鬥防衛命令，主要
 [PAGE_BREAK]
-　目標﹕絕滅X一07地區的敵方
+　目標﹕絕滅X-07地區的敵方
 [LINE_ADVANCE]
 　生命體，防止任何敵方單位
 [LINE_ADVANCE]

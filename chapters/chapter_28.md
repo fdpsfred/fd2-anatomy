@@ -176,13 +176,13 @@ FDFIELD entry idx **82**（= chapter_id × 3 + 1，chapter_id=27），entry size
 　』
 [LINE_ADVANCE]
 [機甲隊長]
-『一級警告！敵單位與ASR一07
+『一級警告！敵單位與ASR-07
 [LINE_ADVANCE]
-　從轉送站進入C一01地區，本
+　從轉送站進入C-01地區，本
 [LINE_ADVANCE]
 　地區防衛部隊立刻進入防衛
 [PAGE_BREAK]
-　體勢，座標0177一03一42。重
+　體勢，座標0177-03-42。重
 [LINE_ADVANCE]
 　複一次，敵單位已進入要塞
 [LINE_ADVANCE]
@@ -228,7 +228,7 @@ FDFIELD entry idx **82**（= chapter_id × 3 + 1，chapter_id=27），entry size
 
 ```text
 [機甲隊長]
-『C一02地區，第一防衛隊抵達
+『C-02地區，第一防衛隊抵達
 [LINE_ADVANCE]
 　。轉送辨識及接戰資料。』
 [END]
@@ -238,7 +238,7 @@ FDFIELD entry idx **82**（= chapter_id × 3 + 1，chapter_id=27），entry size
 
 ```text
 [機甲隊長]
-『C一02地區，第二防衛隊抵達
+『C-02地區，第二防衛隊抵達
 [LINE_ADVANCE]
 　。轉送辨識及接戰資料。』
 [END]
@@ -248,7 +248,7 @@ FDFIELD entry idx **82**（= chapter_id × 3 + 1，chapter_id=27），entry size
 
 ```text
 [機甲隊長]
-『C一02地區，第三防衛隊抵達
+『C-02地區，第三防衛隊抵達
 [LINE_ADVANCE]
 　。轉送辨識及接戰資料。』
 [END]

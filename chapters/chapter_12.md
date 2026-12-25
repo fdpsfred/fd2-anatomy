@@ -192,7 +192,7 @@ FDFIELD entry idx **34**（= chapter_id × 3 + 1, chapter_id = 11），entry siz
 [索爾]
 『亞雷斯，你越來越瞭解我了
 [LINE_ADVANCE]
-　不過何必這麼囉唆一一咱們說
+　不過何必這麼囉唆--咱們說
 [LINE_ADVANCE]
 　上就上！殺啊！』
 [LINE_ADVANCE]
