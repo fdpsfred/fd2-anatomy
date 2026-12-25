@@ -1,16 +1,17 @@
 # FD2 sprite 編碼 (codecs)
 
-FD2 的所有 sprite 圖檔只用兩種像素編碼。本檔是這兩種編碼的唯一正典，兩者都
+FD2 的 sprite 圖檔用三種像素編碼。本檔是這三種編碼的唯一正典，都
 從 `src/gfx/blitspr.c` 定案。各資源檔 (bg / tai / fdshap / fdother / ani /
 figani / fdicon / dato) 只描述自己專屬的 header / stride / index，像素解碼一律
 引用本檔，不重述 opcode。
 
-兩種編碼互不相容，不可混用：
+三種編碼互不相容，不可混用：
 
 | 編碼 | decoder | 典型用途 | 消費資源 |
 |------|---------|------|---------|
 | RLE 4-op | `fd2_rle_blit_sprite @ 0x4E63D` | 一般 sprite / tile / 背景 | FDOTHER sprite、FIGANI、BG、TAI、FDSHAP tile、FDICON |
 | dialog-pixel | `fd2_decode_dialog_pixel_byte @ 0x4E916` | 對話 portrait + 戰鬥/動畫 sprite | DATO 對話 portrait、FDOTHER 及戰鬥/動畫 sprite |
+| raw | `fd2_blit_sprite_raw_with_header @ 0x4E9BB` | 未壓縮的 UI 圖 | FDOTHER 部分圖集格與單張圖 |
 
 ---
 
@@ -132,6 +133,17 @@ FDOTHER sprite、FIGANI、BG、TAI、FDSHAP tile、FDICON 都是這套 RLE 4-op 
   （尺寸讀自 sprite header），另有 8 個戰鬥／動畫 caller 用它解非 DATO sprite——法術
   命中／彈道／疊染特效、傳送門、陣亡動畫、以及新角色登場的爆炸 sprite
   （`fd2_animate_party_addition_with_appear_effect` 以 `FDOTHER.DAT[9]` 經此 codec 解）。
+
+---
+
+## C. raw 編碼
+
+與另外兩種相同的 `+0 u16 width / +2 u16 height` 標頭，之後是 `width × height` 個未壓縮的
+像素 byte。值 0 的意義由繪圖函式決定：
+
+- `fd2_blit_sprite_raw_with_header @ 0x4E9BB`：全部寫入。
+- `fd2_blit_sprite_with_stride_setup @ 0x4E9E4`（迴圈在 `fd2_blit_sprite_with_stride_loop
+  @ 0x4E9FF`）：值 0 透明，不寫入。
 
 ---
 

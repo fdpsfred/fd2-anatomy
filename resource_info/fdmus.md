@@ -78,10 +78,9 @@ LLLLLL archive (詳 `overview.md`)，搭配兩種 entry：
 
 ## XMI → MID 轉換
 
-`.XMI` 是 IFF wrapper。轉 `.MID` 需要 xmi2mid converter (例如 Wildmidi、munt、
-vinyl XMI converter)。round-trip artifacts 證明 binary content 完整保留 (IFF
-magic + chunk structure 完整)。
+用 `tools/media_convert/`；時間換算與事件對應的規則見它的 `rules.md`。
 
 ## 工具
 
 - 抽取 XMI：`tools/decoders/fdmus_xmi_extractor.py`
+- 轉成標準 MIDI：`tools/media_convert/`

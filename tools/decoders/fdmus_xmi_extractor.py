@@ -41,7 +41,9 @@ ENEMY_BGM = [0x0C, 0x0C, 0x01, 0x0C, 0x06, 0x0C, 0x0C, 0x01, 0x06, 0x04,
              0x0C, 0x06, 0x08, 0x0C, 0x06, 0x01, 0x08, 0x01, 0x01, 0x08]
 
 
-def parse_iff_chunks(data: bytes, depth: int = 0) -> list:
+def parse_iff_chunks(data: bytes, depth: int = 0, base: int = 0) -> list:
+    """Every chunk, nested ones after their parent. offset counts from the enclosing payload,
+    payload_start from the start of the outermost data (base = where data starts in it)."""
     out = []
     i = 0
     while i + 8 <= len(data):
@@ -53,6 +55,7 @@ def parse_iff_chunks(data: bytes, depth: int = 0) -> list:
             "offset": i,
             "id": chunk_id.decode("ascii", errors="replace"),
             "size": size,
+            "payload_start": base + payload_start,
             "payload_first_16": data[payload_start:payload_start + 16].hex().upper(),
         }
         out.append(chunk)
@@ -60,7 +63,7 @@ def parse_iff_chunks(data: bytes, depth: int = 0) -> list:
             sub_id = data[payload_start:payload_start + 4]
             chunk["sub_id"] = sub_id.decode("ascii", errors="replace")
             sub_payload = data[payload_start + 4:payload_start + 4 + size - 4]
-            out.extend(parse_iff_chunks(sub_payload, depth + 1))
+            out.extend(parse_iff_chunks(sub_payload, depth + 1, base + payload_start + 4))
         i = payload_start + size
         if size % 2:
             i += 1

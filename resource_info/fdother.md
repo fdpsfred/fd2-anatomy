@@ -239,6 +239,7 @@ sub-entry 本身仍走 LLLLLL 容器格式（sig + u32 offset 表），與 outer
 
 ## 工具
 
+- 圖存 PNG、音效存 WAV：`tools/media_convert/`
 - archive header / nested sub-archive 拆解：`tools/decoders/dat_header_parser.py`
 - sprite / cinematic image 解碼：`tools/decoders/rle_decoder.py` (RLE 4-op，編碼見
   `resource_info/codecs.md`)

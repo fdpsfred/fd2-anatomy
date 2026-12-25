@@ -65,6 +65,7 @@
 | 資料夾 | 做什麼、什麼時候用 |
 |---|---|
 | `decoders/` | DAT archive 與各資源檔的解碼器（FDTXT、FDFIELD、FDSHAP、DATO、FDMUS、BG、FDICON、RLE） |
+| `media_convert/` | 把一張圖、一首樂曲或一個音效從遊戲檔轉成 PNG、標準 MIDI 或 WAV |
 | `glyph/` | 渲染中文字 glyph，並與倚天字型比對，得出 glyph id 與 Big5 的對照 |
 | `rsrc_unresolved/` | 以真實遊戲檔驗證 FDOTHER、ANI、FDSHAP、TAI 的格式結論 |
 | `chevt_audit/` | 由 FDFIELD.DAT 列舉 30 章實際引用到的章節事件 handler，判斷 `__unref_` handler 是否用得到。沒有 `_index.md`，說明在 `enum_live_consequence.py` 開頭 |

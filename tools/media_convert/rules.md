@@ -1,0 +1,97 @@
+# 轉換規則與依據
+
+位址是 FD2.LE 的位址。
+
+## 圖像
+
+### 編碼
+
+RLE 4-op、dialog-pixel、raw 三種編碼的內容見 [`resource_info/codecs.md`](../../resource_info/codecs.md)。資源檔沒有記載一張圖用哪一種，遊戲由繪圖函式決定；工具取「剛好在資料結尾畫完」的那一種，依 RLE、dialog-pixel、raw 的順序找。RLE 另外要求每一列都剛好結束在指令的邊界。
+
+- 遊戲檔的每一張圖都至少有一種編碼符合。
+- RLE 與 raw 都符合的只有 `FDOTHER.DAT` 第 0x05 條第 0x25、0x28、0x30、0x33、0x7D、0x80 格與第 0x0E 條第 0x1E、0x1F 格，它們由 `fd2_blit_indexed_sprite_rle` 畫，所以是 RLE。
+- dialog-pixel 與 raw 都符合時，兩者解出的像素相同。
+- 第 0x05 條第 0x3A 格與第 0x06 條第 0x7D 格沒有任何程式畫，它們的編碼與透明只有這個規則可以依據，是推論。
+
+| 圖 | 資料的開頭 |
+| --- | --- |
+| `FDOTHER.DAT` 的單張圖與圖集、`DATO.DAT`、`BG.DAT`、`TAI.DAT`、`TITLE.DAT` | 寬、高各 2 byte |
+| `FDOTHER.DAT` 的動畫（`anim_sheet`）、`FIGANI.DAT` | 9 byte 的 `anim_frame`，再接寬、高 |
+| `FDSHAP.DAT`、`FDICON.B24`、`FDOTHER.DAT` 第 0x01 與 0x60 條 | 沒有寬高，固定 24×24 的 RLE（`fd2_tile_blit_24x24_passthrough` 0x4DEDA） |
+
+`anim_frame` 裡的繪製位置（`draw_x`、`draw_y`）不寫進 PNG，圖就是那一格自己的大小。
+
+### 透明
+
+- RLE：跳過的像素與間隔填色的空隙是透明。
+- dialog-pixel 與 raw：值 0 是透明（`fd2_blit_sprite_with_decoded_pixels` 0x4E85B、`fd2_blit_sprite_with_stride_loop` 0x4E9FF）。同樣編碼也有不透明的畫法（`fd2_dialog_sprite_blit_normal` 0x4E8AF、`fd2_blit_sprite_raw_with_header` 0x4E9BB），但用那兩個函式畫的圖都沒有值 0 的像素，所以一律當透明不會有差別。
+
+### 字模
+
+`FDOTHER.DAT` 第 0x04 條每個字 32 byte：16 列，每列 2 byte，高位元在左。`fd2_blit_glyph_1bpp_with_outline`（0x4EA2A）把每一點用本體色畫出，並把它正下方與左下方的點用陰影色畫出，本體蓋過陰影。陰影會到格子左邊一欄與下面一列，所以輸出是 17×17。顏色是對話文字的 0xCD 與 0x4C（`src/include/dialog.h` 的 `DIALOG_TEXT_FILL_COLOR`、`DIALOG_TEXT_SHADOW_COLOR`），背景透明。
+
+### 調色盤
+
+`FDOTHER.DAT` 的調色盤每色 3 byte，每個 0～63；換成 8-bit 是 `v × 4 ＋ v ÷ 16`，這是工具的選擇，讓 63 成為 255。
+
+| 圖 | 調色盤（`FDOTHER.DAT` 條目） | 依據 |
+| --- | --- | --- |
+| 下列以外的全部 | 0x00 `FDOTHER_BASE_PALETTE` | `src/life/main.c` 開新遊戲與讀檔時載入，地圖、選單、戰鬥與結局都沿用 |
+| 第 0x07 條 | 0x08 | `src/anim/aniend.c` 標題選單 |
+| 第 0x45～0x49 條 | 0x65 | 同上，標題的捲動畫面 |
+| 第 0x4A、0x4B 條 | 0x4C | 同上，片頭的公司標誌與標題 |
+| 第 0x64 條 | 0x63 | 同上，捲動畫面結束後的圖 |
+| 第 0x3A 條 | 0x39 | 同上，結局的製作人員名單 |
+| `TITLE.DAT` | 0x08 | 沒有程式用它。內容與第 0x07 條相同，所以用同一條；是推論 |
+| 第 0x60、0x61、0x62 條 | 0x00 | 沒有程式用它們。用 0x00 時圖的顏色合理；是推論 |
+
+- 地圖上的 0xE0～0xEF 會循環變色（`src/gfx/palette.c`），PNG 用調色盤裡原本的顏色。
+- 第 0x66 條是標題捲動時閃光用的調色盤，可以用 `--palette 0x66` 指定。
+
+### PNG
+
+索引色，像素值就是遊戲的顏色編號，256 色全部寫入。有透明的圖，透明像素用「沒有不透明像素用到的最小編號」。影像資料不壓縮：壓縮結果會隨 zlib 版本不同，不壓縮才能保證每台機器產生相同的檔案。
+
+`FLAME.ICO` 用圖示檔自己的 16 色與遮罩。
+
+## 音效
+
+`FDOTHER.DAT` 的 LLLLLL 子封存檔，除了第 0x07、0x0C、0x3F 條是圖集，其餘是音效庫；一個取樣是相鄰兩個 offset 之間的全部 byte。
+
+`fd2_play_sfx_with_handle`（0x25A96）與 `fd2_play_sfx_sample_from_bank`（0x25B45）只設定取樣的位址、長度與次數，格式與取樣率是 `AIL_init_sample` 的預設值，由 `AIL_internal_init_sample_inner` 寫入：
+
+| 欄位 | 值 | 意思 |
+| --- | --- | --- |
+| +0x34（0x411F0） | 0 | 8-bit 單聲道 |
+| +0x38（0x411F7） | 0 | 無號 |
+| +0x3C（0x411FE） | 0x2B11 | 11025 Hz |
+
+8-bit WAV 也是無號，取樣原封不動寫入。長度是奇數時依 RIFF 的規定在後面補一個 0，不算在取樣長度裡。
+
+## 音樂
+
+規則是 AIL 的定時器中斷 `AIL_internal_sequence_timer_isr`（0x42F20）實際播放的行為，輸出是播放一遍的結果。
+
+### 時間
+
+- 中斷每秒 120 次（`AIL_internal_init_runtime_defaults` 0x3F9DF 的預設值，遊戲沒有改）。計時器週期取整到微秒，實際約 120.005 次，MIDI 用 120。
+- 中斷一次是 XMI 的一個時間單位，也是 MIDI 的一個 tick：每四分音符 60 tick、速度 500000 µs。
+- 小於 0x80 的 byte 是等待的單位數，相鄰的相加；0 也會佔一個單位（0x43049）。
+- XMI 的速度事件（0x51）只用來算拍子與小節（0x43181），不影響事件的時間，所以不能當成 MIDI 的速度。
+
+### 事件
+
+| XMI | MIDI |
+| --- | --- |
+| note on，後面接長度 | note on，並在「長度」個單位後加 note off（力度 0）；長度 0 當成 1（0x42FDE～0x43008） |
+| program change、pitch bend、控制器 | 照抄 |
+| 拍號 0x58、調號 0x59 | 照抄 |
+| 速度 0x51、port 0x21 | 同一時間的文字事件 `XMIDI tempo: N us per quarter note`、`XMIDI port: N` |
+| 結尾 0x2F | 仍在響的音加 note off；延音踏板（控制器 64）還踩著的聲道送 0（`AIL_internal_stop_sequence_inner` 0x44480）；然後是 MIDI 的結尾 |
+
+同一時間裡，先是到期的 note off，再是新的事件，與中斷的處理順序相同。
+
+- 循環播放的曲目在遊戲裡到結尾會立刻從頭開始，MIDI 只有一遍。
+- 遊戲播放時的 2 秒淡入（`fd2_set_bgm_track_with_fade` 0x25977）不寫進 MIDI。
+- `TIMB` 區塊列出需要的音色，不是事件，不轉。
+- AIL 對控制器 6 與 0x6C～0x77 有特別的處理（0x42630）。遊戲的曲目沒有這些控制器，也沒有 SysEx、按鍵壓力或獨立的 note off；工具遇到就報錯。
