@@ -1,40 +1,70 @@
 # data_fd2_battle_job_allowed_items_table
 
-`.object3 @ 0x6188A`，byte[203] = 29 rows × 7 bytes。位址空間換算見
-`assets/tables/_index.md`。table 結束於 `0x61955`，接
-`data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21`。
+`.object3 @ 0x6188A`，29 筆 × 7 bytes = 203 bytes，每個職業可以裝備的道具類型。Ghidra 型別 `job_allowed_items_entry[29]`，
+struct 定義在 `src/include/table.h`，資料在 `src/table/btltab3.c`。最後 1 byte 在 0x61954，緊接著是另一張表
+`data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21`。與檔案 offset 的換算見 [`_index.md`](_index.md)。
 
-Ghidra type `byte[203]`。每列是某職業的可裝備 item type 白名單。
+索引就是 `job_id`（0x00..0x1C），不像暴擊率與魔法抗性的表要先減 1。
 
-## struct layout（每 row 7 B）
+## 欄位
 
-```
-byte[0..5]   最多 6 個可裝備的 item type ID（0xFF = 未用 slot）
-byte[6]      固定 0x01 row marker（accessor / 消費端不讀）
-```
+| 位移 | 大小 | 欄名 | 意義 |
+|---|---|---|---|
+| +0 | 6 | `item_types[6]` | 可以裝備的道具類型，最多 6 種；0xFF 是沒有用到的格 |
+| +6 | 1 | `reserved_06` | 每一筆都是 0x01，沒有程式讀取 |
 
-Accessor `fd2_get_job_allowed_items_table_entry @ 0x4E53E` 回傳 `&table[job_id × 7]`
-（stride 7）。job_id 範圍 0..0x1A（27 個邏輯職業 = rows 0..26）；實體 symbol 配置 29 rows
-（203 B）到下一張表邊界，rows 27..28 是 accessor 範圍外的保留 slot。
+## 各職業可以裝備的類型
 
-## 消費端語意
+種類後面的數字是類型代碼。每個代碼包含哪些道具，見 [`item_effect.md`](item_effect.md#道具類型)。
 
-唯一消費者 `fd2_check_job_can_equip_item @ 0x1C1C3`：取得 row 指標後，以單 byte 讀掃描
-offset 0..5（迴圈上界 `5 < type_iter`），把每個 allowed type 比對目標 item 的 `type` 欄
-（`item_effect` struct +0，`fd2_get_item_effect_entry` 回傳指標指到的分類 byte）。命中即可
-裝備。買（`fd2_run_buy_item_menu`）與裝備（`fd2_equip_unequip_inventory_menu`）兩條路徑經此檢查
-（僅 2 caller，消費道具的使用路徑不經此檢查）。
+| 編號 | 職業 | 武器 | 防具 |
+|---|---|---|---|
+| 0x00 | 龍 | — | — |
+| 0x01 | 劍士 | 刀劍 0x01 | 布衣類 0x15、皮甲類 0x16 |
+| 0x02 | 戰士 | 斧鎚 0x04 | 布衣類 0x15、皮甲類 0x16、鎖甲與鱗甲 0x17、鎧甲 0x18 |
+| 0x03 | 騎士 | 槍矛 0x03 | 布衣類 0x15、皮甲類 0x16、鎖甲與鱗甲 0x17 |
+| 0x04 | 弓兵 | 弓 0x05 | 布衣類 0x15、皮甲類 0x16 |
+| 0x05 | 法師 | 棍杖 0x06 | 布衣類 0x15、袍 0x19 |
+| 0x06 | 僧侶 | 棍杖 0x06 | 布衣類 0x15、袍 0x19 |
+| 0x07 | 盜賊 | 沒有道具的類型 0x02 | 布衣類 0x15、皮甲類 0x16 |
+| 0x08 | 武者 | 爪與指環 0x07、拳頭 0x0D | 布衣類 0x15、武道服類 0x1A |
+| 0x09 | 劍聖 | 刀劍 0x01、光束劍 0x09 | 布衣類 0x15、皮甲類 0x16 |
+| 0x0A | 聖戰士 | 斧鎚 0x04 | 布衣類 0x15、皮甲類 0x16、鎖甲與鱗甲 0x17、鎧甲 0x18 |
+| 0x0B | 聖騎士 | 槍矛 0x03、狙擊槍 0x0A | 布衣類 0x15、皮甲類 0x16、鎖甲與鱗甲 0x17、鎧甲 0x18 |
+| 0x0C | 狙擊手 | 弓 0x05、光束炮 0x0C | 布衣類 0x15、皮甲類 0x16 |
+| 0x0D | 大法師 | 棍杖 0x06 | 布衣類 0x15、袍 0x19 |
+| 0x0E | 祭師 | 棍杖 0x06 | 布衣類 0x15、袍 0x19 |
+| 0x0F | 龍劍士 | 刀劍 0x01、光束槍 0x0B | 布衣類 0x15、皮甲類 0x16 |
+| 0x10 | 鬥士 | 爪與指環 0x07 | 布衣類 0x15、武道服類 0x1A |
+| 0x11 | 英雄 | 刀劍 0x01、光束劍 0x09 | 布衣類 0x15、皮甲類 0x16、鎖甲與鱗甲 0x17 |
+| 0x12 | 魔戰士 | 斧鎚 0x04 | 布衣類 0x15、皮甲類 0x16、鎖甲與鱗甲 0x17、鎧甲 0x18 |
+| 0x13 | 龍騎士 | 槍矛 0x03 | 布衣類 0x15、皮甲類 0x16、鎖甲與鱗甲 0x17 |
+| 0x14 | 神射手 | 弓 0x05 | 布衣類 0x15、皮甲類 0x16、鎖甲與鱗甲 0x17 |
+| 0x15 | 召喚師 | 棍杖 0x06 | 布衣類 0x15、袍 0x19 |
+| 0x16 | 聖者 | 棍杖 0x06 | 布衣類 0x15、袍 0x19 |
+| 0x17 | 忍者 | 刀劍 0x01、光束槍 0x0B | 布衣類 0x15、皮甲類 0x16 |
+| 0x18 | 武聖 | 爪與指環 0x07 | 布衣類 0x15、武道服類 0x1A |
+| 0x19 | 機兵 | 機械手臂 0x08 | 機械裝甲 0x1B |
+| 0x1A | ？？？ | — | — |
+| 0x1B | （空白） | — | — |
+| 0x1C | ？？？ | 爪與指環 0x07 | 布衣類 0x15、武道服類 0x1A |
 
-## entry sample
+- 盜賊的武器類型 0x02 沒有任何道具使用，所以依這張表盜賊不能裝備任何武器；小刀、盜賊匕首等刀類都是 0x01。沒有角色是盜賊，
+  也沒有角色會轉職成盜賊。
+- 類型 0x0E..0x14（利爪、觸手等怪物的武器）與 0x1C..0x1F（硬皮、龍鱗、勒皮、虛無護甲）不在任何職業的清單中。
+- 0x1C 的那一筆供達克塞使用。
 
-（type ID 對映的武器 / 防具類別見 `assets/items.md` 的 type 分類）
+## 讀取端
 
-```
-job 0x00 (龍) : FF FF FF FF FF FF 01   -> 無可裝備 type（龍不裝備）
-job 0x01      : 01 15 16 FF FF FF 01   -> 允許 type {0x01, 0x15, 0x16}
-job 0x02      : 04 15 16 17 18 FF 01   -> 允許 type {0x04, 0x15, 0x16, 0x17, 0x18}
-```
+`fd2_check_job_can_equip_item @ 0x1C1C3` 是唯一的讀取端。它以單位的 `job_id` 呼叫
+`fd2_get_job_allowed_items_table_entry @ 0x4E53E` 取得那一筆的指標（不檢查範圍），再拿道具的 `type` 依序比對 6 個
+`item_types`，有相同的就回傳 1，否則回傳 0。`type` 沒有 0xFF，所以沒用到的格不會符合。
 
-## 全 29 rows
+只有兩處呼叫它：
 
-逐職業可裝備清單見 `assets/jobs.md`。
+- `fd2_equip_unequip_inventory_menu @ 0x1BFFE`：戰場與城鎮共用的裝備選單。選了職業不能裝備的道具時沒有反應。
+- `fd2_run_buy_item_menu @ 0x2F0B0`：在商店買裝備時，只列出能裝備它的隊員；一個都沒有就不能買。`type` 在 0x20 以上的商品
+  不是裝備，不做這項檢查。流程見 [`town_menu.md`](../../program_info/town_menu.md)。
+
+單位登上戰場或角色加入隊伍時，身上的裝備直接標成已裝備，不查這張表，所以可以是職業清單以外的類型。例如
+[`character_base.md`](character_base.md) 的表給戰士哈諾的武器是短劍（刀劍 0x01）；卸下後就不能再裝回去。
