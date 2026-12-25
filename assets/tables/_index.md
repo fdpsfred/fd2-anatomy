@@ -1,93 +1,75 @@
 # assets/tables/
 
-binary 內主要 data table 的橋接層：把 **binary 位址** ↔ **`src/include/table.h` 的
-struct 欄名** ↔ **攻略本縮寫** 對齊起來。本資料夾只放 **struct 定義、位址、邊界、
-存取端語意**；每張表的 readable 數值內容（角色 / 敵人 / 道具 / 法術 / 職業）唯一正典在
-`assets/{characters,enemies,items,spells,jobs}.md`，本資料夾一律單向引用之。
+遊戲執行檔中主要資料表的說明，每張表一份文件：位址、大小、欄位意義、索引方式、讀取它的函式。欄名以
+`src/include/table.h` 的 struct 為準。另有一份解碼對話用的字模對照表。
 
-## 位址空間換算
-
-每張表的表頭位址一律是 **Ghidra VA**（Ghidra code browser 顯示、`list_globals` 回報的
-位址，本專案的位址正典），同時就是**執行期 linear 虛擬位址**：LE loader 把三個 object
-載到 linear `0x10000` / `0x50000` / `0x60000`，正是 Ghidra 的 object 基底，故 runtime VA
-就等於 Ghidra VA（delta 0）。其餘三個檔案位址空間由固定的 per-segment delta 換算，不必逐檔重列：
-
-| 位址空間 | `.object2` 小表（位於 `0x5xxxx`） | `.object3` 大表（位於 `0x6xxxx`） |
-|---|---|---|
-| Ghidra VA（正典 = 執行期 VA） | 表頭值 | 表頭值 |
-| 獨立 `FD2.LE` 檔案 offset | Ghidra VA − `0x2AB8` | Ghidra VA − `0xEAB8` |
-| `fd2_game_files/FD2.EXE` 檔案 offset | Ghidra VA − `0x200` | Ghidra VA − `0xC200` |
-| 另一發行版 FD2.EXE 檔案 offset（跨版本，未複核） | Ghidra VA + `0x25014` | Ghidra VA + `0x19014` |
-
-各欄意義：**獨立 `FD2.LE`** 是 Ghidra 載入的 LE 模組檔（data pages 起於 file `0xE548`）；
-**`fd2_game_files/FD2.EXE`** 是出貨的 MZ-bind 版，FD2.LE 模組嵌在 file `0x28B8`，故其
-檔案 offset = 獨立 FD2.LE offset ＋ `0x28B8`（即 `−0x200` / `−0xC200` 欄）。最後一欄指向
-**另一個 FD2 發行版**的 FD2.EXE 檔案 offset，未在本專案獨立複核，僅供跨版本定位（詳
-`rebuild_info/link/le_layout.md`）。
-
-換算範例（`.object3`）：item_effect Ghidra VA `0x602AD` → 獨立 FD2.LE `0x517F5`
-→ `fd2_game_files/FD2.EXE` `0x540AD`（跨版本另一發行版 `0x792C1`）。換算範例（`.object2`）：
-job_crit Ghidra VA `0x5239B` → 獨立 FD2.LE `0x4F8E3` → `fd2_game_files/FD2.EXE` `0x5219B`
-（跨版本 `0x773AF`）。
-
-一張表屬 `.object2` 還是 `.object3` 由它落在哪個 segment 決定（看 Ghidra VA 的高位）：
-魔抗 / 暴擊 / 章節分類等小表在 `0x5xxxx`（`.object2`）；道具 / 敵人 / 角色 / 法術 / 章節
-intro 等大表在 `0x6xxxx`（`.object3`）。
-
-## 攻略縮寫 ↔ table.h 正式欄名
-
-各表沿用漢堂攻略本的兩字母欄碼，權威欄名以 `src/include/table.h` 的 struct 定義為準。
-對照如下（同一縮寫在不同表可能指不同欄，故依表分組）：
-
-| 表 | 縮寫 → table.h 欄名 |
-|---|---|
-| character_base | RA→race_id, CL→class_id, LV→level, HP→hp, MP→mp, MV→mv, MG→initial_spells[4], IT→initial_items[6], AP→ap, DP→dp, DX→dx |
-| character_growth | 直接用 table.h 欄名 ap_min / ap_max / dp_min / dp_max / dx_min / dx_max / hp_min / hp_max / mp_min / mp_max / spell_learning_idx |
-| enemy_data | RA→race_id, CL→class_id, HP→hp, MP→mp, AP→ap, DP→dp, DX→dx, MV→mv, EX→exp_reward |
-| item_effect | TY→type, AP→ap, HT→ht, DP→dp, EV→ev, S1→special_type, S2→special_chance, R1→range_min, R2→range_max, K1→use_effect, K2、K3→use_param, K4→cast_range, K5→target_side, K6→area, MM→price |
-| spell_effect | DA→damage, HT→hit_rate, DS→cast_range, RN→area, MP→mp_cost, WH→target_side |
+角色、單位、道具、法術、職業的名稱與數值列在 [`assets/`](../_index.md) 的各份文件，這裡只連過去。以本資料夾為準的
+數值，在下面的檔案清單中標明「含全表」。
 
 ## 檔案清單
 
-### 角色 / 敵人系
-- `character_base.md` — `data_fd2_battle_character_base_table` `.object3 @ 0x61DA1`，
-  32 entries × 24 B。出場 race / class / level / HP / MP / MV / 初始法術 / 初始裝備 / AP / DP / DX。
-- `character_growth.md` — `data_fd2_battle_character_growth_table` `.object3 @ 0x620A1`，
-  68 entries × 11 B。每職業 AP / DP / DX / HP / MP 的 min 與 exclusive 上界 + spell_learning_idx；
-  含升級 roll 組語+C 證據（每級最大 = `_max − 1`）與「升級最大值修改版」exe 的 +1/級 off-by-one。
-- `enemy_data.md` — `data_fd2_battle_enemy_data_table` `.object3 @ 0x61AF9`，
-  68 entries × 10 B。敵 / 友軍 NPC 單位的每等級係數 + 移動力 + 擊殺 XP 係數。
+### 角色與單位
 
-### 道具 / 法術系
-- `item_effect.md` — `data_fd2_battle_item_effect_table` `.object3 @ 0x602AD`，
-  215 entries × 23 B。武器 / 防具 / 消耗品的加值、特效、使用效果、價格。
-- `spell_effect.md` — `data_fd2_battle_spell_effect_table` `.object3 @ 0x619FD`，
-  36 entries × 7 B。法術傷害 / 命中 / 施放距離 / 範圍 / MP / 對象。
-- `spell_learning.md` — `data_fd2_battle_spell_learning_table` `.object3 @ 0x626B3`，
-  20 entries × 12 B。配對 character_growth.spell_learning_idx 使用的升級習得表。
+- [`character_base.md`](character_base.md)：角色的種族、職業、加入時的等級、基礎能力、移動力、已學會的法術，以及裝備與攜帶的道具。
+- [`character_growth.md`](character_growth.md)：每個形態升級與轉職時的能力成長範圍，以及升級時學哪一組法術。
+- [`enemy_data.md`](enemy_data.md)：敵方與友軍單位的種族、職業、移動力，以及每等級的能力與經驗值係數。
 
-### 職業屬性
-- `job_crit.md` — `data_fd2_battle_job_crit_rate_table` `.object2 @ 0x5239B`，byte[28]，
-  服務 class_id 0x01..0x1C（`table[job_id − 1]`，與魔抗表平行）。每 byte = job 的暴擊率 %。
-- `job_magic_resist.md` — `data_fd2_battle_job_magic_resist_table` `.object2 @ 0x51F96`，
-  dword[28]，服務 class_id 0x01..0x1C（`table[job_id − 1]`）。每 job 的魔法傷害縮放係數。
-- `job_allowed_items.md` — `data_fd2_battle_job_allowed_items_table` `.object3 @ 0x6188A`，
-  byte[203]（29 × 7）。每職業可裝備的 item type 白名單。
-- `movement_cost.md` — `data_fd2_battle_movement_cost_table` `.object3 @ 0x61646`，
-  byte[580]（29 × 20）。每職業對 20 種 tile 屬性的移動花費。
-- `class_promotion.md` — `data_fd2_battle_class_promotion_data_table` `.object3 @ 0x615FE`，
-  72 bytes（36 × 2；Ghidra 型別 `class_promotion_data_entry[36]`）。轉職後 job_id + 升職移動力加成。
+### 道具與法術
 
-### 章節資料
-- `chapter_town_metadata.md` — `data_fd2_chapter_town_metadata_table` `.object3 @ 0x6238D`，
-  26 entries × 31 B。各章城鎮的外觀變體碼 / hotkey + 內嵌的三家商店物品清單。
-- `chapter_no_town_flag.md` — `data_fd2_chapter_no_town_flag_table` `.object2 @ 0x526B9`，
-  byte[30]。以 chapter_id 索引，0 = 有城鎮的 story 章、非 0 = 沒有城鎮的 battle 章。
+- [`item_effect.md`](item_effect.md)：道具的攻防加成、附加屬性、使用效果與價格，含道具類型與使用效果的代碼表。
+- [`spell_effect.md`](spell_effect.md)：法術的威力、命中率、施放距離、影響範圍、消耗法力與對象，含範圍代碼的說明。
+- [`spell_learning.md`](spell_learning.md)：升到哪些等級時學會哪些法術。
+
+### 職業
+
+- [`job_crit.md`](job_crit.md)：各職業的基礎暴擊率。
+- [`job_magic_resist.md`](job_magic_resist.md)：各職業承受魔法傷害的比例。
+- [`job_allowed_items.md`](job_allowed_items.md)：各職業可以裝備的道具類型，含全表。
+- [`movement_cost.md`](movement_cost.md)：各職業走進每一種地形要花的移動力，含全表。
+- [`class_promotion.md`](class_promotion.md)：轉職後的職業與移動力加成，含全表。
+
+### 章節
+
+- [`chapter_town_metadata.md`](chapter_town_metadata.md)：各章出戰前城鎮的外觀、神秘商店的隱藏熱鍵（含全表），以及三家商店道具清單的格式。
+- [`chapter_no_town_flag.md`](chapter_no_town_flag.md)：各章出戰前有沒有城鎮，含全表。
 
 ### 文字
-- `glyph_id_to_character.csv` — glyph id ↔ 字元對照表（欄位 `glyph_id_hex,character`）。
-  FDOTHER.DAT[4] 的 1824 個 16×16 glyph 各對應一個字元，FDTXT 對話文字解碼用。
-  由 `tools/glyph/` 渲染 + ET3 STDFONT pixel-match 產生。
 
-商店資料沒有獨立的表：每章的三家商店物品清單直接內嵌在 `chapter_town_metadata` 的
-31-byte entry 內（+3 武器 / +15 道具 / +23 神秘），詳 `chapter_town_metadata.md`。
+- [`glyph_id_to_character.csv`](glyph_id_to_character.csv)：字模編號與字元的對照，供 `tools/` 的程式解碼 FDTXT.DAT 的文字。
+  欄位是 `glyph_id_hex,character`。給人閱讀的版本是 [`glyph_table.md`](../text/glyph_table.md)，字模的格式與對照的由來見
+  [`chinese_glyph_encoding.md`](../../resource_info/chinese_glyph_encoding.md)。
+
+## 位址換算成檔案 offset
+
+各文件寫的位址都是 Ghidra 中的位址。要在檔案中找到同一筆資料，先看表在哪個區段，再減去固定的差：
+
+| 檔案 | `.object2`（0x5xxxx） | `.object3`（0x6xxxx） |
+|---|---|---|
+| `FD2.EXE` | 減 `0x200` | 減 `0xC200` |
+| `FD2.LE` | 減 `0x2AB8` | 減 `0xEAB8` |
+
+例如道具表的位址是 0x602AD，在 `FD2.EXE` 的 offset 是 0x540AD，在 `FD2.LE` 是 0x517F5；暴擊率表的位址是 0x5239B，
+在兩個檔案中分別是 0x5219B 與 0x4F8E3。
+
+95 初版的 `FD2.EXE` 中，這些表的內容相同，但位置不同。`.object3` 的表一律是 Ghidra 位址加 `0x19014`，例如道具表在 0x792C1。
+`.object2` 的三張表沒有共同的差：魔法傷害比例表在 0x76FAA，暴擊率表在 0x774BC，有沒有城鎮的表在 0x773FB。
+
+## 攻略本縮寫
+
+攻略本以兩個字母的縮寫稱呼欄位。道具表與法術表的縮寫寫在 [`item_effect.md`](item_effect.md#欄位) 與
+[`spell_effect.md`](spell_effect.md#欄位)，角色與單位的對照如下：
+
+| 縮寫 | `character_base` | `enemy_data` |
+|---|---|---|
+| RA | `race_id` | `race_id` |
+| CL | `job_id` | `job_id` |
+| LV | `level` | — |
+| HP | `hp` | `hp_per_level` |
+| MP | `mp` | `mp_per_level` |
+| MV | `move_range` | `move_range` |
+| MG | `initial_spell_bitmap` | — |
+| IT | `equipped_items`、`carried_items` | — |
+| AP | `ap` | `ap_per_level` |
+| DP | `dp` | `dp_per_level` |
+| DX | `dx` | `dx_per_level` |
+| EX | — | `exp_per_level` |
