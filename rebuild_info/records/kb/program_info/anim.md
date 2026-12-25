@@ -40,23 +40,24 @@ commit：884731333
 | 循環播放、每次一格、進度存在兩個共用的全域變數 | src src/anim/anicine.c:1293-1314 fd2_step_figani_pose_animation；ghidra 0x2B9A1 fd2_step_figani_pose_animation | 修改 | 原寫「單一 pose 的 stepper」；它會依序走完整張姿勢表再從頭開始 |
 | 0x2A289 重畫小狀態面板，敵軍左下、其他右上，第 25 章第 0x11 格固定左下 | src src/battle/battle.c:632-643 fd2_flash_char_hit_sprite；src src/include/common.h:59；ghidra 0x2A289 fd2_flash_char_hit_sprite | 修改 | 原寫「受擊高光／施法閃光」與「ch24 char 0x11」；函式畫的是狀態面板，章號是第 25 章，0x11 是陣列索引不是角色編號 |
 
-## L35-42 7:775236326469
+## L35-41 6:2d0830dbc420
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 觸發姿勢扣 MP 並重畫小狀態面板 | src src/anim/anicine.c:1168-1170 fd2_play_figani_animation_loop | 修改 | 原寫「施法閃光」，實際是重畫狀態面板 |
 | 0x00～0x09 與 0x20 以上播第 0 個取樣、染色背景與平台 | src src/anim/anicine.c:1171-1184 fd2_play_figani_animation_loop | 修改 | 補上播放音效，並說明兩次換色是背景與平台 |
 | 染色的顏色：0x00～0x03 紅，聖光彈、熾天使、風妖精白，其他藍 | src src/anim/anicine.c:1143-1149 fd2_play_figani_animation_loop；ghidra 0x2B6AC-0x2B6AE | 修改 | 新增；原文沒有說明顏色怎麼選 |
-| 6 格各閃 30 毫秒再變黑，RGB 三張表各 36 bytes | src src/anim/anicine.c:1214-1225 fd2_play_figani_animation_loop；src src/table/anitab.c:20-46；ghidra 0x51AAD data_fd2_animation_spell_palette_flash_r_table；ghidra 0x51AD1 data_fd2_animation_spell_palette_flash_g_table；ghidra 0x51AF5 data_fd2_animation_spell_palette_flash_b_table | 保留 | |
+| 6 格各閃 30 毫秒再變黑 | src src/anim/anicine.c:1214-1225 fd2_play_figani_animation_loop | 保留 |  |
+| 三張顏色表 | repo program_info/spell.md；src src/table/anitab.c:20-46 | 改成連結 | 正本是 spell.md；原本在這裡重述名稱與位址 |
 
-## L46-47 2:f00ab1214cb7
+## L45-46 2:f00ab1214cb7
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 玩家的物理攻擊一律播放戰鬥特寫 | src src/ui_menu/menu.c:619 | 修改 | 新增；原文沒有說明何時播放特寫 |
 | 電腦操作的單位看速度旗標決定 | src src/battle/btl_ai.c:198-246 fd2_execute_ai_physical_attack；ghidra 0x154FE fd2_execute_ai_physical_attack | 修改 | 新增；原文沒有提到快速模式 |
 
-## L49-51 3:6a75f3a8b5b5
+## L48-50 3:6a75f3a8b5b5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -65,7 +66,7 @@ commit：884731333
 | 分成兩幕時的背景捲動 | repo resource_info/bg.md | 改成連結 | 原文沒有；正本已有 |
 | 結局的劇情對打也用它，不計算命中與傷害 | src src/anim/aniend.c:667 fd2_play_game_ending_cinematic；src src/anim/anicine.c:845-862 fd2_execute_combat_hit_cinematic | 修改 | 新增 |
 
-## L53-58 5:2e58d8db0751
+## L52-57 5:2e58d8db0751
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -74,14 +75,14 @@ commit：884731333
 | 一次或兩次攻擊，先播命中動畫再縮短 HP 條 | src src/anim/anicombt.c:884-923 fd2_animate_combat_hit_with_hp_drain | 修改 | 新增 |
 | 命中動畫依武器類型，每張 80 毫秒 | src src/anim/anicombt.c:960-1010 fd2_animate_attack_hit_sequence | 修改 | 新增 |
 
-## L62-64 3:76c5488ee96f
+## L61-62 2:434f8e2e7226
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 先分出召喚與劍技，自己處理 0x00～0x09 | src src/anim/anispell.c:651-660 fd2_play_spell_cast_sequence；ghidra 0x2A7B3-0x2A7FB fd2_play_spell_cast_sequence | 修改 | 新增；spell.md 指明這個函式的細節在本文件，原文卻沒有 |
-| 玩家一律走這裡，電腦操作的單位只在速度旗標是 0 時 | src src/spell/spellsel.c:475-487；src src/battle/btl_ai.c:335-347 fd2_execute_ai_offensive_spell | 修改 | 新增 |
+| 全螢幕演出與地圖演出的選擇 | repo program_info/spell.md | 改成連結 | 正本是 spell.md；原本在這裡重述玩家與電腦各自的條件 |
 
-## L66-73 7:91f5e51db453
+## L64-71 7:91f5e51db453
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -92,7 +93,7 @@ commit：884731333
 | 收尾段，染色用 3 格變淡再恢復原色，回到戰場 | src src/anim/anispell.c:884-978 fd2_play_spell_cast_sequence | 修改 | 新增 |
 | 三段每格 1 tick，咒殺術讓施法者滑出再滑回 | src src/anim/anispell.c:750-764 fd2_play_spell_cast_sequence；src src/anim/anispell.c:794 fd2_play_spell_cast_sequence；src src/anim/anispell.c:871 fd2_play_spell_cast_sequence；src src/anim/anispell.c:904-919 fd2_play_spell_cast_sequence | 修改 | 新增 |
 
-## L75-77 3:5c8bb5a19366
+## L73-75 3:5c8bb5a19366
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -100,14 +101,14 @@ commit：884731333
 | 每段三種階段；前方階段回傳 1 時命中的目標扣一次 HP | src src/anim/anispell.c:769-793 fd2_play_spell_cast_sequence；src src/anim/anispell.c:833-860 fd2_play_spell_cast_sequence | 修改 | 新增 |
 | 效果圖與音效庫的編號 | repo resource_info/fdother.md | 改成連結 | 原文沒有；正本已有 |
 
-## L79-80 2:ef34093b9cc2
+## L77-78 2:ef34093b9cc2
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 五顆雷球在開場段散開、收尾段收回 | src src/anim/anisummn.c:1258-1441 fd2_tick_cast_anim_thunderclap | 修改 | 新增 |
 | 命中段有一顆的位置偏高 | ghidra 0x26F13-0x26F3A fd2_tick_cast_anim_thunderclap；src src/anim/anisummn.c:1258-1441 fd2_tick_cast_anim_thunderclap | 修改 | 新增；水平位置有互換，垂直位置寫回的是圓環半徑 |
 
-## L84-90 6:02558527d403
+## L82-88 6:02558527d403
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -117,21 +118,21 @@ commit：884731333
 | 熾天使與暗邪鬼交替 11 格並往目標色靠近 | src src/spell/spellcin.c:1436-1456 fd2_execute_summon_spell_cast | 修改 | 原寫召喚都有這一段；只有這兩種有 |
 | 0x29 步淡回、每步 6 毫秒，再執行效果 | src src/spell/spellcin.c:1472-1534 fd2_execute_summon_spell_cast | 修改 | 補上每步的時間；原寫「召喚色淡入」，方向是從目標色回到原色 |
 
-## L92-101 8:0ab5817d3570
+## L90-99 8:0ab5817d3570
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 三個區域陣列的值、索引與初值位址 | src src/spell/spellcin.c:1312-1314 fd2_execute_summon_spell_cast；ghidra 0x5254F-0x5255A；ghidra 0x27FDA-0x27FFA | 保留 | |
 | 召喚獸的圖與音效庫 | repo resource_info/fdother.md | 改成連結 | 原文重複列出音效庫的編號陣列 |
 
-## L103-105 3:b90eb8f8647a
+## L101-102 2:27d993c15687
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 混色公式與 `blend` 的意義，只改寫一次調色盤 | src src/gfx/palette.c:462-479 fd2_interpolate_palette_range_toward_color；ghidra 0x286BD fd2_interpolate_palette_range_toward_color | 保留 | |
+| 混色的算法 | repo program_info/gfx.md | 改成連結 | 公式移到 gfx.md |
 | 標題畫面用它在純紅與淡藍白之間轉場 | src src/anim/aniend.c:224 fd2_title_attract_and_main_menu；src src/anim/aniend.c:246 fd2_title_attract_and_main_menu | 修改 | 原寫「紅／青」；第二個顏色是 (0x38,0x3C,0x3F)，接近白色 |
 
-## L109-113 4:b36cba70a21e
+## L106-110 4:b36cba70a21e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -139,21 +140,21 @@ commit：884731333
 | 新造型第一張圖的 x 位移是 200，隨即被位移 0 的動畫蓋過 | ghidra 0x2A4C6-0x2A501 fd2_play_class_promotion_cinematic；src src/anim/anispell.c:385-390 fd2_play_class_promotion_cinematic；src src/anim/anispell.c:463 fd2_cycle_sprite_anim_with_bg_frames | 修改 | 新增；位移沿用前一個迴圈的計數 20 乘 10 |
 | 新造型第一張圖整張在畫面外 | ghidra 0x2A4FC-0x2A508 fd2_play_class_promotion_cinematic；run 以未修改的原版轉職，閃光結束那一格的畫面只有背景 | 修改 | 原來只說隨即被位移 0 的動畫蓋過 |
 
-## L117-121 4:023079191657
+## L114-118 4:023079191657
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 滑入、播放攻擊姿勢表、回到戰場，唯一呼叫者是 0x15055 | src src/anim/anicine.c:194-281 fd2_play_figani_char_intro_animation；src src/battle/btl_ai.c:460-469 fd2_execute_ai_item_use；ghidra 0x15195 fd2_execute_ai_item_use | 修改 | 原寫「章節登場 FIGANI 動畫」，與章節無關 |
 | 起始姿勢沒有設定，沿用目標數 | ghidra 0x288FB fd2_play_figani_char_intro_animation；ghidra 0x28960-0x28969 fd2_play_figani_char_intro_animation；ghidra 0x1511C fd2_execute_ai_item_use ；run 未修改的原版，第 27 章讓敵人以光束砲同時打中多個目標：攻擊姿勢從第「目標數」個開始播 | 修改 | 新增；EDI 在 0x1511C 存放目標數，到 0x28960 比較之前沒有人寫入 |
 
-## L125-126 2:743dcddd589d
+## L122-123 2:743dcddd589d
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 輔助、恢復、道具與快速模式的攻擊法術在地圖上演出，由四個函式組成 | src src/spell/spelleff.c:39-188 fd2_apply_use_effect_dispatch；src src/battle/btl_ai.c:341-347 fd2_execute_ai_offensive_spell；src src/spell/spelleff.c:795-836 fd2_cast_ap_boost_spell | 修改 | 原寫「大型攻擊法術以三個 animator 疊出」；三個函式不會同時使用，也不限攻擊法術 |
 | 碎岩術、地震術、裂地術與傳送術另有演出 | src src/spell/spell.c:219-282 fd2_cast_spell_0a_basic；repo program_info/spell.md | 改成連結 | 原文沒有說明例外 |
 
-## L128-133 6:408b90cdccea
+## L125-130 6:408b90cdccea
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -162,7 +163,7 @@ commit：884731333
 | 色帶 8 色、10 格、每格 1 tick | src src/anim/anicombt.c:367-420 fd2_animate_spell_overlay_blink | 保留 | |
 | 0x4A、0x4B 交替 4 輪，每張 90 毫秒 | src src/anim/anicombt.c:288-309 fd2_animate_spell_full_screen_flash | 保留 | |
 
-## L135-144 8:27a0af434e88
+## L132-141 8:27a0af434e88
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -172,7 +173,7 @@ commit：884731333
 | 咒殺術只播效果圖 | src src/spell/spelleff.c:686-708 fd2_execute_offensive_single_target_spell_id_9 | 修改 | 新增 |
 | 使用效果的編號 | repo assets/tables/item_effect.md | 改成連結 | 原文沒有；正本已有 |
 
-## L146-157 11:0afdcf160d75
+## L143-154 11:0afdcf160d75
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -180,19 +181,19 @@ commit：884731333
 | 三個區域陣列、索引 0x00～0x20、初值位址，第三個是第 0 格的音效 | ghidra 0x1C4E4-0x1C514 fd2_animate_spell_impact_per_target；ghidra 0x1C647-0x1C65C fd2_animate_spell_impact_per_target；src src/anim/anicombt.c:156-170 fd2_animate_spell_impact_per_target | 修改 | 原寫三張全域表、索引 0..35，並把第三張說成「觸發 frame」；各只有 33 項，內容是音效編號 |
 | 之後的格播放的音效 | src src/anim/anicombt.c:216-239 fd2_animate_spell_impact_per_target | 保留 | |
 
-## L159-159 1:69b7009dd715
+## L156-156 1:69b7009dd715
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 起點色號是區域陣列 `color_base`，0x00～0x1D，初值在 0x52006 | src src/anim/anicombt.c:352-360 fd2_animate_spell_overlay_blink；ghidra 0x1CD2C-0x1CD3A fd2_animate_spell_overlay_blink；ghidra 0x52006-0x52023 | 修改 | 原寫成全域表；程式把它複製到堆疊後才讀 |
 
-## L161-163 3:1b5fb6425858
+## L158-160 3:1b5fb6425858
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 剪影永遠是 0xC8，`color_template` 對畫面沒有作用 | ghidra 0x4DDEB-0x4DDEE fd2_tile_blit_24x24_solid_color；src src/anim/anicombt.c:56-60 fd2_animate_status_effect_overlay_flicker；src src/anim/anicombt.c:110-111 fd2_animate_status_effect_overlay_flicker；ghidra 0x51F15-0x51F32 | 修改 | 新增；繪製函式只讀三個參數，顏色取自列寬參數 |
 
-## L167-175 8:ee28cb1064c4
+## L164-172 8:ee28cb1064c4
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -201,7 +202,7 @@ commit：884731333
 | 第二段 12 格，音效、0x44 起的圖、前 6 格疊加後 6 格還原 | src src/anim/anicombt.c:546-585 fd2_play_death_animation_and_mark_dead；ghidra 0x53A81 data_fd2_ui_anim_sprite_sheet_ptr | 保留 | |
 | 每格等 1 tick | src src/anim/anicombt.c:536 fd2_play_death_animation_and_mark_dead；src src/anim/anicombt.c:569 fd2_play_death_animation_and_mark_dead；src src/anim/anicombt.c:584 fd2_play_death_animation_and_mark_dead | 保留 | |
 
-## L179-185 6:5ea8b66d9924
+## L176-182 6:5ea8b66d9924
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -210,7 +211,7 @@ commit：884731333
 | 狀態畫面三個面板各從哪一格移動、哪一格不畫 | src src/anim/aniwalk.c:920-944 fd2_render_status_screen_slide_frame | 修改 | 補上畫格 0 是定位 |
 | 0x1839B 只貼下方面板，裁掉畫面外的列 | src src/anim/aniwalk.c:812-826 fd2_slide_panel_up_partial_step | 保留 | |
 
-## L187-199 11:ca1b792ec57f
+## L184-196 11:ca1b792ec57f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -221,7 +222,7 @@ commit：884731333
 | 窄條畫格 9 起看得到，停在第 0xB0 列，畫格 8 沒有畫 | ghidra 0x1B17B-0x1B1A4 fd2_slide_panel_step_bottom_small | 修改 | 新增；畫格 0xB 時頂列是 0xB0，畫格 8 的列數算成負數 |
 | 等待畫面在第 0xAC 列 | ghidra 0x1B349 fd2_open_party_status_overview_screen；ghidra 0x1B491-0x1B4AC fd2_render_party_status_overview_content | 修改 | 新增 |
 
-## L203-207 4:96276d3494f7
+## L200-204 4:96276d3494f7
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -229,13 +230,13 @@ commit：884731333
 | 滑入、攻擊姿勢表第一段、文字畫面 220 與 440 tick，後半是結尾文字 | src src/anim/aniend.c:826-863 fd2_play_final_chapter_30_ending；src src/anim/aniend.c:901-905 fd2_play_final_chapter_30_ending | 修改 | 新增 |
 | 按鍵把索引設為 1，不中斷目前這張；最後一張會重播 | ghidra 0x2C959 fd2_play_final_chapter_30_ending；ghidra 0x2C5E8 fd2_play_final_chapter_30_ending；src src/anim/aniend.c:916-919 fd2_play_final_chapter_30_ending | 修改 | 新增 |
 
-## L211-213 3:0f251b0b5226
+## L208-210 3:a057fcf3d6e5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 電腦操作的單位沒有行動也沒有移動，或玩家沒有移動就待機 | src src/battle/btl_ai.c:704-791 fd2_enemy_turn_action_dispatcher；src src/ui_menu/menu.c:650-653；ghidra 0x13BC5 fd2_enemy_turn_action_dispatcher；ghidra 0x19082 fd2_player_inline_action_menu_dispatch | 修改 | 刪去 `case 1/3/5/7/11` 的編號，改用說明；AI 的分派以 battle.md 為準 |
-| 條件、演出與回復最大值的五分之一 | src src/battle/btl_aitg.c:412-464 fd2_ai_pass_turn_with_heal；ghidra 0x13FD4 fd2_ai_pass_turn_with_heal | 修改 | 「麻痹」改成「麻痺」；原寫「glow 疊層與兩幀精靈」，實際是剪影一次再畫回原圖 |
-| 電腦操作的單位何時走到這裡 | repo program_info/battle.md | 保留 | |
+| 能回復時的演出，不能回復時沒有演出 | src src/battle/btl_aitg.c:412-464 fd2_ai_pass_turn_with_heal；ghidra 0x13FD4 fd2_ai_pass_turn_with_heal | 修改 | 原寫「glow 疊層與兩幀精靈」，實際是剪影一次再畫回原圖 |
+| 回復的量與條件 | repo program_info/battle.md | 改成連結 | 正本是 battle.md；原本在這裡重述 |
 
 ## 刪除
 

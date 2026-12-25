@@ -36,15 +36,14 @@ commit：4f5d16f7f
 | +0x30C5 是戰場存檔的 chapter_id，0xFF 代表沒有 | ghidra 0x1FDD8, 0x1FDFC-0x1FE05 fd2_title_attract_and_main_menu；ghidra 0x1A06B-0x1A071 fd2_field_menu_status_save_load_quit_dispatch | 修改 | 同上 |
 | 三個選項的文字是 START、LOAD、CONTINUE | data FDOTHER.DAT[7]；src src/gfx/rndstat.c:944-970 fd2_render_title_menu_options；run 解出 FDOTHER.DAT 第 7 筆的第 1 至 6 張圖並讀圖 | 修改 | 原寫 NEW GAME / CONTINUE |
 
-## L36-42 5:6d8c8752ad24
+## L36-42 5:9d16316a901b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| START 設成第 1 章、人數 0、執行開場 | ghidra 0x25ED1-0x25F10 fd2_main_menu_dispatcher；src src/life/main.c:232-250 fd2_main_menu_dispatcher | 修改 | 原文沒有寫選項各做什麼 |
+| START 設成第 1 章、人數 0、執行開場；金錢設成 0，四個選項設定不重設 | ghidra 0x25ED1-0x25F10 fd2_main_menu_dispatcher；ghidra 0x32969 fd2_chapter_01_init；run 查 0x53AF9、0x51AAB、0x51E61、0x51E62 的全部引用，寫入的只有三個讀檔函式與選項選單，新遊戲的流程不寫 | 修改 | 原文沒有寫選項各做什麼 |
 | LOAD 開啟選擇畫面，還原後進入 fd2_chapter_transition_menu；Esc 回標題 | ghidra 0x2600C-0x2611E fd2_main_menu_dispatcher；src src/life/main.c:172-179 main；ghidra 0x2CAD7 fd2_chapter_transition_menu | 修改 | 同上 |
 | CONTINUE 讀取戰場存檔 | ghidra 0x26124-0x26151 fd2_main_menu_dispatcher | 修改 | 同上 |
-| 先複製再檢查空 slot；取消後選 START，四個選項設定沿用空 slot 的值，金錢、章節、人數會重設 | ghidra 0x2602C-0x260A9, 0x25ED6, 0x25EFA fd2_main_menu_dispatcher；ghidra 0x32969 fd2_chapter_01_init；run 查 0x53AF9、0x51AAB、0x51E61、0x51E62 的全部引用，寫入的只有三個讀檔函式與選項選單，新遊戲的流程不寫；run 未修改的原版，在標題選空 slot 後按 Esc 再選 START：四個設定沿用空 slot 的值，速度與地形各切換兩次都沒有變成 0（空 slot 是 0xFF 與記憶體殘留值兩種各跑一次） | 修改 | 新增；原版 bug，已以 runtime 確認 |
-| 遊戲速度與地形資訊以 XOR 1 切換，0xFF 變不回 0 | ghidra 0x173A5, 0x173BA fd2_game_options_menu_loop；src src/battle/btl_ai.c:198 fd2_execute_ai_physical_attack；src src/gfx/rndstat.c:724 fd2_render_terrain_info_hud_panel | 修改 | 新增；讀取端都只看是不是 0 |
+| 選過空的 slot 再開新遊戲，選項設定關不掉 | repo program_info/known_bugs.md；ghidra 0x2602C-0x260A9 fd2_main_menu_dispatcher；run 未修改的原版，在標題選空 slot 後按 Esc 再選 START：四個設定沿用空 slot 的值，速度與地形各切換兩次都沒有變成 0（空 slot 是 0xFF 與記憶體殘留值兩種各跑一次） | 改成連結 | 正本是 known_bugs.md；原本在這裡重述切換的寫法與位址 |
 
 ## L48-50 2:cb538fea9b30
 
@@ -53,7 +52,7 @@ commit：4f5d16f7f
 | 有活著的單位行動過時不能存檔 | ghidra 0x19E79-0x19EAC fd2_field_menu_status_save_load_quit_dispatch；src src/ui_menu/menufld.c:247-257 fd2_field_menu_status_save_load_quit_dispatch | 修改 | 原文沒有寫，補上 |
 | 詢問、讀舊檔、寫入、checksum、加擾、寫檔、顯示已記錄 | ghidra 0x19F7A-0x1A155 fd2_field_menu_status_save_load_quit_dispatch；src src/ui_menu/menufld.c:291-345 fd2_field_menu_status_save_load_quit_dispatch；data FDTXT.DAT[0]+0x1056；data FDTXT.DAT[0]+0x1066 | 修改 | 原「寫流程」漏了先讀回舊檔這一步 |
 
-## L54-62 7:0c163dc7ad55
+## L54-62 7:31c8b640b589
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -63,14 +62,14 @@ commit：4f5d16f7f
 | 取回單位與事件狀態，重建快取並寫 FD2.TMP | ghidra 0x102F3-0x103D9 fd2_load_save_and_init_engine | 修改 | 原來漏了這一處也會寫 FD2.TMP |
 | 取回單一數值 | ghidra 0x103DC-0x10446 fd2_load_save_and_init_engine | 保留 | |
 | 播放音樂、淡入、顯示回合數 | src src/life/main.c:512-535 fd2_load_save_and_init_engine | 修改 | 原文沒有寫，補上 |
-| 不檢查 chapter_id 是不是 0xFF；只存過 slot 時在戰場讀檔會以 0xFF 當章節編號載入資源，印出記憶體不足後結束 | ghidra 0x10143-0x10147 fd2_load_save_and_init_engine；ghidra 0x30073-0x3007E fd2_save_current_state_to_slot；ghidra 0x19E25-0x19E71, 0x1A251 fd2_field_menu_status_save_load_quit_dispatch；ghidra 0x1014C-0x10162 fd2_load_save_and_init_engine；ghidra 0x1125A-0x11273 fd2_load_dat_resource；run 未修改的原版，以只有 slot 的存檔進第 2 章戰場選讀檔：印出 Out of Memory at Load FDFIELD.DAT Number:767!! 後結束 | 修改 | 新增；原版 bug，已以 runtime 確認 |
+| 沒有戰場存檔時在戰場讀檔，遊戲會結束 | repo program_info/known_bugs.md；ghidra 0x10143-0x10147 fd2_load_save_and_init_engine；ghidra 0x19E25-0x19E71 fd2_field_menu_status_save_load_quit_dispatch；run 未修改的原版，以只有 slot 的存檔進第 2 章戰場選讀檔：印出 Out of Memory at Load FDFIELD.DAT Number:767!! 後結束 | 改成連結 | 正本是 known_bugs.md；原本在這裡重述成因 |
 
-## L68-73 4:9ee62cbd853c
+## L68-73 4:898951f0ce24
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 兩個呼叫者：酒店、沒有城鎮的章節 | ghidra 0x2FD93 fd2_run_town_tavern_menu；ghidra 0x2CBF2-0x2CCB6 fd2_chapter_transition_menu；data FDTXT.DAT[0]+0x1056 | 修改 | 原文沒有寫呼叫者 |
-| 沒有城鎮的是第 23、24、25、28、29、30 章 | ghidra 0x526B9-0x526D6 data_fd2_chapter_no_town_flag_table | 修改 | 新增；表的索引是章號減 1，值為 1 的是 22、23、24、27、28、29 |
+| 哪幾章沒有城鎮 | repo assets/tables/chapter_no_town_flag.md | 改成連結 | 正本是資料表的文件；原本在這裡列出章號 |
 | 寫入的欄位、寫完再開啟選擇畫面、Esc 才離開 | ghidra 0x30090-0x301E6 fd2_save_current_state_to_slot；src src/save/save.c:397-446 fd2_save_current_state_to_slot | 修改 | 原來只寫「寫當前狀態到選定 slot」 |
 | 有城鎮的章節才顯示儲存完畢 | ghidra 0x30177-0x301D5 fd2_save_current_state_to_slot；data FDTXT.DAT[0]+0x1DC4 | 修改 | 新增 |
 
@@ -85,18 +84,19 @@ commit：4f5d16f7f
 | 酒店自己重建小圖快取並換城鎮資料；標題選單由 fd2_chapter_transition_menu 做 | ghidra 0x3034C-0x303C4 fd2_load_state_from_selected_slot；src src/field/chtrans.c:352-372,412-415 fd2_chapter_transition_menu | 修改 | 同上 |
 | 兩者都不比對 checksum | ghidra 0x25FCF-0x2600C fd2_main_menu_dispatcher；ghidra 0x3022A-0x30267 fd2_load_state_from_selected_slot；run 查 0x4DBB9 的呼叫者，只有 0x100AD、0x1A0FA、0x1FDE4、0x30133 四處 | 修改 | 原「讀流程」寫成一律比對；讀 slot 的兩處都沒有 |
 
-## L91-100 7:5fa3316209fc
+## L91-100 7:05dea6258a4a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 面板從下方滑入，列出 4 個 slot | ghidra 0x30550-0x3063C fd2_save_slot_selector_ui；src src/save/save.c:652-666 fd2_save_slot_selector_ui | 保留 | |
 | 每列是編號、章數、副標；空的顯示無儲存記錄；游標列換顏色 | ghidra 0x30437-0x3054B fd2_render_save_slot_grid；src src/gfx/rndmenu.c:647-700 fd2_render_save_slot_grid；data FDTXT.DAT[0]+0x167C；data FDTXT.DAT[0]+0x1690；data FDTXT.DAT[0]+0x17EC | 修改 | 新增 |
-| 上下鍵不繞回；Enter、Space 確定，Esc 取消；Insert、Delete 等的對應 | ghidra 0x30669-0x3071D fd2_save_slot_selector_ui；src src/input/input.c:702-712 fd2_wait_for_input_dialog_with_blink | 修改 | 原來只寫上下鍵、Enter/Space、ESC；補上不繞回與等同的按鍵 |
+| 上下鍵不繞回；Enter、Space 確定，Esc 取消 | ghidra 0x30669-0x3071D fd2_save_slot_selector_ui | 修改 | 原來只寫上下鍵、Enter/Space、ESC；補上不繞回 |
+| 等同的按鍵 | repo program_info/input.md | 改成連結 | 正本是 input.md；原本在這裡寫出換成哪個鍵 |
 | 選中的編號留在游標變數，回傳 1 或 -1 | ghidra 0x30711-0x3072A fd2_save_slot_selector_ui；ghidra 0x53C57 data_fd2_ui_menu_cursor_idx | 修改 | 新增 |
 | 第一次從 slot 0 開始，重新開啟停在上次的位置 | ghidra 0x2600C, 0x260B2 fd2_main_menu_dispatcher；ghidra 0x30086, 0x301E0 fd2_save_current_state_to_slot；ghidra 0x30267, 0x30424 fd2_load_state_from_selected_slot | 修改 | 新增 |
 | 第二個參數決定讀鍵方式 | ghidra 0x3063E-0x30661 fd2_save_slot_selector_ui；ghidra 0x26016 fd2_main_menu_dispatcher；ghidra 0x2CCB4 fd2_chapter_transition_menu；ghidra 0x2FD92 fd2_run_town_tavern_menu；ghidra 0x30271 fd2_load_state_from_selected_slot；src src/input/input.c:616-712 fd2_wait_for_input_dialog_with_blink | 修改 | 新增 |
 | 由呼叫者收起面板並釋放緩衝區 | src src/dialog/dialog.c:1179-1193 fd2_close_intro_dialog_with_slide_out；ghidra 0x2D31B-0x2D391 fd2_close_intro_dialog_with_slide_out | 修改 | 新增 |
-| 換過 slot 後滑出時反白跳回開啟時的那一列 | ghidra 0x305F0-0x305FD, 0x306BD-0x30705 fd2_save_slot_selector_ui；ghidra 0x2D32D-0x2D34C fd2_close_intro_dialog_with_slide_out | 修改 | 新增；移動游標只畫到 0xA0000，滑出讀的是開啟時組好的影像 |
+| 換過 slot 後滑出時反白跳回開啟時的那一列 | repo program_info/known_bugs.md；ghidra 0x306BD-0x30705 fd2_save_slot_selector_ui | 改成連結 | 正本是 known_bugs.md；原本在這裡重述成因，沒有連過去 |
 
 ## L104-112 6:103f84eab93c
 

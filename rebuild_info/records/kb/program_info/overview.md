@@ -69,20 +69,20 @@ commit：a024ac956
 | 切換到 mode 13h | src src/life/main.c:122-123 main | 保留 |  |
 | 推進亂數產生器，見 battle.md | repo program_info/battle.md；src src/life/main.c:125-134 main | 改成連結 | 原本另有一節說明，與 battle.md 重複 |
 
-## L49-60 9:7a5238c4fe1d
+## L49-58 7:01571367ff6f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 外層播放標題音樂並呼叫 fd2_main_menu_dispatcher | src src/life/main.c:139-141 main；ghidra 0x25DB1-0x25DBD main | 保留 |  |
 | 各選項見 save.md | repo program_info/save.md；src src/life/main.c:217-340 fd2_main_menu_dispatcher | 改成連結 | 原寫 CONTINUE 讀 slot、「其他」是 LOAD，兩者寫反了：LOAD 讀 slot，CONTINUE 讀戰場存檔 |
 | 取消 slot 選擇時重新執行外層 | src src/life/main.c:174-178 main；ghidra 0x25E88-0x25E91 main | 修改 | 原本沒寫 |
-| 內層反覆呼叫 fd2_game_main_loop，檢查結束碼 0、1、2 | src src/life/main.c:143-171 main；ghidra 0x25DCE-0x25E76 main；ghidra 0x53ECC data_fd2_battle_end_code | 保留 |  |
-| 戰敗播放畫面後回標題 | src src/life/main.c:145-150 main；ghidra 0x25DDE-0x25E00 main | 保留 |  |
-| 勝利後依序是結尾、章節之間的選單、下一章開場 | src src/life/main.c:151-170 main；ghidra 0x25E0B-0x25E57 main | 保留 |  |
-| 流程、操作、回合的細節見三份文件 | repo program_info/field.md；repo program_info/ui_menu.md；repo program_info/battle.md | 改成連結 | 原本重述勝敗判定與各章的覆寫，並寫每次呼叫處理一個畫格；勝敗判定的正本在 field.md，而且主迴圈每次處理的是一個按鍵 |
+| 內層反覆呼叫 fd2_game_main_loop，每次返回後檢查結束碼 | src src/life/main.c:143-171 main；ghidra 0x25DCE-0x25E76 main；ghidra 0x53ECC data_fd2_battle_end_code | 保留 |  |
+| 戰敗回到外層，繼續戰鬥或過關後留在內層 | src src/life/main.c:145-170 main；ghidra 0x25DDE-0x25E57 main | 保留 |  |
+| 結束碼的值與處理、回合的進行 | repo program_info/field.md | 改成連結 | 正本是 field.md；原本在這裡重述三個值的處理 |
+| 戰鬥中的操作 | repo program_info/ui_menu.md | 改成連結 | 原本寫每次呼叫處理一個畫格；主迴圈每次處理的是一個按鍵 |
 | 選擇離開時兩層都結束，關閉 AIL、切回 mode 3、返回 | src src/life/main.c:160-182 main；src src/ui_menu/menu.c:255-263 fd2_game_main_loop；src src/ui_menu/chintro.c:348-356 fd2_run_town_tavern_menu；ghidra 0x25E7C-0x25EB6 main | 保留 |  |
 
-## L64-69 5:036adc8c80a6
+## L62-67 5:036adc8c80a6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -90,7 +90,7 @@ commit：a024ac956
 | 戰場陣列的指標、筆數與容量 96 | ghidra 0x53A45 data_fd2_battle_runtime_char_array_ptr；ghidra 0x53BEB data_fd2_battle_runtime_char_count；src src/rsrc/rsrc.c:393-394 fd2_load_chapter_battle_data；src src/include/common.h:39 | 修改 | 補上容量 |
 | 名單的指標、筆數與容量 32 | ghidra 0x53BF7 data_fd2_shared_menu_party_roster_buffer_ptr；ghidra 0x53BFB data_fd2_shared_menu_party_member_count；src src/include/common.h:40 | 修改 | 原本只提戰場陣列，隊伍名單也是同一種紀錄 |
 
-## L71-75 5:a4b2d049e1f1
+## L69-74 6:a05c50b512b2
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -98,9 +98,9 @@ commit：a024ac956
 | 最前面 0x53BE7 筆是我方，從名單複製；空的格子清 0 並標記陣亡 | ghidra 0x53BE7 data_fd2_battle_party_slot_count；src src/rsrc/rsrc.c:422-447 fd2_load_chapter_battle_data；ghidra 0x10B06-0x10B13 fd2_load_chapter_battle_data | 修改 | 原本沒寫 |
 | 加入新的一筆不檢查容量 | src src/battle/btl_init.c:256-257 fd2_init_runtime_char_for_battle；src src/battle/btl_init.c:352-353 fd2_init_runtime_char_from_base_growth；ghidra 0x1100B fd2_init_runtime_char_for_battle；ghidra 0x1144C fd2_init_runtime_char_from_base_growth | 修改 | 原本沒寫 |
 | 結果依 char_id 寫回名單 | src src/save/save.c:41-69 fd2_save_runtime_char_to_template；ghidra 0x11506 fd2_save_runtime_char_to_template | 修改 | 原本沒寫 |
-| 城鎮設施與出戰編成時指標指向名單 | src src/field/chtrans.c:399-402 fd2_chapter_transition_menu；src src/field/chtrans.c:603-606,620-621,669 fd2_enter_town_facility；ghidra 0x2CCCC, 0x2D161, 0x2D190 | 修改 | 原本沒寫 |
+| 城鎮設施與出戰編成時指標指向名單，離開後設成 0 | src src/field/chtrans.c:399-402 fd2_chapter_transition_menu；src src/field/chtrans.c:603-606,620-621,669 fd2_enter_town_facility；ghidra 0x2CCCC-0x2CCDB fd2_chapter_transition_menu；ghidra 0x2D161-0x2D170, 0x2D190-0x2D195, 0x2D30A fd2_enter_town_facility | 修改 | 離開後設成 0 原本寫在 town_menu.md 與 util.md，收到這裡 |
 
-## L77-113 37:fc5b02274cbb
+## L76-112 37:fc5b02274cbb
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -129,14 +129,14 @@ commit：a024ac956
 | HP、MP 四欄 | src src/battle/btl_init.c:251-254 fd2_init_runtime_char_for_battle | 保留 |  |
 | ap、dp、hit、evade 的組成 | src src/battle/battle.c:919-953 fd2_recalculate_combat_stats；ghidra 0x1B78E-0x1B838 fd2_recalculate_combat_stats | 修改 | 原本把 +0x4C 叫做 DX；它是命中，另外補上速度提升加 15 |
 
-## L115-116 2:2e25c486e3f6
+## L114-115 2:2e25c486e3f6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 兩個計算函式，名單的不計狀態 | src src/battle/battle.c:863-883 fd2_recompute_runtime_char_total_stats；src src/battle/battle.c:919-953 fd2_recalculate_combat_stats；ghidra 0x1145A fd2_recompute_runtime_char_total_stats；ghidra 0x1B750 fd2_recalculate_combat_stats | 修改 | 原本沒寫名單用的函式 |
 | 出場時的來源見 battle.md | repo program_info/battle.md | 改成連結 | 原本在各欄註記初值來源，改成連結 |
 
-## L118-118 1:2e8ba4e76d86
+## L117-117 1:2e8ba4e76d86
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

@@ -54,18 +54,16 @@ commit：f3e99d2fe
 | AP、DP 含裝備後乘 1.15；命中與迴避從基本 DX 開始，風行術加 15 | src src/battle/battle.c:908-954 fd2_recalculate_combat_stats；ghidra 0x1B750 fd2_recalculate_combat_stats；ghidra 0x5018D | 修改 | 原文只說兩者由 DX 加裝備算出，沒有狀態的效果；欄位舊名 `dx_current`、`stat4_current` 改成 `hit`、`evade` |
 | 名單用 `fd2_recompute_runtime_char_total_stats`，不看狀態 | src src/battle/battle.c:852-890 fd2_recompute_runtime_char_total_stats；ghidra 0x1145A fd2_recompute_runtime_char_total_stats | 修改 | 新增 |
 
-## L73-83 9:8e1e17e2675a
+## L73-82 7:0756c577f7ad
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 我方休息的條件、回復量與標記已行動 | ghidra 0x1A3FC-0x1A47F fd2_run_full_turn_cycle | 保留 | |
-| 友軍階段：事件、狀態、行動 | ghidra 0x1A4C7 fd2_run_full_turn_cycle；ghidra 0x1A4EB fd2_run_full_turn_cycle | 修改 | 原文把階段編成 Phase A～F，並稱 1 號事件為「玩家回合結束」；它在友軍行動前觸發 |
-| 敵方階段：橫幅、清除旗標、事件、狀態、行動 | ghidra 0x1A543 fd2_run_full_turn_cycle；ghidra 0x1A554-0x1A55E fd2_run_full_turn_cycle；ghidra 0x1A58F fd2_run_full_turn_cycle | 修改 | 補上清除「已行動」旗標 |
-| 新的我方回合：回合數加 1、橫幅、清除旗標、TURN n、事件、狀態、移到第 0 號單位 | ghidra 0x1A5B9 fd2_run_full_turn_cycle；ghidra 0x1A5FA fd2_run_full_turn_cycle；ghidra 0x1A78D-0x1A797 fd2_run_full_turn_cycle；src src/battle/btl_turn.c:611-800 fd2_run_full_turn_cycle | 修改 | 原文漏了我方狀態的處理 |
-| 中途結束的檢查與回合事件 | repo program_info/field.md | 改成連結 | 正本是 field.md；原文說「各階段之間」都檢查，實際是友軍與敵方各兩次 |
+| 回合循環的四個步驟、事件的時機、中途的檢查與回合數 | repo program_info/field.md | 改成連結 | 正本是 field.md；原本在這裡重述四個步驟，函式名稱、清除旗標與移動游標已補進 field.md |
+| 休息的回復量、上限與沒有作用的情形 | ghidra 0x1A3FC-0x1A47F fd2_run_full_turn_cycle；ghidra 0x14002, 0x1400A, 0x140F4-0x1410A fd2_ai_pass_turn_with_heal；src src/battle/btl_aitg.c:412-464 fd2_ai_pass_turn_with_heal | 修改 | 原本在「移動與休息」與 anim.md 各寫一次，收到這裡 |
+| 什麼時候休息 | src src/battle/btl_turn.c:659-687 fd2_run_full_turn_cycle；ghidra 0x19082 fd2_player_inline_action_menu_dispatch；ghidra 0x13BC5 fd2_enemy_turn_action_dispatcher；src src/battle/btl_ai.c:704-791 fd2_enemy_turn_action_dispatcher | 修改 | 收齊三種情形 |
 | 各章的音樂 | repo program_info/audio.md | 改成連結 | 正本是 audio.md |
 
-## L85-92 6:0074916cebbc
+## L84-91 6:0074916cebbc
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -74,7 +72,7 @@ commit：f3e99d2fe
 | 六種狀態各減 1，到 0 顯示訊息並重算 | ghidra 0x1AA10 fd2_tick_status_effects_and_show_messages；src src/battle/btl_turn.c:80-113 fd2_tick_status_effects_and_show_messages | 修改 | 「FD2 沒有睡眠狀態」的澄清與欄位位移已刪除 |
 | 勝敗的條件 | repo program_info/field.md | 改成連結 | 正本是 field.md「勝敗判定」 |
 
-## L96-116 17:0faf4d270921
+## L95-115 17:0faf4d270921
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -87,7 +85,7 @@ commit：f3e99d2fe
 | 傷害乘 9/10，再加亂數，HP 最低到 0 | ghidra 0x1EF6E-0x1EFB5 fd2_execute_attack_damage_calculation；ghidra 0x2A19D-0x2A1EE fd2_calculate_combat_hit_outcome | 保留 | |
 | 除法捨去小數，數值小時地形修正變成 0 | ghidra 0x1EDA0-0x1EDBF fd2_execute_attack_damage_calculation | 保留 | |
 
-## L118-121 4:845ca74ea559
+## L117-120 4:845ca74ea559
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -96,14 +94,14 @@ commit：f3e99d2fe
 | 武器特效的編號與意義；一件武器最多一種 | repo assets/tables/item_effect.md；src src/include/table.h:37-38 | 改成連結 | 原寫「武器 class」與 `weapon_elem`；欄位現名是 `special_type` 與 `special_chance` |
 | 沒有打中也可能中毒是原版 bug | ghidra 0x2A104 fd2_calculate_combat_hit_outcome；ghidra 0x1EE32 fd2_execute_attack_damage_calculation；run 相關結果 R-05：未修改的原版以 runtime 確認 | 修改 | 原文寫了現象，沒有說是 bug |
 
-## L123-124 2:31b2df47ffd5
+## L122-123 2:31b2df47ffd5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 飛行的條件：職業龍騎士，或種族龍人、魔族，達克塞例外 | ghidra 0x1F1A3-0x1F1CB fd2_check_char_is_flying；src src/battle/battle.c:420-435 fd2_check_char_is_flying | 修改 | 舊欄位名 `archetype_flag` 改成種族，並寫出名稱 |
 | 不受地形修正，也不受三個地系法術傷害 | ghidra 0x1ED7E-0x1EE04 fd2_execute_attack_damage_calculation；ghidra 0x1C7DA-0x1C7EB fd2_calc_magic_damage | 保留 | |
 
-## L128-133 4:d12a073adb42
+## L127-132 4:d12a073adb42
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -113,14 +111,14 @@ commit：f3e99d2fe
 | 每下重新計算，防守者 HP 變 0 就停止 | src src/anim/anicine.c:1032-1034 fd2_execute_combat_hit_cinematic；src src/anim/anicombt.c:897-921 fd2_animate_combat_hit_with_hp_drain | 修改 | 新增 |
 | 反擊用同一組函式，也可能連打 | src src/anim/anicine.c:518-529 fd2_play_full_combat_cinematic；ghidra 0x1560E fd2_execute_ai_physical_attack | 修改 | 新增 |
 
-## L137-141 4:8ceceaac63ba
+## L136-140 4:8ceceaac63ba
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 防守者活著才反擊，只有一次 | src src/anim/anicine.c:518-529 fd2_play_full_combat_cinematic；ghidra 0x155B1-0x155D3 fd2_execute_ai_physical_attack | 保留 | |
 | 三個條件：沒有麻痺、相鄰、武器最小射程是 1 | ghidra 0x1F10F fd2_check_can_counter_attack；ghidra 0x1F148 fd2_check_can_counter_attack；ghidra 0x1F15B fd2_check_can_counter_attack；ghidra 0x1F17A fd2_check_can_counter_attack | 修改 | 原文漏了麻痺，並把武器條件寫成「近戰」 |
 
-## L145-149 4:40639237e0c2
+## L144-148 4:40639237e0c2
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -128,7 +126,7 @@ commit：f3e99d2fe
 | 傷害計算不檢查，會查到短劍，短劍沒有特效 | ghidra 0x1ED54-0x1ED61 fd2_execute_attack_damage_calculation；ghidra 0x2A02C fd2_calculate_combat_hit_outcome；ghidra 0x602AD data_fd2_battle_item_effect_table | 修改 | 新增 |
 | 唯一的例外是第 25 章火龍的事件，火龍帶著火燄 | ghidra 0x35435 fd2_chapter_event_handler_37__ch25_first_time；run 相關結果 P1-117：讀出場資料，第 0x11 號單位火龍固定帶火燄 | 修改 | 新增 |
 
-## L153-159 5:c6dd799033e3
+## L152-158 5:c6dd799033e3
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -138,7 +136,7 @@ commit：f3e99d2fe
 | 每一下都覆寫，連打只算最後一下，是原版 bug | ghidra 0x2A25B fd2_calculate_combat_hit_outcome；ghidra 0x1F024 fd2_execute_attack_damage_calculation；run 相關結果 R-05：未修改的原版以 runtime 確認 | 修改 | 新增 |
 | 法術的經驗值 | repo program_info/spell.md | 改成連結 | 原文在出場數值一節寫了法術的算式，正本是 spell.md |
 
-## L163-177 11:7027b1e46046
+## L162-176 11:7027b1e46046
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -150,7 +148,7 @@ commit：f3e99d2fe
 | 威力與命中率 | repo assets/spells.md | 改成連結 | 正本是 assets/spells.md |
 | 職業編號 0 沒有係數，但不會發生 | ghidra 0x10B06-0x10B13 fd2_load_chapter_battle_data；ghidra 0x14981 fd2_compute_aoe_targets；run 相關結果 P1-165：角色、敵人與轉職資料都沒有職業 0 | 修改 | 新增 |
 
-## L181-190 7:3f9fd1257fa5
+## L180-189 7:3f9fd1257fa5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -159,7 +157,7 @@ commit：f3e99d2fe
 | 陣亡、已行動或麻痺的不行動 | ghidra 0x1D866-0x1D872 fd2_npc_turn_phase_team1；ghidra 0x1D90A-0x1D916 fd2_enemy_turn_phase_team0；ghidra 0x1D9C2-0x1D9CE fd2_enemy_turn_phase_team0 | 保留 | |
 | 每個單位之後呼叫踩格事件與行動後處理，結束碼不是 0 就結束 | ghidra 0x1D87E-0x1D8B1 fd2_npc_turn_phase_team1；ghidra 0x1D94A-0x1D97D fd2_enemy_turn_phase_team0 | 修改 | 原文把踩格事件說成「反擊／死亡／狀態」的處理 |
 
-## L194-210 16:cd3a4ba5165e
+## L193-209 16:cd3a4ba5165e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -171,7 +169,7 @@ commit：f3e99d2fe
 | 類別 6、8 | ghidra 0x13D97 fd2_enemy_turn_action_dispatcher；src src/battle/btl_ai.c:650-803 fd2_enemy_turn_action_dispatcher | 修改 | 類別 8 原寫「stunned」；麻痺的單位在更早就略過，與它無關 |
 | 類別 11 | ghidra 0x13E09-0x13E52 fd2_enemy_turn_action_dispatcher | 保留 | |
 
-## L212-220 8:1395451d0f21
+## L211-219 8:1395451d0f21
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -184,7 +182,7 @@ commit：f3e99d2fe
 | 行動後檢查踩格事件並標記已行動 | ghidra 0x13E5A-0x13E94 fd2_enemy_turn_action_dispatcher | 保留 | |
 | 兩個旗標 | src src/include/common.h:404-405；ghidra 0x14F4C-0x14F4F fd2_attack_action_dispatch；src src/battle/btl_aisc.c:207-209 fd2_score_item_candidate | 修改 | 原本散在各表中 |
 
-## L224-229 6:7d81132067bc
+## L223-228 6:ed8ae26fa456
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -192,9 +190,9 @@ commit：f3e99d2fe
 | 走向直線距離最近的對方單位，不檢查陣亡，是原版 bug | ghidra 0x13EFA-0x13F2A fd2_ai_advance_to_nearest_team_target；run 相關結果 R-10：未修改的原版以 runtime 確認 | 修改 | 新增 bug；原文只列函式名 |
 | 實際走路的步驟 | repo program_info/pathfind.md | 改成連結 | 正本是 pathfind.md |
 | 在地圖左上角可能走出地圖而卡死，是原版 bug | ghidra 0x141E2-0x141E7 fd2_ai_seek_optimal_position；ghidra 0x14EB7 fd2_ai_walk_to_target_tile；run 相關結果 P1-132：未修改的原版以 runtime 確認 | 修改 | 新增 |
-| 休息的回復量與沒有作用的情形 | ghidra 0x14002 fd2_ai_pass_turn_with_heal；ghidra 0x1400A fd2_ai_pass_turn_with_heal；ghidra 0x140F4-0x1410A fd2_ai_pass_turn_with_heal | 修改 | 原文漏了中毒與麻痺時不回復 |
+| 休息由這個函式執行 | ghidra 0x13FD4 fd2_ai_pass_turn_with_heal | 修改 | 規則收到同一份文件的「回合循環」 |
 
-## L233-241 7:049fdb4843e6
+## L232-240 7:049fdb4843e6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -204,7 +202,7 @@ commit：f3e99d2fe
 | 道具的結果位址與執行函式 | ghidra 0x53C33；ghidra 0x53C37；ghidra 0x53C3B；ghidra 0x53C3F；ghidra 0x15055 fd2_execute_ai_item_use | 保留 | |
 | 三個分數都小於 6 時回傳 0 | ghidra 0x14F62-0x14F7F fd2_attack_action_dispatch | 修改 | 原寫「AI 本回合無動作」；回傳 0 之後由 AI 類別決定移動或休息 |
 
-## L243-254 10:7f0174febe3c
+## L242-253 10:7f0174febe3c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -215,7 +213,7 @@ commit：f3e99d2fe
 | 只有物理攻擊會先移動 | src src/battle/btl_aisc.c:566-719 fd2_ai_score_physical_attack；src src/battle/btl_aisc.c:268-362 fd2_ai_score_offensive_spell；src src/battle/btl_aisc.c:407-504 fd2_ai_score_item_use | 修改 | 新增 |
 | 提早離開時不釋放緩衝區 | ghidra 0x15A08 fd2_ai_score_offensive_spell；ghidra 0x15A14 fd2_ai_score_offensive_spell；ghidra 0x156F2 fd2_ai_score_item_use；run 相關結果 P1-437：未修改的原版以 runtime 確認法術的部分，每次 404 bytes | 修改 | 新增 |
 
-## L258-267 7:512580668452
+## L257-266 7:512580668452
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -225,7 +223,7 @@ commit：f3e99d2fe
 | 同分的規則 | src src/battle/btl_aisc.c:705-713 fd2_ai_score_physical_attack | 修改 | 補上再相同時取先找到的 |
 | 地形只套用在飛行單位，與傷害公式相反，是原版 bug | ghidra 0x143D7 fd2_ai_score_physical_attack；ghidra 0x14540 fd2_ai_score_physical_attack；ghidra 0x1ED8C fd2_execute_attack_damage_calculation；run 相關結果 R-10：未修改的原版以 runtime 確認 | 修改 | 原文只說「並不一致」 |
 
-## L271-288 16:0b7597cd1688
+## L270-287 16:0b7597cd1688
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -236,7 +234,7 @@ commit：f3e99d2fe
 | 只比較威力，不看抗性與命中率 | src src/battle/btl_aisc.c:44-150 fd2_score_spell_candidate | 修改 | 新增 |
 | 其他法術固定 0 分，電腦不會施放 | ghidra 0x15B77 fd2_score_spell_candidate；ghidra 0x1534F fd2_execute_ai_offensive_spell；repo assets/spells.md | 修改 | 補上是哪些法術 |
 
-## L292-302 9:98ca31cd685b
+## L291-301 9:98ca31cd685b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -246,7 +244,7 @@ commit：f3e99d2fe
 | 光束炮拿法術編號當威力，是原版 bug | ghidra 0x15944-0x15946 fd2_score_item_candidate；ghidra 0x602AD data_fd2_battle_item_effect_table；run 相關結果 P1-50：未修改的原版以 runtime 確認 | 修改 | 原文寫了程式怎麼做，沒有說是 bug |
 | 光束炮影響整條直線，嘗試四個方向；距離與對象的規則 | repo assets/tables/item_effect.md；src src/battle/btl_aisc.c:407-504 fd2_ai_score_item_use | 改成連結 | 正本是 item_effect.md |
 
-## L306-313 6:ee4cda0caeec
+## L305-312 6:ee4cda0caeec
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -255,7 +253,7 @@ commit：f3e99d2fe
 | 敵方的目標最多 32 個 | run 讀 FDFIELD.DAT 33 張地圖，出戰名額加上不屬於敵方的出場紀錄，最多的是第 25 章 32 個 | 修改 | 新增 |
 | 其他情形的範圍最多 25 格 | run 讀法術表與道具表：範圍大於 3 的法術只有 0x0A～0x0C，道具只有光束炮。FDFIELD.DAT 中友軍沒有這三個法術，也沒有光束炮。範圍 3 是 25 格 | 修改 | 新增；這三個法術與光束炮只有敵方使用，目標是我方與友軍，由上一列保證 |
 
-## L317-319 3:13d2009666f4
+## L316-318 3:13d2009666f4
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -263,7 +261,7 @@ commit：f3e99d2fe
 | 觸發兩個時只執行後一個 | ghidra 0x13A95 fd2_check_tile_event_post_action | 修改 | 新增；編號存在同一個變數，後者蓋過前者 |
 | 條件與呼叫的時機 | repo program_info/field.md | 改成連結 | 正本是 field.md「踩格事件」；原文把格子的事件編號說成地形類別 |
 
-## L323-328 5:b98615c74222
+## L322-327 5:b98615c74222
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -272,7 +270,7 @@ commit：f3e99d2fe
 | `fd2_collect_dead_char_drops` 只收劇情對話，只有電腦施法使用 | ghidra 0x1B68F fd2_collect_dead_char_drops；ghidra 0x15433 fd2_execute_ai_offensive_spell | 修改 | 同上 |
 | 原版資料中沒有玩家因此少拿東西 | run 相關結果 P1-353：列出 30 章全部出場紀錄的掉落物與會法術的單位 | 修改 | 新增 |
 
-## L330-344 12:71b50fec864f
+## L329-343 12:71b50fec864f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -282,7 +280,7 @@ commit：f3e99d2fe
 | 電腦的物理攻擊以被攻擊的目標為接收者 | ghidra 0x1564C fd2_execute_ai_physical_attack | 修改 | 新增；結果是友軍打倒敵人時玩家拿不到，只依 asm 判定 |
 | 電腦施法的緩衝區只有 4 筆，最多 9 個對話，不會出問題 | ghidra 0x1542E-0x15433 fd2_execute_ai_offensive_spell；run 相關結果 P1-459：30 章出場紀錄中帶對話的單位以第 20 章 9 個最多，並核對堆疊的配置 | 修改 | 新增 |
 
-## L348-369 15:bf063ed5f5f9
+## L347-368 15:bf063ed5f5f9
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

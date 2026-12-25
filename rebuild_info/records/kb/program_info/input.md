@@ -62,7 +62,7 @@ commit：38252d496
 | --- | --- | --- | --- |
 | 隊伍狀態總覽等到按鍵後清空緩衝區，不讀鍵 | src src/ui_menu/status.c:476-494 fd2_open_party_status_overview_screen；ghidra 0x1B2EE, 0x1B389 fd2_open_party_status_overview_screen | 修改 | 新增 |
 
-## L67-91 23:60bede5fb17d
+## L67-93 25:ce8f27e1bd25
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -70,13 +70,14 @@ commit：38252d496
 | 各掃描碼對應的按鍵 | src src/include/input.h:23-42 bios_scancode；ext PC 鍵盤 scan code set 1 | 修改 | 原表把每個鍵在戰場主迴圈的動作也寫在這裡，與 ui_menu.md 重複，改成連結 |
 | 空白鍵只有 0x32004 換成 Enter，比較字元 0x20 | ghidra 0x3209C-0x320A8 fd2_wait_input_with_recruitment_repaint | 保留 | |
 | 0x52 是 Insert，換成 Enter；0x53 是 Delete，換成 Esc | ghidra 0x11B20-0x11B38 fd2_wait_for_input_with_idle；src src/include/input.h:23-42 bios_scancode | 修改 | 原寫 0x53 是「Numpad .」，漏了 Delete |
+| 哪些畫面照「換成」一欄換碼 | ghidra 0x30669-0x3071D fd2_save_slot_selector_ui；ghidra 0x19D7C-0x19DF2 fd2_dialog_yes_no_prompt_loop；ghidra 0x2CE34-0x2CE41 fd2_chapter_transition_menu；src src/anim/aniend.c:276-305 fd2_title_attract_and_main_menu；src src/field/chtrans.c:457-496 fd2_chapter_transition_menu | 修改 | 新增；原本分散寫在 dialog.md、save.md 與 town_menu.md，收到這裡 |
 | 0xE0 是數字鍵盤的 Enter 與「/」，換成 Enter | ghidra 0x11B19-0x11B25 fd2_wait_for_input_with_idle；ext INT 16h AH=10h 對數字鍵盤 Enter 回傳 E00Dh、對「/」回傳 E02Fh | 修改 | 原寫「擴展鍵前綴」；INT 16h 的方向鍵等在 AH 仍是自己的掃描碼，只有這兩個鍵的 AH 是 0xE0 |
 | 戰場主迴圈各鍵的動作 | repo program_info/ui_menu.md；src src/ui_menu/menu.c:197-345 fd2_game_main_loop | 改成連結 | 原表重複 ui_menu.md 的內容 |
 | G 鍵在戰場沒有作用 | ghidra 0x119B5-0x119B8 fd2_game_main_loop；ghidra 0x11AA3 fd2_game_main_loop | 修改 | 原寫「保留 no-op（章節特定用途）」；沒有任何章節用途的證據 |
 | G 鍵在城鎮選單換樂曲 | ghidra 0x2CE4D-0x2CE6D fd2_chapter_transition_menu；repo resource_info/fdmus.md | 改成連結 | 新增 |
 | 城鎮選單比對各章的隱藏熱鍵 | ghidra 0x2CEDE-0x2CEF7 fd2_chapter_transition_menu；repo assets/tables/chapter_town_metadata.md | 改成連結 | 新增 |
 
-## L93-117 19:43fd26036d9e
+## L95-119 19:43fd26036d9e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -93,7 +94,7 @@ commit：38252d496
 | 值是 6 時第二個參數是單位編號，不檢查標出的範圍 | ghidra 0x115D1-0x115DA, 0x11637-0x1163A fd2_wait_for_action_target_input | 修改 | 新增 |
 | 地形的查法 | repo program_info/pathfind.md；ghidra 0x116B6-0x116DC fd2_wait_for_action_target_input | 改成連結 | 新增；換列的規則在 pathfind.md |
 
-## L121-139 15:41ac30a24886
+## L123-141 15:41ac30a24886
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -110,7 +111,7 @@ commit：38252d496
 | 只比較是否改變的函式沒有影響 | ghidra 0x11AD9 fd2_wait_for_input_with_idle；ghidra 0x12DCE fd2_wait_for_input_v2；ghidra 0x18BC1 fd2_wait_input_with_status_panel_repaint；ghidra 0x32033 fd2_wait_input_with_recruitment_repaint；ghidra 0x13472 fd2_wait_one_bios_tick | 修改 | 新增 |
 | 未能以 runtime 確認 | infer 上面各列都由 asm 的比較與加減得出，沒有實際跑過這兩個時刻 | 修改 | 新增；註明依據 |
 
-## L143-154 11:9239580e1a4b
+## L145-156 11:9239580e1a4b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

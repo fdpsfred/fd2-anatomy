@@ -129,48 +129,50 @@ commit：3582bba4d
 | 回合數從 1 起算，只在初始化、敵方行動後與讀取進度時寫入 | ghidra 0x2066E fd2_init_battle_state_for_chapter；ghidra 0x1A5B9 fd2_run_full_turn_cycle；ghidra 0x103DF fd2_load_save_and_init_engine；src src/battle/btl_turn.c:733,755-757 fd2_run_full_turn_cycle；src src/life/main.c:494 fd2_load_save_and_init_engine | 修改 | 原文沒有寫讀取進度會還原 |
 | 同一回合依序是我方、友軍、敵方 | src src/battle/btl_turn.c:695-733 fd2_run_full_turn_cycle | 保留 |  |
 
-## L110-117 7:365c3e238187
+## L110-119 8:2eb87542f7f2
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 什麼時候執行回合循環 | src src/battle/btl_turn.c:222-246 fd2_check_all_player_acted_or_incapacitated；src src/ui_menu/menu.c:88-111 fd2_field_command_menu_loop；ghidra 0x135C5 fd2_check_all_player_acted_or_incapacitated | 修改 | 原文沒有寫，補上 |
-| 沒有行動、中毒、麻痺的我方單位回復 HP 上限的 1/5 | src src/battle/btl_turn.c:659-687 fd2_run_full_turn_cycle | 修改 | 原只寫 player heal pass，補上條件與數值 |
-| 三次回合事件的時機與回合數 | ghidra 0x1A4C5-0x1A4D1, 0x1A552-0x1A55E, 0x1A5B9, 0x1A78B-0x1A797 fd2_run_full_turn_cycle；src src/battle/btl_turn.c:695-702,712-727,733-796 fd2_run_full_turn_cycle | 修改 | 原把 phase 1 說成「我方回合結束」，實際是友軍結算與行動之前；改用淺白的表格，不再稱 6-phase |
+| 我方休息，並標記為已行動 | ghidra 0x1A3FC-0x1A47F fd2_run_full_turn_cycle；src src/battle/btl_turn.c:659-687 fd2_run_full_turn_cycle | 修改 | 原只寫 player heal pass |
+| 友軍與敵方的步驟：橫幅、清除旗標、事件、結算、行動的順序 | ghidra 0x1A4C7, 0x1A4EB, 0x1A543, 0x1A554-0x1A55E, 0x1A58F fd2_run_full_turn_cycle | 修改 | 函式名稱與清除旗標原本寫在 battle.md，收到這裡 |
+| 新的我方回合：回合數、橫幅、清除旗標、TURN n、事件、結算、移動游標的順序 | ghidra 0x1A5B9, 0x1A5FA, 0x1A78D-0x1A797 fd2_run_full_turn_cycle；src src/battle/btl_turn.c:611-800 fd2_run_full_turn_cycle | 修改 | 清除旗標與移動游標原本寫在 battle.md，收到這裡 |
+| 休息與結算異常狀態的規則 | repo program_info/battle.md | 改成連結 | 正本是 battle.md；原本在表中重述回復量與條件 |
 
-## L119-119 1:f578b1f05264
+## L121-121 1:f578b1f05264
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 第 2、3 步各檢查兩次結束碼，共四次，不是 0 就返回；第 4 步不檢查 | ghidra 0x1A4D9, 0x1A4F5, 0x1A566, 0x1A599 fd2_run_full_turn_cycle；src src/battle/btl_turn.c:697-699,703-705,719-721,728-730,795-799 fd2_run_full_turn_cycle | 修改 | 原只寫「多處檢查」 |
 
-## L121-122 2:a2ef05300a9c
+## L123-124 2:a2ef05300a9c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 第 1 回合會觸發 phase 1 與 0，不會觸發 phase 2 | ghidra 0x1A4C5, 0x1A552, 0x1A5B9, 0x1A78B fd2_run_full_turn_cycle；ghidra 0x205DA-0x20678 fd2_init_battle_state_for_chapter | 修改 | 原文說反了：說第 1 回合沒有 phase 1、0，但有 phase 2 |
 | 第 12 章有一項在第 1 回合敵方行動前觸發 | data FDFIELD.DAT[34]+0x3-0x5 | 修改 | 補上實例 |
 
-## L126-132 5:4ac02491222e
+## L128-134 5:4ac02491222e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 三種呼叫時機：玩家操作後、友軍與敵方行動時每個單位編號、中毒結算後 | ghidra 0x1197B fd2_game_main_loop；ghidra 0x1D8A0 fd2_npc_turn_phase_team1；ghidra 0x1D96C, 0x1D9FC fd2_enemy_turn_phase_team0；ghidra 0x1A94D fd2_tick_status_effects_and_show_messages；src src/ui_menu/menu.c:290-292 fd2_game_main_loop；src src/battle/btl_ai.c:43-62 fd2_npc_turn_phase_team1；src src/battle/btl_ai.c:97-137 fd2_enemy_turn_phase_team0；src src/battle/btl_turn.c:77-81 fd2_tick_status_effects_and_show_messages | 修改 | 原說在回合結束時從 fd2_run_full_turn_cycle 呼叫；全部呼叫處是這五個，都不在那裡直接呼叫 |
 | 傳入單位編號，判定函式都不使用 | src src/field/chpost.c:24-28,60-62,91-93,129-136,178-180,206-208,244-246,288-290,327-329,375-382,446-448,482-484,526-528,563-565,596-598,642-644,696-698；src src/battle/btl_turn.c:400-403 fd2_check_battle_end_default_handler | 保留 |  |
 
-## L136-139 3:e958605f36c0
+## L138-141 3:e958605f36c0
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 一般判定的內容與順序，主角與最後一個敵人都倒下時算戰敗 | ghidra 0x205BE-0x205D5 fd2_check_battle_end_condition；ghidra 0x2067D-0x206C4；src src/battle/btl_turn.c:358-378 fd2_check_battle_end_condition | 修改 | 原只寫「敵全滅得 2、主角死得 1」，補上先後順序 |
 | 11 章使用預設函式，它落入一般判定 | ghidra 0x205B4-0x205B9 fd2_check_battle_end_default_handler；ghidra 0x51B19 data_fd2_chapter_post_action_handler_table；run 讀 0x51B19 的 30 個指標，指向 0x205B4 的是第 1、3～9、11、14、24 章 | 保留 |  |
 
-## L143-144 2:cbc0287d68df
+## L145-146 2:cbc0287d68df
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 其餘 19 章有自己的函式；沒有做一般判定的章節敵人全滅不算勝利 | ghidra 0x208CF-0x20925 fd2_chapter_18_post_action；ghidra 0x20AAF-0x20B13 fd2_chapter_23_post_action；ghidra 0x20B72-0x20BF4 fd2_chapter_29_post_action；ghidra 0x20BF5-0x20C6E fd2_chapter_30_post_action | 修改 | 原寫「bypass default」，改說明後果 |
 
-## L146-164 19:4919713f7199
+## L148-166 19:4919713f7199
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -180,7 +182,7 @@ commit：3582bba4d
 | 第 23、25、26、29、30 章的條件 | src src/field/chpost.c:526-540 fd2_chapter_23_post_action；src src/field/chpost.c:563-573 fd2_chapter_25_post_action；src src/field/chpost.c:596-607 fd2_chapter_26_post_action；src src/field/chpost.c:642-663 fd2_chapter_29_post_action；src src/field/chpost.c:696-714 fd2_chapter_30_post_action；ghidra 0x20AAF-0x20B13 fd2_chapter_23_post_action；ghidra 0x20B72-0x20BF4 fd2_chapter_29_post_action；ghidra 0x20BF5-0x20C6E fd2_chapter_30_post_action | 修改 | 原說第 29 章的勝利是啟動三個祭壇或控制台；那三個旗標由三隻龍的掉落物事件設定，是擊倒三隻龍 |
 | 單位編號對應的角色 | run 以「我方欄位數 + 出場順序」由 FDFIELD.DAT 各章的出場紀錄算出表中每個編號的 char_id（第 2、10、12、13、15～21、23、25、30 章），再查 proper_nouns.md 的名稱；repo assets/proper_nouns.md | 修改 | 原把第 21 章的 0x10、0x11 寫成羅蘭、希爾法，順序相反；FDFIELD.DAT[61] 第 0 筆的 char_id 是 0x18（希爾法），第 1 筆是 0x17（羅蘭）。第 10 章也改成先卡納恩三世（0x32，char_id 0x87）、後索菲亞（0x33，char_id 0xB） |
 
-## L166-171 6:5673b61101d3
+## L168-173 6:5673b61101d3
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -189,20 +191,20 @@ commit：3582bba4d
 | 第 20 章不必打倒 0x10～0x23 的敵人 | src src/field/chpost.c:407-422 fd2_chapter_20_post_action；data FDFIELD.DAT[58]+0x83-0x28A | 修改 | 補上；這 20 個單位都是敵方的沼澤怪物 |
 | 第 29 章看掉落物事件設定的旗標，中毒致死不會觸發 | ghidra 0x20B7C-0x20B93 fd2_chapter_29_post_action；src src/field/chevt2.c:1099-1104 fd2_chapter_event_handler_49__ch29_dragon_down_1；src src/field/chevt2.c:1303-1308 fd2_chapter_event_handler_4d__ch29_dragon_down_2；src src/field/chevt2.c:1328-1333 fd2_chapter_event_handler_4e__ch29_dragon_down_3；data FDFIELD.DAT[85]+0x83-0xD0；src src/battle/btl_turn.c:42-79 fd2_tick_status_effects_and_show_messages | 修改 | 補上；完整敘述的正本是 known_bugs.md |
 
-## L173-173 1:08f97021c748
+## L175-175 1:08f97021c748
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 同時成立時，第 18、20、23 章算勝利，其他章算戰敗 | src src/field/chpost.c:292-300 fd2_chapter_18_post_action；src src/field/chpost.c:402-422 fd2_chapter_20_post_action；src src/field/chpost.c:530-539 fd2_chapter_23_post_action；src src/field/chpost.c:647-662 fd2_chapter_29_post_action；src src/field/chpost.c:701-713 fd2_chapter_30_post_action；src src/battle/btl_turn.c:364-377 fd2_check_battle_end_condition | 修改 | 原漏了第 20 章（最後才判勝利）；原寫「在盟友倒下前擊殺 boss 仍算過關」不是覆寫的效果，刪掉 |
 
-## L177-181 4:74ebb7cbf4bc
+## L179-183 4:74ebb7cbf4bc
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 0x53AD5 指向 32 個 byte，初始化清成 0，會存進戰場進度 | ghidra 0x25D33-0x25D3D main；ghidra 0x20607-0x20611 fd2_init_battle_state_for_chapter；src src/ui_menu/menufld.c:312-315；src src/life/main.c:476-477 fd2_load_save_and_init_engine | 修改 | 原文沒有寫清除與存檔 |
 | 以寶物編號為索引的項目表示已取走，寶箱據此換圖 | src src/ui_menu/menufld.c:62-63,97,177 fd2_handle_tile_event_interaction；src src/battle/btl_ai.c:728-751 fd2_enemy_turn_action_dispatcher；src src/anim/aniwalk.c:36-52 fd2_tick_tile_event_animations；run 掃描 33 張地圖的格子，事件編號最大是 12 | 修改 | 原文沒有寫這個主要用途，只寫「各章自訂用途」 |
 
-## L183-193 11:5b7a5fedd70f
+## L185-195 11:5b7a5fedd70f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -210,40 +212,40 @@ commit：3582bba4d
 | 第 25 章的項目 0：索爾與火龍（0x11）戰鬥後火龍倒下才設定，並給予炎龍劍 | src src/field/chevt2.c:385-398 fd2_chapter_event_handler_37__ch25_first_time；ghidra 0x353DA fd2_chapter_event_handler_37__ch25_first_time；data FDFIELD.DAT[73]+0x9D-0xB6 | 修改 | 原文沒有寫，補上 |
 | 第 27～30 章的項目 | src src/field/chevt2.c:691-694 fd2_chapter_event_handler_3e__ch27_dyn_turn_event；src src/field/chevt2.c:768-782 fd2_chapter_event_handler_40__ch27_mech_defeat_seq；src src/field/chevt2.c:814-817 fd2_chapter_event_handler_41__ch28_dyn_turn_event；src src/field/chevt2.c:921-927 fd2_chapter_event_handler_44__ch28_dialog_with_state；src src/field/chevt2.c:954-959 fd2_chapter_event_handler_45__ch28_dyn_turn_event；src src/field/chevt2.c:1037-1042 fd2_chapter_event_handler_47__ch28_mech_defeat_seq；src src/field/chevt2.c:1139-1147 fd2_chapter_event_handler_4a__ch29_dyn_turn_event；src src/field/chevt2.c:1201-1204 fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger；src src/field/chevt2.c:1252-1266 fd2_chapter_event_handler_4c__ch29_major_cinematic；src src/field/chevt2.c:1439 fd2_chapter_event_handler_51__ch30_boss_defeat_pump；src src/field/chevt2.c:1485-1507 fd2_chapter_event_handler_52__ch30_major_cinematic；ghidra 0x35C41-0x35C4A fd2_chapter_event_handler_4a__ch29_dyn_turn_event | 修改 | 原說第 29 章的 0x12～0x14 是三個祭壇格子，實際是三隻龍被擊倒；0x10 是出場群組 |
 
-## L197-199 3:b555050b6876
+## L199-201 3:b555050b6876
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 沒有腳本直譯器，以編號查函式表；執行時的戰場設定在 0x53A55 | ghidra 0x1A831-0x1A85A fd2_fire_chapter_turn_events_for_phase；src src/rsrc/rsrc.c:359-361 fd2_load_chapter_battle_data | 保留 |  |
 | 戰場設定的格式 | repo resource_info/fdfield.md | 改成連結 | 原重複寫了各表的位移、大小與欄位，還用舊名 event_code、consequence_idx、event_type；正本在 fdfield.md |
 
-## L201-208 7:e833314f49a4
+## L203-210 7:e833314f49a4
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 四種觸發方式、呼叫處與參數 | ghidra 0x1A858-0x1A85A fd2_fire_chapter_turn_events_for_phase；ghidra 0x19511 fd2_handle_tile_event_interaction；ghidra 0x1AC1A fd2_process_battle_drop_entries；ghidra 0x1199B-0x1199C fd2_game_main_loop；src src/battle/btl_turn.c:837-838 fd2_fire_chapter_turn_events_for_phase；src src/battle/btl_turn.c:1003-1005 fd2_process_battle_drop_entries；src src/ui_menu/menufld.c:179-182 fd2_handle_tile_event_interaction | 修改 | 原先說「雙重用途」，後面又列四條路徑，說法不一；合併成一張表，參數分別寫清楚 |
 
-## L210-210 1:e0187fed433d
+## L212-212 1:e0187fed433d
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 不檢查事件編號的範圍 | ghidra 0x1A854-0x1A85A fd2_fire_chapter_turn_events_for_phase；ghidra 0x1AC1A fd2_process_battle_drop_entries；ghidra 0x19511 fd2_handle_tile_event_interaction；ghidra 0x13A87-0x13A95 fd2_check_tile_event_post_action | 修改 | 原文沒有寫，補上 |
 
-## L214-216 3:d891466ea7bf
+## L216-218 3:d891466ea7bf
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 掃過 16 項，turn 與 phase 都相等就呼叫；0xFF 沒有特別處理 | ghidra 0x1A823-0x1A864 fd2_fire_chapter_turn_events_for_phase；src src/battle/btl_turn.c:833-840 fd2_fire_chapter_turn_events_for_phase | 修改 | 原以「回合數最多約 30」解釋 0xFF 不會相等；程式沒有這個上限，刪掉 |
 | 打到第 255 回合時空的回合事件全部符合，遊戲停住 | ghidra 0x1A840-0x1A85A fd2_fire_chapter_turn_events_for_phase；run 以未修改的原版在第 22 章打到第 255 回合，結束回合後停住，把空項的回合改成 1 就不會停 | 修改 | 原來只說平常不會等於回合數 |
 
-## L220-222 3:07cbae8d6e4f
+## L222-224 3:07cbae8d6e4f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 參數、寶物格與編號 0 的處理、比較觸發方式、記下 handler_idx | ghidra 0x13A44-0x13A9E fd2_check_tile_event_post_action；src src/battle/btl_turn.c:268-295 fd2_check_tile_event_post_action | 修改 | 原把格子的事件編號說成地形類別（terrain class）；0x13A6B 讀的是地圖格子 flags 的低 5 位元 |
 | 走到格子上每格檢查一次，完成行動時檢查一次 | src src/anim/aniwalk.c:138-149,231-233,337-339,428-430；src src/ui_menu/menu.c:464-488；src src/battle/btl_ai.c:795-800 | 修改 | 原只寫走入與行動兩種，補上每走一格就檢查 |
 
-## L224-229 5:3c3146971176
+## L226-231 5:3c3146971176
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -253,7 +255,7 @@ commit：3582bba4d
 | 玩家操作後先判定勝敗、再跑回合循環、最後才呼叫 | ghidra 0x1197B-0x1199C fd2_game_main_loop；src src/ui_menu/menu.c:290-298 fd2_game_main_loop；src src/battle/btl_turn.c:222-246 fd2_check_all_player_acted_or_incapacitated；src src/battle/btl_ai.c:47,101,124 | 修改 | 原來沒有這段順序 |
 | 當回合最後一個能行動的單位觸發的踩格事件會遺失 | ghidra 0x1197B-0x1199C fd2_game_main_loop；ghidra 0x1D853, 0x1D8F8, 0x1D9B0；run 以未修改的原版在第 28 章踩 (29,24)：最後一個行動時沒有觸發，下一回合還有別人沒行動時會觸發 | 修改 | 原來標為推論 |
 
-## L233-237 4:5bd70960a21b
+## L235-239 4:5bd70960a21b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -261,14 +263,14 @@ commit：3582bba4d
 | 只有第 26 章五個寶箱是事件寶物，都指向 0x3A；取得後五個都標記 | data FDFIELD.DAT[76]+0x53-0x61；src src/field/chevt2.c:514-538 fd2_chapter_event_handler_3a__ch26_pickup；run 掃描 30 章地圖的寶物格與 pickups，種類不是 0、1 的只有第 26 章編號 0～4，各有一格 | 保留 |  |
 | 0 元的金錢寶物會加上舊值，但沒有這種寶物 | ghidra 0x19429-0x19434, 0x19477, 0x194E3-0x194E8 fd2_handle_tile_event_interaction；src src/ui_menu/menufld.c:151-177 fd2_handle_tile_event_interaction；run 掃描 33 張地圖的寶物格，金錢寶物的金額沒有 0 | 修改 | 新增 |
 
-## L241-242 2:94a53c3efeea
+## L243-244 2:94a53c3efeea
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 兩個收集函式與各自收集的種類 | src src/battle/btl_turn.c:468-495 fd2_collect_dead_char_drops；src src/battle/btl_turn.c:518-546 fd2_collect_pending_death_drops；ghidra 0x1B6B7 fd2_collect_pending_death_drops；ghidra 0x1B653 fd2_collect_dead_char_drops | 修改 | 原只寫第一個函式 |
 | AI 施法用第二個，中毒致死不收集 | src src/battle/btl_ai.c:345-352；ghidra 0x15433；ghidra 0x1A941-0x1A94D fd2_tick_status_effects_and_show_messages；src src/battle/btl_turn.c:77-79 fd2_tick_status_effects_and_show_messages | 修改 | 補上 |
 
-## L246-258 12:fdeb0b33f57c
+## L248-260 12:fdeb0b33f57c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -276,27 +278,27 @@ commit：3582bba4d
 | 第 9、27、28 章的寫入者、時機與回合 | ghidra 0x34AA7-0x34AC5 fd2_chapter_event_handler_1e__ch9_laiten_defeat；ghidra 0x358AD-0x358BA fd2_chapter_event_handler_3e__ch27_dyn_turn_event；ghidra 0x359B0-0x359BB fd2_chapter_event_handler_41__ch28_dyn_turn_event；ghidra 0x35A39-0x35A44 fd2_chapter_event_handler_43__ch28_arm_turn_event；ghidra 0x35AED-0x35AF8 fd2_chapter_event_handler_45__ch28_dyn_turn_event；src src/field/chevt2.c:691-694,814-817,888-889,954-959；data FDFIELD.DAT[82]+0x169-0x16B | 修改 | 原說都由踩格事件改寫；第 9 章與第 28 章的一項由擊倒單位觸發，第 28 章寫入的是這一回合。原只詳述第 27 章，其餘叫讀者看 Ghidra |
 | 第 29、30 章的寫入者、時機與回合 | ghidra 0x35C64-0x35C71 fd2_chapter_event_handler_4a__ch29_dyn_turn_event；ghidra 0x35D38-0x35D5C fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger；ghidra 0x35D90-0x35DF1 fd2_chapter_event_handler_4c__ch29_major_cinematic；ghidra 0x35EF4-0x35F02 fd2_chapter_event_handler_4f__ch29_dyn_turn_event；ghidra 0x35F81-0x35F8E fd2_chapter_event_handler_51__ch30_boss_defeat_pump；src src/field/chevt2.c:1139-1147,1199-1206,1252-1268,1372-1379,1439-1441；data FDFIELD.DAT[88]+0x83-0x104 | 修改 | 原只寫「以同型 handler 控制」，改成逐項列出；事件由回合事件自己與擊倒單位排定 |
 
-## L260-260 1:d36558450db2
+## L262-262 1:d36558450db2
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 第 29 章項目 1 的 phase 是 2，其餘是 0 | data FDFIELD.DAT[85]+0x3-0xB；data FDFIELD.DAT[25]+0x3-0x8；data FDFIELD.DAT[79]+0x3-0x8；data FDFIELD.DAT[82]+0x3-0xB；data FDFIELD.DAT[88]+0x3-0x5 | 修改 | 補上 |
 | 第 27 章項目 1 沒有函式寫入回合 | data FDFIELD.DAT[79]+0x6-0x8；run 列出 0x53A55 的全部引用，寫入 turn_events 的函式中第 27 章只有 0x3E，寫的是項目 0 | 修改 | 補上 |
 
-## L264-265 2:6f749d3316e8
+## L266-267 2:6f749d3316e8
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 事件函式分在兩個檔案，名稱中的數字是編號 | src src/field/chevt1.c:171-1925；src src/field/chevt2.c:28-1685；run 讀 src/table/btltab.c 中 data_fd2_chapter_event_handler_table 的 90 個初值，與本表的名稱依序相同 | 修改 | 原寫位址範圍 0x34000-0x36100；改寫哪些編號在哪個檔案 |
 
-## L267-358 92:8598c4e3cef0
+## L269-360 92:8598c4e3cef0
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 90 個函式的名稱 | run 讀 src/table/btltab.c 中 data_fd2_chapter_event_handler_table 的 90 個初值，與本表的名稱依序相同；src src/table/btltab.c:75 data_fd2_chapter_event_handler_table | 保留 |  |
 | 90 個函式的編號、位址、使用的章與觸發次數 | compare 事件函式 | 修改 | 原「refs」欄只有總數，改成依觸發方式分開的項數；編號 0x41 補上第 27 章那一項。原有 category 欄，刪掉（見刪除） |
 
-## L360-365 6:b6aeba58655d
+## L362-367 6:b6aeba58655d
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

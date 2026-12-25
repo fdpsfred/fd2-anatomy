@@ -51,12 +51,12 @@ commit：9d9a3068e
 | 沼澤怪物與龍沒有反應 | ghidra 0x118F8-0x1190C fd2_game_main_loop；ghidra 0x119FC-0x11A10 fd2_game_main_loop；repo assets/races.md | 修改 | 原寫 portrait_id == 0x79 與 archetype_flag == 10 的「特殊標記格」；兩個欄位現名是 form_id 與 race_id，指的是沼澤怪物與龍這兩種單位 |
 | 沒行動、沒有麻痺的我方單位進入行動；其他顯示狀態畫面 | ghidra 0x1190C-0x1194D fd2_game_main_loop | 保留 |  |
 
-## L49-55 6:13284cefb629
+## L49-55 6:68c5a5c9ca03
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 返回後的五個步驟與順序 | ghidra 0x1194F-0x119A6 fd2_game_main_loop；ghidra 0x13594-0x135D4 fd2_check_all_player_acted_or_incapacitated | 修改 | 原寫只在行動結束後執行；看完狀態畫面也走同一段。最後一步是踩格事件 |
-| 回合、勝敗與踩格事件的細節 | repo program_info/battle.md；repo program_info/field.md | 改成連結 | 細節的正本在這兩份文件 |
+| 回合、勝敗與踩格事件的細節 | repo program_info/field.md | 改成連結 | 細節的正本在 field.md |
 
 ## L57-58 2:0805a737372a
 
@@ -127,7 +127,7 @@ commit：9d9a3068e
 | 四個選項的位置與執行內容 | src src/ui_menu/menu.c:538-659 fd2_player_inline_action_menu_dispatch；data FDOTHER.DAT[2] | 修改 | 補上位置；圖示與位置對得上 |
 | 不能選的條件 | ghidra 0x18DDE-0x18E31 fd2_player_inline_action_menu_dispatch；ghidra 0x18E70-0x18EC8 fd2_player_inline_action_menu_dispatch | 修改 | 原寫道具「無可用道具」時停用，其實只看背包是不是空的；法術只看有沒有學會，不看 MP |
 
-## L132-136 4:2bb3e3740c9f
+## L132-136 4:b13cc8715140
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -219,7 +219,7 @@ commit：9d9a3068e
 | --- | --- | --- | --- |
 | 四個選項與停用條件 | ghidra 0x19E25-0x19EAC fd2_field_menu_status_save_load_quit_dispatch；ghidra 0x19EFA-0x19F1A fd2_field_menu_status_save_load_quit_dispatch；src src/ui_menu/menufld.c:223-427 fd2_field_menu_status_save_load_quit_dispatch | 修改 | 原只列函式名稱，補上內容 |
 
-## L199-200 2:5858740a0d90
+## L199-200 2:559dddd5d700
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -246,61 +246,61 @@ commit：9d9a3068e
 | --- | --- | --- | --- |
 | 切換後重新展開；音樂以 1 秒改變音量 | ghidra 0x17364-0x1739A fd2_game_options_menu_loop；src src/ui_menu/menucfg.c:33-90 fd2_game_options_menu_loop | 修改 | 補上 |
 
-## L216-217 2:91eb37db425c
+## L216-218 3:d225e3ccdc09
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 音樂音效與另兩項的切換方式不同；值不是 0 或 1 時關不掉 | ghidra 0x173A5-0x173C6 fd2_game_options_menu_loop；repo program_info/save.md；repo program_info/known_bugs.md | 修改 | 補一句話與連結 |
 
-## L221-222 2:9117fb3b26f2
+## L222-223 2:9117fb3b26f2
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 五個選單共用；編號順序；游標變數 | src src/ui_menu/menucfg.c:125-192 fd2_open_cross_menu_with_slide；src src/include/ui_menu.h:44-50 menu_slot；ghidra 0x177FC fd2_settings_menu_input_step；repo program_info/dialog.md | 修改 | 原只說「多個 modal 共用」這個變數，補上編號的意義 |
 
-## L224-230 7:c7aeaa9533f6
+## L225-231 7:c7aeaa9533f6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 五個函式的用途 | src src/ui_menu/menucfg.c:305-315 fd2_select_first_enabled_menu_slot；src src/ui_menu/menucfg.c:125-192 fd2_open_cross_menu_with_slide；src src/ui_menu/menucfg.c:346-378 fd2_settings_menu_input_step；src src/ui_menu/menucfg.c:406-447 fd2_repaint_cross_menu_icons；src src/ui_menu/menucfg.c:226-284 fd2_close_cross_menu_with_slide | 修改 | 原本沒有寫，補上 |
 
-## L232-232 1:b49751293b53
+## L233-233 1:b49751293b53
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 畫格之間沒有等待 | src src/ui_menu/menucfg.c:125-192 fd2_open_cross_menu_with_slide；src src/ui_menu/menucfg.c:226-284 fd2_close_cross_menu_with_slide | 修改 | 補上 |
 
-## L234-235 2:ca9831c60954
+## L235-236 2:ca9831c60954
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 圖示的來源與編號算法 | src src/ui_menu/menucfg.c:406-447 fd2_repaint_cross_menu_icons；data FDOTHER.DAT[2] | 修改 | 補上；逐張看過圖示 |
 
-## L237-243 7:ee98593c95b3
+## L238-244 7:ee98593c95b3
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 各選單的組號 | src src/ui_menu/menu.c:538-659 fd2_player_inline_action_menu_dispatch；src src/ui_menu/menu.c:33-167 fd2_field_command_menu_loop；src src/ui_menu/status.c:641-809 fd2_item_command_menu_dispatch；src src/ui_menu/menufld.c:223-427 fd2_field_menu_status_save_load_quit_dispatch；src src/ui_menu/menucfg.c:33-90 fd2_game_options_menu_loop；data FDOTHER.DAT[2] | 修改 | 補上；圖示內容與選項相符 |
 
-## L245-245 1:a58fbc43cd34
+## L246-246 1:a58fbc43cd34
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 底圖的保存與貼回 | repo program_info/dialog.md | 改成連結 | 正本是 dialog.md |
 
-## L247-249 2:490fb6be7561
+## L248-250 2:490fb6be7561
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 每格 4×4，地圖高度超過 40 列時 3×3 | src src/ui_menu/menufld.c:468-584 fd2_open_tactical_overview_zoom；src src/include/ui_menu.h:286-308 | 修改 | 原只有函式名稱，補上 |
 
-## L251-253 3:fca40e566131
+## L252-254 3:fca40e566131
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 縮小 7 格、畫方塊、放大 6 格 | src src/ui_menu/menufld.c:468-584 fd2_open_tactical_overview_zoom；ghidra 0x20246 fd2_open_tactical_overview_zoom | 修改 | 補上 |
 
-## L255-255 1:530bcbb4ecbc
+## L256-256 1:530bcbb4ecbc
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

@@ -242,37 +242,38 @@ commit：fb835e5ab
 | --- | --- | --- | --- |
 | 以基本調色盤計算後寫入 0x3C8、0x3C9，不改動它 | src src/gfx/palette.c:75-90 fd2_set_vga_palette_range；ghidra 0x286BD-0x28783 fd2_interpolate_palette_range_toward_color | 修改 | 原本只對 0x11D40 寫了埠號 |
 
-## L166-173 8:b700c7d8caec
+## L166-176 10:a5a1c139ebc6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 減去與加上，最低 0、最高 63 | src src/gfx/palette.c:75-160 fd2_set_vga_palette_range；ghidra 0x11D40-0x11E60 | 修改 | 補上相加的函式 |
 | 與指定的顏色混合，不含結束編號 | ghidra 0x286D3-0x28779 fd2_interpolate_palette_range_toward_color；ghidra 0x1FC7B, 0x1FD64, 0x28413, 0x284EF, 0x28538 | 修改 | 原表沒有列 |
+| 混色公式與 `blend` 的意義，只改寫一次調色盤 | src src/gfx/palette.c:462-479 fd2_interpolate_palette_range_toward_color；ghidra 0x286BD fd2_interpolate_palette_range_toward_color | 修改 | 公式原本寫在 anim.md，移到這裡 |
 | 淡出 64 步，每步 2 毫秒 | ghidra 0x1F503-0x1F524；src src/gfx/palette.c:550-560 fd2_play_palette_fade_to_black | 保留 | |
 | 淡入 65 步，每步 2 毫秒 | ghidra 0x1F530-0x1F554 fd2_play_palette_fade_in | 修改 | 原表沒有列 |
 | 0x25052 由亮還原，只用在第 27 章結束 | ghidra 0x2505E-0x25088 fd2_palette_overbright_settle_step_loop；run 列出 0x25052 的交叉參考，6 個都在 fd2_chapter_27_end | 修改 | 原表沒有列 |
 
-## L175-176 2:0d633bfac29e
+## L178-179 2:0d633bfac29e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 0x203BD 把 256 色設成同一色 | src src/gfx/palette.c:117-135 fd2_set_full_vga_palette_to_color | 修改 | 原表沒有列 |
 | 0x4DB9C 改的是緩衝區的像素 | ghidra 0x4DB9C-0x4DBB8 fd2_apply_palette_remap_run | 修改 | 同上 |
 
-## L180-181 2:246beafd5a20
+## L183-184 2:246beafd5a20
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 至少 2 tick 一步，16 步，改寫 0xE0～0xEF | ghidra 0x4DFCC-0x4E030 fd2_update_palette_cycle_anim | 修改 | 原本只寫「16-color top-range 循環」，補上範圍與速度 |
 
-## L183-183 1:6748f2427ebd
+## L186-186 1:6748f2427ebd
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 31 色都是相近的藍色 | ghidra 0x60003 | 修改 | 原寫用於水、熔岩與火；表裡沒有紅色或黃色 |
 | 主要用在水面與第 29、30 章的背景 | data FDOTHER.DAT[55]；run 自寫腳本掃描每張地圖實際擺放的圖磚與各張背景用到的顏色（FDSHAP.DAT、FDFIELD.DAT、FDOTHER.DAT），並畫出第 1、3、6、15、17、28 章的地圖檢視 | 修改 | 同上 |
 
-## L185-185 1:9ba4791b5661
+## L188-188 1:9ba4791b5661
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

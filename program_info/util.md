@@ -24,14 +24,12 @@
 
 ## 隊伍名單與戰場陣列
 
-這些工具用到兩個陣列，每筆都是 0x50 bytes 的 `runtime_char`（欄位見 [overview.md](overview.md)），
-以 `char_id`（+0x08）辨認角色：
+這些工具用到隊伍名單與戰場陣列，以 `char_id`（+0x08）辨認角色。兩個陣列的指標、筆數、容量與每筆的欄位見
+[overview.md](overview.md#單位資料-runtime_char)。
 
-- **隊伍名單**：指標 `data_fd2_shared_menu_party_roster_buffer_ptr` @ 0x53BF7，容量 32 筆，人數是
-  `data_fd2_shared_menu_party_member_count` @ 0x53BFB。第 0 格固定是主角索爾，兩個重排函式都不動這一格。
-- **戰場陣列**：指標 `data_fd2_battle_runtime_char_array_ptr` @ 0x53A45。戰鬥中指向戰場上所有單位；開啟出戰編成
-  畫面時，`fd2_chapter_transition_menu` 與 `fd2_enter_town_facility` 暫時讓它指向隊伍名單，畫面結束後設成 0。
-  所以下面在編成畫面使用的函式，即使讀的是戰場陣列的指標，看到的也是隊伍名單。
+- 隊伍名單第 0 格固定是主角索爾，兩個重排函式都不動這一格。
+- 出戰編成畫面開啟時，戰場陣列的指標暫時指向隊伍名單。所以下面在編成畫面使用的函式，即使讀的是戰場陣列的指標，
+  看到的也是隊伍名單。
 
 ### 查詢道具
 

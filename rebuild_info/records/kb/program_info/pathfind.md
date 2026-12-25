@@ -51,17 +51,18 @@ commit：4f5d16f7f
 | 距離計算的步數是該項資料的距離或範圍值 | ghidra 0x15A4F fd2_ai_score_offensive_spell；ghidra 0x14829-0x14849 fd2_compute_aoe_targets；src src/spell/spellsel.c:396-457 | 修改 | 新增；原文把步數一律說成移動力 |
 | AI 找遠處目標固定用 28 步 | ghidra 0x141A8 fd2_ai_seek_optimal_position；ghidra 0x14C72 fd2_ai_walk_to_target_tile；src src/include/battle.h:235 | 保留 | |
 
-## L61-68 7:293c670134ed
+## L61-67 6:1b48447c9cb1
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 各列數值、呼叫者清單與用到的列 | repo assets/tables/movement_cost.md | 改成連結 | 原本重述表的位址、列距與傳送時的用途，正本是 movement_cost.md |
 | 選列由呼叫者決定，預設用 `job_id` | ghidra 0x14BB6 fd2_ai_walk_to_target_tile；ghidra 0x188E1 fd2_player_action_menu_loop；ghidra 0x14153 fd2_ai_seek_optimal_position；ghidra 0x142E8 fd2_ai_score_physical_attack；ghidra 0x116B6 fd2_wait_for_action_target_input | 保留 | |
-| 飛行單位改用龍騎士；判定是職業龍騎士、種族龍人或魔族，達克塞例外 | ghidra 0x1F1A3-0x1F1CB fd2_check_char_is_flying；src src/battle/battle.c:420 fd2_check_char_is_flying；src src/include/common.h:554 | 修改 | 原寫「class 0x13（飛行類成本列）」；0x13 是職業編號，龍騎士 |
+| 飛行單位改用龍騎士 | ghidra 0x14BBB-0x14BC7 fd2_ai_walk_to_target_tile；src src/include/common.h:554 | 修改 | 原寫「class 0x13（飛行類成本列）」；0x13 是職業編號，龍騎士 |
+| 哪些單位會飛 | repo program_info/battle.md | 改成連結 | 正本是 battle.md；原本在這裡重述判定的條件 |
 | 達克塞改用劍士或鬥士，兩列內容相同 | ghidra 0x18902 fd2_player_action_menu_loop；ghidra 0x14BD5 fd2_ai_walk_to_target_tile；src src/include/common.h:441,536,551；run 比較 0x61646 起第 1 列與第 0x10 列的 20 bytes，相同 | 修改 | 原寫「特定特殊單位（id 0x1C）」與「0x10 特殊單位列」；是達克塞與鬥士 |
 | 計算距離時固定用第 0 列，每種地形都花 1 | ghidra 0x14852-0x14854 fd2_compute_aoe_targets；ghidra 0x159A5-0x159A7 fd2_ai_score_offensive_spell；ghidra 0x61646-0x61659 data_fd2_battle_movement_cost_table | 修改 | 新增；原文沒有寫 |
 
-## L70-81 10:047249aea208
+## L69-80 10:047249aea208
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -73,7 +74,7 @@ commit：4f5d16f7f
 | 看哪個欄位與判斷順序都不影響結果 | ghidra 0x1F1A3-0x1F1AA fd2_check_char_is_flying；src src/battle/btl_init.c:209,315；src src/ui_menu/promote.c:417-419 fd2_build_promotion_candidates_with_targets；ghidra 0x317EB-0x317EE fd2_build_promotion_candidates_with_targets | 修改 | 原文強調誰蓋過誰；飛行判定先排除 0x1C，轉職又只收 0x12 以下的形態，所以順序沒有差別 |
 | 0x1C 列在地形類別 0～5 中只能走進類別 4 | ghidra 0x61876-0x6187B data_fd2_battle_movement_cost_table | 修改 | 新增；說明沒有換列的後果 |
 
-## L85-97 10:34760a042f85
+## L84-96 10:34760a042f85
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -87,7 +88,7 @@ commit：4f5d16f7f
 | 有 0x40 不能走進；有 0x80 走進後步數變 0 | ghidra 0x4E193-0x4E19E fd2_flood_fill_neighbor_step | 保留 | |
 | 寫入剩餘步數，再從這一格繼續 | ghidra 0x4E1A0-0x4E1A3 fd2_flood_fill_neighbor_step；ghidra 0x4E0FA-0x4E0FC fd2_flood_fill_movement_range_recursive | 保留 | |
 
-## L99-110 10:70071a942aa4
+## L98-109 10:70071a942aa4
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -99,7 +100,7 @@ commit：4f5d16f7f
 | 後兩個的範圍是菱形 | ghidra 0x61646-0x61659 data_fd2_battle_movement_cost_table；ghidra 0x4E188 fd2_flood_fill_neighbor_step | 修改 | 新增；每格花 1 又沒有阻擋，走得到的就是橫向加縱向距離不超過步數的格子 |
 | 0x10 以上改成十字形 | ghidra 0x14834-0x14837 fd2_compute_aoe_targets；src src/battle/btl_aitg.c:715-730 fd2_compute_aoe_targets | 保留 | |
 
-## L114-119 4:8c70e5f18662
+## L113-118 4:8c70e5f18662
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -108,7 +109,7 @@ commit：4f5d16f7f
 | 方向值：下 0、左 1、上 2、右 3，與單位面向相同 | ghidra 0x4E27C fd2_pathfind_recursive_with_direction；ghidra 0x4E2B5 fd2_pathfind_recursive_with_direction；ghidra 0x4E2DA fd2_pathfind_recursive_with_direction；ghidra 0x4E302 fd2_pathfind_recursive_with_direction；src src/include/common.h:44-50 | 保留 | |
 | 起點、方向順序與花費的查法和範圍填充相同 | ghidra 0x4E20C-0x4E258 fd2_pathfind_to_destination；ghidra 0x4E28B-0x4E316 fd2_pathfind_recursive_with_direction；ghidra 0x4E330-0x4E34D fd2_pathfind_neighbor_step_with_tiebreak | 保留 | |
 
-## L121-125 5:5041aa8f22f9
+## L120-124 5:5041aa8f22f9
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -116,7 +117,7 @@ commit：4f5d16f7f
 | 模式 1 在步數相同時比方向段數，由 28 步搜尋使用 | ghidra 0x4E35B-0x4E371 fd2_pathfind_neighbor_step_with_tiebreak；ghidra 0x14C67-0x14C7D fd2_ai_walk_to_target_tile | 修改 | 新增使用者 |
 | 模式 2 不理會 0x40、0x80，記下有 0x40 的格子的座標 | ghidra 0x4E385-0x4E396 fd2_pathfind_neighbor_step_with_tiebreak；ghidra 0x4E3B3-0x4E3CE fd2_pathfind_record_destination_xy；ghidra 0x1419D-0x141B0 fd2_ai_seek_optimal_position | 修改 | 原寫「忽略障礙＋記錄目的地，每次都記下」；只有格上有 0x40 才記，記的是單位不是目的地 |
 
-## L127-132 5:76071b3e834d
+## L126-131 5:76071b3e834d
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -126,7 +127,7 @@ commit：4f5d16f7f
 | 格數不多於現存路徑就取代，相同時留後找到的 | ghidra 0x4E411-0x4E440 fd2_pathfind_check_destination_save_path | 保留 | |
 | 地形花費不一致時不一定是格數最少或花費最少 | ghidra 0x4E355-0x4E359 fd2_pathfind_neighbor_step_with_tiebreak；ghidra 0x4E417-0x4E41D fd2_pathfind_check_destination_save_path；run 以 Python 照 asm 的規則重寫搜尋：一張 4×2 的地圖回傳 3 格但花費較多的路，一張 2×4 的地圖回傳 5 格的路，而 3 格的路存在 | 修改 | 原寫「最短路徑」「最短步數」；進入條件比剩餘步數，存路徑比格數，兩者不一致 |
 
-## L134-137 4:e770528120d9
+## L133-136 4:e770528120d9
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -134,7 +135,7 @@ commit：4f5d16f7f
 | 找到時回傳 1，不是步數 | ghidra 0x4E3C6 fd2_pathfind_record_destination_xy | 修改 | 原文只說回傳步數 |
 | 起點仍與 (0, 0) 比較，站在 (0, 0) 時沒找到也回傳 0，呼叫者讀取未寫入的座標，單位可能走出地圖 | ghidra 0x4E268 fd2_pathfind_to_destination；ghidra 0x4E401-0x4E427 fd2_pathfind_check_destination_save_path；ghidra 0x1419F-0x141E7 fd2_ai_seek_optimal_position；run 未修改的原版，第 7 章戰場存檔只把 9 號敵人移到 (0,0)：敵方回合走到地圖外的 (237,16)，下一個敵方回合停住 | 修改 | 新增；原版 bug，完整敘述交給 known_bugs.md |
 
-## L141-150 8:5f403de504a9
+## L140-149 8:5f403de504a9
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -147,7 +148,7 @@ commit：4f5d16f7f
 | AI 的呼叫時機 | repo program_info/battle.md | 改成連結 | 原本放在「交叉引用」清單，併成一句 |
 | 移動後能不能施法 | repo program_info/spell.md | 改成連結 | 原本放在「交叉引用」清單，併成一句 |
 
-## L154-160 5:eba0cee32c6d
+## L153-159 5:eba0cee32c6d
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -157,7 +158,7 @@ commit：4f5d16f7f
 | 計算段數與存路徑時從第一層起讀方向 | ghidra 0x4E3DA-0x4E3F4 fd2_pathfind_count_unique_directions；ghidra 0x4E42B-0x4E440 fd2_pathfind_check_destination_save_path | 保留 | |
 | 只讀同一次搜尋寫入的內容，結束後沒有人讀，是暫存區 | ghidra 0x4E0DC-0x4E16D fd2_flood_fill_movement_range_recursive；ghidra 0x4E27C-0x4E32F fd2_pathfind_recursive_with_direction；run 以 Ghidra 列出 0x60079 的全部引用：0x4E0CC、0x4E252、0x4E3DA、0x4E42B | 保留 | |
 
-## L162-174 11:5a5f8e8579ba
+## L161-173 11:5a5f8e8579ba
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -170,7 +171,7 @@ commit：4f5d16f7f
 | 通常最深 29 層、232 bytes | run 以 Python 照 asm 的規則搜尋 40×20 的空地圖，28 步的最深層數是 29 | 保留 | |
 | 移動力 32 以上時第 33 層的 y 寫進搜尋模式；AI 走路的路徑緩衝區是 32 bytes，33 以上可能寫超過；正常遊玩到不了 32 | ghidra 0x4E27E fd2_pathfind_recursive_with_direction；ghidra 0x4E288 fd2_pathfind_recursive_with_direction；ghidra 0x6017A data_fd2_battle_pathfind_mode；ghidra 0x14BE9 fd2_ai_walk_to_target_tile；run 未修改的原版，只改存檔中索爾的移動力：32 時 0x6017A 變成 2 並走錯格，31 時正常，40 時全體移動蓋掉下一個堆積區塊的大小並停住，31 時正常；run 解 FDFIELD.DAT 的寶物與掉落並對照商店表：風精之羽最多 12 個 | 修改 | 原文斷言絕不會越界；漏算風精之羽，這個結論不成立 |
 
-## L178-196 18:f5bb8248a55b
+## L177-195 18:f5bb8248a55b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

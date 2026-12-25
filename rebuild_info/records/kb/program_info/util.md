@@ -31,16 +31,16 @@ commit：9f4ee1f41
 | 印出 ` Ans = …,   Length = …` 後等一個按鍵 | src src/util/misc.c:26-28 fd2_debug_print_ans_and_length；ghidra 0x16F18-0x16F4C fd2_debug_print_ans_and_length；ghidra 0x5014F-0x5016C | 修改 | 補上實際印出的文字（字串在 0x5014F 與 0x50152） |
 | 沒有呼叫者 | ghidra 0x16F0B fd2_debug_print_ans_and_length | 保留 | |
 
-## L27-34 7:a69df7b0ec6f
+## L27-32 5:35dd7fa21d89
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 每筆 0x50 bytes，`char_id` 在 +0x08 | ghidra 0x24BFA-0x24C0A fd2_find_template_char_by_id；src src/include/common.h:35-41 | 保留 | |
-| 名單的指標與人數的位址，容量 32 筆 | ghidra 0x53BF7 data_fd2_shared_menu_party_roster_buffer_ptr；ghidra 0x53BFB data_fd2_shared_menu_party_member_count；src src/life/main.c:120 | 修改 | 補上容量 |
+| 以 `char_id`（+0x08）辨認角色 | ghidra 0x24BFA-0x24C0A fd2_find_template_char_by_id；src src/include/common.h:35-41 | 保留 |  |
+| 兩個陣列的指標、筆數、容量與欄位 | repo program_info/overview.md | 改成連結 | 正本是 overview.md；原本在這裡重述一次 |
+| 編成畫面期間戰場陣列的指標指向隊伍名單 | ghidra 0x2CCCC-0x2CCDB fd2_chapter_transition_menu；ghidra 0x2D161-0x2D170 fd2_enter_town_facility；repo program_info/overview.md | 改成連結 | 原文把編成畫面讀到的陣列說成「現役戰鬥隊伍」；由誰切換、何時設回 0 的細節在 overview.md |
 | 第 0 格固定是索爾，兩個重排函式不動它 | src src/field/chinit.c:156-159 fd2_chapter_01_init；ghidra 0x3210E, 0x321DF-0x321E4 | 修改 | 原寫「羅特/索爾」；主角的名字是索爾，羅特不是角色名 |
-| 編成畫面期間戰場陣列的指標指向隊伍名單，之後設成 0 | ghidra 0x2CCCC-0x2CCDB fd2_chapter_transition_menu；ghidra 0x2D161-0x2D170 fd2_enter_town_facility | 修改 | 新增；原文把編成畫面讀到的陣列說成「現役戰鬥隊伍」，漏了這個切換 |
 
-## L38-41 4:2826f551d97b
+## L36-39 4:2826f551d97b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -48,7 +48,7 @@ commit：9f4ee1f41
 | 三個呼叫者都查天空之鑰 | ghidra 0x247BC-0x247C6 fd2_chapter_23_end；ghidra 0x25184-0x2518E fd2_chapter_27_end；ghidra 0x33B3D-0x33B47 fd2_chapter_27_init；src src/include/common.h:219 | 修改 | 原寫「如天空之鑰」，像是還查別的道具；三處都只查它 |
 | 兩章的我方欄位是 16 格，沒有出戰的人不查 | data FDFIELD.DAT[67]+0x1；data FDFIELD.DAT[79]+0x1；ghidra 0x1B8C1 fd2_count_occupied_inventory_slots | 修改 | 新增；原文沒有說明鑰匙要在出戰的人身上 |
 
-## L45-52 7:9f3904a83910
+## L43-50 7:9f3904a83910
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -60,14 +60,14 @@ commit：9f4ee1f41
 | 部隊總覽在第 17 章改顯示的失敗條件 | ghidra 0x1B5AC-0x1B5C3 fd2_render_party_status_overview_content | 修改 | 補上用途 |
 | 編成畫面在第 17 章先問她在不在隊伍 | ghidra 0x31C40-0x31C59 fd2_run_recruitment_or_branch_screen | 修改 | 原寫「必帶角色 gate」，補上只有第 17 章 |
 
-## L56-58 3:630e3f4dcbdc
+## L54-56 3:630e3f4dcbdc
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 四個函式都由編成畫面與它的繪製函式使用 | ghidra 0x31A60, 0x31A74, 0x31CB9, 0x31CCA, 0x31D2A, 0x31D34 fd2_run_recruitment_or_branch_screen；ghidra 0x31ECA, 0x31ED3 fd2_render_recruitment_select_screen | 修改 | 原寫「招募/分歧畫面」；它是選出戰隊員的畫面 |
 | 第 i 個 byte 對應名單第 i + 1 格，主角不列在畫面上 | ghidra 0x3214D-0x3215A fd2_reorder_party_by_selection；src src/gfx/rndmenu.c:998-1008 fd2_render_recruitment_select_screen | 保留 | |
 
-## L60-72 13:f1c54506718e
+## L58-70 13:f1c54506718e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -80,7 +80,7 @@ commit：9f4ee1f41
 | 必帶角色移到第 1 格，其餘照順序排在後面，重載小圖快取 | ghidra 0x321E4-0x3231A fd2_pin_required_char_to_party_slot1 | 保留 | |
 | 找不到時主角被複製到第 1 格、最後一人被擠出；呼叫者已先確認 | ghidra 0x321DB, 0x3223A-0x322A9 fd2_pin_required_char_to_party_slot1；ghidra 0x31CD4 fd2_run_recruitment_or_branch_screen | 修改 | 原寫「只有 0 或 1 個 match」，沒有說 0 個時的後果 |
 
-## L74-86 11:07fc0e94eaf7
+## L72-84 11:07fc0e94eaf7
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -90,7 +90,7 @@ commit：9f4ee1f41
 | 第 17、19 章只檢查不移動 | ghidra 0x31C57-0x31C88, 0x31CDD-0x31D3C fd2_run_recruitment_or_branch_screen | 修改 | 新增；原文沒有寫 |
 | 城鎮章隊伍沒有超過 16 人時不開編成畫面，第 28 章起戰前沒有城鎮 | ghidra 0x2D13D-0x2D15F fd2_enter_town_facility；src src/table/chtab3.c:34-37 data_fd2_chapter_no_town_flag_table；ghidra 0x2CCCC-0x2CCE7 fd2_chapter_transition_menu | 修改 | 新增；原文把重排寫成每章都會發生 |
 
-## L90-92 3:5665a753b930
+## L88-90 3:5665a753b930
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -98,7 +98,7 @@ commit：9f4ee1f41
 | 各系統都直接呼叫 | src src/ui_menu/chintro.c:142 fd2_run_town_shop_menu；src src/dialog/dialog.c:392 fd2_play_dialog_open_animation；src src/battle/btl_turn.c:713 fd2_run_full_turn_cycle；src src/battle/btl_ai.c:327 fd2_execute_ai_offensive_spell | 保留 | |
 | 以重複呼叫 INT 21h AH=2Ch 消耗時間 | ghidra 0x3DCD2-0x3DD02 __delay；ghidra 0x3DC9F-0x3DCC4 __delay_init | 修改 | 新增；原文沒有寫延遲怎麼算 |
 
-## L94-102 7:6ec2a3a30ad3
+## L92-100 7:6ec2a3a30ad3
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -107,7 +107,7 @@ commit：9f4ee1f41
 | 第 8、9 章事件跳到 0x353D1，毫秒數 100 與 200 | ghidra 0x34A07-0x34A09 fd2_chapter_event_handler_1b__ch8_cinematic；ghidra 0x34BD8-0x34BDD fd2_chapter_event_handler_1f__ch9_reinforcement | 修改 | 新增；原文沒有寫 |
 | 這四個函式在 src 寫成 delay | src src/field/chevt2.c:348 fd2_chapter_event_handler_36__ch24_cinematic；src src/field/chevt2.c:465 fd2_chapter_event_handler_39__ch26_cinematic；src src/field/chevt1.c:1187 fd2_chapter_event_handler_1b__ch8_cinematic；src src/field/chevt1.c:1364 fd2_chapter_event_handler_1f__ch9_reinforcement | 修改 | 新增 |
 
-## L106-109 4:ca2ae3f2a452
+## L104-107 4:ca2ae3f2a452
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

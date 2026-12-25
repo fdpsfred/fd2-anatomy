@@ -4,7 +4,8 @@
 戰場的操作與選單見 [ui_menu.md](ui_menu.md)，每一章的初始化與結束處理見 [field.md](field.md)。
 
 訊息的文字見 [global_text.md](../assets/text/global_text.md)，本文件以「第 0x… 頁」指它的頁碼；設施的圖片見
-[fdother.md](../resource_info/fdother.md#城鎮)，音樂的曲號見 [fdmus.md](../resource_info/fdmus.md#曲目與用途)，讀鍵見 [input.md](input.md)。
+[fdother.md](../resource_info/fdother.md#城鎮)，音樂的曲號見 [fdmus.md](../resource_info/fdmus.md#曲目與用途)。
+數字鍵盤的 Enter、Insert 與 Delete 在各畫面等於哪個鍵，見 [input.md](input.md#掃描碼)，下面不再逐一說明。
 
 ## 主要函式
 
@@ -42,24 +43,20 @@
 - `fd2_main_menu_dispatcher`（0x260E5）：在標題選單讀取 slot 存檔之後。
 
 它先釋放戰場的資料，再依隊伍名單從 `FDICON.B24` 重新載入地圖小圖，然後以 `data_fd2_chapter_no_town_flag_table`（0x526B9）決定下一章戰前有沒有城鎮
-（0x2CBF7–0x2CBFE）。沒有城鎮的是第 23、24、25、28、29、30 章，見 [chapter_no_town_flag.md](../assets/tables/chapter_no_town_flag.md)。
+（0x2CBF7–0x2CBFE）。各章的值見 [chapter_no_town_flag.md](../assets/tables/chapter_no_town_flag.md)。
 
 回傳 0 表示進入戰場，`main` 接著執行該章的初始化並播放音樂；回傳 1 表示玩家在酒店選了離開遊戲。
 
-隊伍名單在這段期間代替戰場上的單位：進入設施或編成畫面時，`data_fd2_battle_runtime_char_array_ptr`（0x53A45）指向隊伍名單，離開後設成 0
-（0x2D161–0x2D170、0x2D190–0x2D195、0x2D30A、0x2CCCC–0x2CCDB）。所以本文件的函式都以隊伍名單中的位置指定角色。
+在設施與編成畫面中，戰場單位的指標暫時指向隊伍名單，見 [overview.md](overview.md#單位資料-runtime_char)。
+所以本文件的函式都以隊伍名單中的位置指定角色。
 
 ### 沒有城鎮的章節
 
 1. 清除畫面，詢問「要記錄戰況嗎？」（第 0x19A 頁）。選「是」就開啟 slot 選擇畫面，可以連續存檔，按 Esc 離開，見 [save.md](save.md#slot-存檔)。
 2. 開啟[出戰編成畫面](#出戰編成畫面)，直到玩家確認出戰為止（0x2CCCC–0x2CCE7），然後把畫面變黑，進入戰場。
 
-存檔之後，選單圖集已經釋放，指標 `data_fd2_ui_menu_screen_sprite_atlas_buf_ptr`（0x54147）卻沒有清成 0（0x2CCBE–0x2CCC9）。
-`fd2_load_dat_resource` 看到傳入的舊指標不是 0 就先釋放它（0x111CB–0x111D0），所以下次載入圖集時，同一個位址會再釋放一次。
-那個位址如果還是空的，第二次釋放沒有作用；如果已經配置給別的資料，那份資料會被提前釋放。
-原版實測，第 23 章存檔後戰敗、回標題讀取 slot 時，被釋放的是還在使用的章節文字；第 24、25 章存檔後，
-下一次載入圖集時被釋放的可能是戰場背景。這兩種資料在下一場戰鬥開始時都會重新載入，中間沒有人讀取，
-實測的畫面與流程都正常。
+第 1 步存檔之後，選單圖集會被重複釋放一次，這是原版的缺陷，實測的畫面與流程都正常，見
+[known_bugs.md](known_bugs.md#沒有可見後果或正常遊玩走不到的缺陷)。
 
 ## 城鎮選單
 
@@ -82,7 +79,7 @@
 進入城鎮時游標在酒店。操作如下：
 
 - 左鍵讓游標加 1，右鍵減 1，在 0–4 之間循環（0x2CE7A–0x2CED2）。
-- Enter 或空白鍵進入設施，數字鍵盤的 Enter 與 Insert 也可以。
+- Enter 或空白鍵進入設施。
 - 神秘商店只能用隱藏熱鍵選到：游標停在指定的設施時按熱鍵，游標移到 5，再按 Enter 進入（0x2CEDE–0x2CEF7）。
   各章的熱鍵見 [chapter_town_metadata.md](../assets/tables/chapter_town_metadata.md#神秘商店的隱藏熱鍵)。
 - G 鍵換一首音樂（0x2CE4D–0x2CE6D），播放的順序見 [fdmus.md](../resource_info/fdmus.md#曲目與用途)。
@@ -96,7 +93,7 @@
 ## 城鎮設施
 
 五家設施的流程相同：載入圖集、淡入、老闆說招呼語、顯示四個選項，做完一件事再回到選項。四個選項排成一列，
-左右鍵循環移動，Enter 或空白鍵確定，Esc 離開設施；數字鍵盤的 Enter 與 Insert 等於 Enter，Delete 等於 Esc。回到選項時游標停在上次選的那一個。
+左右鍵循環移動，Enter 或空白鍵確定，Esc 離開設施。回到選項時游標停在上次選的那一個。
 
 | 設施 | 圖集（FDOTHER.DAT） | 選項 |
 |---|---|---|
@@ -125,8 +122,8 @@
 選中的位置留在 `data_fd2_ui_menu_cursor_idx`（0x53C57）。
 
 名單與道具清單都從畫面下方分 6 格滑入，由呼叫者以 `fd2_close_intro_dialog_with_slide_out`（0x2D31B）滑出並釋放緩衝區，
-做法見 [dialog.md](dialog.md#滑入式對話框)。移動游標時只重畫螢幕，沒有更新滑出用的影像，所以滑出時內容會跳回剛開啟的樣子
-（0x2DFD4–0x2DFE7、0x2E7EA–0x2E7F5），見 [known_bugs.md](known_bugs.md)。
+做法見 [dialog.md](dialog.md#滑入式對話框)。移動過游標之後，滑出時內容會跳回剛開啟的樣子，這是原版的 bug，
+見 [known_bugs.md](known_bugs.md#39-清單關閉時跳回剛開啟的樣子)。
 
 右下角的向下箭頭在「捲動位置加上一頁的數量，小於清單總數」時才畫（兩欄的清單在 0x2DAF5–0x2DB03）。清單總數
 `data_fd2_ui_menu_list_item_count`（0x5413F）只用來決定箭頭；游標能移動的範圍用的是另外的數字，所以總數不對時只有箭頭畫錯。
@@ -210,9 +207,9 @@
 第 27 章以前是 15 人，第 28 章起是 19 人（0x318D7–0x318E0）。畫面同時顯示還要選幾人，以及游標所在隊員的能力值。沒有選中的隊員畫成灰色。
 
 - 左右鍵移動一格，在頭尾循環；上下鍵移動一列，不循環。
-- Enter 或空白鍵切換選取，並把游標往右移一格。數字鍵盤的 Enter 與 Insert 等於 Enter。
+- Enter 或空白鍵切換選取，並把游標往右移一格。
 - 選滿人數就自動結束，不能少選。
-- Esc 或 Delete 放棄，函式回傳 0。
+- Esc 放棄，函式回傳 0。
 
 選滿後依序：
 

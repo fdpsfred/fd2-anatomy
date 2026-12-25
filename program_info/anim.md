@@ -37,9 +37,8 @@
 
 - 播放音效庫的第 0 個取樣。
 - 把背景與平台染色：0x00～0x03 用紅色，聖光彈、熾天使與風妖精用白色，其他用藍色。
-- 接下來 6 格，每格把調色盤第 0 色設成法術的顏色 30 毫秒，再改回黑色。顏色依法術編號查三張 36 bytes 的表：
-  `data_fd2_animation_spell_palette_flash_r_table` @ 0x51AAD、`data_fd2_animation_spell_palette_flash_g_table` @ 0x51AD1、
-  `data_fd2_animation_spell_palette_flash_b_table` @ 0x51AF5。
+- 接下來 6 格，每格把調色盤第 0 色設成法術的顏色 30 毫秒，再改回黑色。顏色取自與地圖演出共用的三張表，見
+  [spell.md](spell.md#調色盤閃爍)。
 
 ## 物理攻擊
 
@@ -60,8 +59,7 @@
 ## 法術 0x00～0x09 的全螢幕演出
 
 `fd2_play_spell_cast_sequence` @ 0x2A6BD 先把召喚與劍技轉給各自的函式，自己只處理火炎術到咒殺術（0x00～0x09）。
-玩家施放這些法術一律走這裡；電腦操作的單位只有在 `data_fd2_ui_game_speed_flag` 是 0 時才走這裡，否則改用
-[地圖上的法術動畫](#地圖上的法術動畫)。
+什麼時候播放這種演出、什麼時候改用[地圖上的法術動畫](#地圖上的法術動畫)，見 [spell.md](spell.md#兩種施法方式)。
 
 1. 施法者滑入，播放施法姿勢表的第一段。
 2. 開場段：畫面上是施法者與第一個目標，效果圖開始出現。
@@ -100,9 +98,8 @@
 
 括號內是初值在原版資料區的位址。召喚獸的圖與音效庫見 [fdother.md](../resource_info/fdother.md#法術)。
 
-混色由 `fd2_interpolate_palette_range_toward_color` @ 0x286BD（`src/gfx/palette.c`）計算：每個顏色分量是
-`(原色 − 目標色) × blend ÷ 0x28 + 目標色`，所以 `blend` 是 0x28 時為原色，0 時為目標色。它只改寫一次調色盤，漸變由呼叫者逐步改變
-`blend` 產生。標題畫面 `fd2_title_attract_and_main_menu` @ 0x1F894 也用它在純紅與淡藍白兩種顏色之間轉場。
+混色由 `fd2_interpolate_palette_range_toward_color` @ 0x286BD 計算，算法見 [gfx.md](gfx.md#調色盤)。標題畫面
+`fd2_title_attract_and_main_menu` @ 0x1F894 也用它在純紅與淡藍白兩種顏色之間轉場。
 
 ## 轉職演出
 
@@ -209,5 +206,5 @@
 ## 待機回復
 
 `fd2_ai_pass_turn_with_heal` @ 0x13FD4（`src/battle/btl_aitg.c`）用在兩種情形：電腦操作的單位沒有行動也沒有移動，或玩家的單位沒有移動就選
-「待機」。單位的 HP 未滿，而且沒有中毒也沒有麻痺時，鏡頭移到單位身上，播放回復音效，單位閃一次剪影，HP 回復最大值的五分之一，
-不超過上限。電腦操作的單位何時會走到這裡，見 [battle.md](battle.md)。
+「待機」。能回復 HP 時，鏡頭移到單位身上，播放回復音效，單位閃一次剪影；不能回復時沒有演出。回復的量與條件見
+[battle.md](battle.md#回合循環)。

@@ -35,11 +35,11 @@
 
 選定之後由 `fd2_main_menu_dispatcher` 執行：
 
-- START：章節設成第 1 章、隊伍人數設成 0，執行第 1 章的開場。
+- START：章節設成第 1 章、隊伍人數設成 0，執行第 1 章的開場，金錢在開場中設成 0。四個選項設定不會重設。
 - LOAD：開啟 slot 選擇畫面。選到有存檔的 slot 就還原隊伍與進度，再進入 `fd2_chapter_transition_menu`（0x2CAD7），也就是那一章開戰前的城鎮或存檔詢問。按 Esc 則回到標題畫面。
 - CONTINUE：以 `fd2_load_save_and_init_engine` 讀取戰場存檔，直接回到戰場。
 
-LOAD 先把 slot 的內容複製進遊戲狀態，才檢查它是不是空的（0x2602C–0x260A9）。所以選了空的 slot、再按 Esc 回標題選 START 時，新遊戲會沿用空 slot 裡的四個選項設定：金錢、章節與隊伍人數會重設，音樂、音效、遊戲速度與地形資訊的設定不會。空 slot 裡的值不是 0 或 1，而遊戲速度與地形資訊以 XOR 1 切換（0x173A5、0x173BA），值不會變回 0，因此無法切回一般速度，也關不掉地形資訊，見 [known_bugs.md](known_bugs.md)。
+LOAD 先把 slot 的內容複製進遊戲狀態，才檢查它是不是空的。所以選過空的 slot、再按 Esc 回標題選 START 時，新遊戲會帶著空 slot 裡的選項設定，遊戲速度與地形資訊因此關不掉。這是原版的 bug，見 [known_bugs.md](known_bugs.md#29-選過空的存檔欄位後新遊戲的設定關不掉)。
 
 ## 戰場存檔
 
@@ -59,7 +59,7 @@ LOAD 先把 slot 的內容複製進遊戲狀態，才檢查它是不是空的（
 4. 取回回合數、視窗與游標位置、隊伍人數、金錢與四個選項設定。
 5. 播放這一章我方回合的音樂，淡入畫面並顯示回合數。
 
-讀取時不檢查 `chapter_id` 是不是 `0xFF`（0x10143）。標題選單會先擋下這種檔案，戰場選單則不會：如果 `FD2.SAV` 是存 slot 時新建的，而且從來沒有存過戰場，在戰場上選「讀檔」就會以 `0xFF` 當成章節編號載入資源，印出記憶體不足的訊息後結束遊戲，見 [known_bugs.md](known_bugs.md)。
+讀取時不檢查有沒有戰場存檔。標題選單會先擋下，戰場選單不會：從來沒有存過戰場時，在戰場上選「讀檔」會讓遊戲結束。這是原版的 bug，見 [known_bugs.md](known_bugs.md#4-沒有戰場存檔時在戰場讀檔)。
 
 ## Slot 存檔
 
@@ -68,7 +68,7 @@ LOAD 先把 slot 的內容複製進遊戲狀態，才檢查它是不是空的（
 `fd2_save_current_state_to_slot` 有兩個呼叫者：
 
 - 城鎮酒店的「存檔」：`fd2_run_town_tavern_menu`（0x2FC85）。
-- 沒有城鎮的章節，在開戰前詢問「要記錄戰況嗎？」選「是」時：`fd2_chapter_transition_menu`。沒有城鎮的是第 23、24、25、28、29、30 章（`data_fd2_chapter_no_town_flag_table`，0x526B9）。
+- 沒有城鎮的章節，在開戰前詢問「要記錄戰況嗎？」選「是」時：`fd2_chapter_transition_menu`。哪幾章沒有城鎮見 [chapter_no_town_flag.md](../assets/tables/chapter_no_town_flag.md)。
 
 函式先讀入並還原舊檔，再開啟 slot 選擇畫面。每選一個 slot，就寫入隊伍名單、章節、隊伍人數、金錢與四個選項設定，然後把整個檔案寫回磁碟。寫完會再開啟選擇畫面，可以接著存別的 slot，按 Esc 才離開。有城鎮的章節每次寫完會顯示「記錄儲存完畢！」，沒有城鎮的章節不顯示（0x3017C）。
 
@@ -91,13 +91,13 @@ LOAD 先把 slot 的內容複製進遊戲狀態，才檢查它是不是空的（
 `fd2_save_slot_selector_ui` 從畫面下方滑入一個面板，列出 4 個 slot。每列是編號、章數與章節副標；空的 slot（`chapter_id` 是 `0xFF`）顯示「無儲存記錄」。游標所在的那一列用另一種文字顏色。
 
 - 上、下鍵移動游標，到頂端與底端就停住，不會繞回另一端。
-- Enter 或 Space 確定，Esc 取消。數字鍵盤的 Enter 與 Insert 等於 Enter，Delete 等於 Esc。
+- Enter 或 Space 確定，Esc 取消；數字鍵盤的 Enter、Insert 與 Delete 等於哪個鍵見 [input.md](input.md#掃描碼)。
 - 選中的 slot 編號（0 到 3）留在 `data_fd2_ui_menu_cursor_idx`（0x53C57）；函式確定時回傳 1，取消時回傳 -1。
 - 呼叫者開啟時從第一個 slot 開始；同一次存讀檔中重新開啟時，停在上次選的 slot。
 
 第二個參數決定讀鍵的方式：0 由函式自己以 INT 16h 讀鍵，用於標題選單與沒有城鎮的章節；非 0 時透過 `fd2_wait_for_input_dialog_with_blink`（0x16C57）讀鍵，用於城鎮酒店，等待時說話者的肖像會繼續眨眼。
 
-函式結束時不收起面板，由呼叫者以 `fd2_close_intro_dialog_with_slide_out`（0x2D31B）滑出面板並釋放緩衝區。移動游標時只重畫螢幕，沒有更新滑出用的面板影像，所以換過 slot 之後，面板滑出時反白會跳回剛開啟時的那一列（0x306BD–0x30705）。
+函式結束時不收起面板，由呼叫者以 `fd2_close_intro_dialog_with_slide_out`（0x2D31B）滑出面板並釋放緩衝區。換過 slot 之後，面板滑出時反白會跳回剛開啟時的那一列，這是原版的 bug，見 [known_bugs.md](known_bugs.md#39-清單關閉時跳回剛開啟的樣子)。
 
 ## 章節結束時寫回隊伍名單
 

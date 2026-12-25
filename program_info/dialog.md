@@ -27,7 +27,8 @@
 | 0x175A9 | `fd2_backup_cross_menu_area_to_buffer` | 保存十字選單下面的畫面 |
 | 0x17643 | `fd2_restore_cross_menu_area_from_buffer` | 貼回十字選單下面的畫面 |
 
-同一個檔裡的 `fd2_scroll_map_bg_down_by_rows` @ 0x24D22 捲動的是第 24 章的戰場背景，見 [`rsrc.md`](rsrc.md)；
+同一個檔裡的 `fd2_scroll_map_bg_down_by_rows` @ 0x24D22 捲動的是第 24 章的戰場背景，見
+[`gfx.md`](gfx.md#背景與圖磚fd2_composite_battle_tile_map--0x11eee)；
 `fd2_cleanup_dialog_sprite_buffer` @ 0x15E71 把先前保存的一塊畫面貼回去並釋放記憶體，戰場的動畫也使用它。
 
 ## 兩種對話框
@@ -94,7 +95,7 @@ uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx, uint32 render
 
 以角色編號指定的說話者由 `fd2_find_char_by_id_or_template` @ 0x12C60 尋找，結果放在 `data_fd2_dialog_current_speaker_char_ptr`。
 戰場與隊伍名單中都沒有這個角色時，指標是 0，函式不檢查就拿來使用（0x161A7、0x1628C），把記憶體位址 7 的內容當成頭像編號，畫面上會出現索爾轉職前的頭像。
-第 14 章的開場、第 16 與 23 章的結尾會遇到，這是原版的 bug，見 [`known_bugs.md`](known_bugs.md)。
+例如隊伍中沒有凱麗時的第 14 章開場。這是原版的 bug，會遇到的對話見 [`known_bugs.md`](known_bugs.md#33-說話者不在隊伍中時頭像變成索爾)。
 
 頁面結束時若對話框開著，同樣先等待按鍵再關閉，並把 `data_fd2_dialog_active_portrait_blit_offset` 設成 0。
 
@@ -155,7 +156,7 @@ uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx, uint32 render
 
 箭頭畫在文字區第 4 行的位置。`data_fd2_battle_tile_map_ptr` 不是 0 時離文字區左緣 96 像素，是 0（城鎮）時離 48 像素。
 
-等到按鍵後以 INT 16h 讀出，回傳掃描碼。數字鍵盤的 Enter 與 Insert 當成 Enter，Delete 當成 Esc。
+等到按鍵後以 INT 16h 讀出，回傳掃描碼。數字鍵盤的 Enter、Insert 與 Delete 會先換碼，見 [`input.md`](input.md#掃描碼)。
 
 這個函式沒有處理 tick 計數變小的情形（0x16D13～0x16D18）：計數由正轉負或午夜歸零時，眨眼與箭頭會停住，按鍵仍然有效。
 這是依 asm 得出的，未能以 runtime 確認，見 [`known_bugs.md`](known_bugs.md)。

@@ -7746,6 +7746,9 @@ Steps:
   - Write the battlefield units back into the party roster, then 索菲亞
     (CHAR_SOPHIA) and 萊汀 (CHAR_LAITEN) join; advance the current
     chapter by one.
+Original bug: 萊汀 is a player unit of this battle, but he joins only after
+the units have been written back (0x2376A, 0x2377B), so the levels, EXP and
+items he gained in it are lost.
 
 Paired init handler: fd2_chapter_10_init @ 0x3332B.
 Post-action handler: fd2_chapter_10_post_action @ 0x20707 (extra defeat

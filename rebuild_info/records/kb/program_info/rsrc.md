@@ -162,12 +162,12 @@ commit：4f5d16f7f
 | 結局的劇情對戰不釋放也不讀回 | src src/anim/anicine.c:387-392,569-576 fd2_play_full_combat_cinematic；ghidra 0x29098 fd2_play_full_combat_cinematic | 修改 | 原本沒有寫這個例外 |
 | 寫入與讀回的函式見 fd2_tmp.md | repo resource_info/fd2_tmp.md | 改成連結 | 原本重複說明，而且漏了讀取戰場存檔時的寫入 |
 
-## L154-158 4:c26fccbf110e
+## L154-158 4:949232d9a249
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 三塊 64000 bytes 的緩衝區與用途，由收起對話框的函式釋放 | ghidra 0x1957A-0x195F4 fd2_dialog_open_speaker_portrait；src src/dialog/dialog.c:1180-1195 fd2_close_intro_dialog_with_slide_out | 保留 | |
-| 載入頭像，左右翻轉後畫上去，6 個畫格滑入 | ghidra 0x1966A-0x196C7 fd2_dialog_open_speaker_portrait | 修改 | 補上左右翻轉 |
+| 三塊緩衝區、滑入的畫格與收起的方式 | repo program_info/dialog.md | 改成連結 | 正本是 dialog.md；原本在這裡重述一次 |
+| 載入頭像，左右翻轉後畫上去，再滑入對話框 | ghidra 0x1966A-0x196C7 fd2_dialog_open_speaker_portrait | 修改 | 補上左右翻轉 |
 | 0x80～0x84 是城鎮設施的說話者，位置固定在上半部，其他編號畫在下方對話框 | ghidra 0x195FC-0x19660 fd2_dialog_open_speaker_portrait；src src/include/common.h:515-519；repo resource_info/dato.md | 改成連結 | 原寫「五個固定座標的劇情角色特例」，其實是城鎮設施的說話者 |
 
 ## L162-167 5:7d27181918f0

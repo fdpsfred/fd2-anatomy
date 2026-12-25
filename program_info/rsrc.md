@@ -151,11 +151,11 @@ FD2.TMP 讀回全部內容。這段期間上表的三個全域保持不變，所
 
 ### 說話者頭像 `fd2_dialog_open_speaker_portrait` @ 0x1956B
 
-配置三塊 64000 bytes 的緩衝區，分別存放目前畫面的複本、加上對話框與頭像後的完成畫面，以及滑動時的工作畫面。接著從 DATO.DAT
-載入參數指定的頭像，左右翻轉後畫上去，最後以 6 個畫格讓對話框從下方滑入。三塊緩衝區由收起對話框的函式釋放。
+從 DATO.DAT 載入參數指定的頭像，左右翻轉後與對話框畫在一起，再讓對話框從畫面下方滑入。用到的緩衝區、滑入與收起的方式見
+[`dialog.md`](dialog.md#滑入式對話框)。
 
 編號 0x80～0x84 是城鎮設施的說話者，頭像畫在畫面上半部各自的固定位置；其他編號一律畫在下方對話框。編號與位置見
-[`dato.md`](../resource_info/dato.md#顯示位置)，對話框與文字的繪製見 [`dialog.md`](dialog.md)。
+[`dato.md`](../resource_info/dato.md#顯示位置)。
 
 ### 片頭插播的動畫 `fd2_load_and_fade_in_cinematic_image` @ 0x1F81E
 

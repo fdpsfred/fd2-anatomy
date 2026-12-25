@@ -167,10 +167,13 @@
 |---|---|---|
 | 0x11D40 | `fd2_set_vga_palette_range` | 每個分量減去指定的量，最低 0；減 0 就是還原 |
 | 0x11DF2 | `fd2_set_vga_palette_range_with_add` | 每個分量加上指定的量，最高 63 |
-| 0x286BD | `fd2_interpolate_palette_range_toward_color` | 與指定的顏色混合，混合量 0 是指定的顏色，40 是原色。不含結束編號，而呼叫者都傳 255，所以第 255 色不會變 |
+| 0x286BD | `fd2_interpolate_palette_range_toward_color` | 與指定的顏色混合，算法見下。不含結束編號，而呼叫者都傳 255，所以第 255 色不會變 |
 | 0x1F882 | `fd2_play_palette_fade_to_black` | 淡出到黑：減去的量由 0 加到 63，每步等 2 毫秒，共 64 步 |
 | 0x1F525 | `fd2_play_palette_fade_in` | 從黑淡入：減去的量由 64 減到 0，每步等 2 毫秒，共 65 步 |
 | 0x25052 | `fd2_palette_overbright_settle_step_loop` | 先變亮再逐步還原；只用在第 27 章的結束場景 |
+
+`fd2_interpolate_palette_range_toward_color` 算出的每個顏色分量是 `(原色 − 目標色) × blend ÷ 0x28 + 目標色`，所以 `blend` 是 0x28 時為原色，
+0 時為目標色。它只改寫一次調色盤，漸變由呼叫者逐步改變 `blend` 產生。
 
 `fd2_set_full_vga_palette_to_color`（0x203BD）不看基本調色盤，把 256 色全部設成同一個顏色。
 `fd2_apply_palette_remap_run`（0x4DB9C）改的不是調色盤，而是把緩衝區裡的一段像素經換色表換色。

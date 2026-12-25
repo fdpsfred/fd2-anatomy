@@ -36,3 +36,5 @@ Blocked by: 43, 45
   - `chapter_09.md`、`chapter_27.md`、`chapter_28.md`、`chapter_29.md`：`turn=0xFF` 不是「永遠不會等於回合數」，第 255 回合會等於，那時遊戲會停住，見 `program_info/known_bugs.md` 第 2 項。
   - `chapters/_index.md`：第 29 章的勝利旗標由擊倒三隻龍的掉落物事件設定，不是踩格事件；第 26 章的結尾對話只看渥德是否加入（0x24F35、0x24FB6），不是五個寶箱選哪一個；開場函式最小的是第 16、19～21 章的 10 bytes，不是第 13 章的 17 bytes；`game_event_flag` 是舊名。
   - 章節特有的原版 bug（援軍不來、援軍疊格、莎拉不加入、說話者頭像不對等）的正本是 `program_info/known_bugs.md`，章節文件寫一句話加連結。各章的勝敗條件與事件函式對照表的正本是 `program_info/field.md`。
+  - `chapter_10.md`：萊汀整場由玩家操作（FDFIELD 第 10 章紀錄 41，陣營 2），文件只寫章末加入；他在這一章的成長不會保留，見 `program_info/known_bugs.md`。
+  - `chapter_17.md`：沒有招募到的蜜蒂（紀錄 36，出場組 1）的陣營是我方，不是「友軍 NPC」；只依出場資料判斷，未以 runtime 確認。
