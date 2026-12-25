@@ -1,0 +1,2 @@
+entry	page	n	op	operand	name	status	basis	judge	note
+12	1	1	TOP_BY_SLOT	0x0F	獸人隊長	確定	第 1 頁只由事件 0x25 的 fd2_chapter_event_handler_25__ch12_orc_leader_defeat（0x34CCC）在 0x34CF5 顯示；它只登記在事件表的 0x51C25，觸發者是 FDFIELD 第 34 筆的紀錄 1（獸人隊長）的陣亡掉落（drop 02 25 00，由 0x1AC1A 呼叫），全章只有這一筆有事件掉落。陣列是我方 14 格（party_slot_count，0x00～0x0D），本章沒有群組 0 的紀錄，fd2_chapter_12_init 在 0x33419 最先放群組 1：紀錄 0（米亞斯多德）在 0x0E，紀錄 1（char_id 0x67、LV16）在 0x0F；戰場存檔 ch12.sav 的 0x0F 也是 0x67 獸人隊長。第 1 回合的群組 2（0x34C95）接在 0x19 以後，群組 3、4 在這一頁之後才放（0x34D12、0x34D45），都不影響這一格	agent	被打倒時說的話；台詞說還沒有結束，接著就放群組 3、4 的援軍
