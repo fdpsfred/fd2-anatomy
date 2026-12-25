@@ -296,29 +296,19 @@ const int32 data_fd2_ui_game_options_menu_slots_template[4] = { OPTIONS_SPRITE_G
 | 000517fc | data_crt_string_ieee_text_inf_517fc | 外部 | Watcom C 執行期函式庫的字串 inf；只被 __Nan_Inf 讀取 | 0004d433 |
 | 00051800 | data_crt_string_ieee_text_nan_51800 | 外部 | Watcom C 執行期函式庫的字串 nan；只被 __Nan_Inf 讀取 | 0004d43b |
 | 00051804 | data_crt_string_asctime_month_wday_packed_51804 | 外部 | Watcom C 執行期函式庫的月份與星期名稱字串；只被 _asctime 引用 | 0003fc6f, 0003fc4e |
-| 00051840 | data_ail_ini_parser_ctype_table | 外部 | 外部函式庫的字元分類表；只被 AIL_internal_parse_int_with_base 與 AIL_internal_API_read_INI_inner 引用 | 0003f298, 0003f369 |
+| 00051840 | data_ail_ctype_table | 外部 | 外部函式庫的字元分類表；只被 AIL_internal_parse_int_with_base 與 AIL_internal_API_read_INI_inner 引用 | 0003f298, 0003f369 |
 | 00051946 | data_crt_time_const_31_days_max_51946 | 刪除 | | 000473c1 |
 | 00051948 | data_crt_time_const_59_max_min_or_sec_51948 | 刪除 | | 00047491, 00047592 |
 | 0005194a | data_crt_year_day_cumulative_nonleap_mar_to_dec_5194a | 刪除 | | 00046e72 |
 | 0005195e | data_crt_year_day_cumulative_leap_5195e | 外部 | Watcom C 執行期函式庫的閏年累計日數表（13 個 int16：0、31、60…366）的起點；只被 mktime、__brktime、__isindst 引用 | 00046e5f, 000472bb, 000473b8 |
 | 00051960 | data_crt_year_day_cumulative_leap_jan_to_dec_51960 | 刪除 | | 000473b1 |
 | 00051978 | data_crt_ieee_pos_infinity_51978 | 外部 | Watcom C 執行期函式庫的 double 常數；只被 __math2err、strtod 讀取 | 0004970e, 0004d295 |
-| 00051980 | data_crt_matherr_error_msg_ptr_table_base_51980 | 外部 | Watcom C 執行期函式庫的 matherr 訊息指標表；只被 _matherr 引用 | 0004cd0d |
-| 00051984 | data_crt_matherr_error_msg_ptr_domain_51984 | 外部 | Watcom C 執行期函式庫的 matherr 訊息指標表（0x51980）的第 1 項 | 0004cd0d |
-| 00051988 | data_crt_matherr_error_msg_ptr_singularity_51988 | 外部 | Watcom C 執行期函式庫的 matherr 訊息指標表的第 2 項 | 0004cd0d |
-| 0005198c | data_crt_matherr_error_msg_ptr_overflow_5198c | 外部 | Watcom C 執行期函式庫的 matherr 訊息指標表的第 3 項 | 0004cd0d |
-| 00051990 | data_crt_matherr_error_msg_ptr_underflow_51990 | 外部 | Watcom C 執行期函式庫的 matherr 訊息指標表的第 4 項 | 0004cd0d |
-| 00051994 | data_crt_matherr_error_msg_ptr_tloss_51994 | 外部 | Watcom C 執行期函式庫的 matherr 訊息指標表的第 5 項 | 0004cd0d |
-| 00051998 | data_crt_matherr_error_msg_ptr_ploss_51998 | 外部 | Watcom C 執行期函式庫的 matherr 訊息指標表的第 6 項 | 0004cd0d |
+| 00051980 | data_crt_matherr_error_msg_ptr_table | 外部 | Watcom C 執行期函式庫的 matherr 訊息指標表，7 個指標，第 0 個是 NULL；只被 _matherr 引用 | 0004cd0d |
 | 0005199c | data_crt_ieee_pos_infinity_5199c | 外部 | Watcom C 執行期函式庫的 double 常數；只被 _Scale10V 讀取 | 0004d549 |
 | 000519a4 | data_crt_ieee_neg_infinity_519a4 | 外部 | Watcom C 執行期函式庫的 double 常數；只被 _Scale10V 讀取 | 0004d566 |
 | 000519ac | data_crt_ieee_dbl_max_519ac | 外部 | Watcom C 執行期函式庫的 double 常數；只被 _Scale10V 讀取 | 0004d554 |
-| 000519b4 | data_crt_ieee_dbl_min_neg_519b4 | 外部 | Watcom C 執行期函式庫的 double 常數；只被 _Scale10V 讀取 | 0004d571 |
-| 000519bc | data_crt_scale10_lookup_table_519bc | 外部 | Watcom C 執行期函式庫的 10 的次方表（每筆 int16 指數加 double）；只被 _Scale10V 引用 | 0004d581, 0004d5cb |
-| 000519be | data_crt_scale10_value_1e216_519be | 外部 | Watcom C 執行期函式庫的 10 的次方表第 0 筆的 double；只被 _Scale10V 讀取 | 0004d599, 0004d5b1 |
-| 000519c6 | data_crt_scale10_exp10_108_519c6 | 外部 | Watcom C 執行期函式庫的 10 的次方表第 1 筆的指數；只被 _Scale10V 讀取 | 0004d5cb, 0004d5e7 |
-| 000519c8 | data_crt_scale10_value_1e108_519c8 | 外部 | Watcom C 執行期函式庫的 10 的次方表第 1 筆的 double；只被 _Scale10V 讀取 | 0004d5d5, 0004d5e7 |
-| 000519d0 | data_crt_scale10_lookup_table_continuation_519d0 | 外部 | Watcom C 執行期函式庫的 10 的次方表第 2 筆起；_Scale10V 以每筆 10 byte 逐筆前進讀取 | 0004d5e7, 0004d5cb |
+| 000519b4 | data_crt_neg_dbl_max | 外部 | Watcom C 執行期函式庫的 double 常數 -DBL_MAX；只被 _Scale10V 讀取 | 0004d571 |
+| 000519bc | data_crt_scale10_table | 外部 | Watcom C 執行期函式庫的 10 的次方表（8 筆，每筆 int16 指數加 double：216、108、54、27、14、8、4、1）；只被 _Scale10V 引用 | 0004d581, 0004d5cb |
 | 00051a0c | data_fd2_ui_terrain_hud_panel_offset | 同名 | data_fd2_ui_terrain_hud_panel_offset | 0001ad3c, 0001ad5a, 0001ad6c |
 | 00051a10 | data_fd2_graphics_map_bg_scroll_row_count | 同名 | data_fd2_graphics_map_bg_scroll_row_count | 00024d39, 00024d41 |
 | 00051a11 | data_fd2_audio_bgm_last_set_track_id | 同名 | data_fd2_audio_bgm_last_set_track_id | 00025982, 00025997 |

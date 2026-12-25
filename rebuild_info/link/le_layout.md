@@ -60,7 +60,7 @@ library / 遊戲分區：FD2 自寫遊戲邏輯、Watcom CRT helper、Miles AIL 
 `../equivalence/pool_classification.md`。Object 1 內也存放部分由 Watcom CRT（MATH387 系列）
 emit 的「const data 嵌在 code segment」table -- 例如
 `data_crt_emu387_internal_constant_database_174b @ 0x49A06`、
-`data_crt_emu387_x87_opcode_dispatch_table_176ptrs @ 0x49AB4`、
+`data_crt_emu387_ea_dispatch_table @ 0x49AB4`、
 `data_crt_trig387_sin_octant_dispatch_table @ 0x3C796`。這些 const 屬 Watcom 9.5a 提供的
 lib obj，不是 FD2 自寫。
 
@@ -99,7 +99,7 @@ loader zero-fill。`_BSS` 的前段 `0x539EC..0x53FFF` 位於 file image 內（�
 
 #### Stack 與 cmdline buffer 重疊
 
-`data_crt_cmdline_and_env_path_buffer_4kb @ 0x546B0` 就是 4 KB 的程式 stack（`0x546B0..0x556AF`，
+`data_crt_program_stack_4kb @ 0x546B0` 就是 4 KB 的程式 stack（`0x546B0..0x556AF`，
 initial ESP = 0x556B0）。`_cstart_` 在 startup 早期把 PSP cmdline 與環境區塊後的程式路徑寫在 stack
 的最底端，並把字串之後的位址存進 0x52814（0x3CB46）；`__STK` 拿它當 stack 的下限（0x36CF2），所以
 有 stack 檢查的函式不會長到覆蓋這兩個字串。cmdline 之後由 `__Init_Argv` 拆成 argv

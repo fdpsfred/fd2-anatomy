@@ -144,6 +144,9 @@ enum /cpu_type | size=0x2
     386+ = 0x2
     486+ = 0x3
     x86 = 0x0
+struct /crt_scale10_entry | size=0xa | align=0x1 | packing=disabled
+    +0x000 | 0x2    | /short | exponent
+    +0x002 | 0x8    | /double | value
 struct /crt_xi_init_entry | size=0x6 | align=0x1 | packing=disabled
     +0x000 | 0x1    | /byte | bDone_flag
     +0x001 | 0x1    | /byte | bPriority
@@ -2125,6 +2128,18 @@ enum /flags | size=0x1
     OBJECT_16 = 0x40
     OFFSET_32 = 0x10
     ORDINAL_8 = 0x80
+funcdef /fnptr/ani_frame_decoder_fn = /void()
+    # Function Signature Data Type
+funcdef /fnptr/chapter_event_handler_fn = /void(/uint event_arg)
+    # Function Signature Data Type
+funcdef /fnptr/chapter_handler_fn = /void()
+    # Function Signature Data Type
+funcdef /fnptr/chapter_post_action_handler_fn = /void(/uint event_arg)
+    # Function Signature Data Type
+funcdef /fnptr/spell_cast_phase_handler_fn = /int(/uint caster_idx, /uint spell_effect_sheet, /uint view, /uint pitch, /uint phase)
+    # Function Signature Data Type
+funcdef /fnptr/spell_handler_fn = /void(/uint caster_idx, /uint target_count, /byte * target_idx_array)
+    # Function Signature Data Type
 struct /i86/BYTEREGS | size=0x10 | align=0x1 | packing=enabled
     +0x000 | 0x1    | /uchar | al
     +0x001 | 0x1    | /uchar | ah

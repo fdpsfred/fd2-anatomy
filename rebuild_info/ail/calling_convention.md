@@ -5,16 +5,10 @@ AIL vendor library 在 FD2.LE 中的 calling convention 例外和 client header
 
 ## 原型不寫呼叫慣例關鍵字
 
-`ailv3.h` 的原型都不寫 `__cdecl` 或其他呼叫慣例關鍵字。Ghidra 中是 `__cdecl` 的公開函式（105 個中的 103 個）以堆疊接引數，client（FD2 遊戲與
+`ailv3.h` 的原型都不寫 `__cdecl` 或其他呼叫慣例關鍵字。105 個公開函式都以堆疊接引數（`__cdecl`），client（FD2 遊戲與
 `tools/ail_extract/` 的測試程式 `tau.c`）一律以堆疊傳遞的旗標（`-3s`）編譯，預設的呼叫慣例就是正確的；以暫存器傳遞
 （`-3r`）編譯的 client 不能用這份 header。不寫關鍵字的原因：C++ 編譯器 WPP386 對帶 `__cdecl` 的函式不套用
 `#pragma aux`（W211），符號名稱變成 `_AIL_*` 而連結不到程式庫（`../src_conventions.md`「C++ 編譯器接受的寫法」）。
-
-其餘 2 個在 Ghidra 中是暫存器傳參（`__watcall`：引數在 EAX/EDX/EBX，內部以 EBX 為 loop counter 而不保存），header 對它們同樣不寫關鍵字；這兩個函式（`AIL_start_all_timers`、`AIL_stop_all_timers`）沒有參數，所以堆疊傳遞的 client 呼叫它們時沒有引數位置的問題。
-清單透過 Ghidra MCP 即時取得：
-```
-search_functions(name_pattern="^AIL_")  # 過濾 cc == __watcall
-```
 
 ## Caller-saved 暫存器 clobber convention
 

@@ -5,7 +5,8 @@
 000375b7 | 0x9 | /byte[9] | data_align_375b7 | USER_DEFINED
 000377a1 | 0x3 | /byte[3] | data_align_377a1 | USER_DEFINED
 0003c6f9 | 0x3 | /byte[3] | data_align_3c6f9 | USER_DEFINED
-0003c776 | 0x20 | /byte[32] | data_crt_trig387_pi_extended_const_table | USER_DEFINED
+0003c776 | 0x2 | /byte[2] | data_align_3c776 | USER_DEFINED
+0003c778 | 0x1e | /long_double_80[3] | data_crt_trig387_pi_extended_const_table | USER_DEFINED
 0003c796 | 0x20 | /pointer[8] | data_crt_trig387_sin_octant_dispatch_table | USER_DEFINED
 0003c962 | 0x2 | /byte[2] | data_align_3c962 | USER_DEFINED
 0003c966 | 0x72 | /byte[114] | data_crt_watcom_copyright_banner_with_sentinel_ptr | USER_DEFINED
@@ -21,65 +22,48 @@
 00040354 | 0xc | /byte[12] | data_align_40354_lea_nop_pad_12b | USER_DEFINED
 00041548 | 0x10 | /pointer[4] | switchD_00041574::data_ail_minimum_sample_buf_size_format_jump_table | USER_DEFINED
 00041558 | 0x8 | /byte[8] | data_align_41558_lea_nop_pad_8b | USER_DEFINED
-0004180c | 0x28 | /pointer[10] | data_ail_voc_dispatcher_v2_chunk_type_jump_table | USER_DEFINED
+0004180c | 0x28 | /pointer[10] | data_ail_voc_dispatcher_chunk_type_jump_table | USER_DEFINED
 00041db7 | 0x8 | /byte[8] | data_align_41db7 | USER_DEFINED
 00041dbf | 0x1 | /byte | data_align_41dbf_inter_fn_zero_byte | USER_DEFINED
-00045120 | 0x200 | /uint[128] | data_ail_dig_pitch_bend_freq_scale_lookup_uint32_127 | USER_DEFINED
+00045120 | 0x200 | /uint[128] | data_ail_dig_pitch_bend_freq_scale_table | USER_DEFINED
 0004651f | 0x1 | /byte[1] | data_align_4651f | USER_DEFINED
 00046aa4 | 0x25 | /string | data_crt_string_base36_digit_alphabet_46aa4 | USER_DEFINED
 00046b4d | 0x25 | /string | data_crt_string_base36_digit_alphabet_46b4d | USER_DEFINED
 00047638 | 0x200 | /pointer[128] | data_ail_dig_mixer_format_finaliser_dispatch_table_a | USER_DEFINED
-00047838 | 0x200 | /pointer[128] | data_ail_dig_mixer_per_sample_dispatch_table_b | USER_DEFINED
+00047838 | 0x200 | /pointer[128] | data_ail_dig_mixer_run_dispatch_table_b | USER_DEFINED
 000499fa | 0x2 | /byte[2] | data_align_499fa_inter_block_zero_word | USER_DEFINED
-000499fc | 0x4 | /undefined4 | data_crt_emu387_default_state_word_at_off_6c | USER_DEFINED
-00049a00 | 0x4 | /undefined4 | data_crt_emu387_default_state_word_at_off_70 | USER_DEFINED
-00049a04 | 0x2 | /undefined2 | data_crt_emu387_default_state_word_at_off_74 | USER_DEFINED
+000499fc | 0xa | /float10 | data_crt_emu387_const_zero | USER_DEFINED
 00049a06 | 0xae | /byte[174] | data_crt_emu387_internal_constant_database_174b | USER_DEFINED
-00049ab4 | 0x2c0 | /pointer[176] | data_crt_emu387_x87_opcode_dispatch_table_176ptrs | USER_DEFINED
+00049ab4 | 0x60 | /pointer[24] | data_crt_emu387_ea_dispatch_table | USER_DEFINED
+00049b14 | 0x60 | /pointer[24] | data_crt_emu387_sib_ea_dispatch_table | USER_DEFINED
+00049b74 | 0x100 | /pointer[64] | data_crt_emu387_memory_op_dispatch_table | USER_DEFINED
+00049c74 | 0x100 | /pointer[64] | data_crt_emu387_register_op_dispatch_table | USER_DEFINED
 00049d95 | 0x3 | /byte[3] | data_align_49d95 | USER_DEFINED
-0004a8f5 | 0x25 | /byte[37] | data_crt_emu387_int7_inline_dispatch_table_8ptrs_at_4a8f5 | USER_DEFINED
-0004aa34 | 0x4 | /undefined * | data_crt_emu387_int7_inline_dispatch_table_8ptrs_at_4aa34 | USER_DEFINED
-0004aa38 | 0x4 | /undefined * | - | -
-0004aa3c | 0x4 | /undefined * | - | -
-0004aa40 | 0x4 | /undefined * | - | -
-0004aa44 | 0x4 | /undefined * | - | -
-0004aa48 | 0x4 | /undefined * | - | -
-0004aa4c | 0x4 | /undefined * | - | -
-0004aa50 | 0x4 | /undefined * | - | -
-0004aab5 | 0x213 | /byte[531] | data_crt_emu387_int7_inline_dispatch_table_8ptrs_at_4aab5 | USER_DEFINED
-0004acd0 | 0x4 | /undefined * | data_crt_emu387_int7_inline_dispatch_table_8ptrs_at_4acd0 | USER_DEFINED
-0004acd4 | 0x4 | /undefined * | - | -
-0004acd8 | 0x4 | /undefined * | - | -
-0004acdc | 0x4 | /undefined * | - | -
-0004ace0 | 0x4 | /undefined * | - | -
-0004ace4 | 0x4 | /undefined * | - | -
-0004ace8 | 0x4 | /undefined * | - | -
-0004acec | 0x4 | /undefined * | - | -
-0004adda | 0x110 | /byte[272] | data_crt_emu387_int7_inline_dispatch_table_8ptrs_at_4adda | USER_DEFINED
-0004aef2 | 0x81 | /byte[129] | data_crt_emu387_int7_inline_dispatch_table_8ptrs_at_4aef2 | USER_DEFINED
-0004b1a3 | 0x1 | /byte | data_crt_emu387_int7_inline_dispatch_table_4b184_entry7_high_byte_at_4b1a3 | USER_DEFINED
-0004b339 | 0x20 | /byte[32] | data_crt_emu387_int7_inline_dispatch_table_8ptrs_at_4b339 | USER_DEFINED
+0004a8f5 | 0x20 | /pointer[8] | data_crt_emu387_int7_inline_dispatch_table_8ptrs_at_4a8f5 | USER_DEFINED
+0004aa34 | 0x20 | /pointer[8] | data_crt_emu387_int7_inline_dispatch_table_8ptrs_at_4aa34 | USER_DEFINED
+0004aab5 | 0x20 | /pointer[8] | data_crt_emu387_int7_inline_dispatch_table_8ptrs_at_4aab5 | USER_DEFINED
+0004acd0 | 0x20 | /pointer[8] | data_crt_emu387_int7_inline_dispatch_table_8ptrs_at_4acd0 | USER_DEFINED
+0004adda | 0x20 | /pointer[8] | data_crt_emu387_int7_inline_dispatch_table_8ptrs_at_4adda | USER_DEFINED
+0004aef2 | 0x20 | /pointer[8] | data_crt_emu387_int7_inline_dispatch_table_8ptrs_at_4aef2 | USER_DEFINED
+0004af7b | 0x20 | /pointer[8] | data_crt_emu387_int7_inline_dispatch_table_8ptrs_at_4af7b | USER_DEFINED
+0004b184 | 0x20 | /pointer[8] | data_crt_emu387_int7_inline_dispatch_table_8ptrs_at_4b184 | USER_DEFINED
+0004b339 | 0x20 | /pointer[8] | data_crt_emu387_int7_inline_dispatch_table_8ptrs_at_4b339 | USER_DEFINED
 0004b99c | 0x3 | /byte[3] | data_align_nop3_within_int7_at_4b99c | USER_DEFINED
-0004bd47 | 0x80 | /byte[128] | data_crt_emu387_int7_mantissa_precision_mask_table_16dwords | USER_DEFINED
-0004bf3b | 0x5 | /byte[5] | data_crt_emu387_int7_align_int3_padding_5b_at_4bf3b | USER_DEFINED
-0004bf40 | 0xa | /float10 | data_crt_emu387_int7_atan_coeff_neg_one_third_at_4bf40 | USER_DEFINED
-0004bf4a | 0xa | /float10 | data_crt_emu387_int7_atan_coeff_one_at_4bf4a | USER_DEFINED
-0004c2f5 | 0x60 | /byte[96] | data_align_nop1_within_int7_at_4c2f5 | USER_DEFINED
-0004c569 | 0xb5 | /byte[181] | data_align_nop1_within_int7_at_4c569 | USER_DEFINED
+0004bd47 | 0x80 | /uint[32] | data_crt_emu387_int7_fraction_mask_table | USER_DEFINED
+0004befa | 0x5a | /long_double_80[9] | data_crt_emu387_int7_atan_coeff_table | USER_DEFINED
+0004c2f5 | 0x1 | /byte[1] | data_align_nop1_within_int7_at_4c2f5 | USER_DEFINED
+0004c2f6 | 0x46 | /long_double_80[7] | data_crt_emu387_int7_ln_coeff_table | USER_DEFINED
+0004c569 | 0x1 | /byte[1] | data_align_nop1_within_int7_at_4c569 | USER_DEFINED
+0004c56a | 0x5a | /long_double_80[9] | data_crt_emu387_int7_sin_coeff_table | USER_DEFINED
+0004c5c4 | 0x5a | /long_double_80[9] | data_crt_emu387_int7_cos_coeff_table | USER_DEFINED
 0004c61e | 0x12 | /undefined2[9] | data_crt_emu387_int7_word_lookup_table_9entries_at_4c61e | USER_DEFINED
 0004c84b | 0x1 | /byte[1] | data_align_nop1_within_int7_at_4c84b | USER_DEFINED
-0004c84c | 0x4 | /undefined4 | data_crt_emu387_int7_const_pow2_one_sixteenth_at_4c84c | USER_DEFINED
-0004c850 | 0x4 | /undefined4 | data_crt_emu387_int7_const_pow2_one_sixteenth_mantissa_high_at_4c850 | USER_DEFINED
-0004c854 | 0x2 | /undefined2 | data_crt_emu387_int7_const_pow2_one_sixteenth_signexp_at_4c854 | USER_DEFINED
-0004c856 | 0x4 | /undefined4 | data_crt_emu387_int7_const_pow2_one_eighth_at_4c856 | USER_DEFINED
-0004c85a | 0x4 | /undefined4 | data_crt_emu387_int7_const_pow2_one_eighth_mantissa_high_at_4c85a | USER_DEFINED
-0004c85e | 0x2 | /undefined2 | data_crt_emu387_int7_const_pow2_one_eighth_signexp_at_4c85e | USER_DEFINED
-0004c860 | 0x14 | /byte[20] | data_crt_emu387_int7_const_pow2_one_quarter_at_4c860 | USER_DEFINED
+0004c84c | 0x28 | /long_double_80[4] | data_crt_emu387_int7_pow2_fraction_table | USER_DEFINED
 0004d33d | 0x3 | /byte[3] | data_align_4d33d | USER_DEFINED
 0004d44f | 0x1 | /byte[1] | data_align_4d44f | USER_DEFINED
 0004d7ba | 0x2 | /byte[2] | data_align_4d7ba | USER_DEFINED
 0004d939 | 0x3 | /byte[3] | data_align_4d939 | USER_DEFINED
-0004da58 | 0xb0 | /byte[176] | data_crt_inline_pow10_table_inside_Bin2String_body | USER_DEFINED
+0004da58 | 0xb0 | /uint[44] | data_crt_pow10_uint64_table | USER_DEFINED
 0004db62 | 0x2 | /byte[2] | data_align_4db62 | USER_DEFINED
 00050000 | 0x4 | /byte[4] | data_crt_nullarea | USER_DEFINED
 00050004 | 0x14 | /char[20] | data_fd2_string_save_load_oom_msg_load_pbuf | USER_DEFINED
@@ -378,26 +362,16 @@
 000517fc | 0x4 | /char[4] | data_crt_string_ieee_text_inf_517fc | USER_DEFINED
 00051800 | 0x4 | /char[4] | data_crt_string_ieee_text_nan_51800 | USER_DEFINED
 00051804 | 0x3c | /string | data_crt_string_asctime_month_wday_packed_51804 | USER_DEFINED
-00051840 | 0x100 | /byte[256] | data_ail_ini_parser_ctype_table | USER_DEFINED
+00051840 | 0x100 | /byte[256] | data_ail_ctype_table | USER_DEFINED
 00051944 | 0x1a | /short[13] | data_crt_year_day_cumulative_nonleap_51944 | USER_DEFINED
 0005195e | 0x1a | /short[13] | data_crt_year_day_cumulative_leap_5195e | USER_DEFINED
 00051978 | 0x8 | /double | data_crt_ieee_pos_infinity_51978 | USER_DEFINED
-00051980 | 0x4 | /pointer | data_crt_matherr_error_msg_ptr_table_base_51980 | USER_DEFINED
-00051984 | 0x4 | /undefined * | data_crt_matherr_error_msg_ptr_domain_51984 | USER_DEFINED
-00051988 | 0x4 | /undefined * | data_crt_matherr_error_msg_ptr_singularity_51988 | USER_DEFINED
-0005198c | 0x4 | /undefined * | data_crt_matherr_error_msg_ptr_overflow_5198c | USER_DEFINED
-00051990 | 0x4 | /undefined * | data_crt_matherr_error_msg_ptr_underflow_51990 | USER_DEFINED
-00051994 | 0x4 | /undefined * | data_crt_matherr_error_msg_ptr_tloss_51994 | USER_DEFINED
-00051998 | 0x4 | /undefined * | data_crt_matherr_error_msg_ptr_ploss_51998 | USER_DEFINED
+00051980 | 0x1c | /pointer[7] | data_crt_matherr_error_msg_ptr_table | USER_DEFINED
 0005199c | 0x8 | /double | data_crt_ieee_pos_infinity_5199c | USER_DEFINED
 000519a4 | 0x8 | /double | data_crt_ieee_neg_infinity_519a4 | USER_DEFINED
 000519ac | 0x8 | /double | data_crt_ieee_dbl_max_519ac | USER_DEFINED
-000519b4 | 0x8 | /double | data_crt_ieee_dbl_min_neg_519b4 | USER_DEFINED
-000519bc | 0x2 | /word | data_crt_scale10_lookup_table_519bc | USER_DEFINED
-000519be | 0x8 | /double | data_crt_scale10_value_1e216_519be | USER_DEFINED
-000519c6 | 0x2 | /word | data_crt_scale10_exp10_108_519c6 | USER_DEFINED
-000519c8 | 0x8 | /double | data_crt_scale10_value_1e108_519c8 | USER_DEFINED
-000519d0 | 0x3c | /byte[60] | data_crt_scale10_lookup_table_continuation_519d0 | USER_DEFINED
+000519b4 | 0x8 | /double | data_crt_neg_dbl_max | USER_DEFINED
+000519bc | 0x50 | /crt_scale10_entry[8] | data_crt_scale10_table | USER_DEFINED
 00051a0c | 0x4 | /fd2/gfx/terrain_hud_panel_x | data_fd2_ui_terrain_hud_panel_offset | USER_DEFINED
 00051a10 | 0x1 | /byte | data_fd2_graphics_map_bg_scroll_row_count | USER_DEFINED
 00051a11 | 0x1 | /byte | data_fd2_audio_bgm_last_set_track_id | USER_DEFINED
@@ -421,13 +395,13 @@
 00051aad | 0x24 | /byte[36] | data_fd2_animation_spell_palette_flash_r_table | USER_DEFINED
 00051ad1 | 0x24 | /byte[36] | data_fd2_animation_spell_palette_flash_g_table | USER_DEFINED
 00051af5 | 0x24 | /byte[36] | data_fd2_animation_spell_palette_flash_b_table | USER_DEFINED
-00051b19 | 0x78 | /pointer[30] | data_fd2_chapter_post_action_handler_table | USER_DEFINED
-00051b91 | 0x168 | /pointer[90] | data_fd2_chapter_event_handler_table | USER_DEFINED
+00051b19 | 0x78 | /fnptr/chapter_post_action_handler_fn *[30] | data_fd2_chapter_post_action_handler_table | USER_DEFINED
+00051b91 | 0x168 | /fnptr/chapter_event_handler_fn *[90] | data_fd2_chapter_event_handler_table | USER_DEFINED
 00051cf9 | 0x4 | /dword | data_fd2_battle_teleport_dest_world_x | USER_DEFINED
 00051cfd | 0x4 | /dword | data_fd2_battle_teleport_dest_world_y | USER_DEFINED
-00051d01 | 0x70 | /pointer[28] | data_fd2_battle_spell_handler_table | USER_DEFINED
-00051d71 | 0x78 | /pointer[30] | data_fd2_chapter_init_handler_table | USER_DEFINED
-00051de9 | 0x78 | /pointer[30] | data_fd2_chapter_end_handler_table | USER_DEFINED
+00051d01 | 0x70 | /fnptr/spell_handler_fn *[28] | data_fd2_battle_spell_handler_table | USER_DEFINED
+00051d71 | 0x78 | /fnptr/chapter_handler_fn *[30] | data_fd2_chapter_init_handler_table | USER_DEFINED
+00051de9 | 0x78 | /fnptr/chapter_handler_fn *[30] | data_fd2_chapter_end_handler_table | USER_DEFINED
 00051e61 | 0x1 | /uchar | data_fd2_audio_bgm_enabled_flag | USER_DEFINED
 00051e62 | 0x1 | /uchar | data_fd2_audio_sfx_enabled_flag | USER_DEFINED
 00051e63 | 0x1e | /byte[30] | data_fd2_audio_per_chapter_player_turn_bgm_track | USER_DEFINED
@@ -507,7 +481,7 @@
 00052388 | 0xb | /char[11] | data_fd2_string_resource_filename_figani_dat | USER_DEFINED
 00052393 | 0x8 | /char[8] | data_fd2_string_resource_filename_tai_dat | USER_DEFINED
 0005239b | 0x1c | /byte[28] | data_fd2_battle_job_crit_rate_table | USER_DEFINED
-000523b9 | 0x28 | /pointer[10] | data_fd2_battle_spell_cast_cinematic_phase_handler_table | USER_DEFINED
+000523b9 | 0x28 | /fnptr/spell_cast_phase_handler_fn *[10] | data_fd2_battle_spell_cast_cinematic_phase_handler_table | USER_DEFINED
 000523e1 | 0x7 | /byte[7] | data_fd2_battle_cast_anim_fire_back_layer_table | USER_DEFINED
 000523e8 | 0x1c | /dword[7] | data_fd2_battle_cast_anim_fire_x_offset_table | USER_DEFINED
 00052404 | 0x1c | /int[7] | data_fd2_battle_cast_anim_fire_row_multiplier_table | USER_DEFINED
@@ -568,73 +542,72 @@
 00052760 | 0x2 | /ushort | data_fd2_animation_ani_decoder_target_size | USER_DEFINED
 00052762 | 0x4 | /uchar * | data_fd2_animation_ani_decoder_dst_buf | USER_DEFINED
 00052766 | 0x4 | /uchar * | data_fd2_animation_ani_decoder_palette_buf | USER_DEFINED
-0005276a | 0x28 | /pointer[10] | data_fd2_animation_ani_decoder_frame_dispatch_table | USER_DEFINED
+0005276a | 0x28 | /fnptr/ani_frame_decoder_fn *[10] | data_fd2_animation_ani_decoder_frame_dispatch_table | USER_DEFINED
 00052794 | 0x2 | /ushort | data_crt_stk_check_saved_ss | USER_DEFINED
 00052796 | 0x12 | /string | data_crt_string_err_stack_overflow_52796 | USER_DEFINED
-000527a8 | 0x4 | /pointer | data_crt_nheap_freelist_head_ptr | USER_DEFINED
-000527ac | 0x4 | /pointer | data_crt_nheap_freelist_tail_ptr | USER_DEFINED
+000527a8 | 0x4 | /pointer | data_crt_nheap_region_list_head_ptr | USER_DEFINED
+000527ac | 0x4 | /pointer | data_crt_nheap_region_list_tail_ptr | USER_DEFINED
 000527b0 | 0x8 | /byte[8] | data_crt_nheap_descriptor_struct_base_lead_8b | USER_DEFINED
 000527b8 | 0x4 | /pointer | data_crt_nheap_descriptor_head_search_ptr | USER_DEFINED
 000527bc | 0x4 | /uint | data_crt_nheap_descriptor_max_free_hint | USER_DEFINED
 000527c0 | 0x4 | /uint | data_crt_nheap_descriptor_max_free_cap | USER_DEFINED
-000527c4 | 0x4 | /uint | data_crt_nheap_descriptor_grow_counter | USER_DEFINED
+000527c4 | 0x4 | /uint | data_crt_nheap_descriptor_allocated_block_count | USER_DEFINED
 000527c8 | 0x4 | /uint | data_crt_nheap_descriptor_node_count | USER_DEFINED
 000527cc | 0x4 | /uint | data_crt_nheap_descriptor_sentinel_size | USER_DEFINED
 000527d0 | 0x4 | /pointer | data_crt_nheap_descriptor_sentinel_prev_ptr | USER_DEFINED
 000527d4 | 0x4 | /pointer | data_crt_nheap_descriptor_sentinel_next_ptr | USER_DEFINED
-000527d8 | 0x4 | /pointer | data_crt_atexit_chain_slot_1_fnptr | USER_DEFINED
-000527dc | 0x4 | /pointer | data_crt_atexit_chain_slot_2_fnptr | USER_DEFINED
-000527e0 | 0x4 | /pointer | data_crt_atexit_chain_slot_3_fnptr | USER_DEFINED
+000527d8 | 0x4 | /pointer | data_crt_exit_hook_1_fnptr | USER_DEFINED
+000527dc | 0x4 | /pointer | data_crt_exit_hook_2_fnptr | USER_DEFINED
+000527e0 | 0x4 | /pointer | data_crt_exit_hook_3_fnptr | USER_DEFINED
 000527e4 | 0x4 | /uint | data_ail_global_init_done_sentinel | USER_DEFINED
 000527e8 | 0x4 | /int | data_crt_rand_lcg_seed | USER_DEFINED
 000527ec | 0x4 | /pointer | data_crt_dos_extender_callback_table_ptr | USER_DEFINED
-000527f0 | 0x2 | /ushort | data_crt_bootstrap_gs_segment_snapshot | USER_DEFINED
-000527f2 | 0x2 | /ushort | data_crt_bootstrap_es_segment_snapshot | USER_DEFINED
-000527f4 | 0x1 | /undefined1 | data_crt_math_mode_init_state | USER_DEFINED
-000527f5 | 0x1 | /byte | data_crt_math_emulator_active_byte | USER_DEFINED
+000527f0 | 0x2 | /ushort | data_crt_dos4g_kernel_selector | USER_DEFINED
+000527f2 | 0x2 | /ushort | data_crt_zero_base_selector | USER_DEFINED
+000527f4 | 0x1 | /byte | data_crt_coprocessor_type | USER_DEFINED
+000527f5 | 0x1 | /byte | data_crt_real_coprocessor_type | USER_DEFINED
 000527f8 | 0x4 | /uint | data_crt_argc | USER_DEFINED
 000527fc | 0x4 | /pointer | data_crt_argv | USER_DEFINED
-00052800 | 0x4 | /uint | data_crt_initial_stack_pointer_snapshot | USER_DEFINED
+00052800 | 0x4 | /uint | data_crt_dynamic_memory_top | USER_DEFINED
 00052804 | 0x4 | /pointer | data_crt_dgroup_brk_pointer | USER_DEFINED
 00052808 | 0x4 | /pointer | data_crt_cmdline_buffer_base_ptr | USER_DEFINED
 0005280c | 0x4 | /pointer | data_crt_program_path_string_ptr | USER_DEFINED
-00052810 | 0x2 | /ushort | data_crt_psp_or_env_segment_selector | USER_DEFINED
+00052810 | 0x2 | /ushort | data_crt_psp_selector | USER_DEFINED
 00052814 | 0x4 | /uint | data_crt_stk_check_stack_limit | USER_DEFINED
 00052818 | 0x4 | /uint | data_crt_bootstrap_esp_at_entry | USER_DEFINED
-0005281c | 0x4 | /uint | data_crt_stack_diagnostic_reserve_size | USER_DEFINED
-00052820 | 0x4 | /uint | data_crt_stack_diagnostic_top | USER_DEFINED
+0005281c | 0x4 | /uint | data_crt_main_reserved_stack_size | USER_DEFINED
+00052820 | 0x4 | /uint | data_crt_main_reserved_stack_top | USER_DEFINED
 00052824 | 0x4 | /uint | data_crt_getch_pushback_buffer | USER_DEFINED
 00052828 | 0x8 | /byte[8] | data_crt_bootstrap_reserved_8b_pre_math_skip | USER_DEFINED
 00052830 | 0x2 | /ushort | data_crt_math_init_skip_word | USER_DEFINED
 00052832 | 0x1 | /undefined1 | data_crt_dos_extender_variant_id | USER_DEFINED
 00052833 | 0x1 | /undefined1 | data_crt_dos_extender_secondary_flag | USER_DEFINED
-00052834 | 0x4 | /uint | data_crt_env_block_linear_address | USER_DEFINED
+00052834 | 0x4 | /uint | data_crt_env_block_offset | USER_DEFINED
 00052838 | 0x2 | /ushort | data_crt_env_block_segment_selector | USER_DEFINED
 0005283a | 0x1 | /undefined1 | data_crt_dos_version_major | USER_DEFINED
 0005283b | 0x1 | /byte[1] | data_crt_dos_version_minor | USER_DEFINED
 0005283c | 0x4 | /pointer | data_crt_sigfpe_handler_fnptr | USER_DEFINED
 00052840 | 0x208 | /byte[520] | data_crt_fopen_static_file_pool_20entries | USER_DEFINED
 00052a49 | 0x4 | /uint | data_crt_fmode_default_file_translation | USER_DEFINED
-00052a4d | 0x4 | /pointer | data_orphan_52a4d_dangling_ptr_to_open_files_list_head_final_unreachable_unknown | USER_DEFINED
+00052a4d | 0x4 | /pointer | data_orphan_52a4d_ptr_to_open_files_list_head | USER_DEFINED
 00052a54 | 0x40 | /pointer[16] | data_ail_timer_slot_callback_fnptr_array_16 | USER_DEFINED
 00052a94 | 0x40 | /uint[16] | data_ail_timer_slot_state_array_16 | USER_DEFINED
 00052ad4 | 0x40 | /uint[16] | data_ail_timer_slot_elapsed_accumulator_16 | USER_DEFINED
-00052b14 | 0x40 | /uint[16] | data_ail_timer_slot_period_pit_cycles_16 | USER_DEFINED
-00052b54 | 0x3c | /uint[15] | data_ail_timer_slot_pending_trigger_count_16 | USER_DEFINED
-00052b90 | 0x4 | /uint | data_ail_isr_nested_pending_count | USER_DEFINED
+00052b14 | 0x40 | /uint[16] | data_ail_timer_slot_period_us_16 | USER_DEFINED
+00052b54 | 0x40 | /uint[16] | data_ail_timer_slot_pending_trigger_count_16 | USER_DEFINED
 00052b94 | 0x40 | /uint[16] | data_ail_timer_slot_user_data_word_16 | USER_DEFINED
 00052bd4 | 0x4 | /undefined4 | data_ail_isr_saved_pm_vector8_offset | USER_DEFINED
 00052bd8 | 0x2 | /ushort | data_ail_isr_saved_original_vector_selector | USER_DEFINED
 00052bda | 0x4 | /uint | data_ail_isr_saved_realmode_vector8_packed_segoff | USER_DEFINED
 00052bde | 0x4 | /uint | data_ail_pit_divisor_current | USER_DEFINED
-00052be2 | 0x4 | /uint | data_ail_isr_pit_period_per_tick | USER_DEFINED
+00052be2 | 0x4 | /uint | data_ail_isr_timer_period_us | USER_DEFINED
 00052be6 | 0x4 | /uint | data_ail_isr_reentry_lock_count | USER_DEFINED
-00052bea | 0x4 | /uint | data_ail_log_lock_nesting_count | USER_DEFINED
-00052bee | 0x2 | /ushort | data_ail_isr_ss_selector | USER_DEFINED
-00052bf0 | 0x4 | /uint | data_ail_use16_isr_install_state_flags | USER_DEFINED
-00052bf4 | 0x4 | /uint | data_ail_use16_isr_saved_realmode_vector_offset | USER_DEFINED
-00052bf8 | 0x4 | /uint | data_ail_use16_isr_saved_realmode_vector_segment | USER_DEFINED
-00052bfc | 0x9f8 | /byte[2552] | data_ail_use16_isr_temp_stack_buffer_2552b | USER_DEFINED
+00052bea | 0x4 | /uint | data_ail_timer_callback_lock_count | USER_DEFINED
+00052bee | 0x2 | /ushort | data_ail_isr_ds_selector | USER_DEFINED
+00052bf0 | 0x4 | /uint | data_ail_use16_isr_installed_irq | USER_DEFINED
+00052bf4 | 0x4 | /uint | data_ail_use16_isr_saved_pm_vector_selector | USER_DEFINED
+00052bf8 | 0x4 | /uint | data_ail_use16_isr_saved_pm_vector_offset | USER_DEFINED
+00052bfc | 0x9f8 | /byte[2552] | data_ail_isr_stack_area_2552b | USER_DEFINED
 000535f4 | 0x8 | /byte[8] | data_ail_isr_private_stack_gap_8b | USER_DEFINED
 000535fc | 0x2 | /ushort | data_ail_isr_saved_caller_ss | USER_DEFINED
 000535fe | 0x2 | /byte[2] | data_align_535fe | USER_DEFINED
@@ -642,13 +615,13 @@
 00053604 | 0x4 | /uint | data_ail_driver_timer_isr_reentry_guard | USER_DEFINED
 00053608 | 0x4 | /uint | data_ail_state_arrays_init_done_sentinel | USER_DEFINED
 0005360c | 0x80 | /byte[128] | data_ail_pan_volume_lut_128b | USER_DEFINED
-0005368c | 0x4 | /uint | data_ail_audio_mix_isr_state_dword | USER_DEFINED
+0005368c | 0x4 | /uint | data_ail_audio_mix_isr_reentry_guard | USER_DEFINED
 00053690 | 0x4 | /uint | data_ail_audio_mix_isr_dpmi_init_done_sentinel | USER_DEFINED
-00053694 | 0x4 | /uint | data_ail_voc_dispatcher_dpmi_lock_done_sentinel | USER_DEFINED
+00053694 | 0x4 | /uint | data_ail_file_sample_dpmi_lock_done_sentinel | USER_DEFINED
 00053698 | 0x80 | /char[128] | data_ail_string_gtl_filename_prefix_buffer_init_53698 | USER_DEFINED
 00053718 | 0x4 | /uint | data_ail_mdi_sequence_timer_isr_reentry_guard | USER_DEFINED
 0005371c | 0x4 | /uint | data_ail_mdi_state_init_done_sentinel | USER_DEFINED
-00053720 | 0xc | /byte[12] | data_ail_midi_timbre_install_packet_buffer_80b | USER_DEFINED
+00053720 | 0xc | /byte[12] | data_ail_midi_timbre_install_packet_buffer | USER_DEFINED
 0005372c | 0x4 | /uint | data_ail_wave_synth_dpmi_lock_done_sentinel | USER_DEFINED
 00053730 | 0x40 | /byte[64] | data_crt_387_emulator_sysreg_buffer | USER_DEFINED
 00053770 | 0x4 | /uint | data_crt_387_emulator_saved_vector_offset | USER_DEFINED
@@ -666,9 +639,9 @@
 000537f4 | 0x4 | /pointer | data_crt_efg_printf_fnptr | USER_DEFINED
 000537f8 | 0x4 | /pointer | data_crt_efg_scanf_fnptr | USER_DEFINED
 000537fc | 0x4 | /pointer | data_crt_environ | USER_DEFINED
-00053800 | 0x4 | /dword | data_crt_env_mask | USER_DEFINED
-00053804 | 0x24 | /byte[36] | data_crt_tz_dst_start_rule | USER_DEFINED
-00053828 | 0x24 | /byte[36] | data_crt_tz_dst_end_rule | USER_DEFINED
+00053800 | 0x4 | /byte * | data_crt_env_mask_ptr | USER_DEFINED
+00053804 | 0x24 | /int[9] | data_crt_tz_dst_start_rule | USER_DEFINED
+00053828 | 0x24 | /int[9] | data_crt_tz_dst_end_rule | USER_DEFINED
 0005384c | 0x4 | /int | data_crt_timezone | USER_DEFINED
 00053850 | 0x4 | /int | data_crt_dst_adjust | USER_DEFINED
 00053854 | 0x4 | /int | data_crt_daylight | USER_DEFINED
@@ -679,19 +652,19 @@
 000538a0 | 0x4 | /undefined4 | data_ail_mix_format_flags | USER_DEFINED
 000538a4 | 0x4 | /undefined4 | data_ail_mix_sample_pos_current | USER_DEFINED
 000538a8 | 0x4 | /undefined4 | data_ail_mix_sample_pos_end | USER_DEFINED
-000538ac | 0x4 | /undefined4 | data_ail_mix_sample_data_start | USER_DEFINED
-000538b0 | 0x4 | /undefined4 | data_ail_mix_sample_data_end | USER_DEFINED
+000538ac | 0x4 | /uint | data_ail_mix_output_start | USER_DEFINED
+000538b0 | 0x4 | /uint | data_ail_mix_output_end | USER_DEFINED
 000538b4 | 0x4 | /uint | data_ail_mix_pitch_low | USER_DEFINED
 000538b8 | 0x4 | /uint | ail_mix_pitch_int | USER_DEFINED
 000538bc | 0x4 | /uint | ail_mix_pitch_int_plus_one | USER_DEFINED
 000538c0 | 0x5c | /pointer[23] | data_crt_math_function_name_ptr_table | USER_DEFINED
 0005391c | 0x2 | /word | data_crt_fpu_control_word | USER_DEFINED
 0005391e | 0x2 | /byte[2] | data_align_5391e | USER_DEFINED
-00053920 | 0x1 | /undefined1 | data_crt_387_emulator_dpmi_fallback_hook_active | USER_DEFINED
-00053921 | 0x1 | /undefined1 | data_crt_387_emulator_dos4g_hook_active | USER_DEFINED
+00053920 | 0x1 | /byte | data_crt_387_emulator_dos4g_hook_active | USER_DEFINED
+00053921 | 0x1 | /byte | data_crt_387_emulator_win386_hook_active | USER_DEFINED
 00053922 | 0x2 | /byte[2] | data_align_53922 | USER_DEFINED
 00053924 | 0x7c | /byte[124] | data_crt_387_emulator_state_struct | USER_DEFINED
-000539a0 | 0x8 | /pointer[2] | data_crt_init_chain_header_4ptrs_xi_yi_matherr | USER_DEFINED
+000539a0 | 0x8 | /pointer[2] | data_crt_fpu_state_save_restore_fnptrs | USER_DEFINED
 000539a8 | 0x4 | /pointer | data_crt_matherr_user_handler_fnptr | USER_DEFINED
 000539ac | 0x4 | /int | data_crt_ftos_max_precision | USER_DEFINED
 000539b0 | 0x30 | /crt_xi_init_entry[8] | data_crt_xi_init_table | USER_DEFINED
@@ -881,19 +854,19 @@
 00054164 | 0x4 | /void * | data_ail_log_file_ptr | USER_DEFINED
 00054168 | 0x4 | /dword | data_ail_log_timer_hours | USER_DEFINED
 0005416c | 0x4 | /dword | data_ail_log_timer_minutes | USER_DEFINED
-00054170 | 0x4 | /undefined4 | data_ail_sample_handle_pool_begin_ptr | USER_DEFINED
-00054174 | 0x4 | /undefined4 | data_ail_sample_handle_pool_end_ptr | USER_DEFINED
-00054178 | 0x4 | /undefined4 | data_ail_log_print_nesting_guard_flag | USER_DEFINED
+00054170 | 0x4 | /uint | data_ail_log_nested_calls_flag | USER_DEFINED
+00054174 | 0x4 | /uint | data_ail_log_enabled_flag | USER_DEFINED
+00054178 | 0x4 | /uint | data_ail_log_call_depth | USER_DEFINED
 0005417c | 0x24 | /char[36] | data_ail_startup_asctime_buffer | USER_DEFINED
-000541a0 | 0x4 | /undefined4 | data_crt_fopen_free_list_head_ptr | USER_DEFINED
+000541a0 | 0x4 | /pointer | data_crt_released_stream_list_head_ptr | USER_DEFINED
 000541a4 | 0x4 | /int | data_crt_errno | USER_DEFINED
 000541a8 | 0x4 | /int | data_crt_doserrno | USER_DEFINED
 000541ac | 0x4 | /undefined4 | data_crt_open_files_list_head_ptr | USER_DEFINED
 000541b0 | 0x4 | /undefined4 | data_crt_delay_calibration_counter | USER_DEFINED
 000541b4 | 0x40 | /pointer[16] | data_ail_driver_descriptor_table_16slots | USER_DEFINED
 000541f4 | 0x100 | /char[256] | data_ail_diagnostic_message_scratch_buffer | USER_DEFINED
-000542f4 | 0x18 | /byte[24] | data_ail_dig_mdi_driver_setup_scratch_buffer | USER_DEFINED
-0005430c | 0x48 | /byte[72] | data_ail_preferences_state_buffer | USER_DEFINED
+000542f4 | 0x18 | /byte[24] | data_ail_driver_setup_last_io_parms | USER_DEFINED
+0005430c | 0x48 | /int[18] | data_ail_preferences_state_buffer | USER_DEFINED
 00054354 | 0x4 | /undefined4 | data_ail_driver_timer_isr_saved_eflags | USER_DEFINED
 00054358 | 0x18 | /byte[24] | data_ail_io_parms_global | USER_DEFINED
 00054370 | 0x24 | /byte[36] | data_crt_localtime_static_tm_buffer | USER_DEFINED
@@ -912,24 +885,24 @@
 000543e4 | 0x4 | /dword | data_ail_mdi_sequence_timer_isr_meta_event_type | USER_DEFINED
 000543e8 | 0x4 | /dword | data_ail_mdi_sequence_timer_isr_note_table_search_idx | USER_DEFINED
 000543ec | 0x4 | /dword | data_ail_mdi_sequence_timer_isr_remaining_seq_count | USER_DEFINED
-000543f0 | 0x4 | /dword | data_ail_mdi_sequence_timer_isr_base_microseconds_per_beat | USER_DEFINED
+000543f0 | 0x4 | /dword | data_ail_mdi_service_interval_16ths_us | USER_DEFINED
 000543f4 | 0x4 | /dword | data_ail_mdi_sequence_timer_isr_tempo_or_timesig_scratch | USER_DEFINED
 000543f8 | 0x4 | /dword | data_ail_mdi_sequence_timer_isr_event_processing_stop_flag | USER_DEFINED
 000543fc | 0x4 | /dword | data_ail_mdi_sequence_timer_isr_channel_low_nibble | USER_DEFINED
 00054400 | 0x4 | /byte[4] | data_ail_init_sequence_timb_staging_buffer_base | USER_DEFINED
-00054404 | 0x1 | /byte | data_ail_init_sequence_timb_buffer_at_4_count_base | USER_DEFINED
-00054405 | 0x1 | /byte | data_ail_init_sequence_timb_buffer_at_5_count_inner | USER_DEFINED
-00054406 | 0x2 | /byte[2] | data_ail_init_sequence_timb_buffer_at_6_header_pair | USER_DEFINED
+00054404 | 0x1 | /byte | data_ail_init_sequence_timb_buffer_at_4_chunk_len_byte3 | USER_DEFINED
+00054405 | 0x1 | /byte | data_ail_init_sequence_timb_buffer_at_5_chunk_len_byte2 | USER_DEFINED
+00054406 | 0x2 | /byte[2] | data_ail_init_sequence_timb_buffer_at_6_chunk_len_low | USER_DEFINED
 00054408 | 0x2 | /word | data_ail_init_sequence_timb_buffer_at_8_total_timbres | USER_DEFINED
 0005440a | 0x2 | /undefined2 | data_ail_init_sequence_timb_buffer_at_a_first_timbre_entry | USER_DEFINED
 0005440c | 0x2 | /undefined2 | data_ail_init_sequence_timb_buffer_at_c_second_timbre_entry | USER_DEFINED
 0005440e | 0x1f2 | /byte[498] | data_ail_init_sequence_timb_buffer_at_e_bulk_timbre_entries | USER_DEFINED
-00054600 | 0x4 | /dword | data_crt_lastfree_dpmi_alloc_temp_slot | USER_DEFINED
+00054600 | 0x4 | /dword | data_crt_dos_memory_reserve_size | USER_DEFINED
 00054604 | 0x24 | /byte[36] | data_crt_gmtime_static_tm_buffer | USER_DEFINED
 00054628 | 0x4 | /void * | data_crt_main_argv_ptr | USER_DEFINED
 0005462c | 0x4 | /dword | data_crt_main_argc | USER_DEFINED
-00054630 | 0x80 | /byte[128] | data_crt_387_emulator_dos4g_context_struct | USER_DEFINED
-000546b0 | 0x1000 | /byte[4096] | data_crt_cmdline_and_env_path_buffer_4kb | USER_DEFINED
+00054630 | 0x80 | /byte[128] | data_crt_387_emulator_win386_save_area | USER_DEFINED
+000546b0 | 0x1000 | /byte[4096] | data_crt_program_stack_4kb | USER_DEFINED
 00060000 | 0x2 | /ushort | data_fd2_animation_palette_cycle_last_tick | USER_DEFINED
 00060002 | 0x1 | /byte | data_fd2_animation_palette_cycle_frame_idx | USER_DEFINED
 00060003 | 0x5d | /byte[93] | data_fd2_animation_palette_cycle_rgb_table | USER_DEFINED

@@ -18,12 +18,12 @@ Consolidated mode (--mode consolidated, production):
 
   ISR private stack safety is handled by Ghidra data item
   `data_ail_isr_private_stack_gap_8b` at vendor 0x535f4 (8B between
-  use16_isr_temp_stack_buffer and saved_caller_ss). No external padding
+  isr_stack_area and saved_caller_ss). No external padding
   mechanism needed — the gap item is in the inventory and placed at its
   vendor position in the compact layout.
 
 Per-item mode (--mode per-item, fallback):
-  Emits per-fn .obj + per-data .obj + MERGE_GROUPS for vendor-overflow.
+  Emits per-fn .obj + per-data .obj + MERGE_GROUPS for adjacent vendor items.
 
 Fixup routing:
   • Consolidated intra-AIL rel32: literal disp32 (no FIXUPP)
@@ -138,7 +138,7 @@ class BinToOmfBuilder:
         # ISR private stack gap is now a proper Ghidra data item
         # (data_ail_isr_private_stack_gap_8b @ 0x535f4, 8 bytes) in the
         # inventory. Consolidated mode preserves it naturally at its vendor
-        # position between use16_isr_temp_stack_buffer and saved_caller_ss.
+        # position between isr_stack_area and saved_caller_ss.
         # Per-item mode uses MERGE_GROUPS to keep it adjacent.
         # stack_pad.json is no longer needed.
 
@@ -148,7 +148,7 @@ class BinToOmfBuilder:
         # as PUBDEFs WITHIN the parent's .obj at the correct offset, not as
         # standalone .obj (would resolve to wrong location at link time).
         # Map: parent_addr -> [(child_offset, child_name, child_size_bytes), ...]
-        # child_size_bytes>0 → sized merge (vendor-overflow design pattern);
+        # child_size_bytes>0 → sized merge (MERGE_GROUPS);
         # =0 → label-only.
         self.subsumed_by_parent = defaultdict(list)
         # Map: child_addr -> True if child is subsumed (skip own .obj emit)
@@ -173,26 +173,11 @@ class BinToOmfBuilder:
                     )
                     self.subsumed_children.add(child["addr"])
 
-        # Vendor-overflow merge groups: master_isr's main loop INCs pending
-        # counter slots indexed by EDI=0..0x3c (16 iterations). The array
-        # `data_ail_timer_slot_pending_trigger_count_16` (vendor 0x52b54)
-        # is only 15 entries (60 bytes); slot 15's INC overflows by +60 to
-        # vendor 0x52b90 = `data_ail_isr_nested_pending_count` — a deliberate
-        # vendor layout trick where the array's 16th slot IS the nested
-        # counter. master_isr's exit reads [0x52b90] to decide RETF chain vs
-        # direct IRETD.
-        #
-        # In per-item arch, wlink scatters the two items, breaking the
-        # overflow assumption. The INC then lands on whichever .obj wlink
-        # placed at pending_count + 60 (observed: data_ail_timer_slot_state_
-        # array_16, corrupting slot 0's state -> phantom dispatch -> crash).
-        #
-        # Fix: emit nested_pending as a sized child PUBDEF embedded in the
-        # pending_count .obj at offset 60, so the merged .obj contributes
-        # 64 contiguous bytes to seg2 and slot 15's INC lands on nested_pending
-        # (vendor-equivalent behavior).
+        # Merge groups: items that the vendor code uses as one block. The timer
+        # ISR's private stack top is at the start of
+        # `data_ail_isr_saved_caller_ss`, so the gap below it must stay
+        # adjacent.
         MERGE_GROUPS = [
-            ("00052b54", "00052b90", "data_ail_isr_nested_pending_count", 60, 4),
             ("000535f4", "000535fc", "data_ail_isr_saved_caller_ss", 8, 2),
         ]
         addr_to_item = {d["addr"]: d for d in self.inv["data_items"]}
@@ -659,8 +644,8 @@ class BinToOmfBuilder:
             mod.add_pubdef(seg_idx=data_idx, name=alt_label,
                            offset=padding + alt_off)
         # PUBDEFs for child items subsumed under this parent: size-0 mid-data
-        # alt-labels (ail_mix_pitch_int @ pitch_low + 4) AND sized vendor-
-        # overflow merges (nested_pending_count tail-attached to pending_count).
+        # alt-labels (ail_mix_pitch_int @ pitch_low + 4) AND sized
+        # merges (saved_caller_ss tail-attached to the private stack gap).
         for (child_off, child_name, _csize) in sorted(
                 self.subsumed_by_parent.get(d_addr_str, [])):
             mod.add_pubdef(seg_idx=data_idx, name=child_name,
@@ -684,7 +669,7 @@ class BinToOmfBuilder:
             # BSS items: zero-init bytes (CP-4 coalesce — emit as DATA class
             # so dos4gw doesn't page-commit-chain on own BSS selector).
             # BSS items: write zeros up to tail_extension (covers any
-            # vendor-overflow merged children appended after parent body).
+            # MERGE_GROUPS merged children appended after parent body).
             zero_total = max(d_size, tail_extension)
             if zero_total > 0:
                 pos = 0
@@ -754,7 +739,7 @@ class BinToOmfBuilder:
                 mod.add_ledata(seg_idx=data_idx, offset=padding + pos,
                                data=chunk_bytes, fixupp_subs=chunk_subs)
                 pos += take
-            # Zero-fill tail extension if any vendor-overflow merged children
+            # Zero-fill tail extension if any MERGE_GROUPS merged children
             # extend past d_size.
             if tail_extension > d_size:
                 tail_pos = d_size
@@ -1167,7 +1152,7 @@ class BinToOmfBuilder:
             compact = item_compact_off[d_addr_str]
             mod.add_pubdef(seg_idx=data_seg_idx, name=d["name"],
                            offset=compact)
-            # Subsumed children (size-0 labels + vendor-overflow merges)
+            # Subsumed children (size-0 labels + MERGE_GROUPS merges)
             for (child_off, child_name, _) in sorted(
                     self.subsumed_by_parent.get(d_addr_str, [])):
                 mod.add_pubdef(seg_idx=data_seg_idx, name=child_name,
@@ -1188,7 +1173,7 @@ class BinToOmfBuilder:
             d_name = d["name"]
             compact = item_compact_off[d_addr_str]
 
-            # Effective size (including vendor-overflow tail extension)
+            # Effective size (including MERGE_GROUPS tail extension)
             effective_size = d_size
             for (child_off, _, child_size) in \
                     self.subsumed_by_parent.get(d_addr_str, []):
@@ -1258,7 +1243,7 @@ class BinToOmfBuilder:
                                    data=chunk, fixupp_subs=chunk_subs)
                     pos += take
 
-                # Zero-fill tail extension for vendor-overflow merges
+                # Zero-fill tail extension for MERGE_GROUPS merges
                 if effective_size > d_size:
                     tail_pos = d_size
                     while tail_pos < effective_size:

@@ -120,8 +120,8 @@ Step  Script                         Input                          Output
 | | Consolidated（production） | Per-item（fallback） |
 |---|---|---|
 | 指令 | `--mode consolidated` | `--mode per-item` |
-| AIL .obj | 2（ail_code + ail_data；421 個函式、356 筆 data item） | 每個函式、每筆 data item 各一個 |
-| ailv3.lib | 211968 byte | 較大（每個 `.obj` 各帶一份表頭與符號） |
+| AIL .obj | 2（ail_code + ail_data；420 個函式、356 筆 data item） | 每個函式、每筆 data item 各一個 |
+| ailv3.lib | 209408 byte | 較大（每個 `.obj` 各帶一份表頭與符號） |
 | Intra-AIL fixup | literal disp32 | EXTDEF + FIXUPP |
 | ISR stack gap | Ghidra data item 自然保留 | MERGE_GROUPS |
 | Vendor adjacency | 自動（compact vendor-order） | MERGE_GROUPS |
@@ -151,7 +151,7 @@ Pipeline 中間產物寫入 `workspace/ail_extract/`：
 | 路徑 | 內容 | 可重建？ |
 |---|---|---|
 | `raw/*.json` | Ghidra dump（7 個 supplement） | ✓ dump_ghidra_supplements.py |
-| `ail_inventory.json` | 421 個函式（105 個公開、316 個 `AIL_internal_`）+ 356 筆 data item（285 筆有檔案內容、71 筆 BSS）inventory | ✓ dump_ail_set.py |
+| `ail_inventory.json` | 420 個函式（105 個公開、315 個 `AIL_internal_`）+ 356 筆 data item（285 筆有檔案內容、71 筆 BSS）inventory | ✓ dump_ail_set.py |
 | `ail_code.bin` / `ail_data.bin` / `ail_layout.json` | Binary extraction | ✓ extract_ail_bytes.py |
 | `pcrel32_worklist.jsonl` | 1393 個跨函式的 rel32 site（全部 1616 個，其中 223 個在函式內） | ✓ enumerate_pcrel32_sites.py |
 | `objs/` / `build/` / `out/` / `run_stage/` | Pipeline 各 stage 產出 | ✓ bin_to_omf + pack_libs + run_test |

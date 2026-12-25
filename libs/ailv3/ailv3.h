@@ -34,7 +34,7 @@ typedef void *       HDRIVER;       /* generic driver handle (from AIL_install_d
 typedef void *       HWAVESYNTH;    /* wave synthesizer handle */
 
 
-extern void * AIL_API_read_INI(void * out_ioparms, char * ini_path);
+extern int AIL_API_read_INI(void * out_ioparms, char * ini_path);
 #pragma aux AIL_API_read_INI "*" modify [eax ebx ecx edx];
 
 extern int AIL_active_sample_count(HDIGDRIVER dig_driver);
@@ -43,7 +43,7 @@ extern int AIL_active_sample_count(HDIGDRIVER dig_driver);
 extern int AIL_active_sequence_count(HMDIDRIVER mdi_driver);
 #pragma aux AIL_active_sequence_count "*" modify [eax ebx ecx edx];
 
-extern HSAMPLE AIL_allocate_file_sample(HDIGDRIVER dig_driver, void * file_image, int format);
+extern HSAMPLE AIL_allocate_file_sample(HDIGDRIVER dig_driver, void * file_image, int voc_marker);
 #pragma aux AIL_allocate_file_sample "*" modify [eax ebx ecx edx];
 
 extern HSAMPLE AIL_allocate_sample_handle(HDIGDRIVER dig_driver);
@@ -55,7 +55,7 @@ extern HSEQUENCE AIL_allocate_sequence_handle(HMDIDRIVER mdi_driver);
 extern void AIL_branch_index(HSEQUENCE sequence, unsigned int marker_idx);
 #pragma aux AIL_branch_index "*" modify [eax ebx ecx edx];
 
-extern int AIL_call_driver(int param_1, unsigned int param_2, int param_3, short * param_4);
+extern int AIL_call_driver(HDRIVER driver, int function_idx, void * in_regs, void * out_regs);
 #pragma aux AIL_call_driver "*" modify [eax ebx ecx edx];
 
 extern int AIL_channel_notes(HSEQUENCE sequence, int channel);
@@ -64,10 +64,10 @@ extern int AIL_channel_notes(HSEQUENCE sequence, int channel);
 extern int AIL_controller_value(HSEQUENCE sequence, int channel, int controller);
 #pragma aux AIL_controller_value "*" modify [eax ebx ecx edx];
 
-extern HWAVESYNTH AIL_create_wave_synthesizer(HDIGDRIVER dig_driver, HMDIDRIVER mdi_driver, void * gtl_data, int polyphony);
+extern HWAVESYNTH AIL_create_wave_synthesizer(HDIGDRIVER dig_driver, HMDIDRIVER mdi_driver, void * wave_library, int polyphony);
 #pragma aux AIL_create_wave_synthesizer "*" modify [eax ebx ecx edx];
 
-extern void AIL_delay(int param_1);
+extern void AIL_delay(int n_vsync);
 #pragma aux AIL_delay "*" modify [eax ebx ecx edx];
 
 extern void AIL_destroy_wave_synthesizer(void * synth);
@@ -79,10 +79,10 @@ extern void AIL_end_sample(HSAMPLE sample);
 extern void AIL_end_sequence(HSEQUENCE sequence);
 #pragma aux AIL_end_sequence "*" modify [eax ebx ecx edx];
 
-extern HDRIVER AIL_get_IO_environment(HDRIVER driver_handle);
+extern void * AIL_get_IO_environment(HDRIVER driver);
 #pragma aux AIL_get_IO_environment "*" modify [eax ebx ecx edx];
 
-extern unsigned int AIL_get_real_vect(unsigned int irq);
+extern unsigned int AIL_get_real_vect(unsigned int int_no);
 #pragma aux AIL_get_real_vect "*" modify [eax ebx ecx edx];
 
 extern void AIL_init_sample(HSAMPLE sample);
@@ -112,7 +112,7 @@ extern HMDIDRIVER AIL_install_MDI_driver_image(void * image, unsigned int image_
 extern HDRIVER AIL_install_driver(void * image_buf, unsigned int image_size);
 #pragma aux AIL_install_driver "*" modify [eax ebx ecx edx];
 
-extern int AIL_install_timbre(HSEQUENCE sequence, int bank, int patch);
+extern int AIL_install_timbre(HMDIDRIVER mdi_driver, int bank, int patch);
 #pragma aux AIL_install_timbre "*" modify [eax ebx ecx edx];
 
 extern unsigned int AIL_interrupt_divisor(void);
@@ -127,10 +127,10 @@ extern int AIL_lock_channel(HMDIDRIVER mdi_driver);
 extern void AIL_map_sequence_channel(HSEQUENCE sequence, int seq_chan, int phys_chan);
 #pragma aux AIL_map_sequence_channel "*" modify [eax ebx ecx edx];
 
-extern unsigned int AIL_minimum_sample_buffer_size(HDIGDRIVER dig_driver, int rate, int bytes);
+extern unsigned int AIL_minimum_sample_buffer_size(HDIGDRIVER dig_driver, int rate, int format);
 #pragma aux AIL_minimum_sample_buffer_size "*" modify [eax ebx ecx edx];
 
-extern void AIL_protect_timbre(HSEQUENCE sequence, int bank, int patch);
+extern void AIL_protect_timbre(HMDIDRIVER mdi_driver, int bank, int patch);
 #pragma aux AIL_protect_timbre "*" modify [eax ebx ecx edx];
 
 extern void * AIL_register_EOB_callback(HSAMPLE sample, void * callback);
@@ -148,7 +148,7 @@ extern void AIL_register_ICA_array(HSEQUENCE sequence, void * ica_array);
 extern void * AIL_register_SOB_callback(HSAMPLE sample, void * callback);
 #pragma aux AIL_register_SOB_callback "*" modify [eax ebx ecx edx];
 
-extern void * AIL_register_event_callback(HSEQUENCE sequence, void * callback);
+extern void * AIL_register_event_callback(HMDIDRIVER mdi_driver, void * callback);
 #pragma aux AIL_register_event_callback "*" modify [eax ebx ecx edx];
 
 extern void * AIL_register_prefix_callback(HSEQUENCE sequence, void * callback);
@@ -160,7 +160,7 @@ extern void * AIL_register_sequence_callback(HSEQUENCE sequence, void * callback
 extern void * AIL_register_timbre_callback(HMDIDRIVER mdi_driver, void * callback);
 #pragma aux AIL_register_timbre_callback "*" modify [eax ebx ecx edx];
 
-extern HTIMER AIL_register_timer(unsigned int param_1);
+extern HTIMER AIL_register_timer(void * callback);
 #pragma aux AIL_register_timer "*" modify [eax ebx ecx edx];
 
 extern void * AIL_register_trigger_callback(HSEQUENCE sequence, void * callback);
@@ -214,7 +214,7 @@ extern int AIL_sample_user_data(HSAMPLE sample, unsigned int slot);
 extern int AIL_sample_volume(HSAMPLE sample);
 #pragma aux AIL_sample_volume "*" modify [eax ebx ecx edx];
 
-extern void AIL_send_channel_voice_message(HMDIDRIVER mdi_driver, int status, int chan, int data1, int data2);
+extern void AIL_send_channel_voice_message(HMDIDRIVER mdi_driver, HSEQUENCE sequence, int status, int data1, int data2);
 #pragma aux AIL_send_channel_voice_message "*" modify [eax ebx ecx edx];
 
 extern void AIL_send_sysex_message(HMDIDRIVER mdi_driver, void * sysex_data);
@@ -241,19 +241,19 @@ extern int AIL_sequence_volume(HSEQUENCE sequence);
 extern void AIL_set_GTL_filename_prefix(char * prefix);
 #pragma aux AIL_set_GTL_filename_prefix "*" modify [eax ebx ecx edx];
 
-extern void AIL_set_USE16_ISR(int irq, unsigned int isr_offset, unsigned int flags);
+extern void AIL_set_USE16_ISR(int irq, unsigned int use16_code_far_ptr, unsigned int handler_offset);
 #pragma aux AIL_set_USE16_ISR "*" modify [eax ebx ecx edx];
 
-extern int AIL_set_preference(int param_1, unsigned int param_2);
+extern int AIL_set_preference(int pref_id, int value);
 #pragma aux AIL_set_preference "*" modify [eax ebx ecx edx];
 
-extern void AIL_set_real_vect(unsigned int irq, unsigned int isr_addr);
+extern void AIL_set_real_vect(unsigned int int_no, unsigned int isr_far_ptr);
 #pragma aux AIL_set_real_vect "*" modify [eax ebx ecx edx];
 
 extern void AIL_set_sample_address(HSAMPLE sample, unsigned int start, unsigned int len);
 #pragma aux AIL_set_sample_address "*" modify [eax ebx ecx edx];
 
-extern int AIL_set_sample_file(HSAMPLE sample, void * file_image, int format);
+extern int AIL_set_sample_file(HSAMPLE sample, void * file_image, int voc_marker);
 #pragma aux AIL_set_sample_file "*" modify [eax ebx ecx edx];
 
 extern void AIL_set_sample_loop_count(HSAMPLE sample, unsigned int count);
@@ -274,7 +274,7 @@ extern void AIL_set_sample_type(HSAMPLE sample, int format, unsigned int flags);
 extern void AIL_set_sample_user_data(HSAMPLE sample, unsigned int slot, int value);
 #pragma aux AIL_set_sample_user_data "*" modify [eax ebx ecx edx];
 
-extern void AIL_set_sample_volume(HSAMPLE sample, unsigned int volume_0_127);
+extern void AIL_set_sample_volume(HSAMPLE sample, int volume);
 #pragma aux AIL_set_sample_volume "*" modify [eax ebx ecx edx];
 
 extern void AIL_set_sequence_loop_count(HSEQUENCE sequence, unsigned int count);
@@ -292,13 +292,13 @@ extern void AIL_set_sequence_volume(HSEQUENCE sequence, int target, int ramp_ms)
 extern void AIL_set_timer_divisor(HTIMER timer_handle, unsigned int divisor);
 #pragma aux AIL_set_timer_divisor "*" modify [eax ebx ecx edx];
 
-extern void AIL_set_timer_frequency(int param_1, unsigned int param_2);
+extern void AIL_set_timer_frequency(HTIMER timer_handle, unsigned int hz);
 #pragma aux AIL_set_timer_frequency "*" modify [eax ebx ecx edx];
 
-extern void AIL_set_timer_period(int param_1, unsigned int param_2);
+extern void AIL_set_timer_period(HTIMER timer_handle, unsigned int period_us);
 #pragma aux AIL_set_timer_period "*" modify [eax ebx ecx edx];
 
-extern int AIL_set_timer_user(int param_1, unsigned int param_2);
+extern int AIL_set_timer_user(HTIMER timer_handle, int user_data);
 #pragma aux AIL_set_timer_user "*" modify [eax ebx ecx edx];
 
 extern void AIL_shutdown(void);
@@ -313,7 +313,7 @@ extern void AIL_start_sample(HSAMPLE sample);
 extern void AIL_start_sequence(HSEQUENCE sequence);
 #pragma aux AIL_start_sequence "*" modify [eax ebx ecx edx];
 
-extern void AIL_start_timer(int param_1);
+extern void AIL_start_timer(HTIMER timer_handle);
 #pragma aux AIL_start_timer "*" modify [eax ebx ecx edx];
 
 extern void AIL_startup(void);
@@ -328,13 +328,13 @@ extern void AIL_stop_sample(HSAMPLE sample);
 extern void AIL_stop_sequence(HSEQUENCE sequence);
 #pragma aux AIL_stop_sequence "*" modify [eax ebx ecx edx];
 
-extern void AIL_stop_timer(int param_1);
+extern void AIL_stop_timer(HTIMER timer_handle);
 #pragma aux AIL_stop_timer "*" modify [eax ebx ecx edx];
 
-extern int AIL_timbre_status(HSEQUENCE sequence, unsigned int bank, unsigned int patch);
+extern int AIL_timbre_status(HMDIDRIVER mdi_driver, int bank, int patch);
 #pragma aux AIL_timbre_status "*" modify [eax ebx ecx edx];
 
-extern int AIL_true_sequence_channel(HSEQUENCE sequence, unsigned int seq_chan);
+extern int AIL_true_sequence_channel(HSEQUENCE sequence, int seq_chan);
 #pragma aux AIL_true_sequence_channel "*" modify [eax ebx ecx edx];
 
 extern void AIL_uninstall_DIG_driver(HDIGDRIVER dig_driver);
@@ -343,10 +343,10 @@ extern void AIL_uninstall_DIG_driver(HDIGDRIVER dig_driver);
 extern void AIL_uninstall_MDI_driver(HMDIDRIVER mdi_driver);
 #pragma aux AIL_uninstall_MDI_driver "*" modify [eax ebx ecx edx];
 
-extern void AIL_uninstall_driver(unsigned int * param_1);
+extern void AIL_uninstall_driver(HDRIVER driver);
 #pragma aux AIL_uninstall_driver "*" modify [eax ebx ecx edx];
 
-extern void AIL_unprotect_timbre(HSEQUENCE sequence, int bank, int patch);
+extern void AIL_unprotect_timbre(HMDIDRIVER mdi_driver, int bank, int patch);
 #pragma aux AIL_unprotect_timbre "*" modify [eax ebx ecx edx];
 
 

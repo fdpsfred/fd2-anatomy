@@ -161,21 +161,18 @@ ret_type AIL_xxx(args) {
 ### Initialization & state globals
 
 - once-only init guard `AIL_internal_init_globals_once`
-- runtime config / ISR lock counter / state-array 初始化 helpers
-  (`AIL_internal_init_runtime_defaults` / `_init_state_arrays` /
-  `_init_mdi_state_arrays`)
+- 預設偏好設定與計時器中斷的安裝（`AIL_internal_init_runtime_defaults`）
+- 中斷期間用到的記憶體的 DPMI 鎖定（`AIL_internal_dpmi_lock_state_arrays` /
+  `_dpmi_lock_mdi_state_arrays` / `_dpmi_lock_dig_mixer`）
 - state global register helpers (`AIL_internal_register_state_globals` /
   `_register_mix_globals`)
 - INI driver-config 解析路徑 (`AIL_API_read_INI` +
   `AIL_internal_API_read_INI_inner`)
 - Timer-slot 配發 (`AIL_register_timer` + slot table)：slot 表宣告 16 格，但
   `AIL_internal_register_timer_inner @ 0x3eee6` 的分配迴圈 bound `< 0x3c` 只填 slot 0..14。
-  slot 15（offset 0x3c）不作計時器用——`data_ail_timer_slot_pending_trigger_count_16 @ 0x52B54`
-  的第 16 格 [15]（+0x3c）位址剛好等於 `data_ail_isr_nested_pending_count @ 0x52B90`，是 vendor
-  刻意的 overflow-array 佈局（陣列末格重用為 master ISR 的巢狀-pending scalar）。
-  `AIL_internal_timer_isr_master @ 0x3e73e` 的 accumulate 迴圈掃 16 格（`< 0x40`）、dispatch 迴圈
-  只掃 15 格（`< 0x3c`），故 slot 15 永遠只當 nested-pending 計數、不被當 timer 觸發。rebuild 需
-  保留這段 array-緊鄰-scalar 相鄰性（見 `tools/ail_extract/_index.md` 的 `MERGE_GROUPS`）。
+  slot 15（offset 0x3c）留給程式庫自己：`AIL_internal_timer_isr_master @ 0x3e73e` 的 accumulate 迴圈掃
+  16 格（`< 0x40`）、dispatch 迴圈只掃 15 格（`< 0x3c`），`data_ail_timer_slot_pending_trigger_count_16
+  @ 0x52B54` 的第 16 格（0x52B90）不為 0 時，ISR 減 1 後改跳到原本的 INT 8 處理常式（0x3E7FE-0x3E840）。
 
 ### Logging & ISR re-entry guard
 
@@ -208,7 +205,7 @@ mix-loop code+data 區段（DPMI page-lock 保證 ISR ctx 不缺頁）。Layout�
 | Table | base 標籤 | 角色 |
 |---|---|---|
 | A | `data_ail_dig_mixer_format_finaliser_dispatch_table_a` | 把 mix accumulator 寫到 driver 輸出 buffer 的 per-output-format finaliser；entry size 4B; 部分 entry NULL（不支援格式組合）|
-| B | `data_ail_dig_mixer_per_sample_dispatch_table_b` | 讀 source PCM、依 per-channel volume table 縮放、累加進 mix accumulator 的 per-sample-format inner mixer；entry size 4B; 部分 entry NULL |
+| B | `data_ail_dig_mixer_run_dispatch_table_b` | 讀 source PCM、依 per-channel volume table 縮放、累加進 mix accumulator 的 inner mixer，每次呼叫處理一整段連續取樣；entry size 4B; 部分 entry NULL |
 
 兩 table 共用 `data_ail_mix_format_flags` 為 7-bit index。當前 lock 區段
 範圍透過 Ghidra `get_function_callers(AIL_internal_register_mix_globals)`

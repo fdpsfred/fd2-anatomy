@@ -64,7 +64,6 @@ HANDLE_RETURN_TYPE: dict[str, str] = {
     "AIL_register_timer": "HTIMER",
     "AIL_install_driver": "HDRIVER",
     "AIL_create_wave_synthesizer": "HWAVESYNTH",
-    "AIL_get_IO_environment": "HDRIVER",
 }
 
 HANDLE_PARAM_NAMES: dict[str, str] = {
@@ -72,16 +71,14 @@ HANDLE_PARAM_NAMES: dict[str, str] = {
     "mdi_driver": "HMDIDRIVER",
     "sample": "HSAMPLE",
     "sequence": "HSEQUENCE",
-    "driver_handle": "HDRIVER",
+    "driver": "HDRIVER",
     "timer_handle": "HTIMER",
 }
 
-# Per-function argument-list overrides where Ghidra mis-typed a handle as a
-# raw int with a generic param_N name, so the HANDLE_PARAM_NAMES mechanism
-# cannot reach it. AIL_set_sample_address's first arg is the HSAMPLE handle:
-# the worker at 0x41250 dereferences it (MOV [handle+8],start; MOV
-# [handle+0x10],len), it is not an int. Leaving it int makes a -3s client that
-# passes a void* HSAMPLE trip W113 (pointer type mismatch).
+# Per-function argument lists whose buffer parameters are `unsigned int` here
+# and `void *` in Ghidra. FD2 represents buffer pointers as uint32, so the
+# client passes one; a pointer parameter would make it trip W113 (pointer type
+# mismatch).
 SIGNATURE_OVERRIDE: dict[str, str] = {
     "AIL_set_sample_address": "HSAMPLE sample, unsigned int start, unsigned int len",
     # xmi_data is a buffer pointer. FD2's resource layer (fd2_load_dat_resource)

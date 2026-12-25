@@ -148,7 +148,7 @@
 
 | File | 包含的 function 類別 | fn |
 |------|---------------------|-----|
-| `crt.c` | 6 個 emit `crt_equivalent_*`: exit (`exit_chain_stub`), FPU (`fpe_default_handler`), EFLAGS (`get_eflags`, `get_eflags_thunk`), math (`matherr_default_thunk`, `matherr_default_return_zero`)。startup `_cstart_`（Ghidra 原切成 `entry_start`+`dos_main_bootstrap`，實為 stock Watcom cstart.obj）與 `crt_emu387_int7_fptan_opcode_worker_4c630`（`__int7`/emu387.obj 內部 subroutine）皆 link_vendor_lib、已從 routing.json 移除（兩者皆不 emit C source；前者經 lookup、後者經 build_call_graph 的 `EMU387_INTERNAL_SUBROUTINES` 導向 link）| 6 |
+| `crt.c` | 6 個 emit `crt_equivalent_*`: exit (`exit_chain_stub`), FPU (`fpe_default_handler`), EFLAGS (`get_eflags`, `get_eflags_thunk`), math (`matherr_default_thunk`, `matherr_default_return_zero`)。startup `_cstart_`（Ghidra 原切成 `entry_start`+`dos_main_bootstrap`，實為 stock Watcom cstart.obj）與 `crt_emu387_int7_trig_worker_4c630`（`__int7`/emu387.obj 內部 subroutine）皆 link_vendor_lib、已從 routing.json 移除（兩者皆不 emit C source；前者經 lookup、後者不是 `crt_equivalent_*`，由 build_call_graph 導向 link）| 6 |
 
 ---
 
@@ -349,5 +349,5 @@ python -c "import json; d=json.load(open('tools/code_emit/data/routing.json')); 
 | util/misc.c | P2+P4+P5 | 9 |
 | crt/crt.c | P3 | 6 |
 | `<fragment:inline-epilogue>`（不屬於任何檔的片段） | | 8 |
-| `<artifact:linker-padding>` | | 1 |
+| `<vendor:crt>` | | 1 |
 | **Total** | | **657** |

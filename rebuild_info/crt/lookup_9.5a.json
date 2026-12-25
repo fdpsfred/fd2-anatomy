@@ -6120,7 +6120,7 @@
         }
       ],
       "source_summary": "MATH387R:9.5+9.5a+9.5b+9.5c, MATH387S:9.5+9.5a+9.5b+9.5c, MATH3R:9.5+9.5a+9.5b+9.5c, MATH3S:9.5+9.5a+9.5b+9.5c",
-      "notes": "Watcom CRT 64-bit binary->ASCII decimal converter. 297B byte-EXACT match (0 fixups, fully position-independent). Sibling PUBDEFs in same .obj: __Rnd2Int (107B) at 0x4D976, __CmpBigInt (58B). Body spans 0x4D9E1..0x4DB09; Ghidra splits into 3 functions (0x4D9E1 entry / 0x4DA53 internal CALL stub L_Bin2String_alt_72_getip_call / 0x4DB08 POP EDI;RET trampoline L_Bin2String_alt_127_getip_landing) plus inline pow10 table at 0x4DA58 (179B of u64 powers reached via CALL/POP EDI getip idiom)."
+      "notes": "Watcom CRT 64-bit binary->ASCII decimal converter. 297B byte-EXACT match (0 fixups, fully position-independent). Sibling PUBDEFs in same .obj: __Rnd2Int (107B) at 0x4D976, __CmpBigInt (58B). Body spans 0x4D9E1..0x4DB09; Ghidra splits into 3 functions (0x4D9E1 entry / 0x4DA53 internal CALL stub L_CmpBigInt_pow10_table_getip_call / 0x4DB08 POP EDI;RET trampoline L_CmpBigInt_pow10_table_getip_landing) plus inline pow10 table at 0x4DA58 (179B of u64 powers reached via CALL/POP EDI getip idiom)."
     },
     "0004db0a": {
       "name": "frexp",

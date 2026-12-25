@@ -40,15 +40,15 @@ Ghidra 以 `search_functions_enhanced(name_pattern="^crt_equivalent_", regex=tru
   critical section 時 PUSH+POPFD 還原。
 
 **FPE / matherr / linker padding stub**：
-- `crt_equivalent_atexit_default_stub @ 0x36DE3` — atexit chain 的預設 1-byte
-  RET no-op；三個 atexit slot（0x527D8 / 0x527DC / 0x527E0）初值指向它，未註冊
-  的 slot 落在此 RET 即無害返回。位址被取用（DATA ref），必須是真正可呼叫的
-  函式，不能被摺除。
+- `crt_equivalent_atexit_default_stub @ 0x36DE3` — 結束時呼叫的三個函式指標
+  `data_crt_exit_hook_1_fnptr`～`_3_fnptr`（0x527D8、0x527DC、0x527E0）的初值，1-byte RET no-op。
+  `exit` 呼叫前兩個、`_exit` 呼叫後兩個（0x36DE7、0x36DED、0x36DF9、0x36DFF），沒有指令改寫它們。
+  位址被取用（DATA ref），必須是真正可呼叫的函式，不能被摺除。
 - `crt_equivalent_fpe_default_handler @ 0x3D26E` — SIGFPE / FPU 例外的預設
   1-byte RET no-op；FPE dispatch slot（0x5283C）初值指向它，未安裝
   signal(SIGFPE) 時的例外落在此 RET 即無害返回。位址被 DATA ref，須保留為真函式。
-- `crt_equivalent_linker_padding_4cbce @ 0x4CBCE` — linker 留下的 padding，
-  zero xref。
+- `crt_fpu_state_noop @ 0x4CBCE` — 1-byte RET，FPU 狀態存取指標 0x539A0、0x539A4 的初值；
+  由程式庫連結進來，不由 src/ 定義。
 - `crt_equivalent_matherr_default_thunk @ 0x4D340` — matherr 使用者 handler slot
   （0x539A8）的預設值；此 slot 值在 FD2.LE 中是 5-byte `JMP 0x4D8EA`。`_matherr` 讀 slot 並 CALL
   它；回傳 0 代表「未處理」，`_matherr` 續走預設行為。位址被 DATA ref，須保留為
@@ -57,8 +57,10 @@ Ghidra 以 `search_functions_enhanced(name_pattern="^crt_equivalent_", regex=tru
   「return 0」primitive（`push ebp; mov ebp,esp; xor eax,eax; pop ebp; ret`）。
 
 CRT 初始化／結束常式表 `@ 0x539A0..0x539EB`（`_DATA` 尾端，見 `../link/le_layout.md`）：
-**16-byte header**（`0x4CBCE` sentinel dword ×2 + matherr handler slot `@0x539A8`（預設值 = 上述
-`_matherr_default_thunk @ 0x4D340`）+ control-flag dword `0x11`），接著是兩張由 6-byte 紀錄組成的表。
+前 16 byte 是三個獨立的變數：`data_crt_fpu_state_save_restore_fnptrs`（0x539A0，儲存與還原 FPU 狀態的兩個
+函式指標，初值都是 `0x4CBCE`）、matherr handler slot `@0x539A8`（預設值 = 上述
+`_matherr_default_thunk @ 0x4D340`）、`data_crt_ftos_max_precision`（0x539AC，`_SetMaxPrec` 寫入，初值
+`0x11`）。接著是兩張由 6-byte 紀錄組成的表。
 每筆紀錄：+0 byte 已執行旗標（走訪時跳過值為 2 者，呼叫後設成 2）、+1 byte 優先度、+2 dword 常式
 指標（LE fixup；0 表示不呼叫）。兩張表都以固定位址界定，沒有終止紀錄；表後的 0x539EC 起是 FD2 的
 全域變數。
@@ -82,18 +84,24 @@ tail-JMP 進另一個獨立符號，其相對位移無法用純 `#pragma aux` �
 去重的 JMP-to-shared-target 結構是 Layer 3 細節，本專案不追求。細節見
 `src/crt/crt.c` 每個函式的註解。
 
+## 模組內的 static 常式
+
+CRT 模組中沒有 PUBDEF、只由同一模組呼叫的常式，在 Ghidra 各是一個 `crt_*` 函式（例如
+`crt_fopen_into_stream @ 0x36EBC`、`crt_format_dispatch_one_spec @ 0x3E2C9`、
+`crt_emu387_install @ 0x45E67`）；名稱依 asm 的行為取，不是 Watcom 的原名。它們由連結所屬模組得到，
+不 emit C source。`lookup_9.5a.json` 的 `body_size` 量到下一個 PUBDEF 為止，包含緊接在後面的 static 常式，
+所以比 Ghidra 的函式本體大。
+
 ## 三角函數 worker 歸屬（正典）
 
-`crt_emu387_int7_fptan_opcode_worker_4c630 @ 0x4C630`（503 bytes）是 x87 `FSIN`、`FCOS`、
+`crt_emu387_int7_trig_worker_4c630 @ 0x4C630`（503 bytes）是 x87 `FSIN`、`FCOS`、
 `FSINCOS`、`FPTAN` 共用的軟體模擬 worker（ESI = 0 正弦、2 餘弦、1 正切，入口 0x4C827、0x4C831、
 0x4C83E），位在 `__int7`（EMU387 software-FPU emulator，`emu387.obj`）
 已 byte-match 的 PUBDEF body（0x49D98..0x4CBCD）內部。它無獨立 PUBDEF，是 `__int7`
 的內部 subroutine（Ghidra 只是額外把它 carve 成一個 Function entity），靠連結同一
 `__int7` module 解析（emit_class = link_vendor_lib），**不 emit C source，也不屬
 `crt_equivalent_*`**。它與走硬體 FPTAN 的 trig387 public entry `IF@TAN @ 0x3C8AB`
-無關（無硬體 387 時 FPTAN 觸發 INT 7 → `__int7` opcode dispatch）。routing 由 build
-call-graph 工具的 EMU387 internal-subroutine 清單導向 link_vendor_lib（重生見
-`tools/program_analysis/_index.md`），不進 emit worklist。
+無關（無硬體 387 時 FPTAN 觸發 INT 7 → `__int7` opcode dispatch）。
 
 ## Static-link duplicates
 

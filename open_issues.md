@@ -50,8 +50,8 @@ hardcoded immediate（字串 / data / call target ptr）抽出，比對對應 li
 - **D8-1 `data_crt_emu387_internal_constant_database_174b @ 0x49a06`** — 174B multi-region const / state table，14 個
   __int7 DATA read site 分布 9 個 sub-offset 已命名，但每個 sub-region 的具體 semantic（control word / status word /
   exception mask / precision mode / opcode dispatch...）未逐一拆解。屬 emu387 sub-system 深度 audit。
-- **D8-2 `data_crt_emu387_x87_opcode_dispatch_table_176ptrs @ 0x49ab4`** — 176-slot x87 opcode dispatch table（704B），
-  主 access site `CALL [EBX*4 + 0x49ab4]` 已識別，per-slot opcode → handler mapping 未逐一解碼。屬 emu387 深度 audit。
+- **D8-2 `data_crt_emu387_memory_op_dispatch_table @ 0x49b74`、`data_crt_emu387_register_op_dispatch_table @ 0x49c74`** —
+  兩張 64 格的 x87 指令分派表（記憶體運算元、暫存器運算元），per-slot opcode → handler mapping 未逐一解碼。屬 emu387 深度 audit。
 - **D7-2 `0x527B0..0x527B7` Watcom near-heap descriptor 前 8 bytes** — `+0x8..0x24` 已對應（head_search_ptr /
   max_free / node_count / sentinel...），前 8 bytes（推測 heap_top / heap_limit）無直接 asm 訪問；需 Watcom 9.5a RTL
   source 或 emulator-level dump 確認。

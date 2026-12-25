@@ -287,8 +287,9 @@ class InjectedErrors(unittest.TestCase):
         self.fails("5.")
 
     def test_game_reference_to_undefined_outside_functions(self):
-        r = self.row("refs", lambda r: C.is_game(r["func"]))
-        r["tfunc"], r["tentry"], r["tunit"] = "-", "-", "UNDEF"
+        # the only real references from game code into the code objects are flows; make one
+        r = self.row("refs", lambda r: True)
+        r["func"], r["tfunc"], r["tentry"], r["tunit"] = self.game, "-", "-", "UNDEF"
         self.fails("6.")
 
     def test_flow_reference_into_game_mid_instruction(self):

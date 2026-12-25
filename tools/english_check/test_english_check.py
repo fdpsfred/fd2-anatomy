@@ -761,11 +761,13 @@ class Only(unittest.TestCase):
         bodies = full / "bodies.tsv"
         ec.collect_bodies(bodies)
         b = ec.read_bodies(bodies)
-        # the two game functions with the most pending Ghidra segments on their entries
+        # the two functions with the most pending Ghidra segments on their entries, filled up with
+        # game functions when fewer have any
         entry_of = {v[0]: k for k, v in b.items()}
         count = collections.Counter(entry_of[r[1].split(" ")[0]] for r in rows
                                     if r[0] == "ghidra" and r[1].split(" ")[0] in entry_of)
         names = [n for n, _ in count.most_common(2)]
+        names += [n for n in sorted(b) if n.startswith("fd2_") and n not in names][:2 - len(names)]
         self.assertEqual(len(names), 2)
         out = TEST / "only_live"
         status = ec.run(out, only=names)
