@@ -103,3 +103,11 @@
 - 事件 0x23（0x34C76）在 0x34C95 放的是群組 2（紀錄 11～18：獸人 ×6、黑暗射手 ×2），接演出事件 0x2A（0x34CA6）。
 - 掉落金錢有兩筆 5000：紀錄 2（獸人）與紀錄 30（黑暗射手，群組 4）的 drop 都是 01 88 13。
 - 29 筆保留紀錄（31～59）：0xFF 是 `spawn_group`（+0x15），不是 race_id。
+
+## 第 13 章
+
+- 第 3～7 頁沒有寫由誰顯示：是紀錄 0、2、4、6、8 的精靈（格 0x0F、0x11、0x13、0x15、0x17）陣亡時的遺言。FDFIELD 第 37 筆這五筆的 drop 是 03 03 00～03 07 00（DROP_DIALOG），由 `fd2_process_battle_drop_entries` 在 0x1AC49 顯示；其餘七名精靈沒有掉落。
+- 第 8 頁由第 9 回合的事件 0x07 `fd2_chapter_event_handler_07__ch13_dialog_with_state`（0x34D72）顯示：0x34D91 放群組 2（獸人隊長 ×1、黑暗射手 ×2、獸人 ×9），0x34DA2 播 cutscene 0x2E，再經 0x34DC8 跳到 0x34C0F 顯示。
+- 第 11 頁與格子事件沒有寫：FDFIELD 第 37 筆 +0x33 的 step_events 第 0 項是 08 01，對應事件 0x08 `fd2_chapter_event_handler_08__ch13_first_time`（0x34DCD）。只有格 0（索爾）觸發、道具欄未滿、`chapter_event_state[0x10]` 為 0 時，0x34E02 給勇者徽章（0x59），0x34E29 顯示第 11 頁，0x34E36 設旗標；整場一次。
+- 13 筆保留紀錄（57～69）：0xFF 是 `spawn_group`（+0x15），不是 race_id。
+- 「載入 race=1 records」不對：第 4 回合放的是 `spawn_group` 為 1 的紀錄 44（哈瓦特）。
