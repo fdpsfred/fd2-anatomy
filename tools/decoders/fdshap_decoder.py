@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import struct
 import sys
 from pathlib import Path
@@ -36,6 +37,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 FDSHAP_PATH = shared_cache.game_dir() / "FDSHAP.DAT"
 FDOTHER_PATH = shared_cache.game_dir() / "FDOTHER.DAT"
 DEFAULT_OUT_DIR = REPO_ROOT / "workspace" / "decoders" / "fdshap"
+BATTLE_H = REPO_ROOT / "src" / "include" / "battle.h"
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from dat_header_parser import parse_dat_header, read_dat_entry  # noqa: E402
@@ -56,6 +58,17 @@ def decode_tile_sheet(snap: bytes):
             px = px + bytes(tw * th - len(px))
         tiles.append(px[:tw * th])
     return tw, th, tiles
+
+
+def flag_names(flags: int) -> str:
+    """The names in battle.h of the bits set in tile_attribute.flags, lowest bit first ("-": none)."""
+    text = BATTLE_H.read_text(encoding="utf-8")
+    bits = {}
+    for enum in ("tile_attribute_flag", "tile_attribute_pickup", "tile_attribute_layer"):
+        body = re.search(rf"enum {enum} \{{(.*?)\}};", text, re.S).group(1)
+        bits.update({int(v, 16): n for n, v in re.findall(r"^\s*(\w+)\s*=\s*(0x[0-9A-F]+)", body, re.M)})
+    bits.pop(0x60)                                    # the mask of the two pickup kinds
+    return "|".join(bits[b] for b in sorted(bits) if flags & b) or "-"
 
 
 def tiles_to_atlas(tw: int, th: int, tiles: list, cols: int = 16):
@@ -101,9 +114,7 @@ def cmd_shap(shap_id: int, out_dir: Path | None, cols: int = 16) -> int:
     for i in range(min(8, tile_count)):
         f = attr[i * 4:i * 4 + 4]
         print(f"    tile {i:>3d}: {' '.join(f'{b:02X}' for b in f)}  "
-              f"flags=[anim+1={'Y' if f[0] & 0x04 else '.'}, "
-              f"anim+2={'Y' if f[0] & 0x08 else '.'}, "
-              f"pal_half={'Y' if f[0] & 0x10 else '.'}]")
+              f"flags={flag_names(f[0])}")
 
     if out_dir is not None:
         out_dir.mkdir(parents=True, exist_ok=True)

@@ -11,8 +11,8 @@ DATO entry layout:
 Each frame uses the DIALOG-PIXEL format of fd2_decode_dialog_pixel_byte
 (rle_decoder.dialog_pixel_decode), NOT the fd2_rle_blit_sprite format: a byte
 <= 0xC0 is one literal pixel; a byte b in 0xC1..0xFF is a run of the next byte,
-length (b-0xC1)+1. The 4 frames are portrait expression variants
-(normal / smile / talk / closed-eyes).
+length (b-0xC1)+1. The 4 frames are the same portrait
+with the mouth closed, half open and open, and with the eyes closed.
 
 CLI:
     python tools/decoders/dato_decoder.py --list

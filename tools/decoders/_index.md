@@ -25,8 +25,8 @@ LLLLLL DAT archive parser + 各遊戲資源檔解碼器。
 - `fdfield_layout_inspector.py` — FDFIELD per-chapter entry layout 統計與驗證。
 - `fdshap_decoder.py` — FDSHAP.DAT 戰鬥地形 24×24 tile sheet decoder（解 `[24][24]
   [count][int32 offsets]` + 各 tile 的 command-only rle_blit 指令流，輸出 tile
-  atlas PGM/PPM）+ 4-byte/tile attribute。
-- `dato_decoder.py` — DATO.DAT 80×80 portrait decoder（4 表情 frame，每 frame
+  atlas PGM/PPM）+ 4-byte/tile attribute。`test_fdshap_decoder.py` 是屬性位元名稱的測試。
+- `dato_decoder.py` — DATO.DAT 80×80 portrait decoder（4 個畫格：嘴形與閉眼，每 frame
   `[w][h]` + **dialog-pixel** 格式 `fd2_decode_dialog_pixel_byte`，非 rle_blit）。
 - `fdmus_xmi_extractor.py` — FDMUS.DAT XMI sequence 抽取工具。
 - `bg_tai_decoder.py` — BG.DAT 320×100 `fd2_rle_blit_sprite` RLE 背景 + TAI.DAT 配對 decoder。

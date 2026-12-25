@@ -129,8 +129,8 @@ def rle_decode(src: bytes, max_pixels: int, transparent: int = 0) -> bytes:
 
 def rle_decode_sized(stream: bytes, transparent: int = 0):
     """Decode a self-describing sprite stream: [width u16 LE][height u16 LE]
-    [command bytes...] -- the native fd2_rle_blit_sprite framing (also each
-    DATO frame and the FIGANI pose sub-sprite at pose+9).
+    [command bytes...] -- the native fd2_rle_blit_sprite framing (also the
+    FIGANI pose sub-sprite at pose+9).
 
     Returns (width, height, pixels: bytes[w*h], mask: bytes[w*h]). Skipped and
     stretched-gap pixels are transparent (mask byte 0); every written pixel has
