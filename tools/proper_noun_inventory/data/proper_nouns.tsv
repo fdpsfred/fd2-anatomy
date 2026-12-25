@@ -38,7 +38,7 @@ unit	47	LEOPARDFOLK_ALLY		只以友軍出場（ch15）
 unit	48	ELF_ALLY		只以友軍出場（ch13,20,21）
 unit	49	DRAGONKIN_ALLY	KB: 龍劍士 (assets/enemies.md)	遊戲名稱為龍人；只以友軍出場（ch25）
 unit	4A	DEMON_UNUSED		30 章出場紀錄皆未使用；與 6D 同名；KB 未列
-unit	4B	UNUSED_4B		名稱頁空白；未出場；KB 未列
+unit	4B	SYSTEM_SPEAKER		名稱頁空白；只在序章第二個場景出場一筆；頭像是系統對話（存檔、離開、章節轉換、出擊、錯誤訊息）的說話者
 unit	4C	SOLDIER		
 unit	4D	ELITE_WARRIOR		
 unit	4E	ARMORED_WARRIOR		
@@ -91,11 +91,11 @@ unit	7C	WIND_FIEND
 unit	7D	FIRE_FIEND		
 unit	7E	SKY_FIEND		
 unit	7F	DARK_DRAGON		
-unit	80	UNUSED_80		名稱頁空白；未出場
-unit	81	UNUSED_81		名稱頁空白；未出場
-unit	82	UNUSED_82		名稱頁空白；未出場
-unit	83	UNUSED_83		名稱頁空白；未出場
-unit	84	UNUSED_84		名稱頁空白；未出場
+unit	80	WEAPON_SHOP_SPEAKER		名稱頁空白；未出場；頭像是武器店的說話者
+unit	81	TAVERN_SPEAKER		名稱頁空白；未出場；頭像是酒店的說話者
+unit	82	ITEM_SHOP_SPEAKER		名稱頁空白；未出場；頭像是道具店的說話者
+unit	83	CHURCH_SPEAKER		名稱頁空白；未出場；頭像是教會的說話者
+unit	84	MYSTERY_SHOP_SPEAKER		名稱頁空白；未出場；頭像是神秘商店的說話者
 unit	85	VILLAGER_FEMALE	KB: 男村民 (assets/enemies.md)	KB 與 86 名稱互換
 unit	86	VILLAGER_MALE	KB: 女村民 (assets/enemies.md)	KB 與 85 名稱互換
 unit	87	CANAAN_III	src: Kanaan III (chinit.c)	西方原名 + 羅馬數字世代；以 NPC 陣營出場（ch10，被俘的國王）；KB 未列
@@ -136,6 +136,8 @@ job	17	NINJA	src: Ninja	沿用 src
 job	18	WAR_SAINT	src: WarSaint (btltab3.c); martial-saint (uitab.c); Magician (status.c，疑誤)	status.c 把 job 0x18 寫成 Magician，與名稱表不符
 job	19	MECH		
 job	1A	UNKNOWN		名稱表顯示 ？？？；龍、魔神、魔族 boss 共用
+job	1B	BLANK		名稱頁是兩個全形空白；女村民、男村民、卡納恩三世使用
+job	1C	UNKNOWN_1C		名稱表顯示 ？？？；沼澤怪物、達克塞使用
 item	00	SHORT_SWORD		
 item	01	BROADSWORD		
 item	02	LONG_SWORD		
