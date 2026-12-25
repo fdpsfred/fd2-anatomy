@@ -1,178 +1,152 @@
-# FDTXT.DAT — 對話文字資源檔
+# FDTXT.DAT — 遊戲文字
 
-FD2 全遊戲對話文字 (中文角色字幕、選單訊息、結局文字) 都打包在此檔。
-file size 120,502 bytes，34 entries (idx 0..33)，1016 個 dialog page，共 51,155
-個 glyph 引用。
+遊戲中以中文字模顯示的文字都來自這個檔：名稱表、選單與系統訊息、各章對話、序章與結局文字。
+檔案大小 120,502 bytes，34 筆（編號 0–33），共 1,016 頁、51,155 個字。
 
-> 版本差異:95 初版與 98 合輯版的 FDTXT.DAT 只有 5 個法術名不同(全在 entry 0),
-> 其餘 ~20% 位元組差異純粹是字模重排造成的重新編號,見 `version_diff.md`。
+95 初版與 98 合輯版的這個檔有差異，見 [`version_diff.md`](version_diff.md)。
 
 ## 檔案格式
 
-LLLLLL archive (詳 `overview.md`):
+外層是 LLLLLL archive，格式見 [`overview.md`](overview.md)。34 筆的內容從 0x92 開始依序緊接，中間沒有空隙。
+
+每一筆的內容：
 
 ```
-+0x00..+0x05    "LLLLLL" (6 × 0x4C)
-+0x06..+0x91    35 × u32 LE offsets (offsets[0..33] = entry 起點, offsets[34] = file size sentinel)
-+0x92..EOF      34 個 entry 的 payload, contiguous
++0x00       u16 × N    每一頁的起點，從這一筆的開頭算起
++N×2        各頁的內容，依頁碼順序緊接；每頁是一串 u16，以 0xFFFF 結束
 ```
 
-`fd2_load_dat_resource(idx)` 從 offset `idx*4 + 6` 讀 8 bytes 拿 `(start, end)` 配對
-然後 fread `end-start` bytes。
+位移表後面就是第 0 頁，所以頁數 N = 第一個 u16 ÷ 2。例如第 1 筆開頭的 16 bytes：
 
-## Entry idx → 用途對照表
+`18 00 3C 01 CC 01 86 04 60 07 A8 07 90 0A 32 0C`
 
-| idx | chapter_id | 用途 | size (bytes) | pages |
+第 0 頁在 0x18，所以有 0x18 ÷ 2 = 12 頁；第 1 頁在 0x13C，第 2 頁在 0x1CC。
+
+## 各筆的用途
+
+| 筆 | chapter_id | 用途 | 大小（bytes） | 頁數 |
 |---|---|---|---|---|
-| 0  | —    | `data_fd2_all_game_text_ptr` (global)   | 7636  | 661 |
-| 1  | 0    | chapter 1 dialog           | 4360  | 12  |
-| 2  | 1    | chapter 2 dialog           | 3498  | 17  |
-| 3  | 2    | chapter 3 dialog           | 2458  | 10  |
-| 4  | 3    | chapter 4 dialog           | 864   | 7   |
-| 5  | 4    | chapter 5 dialog           | 3106  | 12  |
-| 6  | 5    | chapter 6 dialog           | 3208  | 8   |
-| 7  | 6    | chapter 7 dialog           | 2022  | 6   |
-| 8  | 7    | chapter 8 dialog           | 1896  | 5   |
-| 9  | 8    | chapter 9 dialog           | 2412  | 5   |
-| 10 | 9    | chapter 10 dialog          | 4494  | 6   |
-| 11 | 10   | chapter 11 dialog          | 2448  | 4   |
-| 12 | 11   | chapter 12 dialog          | 1550  | 5   |
-| 13 | 12   | chapter 13 dialog          | 2360  | 12  |
-| 14 | 13   | chapter 14 dialog          | 1866  | 4   |
-| 15 | 14   | chapter 15 dialog          | 4774  | 14  |
-| 16 | 15   | chapter 16 dialog          | 3258  | 5   |
-| 17 | 16   | chapter 17 dialog          | 4434  | 9   |
-| 18 | 17   | chapter 18 dialog          | 4094  | 11  |
-| 19 | 18   | chapter 19 dialog          | 1910  | 4   |
-| 20 | 19   | chapter 20 dialog          | 3836  | 17  |
-| 21 | 20   | chapter 21 dialog          | 4660  | 11  |
-| 22 | 21   | chapter 22 dialog          | 2742  | 7   |
-| 23 | 22   | chapter 23 dialog          | 7168  | 18  |
-| 24 | 23   | chapter 24 dialog          | 1722  | 4   |
-| 25 | 24   | chapter 25 dialog          | 3350  | 8   |
-| 26 | 25   | chapter 26 dialog          | 5004  | 12  |
-| 27 | 26   | chapter 27 dialog          | 5064  | 24  |
-| 28 | 27   | chapter 28 dialog          | 1628  | 8   |
-| 29 | 28   | chapter 29 dialog          | 4792  | 16  |
-| 30 | 29   | chapter 30 dialog          | 5762  | 11  |
-| 31 | 30   | endgame epilogue           | 6756  | 46  |
-| 32 | 31   | endgame extras             | 2204  | 11  |
-| 33 | 32   | endgame extras             | 3020  | 6   |
+| 0  | —  | 全遊戲共用文字 | 7636 | 661 |
+| 1  | 0  | 第 1 章對話  | 4360 | 12 |
+| 2  | 1  | 第 2 章對話  | 3498 | 17 |
+| 3  | 2  | 第 3 章對話  | 2458 | 10 |
+| 4  | 3  | 第 4 章對話  | 864  | 7  |
+| 5  | 4  | 第 5 章對話  | 3106 | 12 |
+| 6  | 5  | 第 6 章對話  | 3208 | 8  |
+| 7  | 6  | 第 7 章對話  | 2022 | 6  |
+| 8  | 7  | 第 8 章對話  | 1896 | 5  |
+| 9  | 8  | 第 9 章對話  | 2412 | 5  |
+| 10 | 9  | 第 10 章對話 | 4494 | 6  |
+| 11 | 10 | 第 11 章對話 | 2448 | 4  |
+| 12 | 11 | 第 12 章對話 | 1550 | 5  |
+| 13 | 12 | 第 13 章對話 | 2360 | 12 |
+| 14 | 13 | 第 14 章對話 | 1866 | 4  |
+| 15 | 14 | 第 15 章對話 | 4774 | 14 |
+| 16 | 15 | 第 16 章對話 | 3258 | 5  |
+| 17 | 16 | 第 17 章對話 | 4434 | 9  |
+| 18 | 17 | 第 18 章對話 | 4094 | 11 |
+| 19 | 18 | 第 19 章對話 | 1910 | 4  |
+| 20 | 19 | 第 20 章對話 | 3836 | 17 |
+| 21 | 20 | 第 21 章對話 | 4660 | 11 |
+| 22 | 21 | 第 22 章對話 | 2742 | 7  |
+| 23 | 22 | 第 23 章對話 | 7168 | 18 |
+| 24 | 23 | 第 24 章對話 | 1722 | 4  |
+| 25 | 24 | 第 25 章對話 | 3350 | 8  |
+| 26 | 25 | 第 26 章對話 | 5004 | 12 |
+| 27 | 26 | 第 27 章對話 | 5064 | 24 |
+| 28 | 27 | 第 28 章對話 | 1628 | 8  |
+| 29 | 28 | 第 29 章對話 | 4792 | 16 |
+| 30 | 29 | 第 30 章對話 | 5762 | 11 |
+| 31 | 30 | 結局文字 | 6756 | 46 |
+| 32 | 31 | 序章第二幕對話 | 2204 | 11 |
+| 33 | 32 | 序章第一幕對話 | 3020 | 6  |
 
-`chapter_id` 是 0-indexed (ch1 = 0, ch30 = 29)。FDTXT idx = `chapter_id + 1`。
+除了第 0 筆，筆號都是 chapter_id + 1。chapter_id 30 是第 30 章之後的結局地圖；32 與 31 是第 1 章開戰前依序播放的兩張序章地圖，由 `fd2_chapter_01_init @ 0x3231B` 設定。
 
-## 載入時機 (3 個 callsite)
+## 載入時機
 
-| Callsite | 函式 | 條件 | 目標 buffer |
+全程式只有三處載入這個檔，都呼叫 `fd2_load_dat_resource @ 0x111BA`：
+
+| 呼叫處 | 函式 | 時機 | 載入的筆與存放的指標 |
 |---|---|---|---|
-| `0x25D07` | `main` | 程式啟動 (一次性) | `data_fd2_all_game_text_ptr @ 0x53A7D` ← idx 0 |
-| `0x108B7` | `fd2_load_chapter_battle_data` | 每章開戰前 | `data_fd2_current_chapter_text_ptr @ 0x53A79` ← idx = chapter_id + 1 |
-| `0x101E9` | `fd2_load_save_and_init_engine` | save 載入 | `data_fd2_current_chapter_text_ptr` ← idx = chapter_id + 1 |
+| 0x25D0C | `main` | 程式啟動，只做一次 | 第 0 筆，`data_fd2_all_game_text_ptr`（0x53A7D） |
+| 0x108BC | `fd2_load_chapter_battle_data` | 載入一張戰場地圖，包括序章與結局的地圖 | 第 chapter_id + 1 筆，`data_fd2_current_chapter_text_ptr`（0x53A79） |
+| 0x101EE | `fd2_load_save_and_init_engine` | 讀取戰場存檔 | 同上 |
 
-## Entry payload layout
+## 頁的內容
 
-每個 entry 內部：
+`fd2_display_dialog_scene @ 0x15F84` 依指定的文字指標與頁碼找到一頁，逐個讀出 u16，直到 `0xFFFF`。下表的 10 個值是控制碼，其他值都當成字模編號。
 
-```
-+0x00 .. +(2N-1)    N × u16 LE   page offsets (entry-relative)
-+page_offsets[i] .. END opcode    page i 的 bytecode
-```
-
-關鍵：`N = page_offsets[0] / 2`（offset table 自身結束 = 第一個 page 起點）。
-每個 page 以 `0xFFFF` (END) 終止；page 之間偶有少量 padding byte，parser 一律以
-`page_offsets[]` 定位每頁起點，不受 padding 影響。
-
-範例 entry 1 (ch1, 4360 bytes) 開頭 16 bytes：
-`18 00 3C 01 CC 01 86 04 60 07 A8 07 90 0A 32 0C` →
-- offsets[0] = 0x0018 → N = 12 pages
-- offsets[1] = 0x013C, offsets[2] = 0x01CC, ..., offsets[11] = 0x10F4
-
-## Dialog VM bytecode
-
-每個 page 是 little-endian u16 stream，由 `fd2_display_dialog_scene @ 0x15F84`
-逐一 dispatch 直到 `0xFFFF` END。
-
-### 10 個 control opcodes
-
-| u16 value | 名稱 | args | 語意 |
-|---|---|---|---|
-| `0xFFFF` | `END` | 0 | 終止 page (return from `fd2_display_dialog_scene`) |
-| `0xFFFE` | `LINE_ADVANCE` | 0 | 推進到下一行 (line_count++ 後重算 render 位置)，不等待按鍵；portrait active 且 line_count==3 時觸發 cinematic scroll |
-| `0xFFFD` | `PAGE_BREAK` | 0 | 推進到下一行後 paint portrait (若 active) 並等待玩家按鍵 (`fd2_wait_for_input_dialog_with_blink(1)`)；同樣有 line_count==3 的 cinematic scroll |
-| `0xFFFC` | `SUB_DIALOG_A` | 0 | 遞迴呼叫 `fd2_display_dialog_scene` 載入 `data_fd2_all_game_text_ptr[data_fd2_dialog_last_action_text_id_param]` 的 page |
-| `0xFFFB` | `SUB_DIALOG_B` | 0 | 遞迴載入 `data_fd2_all_game_text_ptr[data_fd2_dialog_drop_swap_text_id_param]` 的 page |
-| `0xFFFA` | `NUMBER` | 0 | runtime 數字代入（`sprintf @ 0x377D9` 以格式字串 `"%d" @ 0x5014C` 格式化 `data_fd2_dialog_last_action_value_param`，再逐位 blit 數字字模）|
-| `0xFFEF` | `PORTRAIT_LEFT_BY_ID` | 1 (portrait_id) | 左側 portrait (`data_fd2_dialog_active_portrait_blit_offset = 0x728`) |
-| `0xFFEE` | `PORTRAIT_RIGHT_BY_ID` | 1 (portrait_id) | 右側 portrait (`data_fd2_dialog_active_portrait_blit_offset = 0x9017`) |
-| `0xFFED` | `PORTRAIT_LEFT_BY_CHAR` | 1 (runtime_char_array idx) | 左側 portrait (用 `runtime_char[idx].bPortrait_id`) |
-| `0xFFEC` | `PORTRAIT_RIGHT_BY_CHAR` | 1 (runtime_char_array idx) | 右側 portrait (同上) |
-
-任何 < `0xFFEC` 的 u16 都被解讀為 `TEXT_CHARACTER`，直接傳入
-`fd2_blit_glyph_1bpp_with_outline(code = u16, atlas = data_fd2_chinese_font_sheet, ...)`
-渲染一個字模。
-
-### 控制碼出現次數 (across 1016 pages, 51155 glyphs)
-
-| 名稱 | count |
-|---|---|
-| `LINE_ADVANCE` (0xFFFE)   | 3620 |
-| `END`                     | 1016 |
-| `PORTRAIT_RIGHT_BY_ID`    | 813  |
-| `PAGE_BREAK` (0xFFFD)     | 435  |
-| `PORTRAIT_LEFT_BY_ID`     | 364  |
-| `PORTRAIT_LEFT_BY_CHAR`   | 231  |
-| `PORTRAIT_RIGHT_BY_CHAR`  | 42   |
-| `SUB_DIALOG_A`            | 18   |
-| `NUMBER`                  | 17   |
-| `SUB_DIALOG_B`            | 1    |
-| `TEXT_CHARACTER` (glyph)  | 51155 |
-
-## Glyph 編碼
-
-任何 < `0xFFEC` 的 u16 (TEXT_CHARACTER) 就是 glyph_id，直接索引
-`data_fd2_chinese_font_sheet @ 0x53A75` (= FDOTHER.DAT[4]) 這張圖集的 fixed-size sprite。
-`NUMBER` opcode (`0xFFFA`) 把 `data_fd2_dialog_last_action_value_param` 交給
-`sprintf @ 0x377D9`（格式字串 `"%d" @ 0x5014C`），再把輸出 buffer 逐位（char − 0x30）
-轉成圖集索引 0..9 的數字字模。
-
-編碼性質 (直接圖集索引、非 Big5)、glyph_id 範圍、ASCII 對應、字模 16×16 1bpp
-規格，以及完整 glyph_id ↔ 中文字 lookup，統一見 `chinese_glyph_encoding.md`。
-
-## Dialog rendering pipeline
-
-`fd2_display_dialog_scene` 是完整 VM (do-while loop byte-by-byte u16 dispatch)。
-下游組件由 dialog system 詳述 (`program_info/dialog.md`)：
-
-- `fd2_play_dialog_open_animation` — 5-stage 對話框 slide-in
-- `fd2_paint_portrait_to_dialog_area` — speaker 切換 (mirrored vs normal blit)
-- `fd2_wait_for_input_dialog_with_blink` — ▼ 按鍵提示動畫
-- `fd2_blit_glyph_1bpp_with_outline` — 16×16 字模渲染 (含 outline)
-- `fd2_scroll_portrait_dialog_text_up_one_line` — `LINE_ADVANCE` / `PAGE_BREAK` 在 portrait active 且 line_count==3 時觸發的 scroll-up
-- `fd2_close_dialog_panels_then_slide_out_to_cursor` — `END` 後 slide-out
-
-## 內容 dump
-
-每個 entry 的解碼結果 (中文已 substitute) 落在 assets/：
-- entry 0  → `assets/text/global_text.md`
-- entry 1..30 → `chapters/chapter_NN.md` 的「對話」段
-- entry 31..33 → `assets/text/endgame_text.md`
-
-## 未使用頁（開發者佔位／彩蛋台詞）
-
-entry 1..6（ch1..ch6 戰鬥對話）各自恰好含 **1 頁永遠不會被顯示的孤兒頁**：程式碼沒有任何路徑會把該頁 index 傳給 `fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, …)`。內容都是主角索爾（`PORTRAIT_RIGHT_BY_ID=0x0000`）的一句無厘頭諧音獨白，兩種台詞輪流出現：
-
-| entry | 章 | 孤兒頁 index | entry 總頁數 | 台詞 |
+| 值 | 名稱 | 運算元 | 作用 | 出現次數 |
 |---|---|---|---|---|
-| 1 | 1 | 10 | 12 | 奈野啊捏？ |
-| 2 | 2 | 5  | 17 | 奈野啊捏？ |
-| 3 | 3 | 8  | 10 | 這‥‥這是什麼碗糕！ |
-| 4 | 4 | 5  | 7  | 這‥‥這是什麼碗糕！ |
-| 5 | 5 | 10 | 12 | 這‥‥這是什麼碗糕！ |
-| 6 | 6 | 7  | 8  | 奈野啊捏？ |
+| `0xFFFF` | `END` | 無 | 這一頁結束；有說話者對話框開著時，先等按鍵再收起 | 1,016 |
+| `0xFFFE` | `LINE_ADVANCE` | 無 | 換行，不等按鍵 | 3,620 |
+| `0xFFFD` | `PAGE_BREAK` | 無 | 換行，然後等按鍵 | 435 |
+| `0xFFFC` | `EMBED_LAST_ACTION_TEXT` | 無 | 在這裡插入第 0 筆的一頁，頁碼取自 `data_fd2_dialog_last_action_text_id_param`（0x53AD9） | 18 |
+| `0xFFFB` | `EMBED_DROP_SWAP_TEXT` | 無 | 在這裡插入第 0 筆的一頁，頁碼取自 `data_fd2_dialog_drop_swap_text_id_param`（0x53ADD） | 1 |
+| `0xFFFA` | `EMBED_NUMBER` | 無 | 以十進位顯示 `data_fd2_dialog_last_action_value_param`（0x53AE1）的數值 | 17 |
+| `0xFFEF` | `SPEAKER_TOP_BY_CHAR_ID` | 角色編號 | 在畫面上方開說話者對話框 | 364 |
+| `0xFFEE` | `SPEAKER_BOTTOM_BY_CHAR_ID` | 角色編號 | 在畫面下方開說話者對話框 | 813 |
+| `0xFFED` | `SPEAKER_TOP_BY_SLOT` | 戰場單位陣列的位置 | 在畫面上方開說話者對話框 | 231 |
+| `0xFFEC` | `SPEAKER_BOTTOM_BY_SLOT` | 戰場單位陣列的位置 | 在畫面下方開說話者對話框 | 42 |
 
-判定依據：一個 entry 的每一頁只能由四種派遣面之一以頁碼引用——章節 init/end/post handler、16 個 FDFIELD turn-event hook、16 個 tile-step + 16 個 tile_pickup 事件格（皆經 consequence table 派到 `chevt1/chevt2` handler），以及每筆 char_spawn 的 kill-drop。頁碼幾乎都是 handler 內寫死的常數；**唯一以執行期資料當頁碼**的是 type-3「DIALOG」kill-drop（`pickup_kind=3 param=K` 的單位死亡時，`fd2_process_battle_drop_entries` 顯示該章第 K 頁，即頭目／友軍臨終台詞，如 ch1 p8、ch2 p11–16、ch3 p5/p9、ch4 p6、ch5 p8）。把每章 FDFIELD.DAT 的 spawn 記錄全解碼比對後，上表這些頁的 param 值不被任何一筆記錄命中，也沒有 handler 傳入其常數，故確定不可達。對話 VM 的遞迴 opcode（`SUB_DIALOG_A/B`）只索引 `data_fd2_all_game_text_ptr`（全域 blob），碰不到章節指標；唯一隱藏熱鍵 Shift+F1 只開神秘商店、不呼叫對話顯示。頁碼各章不同（10/5/8/5/10/7）排除「湊頁數」填充，性質是寫劇本時用主角 portrait 測渲染路徑後留下的佔位字串。
+名稱取自 `src/include/dialog.h` 的 `enum dialog_opcode`，去掉字首 `DIALOG_OP_`。運算元是控制碼後面的一個 u16。
+
+`EMBED_LAST_ACTION_TEXT`、`EMBED_DROP_SWAP_TEXT`、`EMBED_NUMBER` 只出現在第 0 筆，說話者控制碼只出現在其他筆。
+
+### 換行
+
+說話者對話框一次顯示 4 行。`LINE_ADVANCE` 與 `PAGE_BREAK` 在第 4 行換行時，先把文字往上捲一行，再繼續寫在第 4 行。`PAGE_BREAK` 不清除已經顯示的文字。
+
+### 說話者
+
+- 換人說話時，若已有說話者對話框開著，先等按鍵、收起它，再開新的。
+- 上方對話框的頭像在畫面右側，下方對話框的頭像在左側而且左右翻轉。位置見 [`dato.md`](dato.md)。
+- 頭像編號是說話者的 `form_id`，不是運算元本身。以角色編號指定時，由 `fd2_find_char_by_id_or_template @ 0x12C60` 先找戰場上的單位，戰場上沒有這個角色才找隊伍名單。
+- 唯一的例外是 `SPEAKER_TOP_BY_CHAR_ID` 的運算元 0x27，它直接當成頭像編號（0x161A2）。只有第 13 章的第 11 頁用到。
+
+各處的說話者是誰，記錄在 `rebuild_info/records/dialog_speakers/`。
+
+## 字模編號
+
+字模編號直接指向 FDOTHER.DAT 第 4 筆的字模圖，不是 Big5 或其他標準編碼。檔案中用到的編號最大是 0x71F。數字 0–9 的字模編號就是 0–9，`EMBED_NUMBER` 靠這一點把數值逐位換成字模。編碼、字模格式與中文對照見 [`chinese_glyph_encoding.md`](chinese_glyph_encoding.md)。
+
+對話框的開關動畫、頭像、等待按鍵與字模繪製見 [`program_info/dialog.md`](../program_info/dialog.md)。
+
+## 解碼後的全文
+
+- 第 0 筆：[`assets/text/global_text.md`](../assets/text/global_text.md)
+- 第 1–30 筆：`chapters/chapter_NN.md` 的「對話」一節
+- 第 31–33 筆：[`assets/text/endgame_text.md`](../assets/text/endgame_text.md)
+
+第 1–33 筆的全文把說話者控制碼寫成人名，其他控制碼寫成上表的名稱。
+
+## 不會顯示的頁
+
+第 1–33 筆中，有 8 頁沒有任何程式路徑會顯示：
+
+| 筆 | 頁碼 | 內容 |
+|---|---|---|
+| 1（第 1 章） | 10 | 索爾：『奈野啊捏？』 |
+| 2（第 2 章） | 5 | 索爾：『奈野啊捏？』 |
+| 3（第 3 章） | 8 | 索爾：『這‥‥這是什麼碗糕！』 |
+| 4（第 4 章） | 5 | 索爾：『這‥‥這是什麼碗糕！』 |
+| 5（第 5 章） | 10 | 索爾：『這‥‥這是什麼碗糕！』 |
+| 6（第 6 章） | 7 | 索爾：『奈野啊捏？』 |
+| 28（第 28 章） | 1 | 要塞防衛隊發現主角一行、發出警告，悠妮等人準備迎戰 |
+| 32（序章第二幕） | 10 | 索爾請悠妮先跟他回去，答應平安送她回家 |
+
+前 6 頁都只有索爾的一句台語口語，與該章劇情無關。推論是製作時留下的測試或佔位台詞，根據只有內容本身。後 2 頁是完整的劇情對話，接得上同一筆的前一頁，但程式顯示前一頁之後就往下進行，沒有顯示它們。
+
+這是逐頁比對所有顯示處的結果。這些筆的頁碼只有下列來源：
+
+- 章節的 init、end、post action 函式，以及序章與結局的函式。
+- 事件處理函式。FDFIELD.DAT 的回合事件、踏格事件、寶物格，以及單位的死亡掉落（`DROP_EVENT`）指定執行哪一個。
+- 單位的死亡掉落 `DROP_DIALOG`：單位死亡時，由 `fd2_process_battle_drop_entries @ 0x1AA1D` 顯示本章的一頁，頁碼直接寫在 FDFIELD.DAT 的出場紀錄裡。第 1–6 章用到的是第 1 章第 8 頁、第 2 章第 11–16 頁、第 3 章第 5 與第 9 頁、第 4 章第 6 頁。
+
+前兩種來源的頁碼寫在程式裡：多數是固定值，少數由隊伍成員、事件進度或角色編號算出。
 
 ## 工具
 
-- Parser：`tools/decoders/fdtxt_parser.py` (FdtxtArchive class, tokenize generator, CLI)
-- Dump 產生器：`tools/decoders/fdtxt_dialog_decoder.py` (中文 substitute markdown 輸出)
+- `tools/decoders/fdtxt_parser.py`：列出各筆與各頁，把一頁拆成控制碼與字模編號
+- `tools/decoders/fdtxt_dialog_decoder.py`：輸出中文全文，並檢查或更新文件中的對話全文
