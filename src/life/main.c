@@ -349,7 +349,7 @@ int /* enum main_menu_result */ fd2_main_menu_dispatcher(void)
  *
  * A checksum that does not match the one stored at
  * SAVE_FILE_CHECKSUM_OFFSET only shows the "save corrupted" message
- * with the portrait of UNIT_UNUSED_4B and waits for a key; the load
+ * with the portrait of UNIT_SYSTEM_SPEAKER and waits for a key; the load
  * then goes on with the same buffer.
  *
  * The three allocations (the file buffer, the chapter battle setup and
@@ -399,7 +399,7 @@ void fd2_load_save_and_init_engine(void)
     scalars = &save->scalars;    /* taken here, before the checksum (0x100A1) */
     if (fd2_save_compute_checksum((uint32)save, SAVE_FILE_SIZE)
             != *(uint32 *)((uint8 *)save + SAVE_FILE_CHECKSUM_OFFSET)) {
-        fd2_dialog_open_speaker_portrait(UNIT_UNUSED_4B);
+        fd2_dialog_open_speaker_portrait(UNIT_SYSTEM_SPEAKER);
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_BATTLE_SAVE_CORRUPTED,
                                  PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127), SCREEN_PITCH,
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR,

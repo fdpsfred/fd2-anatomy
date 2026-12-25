@@ -9,7 +9,7 @@
 | 0002d0a6-0002d0b6 | src/field/chtrans.c:574-577 | 行為相同 | 推入 data_fd2_chapter_current_chapter_id（0x53C03）呼叫 fd2_get_chapter_town_metadata_entry（0x4E4B9），cdecl 清 4 byte；讀回傳項目 +0 的 byte（chapter_town_metadata_entry.category）存進 [ESP] 的 town_variant |
 | 0002d0b9-0002d0c1 | src/field/chtrans.c:578 | 行為相同 | fd2_set_bgm_track_with_fade(BGM_TRACK_STOP −1, 0；停止時不用播放次數)，清 8 byte；第 2 個參數以 `PUSH EBP` 推入：編譯器知道此時 EBP（result）是 0 |
 | 0002d0c4-0002d0cb | src/field/chtrans.c:580 | 行為相同 | `CMP [0x5412B],2`：data_fd2_ui_town_menu_cursor 等於 TOWN_MENU_EXIT 才進入確認對話，否則跳到 0x2D190；int32 相等比較 |
-| 0002d0d1-0002d0d8 | src/field/chtrans.c:581 | 行為相同 | fd2_dialog_open_speaker_portrait(UNIT_UNUSED_4B 0x4B)，清 4 byte |
+| 0002d0d1-0002d0d8 | src/field/chtrans.c:581 | 行為相同 | fd2_dialog_open_speaker_portrait(UNIT_SYSTEM_SPEAKER 0x4B)，清 4 byte |
 | 0002d0db-0002d102 | src/field/chtrans.c:582-584 | 行為相同 | fd2_display_dialog_scene(data_fd2_all_game_text_ptr [0x53A7D], GAME_TEXT_ENTER_BATTLEFIELD_PROMPT 0x201, PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119)=0xA951F, SCREEN_PITCH 0x140, DIALOG_TEXT_FILL_COLOR 0xCD, DIALOG_TEXT_SHADOW_COLOR 0x4C, DIALOG_TEXT_BG_COLOR 0x4A, DIALOG_LINE_HEIGHT 0x13, 1)，九個參數由右往左推入，清 0x24 byte |
 | 0002d105-0002d115 | src/field/chtrans.c:585-586 | 行為相同 | data_fd2_battle_tile_map_ptr（0x53A51）寫入 BATTLE_TILE_MAP_DIALOG_ONLY 1；fd2_paint_portrait_to_dialog_area(0)，參數以 `PUSH EBP`（0）推入，清 4 byte |
 | 0002d118-0002d12a | src/field/chtrans.c:587-590 | 行為相同 | prompt_result = fd2_dialog_yes_no_prompt_loop()（存 EBX）；fd2_animate_dialog_page_advance_collapse()；data_fd2_battle_tile_map_ptr 以 EBP（0）寫回 0；fd2_close_intro_dialog_with_slide_out() |

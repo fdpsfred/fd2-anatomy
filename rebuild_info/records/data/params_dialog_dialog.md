@@ -12,7 +12,7 @@
    - **肖像外框**：5 × 5 格的正方形，上緣在第 7 列。`fd2_play_final_chapter_30_ending` 0x2C7B6-0x2C7C7 在暫存緩衝區畫它、`fd2_render_status_screen_static_layout` 0x17F3A-0x17F4B 在角色狀態畫面畫它（推入的參數完全相同：5、5、7、5、0x140），之後都在外框內貼肖像（0x17F53-0x17F64 以 [0x53C67] 為位移）。寫成新的 `enum portrait_frame_geometry`：`PORTRAIT_FRAME_CELLS = 5`（寬與高同值，正方形外框一個名稱同時用在兩個參數）、`PORTRAIT_FRAME_TOP_ROW = 7`。狀態畫面的三筆（I:00017f3a:0、I:00017f3c:0、I:00017f3e:0）第 1 階段歸為 plain_value、不是任何單位的候選，但與結局的三筆是同一個外框，本單位在「個別決定」認領，讓兩處寫法一致。
    - 兩個 enum 分開：Ghidra 的 enum 中同值的兩個名稱只會顯示一個，`DIALOG_FRAME_ROWS` 與 `PORTRAIT_FRAME_CELLS` 都是 5。
    - 開框動畫前四個階段的中間尺寸（4 × 2、8 × 3、0xC × 4、0x10 × 5，0x1671A-0x167EE）是 plain_value、不是候選，保留字面；外框左上角的 x 5（第 3 個參數）不是本單位的種子，本設計不處理。
-2. **`fd2_show_portrait_dialog_with_input` 第 1 個參數：DATO.DAT 肖像編號，寫成 `enum char_id` 的成員。** callee 0x2C3AB 把第 1 個參數原樣推給 `fd2_dialog_open_speaker_portrait`（0x2C3AF），後者 0x19576 存進 EBX，0x1966A-0x19676 以它當 `fd2_load_dat_resource` 的索引讀 DATO.DAT（檔名 0x51A70）。`fd2_display_dialog_scene` 讀 DATO.DAT 時用的索引是說話者的 `runtime_char.form_id`（0x161AD、0x16292 `MOVZX EBP,byte ptr [EDI+0x7]` 後推入），所以 DATO.DAT 的索引就是 consts_char_id 定義的角色編號空間，肖像編號寫成 `enum char_id` 的常數。`fd2_play_game_ending_cinematic` 傳的值：0x4 `CHAR_ARES`、0x15 `CHAR_JONAH`、0x18 `CHAR_SYLPHA`、0x1A `CHAR_SAINT_KOLAS`、0x69 `UNIT_THUNDER_DRAGON`，以及四個轉職形態 0x20、0x24、0x25、0x2D。轉職形態依 consts_char_id 的命名規則 `CHAR_<角色識別字>_<職業識別字>`：形態 = 基本形態 + 0x20，職業取 0x615FE 起每個形態 2 byte 的表的第 1 byte（read_memory 0x615FE：形態 0x20 → 9、0x24 → 0xB、0x25 → 0xB、0x2D → 0xC）：
+2. **`fd2_show_portrait_dialog_with_input` 第 1 個參數：DATO.DAT 肖像編號，寫成 `enum char_id` 的成員。** callee 0x2C3AB 把第 1 個參數原樣推給 `fd2_dialog_open_speaker_portrait`（0x2C3AF），後者 0x19576 存進 EBX，0x1966A-0x19676 以它當 `fd2_load_dat_resource` 的索引讀 DATO.DAT（檔名 0x51A70）。`fd2_display_dialog_scene` 讀 DATO.DAT 時用的索引是說話者的 `runtime_char.form_id`（0x161AD、0x16292 `MOVZX EBP,byte ptr [EDI+0x7]` 後推入），所以 DATO.DAT 的索引就是 consts_char_id 定義的角色編號空間，肖像編號寫成 `enum char_id` 的常數；例外是 0x69（`enum fixed_portrait` 的 `PORTRAIT_BLANK`）：DATO.DAT 第 0x69 張整張是同一個顏色，不是雷龍的肖像。`fd2_play_game_ending_cinematic` 傳的值：0x4 `CHAR_ARES`、0x15 `CHAR_JONAH`、0x18 `CHAR_SYLPHA`、0x1A `CHAR_SAINT_KOLAS`，以及四個轉職形態 0x20、0x24、0x25、0x2D。轉職形態依 consts_char_id 的命名規則 `CHAR_<角色識別字>_<職業識別字>`：形態 = 基本形態 + 0x20，職業取 0x615FE 起每個形態 2 byte 的表的第 1 byte（read_memory 0x615FE：形態 0x20 → 9、0x24 → 0xB、0x25 → 0xB、0x2D → 0xC）：
    - 0x20 = 索爾（0）+ 0x20，職業 9 劍聖 → `CHAR_SOL_SWORD_MASTER`
    - 0x24 = 亞雷斯（4）+ 0x20，職業 0xB 聖騎士 → `CHAR_ARES_HOLY_KNIGHT`
    - 0x25 = 洛娜（5）+ 0x20，職業 0xB 聖騎士 → `CHAR_LORNA_HOLY_KNIGHT`
@@ -105,7 +105,7 @@ enum map_bg_scroll_command {
      - 第 552 行 `fd2_show_portrait_dialog_with_input(0x25, 2);` → `fd2_show_portrait_dialog_with_input(CHAR_LORNA_HOLY_KNIGHT, 2);`（0x2BE55）。
      - 第 553 行 `(0x15, 3)` → `(CHAR_JONAH, 3)`（0x2BE61）。
      - 第 554 行 `(0x1A, 4)` → `(CHAR_SAINT_KOLAS, 4)`（0x2BE6D）。
-     - 第 555 行 `(0x69, 5)` → `(UNIT_THUNDER_DRAGON, 5)`（0x2BE79）。
+     - 第 555 行 `(0x69, 5)` → `(PORTRAIT_BLANK, 5)`（0x2BE79）。
      - 第 556 行 `page_idx = 6;` 不改；第 557 行 `portrait_id   = 0x20;` → `portrait_id   = CHAR_SOL_SWORD_MASTER;`（0x2BE85）。
      - 第 580 行 `(0x15, 0x12)` → `(CHAR_JONAH, 0x12)`（0x2BF27）；第 581 行 `(0x18, 0x13)` → `(CHAR_SYLPHA, 0x13)`（0x2BF33）。
      - 第 583 行 `portrait_id   = 0x1A;` → `portrait_id   = CHAR_SAINT_KOLAS;`（0x2BF3F）；第 586 行 `portrait_id   = 0x2D;` → `portrait_id   = CHAR_BECKWITH_SNIPER;`（0x2BF45）。第 582、585 行的頁號不改。
@@ -146,7 +146,7 @@ Ghidra 的 enum `dialog_frame_geometry`、`portrait_frame_geometry`、`map_bg_sc
 | param:fd2_show_portrait_dialog_with_input#0 | 0x18 | 1 | CHAR_SYLPHA | 0002bf33, 0002c3ab, 0001966a-00019676 | DATO.DAT 肖像編號 = 角色編號 0x18 希爾法 |
 | param:fd2_show_portrait_dialog_with_input#0 | 0x25 | 1 | CHAR_LORNA_HOLY_KNIGHT | 0002be55, 0002c3ab, 0001966a-00019676, 000615fe | DATO.DAT 肖像編號 = 形態 0x25：洛娜轉職聖騎士 |
 | param:fd2_show_portrait_dialog_with_input#0 | 0x2d | 1 | CHAR_BECKWITH_SNIPER | 0002bf45, 0002c3ab, 0001966a-00019676, 000615fe | DATO.DAT 肖像編號 = 形態 0x2D：貝克威轉職狙擊手 |
-| param:fd2_show_portrait_dialog_with_input#0 | 0x69 | 1 | UNIT_THUNDER_DRAGON | 0002be79, 0002c3ab, 0001966a-00019676 | DATO.DAT 肖像編號 = 單位編號 0x69 雷龍 |
+| param:fd2_show_portrait_dialog_with_input#0 | 0x69 | 1 | PORTRAIT_BLANK | 0002be79, 0002c3ab, 0001966a-00019676 | DATO.DAT 第 0x69 張整張是同一個顏色，不是單位 0x69（雷龍）的肖像；`enum fixed_portrait` |
 | param:fd2_show_portrait_dialog_with_input#1 | 0x2 | 1 | 2 | 0002be53, 0002c3d3-0002c3dd | 章節文字的頁編號，保留字面 |
 | param:fd2_show_portrait_dialog_with_input#1 | 0x3 | 1 | 3 | 0002be5f, 0002c3d3-0002c3dd | 章節文字的頁編號，保留字面 |
 | param:fd2_show_portrait_dialog_with_input#1 | 0x4 | 1 | 4 | 0002be6b, 0002c3d3-0002c3dd | 章節文字的頁編號，保留字面 |
@@ -206,7 +206,7 @@ Ghidra 的 enum `dialog_frame_geometry`、`portrait_frame_geometry`、`map_bg_sc
 | I:0002be6b:0 | 4 | 章節文字的頁編號，保留字面 |
 | I:0002be6d:0 | CHAR_SAINT_KOLAS | DATO.DAT 肖像編號 = 角色編號 0x1A 聖寇拉斯 |
 | I:0002be77:0 | 5 | 章節文字的頁編號，保留字面 |
-| I:0002be79:0 | UNIT_THUNDER_DRAGON | DATO.DAT 肖像編號 = 單位編號 0x69 雷龍 |
+| I:0002be79:0 | PORTRAIT_BLANK | DATO.DAT 第 0x69 張，整張同一個顏色 |
 | I:0002be83:0 | 6 | 章節文字的頁編號，保留字面 |
 | I:0002be85:0 | CHAR_SOL_SWORD_MASTER | DATO.DAT 肖像編號 = 形態 0x20：索爾轉職劍聖 |
 | I:0002bf25:0 | 0x12 | 章節文字的頁編號，保留字面 |

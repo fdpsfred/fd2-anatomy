@@ -459,7 +459,7 @@ enum char_id {
     UNIT_ELF_ALLY                = 0x48, /* 精靈 */
     UNIT_DRAGONKIN_ALLY          = 0x49, /* 龍人 */
     UNIT_DEMON_UNUSED            = 0x4A, /* 惡魔 */
-    UNIT_UNUSED_4B               = 0x4B, /* blank name page; its DATO.DAT portrait is the speaker of the system dialogs (save, quit, chapter transition, sortie, errors) */
+    UNIT_SYSTEM_SPEAKER          = 0x4B, /* blank name page; its DATO.DAT portrait is the speaker of the system dialogs (save, quit, chapter transition, sortie, errors) */
     UNIT_SOLDIER                 = 0x4C, /* 士兵 */
     UNIT_ELITE_WARRIOR           = 0x4D, /* 精英戰士 */
     UNIT_ARMORED_WARRIOR         = 0x4E, /* 鎧甲武士 */
@@ -512,11 +512,11 @@ enum char_id {
     UNIT_FIRE_FIEND              = 0x7D, /* 火魔神 */
     UNIT_SKY_FIEND               = 0x7E, /* 空魔神 */
     UNIT_DARK_DRAGON             = 0x7F, /* 暗黑龍 */
-    UNIT_UNUSED_80               = 0x80, /* blank name page; DATO.DAT portrait of a town facility speaker, drawn at a fixed position by fd2_dialog_open_speaker_portrait */
-    UNIT_UNUSED_81               = 0x81, /* blank name page; DATO.DAT portrait of a town facility speaker, drawn at a fixed position by fd2_dialog_open_speaker_portrait */
-    UNIT_UNUSED_82               = 0x82, /* blank name page; DATO.DAT portrait of a town facility speaker, drawn at a fixed position by fd2_dialog_open_speaker_portrait */
-    UNIT_UNUSED_83               = 0x83, /* blank name page; DATO.DAT portrait of a town facility speaker, drawn at a fixed position by fd2_dialog_open_speaker_portrait */
-    UNIT_UNUSED_84               = 0x84, /* blank name page; DATO.DAT portrait of a town facility speaker, drawn at a fixed position by fd2_dialog_open_speaker_portrait */
+    UNIT_WEAPON_SHOP_SPEAKER     = 0x80, /* blank name page; DATO.DAT portrait of a town facility speaker, drawn at a fixed position by fd2_dialog_open_speaker_portrait */
+    UNIT_TAVERN_SPEAKER          = 0x81, /* blank name page; DATO.DAT portrait of a town facility speaker, drawn at a fixed position by fd2_dialog_open_speaker_portrait */
+    UNIT_ITEM_SHOP_SPEAKER       = 0x82, /* blank name page; DATO.DAT portrait of a town facility speaker, drawn at a fixed position by fd2_dialog_open_speaker_portrait */
+    UNIT_CHURCH_SPEAKER          = 0x83, /* blank name page; DATO.DAT portrait of a town facility speaker, drawn at a fixed position by fd2_dialog_open_speaker_portrait */
+    UNIT_MYSTERY_SHOP_SPEAKER    = 0x84, /* blank name page; DATO.DAT portrait of a town facility speaker, drawn at a fixed position by fd2_dialog_open_speaker_portrait */
     UNIT_VILLAGER_FEMALE         = 0x85, /* 女村民 */
     UNIT_VILLAGER_MALE           = 0x86, /* 男村民 */
     UNIT_CANAAN_III              = 0x87  /* 卡納恩三世 */

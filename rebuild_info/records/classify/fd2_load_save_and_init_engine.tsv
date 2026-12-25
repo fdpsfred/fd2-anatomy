@@ -10,7 +10,7 @@ I:00010093:0	named_const	`SAVE_FILE_SIZE`	00010093,00010099	agent	fd2_save_crypt
 D:000100a1:1	field_offset	`offsetof(save_battle_state, scalars)`	000100a1,00010143,00010296,000103dc	agent	ESI = 存檔 + 0x30C3，之後以 ESI +k 讀各個狀態欄 【中性寫法】存檔緩衝區（EBP，malloc 0x59CB byte，FD2.SAV 解密後的內容） 中狀態區的位移 0x30C3	
 I:000100a7:0	named_const	`SAVE_FILE_SIZE`	000100a7,000100ad	agent	fd2_save_compute_checksum 第 2 個參數（含檢查碼欄位的總長度） 【中性寫法】FD2.SAV 存檔的 byte 數 0x59CB（含尾端 4 byte 檢查碼）	
 M:000100b5:R	struct_field	`SAVE_FILE_CHECKSUM_OFFSET`	000100ad,000100b5,000100bb	agent	與 fd2_save_compute_checksum 的回傳值比較；不相等時顯示錯誤對話後仍繼續載入 【中性寫法】存檔緩衝區（EBP，malloc 0x59CB byte，FD2.SAV 解密後的內容） +0x59C7（uint32，存檔檢查碼）	
-I:000100bd:0	named_const	`UNIT_UNUSED_4B`	000100bd,000100bf	agent	fd2_dialog_open_speaker_portrait 第 1 個參數 【中性寫法】DATO.DAT 肖像編號 0x4B（存檔錯誤訊息的說話者）	
+I:000100bd:0	named_const	`UNIT_SYSTEM_SPEAKER`	000100bd,000100bf	agent	fd2_dialog_open_speaker_portrait 第 1 個參數 【中性寫法】DATO.DAT 肖像編號 0x4B（存檔錯誤訊息的說話者）	
 I:000100c7:0	flag_value	眨眼旗標 1（真）	000100c7,000100e9	agent	fd2_display_dialog_scene 第 9 個參數	
 I:000100c9:0	named_const	`DIALOG_LINE_HEIGHT`	000100c9,000100e9	agent	fd2_display_dialog_scene 第 8 個參數 【中性寫法】遊戲文字的行高 0x13 列	
 I:000100cb:0	named_const	`DIALOG_TEXT_BG_COLOR`	000100cb,000100e9	agent	fd2_display_dialog_scene 第 7 個參數 【中性寫法】遊戲文字的背景色盤索引 0x4A	

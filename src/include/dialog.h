@@ -211,6 +211,13 @@ enum dialog_portrait_pos {
     DIALOG_PORTRAIT_POS_BOTTOM = 115 * SCREEN_PITCH + 87   /* 0x9017: row 115, column 87 */
 };
 
+/* DATO.DAT portraits the code asks for by number and that do not stand for the
+ * unit whose id they share. */
+enum fixed_portrait {
+    PORTRAIT_HERO_BADGE_GIVER = 0x27,  /* old man who hands over 勇者徽章 in chapter 13; DIALOG_OP_SPEAKER_TOP_BY_CHAR_ID takes it as the portrait, not as a char_id */
+    PORTRAIT_BLANK            = 0x69   /* one flat color; shown in the ending while 悠妮 speaks unseen */
+};
+
 /* Control codes of the int16 opcode stream (an FDTXT.DAT page) that
  * fd2_display_dialog_scene interprets; every other, non-negative value is a
  * glyph of data_fd2_chinese_font_sheet. A code is one int16; the four
@@ -222,7 +229,7 @@ enum dialog_opcode {
     DIALOG_OP_EMBED_LAST_ACTION_TEXT    = -4,     /* draw page data_fd2_dialog_last_action_text_id_param of data_fd2_all_game_text_ptr here */
     DIALOG_OP_EMBED_DROP_SWAP_TEXT      = -5,     /* draw page data_fd2_dialog_drop_swap_text_id_param of data_fd2_all_game_text_ptr here */
     DIALOG_OP_EMBED_NUMBER              = -6,     /* draw data_fd2_dialog_last_action_value_param in decimal */
-    DIALOG_OP_SPEAKER_TOP_BY_CHAR_ID    = -0x11,  /* open the top box; operand: char_id of the speaker (fd2_find_char_by_id_or_template), portrait = its form_id */
+    DIALOG_OP_SPEAKER_TOP_BY_CHAR_ID    = -0x11,  /* open the top box; operand: char_id of the speaker (fd2_find_char_by_id_or_template), portrait = its form_id; PORTRAIT_HERO_BADGE_GIVER is the portrait itself */
     DIALOG_OP_SPEAKER_BOTTOM_BY_CHAR_ID = -0x12,  /* open the bottom box, portrait mirrored; operand as above */
     DIALOG_OP_SPEAKER_TOP_BY_SLOT       = -0x13,  /* open the top box; operand: index into data_fd2_battle_runtime_char_array_ptr */
     DIALOG_OP_SPEAKER_BOTTOM_BY_SLOT    = -0x14   /* open the bottom box, portrait mirrored; operand as above */

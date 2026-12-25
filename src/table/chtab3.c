@@ -13,12 +13,12 @@
  * upper part of the screen. The entry of TOWN_MENU_EXIT is never read: that option
  * opens no menu (0x2D2C6). */
 const uint8 data_fd2_ui_town_menu_speaker_portrait_id_table[6] = {
-    UNIT_UNUSED_81,  /* TOWN_MENU_TAVERN */
-    UNIT_UNUSED_80,  /* TOWN_MENU_WEAPON_SHOP */
+    UNIT_TAVERN_SPEAKER,  /* TOWN_MENU_TAVERN */
+    UNIT_WEAPON_SHOP_SPEAKER,  /* TOWN_MENU_WEAPON_SHOP */
     0x00,            /* TOWN_MENU_EXIT (not read) */
-    UNIT_UNUSED_82,  /* TOWN_MENU_ITEM_SHOP */
-    UNIT_UNUSED_83,  /* TOWN_MENU_CHURCH */
-    UNIT_UNUSED_84   /* TOWN_MENU_MYSTERY_SHOP */
+    UNIT_ITEM_SHOP_SPEAKER,  /* TOWN_MENU_ITEM_SHOP */
+    UNIT_CHURCH_SPEAKER,  /* TOWN_MENU_CHURCH */
+    UNIT_MYSTERY_SHOP_SPEAKER   /* TOWN_MENU_MYSTERY_SHOP */
 };
 
 /* data_fd2_chapter_no_town_flag_table @ 0x526B9

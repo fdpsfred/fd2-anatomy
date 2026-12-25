@@ -373,7 +373,7 @@ int fd2_chapter_transition_menu(void)
         /* No town before this battle: save prompt, then the sortie screen. */
         memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
         fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, 0);
-        fd2_dialog_open_speaker_portrait(UNIT_UNUSED_4B);
+        fd2_dialog_open_speaker_portrait(UNIT_SYSTEM_SPEAKER);
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_BATTLE_SAVE_PROMPT,
                                  PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 100, 119),
                                  SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
@@ -525,7 +525,7 @@ int fd2_chapter_transition_menu(void)
  *      .category; it picks the row of the facility position tables) and fade the music
  *      out (BGM_TRACK_STOP).
  *   2. TOWN_MENU_EXIT only: ask GAME_TEXT_ENTER_BATTLEFIELD_PROMPT with the
- *      UNIT_UNUSED_4B portrait. data_fd2_battle_tile_map_ptr is
+ *      UNIT_SYSTEM_SPEAKER portrait. data_fd2_battle_tile_map_ptr is
  *      BATTLE_TILE_MAP_DIALOG_ONLY while the dialog is up, so the dialog
  *      takes the battle layout without redrawing a battle. A cancel key or
  *      "no" returns 0. Past the party-size threshold of the chapter
@@ -577,7 +577,7 @@ int fd2_enter_town_facility(void)
     fd2_set_bgm_track_with_fade(BGM_TRACK_STOP, 0);
 
     if (data_fd2_ui_town_menu_cursor == TOWN_MENU_EXIT) {
-        fd2_dialog_open_speaker_portrait(UNIT_UNUSED_4B);
+        fd2_dialog_open_speaker_portrait(UNIT_SYSTEM_SPEAKER);
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_ENTER_BATTLEFIELD_PROMPT,
                                  PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119),
                                  SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);

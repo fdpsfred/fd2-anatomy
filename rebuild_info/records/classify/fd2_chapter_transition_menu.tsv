@@ -31,7 +31,7 @@ I:0002cc0b:0	named_const	`SCREEN_BASE`	0002cc0b,0002cc10	agent	硬體位址：�
 I:0002cc18:0	plain_value	fd2_set_vga_palette_range 第 3 個參數：亮度減量 0（套用原色）	0002cc18,0002cc21	agent	依 callee 紀錄第 3 個參數是從基底調色盤每個分量減去的量；最先推入	
 I:0002cc1a:0	named_const	`VGA_DAC_LAST_INDEX`	0002cc1a,0002cc21	agent	fd2_set_vga_palette_range 第 2 個參數 【中性寫法】色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面值 0xff，沒有具名常數	
 I:0002cc1f:0	plain_value	fd2_set_vga_palette_range 第 1 個參數：色盤第一個索引，值 0	0002cc1f,0002cc21	agent	最後推入	
-I:0002cc29:0	named_const	`UNIT_UNUSED_4B`	0002cc29,0002cc2b	agent	fd2_dialog_open_speaker_portrait 第 1 個參數；依其紀錄 0x80～0x84 以外的值用預設位置並當資源編號；fd2_enter_town_facility 0x2D0D1 開同一個說話者對話框 【中性寫法】DATO.DAT 肖像編號 0x4B；src/ 寫成字面值 0x4b，沒有具名常數	
+I:0002cc29:0	named_const	`UNIT_SYSTEM_SPEAKER`	0002cc29,0002cc2b	agent	fd2_dialog_open_speaker_portrait 第 1 個參數；依其紀錄 0x80～0x84 以外的值用預設位置並當資源編號；fd2_enter_town_facility 0x2D0D1 開同一個說話者對話框 【中性寫法】DATO.DAT 肖像編號 0x4B；src/ 寫成字面值 0x4b，沒有具名常數	
 I:0002cc33:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時執行肖像眨眼動畫的旗標），值 1（真）	0002cc33,0002cc55	agent	九個參數由後往前推入，第 1 個推入的是第 9 個參數	
 I:0002cc35:0	named_const	`DIALOG_LINE_HEIGHT`	0002cc35,0002cc55	agent	fd2_display_dialog_scene 第 8 個參數（行高） 【中性寫法】對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	
 I:0002cc37:0	named_const	`DIALOG_TEXT_BG_COLOR`	0002cc37,0002cc55	agent	fd2_display_dialog_scene 第 7 個參數（字形背景色盤索引） 【中性寫法】對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4a，沒有具名常數	

@@ -27,7 +27,7 @@ I:00019ee4:0	flag_value	fd2_composite_battle_frame 第 1 個參數：略過調�
 I:00019eee:1	named_const	`MENU_SELECT_CANCELLED`	00019ec6,00019ecb,00019ed2,00019eee,00019ef1,00019ef3,00019ef5	agent	EBX 保存 input step 的回傳值（依其紀錄：Esc −1、確認 1、其他 0），0x19ED2 迴圈到非 0 為止；等於 −1 時 XOR EAX,EAX 後 JMP 0x16FDD 回傳 0，讓 fd2_field_command_menu_loop 也回傳 0、由 fd2_game_main_loop 重新開啟上層選單 【中性寫法】fd2_settings_menu_input_step 的取消結果碼 −1（Esc）；src/ 寫成字面值 -1，沒有具名常數	
 I:00019efa:1	named_const	`MENU_SLOT_UP`	00019efa,00019f01,00019f03,00019f08	agent	為 0 時呼叫 fd2_open_party_status_overview_screen 後 JMP 0x16FD8 回傳 1，否則 JNZ 0x19F0D 【中性寫法】`data_fd2_ui_menu_cursor_idx` 的選項編號 0（上槽：狀態）；src/ 寫成字面 0，沒有具名常數	
 I:00019f0d:1	named_const	`MENU_SLOT_LEFT`	00019f0d,00019f14	agent	為 1 時走 0x19F1A 的「要記錄戰況嗎？」流程，否則 JNZ 0x1A19D 【中性寫法】`data_fd2_ui_menu_cursor_idx` 的選項編號 1（左槽：存檔）；src/ 寫成字面 1，沒有具名常數	
-I:00019f1a:0	named_const	`UNIT_UNUSED_4B`	00019f1a,00019f1c	agent	fd2_dialog_open_speaker_portrait 第 1 個參數（肖像編號，也當 DAT 資源編號） 【中性寫法】DATO.DAT 肖像編號 0x4B（系統詢問對話框使用的肖像）；src/ 寫成字面值 0x4b，沒有具名常數	
+I:00019f1a:0	named_const	`UNIT_SYSTEM_SPEAKER`	00019f1a,00019f1c	agent	fd2_dialog_open_speaker_portrait 第 1 個參數（肖像編號，也當 DAT 資源編號） 【中性寫法】DATO.DAT 肖像編號 0x4B（系統詢問對話框使用的肖像）；src/ 寫成字面值 0x4b，沒有具名常數	
 I:00019f24:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時執行肖像眨眼動畫的旗標），值 1（真）	00019f24,00019f46,00019f4b	agent	9 次 PUSH 中最先推入，0x19F46 CALL 時位於入口 +0x24，0x19F4B ADD ESP,0x24 清除；依 callee 紀錄只當真假值使用	
 I:00019f26:0	named_const	`DIALOG_LINE_HEIGHT`	00019f26,00019f46	agent	fd2_display_dialog_scene 第 8 個參數（入口 +0x20，每行文字的高度） 【中性寫法】遊戲文字的行高 0x13 列；src/ 寫成字面值 0x13，沒有具名常數	
 I:00019f28:0	named_const	`DIALOG_TEXT_BG_COLOR`	00019f28,00019f46	agent	fd2_display_dialog_scene 第 7 個參數（入口 +0x1C，字形背景色盤索引） 【中性寫法】遊戲文字的背景色盤索引 0x4A；src/ 寫成字面值 0x4a，沒有具名常數	
@@ -98,7 +98,7 @@ I:0001a169:0	named_const	`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146)`	0001a1
 I:0001a16e:0	named_const	`GAME_TEXT_CANCELLED`	0001a16e,0001a173,0001a179	agent	遊戲 ID：fd2_display_dialog_scene 第 2 個參數（入口 +8，頁編號），第 1 個參數是 0x1A173 推入的 `data_fd2_all_game_text_ptr`；文字見 assets/text/global_text.md Page 412 【中性寫法】遊戲文字頁 0x19C（「是嗎？那麼就不要了」）；src/ 寫成字面值 0x19c，沒有具名常數	
 I:0001a181:0	plain_value	關閉對話框前等待 200 毫秒	0001a181,0001a186	agent	delay 的毫秒數；存檔完成與兩種取消共用，之後清除鍵盤緩衝區並 JMP 0x16FD8 回傳 1	
 I:0001a19d:1	named_const	`MENU_SLOT_RIGHT`	0001a19d,0001a1a4	agent	為 2 時走 0x1A1AA 的「要讀取戰況嗎？」流程，否則 JNZ 0x1A25B 走離開戰場（下槽） 【中性寫法】`data_fd2_ui_menu_cursor_idx` 的選項編號 2（右槽：讀取）；src/ 寫成字面 2，沒有具名常數	
-I:0001a1aa:0	named_const	`UNIT_UNUSED_4B`	0001a1aa,0001a1ac	agent	fd2_dialog_open_speaker_portrait 第 1 個參數（肖像編號，也當 DAT 資源編號） 【中性寫法】DATO.DAT 肖像編號 0x4B（系統詢問對話框使用的肖像）；src/ 寫成字面值 0x4b，沒有具名常數	
+I:0001a1aa:0	named_const	`UNIT_SYSTEM_SPEAKER`	0001a1aa,0001a1ac	agent	fd2_dialog_open_speaker_portrait 第 1 個參數（肖像編號，也當 DAT 資源編號） 【中性寫法】DATO.DAT 肖像編號 0x4B（系統詢問對話框使用的肖像）；src/ 寫成字面值 0x4b，沒有具名常數	
 I:0001a1b4:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時執行肖像眨眼動畫的旗標），值 1（真）	0001a1b4,0001a1d6,0001a1db	agent	9 次 PUSH 中最先推入，0x1A1D6 CALL 時位於入口 +0x24，0x1A1DB ADD ESP,0x24 清除；依 callee 紀錄只當真假值使用	
 I:0001a1b6:0	named_const	`DIALOG_LINE_HEIGHT`	0001a1b6,0001a1d6	agent	fd2_display_dialog_scene 第 8 個參數（入口 +0x20） 【中性寫法】遊戲文字的行高 0x13 列；src/ 寫成字面值 0x13，沒有具名常數	
 I:0001a1b8:0	named_const	`DIALOG_TEXT_BG_COLOR`	0001a1b8,0001a1d6	agent	fd2_display_dialog_scene 第 7 個參數（入口 +0x1C） 【中性寫法】遊戲文字的背景色盤索引 0x4A；src/ 寫成字面值 0x4a，沒有具名常數	
@@ -120,7 +120,7 @@ I:0001a220:0	named_const	`GAME_TEXT_PLEASE_WAIT`	0001a220,0001a225,0001a22b	agen
 I:0001a233:0	plain_value	關閉對話框前等待 200 毫秒	0001a233,0001a238	agent	delay 的毫秒數	
 I:0001a245:0	plain_value	fd2_set_bgm_track_with_fade 第 2 個參數：樂曲的播放次數 0（樂曲編號是 −1，停止時不使用）	0001a245,0001a249,0001a24e	agent	先推入，0x1A249 CALL 時位於入口 +8，0x1A24E ADD ESP,0x8 清除；依 callee 紀錄樂曲編號 −1 時以淡出停止，播放次數只傳給 AIL_set_sequence_loop_count	
 I:0001a247:0	named_const	`BGM_TRACK_STOP`	0001a247,0001a249	agent	fd2_set_bgm_track_with_fade 第 1 個參數（入口 +4），依 callee 紀錄 −1 表示以 4000 毫秒淡出停止；之後 0x1A251 呼叫 fd2_load_save_and_init_engine 重新載入存檔 【中性寫法】樂曲編號哨兵值 −1（以淡出停止 BGM）；src/ 寫成字面值 0xFFFFFFFF，沒有具名常數	
-I:0001a25b:0	named_const	`UNIT_UNUSED_4B`	0001a25b,0001a25d	agent	fd2_dialog_open_speaker_portrait 第 1 個參數；游標不是 0、1、2 時（下槽：離開戰場）落到這裡 【中性寫法】DATO.DAT 肖像編號 0x4B（系統詢問對話框使用的肖像）；src/ 寫成字面值 0x4b，沒有具名常數	
+I:0001a25b:0	named_const	`UNIT_SYSTEM_SPEAKER`	0001a25b,0001a25d	agent	fd2_dialog_open_speaker_portrait 第 1 個參數；游標不是 0、1、2 時（下槽：離開戰場）落到這裡 【中性寫法】DATO.DAT 肖像編號 0x4B（系統詢問對話框使用的肖像）；src/ 寫成字面值 0x4b，沒有具名常數	
 I:0001a265:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時執行肖像眨眼動畫的旗標），值 1（真）	0001a265,0001a287,0001a28c	agent	9 次 PUSH 中最先推入，0x1A287 CALL 時位於入口 +0x24，0x1A28C ADD ESP,0x24 清除；依 callee 紀錄只當真假值使用	
 I:0001a267:0	named_const	`DIALOG_LINE_HEIGHT`	0001a267,0001a287	agent	fd2_display_dialog_scene 第 8 個參數（入口 +0x20） 【中性寫法】遊戲文字的行高 0x13 列；src/ 寫成字面值 0x13，沒有具名常數	
 I:0001a269:0	named_const	`DIALOG_TEXT_BG_COLOR`	0001a269,0001a287	agent	fd2_display_dialog_scene 第 7 個參數（入口 +0x1C） 【中性寫法】遊戲文字的背景色盤索引 0x4A；src/ 寫成字面值 0x4a，沒有具名常數	

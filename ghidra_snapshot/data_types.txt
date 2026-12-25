@@ -630,6 +630,7 @@ enum /fd2/common/char_id | size=0x1
     UNIT_CANAAN_III = 0x87
     UNIT_CAVALRY = 0x52
     UNIT_CAVALRY_ALLY = 0x45
+    UNIT_CHURCH_SPEAKER = 0x83
     UNIT_CLERIC = 0x5d
     UNIT_DARK_ARCHER = 0x58
     UNIT_DARK_ASSASSIN = 0x63
@@ -653,6 +654,7 @@ enum /fd2/common/char_id | size=0x1
     UNIT_FIRE_FIEND = 0x7d
     UNIT_HELL_KNIGHT = 0x54
     UNIT_HIGH_PRIEST = 0x5f
+    UNIT_ITEM_SHOP_SPEAKER = 0x82
     UNIT_KATNA = 0x75
     UNIT_LAITEN_ENEMY = 0x76
     UNIT_LEOPARDFOLK_ALLY = 0x47
@@ -666,6 +668,7 @@ enum /fd2/common/char_id | size=0x1
     UNIT_MECH_SOLDIER = 0x6f
     UNIT_MERCENARY = 0x4f
     UNIT_MERCENARY_ALLY = 0x46
+    UNIT_MYSTERY_SHOP_SPEAKER = 0x84
     UNIT_ORC = 0x66
     UNIT_ORC_CAPTAIN = 0x67
     UNIT_SAKA = 0x77
@@ -676,18 +679,15 @@ enum /fd2/common/char_id | size=0x1
     UNIT_SOLDIER_ALLY = 0x44
     UNIT_SORCERER = 0x5c
     UNIT_SWAMP_MONSTER = 0x79
+    UNIT_SYSTEM_SPEAKER = 0x4b
+    UNIT_TAVERN_SPEAKER = 0x81
     UNIT_THIEF = 0x60
     UNIT_THIEF_BOSS = 0x61
     UNIT_THUNDER_DRAGON = 0x69
-    UNIT_UNUSED_4B = 0x4b
-    UNIT_UNUSED_80 = 0x80
-    UNIT_UNUSED_81 = 0x81
-    UNIT_UNUSED_82 = 0x82
-    UNIT_UNUSED_83 = 0x83
-    UNIT_UNUSED_84 = 0x84
     UNIT_VILLAGER_FEMALE = 0x85
     UNIT_VILLAGER_MALE = 0x86
     UNIT_WATER_FIEND = 0x7b
+    UNIT_WEAPON_SHOP_SPEAKER = 0x80
     UNIT_WIND_FIEND = 0x7c
 enum /fd2/common/char_id_range | size=0x1
     UNIT_ALLY_END = 0x4b
@@ -1158,6 +1158,10 @@ enum /fd2/dialog/ending_text_page | size=0x1
     ENDING_TEXT_FINAL_CODA = 0x2d
     ENDING_TEXT_JOB_LABEL = 0xb
     ENDING_TEXT_NAME_LABEL = 0xa
+enum /fd2/dialog/fixed_portrait | size=0x1
+    PORTRAIT_BLANK = 0x69
+    PORTRAIT_HERO_BADGE_GIVER = 0x27
+    # DATO.DAT portraits the code asks for by number and that do not stand for the unit whose id they share.
 enum /fd2/dialog/game_text_page | size=0x2
     GAME_TEXT_AP_INCREASED = 0x1ea
     GAME_TEXT_ASK_BUSINESS = 0x249
@@ -1882,7 +1886,7 @@ struct /fd2/table/item_effect | size=0x17 | align=0x1 | packing=disabled
     +0x00c | 0x1    | /byte | range_max
     +0x00d | 0x1    | /fd2/table/item_use_effect | use_effect
     +0x00e | 0x2    | /short | use_param
-    +0x010 | 0x1    | /byte | cast_range | +16 reach from the user (range code); the enemy AI scans a straight line of (code - RANGE_CODE_STRAIGHT_BASE) steps for a code of RANGE_CODE_STRAIGHT_BASE and above
+    +0x010 | 0x1    | /byte | cast_range | +16 reach from the user (range code); the AI scans a straight line of (code - RANGE_CODE_STRAIGHT_BASE) steps for a code of RANGE_CODE_STRAIGHT_BASE and above
     +0x011 | 0x1    | /byte | target_side
     +0x012 | 0x1    | /byte | area
     +0x013 | 0x2    | /ushort | price

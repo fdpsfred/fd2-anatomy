@@ -46,7 +46,7 @@ enum dialog_opcode {
 
 **7. 是非提示框的框數（擴充 `enum dialog_choice`，`src/include/ui_menu.h`）。** 兩個函式都以 MOVSD 從 0x51EE5／0x51EED 複製兩個框的精靈組號（0x197F8-0x197FE、0x19966-0x1996C），再對兩個框各畫一次（0x198CA、0x19ABD、0x19D05 `CMP ESI,0x2`／JL 或 JGE）；0x19D16 `CMP ESI,[0x53C57]` 把框索引與 `data_fd2_ui_menu_cursor_idx` 比較，選中的框加上閃爍相位。框索引就是 `enum dialog_choice` 的值（`DIALOG_CHOICE_YES` = 0 左框、`DIALOG_CHOICE_NO` = 1 右框），所以在該 enum 加 `DIALOG_CHOICE_COUNT = 2`。
 
-**8. 說話者編號 0x27（保留字面）。** 0x161A2 `CMP EBP,0x27`／JZ：opcode −0x11 的運算元等於 0x27 時跳過 0x161A7-0x161AD（不讀說話者紀錄的 `form_id`），直接以 0x27 當 DATO.DAT 的肖像編號（0x161B1 PUSH EBP）。fd2_find_char_by_id_or_template 比對的是 +0x08 的 `char_id`（0x12C91、0x12CD1）；asm 只證明比較的對象是 `char_id`，至於有沒有單位的 `char_id` 會是 0x27，要看資料而不是 asm。推論（依據是 KB 的角色與敵人編號表：我方角色編號 0～0x1F，敵人單位的編號在另一段範圍，本單位沒有逐筆核對戰場資料）：沒有單位的 `char_id` 是 0x27，這個運算元找不到說話者（找不到時外框列號設 0，0x1619A），0x27 只當肖像編號使用。保留字面 0x27 的決定不依賴這個推論：不論找不找得到，0x161A2 的分支都讓 0x27 直接當肖像編號。0x27 在 `enum char_id` 的空間是蘭斯洛特（7）的轉職形態，但 KB（`assets/tables/class_promotion.md`）記載轉職資格排除蘭斯洛特，這個形態不會出現在任何單位上；DATO.DAT 第 0x27 張肖像畫的是誰，asm 沒有證據（推論：是不屬於任何單位、只在劇情對白出現的說話者）。說不出名字，保留字面 0x27，辨認工作交出（見「交出的事項」）。opcode −0x12 的路徑沒有這個例外（0x1628C 直接讀說話者紀錄）。
+**8. 說話者編號 0x27（`PORTRAIT_HERO_BADGE_GIVER`，`enum fixed_portrait`）。** 0x161A2 `CMP EBP,0x27`／JZ：opcode −0x11 的運算元等於 0x27 時跳過 0x161A7-0x161AD（不讀說話者紀錄的 `form_id`），直接以 0x27 當 DATO.DAT 的肖像編號（0x161B1 PUSH EBP）。fd2_find_char_by_id_or_template 比對的是 +0x08 的 `char_id`（0x12C91、0x12CD1）；asm 只證明比較的對象是 `char_id`，至於有沒有單位的 `char_id` 會是 0x27，要看資料而不是 asm。推論（依據是 KB 的角色與敵人編號表：我方角色編號 0～0x1F，敵人單位的編號在另一段範圍，本單位沒有逐筆核對戰場資料）：沒有單位的 `char_id` 是 0x27，這個運算元找不到說話者（找不到時外框列號設 0，0x1619A），0x27 只當肖像編號使用。常數的意義不依賴這個推論：不論找不找得到，0x161A2 的分支都讓 0x27 直接當肖像編號。0x27 在 `enum char_id` 的空間是蘭斯洛特（7）的轉職形態，但 KB（`assets/tables/class_promotion.md`）記載轉職資格排除蘭斯洛特，這個形態不會出現在任何單位上；DATO.DAT 第 0x27 張畫的是一位老人；全部對話中只有第 13 章用到它，是交給主角勇者徽章（`ITEM_HERO_BADGE`）的說話者，所以依這個用途命名，不取人名。opcode −0x12 的路徑沒有這個例外（0x1628C 直接讀說話者紀錄）。
 
 **9. 眨眼的倒數（新增 `enum portrait_eye_blink_timing`）。** fd2_dialog_yes_no_prompt_loop 名稱與函式標頭說的「打字機」並不存在：它在等鍵期間讓說話者肖像眨眼。進入時倒數 = fd2_advance_rng_state() % 0x1E + 2（0x1997C-0x1998D）；每一步（0x19BFB-0x19C00）先取舊值再遞減，舊值是 0 時畫肖像的第 3 幀（0x19C02-0x19C07 `ADD EAX,[EAX+0xc]`，偏移表第 3 項，即閉眼幀）並設閉眼旗標（0x19C46）；下一步看到旗標就畫第 0 幀（0x19B9A-0x19BA2 `MOVZX EDX,byte ptr [EAX]`），倒數重抽成 亂數 % 0x1E + 10（0x19BE0-0x19BF1）並清旗標。fd2_wait_for_input_dialog_with_blink（`src/input/input.c`）用同一個機制：0x16C99-0x16CAA 與 0x16D69-0x16D7A 都是 亂數 % 0x1E + 2，0x16D8B 畫第 3 幀、0x16D61 畫第 0 幀。fd2_wait_input_with_town_menu_blink（`src/input/input.c`，0x2D85F）也是同一個機制：0x2D978-0x2D97D 取舊值遞減，舊值是 0 時 0x2D97F-0x2D981 `PUSH 0x3`／`CALL 0x16559` 畫閉眼幀並設旗標（0x2D989）；下一步看到旗標（0x2D94A-0x2D951）就 0x2D953-0x2D955 `PUSH 0x0`／`CALL 0x16559` 畫睜眼幀，0x2D95D-0x2D96E `CALL 0x4e893`／`MOV ESI,0x1e`／`IDIV`／`LEA EDI,[EDX+0x2]` 以 亂數 % 0x1E + 2 重抽並清旗標（0x2D971）。只有它的第一次倒數不同：進入時 0x2D88F `CALL 0x4e893`、0x2D896 `MOV ESI,0x32`、0x2D89E `IDIV ESI`、0x2D8A0 `LEA EDI,[EDX+0x8]`，倒數 = 亂數 % 0x32 + 8，存進的就是 0x2D978 遞減的同一個 EDI。這兩個值是同一個眨眼倒數的範圍與基數，只是章節對話第一次的那一個；本 enum 已為只用一次的 10（提示框睜眼後的基數）具名，為了一致也為它們加成員，不保留字面：
 
@@ -121,7 +121,6 @@ followups.tsv 沒有任何一則。已 commit 的設計紀錄的「## 交出的�
 
 - 給第 36 張（逐函式改寫）：（1）`fd2_display_dialog_scene` 標頭第 41、42 行「load ENEMY／ALLY sprite」改成依角色編號／依戰場陣列索引（本單位只改分支後的單行註解，不動標頭）。依據 0x16183、0x163A1-0x163B5。（2）`fd2_dialog_yes_no_prompt_loop` 的標頭、區域變數 `glyph_src`、`char_phase`、`pace_counter` 的名稱依眨眼的實際行為改寫（閉眼旗標、眨眼倒數），函式名稱本身也是誤導（「typewriter」）。依據 0x19B91-0x19C46（本單位讀過）。（3）`fd2_backup_cross_menu_area_to_buffer`、`fd2_restore_cross_menu_area_from_buffer`、`fd2_scroll_portrait_dialog_text_up_one_line`、`fd2_close_intro_dialog_with_slide_out` 標頭中的 0x48、0x5A00、0xD、0x70 等數字可改用本單位的常數名。
 - 給知識庫翻新：`program_info/dialog.md` 第 89、90 行（敵方／友方）與 `resource_info/fdtxt.md` 第 105～108 行（運算元是 portrait_id）依「重大翻案」前兩項改正。另外兩份文件把 0x728 稱為「左側槽」、0x9017 稱為「右側槽」；dialog.h 已審核的 `DIALOG_PORTRAIT_POS_TOP` 是第 5 列第 232 欄、`DIALOG_PORTRAIT_POS_BOTTOM` 是鏡射肖像最右欄的第 115 列第 87 欄，推論上方肖像在畫面右側、下方肖像在左側，與 KB 相反（本單位沒有讀貼圖函式 0x4E8AF／0x4E8E1 的 asm，pending verify）。
-- 給編排者：DATO.DAT 第 0x27 張肖像是誰，需要看圖辨認（例如以 `tools/` 中既有的 DATO.DAT 解碼工具輸出那一張）；辨認出來後在 `enum char_id` 或另一個肖像編號 enum 取名，`src/dialog/dialog.c` 0x161A2 的 `portrait_target != 0x27` 改用該名稱（I:000161a2:1 目前寫成字面 0x27）。依據：000161a2-000161b1
 - 給 `rest_input_input`：fd2_wait_for_input_dialog_with_blink 的眨眼倒數（本單位讀過 asm）：0x16CA0、0x16D70 `MOV EBP,0x1e` 請寫 `(int)PORTRAIT_EYE_OPEN_RANDOM_STEPS`，0x16CAA、0x16D7A `LEA EBP,[EDX+0x2]` 請寫 `PORTRAIT_EYE_OPEN_BASE_STEPS`（`src/input/input.c` 第 354、392 行的 `% 30) + 2`）；fd2_wait_input_with_town_menu_blink 睜眼後的重抽（0x2D964 `MOV ESI,0x1e`、0x2D96E `LEA EDI,[EDX+0x2]`，第 196 行 `% 0x1E) + 2`）同樣寫這兩個名稱；同一函式第一次的倒數（0x2D896 `MOV ESI,0x32`、0x2D8A0 `LEA EDI,[EDX+0x8]`，第 162 行 `    blink_countdown = (int)(rng_val % 0x32) + 8;`，即該單位的 I:0002d896:1、D:0002d8a0:1）請改寫成 `    blink_countdown = (int)(rng_val % (int)CHAPTER_EYE_FIRST_OPEN_RANDOM_STEPS) + CHAPTER_EYE_FIRST_OPEN_BASE_STEPS;`（本單位在 `enum portrait_eye_blink_timing` 新增的成員，有號 IDIV 0x2D89E，除數轉 `(int)` 與另外兩處一致）；0x16CB9／0x16CC2 的 0xA0B4F／0xA951F 可與本單位同樣寫 `PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 15, 9)`／`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119)`。
 - 給 `rest_ui_menu_status`：fd2_close_battle_dialog_with_slide_out 的每格下移列數 0xD（0x196E9）與畫格上界 6（0x196F9）請沿用本單位的 `DIALOG_SLIDE_ROWS_PER_FRAME`、`DIALOG_SLIDE_OUT_FRAME_END`（`enum dialog_slide_out`）；起點列若同為 0x70 可寫 `DIALOG_FRAME_BOTTOM_ROW`。
 - 給 `rest_rsrc_rsrc`：fd2_dialog_open_speaker_portrait 滑入動畫的每格列數 0xD（0x196B5 附近）請沿用 `DIALOG_SLIDE_ROWS_PER_FRAME`。
@@ -234,7 +233,7 @@ src/ 的修改只新增 enum 與成員、把字面值換成同值的常數或運
    - 第 232、297 行（原文相同）`            render_base = 0xa951f;` → `            render_base = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119);`；第 233、298 行 `            render_pos  = 0xa951f;` → `            render_pos  = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119);`（0x162FD、0x16305）。
    - 第 240 行 `        if (opcode == -0x13) {                       /* ALLY sprite slot1 */` → `        if (opcode == DIALOG_OP_SPEAKER_TOP_BY_SLOT) {`（0x16367）。
    - 第 273 行 `        if (opcode == -0x14) {                       /* ALLY sprite slot2 */` → `        if (opcode == DIALOG_OP_SPEAKER_BOTTOM_BY_SLOT) {`（0x163E3）。
-   - 第 181 行 `            if (portrait_target != 0x27) {` 不動。
+   - 第 181 行 `            if (portrait_target != 0x27) {`：`0x27` → `PORTRAIT_HERO_BADGE_GIVER`。
 
 5. `src/dialog/dialog.c` fd2_play_dialog_open_animation 與 fd2_close_dialog_panels_then_slide_out_to_cursor：
    - 第 409 行 `                           ((int)(cursor_x_pixel - 5) * step) / total_steps;` → `                           ((int)(cursor_x_pixel - WIDE_PANEL_MARGIN) * step) / total_steps;`（0x1661E）。
@@ -323,7 +322,7 @@ src/ 的修改只新增 enum 與成員、把字面值換成同值的常數或運
 | m:b:expr:INT_ADD+0x0 | 0xfffffffd | 1 | DIALOG_OP_PAGE_BREAK | 00015fc4, 00016034 | 控制碼 −3：推進一行後等鍵 |
 | m:b:expr:INT_ADD+0x0 | 0xfffffffe | 1 | DIALOG_OP_LINE_ADVANCE | 00016319, 0001634a-00016360 | 控制碼 −2：推進一行、不等鍵 |
 | m:b:expr:INT_ADD+0x0 | 0xffffffff | 1 | DIALOG_OP_END | 00016310, 000164ac | 控制碼 −1：收框並返回 |
-| m:b:expr:INT_ADD+0x2 | 0x27 | 1 | 0x27 | 000161a2-000161b1, 00012c91 | 直接當 DATO.DAT 肖像編號的說話者編號；肖像是誰無 asm 證據，保留字面（交出辨認） |
+| m:b:expr:INT_ADD+0x2 | 0x27 | 1 | PORTRAIT_HERO_BADGE_GIVER | 000161a2-000161b1, 00012c91 | 直接當 DATO.DAT 肖像編號的說話者編號；依第 13 章對話與圖命名 |
 | m:g:data_fd2_battle_cursor_screen_x | 0x5 | 1 | WIDE_PANEL_MARGIN | 00016bd9-00016bea | 對話框面板的起始欄（滑回游標的起點）；有號運算，src/ 寫成 (int)WIDE_PANEL_MARGIN |
 | m:stack[] | 0x30 | 1 | '0' | 0001610f, 00016112 | 數字字元換成字形編號 0～9 |
 | ptr:b:m:g:data_fd2_ui_slide_composed_target_buf_ptr+0x0[]\|ret:fd2_dialog_sprite_blit_mirrored | 0x1e | 1 | PORTRAIT_EYE_OPEN_RANDOM_STEPS | 00019be0-00019bf1 | 睜眼後重抽倒數的亂數範圍（有號除數），src/ 寫成 (int)PORTRAIT_EYE_OPEN_RANDOM_STEPS |
@@ -366,7 +365,7 @@ src/ 的修改只新增 enum 與成員、把字面值換成同值的常數或運
 | I:0001610f:1 | '0' | 數字字元換成字形編號 0～9 |
 | I:00016140:1 | DIALOG_OP_SPEAKER_TOP_BY_CHAR_ID | 控制碼 −0x11：上方框，說話者依 char_id 尋找 |
 | I:0001618b:1 | CHAR_IDX_NONE | fd2_find_char_by_id_or_template 找不到時的回傳值 |
-| I:000161a2:1 | 0x27 | 直接當 DATO.DAT 肖像編號的說話者編號；肖像是誰無 asm 證據，保留字面（交出辨認） |
+| I:000161a2:1 | PORTRAIT_HERO_BADGE_GIVER | 直接當 DATO.DAT 肖像編號的說話者編號；依第 13 章對話與圖命名 |
 | I:00016218:1 | PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 15, 9) | 上方肖像對話框文字起點（第 9 列第 15 欄） |
 | I:00016220:1 | PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 15, 9) | 上方肖像對話框文字起點（目前輸出位址） |
 | I:0001622a:1 | DIALOG_OP_SPEAKER_BOTTOM_BY_CHAR_ID | 控制碼 −0x12：下方框，說話者依 char_id 尋找 |

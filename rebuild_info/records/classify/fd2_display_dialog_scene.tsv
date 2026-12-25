@@ -81,7 +81,7 @@ I:00016190:1	named_const	`DIALOG_FRAME_TOP_ROW`	00016190	agent	說話者在戰�
 S:00016190:W	local_var	框架 −0x20：對話框外框列號（傳給 fd2_play_dialog_open_animation 第 3 個參數與 fd2_close_dialog_panels_then_slide_out_to_cursor 第 2 個參數；src/ 的 portrait_flip）	00016190	agent	ESP 為入口 −0x34，+0x14 得 −0x20	
 I:0001619a:1	plain_value	外框列號 0（交給 fd2_play_dialog_open_animation 依肖像位置選預設、不做移動動畫）	0001619a	agent	說話者不在戰場上	
 S:0001619a:W	local_var	框架 −0x20：對話框外框列號（傳給 fd2_play_dialog_open_animation 第 3 個參數與 fd2_close_dialog_panels_then_slide_out_to_cursor 第 2 個參數；src/ 的 portrait_flip）	0001619a	agent	ESP 為入口 −0x34，+0x14 得 −0x20	
-I:000161a2:1	named_const	`0x27`	000161a2,000161a5,000161b1	agent	不是 0x27 時改用說話者紀錄 +0x07 的肖像編號 【中性寫法】說話者編號 0x27：直接當 DATO.DAT 肖像編號，不讀說話者紀錄	
+I:000161a2:1	named_const	`PORTRAIT_HERO_BADGE_GIVER`	000161a2,000161a5,000161b1	agent	不是 0x27 時改用說話者紀錄 +0x07 的肖像編號 【中性寫法】說話者編號 0x27：直接當 DATO.DAT 肖像編號，不讀說話者紀錄	
 M:000161ad:R	struct_field	`runtime_char.form_id`	000161a7,000161ad,000161b1,000161bd	agent	當 DATO.DAT（0x51A70）的資源編號，結果寫入 0x53A85 【中性寫法】`data_fd2_dialog_current_speaker_char_ptr` 指向的說話者紀錄（`runtime_char` 版面） +0x07 `form_id`	
 S:000161ca:R	local_var	框架 −0x20：對話框外框列號（傳給 fd2_play_dialog_open_animation 第 3 個參數與 fd2_close_dialog_panels_then_slide_out_to_cursor 第 2 個參數；src/ 的 portrait_flip）	000161ca,000161d7	agent	ESP 為入口 −0x34，+0x14 得 −0x20；fd2_play_dialog_open_animation 第 3 個參數	
 M:000161ce:R	struct_field	`runtime_char.pos_y`	000161ce,000161d2,000161d7	agent	fd2_play_dialog_open_animation 第 2 個參數；−0x13 路徑在 0x163DE 跳到這裡，EDI 是戰場陣列中的角色 【中性寫法】說話者紀錄（EDI，`runtime_char` 版面）+0x01 `pos_y`	

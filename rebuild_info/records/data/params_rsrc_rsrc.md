@@ -11,8 +11,8 @@
 
 fd2_dialog_open_speaker_portrait 0x19576 把第 1 個參數放進 EBX，0x1966A-0x19676 原樣推給 fd2_load_dat_resource 讀 DATO.DAT（檔名 0x51A70），所以它是 DATO.DAT 的資源編號。已審核通過的 params_dialog_dialog 已裁定 DATO.DAT 的索引就是 `enum char_id` 的編號空間（fd2_display_dialog_scene 以 `runtime_char.form_id` 當索引），本單位沿用，不另訂肖像列舉。
 
-- **0x4B（9 筆）**：9 個呼叫處都是 `PUSH 0x4B` 緊接 `CALL 0x1956B`（0x100BD、0x171D0、0x19F1A、0x1A1AA、0x1A25B、0x2CC29、0x2D0D1、0x31D3C、0x31E0B），呼叫者是存檔錯誤、欄位指令選單、狀態／存檔／讀檔／離開選單、兩個章節轉換、出擊確認與必要角色不在隊伍的錯誤訊息。0x4B 在 `enum char_id` 是 `UNIT_UNUSED_4B`（名稱頁空白、沒有單位以它出場）；DATO.DAT 第 0x4B 筆是一張完整的 80×80 肖像（以 tools/decoders/dato_decoder.py 解出的 4 個表情），也就是系統對話框的說話者。寫成 `UNIT_UNUSED_4B`，並在 header 註解補上它的肖像用途。
-- **0x80～0x84（各 1 筆）**：0x195FC、0x19610、0x19624、0x19638、0x1964C 依序 `CMP EBX,0x80`～`CMP EBX,0x84`，相等時把肖像的繪製位置設成固定值（0x19604 的 0x10BB、0x19618 的 0x6AB、0x1962C 的 0xF63、0x19640 的 0x576、0x19654 的 0xE3C），其他值用 0x19660 的 0x9017。這五個值的來源是 data_fd2_ui_town_menu_speaker_portrait_id_table（read_memory 0x52659：81 80 00 82 83 84），由 0x2E3D8 等 20 處 `MOVZX EAX,byte ptr [EAX+0x52659]` 或 `[0x52659]`、`[0x5265D]` 讀出後推入。它們在 `enum char_id` 是 `UNIT_UNUSED_80`～`UNIT_UNUSED_84`（名稱頁空白），DATO.DAT 0x80～0x84 各是一張完整肖像。寫成這五個成員，header 註解補上肖像用途。
+- **0x4B（9 筆）**：9 個呼叫處都是 `PUSH 0x4B` 緊接 `CALL 0x1956B`（0x100BD、0x171D0、0x19F1A、0x1A1AA、0x1A25B、0x2CC29、0x2D0D1、0x31D3C、0x31E0B），呼叫者是存檔錯誤、欄位指令選單、狀態／存檔／讀檔／離開選單、兩個章節轉換、出擊確認與必要角色不在隊伍的錯誤訊息。0x4B 在 `enum char_id` 是 `UNIT_SYSTEM_SPEAKER`（名稱頁空白、沒有單位以它出場）；DATO.DAT 第 0x4B 筆是一張完整的 80×80 肖像（以 tools/decoders/dato_decoder.py 解出的 4 個表情），也就是系統對話框的說話者。寫成 `UNIT_SYSTEM_SPEAKER`，並在 header 註解補上它的肖像用途。
+- **0x80～0x84（各 1 筆）**：0x195FC、0x19610、0x19624、0x19638、0x1964C 依序 `CMP EBX,0x80`～`CMP EBX,0x84`，相等時把肖像的繪製位置設成固定值（0x19604 的 0x10BB、0x19618 的 0x6AB、0x1962C 的 0xF63、0x19640 的 0x576、0x19654 的 0xE3C），其他值用 0x19660 的 0x9017。這五個值的來源是 data_fd2_ui_town_menu_speaker_portrait_id_table（read_memory 0x52659：81 80 00 82 83 84），由 0x2E3D8 等 20 處 `MOVZX EAX,byte ptr [EAX+0x52659]` 或 `[0x52659]`、`[0x5265D]` 讀出後推入。它們在 `enum char_id` 是 `UNIT_WEAPON_SHOP_SPEAKER`～`UNIT_MYSTERY_SHOP_SPEAKER`（名稱頁空白），DATO.DAT 0x80～0x84 各是一張完整肖像。寫成這五個成員，header 註解補上肖像用途。
 
 `UNIT_UNUSED_*` 這個名稱來自 assets/proper_nouns.md 的對照表（「名稱頁空白；未出場」），以單位身分說仍然正確；這些編號的肖像被當成系統對話框與章節開頭選單的說話者，是否改成依用途取的識別字要改對照表，交給編排者（見「交出的事項」）。
 
@@ -74,7 +74,7 @@ followups.tsv 沒有線索。其他單位交給本單位的事項逐項核對如
 ## 交出的事項
 
 - **編排者（交使用者定案）**：assets/proper_nouns.md 角色編號 0x4B 與 0x80～0x84 的識別字是 `UNUSED_4B`、`UNUSED_80`～`UNUSED_84`（名稱頁空白、未出場）。它們的 DATO.DAT 肖像實際被使用：0x4B 是 9 個系統對話框的說話者（0x100BD、0x171D0、0x19F1A、0x1A1AA、0x1A25B、0x2CC29、0x2D0D1、0x31D3C、0x31E0B），0x80～0x84 是章節開頭選單說話者表 data_fd2_ui_town_menu_speaker_portrait_id_table（0x52659，由 fd2_run_town_shop_menu、fd2_run_town_tavern_menu 與買、賣、給、裝備、狀態、存檔、讀檔選單共 20 處讀取）的五個值，由 fd2_dialog_open_speaker_portrait 畫在固定位置（0x195FC-0x19654）。是否改成依用途取的識別字（例如系統說話者、各選單的說話者）要改對照表，本單位只在 header 註解寫出用途，src/ 暫用現有名稱。
-- **object2_00052539（已 commit）**：data_fd2_ui_town_menu_speaker_portrait_id_table（0x52659，src/table/chtab3.c）的初值 `{ 0x81, 0x80, 0x00, 0x82, 0x83, 0x84 }` 是 DATO.DAT 肖像編號（0x2E3D8 等讀出後推給 0x1956B），可寫成 `UNIT_UNUSED_81, UNIT_UNUSED_80, CHAR_SOL, UNIT_UNUSED_82, UNIT_UNUSED_83, UNIT_UNUSED_84`，在該單位重看時處理（若上一項改了識別字就用新名稱）。
+- **object2_00052539（已 commit）**：data_fd2_ui_town_menu_speaker_portrait_id_table（0x52659，src/table/chtab3.c）的初值 `{ 0x81, 0x80, 0x00, 0x82, 0x83, 0x84 }` 是 DATO.DAT 肖像編號（0x2E3D8 等讀出後推給 0x1956B），可寫成 `UNIT_TAVERN_SPEAKER, UNIT_WEAPON_SHOP_SPEAKER, CHAR_SOL, UNIT_ITEM_SHOP_SPEAKER, UNIT_CHURCH_SPEAKER, UNIT_MYSTERY_SHOP_SPEAKER`，在該單位重看時處理（若上一項改了識別字就用新名稱）。
 
 ## 套用
 
@@ -109,12 +109,12 @@ enum cinematic_palette_arg {
    - 第 178 行 `void fd2_load_and_fade_in_cinematic_image(uint32 anim_idx, uint32 per_frame_delay,` 改成 `void fd2_load_and_fade_in_cinematic_image(uint32 /* enum ani_animation */ anim_idx, uint32 per_frame_delay,`（下一行不動）。
 3. `src/include/common.h`：
    - `enum chapter_id` 中 `    CH26 = 0x19, CH27 = 0x1A, CH28 = 0x1B, CH29 = 0x1C, CH30 = 0x1D,` 的下一行（`    CH01_PROLOGUE_MAP_B = 0x1F, ...` 之前）插入 `    CH30_ENDING_MAP     = 0x1E, /* ending map after CH30: fd2_chapter_30_end advances to it, fd2_play_final_chapter_30_ending loads it */`。
-   - `enum char_id` 中 `    UNIT_UNUSED_4B               = 0x4B, /* blank name page */` 改成 `    UNIT_UNUSED_4B               = 0x4B, /* blank name page; its DATO.DAT portrait is the speaker of the system dialogs (save, quit, chapter transition, sortie, errors) */`。
-   - 同 enum 中 `    UNIT_UNUSED_80               = 0x80, /* blank name page */` 到 `    UNIT_UNUSED_84               = 0x84, /* blank name page */` 五行，各把 `/* blank name page */` 改成 `/* blank name page; DATO.DAT portrait of a chapter-intro-menu speaker, drawn at a fixed position by fd2_dialog_open_speaker_portrait */`（成員名與值不動）。
+   - `enum char_id` 中 `    UNIT_SYSTEM_SPEAKER               = 0x4B, /* blank name page */` 改成 `    UNIT_SYSTEM_SPEAKER               = 0x4B, /* blank name page; its DATO.DAT portrait is the speaker of the system dialogs (save, quit, chapter transition, sortie, errors) */`。
+   - 同 enum 中 `    UNIT_WEAPON_SHOP_SPEAKER               = 0x80, /* blank name page */` 到 `    UNIT_MYSTERY_SHOP_SPEAKER               = 0x84, /* blank name page */` 五行，各把 `/* blank name page */` 改成 `/* blank name page; DATO.DAT portrait of a chapter-intro-menu speaker, drawn at a fixed position by fd2_dialog_open_speaker_portrait */`（成員名與值不動）。
 4. `src/rsrc/rsrc.c`：
    - 第 376 行 `        if (((int)chapter_id < 0xd && char_iter == 6` 改成 `        if (((int)chapter_id < (int)CH14 && char_iter == 6`（常數也轉成 `int`，保持 0x10AE6 的有號 `JGE`）。
    - 第 293 行 `void fd2_load_chapter_battle_data(uint32 chapter_id)` 改成 `void fd2_load_chapter_battle_data(uint32 /* enum chapter_id */ chapter_id)`。
-   - 第 525、527、529、531、533 行的 `portrait_id == 0x80`、`0x81`、`0x82`、`0x83`、`0x84` 依序改成 `portrait_id == UNIT_UNUSED_80`、`UNIT_UNUSED_81`、`UNIT_UNUSED_82`、`UNIT_UNUSED_83`、`UNIT_UNUSED_84`（只換常數）。
+   - 第 525、527、529、531、533 行的 `portrait_id == 0x80`、`0x81`、`0x82`、`0x83`、`0x84` 依序改成 `portrait_id == UNIT_WEAPON_SHOP_SPEAKER`、`UNIT_TAVERN_SPEAKER`、`UNIT_ITEM_SHOP_SPEAKER`、`UNIT_CHURCH_SPEAKER`、`UNIT_MYSTERY_SHOP_SPEAKER`（只換常數）。
    - 第 562-563 行 ` * sequence, then fades the screen to black. Used during the chapter` 與 ` * ending cinematic (fd2_title_attract_and_main_menu, 3 sites).` 改成 ` * sequence, then fades the screen to black. Used by the title attract` 與 ` * scroll to insert ANI animations (fd2_title_attract_and_main_menu, 3 sites).`。
    - 第 585 行 `void fd2_load_and_fade_in_cinematic_image(uint32 anim_idx, uint32 per_frame_delay,` 改成 `void fd2_load_and_fade_in_cinematic_image(uint32 /* enum ani_animation */ anim_idx, uint32 per_frame_delay,`。
    - 第 588 行 `    if (palette_idx != 0xffffffff) {` 改成 `    if (palette_idx != (uint32)CINEMATIC_PALETTE_KEEP) {`。
@@ -129,7 +129,7 @@ enum cinematic_palette_arg {
    - 第 782 行 `    fd2_load_chapter_battle_data(0x1E);` 改成 `    fd2_load_chapter_battle_data(CH30_ENDING_MAP);`。
    - 函式標頭第 714 行 ` *   - load chapter-30 battle data (idx 0x1E); set the dialog portrait blit` 改成 ` *   - load the CH30_ENDING_MAP battle data (0x1E, the ending map after CH30); set the dialog portrait blit`（下一行 ` *     offset to 0xC88` 不動）。
    - 函式標頭第 743 行 ` *   chapter-30 battle data row (idx 0x1E)` 改成 ` *   CH30_ENDING_MAP battle data row (0x1E)`。
-7. 0x4B 的 9 個呼叫處，`fd2_dialog_open_speaker_portrait(0x4b);` 或 `(0x4B);` 一律改成 `fd2_dialog_open_speaker_portrait(UNIT_UNUSED_4B);`（只換常數，縮排不動）：
+7. 0x4B 的 9 個呼叫處，`fd2_dialog_open_speaker_portrait(0x4b);` 或 `(0x4B);` 一律改成 `fd2_dialog_open_speaker_portrait(UNIT_SYSTEM_SPEAKER);`（只換常數，縮排不動）：
    - `src/field/chtrans.c` 第 421 行（fd2_chapter_transition_menu）與第 501 行（fd2_enter_town_facility）。
    - `src/life/main.c` 第 344 行（fd2_load_save_and_init_engine）。
    - `src/ui_menu/menu.c` 第 139 行（fd2_field_command_menu_loop）。
@@ -152,14 +152,14 @@ enum cinematic_palette_arg {
 
 | 位置 | 值 | 筆數 | src/ 寫法 | 依據 | 說明 |
 | --- | --- | --- | --- | --- | --- |
-| param:fd2_dialog_open_speaker_portrait#0 | 0x4b | 9 | UNIT_UNUSED_4B | 000100bd, 000171d0, 00019f1a, 0001a1aa, 0001a25b, 0002cc29, 0002d0d1, 00031d3c, 00031e0b, 0001966a-00019676 | DATO.DAT 肖像編號 0x4B：系統對話框的說話者 |
+| param:fd2_dialog_open_speaker_portrait#0 | 0x4b | 9 | UNIT_SYSTEM_SPEAKER | 000100bd, 000171d0, 00019f1a, 0001a1aa, 0001a25b, 0002cc29, 0002d0d1, 00031d3c, 00031e0b, 0001966a-00019676 | DATO.DAT 肖像編號 0x4B：系統對話框的說話者 |
 | param:fd2_load_and_fade_in_cinematic_image#2 | 0x0 | 3 | FDOTHER_BASE_PALETTE | 0001fae2, 0001fb51, 0001fb74, 0001f843-0001f85a | FDOTHER.DAT 資源 0 當色盤載入 |
 | param:fd2_load_and_fade_in_cinematic_image#2 | 0x63 | 3 | FDOTHER_ATTRACT_ANI_PALETTE | 0001fb43, 0001fb66, 0001fb89, 0001f843-0001f85a | FDOTHER.DAT 資源 0x63 當色盤載入 |
-| param:fd2_dialog_open_speaker_portrait#0 | 0x80 | 1 | UNIT_UNUSED_80 | 000195fc, 00019604, 00052659 | DATO.DAT 肖像編號 0x80，固定位置 0x10BB |
-| param:fd2_dialog_open_speaker_portrait#0 | 0x81 | 1 | UNIT_UNUSED_81 | 00019610, 00019618, 00052659 | DATO.DAT 肖像編號 0x81，固定位置 0x6AB |
-| param:fd2_dialog_open_speaker_portrait#0 | 0x82 | 1 | UNIT_UNUSED_82 | 00019624, 0001962c, 00052659 | DATO.DAT 肖像編號 0x82，固定位置 0xF63 |
-| param:fd2_dialog_open_speaker_portrait#0 | 0x83 | 1 | UNIT_UNUSED_83 | 00019638, 00019640, 00052659 | DATO.DAT 肖像編號 0x83，固定位置 0x576 |
-| param:fd2_dialog_open_speaker_portrait#0 | 0x84 | 1 | UNIT_UNUSED_84 | 0001964c, 00019654, 00052659 | DATO.DAT 肖像編號 0x84，固定位置 0xE3C |
+| param:fd2_dialog_open_speaker_portrait#0 | 0x80 | 1 | UNIT_WEAPON_SHOP_SPEAKER | 000195fc, 00019604, 00052659 | DATO.DAT 肖像編號 0x80，固定位置 0x10BB |
+| param:fd2_dialog_open_speaker_portrait#0 | 0x81 | 1 | UNIT_TAVERN_SPEAKER | 00019610, 00019618, 00052659 | DATO.DAT 肖像編號 0x81，固定位置 0x6AB |
+| param:fd2_dialog_open_speaker_portrait#0 | 0x82 | 1 | UNIT_ITEM_SHOP_SPEAKER | 00019624, 0001962c, 00052659 | DATO.DAT 肖像編號 0x82，固定位置 0xF63 |
+| param:fd2_dialog_open_speaker_portrait#0 | 0x83 | 1 | UNIT_CHURCH_SPEAKER | 00019638, 00019640, 00052659 | DATO.DAT 肖像編號 0x83，固定位置 0x576 |
+| param:fd2_dialog_open_speaker_portrait#0 | 0x84 | 1 | UNIT_MYSTERY_SHOP_SPEAKER | 0001964c, 00019654, 00052659 | DATO.DAT 肖像編號 0x84，固定位置 0xE3C |
 | param:fd2_load_and_fade_in_cinematic_image#0 | 0x0 | 1 | ANI_HIDDEN_STAGE_UNLOCK | 0001fadd, 0001fae6, 0001fae8, 0001f87a | ANI.DAT 動畫 0，捲動列 0x19 |
 | param:fd2_load_and_fade_in_cinematic_image#0 | 0x4 | 1 | ANI_ATTRACT_INSERT_1_PART_1 | 0001fb36, 0001fb47, 0001fb49, 0001f87a | ANI.DAT 動畫 4，捲動列 0x14A 第 1 段 |
 | param:fd2_load_and_fade_in_cinematic_image#0 | 0x5 | 1 | ANI_ATTRACT_INSERT_1_PART_2 | 0001fb55, 0001fb57, 0001fae8, 0001f87a | ANI.DAT 動畫 5，捲動列 0x14A 第 2 段 |
@@ -179,17 +179,17 @@ enum cinematic_palette_arg {
 
 | key | src/ 寫法 | 說明 |
 | --- | --- | --- |
-| I:000100bd:0 | UNIT_UNUSED_4B | DATO.DAT 肖像編號 0x4B：系統對話框的說話者 |
+| I:000100bd:0 | UNIT_SYSTEM_SPEAKER | DATO.DAT 肖像編號 0x4B：系統對話框的說話者 |
 | I:00010ae1:1 | (int)CH14 | 章號小於 CH14（CH01～CH13）時第 6 格只給角色 2 |
-| I:000171d0:0 | UNIT_UNUSED_4B | DATO.DAT 肖像編號 0x4B：系統對話框的說話者 |
-| I:000195fc:1 | UNIT_UNUSED_80 | DATO.DAT 肖像編號 0x80，固定位置 0x10BB |
-| I:00019610:1 | UNIT_UNUSED_81 | DATO.DAT 肖像編號 0x81，固定位置 0x6AB |
-| I:00019624:1 | UNIT_UNUSED_82 | DATO.DAT 肖像編號 0x82，固定位置 0xF63 |
-| I:00019638:1 | UNIT_UNUSED_83 | DATO.DAT 肖像編號 0x83，固定位置 0x576 |
-| I:0001964c:1 | UNIT_UNUSED_84 | DATO.DAT 肖像編號 0x84，固定位置 0xE3C |
-| I:00019f1a:0 | UNIT_UNUSED_4B | DATO.DAT 肖像編號 0x4B：系統對話框的說話者 |
-| I:0001a1aa:0 | UNIT_UNUSED_4B | DATO.DAT 肖像編號 0x4B：系統對話框的說話者 |
-| I:0001a25b:0 | UNIT_UNUSED_4B | DATO.DAT 肖像編號 0x4B：系統對話框的說話者 |
+| I:000171d0:0 | UNIT_SYSTEM_SPEAKER | DATO.DAT 肖像編號 0x4B：系統對話框的說話者 |
+| I:000195fc:1 | UNIT_WEAPON_SHOP_SPEAKER | DATO.DAT 肖像編號 0x80，固定位置 0x10BB |
+| I:00019610:1 | UNIT_TAVERN_SPEAKER | DATO.DAT 肖像編號 0x81，固定位置 0x6AB |
+| I:00019624:1 | UNIT_ITEM_SHOP_SPEAKER | DATO.DAT 肖像編號 0x82，固定位置 0xF63 |
+| I:00019638:1 | UNIT_CHURCH_SPEAKER | DATO.DAT 肖像編號 0x83，固定位置 0x576 |
+| I:0001964c:1 | UNIT_MYSTERY_SHOP_SPEAKER | DATO.DAT 肖像編號 0x84，固定位置 0xE3C |
+| I:00019f1a:0 | UNIT_SYSTEM_SPEAKER | DATO.DAT 肖像編號 0x4B：系統對話框的說話者 |
+| I:0001a1aa:0 | UNIT_SYSTEM_SPEAKER | DATO.DAT 肖像編號 0x4B：系統對話框的說話者 |
+| I:0001a25b:0 | UNIT_SYSTEM_SPEAKER | DATO.DAT 肖像編號 0x4B：系統對話框的說話者 |
 | I:0001f828:1 | CINEMATIC_PALETTE_KEEP | 哨兵：等於它時跳過清畫面與載入 |
 | I:0001fae2:0 | FDOTHER_BASE_PALETTE | FDOTHER.DAT 資源 0 當色盤載入 |
 | I:0001fae6:0 | ANI_HIDDEN_STAGE_UNLOCK | ANI.DAT 動畫 0，捲動列 0x19 |
@@ -204,7 +204,7 @@ enum cinematic_palette_arg {
 | I:0001fb89:0 | FDOTHER_ATTRACT_ANI_PALETTE | FDOTHER.DAT 資源 0x63 當色盤載入 |
 | I:0001fb8d:0 | ANI_ATTRACT_INSERT_3 | ANI.DAT 動畫 8，捲動列 0x6E |
 | I:0002c435:0 | CH30_ENDING_MAP | CH30 之後的結局地圖 |
-| I:0002cc29:0 | UNIT_UNUSED_4B | DATO.DAT 肖像編號 0x4B：系統對話框的說話者 |
-| I:0002d0d1:0 | UNIT_UNUSED_4B | DATO.DAT 肖像編號 0x4B：系統對話框的說話者 |
-| I:00031d3c:0 | UNIT_UNUSED_4B | DATO.DAT 肖像編號 0x4B：系統對話框的說話者 |
-| I:00031e0b:0 | UNIT_UNUSED_4B | DATO.DAT 肖像編號 0x4B：系統對話框的說話者 |
+| I:0002cc29:0 | UNIT_SYSTEM_SPEAKER | DATO.DAT 肖像編號 0x4B：系統對話框的說話者 |
+| I:0002d0d1:0 | UNIT_SYSTEM_SPEAKER | DATO.DAT 肖像編號 0x4B：系統對話框的說話者 |
+| I:00031d3c:0 | UNIT_SYSTEM_SPEAKER | DATO.DAT 肖像編號 0x4B：系統對話框的說話者 |
+| I:00031e0b:0 | UNIT_SYSTEM_SPEAKER | DATO.DAT 肖像編號 0x4B：系統對話框的說話者 |

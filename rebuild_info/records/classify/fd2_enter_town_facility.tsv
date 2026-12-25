@@ -3,7 +3,7 @@ M:0002d0b4:R	struct_field	`chapter_town_metadata_entry.category`	0002d0a6,0002d0
 S:0002d0b6:W	local_var	框架 −0x14（uint8，`SUB ESP,0x4` 配置的唯一區域槽的低 byte）：本章的章節類別碼	0002d0a1,0002d0b6,0002d1db	agent	入口後 4 個 PUSH 加 SUB ESP,0x4，ESP 為入口 −0x14，[ESP] 即 −0x14；寫入 metadata +0 的 byte，0x2D1DB 讀回；src/ 的 `town_variant`
 I:0002d0ba:0	named_const	`BGM_TRACK_STOP`	0002d0b9,0002d0ba,0002d0bc	agent	fd2_set_bgm_track_with_fade 第 1 個參數；依其紀錄 −1 表示以 4000 毫秒淡出停止；第 2 個參數是 EBP（0x2D0A4 清為 0） 【中性寫法】樂曲編號哨兵值 −1（以淡出停止 BGM）；src/ 寫成字面值 0xffffffff，沒有具名常數
 I:0002d0c4:1	named_const	`TOWN_MENU_EXIT`	0002d0c4,0002d0cb	agent	等於 2 時才走對話確認與招募分支；唯一呼叫者 fd2_chapter_transition_menu 在本函式回傳非 0 且狀態為 2 時才落入存檔流程（其他狀態直接回傳 1） 【中性寫法】`data_fd2_ui_town_menu_cursor` 的選項值 2（進入下一章／存檔的選項）；src/ 寫成字面值 2，沒有具名常數
-I:0002d0d1:0	named_const	`UNIT_UNUSED_4B`	0002d0d1,0002d0d3	agent	fd2_dialog_open_speaker_portrait 第 1 個參數；依其紀錄 0x80～0x84 以外的值用預設位置並當 fd2_load_dat_resource 的資源編號；fd2_chapter_transition_menu 的戰鬥章節分支也以 0x4B 開同一個說話者對話框 【中性寫法】DATO.DAT 肖像編號 0x4B；src/ 寫成字面值 0x4b，沒有具名常數
+I:0002d0d1:0	named_const	`UNIT_SYSTEM_SPEAKER`	0002d0d1,0002d0d3	agent	fd2_dialog_open_speaker_portrait 第 1 個參數；依其紀錄 0x80～0x84 以外的值用預設位置並當 fd2_load_dat_resource 的資源編號；fd2_chapter_transition_menu 的戰鬥章節分支也以 0x4B 開同一個說話者對話框 【中性寫法】DATO.DAT 肖像編號 0x4B；src/ 寫成字面值 0x4b，沒有具名常數
 I:0002d0db:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時執行肖像眨眼動畫的旗標），值 1（真）	0002d0db,0002d0fd	agent	九個參數由後往前推入，第 1 個推入的是第 9 個參數；callee 紀錄：該槽為是否執行肖像眨眼動畫的旗標
 I:0002d0dd:0	named_const	`DIALOG_LINE_HEIGHT`	0002d0dd,0002d0fd	agent	fd2_display_dialog_scene 第 8 個參數（行高） 【中性寫法】對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數
 I:0002d0df:0	named_const	`DIALOG_TEXT_BG_COLOR`	0002d0df,0002d0fd	agent	fd2_display_dialog_scene 第 7 個參數（字形背景色盤索引） 【中性寫法】對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4a，沒有具名常數

@@ -15,7 +15,7 @@ of the saved chapter and play the turn-number banner.
 
 A checksum that does not match the one stored at
 SAVE_FILE_CHECKSUM_OFFSET only shows the "save corrupted" message
-with the portrait of UNIT_UNUSED_4B and waits for a key; the load
+with the portrait of UNIT_SYSTEM_SPEAKER and waits for a key; the load
 then goes on with the same buffer.
 
 The three allocations (the file buffer, the chapter battle setup and
@@ -2145,10 +2145,10 @@ first line, is replaced when a speaker box opens.
 record is one register in the original (EDI). It holds the speaker's
 runtime_char and then the portrait picture of the box just opened,
 and is not initialised. DIALOG_OP_SPEAKER_TOP_BY_CHAR_ID with the
-operand 0x27 uses 0x27 as the picture number and does not load the
-speaker (0x161A2-0x161AD), so the open animation starts from the two
-bytes at whatever record still holds: the picture of the previous
-box, or the caller's EDI. BY_CHAR_ID takes the speaker from
+operand PORTRAIT_HERO_BADGE_GIVER uses it as the picture number and
+does not load the speaker (0x161A2-0x161AD), so the open animation
+starts from the two bytes at whatever record still holds: the
+picture of the previous box, or the caller's EDI. BY_CHAR_ID takes the speaker from
 data_fd2_dialog_current_speaker_char_ptr, which
 fd2_find_char_by_id_or_template sets; a character that is not found
 gives box row 0, and fd2_play_dialog_open_animation then opens the
@@ -3170,8 +3170,8 @@ resource of the portrait; it is loaded into
 data_fd2_portrait_sprite_buf_ptr and its first frame (the buffer's
 first byte is the offset of the frame) is drawn mirrored at
 data_fd2_dialog_active_portrait_blit_offset. The offset is
-DIALOG_PORTRAIT_POS_BOTTOM, except for the five ids UNIT_UNUSED_80
-to UNIT_UNUSED_84, the speakers of the town facilities, which
+DIALOG_PORTRAIT_POS_BOTTOM, except for the five ids UNIT_WEAPON_SHOP_SPEAKER
+to UNIT_MYSTERY_SHOP_SPEAKER, the speakers of the town facilities, which
 are drawn at fixed positions in the upper part of the screen.
 
 The slide is six frames: fd2_slide_panel_down_step with the box
@@ -10128,7 +10128,7 @@ Steps:
     darkens by one step a frame after frame 0x87.
   - fd2_play_final_chapter_30_ending, the staff-roll intro picture with
     BGM_TRACK_TITLE, and the staff roll: for each of the 20 entries put the
-    two portraits in runtime_char[0] and [1] (TEAM_PLAYER below
+    two form_ids in runtime_char[0] and [1] (TEAM_PLAYER below
     UNIT_ENEMY_ID_BASE, TEAM_ENEMY otherwise), set the scripted duel mode,
     play the duel, then show the entry's FDOTHER_ENDING_CREDITS_SPRITES
     frame with the FDOTHER_ENDING_CREDITS_PALETTE palette.
@@ -10330,7 +10330,7 @@ Flow:
      .category; it picks the row of the facility position tables) and fade the music
      out (BGM_TRACK_STOP).
   2. TOWN_MENU_EXIT only: ask GAME_TEXT_ENTER_BATTLEFIELD_PROMPT with the
-     UNIT_UNUSED_4B portrait. data_fd2_battle_tile_map_ptr is
+     UNIT_SYSTEM_SPEAKER portrait. data_fd2_battle_tile_map_ptr is
      BATTLE_TILE_MAP_DIALOG_ONLY while the dialog is up, so the dialog
      takes the battle layout without redrawing a battle. A cancel key or
      "no" returns 0. Past the party-size threshold of the chapter
@@ -11921,7 +11921,7 @@ record's char_id. The loop does not stop at the first match. The
 
 On a miss:
   - opens the dialog with the system speaker's portrait
-    (UNIT_UNUSED_4B);
+    (UNIT_SYSTEM_SPEAKER);
   - stores req_char_id + 1 in
     data_fd2_dialog_last_action_text_id_param: the [SUB_DIALOG_A]
     code of text page GAME_TEXT_CHAR_MUST_DEPLOY inserts that page,

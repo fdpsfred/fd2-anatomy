@@ -10,7 +10,7 @@ S:00031df4:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：要求必須
 I:00031dfd:1	flag_value	真（1）：找到指定角色	00031df9-00031e01	agent	相符時寫進找到旗標，之後仍繼續迴圈，不提早離開	
 S:00031dfd:W	local_var	框架 −8 的 byte 區域變數：找到旗標	00031dfd	agent	同 0x31DD0 的區域變數，寫入 1	
 S:00031e03:R	local_var	框架 −8 的 byte 區域變數：找到旗標	00031e03-00031e09	agent	迴圈結束後讀取；不是 0 時跳到 0x31E77 直接返回，略過錯誤對話框	
-I:00031e0b:0	named_const	`UNIT_UNUSED_4B`	00031e0b,00031e0d	agent	遊戲資源 ID：fd2_dialog_open_speaker_portrait 第 1 個參數（其紀錄：DATO.DAT 肖像編號，非 0x80～0x84 時也當 fd2_load_dat_resource 的資源編號） 【中性寫法】DATO.DAT 肖像編號 0x4B（錯誤訊息對話框使用的肖像）；src/ 寫成字面值 0x4B，沒有具名常數	
+I:00031e0b:0	named_const	`UNIT_SYSTEM_SPEAKER`	00031e0b,00031e0d	agent	遊戲資源 ID：fd2_dialog_open_speaker_portrait 第 1 個參數（其紀錄：DATO.DAT 肖像編號，非 0x80～0x84 時也當 fd2_load_dat_resource 的資源編號） 【中性寫法】DATO.DAT 肖像編號 0x4B（錯誤訊息對話框使用的肖像）；src/ 寫成字面值 0x4B，沒有具名常數	
 S:00031e15:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：要求的角色編號（低 byte）	00031e12,00031e15-00031e1b	agent	ADD ESP,4 後 ESP 回到入口 −8，[ESP+0x10] 即入口 +8；MOVZX 後加 1 寫進 `data_fd2_dialog_last_action_text_id_param`，成為角色名稱的文字頁（頁 1 起依角色編號排列的名稱），供頁 0x291 插入	
 I:00031e20:0	flag_value	真（1）：輸出字元時執行肖像眨眼動畫	00031e20,00031e42	agent	fd2_display_dialog_scene 第 9 個參數（肖像眨眼動畫旗標）	
 I:00031e22:0	named_const	`DIALOG_LINE_HEIGHT`	00031e22,00031e42	agent	fd2_display_dialog_scene 第 8 個參數（每行文字的高度）；與 0x17C0 = 0x13 × 0x140 的行距一致 【中性寫法】對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	

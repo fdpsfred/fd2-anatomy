@@ -58,7 +58,7 @@ I:0002be61:0	named_const	`CHAR_JONAH`	0002be61,0002be63	agent	最後推入，成
 I:0002be6b:0	named_const	`4`	0002be6b,0002be6f	agent	fd2_show_portrait_dialog_with_input 第 2 個參數，依 callee 紀錄是對話段落（頁）編號，原樣傳給 fd2_display_dialog_scene 【中性寫法】章節文字的對話段落編號 4；src/ 寫成字面值，沒有具名常數	
 I:0002be6d:0	named_const	`CHAR_SAINT_KOLAS`	0002be6d,0002be6f	agent	最後推入，成為 fd2_show_portrait_dialog_with_input 第 1 個參數，依 callee 紀錄是 DATO.DAT 肖像編號；遊戲 ID 【中性寫法】DATO.DAT 肖像編號 0x1A；src/ 寫成字面值，沒有具名常數	
 I:0002be77:0	named_const	`5`	0002be77,0002be7b	agent	fd2_show_portrait_dialog_with_input 第 2 個參數，依 callee 紀錄是對話段落（頁）編號，原樣傳給 fd2_display_dialog_scene 【中性寫法】章節文字的對話段落編號 5；src/ 寫成字面值，沒有具名常數	
-I:0002be79:0	named_const	`UNIT_THUNDER_DRAGON`	0002be79,0002be7b	agent	最後推入，成為 fd2_show_portrait_dialog_with_input 第 1 個參數，依 callee 紀錄是 DATO.DAT 肖像編號；遊戲 ID 【中性寫法】DATO.DAT 肖像編號 0x69；src/ 寫成字面值，沒有具名常數	
+I:0002be79:0	named_const	`PORTRAIT_BLANK`	0002be79,0002be7b	agent	最後推入，成為 fd2_show_portrait_dialog_with_input 第 1 個參數，依 callee 紀錄是 DATO.DAT 肖像編號；遊戲 ID 【中性寫法】DATO.DAT 肖像編號 0x69；src/ 寫成字面值，沒有具名常數	
 I:0002be83:0	named_const	`6`	0002be83,0002be87	agent	fd2_show_portrait_dialog_with_input 第 2 個參數，依 callee 紀錄是對話段落（頁）編號，原樣傳給 fd2_display_dialog_scene；落入兩條分支共用的 0x2BE87 呼叫；src/ 在分支內直接寫成 fd2_show_portrait_dialog_with_input 的引數，編譯器把各分支的最後一次呼叫合併成共用的呼叫點 【中性寫法】章節文字的對話段落編號 6；src/ 寫成字面值，沒有具名常數	
 I:0002be85:0	named_const	`CHAR_SOL_SWORD_MASTER`	0002be85,0002be87	agent	最後推入，成為 fd2_show_portrait_dialog_with_input 第 1 個參數，依 callee 紀錄是 DATO.DAT 肖像編號；遊戲 ID；src/ 在分支內直接寫成 fd2_show_portrait_dialog_with_input 的引數，編譯器把各分支的最後一次呼叫合併成共用的呼叫點 【中性寫法】DATO.DAT 肖像編號 0x20；src/ 寫成字面值，沒有具名常數	
 I:0002be8f:0	plain_value	等待的毫秒數 0x1F4（500）	0002be8f,0002be94	agent	delay 的唯一參數	

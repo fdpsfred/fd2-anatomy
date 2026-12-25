@@ -56,7 +56,7 @@ typedef struct {
      * give the pickup class (enum tile_attribute_pickup). */
     uint8 flags;              /* +0 */ /* enum tile_attribute_flag */
     uint8 terrain_class;      /* +1  index of the terrain modifier tables and of the per-terrain movement costs */
-    uint8 cinematic_terrain;  /* +2  background of the battle cinematics (BG.DAT resource) */
+    uint8 cinematic_terrain;  /* +2  background and ground base of the battle cinematics (resource index of BG.DAT and of TAI.DAT) */
     uint8 reserved_03;        /* +3  only copied by fd2_read_tile_attribute_at_pos */
 } tile_attribute;
 

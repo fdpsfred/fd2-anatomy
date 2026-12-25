@@ -463,7 +463,7 @@ void fd2_play_chapter_21_hidden_stage_unlock_cinematic(void)
  *     darkens by one step a frame after frame 0x87.
  *   - fd2_play_final_chapter_30_ending, the staff-roll intro picture with
  *     BGM_TRACK_TITLE, and the staff roll: for each of the 20 entries put the
- *     two portraits in runtime_char[0] and [1] (TEAM_PLAYER below
+ *     two form_ids in runtime_char[0] and [1] (TEAM_PLAYER below
  *     UNIT_ENEMY_ID_BASE, TEAM_ENEMY otherwise), set the scripted duel mode,
  *     play the duel, then show the entry's FDOTHER_ENDING_CREDITS_SPRITES
  *     frame with the FDOTHER_ENDING_CREDITS_PALETTE palette.
@@ -487,12 +487,12 @@ void fd2_play_game_ending_cinematic(void)
     int32   rightward_x = 0x50;     /* composite-area byte offset of the walker in frames 5..8 */
     uint32  credit_sprites = 0;     /* FDOTHER_ENDING_CREDITS_SPRITES */
     uint32  credit_palette = 0;     /* FDOTHER_ENDING_CREDITS_PALETTE */
-    /* staff roll: portrait of runtime_char[0] per entry */
+    /* staff roll: form_id of runtime_char[0] per entry */
     uint8   top_form[ENDING_CREDIT_ROLL_ENTRY_COUNT] = {
         0x33, 0x6E, 0x13, 0x69, 0x36, 0x75, 0x1E, 0x7B, 0x27, 0x7F,
         0x40, 0x51, 0x34, 0x7D, 0x1A, 0x73, 0x29, 0x5B, 0x1F, 0x7E
     };
-    /* staff roll: portrait of runtime_char[1] per entry */
+    /* staff roll: form_id of runtime_char[1] per entry */
     uint8   bottom_form[ENDING_CREDIT_ROLL_ENTRY_COUNT] = {
         0x67, 0x14, 0x53, 0x1C, 0x7C, 0x26, 0x5D, 0x22, 0x70, 0x2C,
         0x56, 0x35, 0x50, 0x37, 0x78, 0x24, 0x6A, 0x3C, 0x7A, 0x32
@@ -543,7 +543,7 @@ void fd2_play_game_ending_cinematic(void)
         fd2_show_portrait_dialog_with_input(CHAR_LORNA_HOLY_KNIGHT, 2);
         fd2_show_portrait_dialog_with_input(CHAR_JONAH, 3);
         fd2_show_portrait_dialog_with_input(CHAR_SAINT_KOLAS, 4);
-        fd2_show_portrait_dialog_with_input(UNIT_THUNDER_DRAGON, 5);
+        fd2_show_portrait_dialog_with_input(PORTRAIT_BLANK, 5);
         fd2_show_portrait_dialog_with_input(CHAR_SOL_SWORD_MASTER, 6);
     }
     delay(500);

@@ -25,7 +25,7 @@
 | 0001716f-000171ab | src/ui_menu/menu.c:132-139, 172-179 | 行為相同 | 取消訊息：頁 0x19C（`GAME_TEXT_CANCELLED`）、輸出位址 0xAB6E3、第 9 個參數 1，其餘參數同前；`delay(200)`、fd2_close_battle_dialog_with_slide_out，`JMP 0x16FD8` 回傳 1。原版行軍與結束回合兩條取消路徑（0x17056、0x17063、0x1721D、0x1722A）以及 fd2_field_menu_status_save_load_quit_dispatch 拒絕離開戰場（0x1A2A8、0x1A2B5，src/ui_menu/menufld.c:419-426）共用這一段；src/ 各寫一份，執行的指令相同 |
 | 000171b0-000171be | src/ui_menu/menu.c:142-145 | 行為相同 | 游標等於 2（`MENU_SLOT_RIGHT`）時呼叫 fd2_game_options_menu_loop（0x1728C），`JMP 0x17285` 回傳 0（`FIELD_COMMAND_REOPEN`） |
 | 000171c3-000171ca | src/ui_menu/menu.c:147, 182 | 行為相同 | 游標不等於 3（`MENU_SLOT_DOWN`）時 `JNE 0x17285` 回傳 0 |
-| 000171d0-00017201 | src/ui_menu/menu.c:148-153 | 行為相同 | 以 0x4B（`UNIT_UNUSED_4B`）呼叫 fd2_dialog_open_speaker_portrait；fd2_display_dialog_scene 頁 0x1A3（`GAME_TEXT_END_TURN_PROMPT`）、輸出位址 0xA9F23、第 9 個參數 1，其餘同前 |
+| 000171d0-00017201 | src/ui_menu/menu.c:148-153 | 行為相同 | 以 0x4B（`UNIT_SYSTEM_SPEAKER`）呼叫 fd2_dialog_open_speaker_portrait；fd2_display_dialog_scene 頁 0x1A3（`GAME_TEXT_END_TURN_PROMPT`）、輸出位址 0xA9F23、第 9 個參數 1，其餘同前 |
 | 00017204-00017215 | src/ui_menu/menu.c:154-156 | 行為相同 | 以 0 呼叫 fd2_paint_portrait_to_dialog_area；是否回答的回傳存進 EBX；呼叫 fd2_animate_dialog_page_advance_collapse |
 | 0001721a-0001722a | src/ui_menu/menu.c:158-159, 172 | 行為相同 | 同 0x17053 的兩個條件，不成立時跳到 0x1716F 的取消訊息 |
 | 00017230-00017266 | src/ui_menu/menu.c:160-166 | 行為相同 | 第 9 個參數推入 EBX（1），頁 0x1A4（`GAME_TEXT_END_TURN_REPLY`）、輸出位址 0xAB6E3；`delay(200)`；fd2_close_battle_dialog_with_slide_out |

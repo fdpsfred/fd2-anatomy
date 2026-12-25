@@ -543,8 +543,8 @@ void fd2_place_spawn_group_and_dump_tmp(uint32 spawn_group)
  * data_fd2_portrait_sprite_buf_ptr and its first frame (the buffer's
  * first byte is the offset of the frame) is drawn mirrored at
  * data_fd2_dialog_active_portrait_blit_offset. The offset is
- * DIALOG_PORTRAIT_POS_BOTTOM, except for the five ids UNIT_UNUSED_80
- * to UNIT_UNUSED_84, the speakers of the town facilities, which
+ * DIALOG_PORTRAIT_POS_BOTTOM, except for the five ids UNIT_WEAPON_SHOP_SPEAKER
+ * to UNIT_MYSTERY_SHOP_SPEAKER, the speakers of the town facilities, which
  * are drawn at fixed positions in the upper part of the screen.
  *
  * The slide is six frames: fd2_slide_panel_down_step with the box
@@ -568,15 +568,15 @@ void fd2_dialog_open_speaker_portrait(uint32 portrait_id)
     fd2_assemble_dialog_frame_layered(
         (uint32)data_fd2_ui_slide_composed_target_buf_ptr, SCREEN_PITCH, 5, DIALOG_FRAME_BOTTOM_ROW, DIALOG_FRAME_COLS, DIALOG_FRAME_ROWS);
 
-    if (portrait_id == UNIT_UNUSED_80) {
+    if (portrait_id == UNIT_WEAPON_SHOP_SPEAKER) {
         data_fd2_dialog_active_portrait_blit_offset = PIXEL_ADDR(0, SCREEN_PITCH, 123, 13);
-    } else if (portrait_id == UNIT_UNUSED_81) {
+    } else if (portrait_id == UNIT_TAVERN_SPEAKER) {
         data_fd2_dialog_active_portrait_blit_offset = PIXEL_ADDR(0, SCREEN_PITCH, 107, 5);
-    } else if (portrait_id == UNIT_UNUSED_82) {
+    } else if (portrait_id == UNIT_ITEM_SHOP_SPEAKER) {
         data_fd2_dialog_active_portrait_blit_offset = PIXEL_ADDR(0, SCREEN_PITCH, 99, 12);
-    } else if (portrait_id == UNIT_UNUSED_83) {
+    } else if (portrait_id == UNIT_CHURCH_SPEAKER) {
         data_fd2_dialog_active_portrait_blit_offset = PIXEL_ADDR(0, SCREEN_PITCH, 118, 4);
-    } else if (portrait_id == UNIT_UNUSED_84) {
+    } else if (portrait_id == UNIT_MYSTERY_SHOP_SPEAKER) {
         data_fd2_dialog_active_portrait_blit_offset = PIXEL_ADDR(0, SCREEN_PITCH, 124, 11);
     } else {
         data_fd2_dialog_active_portrait_blit_offset = DIALOG_PORTRAIT_POS_BOTTOM;

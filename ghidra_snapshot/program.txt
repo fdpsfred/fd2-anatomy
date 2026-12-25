@@ -15,7 +15,7 @@ block .image | .image::00000000-.image::00054a19 | --- | init=true | 0x54a1a
 
 counts.bookmarks = 50
 counts.comments = 2437
-counts.dataTypes = 321
+counts.dataTypes = 322
 counts.definedData = 1057
 counts.excluded.loaderFixupComments = 7892
 counts.excluded.loaderFixupLabels = 0

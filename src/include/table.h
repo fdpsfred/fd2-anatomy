@@ -40,8 +40,8 @@ typedef struct {
     uint8  range_max;           /* +12 weapon attack range: farthest distance */
     uint8  use_effect;          /* +13 use effect (0 = cannot be used) */ /* enum item_use_effect */
     int16  use_param;           /* +14 parameter of use_effect (an amount or a spell id); two readers zero-extend it */
-    uint8  cast_range;          /* +16 reach from the user (range code); the enemy AI scans a straight line of (code - RANGE_CODE_STRAIGHT_BASE) steps for a code of RANGE_CODE_STRAIGHT_BASE and above */
-    uint8  target_side;         /* +17 team filter of the use effect, seen from a player user; read by the enemy AI only */
+    uint8  cast_range;          /* +16 reach from the user (range code); the AI scans a straight line of (code - RANGE_CODE_STRAIGHT_BASE) steps for a code of RANGE_CODE_STRAIGHT_BASE and above */
+    uint8  target_side;         /* +17 team filter of the use effect, seen from a player user; read by the AI only (TEAM_ENEMY inverts it, TEAM_NPC does not) */
     uint8  area;                /* +18 effect area around the chosen tile (range code) */
     uint16 price;               /* +19 buying price; the selling price is price * 3 / 4 */
     uint8  player_target_side;  /* +21 the same team filter as target_side; read by the player's item command only */
@@ -130,7 +130,7 @@ enum item_use_effect {
     USE_EFFECT_FLASH_SPELL_DAMAGE = 0x15, /* same damage as USE_EFFECT_SPELL_DAMAGE, with the two-frame flash animation instead (fd2_animate_spell_full_screen_flash) */
     USE_EFFECT_SILENCE            = 0x16, /* inflict silence */
     USE_EFFECT_TELEPORT           = 0x17, /* teleport a unit */
-    USE_EFFECT_BEAM_SPELL_DAMAGE  = 0x18  /* same as USE_EFFECT_SPELL_DAMAGE when used; the enemy AI scores it by param itself instead of the spell's damage */
+    USE_EFFECT_BEAM_SPELL_DAMAGE  = 0x18  /* same as USE_EFFECT_SPELL_DAMAGE when used; the AI scores it by param itself instead of the spell's damage */
 };
 
 /* ========================================================================

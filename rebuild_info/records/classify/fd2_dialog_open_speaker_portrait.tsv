@@ -11,15 +11,15 @@ I:000195e3:0	named_const	`DIALOG_FRAME_COLS`	000195e3,000195f4	agent	fd2_assembl
 I:000195e5:0	named_const	`DIALOG_FRAME_BOTTOM_ROW`	000195e5,000195f4	agent	fd2_assemble_dialog_frame_layered 第 4 個參數 【中性寫法】下方對話框的外框列號 0x70	
 I:000195e7:0	plain_value	對話框外框左上角的畫面 x 5	000195e7,000195f4	agent	fd2_assemble_dialog_frame_layered 第 3 個參數	
 I:000195e9:0	named_const	`SCREEN_PITCH`	000195e9,000195f4	agent	fd2_assemble_dialog_frame_layered 第 2 個參數；第 1 個參數是 0x53C63 的合成目標 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
-I:000195fc:1	named_const	`UNIT_UNUSED_80`	000195fc,00019602,00019604	agent	遊戲資源 ID；選用肖像位置 0x10BB 【中性寫法】DATO.DAT 肖像編號 0x80（固定位置的特殊肖像之一）	
+I:000195fc:1	named_const	`UNIT_WEAPON_SHOP_SPEAKER`	000195fc,00019602,00019604	agent	遊戲資源 ID；選用肖像位置 0x10BB 【中性寫法】DATO.DAT 肖像編號 0x80（固定位置的特殊肖像之一）	
 I:00019604:1	named_const	`PIXEL_ADDR(0, SCREEN_PITCH, 123, 13)`	00019604	agent	寫入 0x53C67 【中性寫法】`data_fd2_dialog_active_portrait_blit_offset` 的肖像位置值（相對畫面左上角的 byte 位移） 0x10BB（肖像 0x80 的位置）	
-I:00019610:1	named_const	`UNIT_UNUSED_81`	00019610,00019616,00019618	agent	選用肖像位置 0x6AB 【中性寫法】DATO.DAT 肖像編號 0x81	
+I:00019610:1	named_const	`UNIT_TAVERN_SPEAKER`	00019610,00019616,00019618	agent	選用肖像位置 0x6AB 【中性寫法】DATO.DAT 肖像編號 0x81	
 I:00019618:1	named_const	`PIXEL_ADDR(0, SCREEN_PITCH, 107, 5)`	00019618	agent	寫入 0x53C67 【中性寫法】`data_fd2_dialog_active_portrait_blit_offset` 的肖像位置值（相對畫面左上角的 byte 位移） 0x6AB（肖像 0x81 的位置）	
-I:00019624:1	named_const	`UNIT_UNUSED_82`	00019624,0001962a,0001962c	agent	選用肖像位置 0xF63 【中性寫法】DATO.DAT 肖像編號 0x82	
+I:00019624:1	named_const	`UNIT_ITEM_SHOP_SPEAKER`	00019624,0001962a,0001962c	agent	選用肖像位置 0xF63 【中性寫法】DATO.DAT 肖像編號 0x82	
 I:0001962c:1	named_const	`PIXEL_ADDR(0, SCREEN_PITCH, 99, 12)`	0001962c	agent	寫入 0x53C67 【中性寫法】`data_fd2_dialog_active_portrait_blit_offset` 的肖像位置值（相對畫面左上角的 byte 位移） 0xF63（肖像 0x82 的位置）	
-I:00019638:1	named_const	`UNIT_UNUSED_83`	00019638,0001963e,00019640	agent	選用肖像位置 0x576 【中性寫法】DATO.DAT 肖像編號 0x83	
+I:00019638:1	named_const	`UNIT_CHURCH_SPEAKER`	00019638,0001963e,00019640	agent	選用肖像位置 0x576 【中性寫法】DATO.DAT 肖像編號 0x83	
 I:00019640:1	named_const	`PIXEL_ADDR(0, SCREEN_PITCH, 118, 4)`	00019640	agent	寫入 0x53C67 【中性寫法】`data_fd2_dialog_active_portrait_blit_offset` 的肖像位置值（相對畫面左上角的 byte 位移） 0x576（肖像 0x83 的位置）	
-I:0001964c:1	named_const	`UNIT_UNUSED_84`	0001964c,00019652,00019654	agent	選用肖像位置 0xE3C 【中性寫法】DATO.DAT 肖像編號 0x84	
+I:0001964c:1	named_const	`UNIT_MYSTERY_SHOP_SPEAKER`	0001964c,00019652,00019654	agent	選用肖像位置 0xE3C 【中性寫法】DATO.DAT 肖像編號 0x84	
 I:00019654:1	named_const	`PIXEL_ADDR(0, SCREEN_PITCH, 124, 11)`	00019654	agent	寫入 0x53C67 【中性寫法】`data_fd2_dialog_active_portrait_blit_offset` 的肖像位置值（相對畫面左上角的 byte 位移） 0xE3C（肖像 0x84 的位置）	
 I:00019660:1	named_const	`DIALOG_PORTRAIT_POS_BOTTOM`	00019660	agent	與 fd2_display_dialog_scene 的下方肖像位置相同 【中性寫法】`data_fd2_dialog_active_portrait_blit_offset` 的肖像位置值（相對畫面左上角的 byte 位移） 0x9017（畫面下方的肖像，其他肖像編號的預設）	
 M:00019683:R	struct_field	`data_fd2_portrait_sprite_buf_ptr`	00019676,0001967e,00019683,00019686,0001968d	agent	加上資源起點得精靈標頭，當 fd2_dialog_sprite_blit_mirrored 第 2 個參數 【中性寫法】`data_fd2_portrait_sprite_buf_ptr` 肖像資源 +0x00 byte：肖像精靈相對資源起點的位移	

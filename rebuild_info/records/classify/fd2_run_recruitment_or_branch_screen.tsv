@@ -112,7 +112,7 @@ I:00031d1b:0	named_const	`CHAR_SYLPHA`	00031d1b,00031d1d,00031d34	agent	fd2_pin_
 I:00031d1f:1	named_const	`CH26`	00031d1f,00031d26,00031d28	agent	等於時先釘悠妮再釘亞齊梅吉；其他章節（包括有必要角色檢查的第 17、19 章）跳到 0x31D3C，不釘任何角色 【中性寫法】0 起算的章節索引 0x19（第 26 章）；src/ 寫成字面值 0x19，沒有具名常數	
 I:00031d28:0	named_const	`CHAR_YUNI`	00031d28,00031d2a	agent	第 26 章第一次呼叫 fd2_pin_required_char_to_party_slot1 的第 1 個參數 【中性寫法】角色編號 9（悠妮，專有名詞對照表的 YUNI）；src/ 寫成字面值 9，沒有具名常數	
 I:00031d32:0	named_const	`CHAR_AZIMEGI`	00031d32,00031d34	agent	第 26 章第二次呼叫 fd2_pin_required_char_to_party_slot1 的第 1 個參數；後釘的角色留在第 1 格 【中性寫法】角色編號 0x1D（亞齊梅吉，專有名詞對照表的 AZIMEGI）；src/ 寫成字面值 0x1D，沒有具名常數	
-I:00031d3c:0	named_const	`UNIT_UNUSED_4B`	00031d3c,00031d3e	agent	fd2_dialog_open_speaker_portrait 的第 1 個參數（其紀錄：DATO.DAT 肖像編號，0x80～0x84 以外用 0x9017 位置）；遊戲資源 ID 【中性寫法】DATO.DAT 肖像編號 0x4B（出擊確認對話框使用的肖像）；src/ 寫成字面值 0x4b，沒有具名常數	
+I:00031d3c:0	named_const	`UNIT_SYSTEM_SPEAKER`	00031d3c,00031d3e	agent	fd2_dialog_open_speaker_portrait 的第 1 個參數（其紀錄：DATO.DAT 肖像編號，0x80～0x84 以外用 0x9017 位置）；遊戲資源 ID 【中性寫法】DATO.DAT 肖像編號 0x4B（出擊確認對話框使用的肖像）；src/ 寫成字面值 0x4b，沒有具名常數	
 I:00031d46:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時執行肖像眨眼動畫的旗標），值 1（真）	00031d46,00031d68	agent	第一個推入的值，到 0x31D68 的 CALL 前共推 9 個 dword，所以是第 9 個參數；當布林用	
 I:00031d48:0	named_const	`DIALOG_LINE_HEIGHT`	00031d48,00031d68	agent	fd2_display_dialog_scene 第 8 個參數（每行文字的高度）；畫面幾何 【中性寫法】對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	
 I:00031d4a:0	named_const	`DIALOG_TEXT_BG_COLOR`	00031d4a,00031d68	agent	fd2_display_dialog_scene 第 7 個參數（字形背景的色盤索引） 【中性寫法】對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4a，沒有具名常數	
