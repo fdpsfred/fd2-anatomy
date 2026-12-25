@@ -37,4 +37,3 @@ Blocked by: 39
 - 給第 41 張：
   - `gen_growth.py` 的 `load()` 回傳每名角色的 `Character`（含每個職業的 `Form`），`page_data()` 轉成網頁內嵌的資料；每個職業段有 `form`（形態編號）與 `spell_idx`（法術習得表的列號）。
   - 法術清單與加入條件的文字還沒放進資料，來源是 `assets/tables/spell_learning.md` 與 `assets/characters.md`「加入時機」。
-  - `verify_js.mjs` 沒有改也沒有執行（本機沒有 Node）；`verify_js_browser.js` 可以用。

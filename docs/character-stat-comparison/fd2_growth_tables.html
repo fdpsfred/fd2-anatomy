@@ -20,9 +20,9 @@
   --shadow:0 1px 2px rgba(40,28,10,.06),0 8px 24px -12px rgba(40,28,10,.14);
   /* solid glyph outline (theme-aware via --surface) so labels stay legible on any bar colour */
   --bar-outline:1px 1px 0 var(--surface),-1px -1px 0 var(--surface),1px -1px 0 var(--surface),-1px 1px 0 var(--surface),1px 0 0 var(--surface),-1px 0 0 var(--surface),0 1px 0 var(--surface),0 -1px 0 var(--surface),0 0 3px var(--surface);
-  /* validated categorical palette (light) */
-  --s1:#2a78d6; --s2:#eda100; --s3:#e87ba4; --s4:#e34948;
-  --s5:#4a3aa7; --s6:#eb6834; --s7:#1baf7a; --s8:#008300;
+  /* colours of the lines; the order keeps neighbours apart (test_page.py) */
+  --s1:#2a78d6; --s2:#008300; --s3:#e87ba4; --s4:#eda100;
+  --s5:#1baf7a; --s6:#eb6834; --s7:#4a3aa7; --s8:#e34948;
   --chart-surface:#fbf9f4; --grid:#e6e0d3; --axis:#cabfad;
 }
 @media (prefers-color-scheme: dark){
@@ -35,8 +35,8 @@
     --max:#e8933a;
     --hero:#e6b24d;
     --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px -14px rgba(0,0,0,.6);
-    --s1:#3987e5; --s2:#c98500; --s3:#d55181; --s4:#e66767;
-    --s5:#9085e9; --s6:#d95926; --s7:#199e70; --s8:#008300;
+    --s1:#3987e5; --s2:#008300; --s3:#d55181; --s4:#c98500;
+    --s5:#199e70; --s6:#d95926; --s7:#9085e9; --s8:#e66767;
     --chart-surface:#1b1712; --grid:#2c261d; --axis:#3b3327;
   }
 }
@@ -47,8 +47,8 @@
   --line:#e2dccf; --line-2:#ccc4b3;
   --accent:#ad5513; --accent-2:#9c4d12; --accent-soft:#f6e3cf; --accent-ink:#fff8f0;
   --min:#2f6fae; --max:#c0631b; --hero:#8a5a12;
-  --s1:#2a78d6; --s2:#eda100; --s3:#e87ba4; --s4:#e34948;
-  --s5:#4a3aa7; --s6:#eb6834; --s7:#1baf7a; --s8:#008300;
+  --s1:#2a78d6; --s2:#008300; --s3:#e87ba4; --s4:#eda100;
+  --s5:#1baf7a; --s6:#eb6834; --s7:#4a3aa7; --s8:#e34948;
   --chart-surface:#fbf9f4; --grid:#e6e0d3; --axis:#cabfad;
 }
 :root[data-theme="dark"]{
@@ -58,8 +58,8 @@
   --line:#2c261d; --line-2:#3b3327;
   --accent:#e8933a; --accent-2:#f0a942; --accent-soft:#3a2a16; --accent-ink:#1a1206;
   --min:#5aa0e4; --max:#e8933a; --hero:#e6b24d;
-  --s1:#3987e5; --s2:#c98500; --s3:#d55181; --s4:#e66767;
-  --s5:#9085e9; --s6:#d95926; --s7:#199e70; --s8:#008300;
+  --s1:#3987e5; --s2:#008300; --s3:#d55181; --s4:#c98500;
+  --s5:#199e70; --s6:#d95926; --s7:#9085e9; --s8:#e66767;
   --chart-surface:#1b1712; --grid:#2c261d; --axis:#3b3327;
 }
 *{box-sizing:border-box}
@@ -192,8 +192,10 @@ button,h3{white-space:nowrap}
 .seg-head{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px}
 .seg-head h3{font-size:17px}
 .xscroll{overflow-x:auto}
+.job + .job{margin-top:18px}
+.job h4{margin:0 0 6px; font-size:15px}
 
-.tbl-scroll{max-height:420px; overflow:auto; border:1px solid var(--line); border-radius:10px}
+.tbl-scroll{container-type:inline-size; max-height:420px; overflow:auto; border:1px solid var(--line); border-radius:10px}
 table.grow{border-collapse:collapse; width:100%; font-size:14px}
 table.grow th,table.grow td{padding:6px 10px; text-align:right; white-space:nowrap}
 table.grow thead th{
@@ -211,6 +213,8 @@ table.grow td .mx{color:var(--max); font-weight:700}
 table.grow .sp{text-align:left; white-space:normal; min-width:11em}
 table.grow tr.promo td{text-align:left; white-space:normal; padding:10px 12px; background:var(--accent-soft) !important;
   color:var(--ink); border-top:2px solid var(--accent); border-bottom:2px solid var(--accent)}
+/* as wide as what is seen of a table that scrolls sideways */
+table.grow tr.promo div{position:sticky; left:12px; width:calc(100cqw - 24px)}
 .milestone td{box-shadow:inset 0 1px 0 var(--line-2)}
 
 /* per-char sparkchart */
@@ -3702,32 +3706,30 @@ function buildRoster(){
   }
   html+='</div>';
   roster.innerHTML=html;
-  roster.querySelectorAll(".rbtn").forEach(b=>b.onclick=()=>{curId=+b.dataset.id; curRoute=1; redraw(roster,buildRoster); renderDetail();});
+  roster.querySelectorAll(".rbtn").forEach(b=>b.onclick=()=>{curId=+b.dataset.id; redraw(roster,buildRoster); renderDetail();});
 }
 
-/* the levels in the first job, then those after the promotion to segment si (0: no promotion) */
+/* every level in the job of segment si: 0 the first job up to its cap, else what the promotion taken at promoteAt leads to */
 function levelTable(c,si){
-  const segs=COMPUTED[c.id];
+  const segs=COMPUTED[c.id], {seg,rows}=segs[si], last=promotedAt(c);
   // spells taught again are marked: the character already has them
   const known=new Set(c.spells);
-  const taught=(seg,lv)=>seg.learns.filter(x=>x[0]===lv).map(([,name])=>{
+  if(si) segs[0].seg.learns.forEach(([lv,name])=>{ if(lv<=last) known.add(name); });
+  const taught=lv=>seg.learns.filter(x=>x[0]===lv).map(([,name])=>{
     const again=known.has(name); known.add(name); return name+(again?'（已經會了）':'');
   }).join("、");
-  const row=(seg,r)=>'<tr'+(r.lv%10===0?' class="milestone"':'')+'><td class="lv num">'+seg.job_name+' '+r.lv+'</td>'+
-    STATS.map(s=>'<td>'+cell(r.min[s],r.max[s])+'</td>').join("")+'<td class="sp">'+taught(seg,r.lv)+'</td></tr>';
-  const last=si?promotedAt(c):c.cap;
-  const rows=i=>segs[i].rows.filter(r=>i||r.lv<=last).map(r=>row(segs[i].seg,r)).join("");
-  const promo=()=>{
-    const s=segs[si].seg;
-    return '<tr class="promo"><td colspan="7">在 LV'+last+' 轉職為'+s.job_name+'，'+(s.item_name?'需要'+s.item_name:'不需要道具')+
-      '。等級回到 1，移動力'+(s.mv_bonus?' +'+s.mv_bonus:'不變')+'，並立刻得到一次新職業的成長：'+
-      STATS.filter(k=>s.growth[k][1]).map(k=>STAT_LABEL[k]+' +'+rangeText(s.growth[k])).join('、')+'（已算進下一列）。</td></tr>';
-  };
+  const mark=text=>'<tr class="promo"><td colspan="7"><div>'+text+'</div></td></tr>';
+  const row=r=>'<tr'+(r.lv%10===0?' class="milestone"':'')+'><td class="lv num">'+seg.job_name+' '+r.lv+'</td>'+
+    STATS.map(s=>'<td>'+cell(r.min[s],r.max[s])+'</td>').join("")+'<td class="sp">'+taught(r.lv)+'</td></tr>'+
+    (!si && c.promotable && r.lv===last ? mark('在 LV'+last+(last<c.cap?' 轉職就到這裡為止，以下是不轉職時的數值。':' 轉職。')) : '');
+  const promo=()=>mark('在 LV'+last+' 轉職為'+seg.job_name+'，'+(seg.item_name?'需要'+seg.item_name:'不需要道具')+
+    '。等級回到 1，移動力'+(seg.mv_bonus?' +'+seg.mv_bonus:'不變')+'，並立刻得到一次新職業的成長：'+
+    STATS.filter(k=>seg.growth[k][1]).map(k=>STAT_LABEL[k]+' +'+rangeText(seg.growth[k])).join('、')+'（已算進下一列）。');
   return '<table class="grow levels"><thead><tr><th class="lv">等級</th>'+STATS.map(s=>'<th>'+STAT_LABEL[s]+'</th>').join("")+
-    '<th class="sp">學會的法術</th></tr></thead><tbody>'+rows(0)+(si?promo()+rows(si):'')+'</tbody></table>';
+    '<th class="sp">學會的法術</th></tr></thead><tbody>'+(si?promo():'')+rows.map(row).join("")+'</tbody></table>';
 }
 
-let sparkStat="all", curRoute=1;
+let sparkStat="all";
 function renderDetail(){
   const c=CH_BY_ID[curId];
   const segs=COMPUTED[curId];
@@ -3762,15 +3764,10 @@ function renderDetail(){
       '<td class="num">'+seg.mv+(seg.mv_bonus?'（+'+seg.mv_bonus+'）':'')+'</td><td class="sp">'+
       (i?'轉職，'+(seg.item_name?'需要'+seg.item_name:'不需要道具'):'加入時的職業')+'</td></tr>').join("")+'</tbody></table></div></div>';
 
-  // every level, along one promotion
-  const routes=c.promotable?buildsOf(c):[];
-  html+='<div class="card seg-block"><div class="seg-head"><h3>逐級數值</h3>'+
-    (routes.length?'<div class="seg" id="routePick" role="group" aria-label="轉職路線">'+routes.map(si=>
-      '<button type="button" data-seg="'+si+'" aria-pressed="'+(si===curRoute)+'">轉職為'+segs[si].seg.job_name+'</button>').join("")+'</div>':'')+
-    '</div><div class="tbl-scroll">'+levelTable(c,routes.length?curRoute:0)+'</div></div>';
+  // every level of every job
+  html+='<div class="card seg-block"><div class="seg-head"><h3>逐級數值</h3></div>'+segs.map(({seg},si)=>
+    '<div class="job"><h4>'+(si?'轉職為':'')+seg.job_name+'</h4><div class="tbl-scroll">'+levelTable(c,si)+'</div></div>').join("")+'</div>';
   dpanel.innerHTML=html;
-  dpanel.querySelectorAll("#routePick button").forEach(b=>b.onclick=()=>{curRoute=+b.dataset.seg; redraw(dpanel,renderDetail);});
-
   dpanel.querySelectorAll("#sparkSeg button").forEach(b=>b.onclick=()=>{sparkStat=b.dataset.s; redraw(dpanel,renderDetail);});
   drawSpark(c,sparkStat);
 }
@@ -3973,7 +3970,7 @@ function attachHover(box, series, opt, g){
 /* one column per stat; each column ranks every (character x build) endpoint by
    its final (max-level) stat value as a left-aligned horizontal bar. Per-column
    toggles: max/min growth version + ascending/descending order. */
-const STAT_COLOR={hp:"--s4",mp:"--s1",ap:"--s6",dp:"--s7",dx:"--s5"};
+const STAT_COLOR={hp:"--s8",mp:"--s1",ap:"--s6",dp:"--s5",dx:"--s7"};
 const rankGrid=document.getElementById("rankGrid");
 // build endpoints: promotable -> one per promotion line; others -> sole path.
 const RANK_BUILDS=[];
