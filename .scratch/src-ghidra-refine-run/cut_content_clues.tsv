@@ -230,7 +230,7 @@
 第 69 張	data_fd2_battle_item_effect_table	0x613bf	道具 0xbe ITEM_WATER_ROBE：只有出場單位帶著，玩家沒有取得途徑：地圖 23 出場紀錄 40、地圖 23 出場紀錄 45、地圖 23 出場紀錄 50 等（類型 0x19，AP 0，DP 210，效果 0x0，價格 24000）	道具	玩家接觸不到
 第 69 張	data_fd2_battle_spell_effect_table	0x61a3c	法術 0x09 SPELL_DEATH_CURSE：玩家不能使用，只有電腦操作的形態 0x6b 使用（地圖 24 出場紀錄 2）；玩家不能使用，只有電腦操作的形態 0x7f 使用（地圖 28 出場紀錄 1）（資料 (999, 50, 3, 0, 30, 0)）	法術	玩家接觸不到
 第 69 張	data_fd2_battle_spell_effect_table	0x61ad6	法術 0x1f SPELL_UNUSED_1F：查過角色初始法術、升級習得表、由玩家操作的出場單位的法術與道具的使用效果（資料 (0, 0, 0, 2, 26, 0)）	法術	零引用
-第 69 張	data_fd2_battle_spell_learning_table	0x62783	第 17 列第 2 格：這一格的等級到達時不會觸發習得（形態 0x1c：23 級習得法術 0x0b）	習得法術	零引用
+第 69 張	data_fd2_battle_spell_learning_table	0x62783	第 17 列第 2 格：同一列較低的等級已經習得同一個法術（形態 0x1c：23 級習得法術 0x0b）	習得法術	零引用
 第 69 張	data_fd2_battle_class_promotion_data_table	0x6160c	形態 0x27：fd2_build_promotion_candidates_with_targets 不會選出這個形態（職業 JOB_HOLY_KNIGHT，移動力加 1）	轉職資料	零引用
 第 69 張	data_fd2_battle_class_promotion_data_table	0x61630	形態 0x39：fd2_build_promotion_candidates_with_targets 不會選出這個形態（職業 JOB_DRAGON_KNIGHT，移動力加 2）	轉職資料	零引用
 第 69 張	data_fd2_battle_class_promotion_data_table	0x61642	形態 0x42：fd2_build_promotion_candidates_with_targets 不會選出這個形態（職業 JOB_MAGIC_WARRIOR，移動力加 0）	轉職資料	零引用

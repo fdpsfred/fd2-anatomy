@@ -123,6 +123,8 @@ def learning(sv) -> Kind:
                 k.use([(i, j)], known[sp].why)
             elif sp in known and lv != NONE and known[sp].slot is None:
                 k.entries[(i, j)].note += "；角色加入時就會這個法術"
+            elif lv != NONE and any(rows[i][2 * o + 1] == sp and rows[i][2 * o] < lv for o in range(6)):
+                k.entries[(i, j)].reason = "同一列較低的等級已經習得同一個法術"
     # Empty cells are the normal end of a row, not content that was planned.
     k.entries = {key: e for key, e in k.entries.items() if not e.empty}
     return k

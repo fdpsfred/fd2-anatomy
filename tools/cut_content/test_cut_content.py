@@ -211,6 +211,7 @@ class Rules(unittest.TestCase):
         """Row 17 has spell 0x0B at level 15 (0x6277F) and again at level 23 (0x62783)."""
         self.assertEqual(status("習得法術", (17, 0)), {None})
         self.assertEqual(status("習得法術", (17, 2)), {ZERO})
+        self.assertIn("較低的等級", kind("習得法術").entries[17, 2].reason)
 
     def test_the_status_screen_names_what_enemy_units_have_except_for_dragons(self):
         """0x118FC-0x11926 and 0x11A00-0x11A17 open it for any unit but form 0x79 and race 0x0A."""
