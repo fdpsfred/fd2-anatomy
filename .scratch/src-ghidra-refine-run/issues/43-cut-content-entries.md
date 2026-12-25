@@ -35,3 +35,7 @@ fdps-anatomy 的資料夾結構參照 `%USERPROFILE%\Documents\fdps-anatomy\cut_
 ## Comments
 
 - 第 28、32 張關於線索的交接已移到[第 68 張](68-cut-content-clue-list.md)的 Comments。
+- 第 68 張交接：`cut_content_candidates.tsv` 的「線索」欄是線索編號，初判說明與依據用編號在 `cut_content_judged/*.tsv` 查，原文用 `python tools/cut_content/clue_list.py clues` 產生。候選的標準是「拿不準就列入」，所以不成立的會不少；其中 C041、C091、C092 證據最弱，找不到旁證就排除。
+- 第 68 張交接（C001）：`fd2_render_battle_preview_screen`（0x34010）畫的是密碼輸入畫面，`fd2_fill_palette_blink_pattern_6byte`（0x33FC1）推論是產生 6 個選項的程式，0x33FAF 是內容被拿掉的檢查點。`resource_info/fdother.md` 說「找不到畫這個畫面的程式」，與這個結果不合。驗證成立後，Ghidra、src/ 與知識庫中的名稱、註解要一起更正。
+- 第 68 張交接（判成單純 bug、不列候選，寫知識庫時可用）：治療法術的評分測 ai_class 的位元 0（0x15C53），治療道具測 0x80（0x158D1）；商店「背包已滿」與「沒有東西可賣」用形態編號取名，轉職後的角色會少名字（0x2F385、0x2F6A2）；第 6 章的 13 名增援在第 15 回合出場後，結尾的過場腳本會移動錯的單位（0x34835、0x232C2）；第 2、9、17、22、25 章若在增援出場前過關也一樣。過場腳本這兩項是靜態推導，沒有實機確認。
+- 第 68 張交接：`JOB_DRAGON`（0）不是職業，第 0x96 頁「龍」是種族名稱，移動消耗表第 0 列當成「每格消耗 1」的表使用，這個列舉名稱要重新判斷。

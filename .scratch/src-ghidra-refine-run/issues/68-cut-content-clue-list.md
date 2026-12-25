@@ -1,6 +1,6 @@
 # 68: 刪減與未用：線索清單與候選條目
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 37, 69
 
 ## What to build
@@ -15,11 +15,11 @@ Blocked by: 37, 69
 
 ## Acceptance criteria
 
-- [ ] 線索清單工具的測試：每一則痕跡候選與每一則後續事項都在某一桶；來源檔改動後重跑會反映
-- [ ] 每一桶都有初判結論與 asm 依據；候選條目與排除的桶合起來等於全部的桶
-- [ ] fdps-anatomy 的每一條都有對照結論
-- [ ] 候選條目數寫進 Comments；超過 150 條時，連同分類統計交使用者決定第 43 張要不要分批
-- [ ] 工具放在 `tools/cut_content/`，它的 `_index.md` 與 `tools/_index.md` 已寫
+- [x] 線索清單工具的測試：每一則痕跡候選與每一則後續事項都在某一桶；來源檔改動後重跑會反映
+- [x] 每一桶都有初判結論與 asm 依據；候選條目與排除的桶合起來等於全部的桶
+- [x] fdps-anatomy 的每一條都有對照結論
+- [x] 候選條目數寫進 Comments；超過 150 條時，連同分類統計交使用者決定第 43 張要不要分批
+- [x] 工具放在 `tools/cut_content/`，它的 `_index.md` 與 `tools/_index.md` 已寫
 
 依據：[spec](../spec.md)。
 
@@ -35,3 +35,7 @@ Sorry your password is wrong !!!
 - 第 60 張第六批 B 交接（`params_anim_anicine.md`「## 交出的事項」第 1 則）：`fd2_play_figani_animation_loop` 0x2B6AE `CMP ESI,0x23`／`JNZ` 只在 0x2B6A9 判定 ESI 有號 ≤ 3 後執行，不可能等於 0x23，條件恆假（痕跡候選）。
 - 第 60 張第十批交接（`consts_ui_sprite_index.md`「## 交出的事項」第 4 則）：`fd2_render_inventory_item_grid` 0x18505-0x1850C 對類型 ≥ 0x20 的道具也在旗標 0x40 時把框加 3，結果是攻擊力圖示 0x40；推論消耗品不會有已裝備旗標，這條路徑走不到（未驗證）。
 - 第 69 張交接（資料面線索 `cut_content_clues.tsv` 的限制）：全部是靜態推導，沒有實機播放確認；`COMPUTED_PAGES`（算出來的文字頁碼）的頁值與分支條件沒有經過獨立複查，判斷文字頁的線索時要自己對照 asm。
+- 結論：1096 則線索分成 401 桶，每一桶都有初判與複審。281 桶全部排除，56 桶全部是候選，64 桶兩者都有。候選條目 103 條（C001～C103）：殘留內容 60、空殼 36、被封住的內容 7，沒有超過 150 條，第 43 張不必另外分批。排除的桶與理由在 `cut_content_judged/*.tsv`（「結論」欄是「排除」的列），候選條目在 `cut_content_candidates.tsv`。
+- fdps-anatomy 的 85 條都有對照結論（`cut_content_fdps.tsv`）：41 條有線索、9 條查出新線索、35 條在 fd2 沒有對應。
+- 分桶與「What to build」第 1 項的差別：一則線索只依它的主題歸一桶，內文順帶提到的其他函式改列成「相關線索」。全部併桶會讓大半線索連成同一桶，沒有辦法分批。分桶與判斷候選或排除的標準在 `tools/cut_content/clue_rules.md`。
+- 分給第 43 張的後續事項現有 28 則（第 28 張交接寫 29 則），全部都在桶裡。
