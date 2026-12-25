@@ -126,13 +126,13 @@ commit：4f5d16f7f
 | 格數不多於現存路徑就取代，相同時留後找到的 | ghidra 0x4E411-0x4E440 fd2_pathfind_check_destination_save_path | 保留 | |
 | 地形花費不一致時不一定是格數最少或花費最少 | ghidra 0x4E355-0x4E359 fd2_pathfind_neighbor_step_with_tiebreak；ghidra 0x4E417-0x4E41D fd2_pathfind_check_destination_save_path；run 以 Python 照 asm 的規則重寫搜尋：一張 4×2 的地圖回傳 3 格但花費較多的路，一張 2×4 的地圖回傳 5 格的路，而 3 格的路存在 | 修改 | 原寫「最短路徑」「最短步數」；進入條件比剩餘步數，存路徑比格數，兩者不一致 |
 
-## L134-137 4:2e6d82cd1913
+## L134-137 4:e770528120d9
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 後找到的蓋掉先找到的，不一定最近 | ghidra 0x4E3B3-0x4E3CD fd2_pathfind_record_destination_xy；ghidra 0x4E395 fd2_pathfind_neighbor_step_with_tiebreak | 修改 | 新增；原文沒有寫留下哪一個 |
 | 找到時回傳 1，不是步數 | ghidra 0x4E3C6 fd2_pathfind_record_destination_xy | 修改 | 原文只說回傳步數 |
-| 起點仍與 (0, 0) 比較，站在 (0, 0) 時沒找到也回傳 0，呼叫者讀取未寫入的座標；未以 runtime 確認 | ghidra 0x4E268 fd2_pathfind_to_destination；ghidra 0x4E401-0x4E427 fd2_pathfind_check_destination_save_path；ghidra 0x1419F-0x141E7 fd2_ai_seek_optimal_position | 修改 | 新增；疑似原版 bug，完整敘述交給 known_bugs.md |
+| 起點仍與 (0, 0) 比較，站在 (0, 0) 時沒找到也回傳 0，呼叫者讀取未寫入的座標，單位可能走出地圖 | ghidra 0x4E268 fd2_pathfind_to_destination；ghidra 0x4E401-0x4E427 fd2_pathfind_check_destination_save_path；ghidra 0x1419F-0x141E7 fd2_ai_seek_optimal_position；run 未修改的原版，第 7 章戰場存檔只把 9 號敵人移到 (0,0)：敵方回合走到地圖外的 (237,16)，下一個敵方回合停住 | 修改 | 新增；原版 bug，完整敘述交給 known_bugs.md |
 
 ## L141-150 8:5f403de504a9
 
@@ -157,20 +157,20 @@ commit：4f5d16f7f
 | 計算段數與存路徑時從第一層起讀方向 | ghidra 0x4E3DA-0x4E3F4 fd2_pathfind_count_unique_directions；ghidra 0x4E42B-0x4E440 fd2_pathfind_check_destination_save_path | 保留 | |
 | 只讀同一次搜尋寫入的內容，結束後沒有人讀，是暫存區 | ghidra 0x4E0DC-0x4E16D fd2_flood_fill_movement_range_recursive；ghidra 0x4E27C-0x4E32F fd2_pathfind_recursive_with_direction；run 以 Ghidra 列出 0x60079 的全部引用：0x4E0CC、0x4E252、0x4E3DA、0x4E42B | 保留 | |
 
-## L162-173 10:e2dc445ed182
+## L162-174 11:5a5f8e8579ba
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 不檢查深度；每格花費至少 1，層數最多是步數加 1 | ghidra 0x4E0E5 fd2_flood_fill_movement_range_recursive；ghidra 0x4E288-0x4E28B fd2_pathfind_recursive_with_direction；ghidra 0x61646-0x61889 data_fd2_battle_movement_cost_table；run 讀 580 bytes，最小 1、最大 20；run 解 FDFIELD.DAT 33 張地圖與對應的 FDSHAP.DAT 屬性表，用到的地形類別都在 0～5，寶箱打開後的下一張圖磚也在表內 | 保留 | |
 | 256 bytes 夠尋路 32 層、範圍填充 36 層 | ghidra 0x60079 data_fd2_battle_pathfind_step_stack；ghidra 0x4E0E5 fd2_flood_fill_movement_range_recursive；ghidra 0x4E288 fd2_pathfind_recursive_with_direction | 修改 | 新增；由每層 7 與 8 bytes 算出 |
-| 移動力不計風精之羽最多 11 | run 表中最大值 9 加轉職加成最大值 2；src src/ui_menu/promote.c:417-428 fd2_build_promotion_candidates_with_targets；ghidra 0x317EB fd2_build_promotion_candidates_with_targets | 修改 | 原文把 11 當成絕對上限；用風精之羽可以超過 |
+| 移動力不計風精之羽最多 9 | run 逐一計算每個角色的基本移動力加上他能走的轉職加成，最大是 9；src src/ui_menu/promote.c:417-428 fd2_build_promotion_candidates_with_targets；ghidra 0x317EB fd2_build_promotion_candidates_with_targets | 修改 | 原文把 11 當成絕對上限；9 的角色沒有再加移動力的轉職，另外用風精之羽可以超過 |
 | 固定值 28，只用在尋路 | ghidra 0x141A8 fd2_ai_seek_optimal_position；ghidra 0x14C72 fd2_ai_walk_to_target_tile | 保留 | |
 | 法術距離最多 20 | ghidra 0x15A4F fd2_ai_score_offensive_spell；ghidra 0x619FD data_fd2_battle_spell_effect_table；run 讀 36 筆的 +3，最大 20 | 保留 | |
 | `fd2_compute_aoe_targets` 最多 15 | ghidra 0x14834-0x14849 fd2_compute_aoe_targets；run 讀過它在 src/ 的 17 個呼叫點，傳入的都是資料表的無號 byte 或常數 1 | 保留 | |
 | 通常最深 29 層、232 bytes | run 以 Python 照 asm 的規則搜尋 40×20 的空地圖，28 步的最深層數是 29 | 保留 | |
-| 移動力 32 以上時第 33 層的 y 寫進搜尋模式；依 asm 推論，未以 runtime 確認 | ghidra 0x4E27E fd2_pathfind_recursive_with_direction；ghidra 0x4E288 fd2_pathfind_recursive_with_direction；ghidra 0x6017A data_fd2_battle_pathfind_mode；infer 第 33 層從 0x60179 開始，+1 的 y 落在 0x6017A | 修改 | 原文斷言絕不會越界；漏算風精之羽，這個結論不成立 |
+| 移動力 32 以上時第 33 層的 y 寫進搜尋模式；AI 走路的路徑緩衝區是 32 bytes，33 以上可能寫超過；正常遊玩到不了 32 | ghidra 0x4E27E fd2_pathfind_recursive_with_direction；ghidra 0x4E288 fd2_pathfind_recursive_with_direction；ghidra 0x6017A data_fd2_battle_pathfind_mode；ghidra 0x14BE9 fd2_ai_walk_to_target_tile；run 未修改的原版，只改存檔中索爾的移動力：32 時 0x6017A 變成 2 並走錯格，31 時正常，40 時全體移動蓋掉下一個堆積區塊的大小並停住，31 時正常；run 解 FDFIELD.DAT 的寶物與掉落並對照商店表：風精之羽最多 12 個 | 修改 | 原文斷言絕不會越界；漏算風精之羽，這個結論不成立 |
 
-## L177-195 18:f5bb8248a55b
+## L178-196 18:f5bb8248a55b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

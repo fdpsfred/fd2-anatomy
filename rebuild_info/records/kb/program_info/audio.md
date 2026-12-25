@@ -124,13 +124,13 @@ commit：b52ca13b3
 | 標題選單的動畫播完時 | ghidra 0x1FD24 fd2_title_attract_and_main_menu；src src/anim/aniend.c:241-242 fd2_title_attract_and_main_menu | 修改 | 補充；同上 |
 | 只有這些地方 | run 以 Ghidra 列出 0x25B45 的全部引用，共 11 處，都已列在上面各列 | 修改 | 補充；同上 |
 
-## L88-94 7:0354f64cf36a
+## L88-94 7:88769a8987cf
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 共用音效庫的內容與索引名稱 | src src/include/audio.h:58-72 common_sfx；run 逐處看 src/ 中使用共用音效庫的呼叫 | 修改 | 補充 |
 | 法術音效庫是第 0x50 筆，放在 0x53B13 | ghidra 0x1D4DF-0x1D4F0 fd2_load_spell_sfx_bank | 保留 | |
-| 載入時不釋放舊的，連續載入兩次會漏掉一塊記憶體 | ghidra 0x1D4D5-0x1D4E1 fd2_load_spell_sfx_bank；ghidra 0x2462D, 0x2474A fd2_cast_screen_wide_spell_with_fade；run 以 Ghidra 列出 0x24618 的 8 處呼叫，都在章節的開場或結束函式 | 修改 | 補充；原寫載入與釋放成對，但這個函式載入兩次都沒有釋放 |
+| 載入時不釋放舊的；章節過場的光柱載入兩次都不釋放，每次漏掉兩份 | ghidra 0x1D4D5-0x1D4E1 fd2_load_spell_sfx_bank；ghidra 0x2462D, 0x2474A fd2_cast_screen_wide_spell_with_fade；run 以 Ghidra 列出 0x24618 的 8 處呼叫，都在章節的開場或結束函式；run 未修改的原版走完第 27 章開場（播三次），記憶體裡留著 6 份音效庫 | 修改 | 補充；原寫載入與釋放成對，但這個函式載入兩次都沒有釋放 |
 | 第 25 章的地震借用同一個變數，放第 0x58 筆 | ghidra 0x33979-0x33994, 0x33AA9 fd2_chapter_25_init | 修改 | 補充 |
 | sfx_bank_id 0 表示沒有音效庫，對照見 fdother.md | repo resource_info/fdother.md；ghidra 0x2BCB9-0x2BCDD fd2_load_figani_sfx_bank | 改成連結 | 原寫「查一張 6-byte 索引表」；對照的正本是 fdother.md |
 

@@ -88,8 +88,8 @@ handle，也就是兩個播放槽。安裝成功才把 `data_fd2_audio_bgm_drive
 - **共用音效庫**：游標、選單、對話、腳步等音效，索引的名稱是 `src/include/audio.h` 的 `enum common_sfx`。
 - **地圖上的法術動畫**：`fd2_load_spell_sfx_bank` 載入 `FDOTHER.DAT` 第 0x50 筆，位址放在
   `data_fd2_audio_spell_sfx_bank_buf_ptr`（0x53B13），用完由 `fd2_stop_and_free_spell_sfx_bank` 釋放。
-  載入時不會釋放還留著的舊音效庫，所以連續載入兩次會漏掉一塊記憶體，
-  例如章節過場的光柱（`fd2_cast_screen_wide_spell_with_fade`，0x24618）。第 25 章開場的地震也借用這個變數，放的是第 0x58 筆。
+  載入時不會釋放還留著的舊音效庫，章節過場的光柱
+  （`fd2_cast_screen_wide_spell_with_fade`，0x24618）載入兩次又不釋放，每次播放漏掉兩份，見 [known_bugs.md](known_bugs.md)。第 25 章開場的地震也借用這個變數，放的是第 0x58 筆。
 - **FIGANI.DAT 姿勢動畫**：`fd2_load_figani_sfx_bank` 依姿勢表的 `sfx_bank_id` 載入，0 表示沒有音效庫；
   編號與 `FDOTHER.DAT` 筆號的對照見 [`fdother.md`](../resource_info/fdother.md#音效庫)。
 

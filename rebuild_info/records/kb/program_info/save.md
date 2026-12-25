@@ -36,14 +36,14 @@ commit：4f5d16f7f
 | +0x30C5 是戰場存檔的 chapter_id，0xFF 代表沒有 | ghidra 0x1FDD8, 0x1FDFC-0x1FE05 fd2_title_attract_and_main_menu；ghidra 0x1A06B-0x1A071 fd2_field_menu_status_save_load_quit_dispatch | 修改 | 同上 |
 | 三個選項的文字是 START、LOAD、CONTINUE | data FDOTHER.DAT[7]；src src/gfx/rndstat.c:944-970 fd2_render_title_menu_options；run 解出 FDOTHER.DAT 第 7 筆的第 1 至 6 張圖並讀圖 | 修改 | 原寫 NEW GAME / CONTINUE |
 
-## L36-42 5:c487107f47d0
+## L36-42 5:6d8c8752ad24
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | START 設成第 1 章、人數 0、執行開場 | ghidra 0x25ED1-0x25F10 fd2_main_menu_dispatcher；src src/life/main.c:232-250 fd2_main_menu_dispatcher | 修改 | 原文沒有寫選項各做什麼 |
 | LOAD 開啟選擇畫面，還原後進入 fd2_chapter_transition_menu；Esc 回標題 | ghidra 0x2600C-0x2611E fd2_main_menu_dispatcher；src src/life/main.c:172-179 main；ghidra 0x2CAD7 fd2_chapter_transition_menu | 修改 | 同上 |
 | CONTINUE 讀取戰場存檔 | ghidra 0x26124-0x26151 fd2_main_menu_dispatcher | 修改 | 同上 |
-| 先複製再檢查空 slot；取消後選 START，四個選項設定沿用空 slot 的值，金錢、章節、人數會重設 | ghidra 0x2602C-0x260A9, 0x25ED6, 0x25EFA fd2_main_menu_dispatcher；ghidra 0x32969 fd2_chapter_01_init；run 查 0x53AF9、0x51AAB、0x51E61、0x51E62 的全部引用，寫入的只有三個讀檔函式與選項選單，新遊戲的流程不寫 | 修改 | 新增；讀 asm 時發現的原版缺陷，正文註明未能以 runtime 確認 |
+| 先複製再檢查空 slot；取消後選 START，四個選項設定沿用空 slot 的值，金錢、章節、人數會重設 | ghidra 0x2602C-0x260A9, 0x25ED6, 0x25EFA fd2_main_menu_dispatcher；ghidra 0x32969 fd2_chapter_01_init；run 查 0x53AF9、0x51AAB、0x51E61、0x51E62 的全部引用，寫入的只有三個讀檔函式與選項選單，新遊戲的流程不寫；run 未修改的原版，在標題選空 slot 後按 Esc 再選 START：四個設定沿用空 slot 的值，速度與地形各切換兩次都沒有變成 0（空 slot 是 0xFF 與記憶體殘留值兩種各跑一次） | 修改 | 新增；原版 bug，已以 runtime 確認 |
 | 遊戲速度與地形資訊以 XOR 1 切換，0xFF 變不回 0 | ghidra 0x173A5, 0x173BA fd2_game_options_menu_loop；src src/battle/btl_ai.c:198 fd2_execute_ai_physical_attack；src src/gfx/rndstat.c:724 fd2_render_terrain_info_hud_panel | 修改 | 新增；讀取端都只看是不是 0 |
 
 ## L48-50 2:cb538fea9b30
@@ -53,7 +53,7 @@ commit：4f5d16f7f
 | 有活著的單位行動過時不能存檔 | ghidra 0x19E79-0x19EAC fd2_field_menu_status_save_load_quit_dispatch；src src/ui_menu/menufld.c:247-257 fd2_field_menu_status_save_load_quit_dispatch | 修改 | 原文沒有寫，補上 |
 | 詢問、讀舊檔、寫入、checksum、加擾、寫檔、顯示已記錄 | ghidra 0x19F7A-0x1A155 fd2_field_menu_status_save_load_quit_dispatch；src src/ui_menu/menufld.c:291-345 fd2_field_menu_status_save_load_quit_dispatch；data FDTXT.DAT[0]+0x1056；data FDTXT.DAT[0]+0x1066 | 修改 | 原「寫流程」漏了先讀回舊檔這一步 |
 
-## L54-62 7:64ec72dcf961
+## L54-62 7:0c163dc7ad55
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -63,7 +63,7 @@ commit：4f5d16f7f
 | 取回單位與事件狀態，重建快取並寫 FD2.TMP | ghidra 0x102F3-0x103D9 fd2_load_save_and_init_engine | 修改 | 原來漏了這一處也會寫 FD2.TMP |
 | 取回單一數值 | ghidra 0x103DC-0x10446 fd2_load_save_and_init_engine | 保留 | |
 | 播放音樂、淡入、顯示回合數 | src src/life/main.c:512-535 fd2_load_save_and_init_engine | 修改 | 原文沒有寫，補上 |
-| 不檢查 chapter_id 是不是 0xFF；只存過 slot 時在戰場讀檔會載入填滿 0xFF 的內容 | ghidra 0x10143-0x10147 fd2_load_save_and_init_engine；ghidra 0x30073-0x3007E fd2_save_current_state_to_slot；ghidra 0x19E25-0x19E71, 0x1A251 fd2_field_menu_status_save_load_quit_dispatch | 修改 | 新增；疑似原版缺陷，正文註明後果未能以 runtime 確認 |
+| 不檢查 chapter_id 是不是 0xFF；只存過 slot 時在戰場讀檔會以 0xFF 當章節編號載入資源，印出記憶體不足後結束 | ghidra 0x10143-0x10147 fd2_load_save_and_init_engine；ghidra 0x30073-0x3007E fd2_save_current_state_to_slot；ghidra 0x19E25-0x19E71, 0x1A251 fd2_field_menu_status_save_load_quit_dispatch；ghidra 0x1014C-0x10162 fd2_load_save_and_init_engine；ghidra 0x1125A-0x11273 fd2_load_dat_resource；run 未修改的原版，以只有 slot 的存檔進第 2 章戰場選讀檔：印出 Out of Memory at Load FDFIELD.DAT Number:767!! 後結束 | 修改 | 新增；原版 bug，已以 runtime 確認 |
 
 ## L68-73 4:9ee62cbd853c
 
