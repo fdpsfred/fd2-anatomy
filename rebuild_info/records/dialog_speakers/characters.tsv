@@ -10,7 +10,7 @@ char_id	name	status	picture	basis	judge	note
 0x08	希莉亞	確定	DATO.DAT 第 0x08 張：棕色短髮、額飾有藍寶石的少女	名稱表第 0x09 頁「希莉亞」；FDFIELD.DAT 第 2 章群組 4 出場；fd2_chapter_02_end 加入隊伍；第 8 筆第 0 頁「我就是亞克斯王國的公主希莉亞」	agent	
 0x09	悠妮	確定	DATO.DAT 第 0x09 張：紅髮、戴額飾的少女	名稱表第 0x0A 頁「悠妮」；第 1 章開場加入隊伍（fd2_chapter_01_init 0x32801）；第 1 筆第 0 頁被叫「悠妮」	agent	第 27 筆以後自稱 ASR一07，仍是同一人
 0x0A	瑪琳	確定	DATO.DAT 第 0x0A 張：粉紅髮、金色頭飾與頸飾的女子	名稱表第 0x0B 頁「瑪琳」；FDFIELD.DAT 第 5 章群組 1 出場；fd2_chapter_05_end 加入隊伍；第 18 筆第 7 頁「瑪琳，索菲亞，貝克威」	agent	
-0x0B	索菲亞	確定	DATO.DAT 第 0x0B 張：淺灰金髮的女子	名稱表第 0x0C 頁「索菲亞」；FDFIELD.DAT 第 10 章群組 0 出場；fd2_chapter_10_end 加入隊伍；第 11 筆第 0 頁「索菲亞，你確定」	agent	
+0x0B	索菲亞	確定	DATO.DAT 第 0x0B 張：淺灰金髮的女子	名稱表第 0x0C 頁「索菲亞」；FDFIELD.DAT 第 10 章群組 0 出場；fd2_chapter_10_end 加入隊伍；第 11 筆第 0 頁「索菲亞，妳確定」	agent	
 0x0C	凱麗	確定	DATO.DAT 第 0x0C 張：金髮遮住一隻眼睛的女子	名稱表第 0x0D 頁「凱麗」；FDFIELD.DAT 第 7 章群組 2 出場；fd2_chapter_07_end 加入隊伍；第 15 筆第 0 頁「我是凱麗啊」	agent	
 0x0D	貝克威	確定	DATO.DAT 第 0x0D 張：金色直長髮、藍頭帶的男子	名稱表第 0x0E 頁「貝克威」；FDFIELD.DAT 第 6 章群組 3 出場；fd2_chapter_06_end 加入隊伍；第 6 筆第 6 頁「我叫做貝克威」	agent	
 0x0E	珊	確定	DATO.DAT 第 0x0E 張：藍色長髮、金色額飾的女子	名稱表第 0x0F 頁「珊」；FDFIELD.DAT 第 11 章群組 1 出場；fd2_chapter_11_end 加入隊伍；第 11 筆第 3 頁「我叫做珊」	agent	
