@@ -93,8 +93,8 @@ uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx, uint32 render
 3. 播放開啟動畫，畫上頭像，文字回到第一行。
 
 以角色編號指定的說話者由 `fd2_find_char_by_id_or_template` @ 0x12C60 尋找，結果放在 `data_fd2_dialog_current_speaker_char_ptr`。
-戰場與隊伍名單中都沒有這個角色時，指標是 0，函式不檢查就拿來使用（0x161A7、0x1628C）。是否有劇情會走到，未能以 runtime 確認，
-見 [`known_bugs.md`](known_bugs.md)。
+戰場與隊伍名單中都沒有這個角色時，指標是 0，函式不檢查就拿來使用（0x161A7、0x1628C），把記憶體位址 7 的內容當成頭像編號，畫面上會出現索爾轉職前的頭像。
+第 14 章的開場、第 16 與 23 章的結尾會遇到，這是原版的 bug，見 [`known_bugs.md`](known_bugs.md)。
 
 頁面結束時若對話框開著，同樣先等待按鍵再關閉，並把 `data_fd2_dialog_active_portrait_blit_offset` 設成 0。
 

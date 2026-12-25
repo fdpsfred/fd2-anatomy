@@ -229,20 +229,21 @@ commit：3582bba4d
 | --- | --- | --- | --- |
 | 不檢查事件編號的範圍 | ghidra 0x1A854-0x1A85A fd2_fire_chapter_turn_events_for_phase；ghidra 0x1AC1A fd2_process_battle_drop_entries；ghidra 0x19511 fd2_handle_tile_event_interaction；ghidra 0x13A87-0x13A95 fd2_check_tile_event_post_action | 修改 | 原文沒有寫，補上 |
 
-## L214-215 2:9f3e433b5a68
+## L214-216 3:d891466ea7bf
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 掃過 16 項，turn 與 phase 都相等就呼叫；0xFF 沒有特別處理 | ghidra 0x1A823-0x1A864 fd2_fire_chapter_turn_events_for_phase；src src/battle/btl_turn.c:833-840 fd2_fire_chapter_turn_events_for_phase | 修改 | 原以「回合數最多約 30」解釋 0xFF 不會相等；程式沒有這個上限，刪掉 |
+| 打到第 255 回合時空的回合事件全部符合，遊戲停住 | ghidra 0x1A840-0x1A85A fd2_fire_chapter_turn_events_for_phase；run 以未修改的原版在第 22 章打到第 255 回合，結束回合後停住；把空項的回合改成 1 就不會停 | 修改 | 原來只說平常不會等於回合數 |
 
-## L219-221 3:07cbae8d6e4f
+## L220-222 3:07cbae8d6e4f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 參數、寶物格與編號 0 的處理、比較觸發方式、記下 handler_idx | ghidra 0x13A44-0x13A9E fd2_check_tile_event_post_action；src src/battle/btl_turn.c:268-295 fd2_check_tile_event_post_action | 修改 | 原把格子的事件編號說成地形類別（terrain class）；0x13A6B 讀的是地圖格子 flags 的低 5 位元 |
 | 走到格子上每格檢查一次，完成行動時檢查一次 | src src/anim/aniwalk.c:138-149,231-233,337-339,428-430；src src/ui_menu/menu.c:464-488；src src/battle/btl_ai.c:795-800 | 修改 | 原只寫走入與行動兩種，補上每走一格就檢查 |
 
-## L223-228 5:bade485276c2
+## L224-229 5:3c3146971176
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -250,8 +251,9 @@ commit：3582bba4d
 | 不要敵方觸發的事件函式自己檢查陣營 | src src/field/chevt1.c:1156-1159 fd2_chapter_event_handler_1a__ch7_char_cond；src src/field/chevt2.c:558-565 fd2_chapter_event_handler_3b__ch26_ai_ctrl；src src/field/chevt2.c:954-956 fd2_chapter_event_handler_45__ch28_dyn_turn_event | 修改 | 補上 |
 | 全體移動時每個單位走完就呼叫 | ghidra 0x17104-0x17134 fd2_field_command_menu_loop；src src/ui_menu/menu.c:97-105 fd2_field_command_menu_loop | 修改 | 補上 |
 | 玩家操作後先判定勝敗、再跑回合循環、最後才呼叫；最後一個單位觸發的事件會遺失 | ghidra 0x1197B-0x1199C fd2_game_main_loop；src src/ui_menu/menu.c:290-298 fd2_game_main_loop；src src/battle/btl_turn.c:222-246 fd2_check_all_player_acted_or_incapacitated；src src/battle/btl_ai.c:47,101,124；infer 由 asm 的先後順序推得，沒有以 runtime 確認 | 修改 | 新發現的行為，正文已標明未能以 runtime 確認 |
+| 當回合最後一個能行動的單位觸發的踩格事件會遺失 | ghidra 0x1197B-0x1199C fd2_game_main_loop；ghidra 0x1D853, 0x1D8F8, 0x1D9B0；run 以未修改的原版在第 28 章踩 (29,24)：最後一個行動時沒有觸發，下一回合還有別人沒行動時會觸發 | 修改 | 原來標為推論 |
 
-## L232-236 4:5bd70960a21b
+## L233-237 4:5bd70960a21b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -259,14 +261,14 @@ commit：3582bba4d
 | 只有第 26 章五個寶箱是事件寶物，都指向 0x3A；取得後五個都標記 | data FDFIELD.DAT[76]+0x53-0x61；src src/field/chevt2.c:514-538 fd2_chapter_event_handler_3a__ch26_pickup；run 掃描 30 章地圖的寶物格與 pickups，種類不是 0、1 的只有第 26 章編號 0～4，各有一格 | 保留 |  |
 | 0 元的金錢寶物會加上舊值，但沒有這種寶物 | ghidra 0x19429-0x19434, 0x19477, 0x194E3-0x194E8 fd2_handle_tile_event_interaction；src src/ui_menu/menufld.c:151-177 fd2_handle_tile_event_interaction；run 掃描 33 張地圖的寶物格，金錢寶物的金額沒有 0 | 修改 | 新增 |
 
-## L240-241 2:94a53c3efeea
+## L241-242 2:94a53c3efeea
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 兩個收集函式與各自收集的種類 | src src/battle/btl_turn.c:468-495 fd2_collect_dead_char_drops；src src/battle/btl_turn.c:518-546 fd2_collect_pending_death_drops；ghidra 0x1B6B7 fd2_collect_pending_death_drops；ghidra 0x1B653 fd2_collect_dead_char_drops | 修改 | 原只寫第一個函式 |
 | AI 施法用第二個，中毒致死不收集 | src src/battle/btl_ai.c:345-352；ghidra 0x15433；ghidra 0x1A941-0x1A94D fd2_tick_status_effects_and_show_messages；src src/battle/btl_turn.c:77-79 fd2_tick_status_effects_and_show_messages | 修改 | 補上 |
 
-## L245-257 12:fdeb0b33f57c
+## L246-258 12:fdeb0b33f57c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -274,27 +276,27 @@ commit：3582bba4d
 | 第 9、27、28 章的寫入者、時機與回合 | ghidra 0x34AA7-0x34AC5 fd2_chapter_event_handler_1e__ch9_laiting_defeat；ghidra 0x358AD-0x358BA fd2_chapter_event_handler_3e__ch27_dyn_turn_event；ghidra 0x359B0-0x359BB fd2_chapter_event_handler_41__ch28_dyn_turn_event；ghidra 0x35A39-0x35A44 fd2_chapter_event_handler_43__ch28_arm_turn_event；ghidra 0x35AED-0x35AF8 fd2_chapter_event_handler_45__ch28_dyn_turn_event；src src/field/chevt2.c:691-694,814-817,888-889,954-959；data FDFIELD.DAT[82]+0x169-0x16B | 修改 | 原說都由踩格事件改寫；第 9 章與第 28 章的一項由擊倒單位觸發，第 28 章寫入的是這一回合。原只詳述第 27 章，其餘叫讀者看 Ghidra |
 | 第 29、30 章的寫入者、時機與回合 | ghidra 0x35C64-0x35C71 fd2_chapter_event_handler_4a__ch29_dyn_turn_event；ghidra 0x35D38-0x35D5C fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger；ghidra 0x35D90-0x35DF1 fd2_chapter_event_handler_4c__ch29_major_cinematic；ghidra 0x35EF4-0x35F02 fd2_chapter_event_handler_4f__ch29_dyn_turn_event；ghidra 0x35F81-0x35F8E fd2_chapter_event_handler_51__ch30_boss_defeat_pump；src src/field/chevt2.c:1139-1147,1199-1206,1252-1268,1372-1379,1439-1441；data FDFIELD.DAT[88]+0x83-0x104 | 修改 | 原只寫「以同型 handler 控制」，改成逐項列出；事件由回合事件自己與擊倒單位排定 |
 
-## L259-259 1:d36558450db2
+## L260-260 1:d36558450db2
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 第 29 章項目 1 的 phase 是 2，其餘是 0 | data FDFIELD.DAT[85]+0x3-0xB；data FDFIELD.DAT[25]+0x3-0x8；data FDFIELD.DAT[79]+0x3-0x8；data FDFIELD.DAT[82]+0x3-0xB；data FDFIELD.DAT[88]+0x3-0x5 | 修改 | 補上 |
 | 第 27 章項目 1 沒有函式寫入回合 | data FDFIELD.DAT[79]+0x6-0x8；run 列出 0x53A55 的全部引用，寫入 turn_events 的函式中第 27 章只有 0x3E，寫的是項目 0 | 修改 | 補上 |
 
-## L263-264 2:6f749d3316e8
+## L264-265 2:6f749d3316e8
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 事件函式分在兩個檔案，名稱中的數字是編號 | src src/field/chevt1.c:171-1925；src src/field/chevt2.c:28-1685；run 讀 src/table/btltab.c 中 data_fd2_chapter_event_handler_table 的 90 個初值，與本表的名稱依序相同 | 修改 | 原寫位址範圍 0x34000-0x36100；改寫哪些編號在哪個檔案 |
 
-## L266-357 92:5c8b62d64b0e
+## L267-358 92:5c8b62d64b0e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 90 個函式的名稱 | run 讀 src/table/btltab.c 中 data_fd2_chapter_event_handler_table 的 90 個初值，與本表的名稱依序相同；src src/table/btltab.c:75 data_fd2_chapter_event_handler_table | 保留 |  |
 | 90 個函式的編號、位址、使用的章與觸發次數 | compare 事件函式 | 修改 | 原「refs」欄只有總數，改成依觸發方式分開的項數；編號 0x41 補上第 27 章那一項。名稱中的 laiting（0x1E）、orc_leader（0x25）與專有名詞表的寫法不同，但這是 src 與 Ghidra 的現行名稱，照原樣保留。原有 category 欄，刪掉（見刪除） |
 
-## L359-364 6:b6aeba58655d
+## L360-365 6:b6aeba58655d
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

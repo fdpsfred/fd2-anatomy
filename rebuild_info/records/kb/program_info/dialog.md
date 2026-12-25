@@ -84,7 +84,7 @@ commit：b60f6d36d
 | 是否捲動看頭像位置，頭像在下方的滑入式對話框也會捲 | ghidra 0x15FCD-0x15FE3 fd2_display_dialog_scene；ghidra 0x16E31-0x16E47 fd2_scroll_portrait_dialog_text_up_one_line；ghidra 0x19660 fd2_dialog_open_speaker_portrait | 修改 | 原本沒有寫，補上 |
 | 搬動範圍偏左 1 像素，最右一欄沒搬到 | ghidra 0x16E7D, 0x16E8B, 0x16ED3, 0x16EE1 fd2_scroll_portrait_dialog_text_up_one_line；repo program_info/known_bugs.md | 改成連結 | 原本沒有寫；完整敘述在 known_bugs.md |
 
-## L89-99 8:a9289aef4291
+## L89-99 8:b618d7f4ac36
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -93,6 +93,7 @@ commit：b60f6d36d
 | 以角色編號找說話者，結果在 `data_fd2_dialog_current_speaker_char_ptr` | ghidra 0x12C60-0x12CE9 fd2_find_char_by_id_or_template；ghidra 0x161A7, 0x1628C fd2_display_dialog_scene | 修改 | 原寫「載敵方 sprite」 |
 | 都找不到時指標是 0，不檢查就使用 | ghidra 0x12C77, 0x12CB2-0x12CE1 fd2_find_char_by_id_or_template；ghidra 0x161A7-0x161AD, 0x1628C-0x16292 fd2_display_dialog_scene；repo program_info/known_bugs.md | 改成連結 | 原本沒有寫；完整敘述在 known_bugs.md |
 | 頁面結束時等按鍵再關閉，位置設成 0 | ghidra 0x164AC-0x164D7 fd2_display_dialog_scene | 修改 | 原寫「收框時寫 0」；換人說話的那次關閉不寫 0，滑入式對話框也不寫 |
+| 說話者不在場時頭像變成索爾轉職前的頭像；第 14 章開場、第 16 與 23 章結尾走得到 | ghidra 0x12C60-0x12C77 fd2_find_char_by_id_or_template；ghidra 0x161A7, 0x1628C；ghidra 0x3347C, 0x23B40, 0x248BC；run 以未修改的原版讀取沒有凱麗的第 14 章存檔：指標是 0，載入的頭像與 DATO.DAT 第 0 筆逐 byte 相同 | 修改 | 原來寫未能以 runtime 確認；第 16、23 章兩處只依 asm |
 
 ## L103-112 7:1d04a86603e1
 
