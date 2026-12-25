@@ -222,7 +222,9 @@ class Survey:
         """Spawn records of the units whose status screen opens: neither form 0x79 nor race 0x0A."""
         for at in (r"\+ 7\]$ ; ^cmp ebx, 0x79$ ; ^je ", r"\+ 0x1f\]$ ; ^cmp ebx, 0xa$ ; ^je ", r"^cmp eax, 0xa$ ; ^je "):
             self.p.find("fd2_game_main_loop", at)
-        return [r for _, r in self.battle_spawns() if r.char_id != 0x79 and self.job_and_race(r.char_id)[1] != 0x0A]
+        swamp_monster, dragon = 0x79, 0x0A
+        return [r for _, r in self.battle_spawns()
+                if r.char_id != swamp_monster and self.job_and_race(r.char_id)[1] != dragon]
 
     def job_and_race(self, form: int) -> tuple[int, int]:
         first = self.p.enum("char_id_range")["UNIT_ID_BASE"]

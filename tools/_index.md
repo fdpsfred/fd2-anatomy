@@ -102,7 +102,7 @@
 
 例外有兩種：
 
-- 本身就要進版控的產物：Ghidra 文字快照寫到 repo 根目錄的 `ghidra_snapshot/`；第 3 階段合併佇列寫的名單與「只做靜態 review」清單在 `tests/wgd/blocks/`、`tests/play/functions/` 與 `rebuild_info/records/review/static_only.tsv`。
+- 本身就要進版控的產物：Ghidra 文字快照寫到 repo 根目錄的 `ghidra_snapshot/`；第 3 階段合併佇列寫的名單與「只做靜態 review」清單在 `tests/wgd/blocks/`、`tests/play/functions/` 與 `rebuild_info/records/review/static_only.tsv`；`cut_content/` 的線索與候選條目清單在 `.scratch/src-ghidra-refine-run/`。
 - 要讓所有 git worktree 共用的結果：原版那一邊的結果、主線每個 commit 的建置、DOSBox-X 名額的等待紀錄、第 3 階段兩條佇列的耗時紀錄，放在 repo 外的共用快取，位置與存取規則見 `shared_cache/_index.md`。
 
 知識庫（`rebuild_info/`、`program_info/`、`resource_info/`、`assets/`）不能假設 `workspace/` 下的東西會永久存在，那些都是暫時的。需要最新資料時直接重跑 script（如 `build_call_graph.py`），不在知識庫留快照；少數混合多個來源的結果（如 `build_final_lookup.py`）寫到 workspace 後由人工複製進知識庫。

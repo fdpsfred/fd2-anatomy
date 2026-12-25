@@ -32,9 +32,10 @@ SHOWN = 12                  # related clues printed below a clue
 CANDIDATE, EXCLUDED = "候選", "排除"
 CLASSES = ("殘留內容", "空殼", "被封住的內容", "否定性結論")      # GLOSSARY.md
 ADDRESS = re.compile(r"0x[0-9a-fA-F]+")
+PROGRAM_ADDRESS = re.compile(r"\b(?:0x|000)([0-9a-fA-F]{5})\b")        # as the sources write one: 0x1234a or 0001234a
 ENTRY_LIST = RUN / "cut_content_candidates.tsv"
 ENTRY_COLUMNS = ("編號", "初步分類", "描述", "起點", "線索", "來源", "初判者")
-ENTRIES = "43"              # the ticket that verifies the entries
+VERIFYING_TICKET = "43"     # its follow-ups are clues
 # Most items a design record hands over are about naming; these words say something is not used or not reached.
 TRACE = re.compile("痕跡|未用|走不到|用不到|讀不到|沒有(?:任何)?(?:引用|參考|呼叫|讀取|讀者|作用|使用|寫入)|沒有人|沒有被|不被讀|不會|"
                    "不可能|永遠|恆|從未|從不|多餘|只寫|表外|第 (?:42|43|68) 張")
@@ -75,7 +76,7 @@ def rows(path: Path) -> list[dict[str, str]]:
 
 def follow_ups(root: Path):
     for r in rows(root / RUN / "phase1_followups.tsv"):
-        if ENTRIES in r["tickets"].split(","):
+        if VERIFYING_TICKET in r["tickets"].split(","):
             yield Clue(f"第 1 階段後續事項第 {r['n']} 則", r["unit"], r["text"])
 
 
@@ -160,7 +161,7 @@ def fill(entry: dict, clues: list[Clue], verdicts: list[dict]) -> dict:
     sources = []
     for k in keys:
         c = known[k]
-        where = c.address or "、".join(f"0x{a}" for a in re.findall(r"\b(?:0x|000)([0-9a-fA-F]{5})\b", c.text))
+        where = c.address or "、".join(f"0x{a}" for a in PROGRAM_ADDRESS.findall(c.text))
         sources.append(f"{c.source}：{c.where}" + (f"（{where}）" if where else ""))
     judges = dict.fromkeys(v["判斷者"] for k in keys for v in verdicts if v["線索"] == k)
     return {**entry, "來源": "；".join(dict.fromkeys(sources)), "初判者": "、".join(judges)}
@@ -243,8 +244,10 @@ class ClueBook:
     def batches(self, buckets: dict[str, list[Clue]]) -> list[list[str]]:
         """Bucket names per judge, neighbours in the program together."""
         def address(b: str) -> int:
-            return min((int(a, 16) for c in buckets[b] for a in re.findall(r"\b(?:0x|000)([0-9a-f]{5})\b",
-                        c.address + " " + c.text)), default=0)
+            if b in self.survey.p.ghidra.functions:
+                return self.survey.p.addr_of_func(b)
+            return min((int(a, 16) for c in buckets[b] for a in PROGRAM_ADDRESS.findall(c.address + " " + c.text)),
+                       default=0)
         out: list[list[str]] = [[]]
         clues = 0
         for b in sorted(buckets, key=lambda b: (self.subsystem(b), address(b), b)):

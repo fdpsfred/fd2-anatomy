@@ -147,11 +147,11 @@ class Program(unittest.TestCase):
         got = self.book.batches(self.book.all_buckets())
         names = [n for b in got for n in b]
         self.assertEqual(sorted(names), sorted(self.book.all_buckets()))
-        self.assertLessEqual(max(len(b) for b in got), 60)
+        self.assertLessEqual(max(len(b) for b in got), clue_list.MAX_BUCKETS)
         where = {n: i for i, b in enumerate(got) for n in b}
         # neighbours; the limit on the clues of a batch may still fall between them
-        self.assertLessEqual(where["FDTXT.DAT 的頁"] - where["data_fd2_battle_item_effect_table"], 1)
-        self.assertEqual(where["fd2_chapter_01_init"], where["fd2_chapter_08_init"])
+        for first, second in (("data_fd2_battle_item_effect_table", "FDTXT.DAT 的頁"), ("fd2_chapter_01_init", "fd2_chapter_08_init")):
+            self.assertIn(where[second] - where[first], (0, 1))
 
     def test_a_function_belongs_to_the_folder_that_defines_it(self):
         """Headers define nothing: status.h declares fd2_run_status_screen_member_menu, status.c has it."""

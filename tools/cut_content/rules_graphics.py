@@ -377,9 +377,10 @@ def poses(sv) -> tuple[dict[int, dict[int, str]], dict[int, set[int]]]:
     p.find("fd2_play_figani_char_intro_animation", r"^inc edi$ ; ^movzx ebx, byte ptr \[esi\]$ ; ^cmp edi, ebx$")
     for c, r in sv.battle_spawns():
         for i in r.items:
-            if sv.item_rows[i][0] < first_armor and sv.item_rows[i][8]:         # range_max 0 reaches no unit
+            kind, range_max, use_effect, cast_range = (sv.item_rows[i][k] for k in (0, 8, 9, 11))
+            if kind < first_armor and range_max:         # range 0 reaches no unit
                 armed.setdefault(r.char_id, f"地圖 {c} 出場紀錄 {r.index} 有武器")
-            if sv.item_rows[i][9] and sv.item_rows[i][11] >= 0x10:      # use_effect, cast_range: a straight line
+            if use_effect and cast_range >= 0x10:        # a straight line
                 beams.setdefault(r.char_id, f"地圖 {c} 出場紀錄 {r.index} 使用道具 {i:#04x}")
     for f, why in forms.items():
         show(f, IDLE, why[0])

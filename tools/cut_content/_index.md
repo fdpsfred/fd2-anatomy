@@ -7,6 +7,7 @@
 | `clue_list.py` | 命令列：收集各來源的線索、分桶、產生判斷用的工作單、核對初判與候選條目 |
 | `survey.py` | 命令列：線索清單、各種資源的統計、逐項的引用 |
 | [`reference_rules.md`](reference_rules.md) | 每種資源怎樣才算「被引用」，與它的 asm 依據 |
+| [`clue_rules.md`](clue_rules.md) | 合併的線索怎麼分桶與編號，判成候選或排除的標準 |
 | `rules_graphics.py`、`rules_text.py`、`rules_units.py`、`rules_sound.py` | 各種資源的規則 |
 | `story.py`、`units.py` | 每張地圖會放置的出場組與會觸發的事件；會上場的形態與它們的道具、法術 |
 | `program.py`、`game_data.py` | FD2.LE 的指令、呼叫引數、可到達的函式與資料表；遊戲檔的解析 |
@@ -64,12 +65,13 @@ python tools/cut_content/test_clue_list.py
 
 來源都在執行時讀取：函式層級判斷的「痕跡候選」、`phase1_followups.tsv` 分給第 43 張的事項、設計紀錄的「交出的事項」、第 68 張 Comments 的交接、`cut_content_clues.tsv`、`cut_content_added_clues.tsv`（判斷時另外發現的線索），以及從程式進入點走不到的 `fd2_` 函式。
 
-- **桶**：每則線索依它的主題（第一個指名的函式、資料物件或位址）歸一桶。內文順帶提到的其他函式不併桶，因為一路併下去大半的線索會連成同一桶；改在工作單中列成「相關線索」。編號相同的道具、法術、單位與它們的名稱頁、頭像也互列為相關線索。
-- **線索編號**由來源、位置與原文算出。來源改了，編號就跟著變，`check` 會列出要重判的線索。
+來源改了，線索編號就跟著變，`check` 會列出要重判的線索。分桶、編號與判斷的標準見 [`clue_rules.md`](clue_rules.md)。
 
 以下檔案在 `.scratch/src-ghidra-refine-run/`，都是 UTF-8、tab 分隔、第一列欄名：
 
 | 檔案 | 一列 | 欄 |
 | --- | --- | --- |
 | `cut_content_judged/*.tsv` | 一則線索的初判；排除的桶與理由也在這裡 | 線索、結論（候選或排除）、條目、初步分類、說明、依據、判斷者 |
+| `cut_content_added_clues.tsv` | 判斷時另外發現的線索 | 來源、函式或資料、位址、原文 |
+| `cut_content_fdps.tsv` | fdps-anatomy（另一個遊戲，只當檢查表）的一條，與 fd2 有沒有對應的線索 | 編號、fdps 的內容、對照（有線索、新線索、fd2 沒有）、線索、結論、依據 |
 | `cut_content_candidates.tsv` | 一條候選條目 | 編號、初步分類、描述、起點、線索（以「、」分隔）、來源、初判者 |
