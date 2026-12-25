@@ -1,30 +1,31 @@
 # data_fd2_battle_job_crit_rate_table
 
-`.object2 @ 0x5239B`，byte[28] = 28 bytes。entry 0 起 `05 03 03 05` 可當定位 anchor。
-位址空間換算見 `assets/tables/_index.md`。
+`.object2 @ 0x5239B`，28 bytes，每個職業的基礎暴擊率。Ghidra 型別 `byte[28]`，`src/` 是
+`const uint8 [28]`（`src/table/btltab.c`）。與檔案 offset 的換算見 [`_index.md`](_index.md)。
 
-Ghidra type `byte[28]`。
+## 內容與索引
 
-## struct
+每個 byte 是一個職業的暴擊率，單位是 %，無號。索引是 `job_id − 1`，28 筆依序對應 job_id 0x01..0x1C：
 
-```
-byte[28]   每 byte = 某職業的暴擊率 %（unsigned）
-```
+- index 0 是 job 0x01（劍士），值 5；index 22 是 job 0x17（忍者），值 30。
+- index 24..27 是 job 0x19（機兵）、0x1A（？？？）、0x1B（女村民、男村民、卡納恩三世）、0x1C（達克塞與
+  沼澤怪物），值都是 0。這四筆是真的資料，不是填充：這些職業的單位做物理攻擊時就讀這幾筆。
+- job 0x00（龍）在表中沒有資料。角色、敵人、轉職三張資料表都沒有使用職業 0x00，所以不會以它查表。
 
-Accessor 為 `table[job_id − 1]`（job_id 1-based），故 index 0 對應 job 0x01。反組譯：
-`MOVZX EAX, byte ptr [EAX + 0x5239B]`，EAX = job_id − 1，stride 1。與魔抗表
-`data_fd2_battle_job_magic_resist_table` 同 job 域、同 accessor 形式。job 0x00（龍）
-無單位使用、永不查表。
+表後的 0x523B7..0x523B8 是兩個沒有任何引用的 0，不屬於這張表；0x523B9 起是另一張表
+`data_fd2_battle_spell_cast_cinematic_phase_handler_table`。
 
-## entry / index 對應
+每個職業的數值見 [`assets/jobs.md`](../jobs.md)。
 
-index N 對應 job_id (N+1)，服務 class_id 0x01..0x1C，共 28 entries（idx 0..27），與
-`job_magic_resist`（dword[28]）平行。例：index 0（job 0x01 劍士）= 5、index 22
-（job 0x17 忍者）= 30。idx 24..27（job 0x19 機兵 / 0x1A / 0x1B 村民 / 0x1C 達克塞）
-數值為 0，是「不暴擊」的真 entry（非 padding）：達克塞（char 0x1C，job 0x1C）與共用
-class 0x1C 的沼澤怪物物理攻擊時實際讀 idx27。idx 28..29 才是表尾對齊 padding，其後
-（0x523B9）為另一張指標表。
+## 讀取端
 
-## 全 28 bytes
+只有兩個物理攻擊的計算函式讀這張表，都以攻擊者的 `job_id` 查：
 
-每職業暴擊率數值見 `assets/jobs.md`。
+- `fd2_execute_attack_damage_calculation @ 0x1ECC7`
+- `fd2_calculate_combat_hit_outcome @ 0x29F72`
+
+讀出的值是暴擊率的起點，武器的特效是增加暴擊率（`ITEM_SPECIAL_CRIT_BONUS`）時再加上武器的數值，所以值為 0
+的職業拿這種武器仍會暴擊。判定的順序與暴擊的效果見
+[`program_info/battle.md`](../../program_info/battle.md) 的「物理傷害公式」。
+
+職業的魔法傷害係數（`int32` 28 筆）也以 `job_id − 1` 索引，見 [`job_magic_resist.md`](job_magic_resist.md)。
