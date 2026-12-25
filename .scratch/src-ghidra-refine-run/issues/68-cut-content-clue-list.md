@@ -34,3 +34,4 @@ Sorry your password is wrong !!!
 - 第 60 張第五批交接（線索）：`rebuild_info/records/data/params_anim_anicombt.md`（`fd2_animate_spell_impact_per_target` 與 `fd2_animate_status_effect_overlay_flicker` 的第 1 個參數「施法者」在函式本體中不被讀，0x1C4DD；紀錄寫成「第 42 張」，實際歸本票）。
 - 第 60 張第六批 B 交接（`params_anim_anicine.md`「## 交出的事項」第 1 則）：`fd2_play_figani_animation_loop` 0x2B6AE `CMP ESI,0x23`／`JNZ` 只在 0x2B6A9 判定 ESI 有號 ≤ 3 後執行，不可能等於 0x23，條件恆假（痕跡候選）。
 - 第 60 張第十批交接（`consts_ui_sprite_index.md`「## 交出的事項」第 4 則）：`fd2_render_inventory_item_grid` 0x18505-0x1850C 對類型 ≥ 0x20 的道具也在旗標 0x40 時把框加 3，結果是攻擊力圖示 0x40；推論消耗品不會有已裝備旗標，這條路徑走不到（未驗證）。
+- 第 69 張交接（資料面線索 `cut_content_clues.tsv` 的限制）：全部是靜態推導，沒有實機播放確認；`COMPUTED_PAGES`（算出來的文字頁碼）的頁值與分支條件沒有經過獨立複查，判斷文字頁的線索時要自己對照 asm。
