@@ -1,10 +1,11 @@
 # cut_content — 刪減與未用的線索
 
-`GLOSSARY.md`「刪減與未用」條目的線索工具，有兩部分：資料面的調查（`survey.py`，遊戲檔與執行檔資料表中沒有任何遊戲路徑會用到的內容），以及合併各種來源的線索清單（`clue_list.py`）。工具只產生線索與核對有沒有漏，不判斷線索成不成立、屬於哪一類。
+`GLOSSARY.md`「刪減與未用」條目的線索工具，有三部分：資料面的調查（`survey.py`，遊戲檔與執行檔資料表中沒有任何遊戲路徑會用到的內容）、合併各種來源的線索清單（`clue_list.py`），以及條目紀錄的點名（`entries.py`）。工具只產生線索與核對有沒有漏，不判斷線索成不成立、屬於哪一類。
 
 | 檔案 | 內容 |
 | --- | --- |
 | `clue_list.py` | 命令列：收集各來源的線索、分桶、產生判斷用的工作單、核對初判與候選條目 |
+| `entries.py` | 命令列：產生驗證一條候選用的工作單、點名條目紀錄 |
 | `survey.py` | 命令列：線索清單、各種資源的統計、逐項的引用 |
 | [`reference_rules.md`](reference_rules.md) | 每種資源怎樣才算「被引用」，與它的 asm 依據 |
 | [`clue_rules.md`](clue_rules.md) | 合併的線索怎麼分桶與編號，判成候選或排除的標準 |
@@ -14,6 +15,7 @@
 | `kinds.py` | 項目、引用與狀態的記帳 |
 | `test_cut_content.py` | 資料面調查的測試，讀真實的遊戲檔 |
 | `test_clue_list.py` | 線索清單的測試 |
+| `test_entries.py` | 條目紀錄點名的測試 |
 
 ## 用法
 
@@ -75,3 +77,13 @@ python tools/cut_content/test_clue_list.py
 | `cut_content_added_clues.tsv` | 判斷時另外發現的線索 | 來源、函式或資料、位址、原文 |
 | `cut_content_fdps.tsv` | fdps-anatomy（另一個遊戲，只當檢查表）的一條，與 fd2 有沒有對應的線索 | 編號、fdps 的內容、對照（有線索、新線索、fd2 沒有）、線索、結論、依據 |
 | `cut_content_candidates.tsv` | 一條候選條目 | 編號、初步分類、描述、起點、線索（以「、」分隔）、來源、初判者 |
+
+## 條目的紀錄
+
+每一條候選由判斷者驗證，紀錄在 `rebuild_info/records/cut_content/`，格式見 [`rebuild_info/records/_index.md`](../../rebuild_info/records/_index.md) 的 `cut_content/` 一節。
+
+```
+python tools/cut_content/entries.py dossier [C001 ...]   # 候選的描述、全部線索原文與初判，寫 workspace/cut_content/dossier/
+python tools/cut_content/entries.py check [C001 ...]     # 點名；省略編號就是全部，並核對候選清單
+python tools/cut_content/test_entries.py
+```
