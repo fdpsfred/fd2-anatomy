@@ -3101,7 +3101,7 @@ Before the menu opens:
     enemy stands inside the weapon's reach from the cursor tile
     (fd2_compute_aoe_targets with range_max as the range code and
     range_min as the excluded inner radius, counting only).
-After it has slid open (0x18E67), so they look enabled during the slide:
+After the menu has slid open (0x18E67); until then these two look enabled:
   - item is disabled when the inventory is empty;
   - spell is disabled when the unit has no usable spell or is silenced.
 data_fd2_battle_pending_xp_credit is cleared first. sprite_groups holds

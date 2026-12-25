@@ -28,7 +28,7 @@
 | `key_timing/` | 整局計時：原版與重建版以 7800 cycles 跑同一個 `wgd/` 案例，列出處理時間不同的鍵 |
 | `func_io/` | 手寫組語函式的 C 版與原版的輸入輸出差分 |
 | `state_snap/` | 依規格補拍狀態快照，供 `emu/`、`timing/`、`func_io/` 使用。既有快照進不了要測的函式時用；`reach.py` 列出哪些函式進得去 |
-| `fd2_diff/` | 執行未修改的原版並保留每張快照（`run_original.py`）、從快照讀出狀態（`extract_state.py`）、對 30 章戰場存檔做雙邊載入比對（`verify_battle_saves.py`），以及產生覆蓋率儀器用的 OBJ（`make_pro_obj.py`）。沒有 `_index.md`，說明在各 script 開頭 |
+| `fd2_diff/` | 執行未修改的原版並保留每張快照（`run_original.py`，測試 `test_run_original.py`）、從快照讀出狀態（`extract_state.py`）、對 30 章戰場存檔做雙邊載入比對（`verify_battle_saves.py`），以及產生覆蓋率儀器用的 OBJ（`make_pro_obj.py`）。沒有 `_index.md`，說明在各 script 開頭 |
 | `oob_index_audit/` | 靜態掃描 src/ 對全域表的越界索引，抓「折疊基底被歸到前一個符號」的還原錯誤 |
 
 ## 逐函式改寫與 Ghidra 對齊
@@ -69,7 +69,7 @@
 | `media_convert/` | 把一張圖、一首樂曲或一個音效從遊戲檔轉成 PNG、標準 MIDI 或 WAV |
 | `glyph/` | 渲染中文字 glyph，並與倚天字型比對，得出 glyph id 與 Big5 的對照 |
 | `rsrc_unresolved/` | 以真實遊戲檔驗證 FDOTHER、ANI、FDSHAP、TAI 的格式結論 |
-| `chevt_audit/` | 由 FDFIELD.DAT 列舉 30 章實際引用到的章節事件 handler，判斷 `__unref_` handler 是否用得到。沒有 `_index.md`，說明在 `enum_live_consequence.py` 開頭 |
+| `chevt_audit/` | 由 FDFIELD.DAT 與 FDSHAP.DAT 列舉 30 章實際引用到的章節事件 handler，判斷 `__unref_` handler 是否用得到。沒有 `_index.md`，說明在 `enum_live_consequence.py` 開頭，測試是 `test_enum_live_consequence.py` |
 | `program_analysis/` | FD2.LE 的結構性分析：CRT 辨識、函式、資料與跳躍表的檢查、呼叫圖，以及遊戲檔的期望值 |
 | `compiler_id/` | 驗證原版用哪個 Watcom 編譯器與原始碼語言；也可列出指定函式與原版不同的指令，並找出與原版只差條件跳躍號性的地方 |
 | `ail_extract/` | 從 FD2.LE 抽出 Miles AIL，重建成 `ailv3.lib` 與 `ailv3.h` 並驗證 |

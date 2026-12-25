@@ -39,6 +39,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import struct
 import sys
 from pathlib import Path
@@ -53,8 +54,18 @@ TABLE_SIZE = 90  # 360 bytes / 4; verified via Ghidra read of 0x51B91
 UNPLACED = "UNPLACED_group0xFF"  # no handler places this group
 NO_TILE = "NO_TILE"  # no tile of the map carries this event number
 FDSHAP = fev.FDFIELD.with_name("FDSHAP.DAT")
-# src/include/battle.h: battle_tile fields and TILE_ATTR_PICKUP_MASK
-TILE_ID_MASK, TILE_EVENT_MASK, PICKUP_MASK = 0x3FF, 0x1F, 0x60
+
+
+def battle_h_constant(name: str) -> int:
+    """The value src/include/battle.h gives an enum constant."""
+    text = (REPO_ROOT / "src" / "include" / "battle.h").read_text(encoding="utf-8")
+    return int(re.search(rf"^\s*{name}\s*=\s*(0x[0-9A-Fa-f]+|\d+)", text, re.M).group(1), 0)
+
+
+TILE_ID_MASK = battle_h_constant("BATTLE_TILE_ID_MASK")
+TILE_EVENT_MASK = battle_h_constant("BATTLE_TILE_EVENT_MASK")
+PICKUP_MASK = battle_h_constant("TILE_ATTR_PICKUP_MASK")
+
 # (chapter, slot) of the turn events with turn 0xFF whose turn no function writes. Every other one is
 # armed by a write to turn_events[slot].turn in src/field/chevt1.c or chevt2.c.
 NEVER_ARMED = {(27, 1)}

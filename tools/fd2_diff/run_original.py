@@ -17,7 +17,8 @@ Outputs (workspace/fd2_diff/run/<out>/):
 Usage:
   python tools/fd2_diff/run_original.py --sav tests/saves/battle/ch01.sav --out ch01 \
       --sched FILE [--cycles "fixed 20000"] [--no-turbo] [--keep]
-Exit code: 0 the schedule ran, 2 no snapshot, 3 the run hit the timeout.
+Exit code: 0 the schedule ran, 2 no snapshot, 3 the run hit the timeout (with --keep the run
+always ends that way, so a timeout is 0).
 """
 import argparse
 import json
