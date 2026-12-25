@@ -98,7 +98,7 @@ def enum_chapter(blob: bytes, offsets: list[int], chapter_n: int) -> list[Ref]:
     for i, (turn, code, phase) in enumerate(fev.decode_turn_events(entry)):
         if turn == 0 and code == 0 and phase == 0:
             continue  # all-zero sentinel
-        raw = f"turn={turn} code=0x{code:02X} phase={phase}"
+        raw = f"turn={turn} handler_idx=0x{code:02X} phase={phase}"
         if turn == 0xFF:
             # does not fire by itself (turn_counter never reaches 0xFF)
             armed = code != 0xFF and (chapter_n, i) not in NEVER_ARMED

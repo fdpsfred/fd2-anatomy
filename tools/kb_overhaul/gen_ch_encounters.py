@@ -202,7 +202,7 @@ def preview_md(d: dict) -> str:
         elif t["type"] == "gold_decoy":
             lines.append(f"  tile[{t['tile_event_id']}] (decoy, 0 gold)")
     if d["map_events"]:
-        ev = ", ".join(f"tile[{e['tile_event_id']}]->consequence[{e['handler_idx']}]"
+        ev = ", ".join(f"tile[{e['tile_event_id']}]->handler[{e['handler_idx']}]"
                        for e in d["map_events"])
         lines.append(f"地圖事件 (kind>=2, 非寶物): {ev}")
     if d["enemy_drops"]:

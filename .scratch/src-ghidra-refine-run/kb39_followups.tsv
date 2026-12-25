@@ -54,38 +54,39 @@ n	ticket	doc	text
 53	42	program_info/	`rebuild_info/records/data/base_work_area_geometry.md`、`base_composite_area.md`（gfx.md）、`consts_exp_level_rule.md`（known_bugs.md、battle.md）、`consts_target_candidate_buffer.md`（fd2_compute_aoe_targets）、`consts_ch16_rule.md`（field.md 第 245 行）、`consts_job_id.md` 第 94 行（spell.md）、`consts_char_id.md`（ui_menu.md 的 0x79）：交接 n=83～89，原文沒有動過。
 54	42	program_info/save.md	第 38、44、56、57、65–67 行的 0x59CB、0x59C7 加註 SAVE_FILE_SIZE、SAVE_FILE_CHECKSUM_OFFSET（rebuild_info/records/data/base_save_file.md 第 65 行）。
 55	42	program_info/spell.md	183–202 行說明解除與附加狀態時沒有寫：成功時一律恢復或傷害 9 點（傳入的基礎值是 10；0x22B8C、0x22DD0、0x1C947-0x1C982、0x1C850-0x1C891）。
-56	42	program_info/battle.md	狀態名「麻痹」改「麻痺」（遊戲文字的字模是「痺」，法術名才是「麻庳術」）。
+56	42	program_info/battle.md、anim.md（147 行）、overview.md（178 行）	狀態名「麻痹」改「麻痺」（遊戲文字的字模是「痺」，法術名才是「麻庳術」）。
 57	42	program_info/anim.md	`fd2_play_figani_char_intro_animation` @ 0x28784 的姿勢索引沒有初始化，實際從第 n_targets（目標數）格開始播，目標數大於等於姿勢數時一格都不播（0x288FB、0x28960、0x1511C；src/anim/anicine.c 的註解），知識庫沒有寫。
 58	46	chapters/chapter_23.md	153 行 `tile_attribute_flags_buffer` 應是 `data_fd2_tile_attribute_table_ptr`（0x24A87）。
 59	46	chapters/chapter_15.md	第 33 筆出場紀錄的掉落種類是 0xCB（FDFIELD.DAT[43]+0x3F3），擊倒後得不到東西（0x1AC29）；可補進章節文件。
 60	46	chapters/chapter_28.md、chapter_01.md	chapter_28.md 117 行：第 1–6 頁由回合／踩格事件引用不對；第 1 頁沒有任何地方引用，第 2 頁由死亡掉落指定的事件處理函式 0x47 顯示。chapter_01.md 可補第 32 筆第 10 頁不會顯示（fd2_chapter_01_init 0x32580-0x327AF 只顯示第 0–9 頁）。
 61	46	chapters/_index.md、chapter_26.md	_index.md 第 21 章的條件「收齊 6 件」：實際是前 16 個欄位中「道具 × 持有的單位」恰好六件（0x2418A-0x24229），同一種道具由兩個單位各帶一件會多算，總數 7 就換不到。chapter_26.md「武神鬥服」應為「武神護甲」。
-62	46	chapters/	chapter_01.md 11、12、148、157、175、177 行：悠妮、蓋亞第 1 章就加入並出戰，不是過場 NPC；fd2_mark_char_as_dead(9) 的 9 是戰場格號（盜賊，單位 0x60），不是悠妮。148、158 行同。
+62	46	chapters/	chapter_01.md 11、12、148、157、158、175、177 行：悠妮、蓋亞第 1 章就加入並出戰，不是過場 NPC；fd2_mark_char_as_dead(9) 的 9 是戰場格號（盜賊，單位 0x60），不是悠妮。
 63	46	chapters/	chapters/_index.md「條件招募矩陣」：凱麗的 tile_event[0x11] 是她登場時設定的旗標（事件函式 0x19），登場的前提是旗標 0x10（事件函式 0x1A，走到事件格時設定）。
 64	46	chapters/	敵人配置表的舊名稱：chapter_02.md 24-25（索引 66 男村民、65 女村民）；chapter_05.md 31、chapter_10.md 32（索引 1 騎兵；chapter_05.md 26 的「王國正規軍」對白原文確有此詞，由該票判斷）；chapter_10.md 30（索引 67 卡納恩三世；class_id 是舊欄名）；chapter_23.md 21-28、chapter_26.md 24-25、chapter_27.md 18-19、chapter_28.md 19-20、chapter_29.md 19/22/24/25（索引 44 機甲突擊兵、46 機甲射手）；chapter_27.md 15、chapter_28.md 18、chapter_29.md 18（光束砲座）；chapter_25.md 35（索引 5 龍人）。
 65	46	chapters/chapter_NN.md 的「商店」段	全部差一章：第 N 章現在寫的是第 N + 1 章的商店（清單內容本身正確）。第 1 章沒有城鎮與商店；第 2～21 章改用第 N − 2 筆（前一章文件現在的內容）；第 22 章是第 20 筆（Alt+F1，現在寫在第 21 章）；第 23～25 章沒有商店；第 26 章是第 24 筆（Shift+F5，停在教會；目前沒有文件寫到）；第 27 章是第 25 筆（Ctrl+F6，現在寫在第 26 章），它才是最後一個有商店的章；第 28～30 章沒有商店。依據與全表：assets/tables/chapter_town_metadata.md。`python tools/kb_overhaul/gen_ch_shops.py --all` 已改正，可直接產生各章的段落。舊名 `intro_metadata`、「intro 商店選單」一起改；「以隱藏熱鍵開啟」要加上游標停在哪個選項。
 66	46	chapters/chapter_30.md、chapter_01.md	chapter_30.md 40 行：結局第 0/1 頁「包含悠妮的真相說明與道別」不對（第 0 頁眾人慶祝、第 1 頁索爾看見悠妮在天空中，道別在第 5 頁）；137、155 行「chapter 31」是 chapter_id 0x1E 的結局地圖與 FDTXT 第 31 筆；139 行「0x2d fallback」是最後一張介紹的後半段。
 67	46	chapters/	chapters/_index.md 89–91 行：譯名說明改成一句話加連結到 assets/names.md。chapter_13.md 57 行：只有第 1、9 頁有「哈瓦那」，第 2 頁沒有。chapter_15.md 11 行可改成連結。
-68	46	chapters/chapter_10.md	狀態名「麻痹」改「麻痺」。
+68	46	chapters/chapter_10.md、_index.md（67 行）	狀態名「麻痹」改「麻痺」。
 69	46	chapters/chapter_17.md	3、11、34 行說蜜蒂是「友軍 NPC」；第 17 章的出場紀錄 team 是 2（我方），以我方單位出戰但不在隊伍名單中。
 70	46	chapters/	寫錯的名稱：索爾 (Lan)（1）、女村民與男村民互換（2）、王國正規軍（5、10；第 5 章第 251 行是對白原文不改）、龍劍士指龍人（25）、祭師袍（9、10）、武神鬥服（26）、草藥（1～11）、退麻藥（12～21）、機甲射手與機甲突擊兵互換（23、26～29）、光束炮座（27～29）。正確名稱見 assets/proper_nouns.md。
-71	46	chapters/（序章）	序章第一個場景中出場單位 0x4B 的地圖圖示是躺在地上的紅髮人，推論是昏倒的悠妮（rebuild_info/records/dialog_speakers/characters.tsv；FDFIELD.DAT chapter_id 0x1F 紀錄 2），知識庫正文還沒有寫。
-72	47	tests/saves/_index.md	第 35 行附近的「劇情章／戰鬥章」是舊稱，改成「有城鎮／沒有城鎮」；tests/wgd/_index.md、tools/wgd/schedules.md、tools/src_ghidra_refine/_index.md 也有。
-73	47	tools/growth_table/_index.md	仍寫 `_max`；「growth_table[portrait_id]」應為 form_id。
-74	47	tools/rsrc_unresolved/	_index.md 11、23 行，verify_dead.py 2、98、171 行，analyze.py 160 行：仍說 fdother.md 列了 12 個 dead 編號，現在只有 3 個。
-75	47	tools/glyph/_index.md	「使用流程」第 3 步提到產生 glyph_table.json，兩支腳本都不產生。
-76	47	rebuild_info/link/le_layout.md、rebuild_info/ail/inventory.md	le_layout.md「FD2.LE 位址 <-> 另一發行版…」：「未在本專案內獨立複核」過時，.object3 的差 0x19014 已用 95 初版核對（13 張表內容相同）；.object2 沒有固定的差（0x25014、0x25121、0x24D42），後面以此推論編譯器擺放資料的那句要重新核對。
-77	47	rebuild_info/link/le_layout.md、rebuild_info/ail/inventory.md	ail/inventory.md 8-9 行：「SETSOUND.EXE 會產生 .MDI／.DIG」不對，它寫的是 MDI.INI、DIG.INI。
-78	47	rebuild_info/equivalence/rules.md	第 252 行「沼澤怪 Dakuse」把沼澤怪物與達克塞混成一個；兩者只是都用職業 0x1C。
-79	47	tools/kb_overhaul/rebase_row_addr.py	一次性工具，已經沒有可以換的位址；沒有參數解析，一執行就改寫 assets/characters.md 與 enemies.md。建議刪除，並拿掉 _index.md 的那一列。
-80	48	.claude/skills/fd2-knowledge/data/offsets.md	72–76 行：「DS 的 10h 位元表直線、最低 4 位元為距離」不符，程式把整個 byte 當範圍代碼；「攻擊範圍最大 3」不對，0x0A、0x0B、0x0C 是 5、7、9；「作用對象只有 00、01」不對，傳送術是 3。（規格規定攻略本原文不改：只在 fd2-knowledge 的說明檔註明，不改 offsets.md。）
-81	48	.claude/skills/fd2-knowledge/data/offsets.md	道具表起點不是 0x540AC（`0B` 是前一張表的最後 1 byte），是 0x540AD；類型「02=刀」不對，沒有任何道具是 2，刀都是 1；「EV=速度增值」應為迴避率。（規格規定攻略本原文不改：只在 fd2-knowledge 的說明檔註明，不改 offsets.md。）
-82	48	open_issues.md	84 行「真 dead」用詞與 GLOSSARY 的「殘留內容」不一致。
-83	48	README.md「95 年初版和 98 年合輯版的差異」	沒提到哈諾補上 3 個像素；字模重新編號是 5 個法術改名造成的順延，不是另一件改動。
-84	48	.claude/skills/fd2-knowledge	offsets.md 暴擊率表寫 0x773AF，在 95 初版 FD2.EXE 是 0x774BC。（規格規定攻略本原文不改：只在 fd2-knowledge 的說明檔註明，不改 offsets.md。）
-85	48	README.md	121 行說 resource_info/ 收有「FD2.LE 結構」，沒有這種文件。
-86	48	.claude/skills/fd2-knowledge/SKILL.md	說明檔的「job IDs (00h-1Ah)」應為 00h-1Ch（交接 n=52）；職業共 29 個，見 assets/jobs.md。
-87	48	GLOSSARY.md	「空槽」說名稱頁空白的編號識別字是 `UNUSED_xx`，有例外：單位 0x4B、0x80～0x84 是系統與城鎮設施的說話者，識別字依用途（UNIT_SYSTEM_SPEAKER 等），職業 0x1B 是 JOB_BLANK（有單位使用）。「？？？」說是職業 0x1A 的正名，職業 0x1C 的名稱頁也是「？？？」（JOB_UNKNOWN_1C，達克塞與沼澤怪物）。
-88	48	README.md	126 行 assets/ 的說明仍寫「27 職業」，應為 29 個，也沒提到種族與專有名詞對照表。
-89	48	GLOSSARY.md	「專有名詞識別字」的「446 筆全表」已不是現在的筆數，建議刪掉數字；「？？？」的「龍、魔神、魔族 boss 共用」不對，實際使用者見 assets/proper_nouns.md 職業 0x1A 的備註。
-90	48	src/ 與 Ghidra 的函式名	fd2_chapter_event_handler_1e__ch9_laiting_defeat（0x34A7A）的 laiting 與 fd2_chapter_event_handler_25__ch12_orc_leader_defeat 的 orc_leader 和識別字 LAITEN、ORC_CAPTAIN 不一致，已列在 assets/proper_nouns.md 的「既有寫法」欄，在刪除該欄之前改名。
+71	46	chapters/（序章）	序章第二個場景中出場單位 0x4B 的地圖圖示是躺在地上的紅髮人，推論是昏倒的悠妮（rebuild_info/records/dialog_speakers/characters.tsv；FDFIELD.DAT chapter_id 0x1F 紀錄 2），知識庫正文還沒有寫。
+72	46	chapters/chapter_13.md	第 43 行的「哈斯米爾鎮」應為「哈斯米爾」，遊戲文字中沒有「哈斯米爾鎮」。
+73	47	tests/saves/_index.md	第 35 行附近的「劇情章／戰鬥章」是舊稱，改成「有城鎮／沒有城鎮」；tests/wgd/_index.md、tools/wgd/schedules.md、tools/src_ghidra_refine/_index.md 也有。
+74	47	tools/growth_table/_index.md	仍寫 `_max`；「growth_table[portrait_id]」應為 form_id。
+75	47	tools/rsrc_unresolved/	_index.md 11、23 行，verify_dead.py 2、98、171 行，analyze.py 160 行：仍說 fdother.md 列了 12 個 dead 編號，現在只有 3 個。
+76	47	tools/glyph/_index.md	「使用流程」第 3 步提到產生 glyph_table.json，兩支腳本都不產生。
+77	47	rebuild_info/link/le_layout.md、rebuild_info/ail/inventory.md	le_layout.md「FD2.LE 位址 <-> 另一發行版…」：「未在本專案內獨立複核」過時，.object3 的差 0x19014 已用 95 初版核對（13 張表內容相同）；.object2 沒有固定的差（0x25014、0x25121、0x24D42），後面以此推論編譯器擺放資料的那句要重新核對。
+78	47	rebuild_info/link/le_layout.md、rebuild_info/ail/inventory.md	ail/inventory.md 8-9 行：「SETSOUND.EXE 會產生 .MDI／.DIG」不對，它寫的是 MDI.INI、DIG.INI。
+79	47	rebuild_info/equivalence/rules.md	第 252 行「沼澤怪 Dakuse」把沼澤怪物與達克塞混成一個；兩者只是都用職業 0x1C。
+80	47	tools/kb_overhaul/rebase_row_addr.py	一次性工具，已經沒有可以換的位址；沒有參數解析，一執行就改寫 assets/characters.md 與 enemies.md。建議刪除，並拿掉 _index.md 的那一列。
+81	48	.claude/skills/fd2-knowledge/data/offsets.md	72–76 行：「DS 的 10h 位元表直線、最低 4 位元為距離」不符，程式把整個 byte 當範圍代碼；「攻擊範圍最大 3」不對，0x0A、0x0B、0x0C 是 5、7、9；「作用對象只有 00、01」不對，傳送術是 3。（規格規定攻略本原文不改：只在 fd2-knowledge 的說明檔註明，不改 offsets.md。）
+82	48	.claude/skills/fd2-knowledge/data/offsets.md	道具表起點不是 0x540AC（`0B` 是前一張表的最後 1 byte），是 0x540AD；類型「02=刀」不對，沒有任何道具是 2，刀都是 1；「EV=速度增值」應為迴避率。（規格規定攻略本原文不改：只在 fd2-knowledge 的說明檔註明，不改 offsets.md。）
+83	48	open_issues.md	84 行「真 dead」用詞與 GLOSSARY 的「殘留內容」不一致。
+84	48	README.md「95 年初版和 98 年合輯版的差異」	沒提到哈諾補上 3 個像素；字模重新編號是 5 個法術改名造成的順延，不是另一件改動。
+85	48	.claude/skills/fd2-knowledge	offsets.md 暴擊率表寫 0x773AF，在 95 初版 FD2.EXE 是 0x774BC。（規格規定攻略本原文不改：只在 fd2-knowledge 的說明檔註明，不改 offsets.md。）
+86	48	README.md	121 行說 resource_info/ 收有「FD2.LE 結構」，沒有這種文件。
+87	48	.claude/skills/fd2-knowledge/SKILL.md	說明檔的「job IDs (00h-1Ah)」應為 00h-1Ch（交接 n=52）；職業共 29 個，見 assets/jobs.md。
+88	48	GLOSSARY.md	「空槽」說名稱頁空白的編號識別字是 `UNUSED_xx`，有例外：單位 0x4B、0x80～0x84 是系統與城鎮設施的說話者，識別字依用途（UNIT_SYSTEM_SPEAKER 等），職業 0x1B 是 JOB_BLANK（有單位使用）。「？？？」說是職業 0x1A 的正名，職業 0x1C 的名稱頁也是「？？？」（JOB_UNKNOWN_1C，達克塞與沼澤怪物）。
+89	48	README.md	126 行 assets/ 的說明仍寫「27 職業」，應為 29 個，也沒提到種族與專有名詞對照表。
+90	48	GLOSSARY.md	「專有名詞識別字」的「446 筆全表」已不是現在的筆數，建議刪掉數字；「？？？」的「龍、魔神、魔族 boss 共用」不對，實際使用者見 assets/proper_nouns.md 職業 0x1A 的備註。
+91	48	src/ 與 Ghidra 的函式名	fd2_chapter_event_handler_1e__ch9_laiting_defeat（0x34A7A）的 laiting 與 fd2_chapter_event_handler_25__ch12_orc_leader_defeat 的 orc_leader 和識別字 LAITEN、ORC_CAPTAIN 不一致，已列在 assets/proper_nouns.md 的「既有寫法」欄，在刪除該欄之前改名。

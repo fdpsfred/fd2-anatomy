@@ -61,8 +61,8 @@ class LiveConsequences(unittest.TestCase):
         self.assertFalse(enum_live_consequence.is_live(r))
 
     def test_a_turn_event_that_a_handler_arms_is_live(self):
-        # turn_events of chapter 27: [0] 1b... the entries with turn 0xFF and a handler are armed by
-        # writes to turn_events[].turn in src/field/chevt1.c and chevt2.c; nothing writes [1] of chapter 27
+        # the entries with turn 0xFF and a handler are armed by writes to turn_events[].turn in
+        # src/field/chevt1.c and chevt2.c; nothing writes turn_events[1] of chapter 27
         waiting = {(r.chapter, r.local_idx, r.index): enum_live_consequence.is_live(r)
                    for n in range(1, 31) for r in enum_live_consequence.enum_chapter(BLOB, OFFSETS, n)
                    if r.path == "P3_turn_event" and r.raw.startswith("turn=255") and r.index != 0xFF}

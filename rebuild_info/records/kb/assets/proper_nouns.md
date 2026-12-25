@@ -1,7 +1,7 @@
 # assets/proper_nouns.md
 
 判斷者：agent
-commit：836a9fded
+commit：d43c3ca74
 
 ## L3-9 6:f218cda47c45
 
@@ -33,7 +33,7 @@ commit：836a9fded
 | 其餘角色沒有要改的既有寫法 | run 在 src/ 搜尋 Lancelot、Yuni、Sophia、Shan、Sumeti、Mitti、Sara，只剩註解中的正確名稱，Sumeti 已不存在 | 修改 | 刪去這些寫法與「沿用 src」：它們是正確的英文名，或已經改掉 |
 | `proper_noun_occurrences` 列在本表的各處都是正確的識別字或正確的中文名 | run 逐列看過 occurrences.tsv 中位置在本檔的每一處 | 保留 | 例如 `SHORT_SWORD` 中的 Sword、女村民與男村民，都是別的名詞的正確寫法 |
 
-## L52-123 71:306dd7321613
+## L52-123 71:d57c363bc619
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -52,7 +52,7 @@ commit：836a9fded
 | 火龍在第 25 章是友軍、第 29 章是敵軍 | data FDFIELD.DAT[73]；data FDFIELD.DAT[85] | 保留 | |
 | 0x70 與 0x72 的名稱在五章的文件中互換 | data FDTXT.DAT[0]；repo chapters/chapter_23.md:21-25；repo chapters/chapter_26.md:24-25；repo chapters/chapter_28.md:19-20；repo chapters/chapter_29.md:19-25 | 保留 | 第 27 章的文件也是 |
 | 0x71 字模是「砲」，三章的文件寫成「炮」 | data FDTXT.DAT[0]；repo chapters/chapter_27.md:15；repo chapters/chapter_28.md:18；repo chapters/chapter_29.md:18 | 保留 | |
-| 卡特那（第 5 章）、萊汀（第 6、9 章）、薩卡（第 15 章）、瑪爾（第 21 章）只以敵方出場 | data FDFIELD.DAT[13]；data FDFIELD.DAT[16]；data FDFIELD.DAT[25]；data FDFIELD.DAT[43]；data FDFIELD.DAT[61]；data FDFIELD.DAT[94] | 保留 | |
+| 卡特那（序章第二個場景、第 5 章）、萊汀（第 6、9 章）、薩卡（第 15 章）、瑪爾（序章第二個場景、第 21 章）只以敵方出場 | data FDFIELD.DAT[13]；data FDFIELD.DAT[16]；data FDFIELD.DAT[25]；data FDFIELD.DAT[43]；data FDFIELD.DAT[61]；data FDFIELD.DAT[94] | 保留 | |
 | 五個「魔神」一律譯 FIEND | src src/include/common.h:509-513；src src/include/common.h:118-334 item_id | 保留 | |
 | 水魔神在第 17 章的對白稱冰魔神 | data FDTXT.DAT[17]；data FDFIELD.DAT[49] | 保留 | 第 4～8 頁；那一章的魔神是 0x7B |
 | 0x80～0x84 名稱頁空白、未出場 | data FDTXT.DAT[0]；data FDFIELD.DAT+0x0-0x3B5E0 | 保留 | |
@@ -96,7 +96,7 @@ commit：836a9fded
 | 勒皮沒有單位攜帶、沒有拾取點，商店也不賣 | data FDFIELD.DAT+0x0-0x3B5E0；run 讀出 data_fd2_chapter_town_metadata_table 與 data_fd2_battle_character_base_table，都沒有 0xB9 | 修改 | 補上商店 |
 | 「勒」推測為「鞣」之誤 | infer 名稱是硬皮、青色硬皮、龍鱗之後的皮革類護甲，「鞣皮」才說得通，但整個 FDTXT.DAT 沒有「鞣」字，無法證實 | 修改 | 原寫「推測」，改寫成「推論」並保留「未證實」 |
 
-## L402-441 39:b8c9f42d6bea
+## L402-441 39:4b61cbfee3d3
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -109,7 +109,7 @@ commit：836a9fded
 | 淒煌斬是羅德曼的劍技 | data FDFIELD.DAT[67] | 保留 | 升級學不到；第 23 章羅德曼的出場紀錄帶著這個法術的 bit |
 | 行動術讓行動過的人再次行動 | src src/spell/spelleff.c:995-1003 | 保留 | |
 | 0x1F 的名稱頁空白；0x20～0x23 是召喚 | data FDTXT.DAT[0]；src src/include/common.h:597-604 | 保留 | |
-| 法術沒有要改的既有寫法 | run 在 src/ 搜尋 earthquake、heal、Haste、teleport，都是正確的英文名或一般用語 | 修改 | 刪去這些寫法與「沿用 src」 |
+| 法術只剩袪麻術的「祛麻」要改 | repo program_info/spell.md；run 在 src/ 搜尋 earthquake、heal、Haste、teleport，都是正確的英文名或一般用語 | 修改 | 刪去這些寫法與「沿用 src」 |
 
 ## L445-478 33:39f42185e1ad
 
@@ -121,7 +121,7 @@ commit：836a9fded
 | 章名沒有要改的既有寫法 | run 在 src/ 搜尋初試身手、遠古呼喚、Bei Shan Dao、Hasmir、Ping Yuan、Ice Plain、Blade of Blood and Ice、Distant Shore，都是 0 處；src src/field/chinit.c:1337 | 修改 | 刪去這些寫法與「沿用 src」；第 30 章的註解已寫「傳說的終章」 |
 | 北山道、平原是描述性的名稱 | data FDTXT.DAT[0] | 保留 | |
 
-## L482-518 36:bb1ef9b74e5f
+## L482-518 36:372ef14bd155
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -134,7 +134,7 @@ commit：836a9fded
 | 塞拉村：第 3～5 章副標；第 3、4 章對白作賽拉村 | data FDTXT.DAT[0]；data FDTXT.DAT[3]；data FDTXT.DAT[4]；data FDTXT.DAT[5] | 修改 | 補上章號；第 5 章的對白寫塞拉村 |
 | 普里茲港：第 6 章副標；第 5～7、9 章對白 | data FDTXT.DAT[0]；data FDTXT.DAT[5]；data FDTXT.DAT[6]；data FDTXT.DAT[7]；data FDTXT.DAT[9] | 修改 | 補上對白 |
 | 維克勒城：第 6 章 | data FDTXT.DAT[6] | 保留 | |
-| 哈斯米爾是精靈族的都城：第 13 章副標，第 12～15、20 章對白、結局 | data FDTXT.DAT[0]；data FDTXT.DAT[12]；data FDTXT.DAT[13]；data FDTXT.DAT[14]；data FDTXT.DAT[15]；data FDTXT.DAT[20]；data FDTXT.DAT[31] | 修改 | 原寫哈斯米爾鎮、只列第 13 章；對白稱它精靈城鎮、精靈都城、精靈族的都城 |
+| 哈斯米爾是精靈族的都城：第 13 章副標，第 12～15、20 章對白、結局；第 13 章的文件還寫哈斯米爾鎮 | repo chapters/chapter_13.md；data FDTXT.DAT[0]；data FDTXT.DAT[12]；data FDTXT.DAT[13]；data FDTXT.DAT[14]；data FDTXT.DAT[15]；data FDTXT.DAT[20]；data FDTXT.DAT[31] | 修改 | 原寫哈斯米爾鎮、只列第 13 章；對白稱它精靈城鎮、精靈都城、精靈族的都城 |
 | 拉卡湖：第 15 章副標，第 14 章對白 | data FDTXT.DAT[0]；data FDTXT.DAT[14] | 修改 | 原來看不出哪一章是副標 |
 | 艾斯島：第 15、16 章；第 15、17 章對白另稱冰島 | data FDTXT.DAT[15]；data FDTXT.DAT[16]；data FDTXT.DAT[17] | 修改 | 補上冰島出現的章 |
 | 亞述森林：第 21 章副標，第 20、21 章對白 | data FDTXT.DAT[0]；data FDTXT.DAT[20]；data FDTXT.DAT[21] | 修改 | 原來看不出哪一章是副標 |

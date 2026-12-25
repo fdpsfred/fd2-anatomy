@@ -102,10 +102,10 @@
 | 0x72 | 機甲射手 | `MECH_GUNNER` | KB: 機甲突擊兵 (chapters/chapter_23.md 等) | 章節文件與 70 名稱互換 |
 | 0x73 | 機甲守衛 | `MECH_GUARD` |  |  |
 | 0x74 | 機甲隊長 | `MECH_CAPTAIN` |  |  |
-| 0x75 | 卡特那 | `KATNA` |  | 自訂拼寫；只以敵方出場（ch5） |
+| 0x75 | 卡特那 | `KATNA` |  | 自訂拼寫；只以敵方出場（序章第二個場景、ch5） |
 | 0x76 | 萊汀 | `LAITEN_ENEMY` |  | 自訂拼寫；與角色 0x06 同名，敵方版本（ch6,9） |
 | 0x77 | 薩卡 | `SAKA` |  | 自訂拼寫；只以敵方出場（ch15） |
-| 0x78 | 瑪爾 | `MARL` |  | 自訂拼寫；只以敵方出場（ch21） |
+| 0x78 | 瑪爾 | `MARL` |  | 自訂拼寫；只以敵方出場（序章第二個場景、ch21） |
 | 0x79 | 沼澤怪物 | `SWAMP_MONSTER` |  |  |
 | 0x7A | 地魔神 | `EARTH_FIEND` |  | 魔神 一律譯 FIEND |
 | 0x7B | 水魔神 | `WATER_FIEND` |  | 對白另稱冰魔神（ch17） |
@@ -424,7 +424,7 @@
 | 0x12 | 魔鎧術 | `MAGIC_ARMOR` |  | 95 初版名稱為防禦術 |
 | 0x13 | 風行術 | `HASTE` |  | 95 初版名稱為速度術 |
 | 0x14 | 解毒術 | `CURE_POISON` |  |  |
-| 0x15 | 袪麻術 | `CURE_PARALYSIS` |  | 遊戲字模為袪麻術 |
+| 0x15 | 袪麻術 | `CURE_PARALYSIS` | KB: 祛麻 (program_info/spell.md) | 遊戲字模為袪麻術 |
 | 0x16 | 封咒術 | `SILENCE` |  |  |
 | 0x17 | 傳送術 | `TELEPORT` |  |  |
 | 0x18 | 破龍擊 | `DRAGON_BREAKER` |  | 劍技（索爾） |
@@ -490,7 +490,7 @@
 | 塞拉村 | `SERA_VILLAGE` |  | 自訂拼寫；ch3–5 副標；ch3,4 的對白另作賽拉村 |
 | 普里茲港 | `PRITZ_PORT` |  | 自訂拼寫；ch6 副標；ch5–7,9 對白 |
 | 維克勒城 | `VICKLE_CASTLE` |  | 自訂拼寫；ch6 |
-| 哈斯米爾 | `HASMIR` |  | 自訂拼寫；精靈族的都城；ch13 副標；ch12–15,20 對白、結局 |
+| 哈斯米爾 | `HASMIR` | KB: 哈斯米爾鎮 (chapters/chapter_13.md) | 自訂拼寫；精靈族的都城；ch13 副標；ch12–15,20 對白、結局 |
 | 拉卡湖 | `LAKA_LAKE` |  | 自訂拼寫；ch15 副標；ch14 對白 |
 | 蘭迪平原 | `LANDI_PLAIN` |  | 自訂拼寫；ch13,15 |
 | 史威特平原 | `SWITT_PLAIN` |  | 自訂拼寫；ch17,18 |

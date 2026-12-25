@@ -60,7 +60,7 @@ commit：c530ae994
 | character_growth 的縮寫直接用 ap_min、ap_max 等 10 個欄名 | src src/include/table.h:275-282 | 刪除 | 原在縮寫表；欄名已改成五個 `stat_growth_range`，這一列也沒有寫任何攻略縮寫 |
 | 檔案清單各列的全域名稱、位址、筆數、大小 | ghidra 0x61DA1 data_fd2_battle_character_base_table；ghidra 0x620A1 data_fd2_battle_character_growth_table；ghidra 0x61AF9 data_fd2_battle_enemy_data_table；ghidra 0x602AD data_fd2_battle_item_effect_table；ghidra 0x619FD data_fd2_battle_spell_effect_table；ghidra 0x626B3 data_fd2_battle_spell_learning_table；ghidra 0x5239B data_fd2_battle_job_crit_rate_table；ghidra 0x51F96 data_fd2_battle_job_magic_resist_table；ghidra 0x6188A data_fd2_battle_job_allowed_items_table；ghidra 0x61646 data_fd2_battle_movement_cost_table；ghidra 0x615FE data_fd2_battle_class_promotion_data_table；ghidra 0x6238D data_fd2_chapter_town_metadata_table；ghidra 0x526B9 data_fd2_chapter_no_town_flag_table | 刪除 | 原在檔案清單；每份文件開頭都有同樣的內容，索引不重複 |
 | 商店清單沒有獨立的表，內嵌在 31 bytes 的城鎮紀錄內 | src src/include/table.h:353-360 | 刪除 | 原在文件最後；`chapter_town_metadata.md` 的欄位表已有，檔案清單也已指向它 |
-| 攻略本縮寫與欄名的對照表 | repo assets/tables/character_base.md；repo assets/tables/enemy_data.md | 刪除 | 原在文件最後；移到兩張表各自的文件，索引只留指引 |
+| 攻略本縮寫與欄名的對照表 | repo assets/tables/character_base.md；repo assets/tables/enemy_data.md | 刪除 | 原在文件最後；移到兩張表各自的文件，索引不再提縮寫 |
 
 ## 引用例外
 

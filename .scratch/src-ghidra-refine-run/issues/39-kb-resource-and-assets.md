@@ -1,6 +1,6 @@
 # 39: 知識庫：資源資訊與素材
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 37, 38, 67
 
 ## What to build
@@ -15,11 +15,11 @@ Blocked by: 37, 38, 67
 
 ## Acceptance criteria
 
-- [ ] 大型資料表與文字全文區塊由判斷者定對應，腳本比對，差異都已處理
-- [ ] 以文件為單位用 workflow 平行，預設 6 個 agent；一份文件完成就 commit，續跑跳過已 commit 者
-- [ ] 每份文件切段寫核對紀錄（說法、證據種類與位置、保留／修改／刪除），點名腳本確認每一行都被涵蓋、範圍與文件現況一致、正文引用全部存在而且對得上
-- [ ] 每一句都對照證據：對的保留、錯的改、過時的刪；找不到證據的刪除，或明確標成推論並附理由
-- [ ] 重複內容只留正本，其餘改成一句話加連結（正本的歸屬依 spec 故事 95；改成連結的段落在核對紀錄中結論寫「改成連結」，點名檢查連結存在）；專有名詞錯誤寫法與以 0 起算的章號逐處改正
+- [x] 大型資料表與文字全文區塊由判斷者定對應，腳本比對，差異都已處理
+- [x] 以文件為單位用 workflow 平行，預設 6 個 agent；一份文件完成就 commit，續跑跳過已 commit 者
+- [x] 每份文件切段寫核對紀錄（說法、證據種類與位置、保留／修改／刪除），點名腳本確認每一行都被涵蓋、範圍與文件現況一致、正文引用全部存在而且對得上
+- [x] 每一句都對照證據：對的保留、錯的改、過時的刪；找不到證據的刪除，或明確標成推論並附理由
+- [x] 重複內容只留正本，其餘改成一句話加連結（正本的歸屬依 spec 故事 95；改成連結的段落在核對紀錄中結論寫「改成連結」，點名檢查連結存在）；專有名詞錯誤寫法與以 0 起算的章號逐處改正
 
 依據：[spec](../spec.md)。
 
@@ -44,3 +44,7 @@ Blocked by: 37, 38, 67
 - 第 45 張交接（頭像與說話者的結論，依據都在 [`characters.tsv`](../../../rebuild_info/records/dialog_speakers/characters.tsv)）：0x27 不是蘭斯洛特，是第 13 章格子 (24,5) 給勇者徽章的無名老人（第 13 筆第 11 頁，0x34DCD）；蘭斯洛特的轉職形態編號也是 0x27，但 0x317F0 不讓他轉職，所以不會出現；0x27 直接當頭像編號的例外只在上方對話框（0x161A2）。頭像 0x4B 是系統詢問的少女（9 個呼叫點列在該列的 note）；編號 0x4B 當出場單位時只有序章一筆（FDFIELD.DAT chapter_id 0x1F 紀錄 2），地圖圖示是躺在地上的紅髮人，推論是昏倒的悠妮。頭像 0x80～0x84 依序是武器店、酒店、道具店、教會、隱藏商店（表 0x52659 = `81 80 00 82 83 84`；0x1956B 把它們畫在固定位置 0x195FC～0x1965E）。
 - 第 45 張交接（控制碼 −0x11～−0x14）：全檔 1,450 個說話者標記中 BY_ID 1,177 個、用到 61 個不同的角色編號；BY_CHAR 273 個，運算元是戰場單位陣列的索引。`fdtxt_parser.py` 的控制碼名稱仍是 `PORTRAIT_LEFT/RIGHT_BY_ID/BY_CHAR`，`dialog.h` 是 `TOP/BOTTOM_BY_CHAR_ID/BY_SLOT`；`resource_info/fdtxt.md` 要改用哪一組由本票決定，改名時 `tools/dialog_speakers/speakers.py` 的 `OPS` 一起改。該文件也沒寫章節對話現在輸出人名（紀錄在 `rebuild_info/records/dialog_speakers/`），而且把 0xFFFE、0xFFFD 稱為 `LINE_ADVANCE`、`PAGE_BREAK`，和對話全文用的 `PAGE_BREAK`、`PARAGRAPH` 不同。
 - 第 45 張交接（src/ 註解與命名）：`src/include/dialog.h` 的 `DIALOG_OP_SPEAKER_TOP_BY_CHAR_ID` 註解沒有提 0x27 的例外；`src/anim/aniend.c` 顯示第 31 筆第 5 頁時以 `UNIT_THUNDER_DRAGON` 表示頭像 0x69，實際畫面是空白的藍底、說話的是悠妮，名稱容易誤導。
+- 結論：46 份文件都有核對紀錄，`kb_rollcall.py check --ticket 39` 全部通過。交接的 90 則逐則結論在 [`kb39_handover.tsv`](../kb39_handover.tsv)，交給第 42、46、47、48 張的事項在 [`kb39_followups.tsv`](../kb39_followups.tsv)，給第 40 張的寫在該票 Comments。
+- 改了的識別字（src/ 與 Ghidra 同步）：`UNIT_UNUSED_4B` 是 `UNIT_SYSTEM_SPEAKER`，`UNIT_UNUSED_80`～`84` 依序是 `UNIT_WEAPON_SHOP_SPEAKER`、`UNIT_TAVERN_SPEAKER`、`UNIT_ITEM_SHOP_SPEAKER`、`UNIT_CHURCH_SPEAKER`、`UNIT_MYSTERY_SHOP_SPEAKER`；新增 `enum fixed_portrait`（`PORTRAIT_HERO_BADGE_GIVER` 0x27、`PORTRAIT_BLANK` 0x69）。都依用途命名；人名待使用者在第 71 張過目。
+- 對話全文的控制碼名稱與 `dialog.h` 的 `enum dialog_opcode` 相同（去掉 `DIALOG_OP_`），工具與文件都用這一組。
+- 專有名詞對照表補上 5 個地名與組織（`LANDI_PLAIN`、`SWITT_PLAIN`、`DARK_SWAMP`、`DEATH_SWAMP`、`DEATH_SKULL`），`HASMIR_TOWN` 改成 `HASMIR`；「既有寫法」欄只列還要改的寫法。

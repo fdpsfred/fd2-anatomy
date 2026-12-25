@@ -80,10 +80,10 @@ unit	71	BEAM_TURRET	KB: 光束炮座 (chapters/chapter_27.md 等)	遊戲字模�
 unit	72	MECH_GUNNER	KB: 機甲突擊兵 (chapters/chapter_23.md 等)	章節文件與 70 名稱互換
 unit	73	MECH_GUARD
 unit	74	MECH_CAPTAIN
-unit	75	KATNA		自訂拼寫；只以敵方出場（ch5）
+unit	75	KATNA		自訂拼寫；只以敵方出場（序章第二個場景、ch5）
 unit	76	LAITEN_ENEMY		自訂拼寫；與角色 0x06 同名，敵方版本（ch6,9）
 unit	77	SAKA		自訂拼寫；只以敵方出場（ch15）
-unit	78	MARL		自訂拼寫；只以敵方出場（ch21）
+unit	78	MARL		自訂拼寫；只以敵方出場（序章第二個場景、ch21）
 unit	79	SWAMP_MONSTER
 unit	7A	EARTH_FIEND		魔神 一律譯 FIEND
 unit	7B	WATER_FIEND		對白另稱冰魔神（ch17）
@@ -374,7 +374,7 @@ spell	11	MAGIC_BLADE		95 初版名稱為攻擊術
 spell	12	MAGIC_ARMOR		95 初版名稱為防禦術
 spell	13	HASTE		95 初版名稱為速度術
 spell	14	CURE_POISON
-spell	15	CURE_PARALYSIS		遊戲字模為袪麻術
+spell	15	CURE_PARALYSIS	KB: 祛麻 (program_info/spell.md)	遊戲字模為袪麻術
 spell	16	SILENCE
 spell	17	TELEPORT
 spell	18	DRAGON_BREAKER		劍技（索爾）
@@ -426,7 +426,7 @@ place	羅德鎮	RHODE_TOWN		自訂拼寫；ch2 副標與對白
 place	塞拉村	SERA_VILLAGE		自訂拼寫；ch3–5 副標；ch3,4 的對白另作賽拉村
 place	普里茲港	PRITZ_PORT		自訂拼寫；ch6 副標；ch5–7,9 對白
 place	維克勒城	VICKLE_CASTLE		自訂拼寫；ch6
-place	哈斯米爾	HASMIR		自訂拼寫；精靈族的都城；ch13 副標；ch12–15,20 對白、結局
+place	哈斯米爾	HASMIR	KB: 哈斯米爾鎮 (chapters/chapter_13.md)	自訂拼寫；精靈族的都城；ch13 副標；ch12–15,20 對白、結局
 place	拉卡湖	LAKA_LAKE		自訂拼寫；ch15 副標；ch14 對白
 place	蘭迪平原	LANDI_PLAIN		自訂拼寫；ch13,15
 place	史威特平原	SWITT_PLAIN		自訂拼寫；ch17,18
