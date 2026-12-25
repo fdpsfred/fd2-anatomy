@@ -12,15 +12,16 @@
 
 - 可轉職角色的基礎職業放左半；
 - 轉職後的職業，以及一加入就是進階職業的角色（莎拉、蘭斯洛特等）放右半；圖上沒有基礎職業時不分兩半；
-- 蓋亞與渥德不分兩半，橫軸是 1～99 級。
+- 蓋亞與渥德單獨看時不分兩半，橫軸是 1～99 級。和可轉職角色一起比較時仍有轉職線，進階職業的 1 級從 41 起算，蓋亞與渥德的線照
+  實際等級畫，滑鼠提示列出每條線各自的等級。
 
 縱軸固定用最大成長的範圍，切換最大與最小成長時刻度不變。相關函式是 `buildTiered`、`seriesPts`、`placeX`、`viewDomain`、`lineChart`、
 `renderLegend`、`attachHover`、`drawSpark`、`drawCompare`。
 
 ### 角色明細
 
-左側是固定在畫面上的角色名單，分可轉職、進階職業、可升到 99 級三欄；右側是角色的基本資料、可切換屬性的折線圖，以及每個職業的逐級數值表，
-每格寫最小與最大值。
+左側是固定在畫面上的角色名單，分可轉職、不可轉職、可升到 99 級三欄；右側是角色的基本資料、可切換屬性的折線圖，以及每個職業的逐級數值表，
+每格寫最小與最大值，相同時只寫一個。
 
 ### 成長曲線比較
 
@@ -43,7 +44,7 @@ HP、MP、AP、DP、DX 各一欄，每欄 47 條橫條，把每名角色的每�
 - 加入等級有兩種來源，見 [`assets/characters.md`](../../assets/characters.md) 的「由出場紀錄決定的角色」。工具由呼叫順序判斷：加入隊伍之後還會
   執行 `fd2_save_runtime_char_to_template` 而且那一章的戰場上有這名角色時，用出場紀錄的等級，否則用角色基礎表的等級。
 - 凱拉斯轉職成聖戰士會使遊戲當掉，所以不列入，見 [`program_info/known_bugs.md`](../../program_info/known_bugs.md) 第 1 項。
-- 最大成長是上界減 1，見 [`assets/tables/character_growth.md`](../../assets/tables/character_growth.md)；出場與升級的公式見
+- 最大成長是上界減 1，上界與最小值相等時就是最小值，見 [`assets/tables/character_growth.md`](../../assets/tables/character_growth.md)；出場與升級的公式見
   [`program_info/battle.md`](../../program_info/battle.md) 的「出場數值 pipeline」與「升級與屬性成長」；轉職的目標、道具與移動力加成見
   [`assets/tables/class_promotion.md`](../../assets/tables/class_promotion.md)。
 - 轉職後的數值以升到等級上限才轉職計算：等級回到 1，立刻得到一次新形態的成長。

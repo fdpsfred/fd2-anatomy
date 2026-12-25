@@ -268,8 +268,9 @@ class Page(unittest.TestCase):
         self.assertFalse(chars["凱拉斯"]["promotable"])
 
     def test_the_parameters_of_the_page_give_the_stats_of_the_guide(self):
-        """The formulas of the page, applied to what it holds: spawn stats, then one gain per level-up; a
-        promotion adds one gain at once and starts at level 1."""
+        """What the page holds is enough to reach the guide's stats: spawn stats, then one gain per level-up; a
+        promotion adds one gain at once and starts at level 1. The page's own JavaScript is not run here:
+        verify_js_browser.js compares it."""
         build_page.main(["--out", str(self.page)])
         got = {}
         for c in self.data()["chars"]:

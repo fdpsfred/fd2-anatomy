@@ -405,7 +405,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
   <!-- ================= RANKING ================= -->
   <section class="panel active" id="panel-rank" role="tabpanel" aria-labelledby="tab-rank">
     <div class="rankintro">
-      每一欄為一項屬性，把所有<b>「角色 × 職業組合」</b>依該屬性在<b>各自最高等級的最終值</b>排名（一般 LV40／蓋亞・渥德 LV99；可轉職角色每條轉職線各一條、承接基礎職 LV40）。每欄可獨立切換<b>最大／最小成長</b>與<b>升／降冪</b>；橫條長度相對於該欄目前的最大值，數字寫在條上（靠左）、數值列於右端。
+      每一欄為一項屬性，把所有<b>「角色 × 職業組合」</b>依該屬性在<b>各自最高等級的最終值</b>排名（一般 LV40／蓋亞・渥德 LV99；可轉職角色每條轉職線各一條、承接基礎職 LV40）。每欄可獨立切換<b>最大／最小成長</b>與<b>升／降冪</b>；橫條長度相對於該欄目前的最大值，名次與名字寫在橫條左端，數值在右端。
     </div>
     <div class="rankgrid" id="rankGrid"></div>
   </section>
@@ -424,15 +424,15 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
       </div>
       <div>
         <h4>命中／迴避／MV</h4>
-        <p><b>命中</b>與<b>迴避</b>由 DX 導出（<code>recalculate_combat_stats</code>）：未裝備時皆＝DX，裝備才分別加 HT／EV 加成，故不另列欄。<b>MV 移動力</b>不隨等級變化，轉職時依新職業增加；使用風精之羽永久增加的部分沒有算進來。EX 為經驗值 carry，非屬性。</p>
+        <p><b>命中</b>與<b>迴避</b>由 DX 導出（<code>recalculate_combat_stats</code>）：未裝備且沒有加速狀態時皆＝DX，裝備才分別加 HT／EV 加成，故不另列欄。<b>MV 移動力</b>不隨等級變化，轉職時依新職業增加 0～2 點。使用道具永久增加的屬性與移動力都沒有算進來。EX 為經驗值 carry，非屬性。</p>
       </div>
       <div>
         <h4>最小 vs 最大版本</h4>
-        <p>成長表 <code>@{{address:data_fd2_battle_character_growth_table}}</code> 每屬性記 <code>(最小, 上界)</code>；每級實際成長落在 <code>[最小, 上界−1]</code>。<b style="color:var(--min)">最小版本</b>＝每級都擲最小（＝保底下限）；<b style="color:var(--max)">最大版本</b>＝登場後每級都擲最大（＝理論上限）。登場當級兩版本相同。</p>
+        <p>成長表 <code>@{{address:data_fd2_battle_character_growth_table}}</code> 每屬性記 <code>(最小, 上界)</code>；每級實際成長落在 <code>[最小, 上界−1]</code>，兩值相等時固定是最小值。<b style="color:var(--min)">最小版本</b>＝每級都擲最小；<b style="color:var(--max)">最大版本</b>＝登場後每級都擲最大。升到 LV40 才轉職、且不使用永久提高屬性的道具時，兩者就是下限與上限；提早轉職會少掉基礎職業剩下的成長，可能低於最小版本。登場當級兩版本相同。</p>
       </div>
       <div>
         <h4>轉職（第二段成長）</h4>
-        <p>可轉職者於基礎職業練到 LV40 後轉職：等級歸 1、屬性沿用基礎職 LV40 的結果，並立即獲得一次新職業的成長，再從 LV1 練到 LV40。多條轉職線者分別列出。轉職資格為基礎職業且等級 ≥ 20。</p>
+        <p>等級 20 以上就能轉職，本頁以練到 LV40 才轉職計算：等級歸 1、屬性沿用基礎職 LV40 的結果，並立即獲得一次新職業的成長，再從 LV1 練到 LV40。多條轉職線者分別列出。</p>
       </div>
       <div>
         <h4>等級上限</h4>
@@ -440,13 +440,13 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
       </div>
       <div>
         <h4 class="warn" style="color:var(--max)">已知例外</h4>
-        <p class="warn">凱拉斯（龍劍士）程式上被判定可轉職成「聖戰士」，但實際轉職會使遊戲 crash，因此不列為有效路線。蘭斯洛特與所有進階職業角色不能轉職。</p>
+        <p class="warn">凱拉斯（龍劍士）程式上被判定可轉職成「聖戰士」，但實際轉職會使遊戲 crash，因此不列為有效路線。其他一加入就是進階職業的角色都不能轉職。</p>
       </div>
     </div>
   </div>
 
   <footer>
-    數值來源：<span class="mono">FD2.LE</span>（炎龍騎士團合輯版 · 二代）逆向工程。成長為隨機區間，實際遊玩落在最小～最大之間。
+    數值來源：<span class="mono">FD2.LE</span>（炎龍騎士團合輯版 · 二代）逆向工程。成長為隨機區間：升到 LV40 才轉職、且不使用永久提高屬性的道具時，數值落在最小～最大之間。
   </footer>
 </main>
 
@@ -543,6 +543,8 @@ function buildTiered(cid,seg){
   if(seg>=1 && seg<segs.length) segs[seg].rows.forEach(r=>out.push({lv:r.lv, tier:"adv", min:r.min, max:r.max}));
   return out;
 }
+// axis title when a LV99 unit shares a split axis: its own level runs on past the divider
+const MIXED_AXIS="等級（進階職業的 LV1 從 41 起算，LV99 角色照實際等級）";
 function placeX(lv,tier,splitActive){ return (splitActive && tier==="adv") ? PROMO_SPLIT+lv : lv; }
 function seriesPts(tiered,stat,splitActive){
   return tiered.map(p=>({x:placeX(p.lv,p.tier,splitActive), tier:p.tier, lv:p.lv, mn:p.min[stat], mx:p.max[stat]}));
@@ -585,7 +587,7 @@ let curId = CHARS[0].id;
 function buildRoster(){
   const groups=[
     {name:"可轉職角色", test:c=>c.promotable},
-    {name:"進階職業（不可轉職）", test:c=>!c.promotable && c.cap===40},
+    {name:"不可轉職", test:c=>!c.promotable && c.cap===40},
     {name:"可升至 LV99", test:c=>c.cap===99},
   ];
   let html='<div class="rostercols">';
@@ -622,7 +624,7 @@ function renderDetail(){
       (c.promotable?'<span class="chip">可轉職 <b>'+(c.segments.length-1)+'</b> 種</span>':'<span class="chip">不可轉職</span>')+
     '</div>'+
     '<div class="basegrid">'+STATS.map(s=>'<div class="statcell"><div class="k">'+STAT_LABEL[s]+' 基礎</div><div class="v num">'+c.base[s]+'</div></div>').join("")+'</div>'+
-    '<p class="note-dx">命中／迴避未裝備時皆＝DX（遊戲由 DX 導出，裝備才分別加 HT／EV 加成，故不另列欄）；MV 移動力不隨等級變化，轉職時依新職業增加，不含使用風精之羽的增加。</p>';
+    '<p class="note-dx">命中／迴避未裝備且沒有加速狀態時皆＝DX（遊戲由 DX 導出，裝備才分別加 HT／EV 加成，故不另列欄）；MV 移動力不隨等級變化，轉職時依新職業增加 0～2 點。使用道具永久增加的屬性與移動力都沒有算進來。</p>';
   if(c.buggy && c.buggy.length){
     html+='<div class="chips" style="margin-top:12px"><span class="chip" style="border-color:var(--max);color:var(--max)">⚠ 機制上可轉 '+c.buggy.map(b=>b.job_name).join("、")+'，但轉職會 crash，不列入</span></div>';
   }
@@ -636,13 +638,8 @@ function renderDetail(){
   // segment tables
   for(const {seg,rows} of segs){
     const isBase=seg.kind==="base";
-    // characters recruited already as an advanced class (non-promotable LV40 units)
-    // start "promoted", so their sole segment is labelled 轉職, not 基礎職業.
-    const t=tierOf(c);
     const badge=isBase
-      ? (t==="base" ? '<span class="badge base">基礎職業</span>'
-        : t==="hero" ? '<span class="badge">進階職業</span>'
-        : '<span class="badge">轉職</span>')
+      ? (c.promotable ? '<span class="badge base">基礎職業</span>' : '<span class="badge">不可轉職</span>')
       : '<span class="badge">轉職 '+(seg.item_name?'· '+seg.item_name:'')+'</span>';
     const rng=isBase?('LV'+seg.from+' → LV'+seg.to):('LV1 → LV40（承接基礎職 LV40）');
     html+='<div class="card seg-block">'+
@@ -754,13 +751,14 @@ function compareSeries(splitActive){
 function drawCompare(){
   const verLabel = cmpVer==="min"?"全程最小數值成長":"全程最大數值成長";
   document.getElementById("chartTitle").textContent=STAT_FULL[cmpStat]+" 成長曲線";
-  document.getElementById("chartY").textContent=verLabel+" · Y＝屬性值　X＝等級（左半基礎職／右半進階職）";
+  const setSubtitle=x=>document.getElementById("chartY").textContent=verLabel+" · Y＝屬性值　X＝"+x;
   const box=document.getElementById("chartBox");
   const legend=document.getElementById("legend");
-  if(!selected.length){ box.innerHTML='<div class="empty">請於左方勾選至少一個職業組合。</div>'; legend.innerHTML=""; return; }
+  if(!selected.length){ setSubtitle("等級"); box.innerHTML='<div class="empty">請於左方勾選至少一個職業組合。</div>'; legend.innerHTML=""; return; }
   // Y range is fixed to the MAX-growth extent (verKey "max") so toggling
   // min/max never rescales the axis -- only the plotted lines change.
   const dom = viewDomain(selected, cmpStat, "line", "max");
+  setSubtitle(!dom.splitAt ? "等級" : dom.rightIsAdvanced ? "等級（左半基礎職／右半進階職）" : MIXED_AXIS);
   const series=compareSeries(dom.splitActive);
   const opt={mode:"line", lineKey: cmpVer==="min"?"mn":"mx", verLabel, xmax:dom.xmax, ymax:dom.ymax, splitAt:dom.splitAt, rightIsAdvanced:dom.rightIsAdvanced};
   box.innerHTML=lineChart(box, series, opt);
@@ -782,7 +780,7 @@ function renderLegend(el, series, opt){
     html+='<span class="lg lgnote">實線＝'+(opt.verLabel||"所選版本")+'</span>';
   }
   if(opt.splitAt){
-    const right = opt.rightIsAdvanced ? "左半＝基礎職 LV／右半＝進階職 LV" : "轉職後為生涯累計級";
+    const right = opt.rightIsAdvanced ? "左半＝基礎職 LV／右半＝進階職 LV" : "只適用於可轉職的角色";
     html+='<span class="lg lgnote"><span class="sw d" style="border-top-color:var(--accent);width:16px"></span>轉職分隔（'+right+'）</span>';
   }
   el.innerHTML=html;
@@ -835,7 +833,7 @@ function lineChart(box, series, opt){
       svg+='<text x="'+X(20)+'" y="'+(H-6)+'" text-anchor="middle" font-size="10.5" fill="'+ink2+'">基礎職 LV</text>';
       svg+='<text x="'+X(opt.splitAt+20)+'" y="'+(H-6)+'" text-anchor="middle" font-size="10.5" fill="'+ink2+'">進階職 LV</text>';
     }else{
-      svg+='<text x="'+((m.l+W-m.r)/2)+'" y="'+(H-6)+'" text-anchor="middle" font-size="10.5" fill="'+ink2+'">等級（轉職後為生涯累計）</text>';
+      svg+='<text x="'+((m.l+W-m.r)/2)+'" y="'+(H-6)+'" text-anchor="middle" font-size="10.5" fill="'+ink2+'">'+MIXED_AXIS+'</text>';
     }
   }else{
     svg+='<text x="'+((m.l+W-m.r)/2)+'" y="'+(H-6)+'" text-anchor="middle" font-size="10.5" fill="'+ink2+'">等級 LV</text>';
@@ -887,8 +885,8 @@ function attachHover(box, series, opt){
   const rect=svg.querySelector(".hitrect");
   function lvLabel(x){                       // x is a split-space coordinate
     if(!split) return "LV"+x;
-    if(x<=split) return "基礎 LV"+x;
-    return radv ? "進階 LV"+(x-split) : "第 "+x+" 級（累計）";
+    if(!radv) return "橫軸 "+x;              // each row then shows its own level
+    return x<=split ? "基礎 LV"+x : "進階 LV"+(x-split);
   }
   function move(ev){
     const r=svg.getBoundingClientRect();
@@ -904,7 +902,7 @@ function attachHover(box, series, opt){
       const val = opt.mode==="band"
         ? (p.mn===p.mx?p.mx:('<span style="color:var(--min)">'+p.mn+'</span>–<span style="color:var(--max)">'+p.mx+'</span>'))
         : p[opt.lineKey];
-      rows+='<div class="row"><span class="nm"><span class="sw" style="background:'+col+'"></span>'+s.name+'</span><span class="val num">'+val+'</span></div>';
+      rows+='<div class="row"><span class="nm"><span class="sw" style="background:'+col+'"></span>'+s.name+(split&&!radv?' LV'+p.lv:'')+'</span><span class="val num">'+val+'</span></div>';
     });
     if(!rows){ hg.style.opacity=0; tip.style.opacity=0; return; }
     hg.style.opacity=1; hx.setAttribute("x1",X(sx)); hx.setAttribute("x2",X(sx));

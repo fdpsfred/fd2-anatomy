@@ -1,6 +1,6 @@
 # 40: 成長數值網頁：改讀原版遊戲檔與單元測試
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 39
 
 ## What to build
@@ -11,14 +11,30 @@ Blocked by: 39
 
 ## Acceptance criteria
 
-- [ ] 網頁維持原版數值，重新產生後與改版前的數值相同（差異由判斷者逐筆查證）
-- [ ] 新建 `build_page.py --check`（現在的 `build_page.py` 只有 23 行、沒有這個選項）並通過；現行 `gen_growth.py` 讀 `workspace/growth_table/raw_tables.json`，改成自己從遊戲檔產生，不假設暫存區已有資料
-- [ ] 新建單元測試（repo 中還沒有），以 `fd2-knowledge` 的排名與成長資料當獨立期望值，對不上的交判斷者依原版遊戲檔與 asm 判定
-- [ ] 需要的規則（法術習得、戰場加入者的等級等）已在素材文件查證
+- [x] 網頁維持原版數值，重新產生後與改版前的數值相同（差異由判斷者逐筆查證）
+- [x] 新建 `build_page.py --check`（現在的 `build_page.py` 只有 23 行、沒有這個選項）並通過；現行 `gen_growth.py` 讀 `workspace/growth_table/raw_tables.json`，改成自己從遊戲檔產生，不假設暫存區已有資料
+- [x] 新建單元測試（repo 中還沒有），以 `fd2-knowledge` 的排名與成長資料當獨立期望值，對不上的交判斷者依原版遊戲檔與 asm 判定
+- [x] 需要的規則（法術習得、戰場加入者的等級等）已在素材文件查證
 
 依據：[spec](../spec.md)。
 
 ## Comments
 
-- 第 39 張交接（加入等級）：14 名角色由出場紀錄加入，加入後的等級來自出場紀錄，該章結尾 `fd2_save_runtime_char_to_template` 會整筆寫回隊伍；名單與等級見 `assets/characters.md`「由出場紀錄決定的角色」。`gen_growth.py` 第 205 行用 `character_base` 的等級當加入等級，網頁也照此顯示（例如哈諾 3，實際 1），14 名中有 11 名不同；`tools/growth_table/_index.md`「補充機制」寫的「不影響 roster 等級」與此相反。這是「與改版前的數值相同」那條要逐筆查證的差異。
-- 第 39 張交接（種族名）：`gen_growth.py` 第 81 行附近的「魔神」「魔物」應為「元素」「其他」，見 `assets/races.md`。
+- 網頁現在直接由原版遊戲檔（`fd2_game_files/` 與 Ghidra 的位址）產生，32 名角色中 21 名的數值與改版前完全相同。另外 11 名的加入等級錯了：舊版用基礎表的等級，但他們加入後，章末 `fd2_save_runtime_char_to_template`（0x11506）會把戰場單位整筆寫回隊伍，所以等級是該章的出場紀錄。最小成長的數值不變，最大成長跟著等級改變：
+
+  | 角色 | 改前 | 改後 | | 角色 | 改前 | 改後 |
+  |---|---|---|---|---|---|---|
+  | 哈諾 | 3 | 1 | | 卡里斯 | 12 | 20 |
+  | 洛娜 | 8 | 12 | | 羅蘭 | 5 | 7 |
+  | 瑪琳 | 8 | 6 | | 謝多 | 5 | 7 |
+  | 貝克威 | 8 | 9 | | 聖寇拉斯 | 15 | 18 |
+  | 羅德曼 | 10 | 20 | | 渥德 | 25 | 50 |
+  | 莎拉 | 8 | 12 | | | | |
+
+- 種族名改由名稱表讀出。舊程式的「魔神」「魔物」應為「元素」「其他」，但沒有可加入的角色屬於這兩族，網頁上看不到差異。
+- 攻略與遊戲不同的六處都是攻略錯，判定與依據在 `tools/growth_table/page.md`「攻略本的錯誤」。攻略的含裝備排名、魔抗與暴擊不在網頁上，沒有比對。
+- 網頁的說明文字與標示也依 asm 改正：最小與最大值的前提（LV40 才轉職、不使用永久提高屬性的道具）、轉職資格、不可轉職角色的徽章，以及蓋亞、渥德與可轉職角色一起比較時的橫軸標示。
+- 給第 41 張：
+  - `gen_growth.py` 的 `load()` 回傳每名角色的 `Character`（含每個職業的 `Form`），`page_data()` 轉成網頁內嵌的資料；每個職業段有 `form`（形態編號）與 `spell_idx`（法術習得表的列號）。
+  - 法術清單與加入條件的文字還沒放進資料，來源是 `assets/tables/spell_learning.md` 與 `assets/characters.md`「加入時機」。
+  - `verify_js.mjs` 沒有改也沒有執行（本機沒有 Node）；`verify_js_browser.js` 可以用。
