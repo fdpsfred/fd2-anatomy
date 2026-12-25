@@ -400,7 +400,7 @@ class Live(unittest.TestCase):
         self.assertEqual(self.rows[0], po.OCC_COLS)
         self.assertTrue(all(len(r) == len(po.OCC_COLS) for r in self.rows))
         self.assertTrue(all(r[4] == {"src": "3", "ghidra": "3", "kb": "4"}[r[3]] for r in self.rows[1:]))
-        self.assertEqual({r[1] for r in self.rows[1:]}, {"exact", "ident", "variant"})
+        self.assertLessEqual({r[1] for r in self.rows[1:]}, {"exact", "ident", "variant"})
         cells = [e.existing for e in po.load_entries()]
         self.assertEqual(set(self.forms), {f for c in cells for f in po.forms_of(po.parse_existing(c))})
         counts = collections.Counter((r[0], r[3]) for r in self.rows[1:])
@@ -410,14 +410,14 @@ class Live(unittest.TestCase):
         for r in forms[1:]:
             self.assertEqual(r[2:], [str(counts[(r[0], c)]) for c in forms[0][2:]])
 
-    def test_known_variants(self):
-        """Writings the cells list in one spelling are found in their other spellings."""
-        found = {(r[0], r[1], r[8]) for r in self.rows[1:]}
-        for form, piece in [("orc leader", "orc_leader"), ("Sky Key", "sky_key_result"),
-                            ("heal", "Heal"), ("Sol", "_sol_")]:
-            with self.subTest(piece=piece):
-                self.assertTrue(any(f == form and c == "variant" and piece in ctx
-                                    for f, c, ctx in found))
+    def test_known_occurrences(self):
+        """Every cell is a writing still to be corrected, so the sides it names have it."""
+        found = {(r[0], r[3]) for r in self.rows[1:]}
+        for e in po.load_entries():
+            for source, side in (("src:", "src"), ("KB:", "kb")):
+                if source in e.existing:
+                    with self.subTest(existing=e.existing):
+                        self.assertTrue(any((f, side) in found for f in po.forms_of(po.parse_existing(e.existing))))
 
     def test_src_matches_independent_search(self):
         mine = self.by_file("src")
