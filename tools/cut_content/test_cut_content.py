@@ -16,7 +16,7 @@ import game_data  # noqa: E402
 import program  # noqa: E402
 import story  # noqa: E402
 import survey  # noqa: E402
-from kinds import EMPTY_USED, LIMITED, UNSURE, ZERO  # noqa: E402
+from kinds import EMPTY, EMPTY_USED, LIMITED, UNREAD, UNSURE, ZERO  # noqa: E402
 
 PROG = program.Program()
 DATA = game_data.GameData(PROG.facts)
@@ -39,12 +39,29 @@ class ProgramSide(unittest.TestCase):
             self.assertTrue(any(want in t for t in texts), (want, texts))
 
     def test_reachability_starts_at_the_entry_point_and_narrows_dispatch_tables(self):
-        full = PROG.reachable({})
+        full = PROG.reachable({})[0]
         self.assertLessEqual({"main", "fd2_game_main_loop", "fd2_chapter_30_end"}, full)
         self.assertNotIn("fd2_render_battle_preview_screen", full)
-        gone = full - PROG.reachable({"data_fd2_chapter_event_handler_table": set()})
+        gone = full - PROG.reachable({"data_fd2_chapter_event_handler_table": set()})[0]
         self.assertTrue(gone)
         self.assertTrue(all(n.startswith("fd2_") for n in gone), gone)
+
+
+    def test_a_function_in_two_pieces(self):
+        """The loop of fd2_check_battle_end_condition lies behind the next function; its exit is 0x206c4."""
+        rows = PROG.code["fd2_check_battle_end_condition"]
+        self.assertEqual(sum(i.size for i in rows), next(iter(PROG.ghidra.functions["fd2_check_battle_end_condition"]))[1])
+        self.assertEqual((rows[-1].addr, rows[-1].op), (0x206C4, "ret"))
+        self.assertFalse(any("fd2_load_chapter_battle_data" in i.text for i in rows))
+        self.assertEqual(PROG.func_at(0x205DF), "fd2_init_battle_state_for_chapter")
+
+    def test_stores_are_told_from_reads(self):
+        """0x11ac9 only writes the BIOS tick word; the movement cost table is only read or passed on."""
+        name = "data_fd2_input_idle_current_bios_tick_word"
+        slots = [s for s, t in PROG.fix.items() if t == PROG.addr(name)]
+        self.assertTrue(slots and all(map(PROG.stores, slots)))
+        slots = [s for s, t in PROG.fix.items() if t == PROG.addr("data_fd2_battle_movement_cost_table")]
+        self.assertTrue(slots and not any(map(PROG.stores, slots)))
 
 
 class GameFiles(unittest.TestCase):
@@ -156,7 +173,24 @@ class Rules(unittest.TestCase):
         self.assertEqual(status("圖集格", (0x01, 0x13), (0x05, 0x3A), (0x06, 0x7D), (0x36, 0x6D), (0x0D, 0x17)), {ZERO})
         self.assertEqual(status("圖集格", (0x01, 0x12), (0x05, 0x82), (0x06, 0x4A), (0x06, 0x4C), (0x0C, 0x17)), {None})
         self.assertEqual(status("戰鬥背景", 38, 45), {ZERO})
-        self.assertEqual(status("戰鬥圖", (337, 19), (0x20 * 3, 0)), {None})
+        self.assertEqual(status("戰鬥圖", (337, 18), (0x20 * 3, 0), (0x27 * 3 + 1, 0)), {None})
+
+    def test_pictures_of_casts_and_fights(self):
+        """Enemies never cast spell 8, the ending skips frames held for 0 ticks, unarmed units never attack."""
+        self.assertEqual(status("圖像條目", 0x1E), {ZERO})
+        self.assertEqual(status("圖集格", *[(0x1E, i) for i in range(0x20)]), {ZERO})
+        self.assertEqual(status("圖像條目", 0x12, 0x14, 0x1C, 0x21, 0x2B, 0x2C), {None})
+        self.assertEqual(status("圖集格", (0x06, 0x4C), (0x02, 3 * 0x19)), {None})
+        self.assertEqual(status("戰鬥圖", (337, 19)), {ZERO})
+        self.assertEqual(status("戰鬥圖", *[(None, 3 * f + 1) for f in (0x85, 0x86, 0x87)]), {EMPTY})
+        self.assertEqual(status("戰鬥圖", (None, 3 * 0x30 + 1)), {EMPTY_USED})
+
+    def test_data_objects(self):
+        at = PROG.addr
+        self.assertEqual(status("執行檔資料", at("data_fd2_ui_game_options_menu_slots_template"),
+                                at("data_fd2_audio_bgm_driver_handle")), {UNREAD})
+        self.assertEqual(status("執行檔資料", at("data_fd2_battle_end_code")), {None})
+        self.assertNotIn(0x51555, kind("執行檔資料").entries)
 
     def test_text_units_items_and_spells(self):
         self.assertEqual(status("文字", (0, 0), (0, 0x226), (1, 0x0A), (32, 0x0A)), {ZERO})
@@ -166,11 +200,20 @@ class Rules(unittest.TestCase):
         self.assertEqual(status("道具", 0x0C, 0xA3), {ZERO})
         self.assertEqual(status("道具", 0x0D, 0x4C), {LIMITED})
         self.assertEqual(status("法術", 0x1F), {ZERO})
-        self.assertEqual(status("法術", 0x09, 0x0D, 0x1C), {LIMITED})
+        self.assertEqual(status("法術", 0x09), {LIMITED})
+        self.assertEqual(status("法術", 0x0D, 0x1C), {None})       # units the player commands on maps 4 and 22
+
+    def test_a_guest_learns_from_the_level_of_its_record(self):
+        """Marin joins at level 8, but fights on map 4 as a level 6 unit of the player: level 7 comes there."""
+        self.assertEqual(status("習得法術", (1, 0)), {None})
+        self.assertEqual(status("習得法術", (17, 0)), {ZERO})
 
     def test_sound_events_and_files(self):
         self.assertEqual(status("音樂", 0, 2, 5, 7, 9), {EMPTY_USED})
         self.assertEqual(status("音效", (0x33, 3)), {ZERO})
+        refs = {r for e in kind("音效").entries.values() for r in e.refs}
+        self.assertFalse([r for r in refs if "第 314 條" in r or "第 118 條" in r])     # silent: a cast, the ending
+        self.assertTrue([r for r in refs if "第 313 條" in r])
         self.assertEqual(status("音效", (0x5B, 2), (0x5E, 2), (0x5C, 1)), {None})
         self.assertEqual(status("回合事件", (26, 1)), {ZERO})
         self.assertEqual(status("遊戲檔案", "NULL.MDI"), {UNSURE})

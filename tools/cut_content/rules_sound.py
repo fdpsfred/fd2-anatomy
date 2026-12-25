@@ -131,11 +131,11 @@ def samples(sv) -> Kind:
                         k.use([(b, a.value) for b in figani], f"沒打中的音效（{where}）", live)
                 else:
                     raise LookupError(f"{where}：音效庫 {bank} 沒有規則")
-    for sheet, frames in sv.poses_shown.items():
+    for sheet, frames in sv.poses_heard.items():
         pose = sv.d.pose_sheet(sheet)
         if pose and pose.sfx_bank:
             b = figani[pose.sfx_bank - 1]
-            for fr in frames:
+            for fr in sorted(frames):
                 if pose.sfx[fr]:
                     k.use([(b, pose.sfx[fr])], f"FIGANI.DAT 第 {sheet} 條第 {fr} 格")
     return k

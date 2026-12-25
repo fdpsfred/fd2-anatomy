@@ -21,6 +21,7 @@ from facts import Facts  # noqa: E402
 OUT = REPO / "workspace" / "cut_content"
 MAX_BACK = 60          # instructions followed backwards from a call to its pushes
 STOP = {"ret", "retf", "iret", "iretd", "jmp"}
+STORES = {"mov", "pop", "fst", "fstp", "fist", "fistp"}       # and set*: they overwrite the first operand
 
 
 @dataclass(frozen=True)
@@ -48,8 +49,52 @@ class Program:
         self.ghidra = self.facts.ghidra
         self.img = self.facts.image.img
         self.fix = self.facts.image.fix
-        self._starts = sorted((a, size, n) for n, s in self.ghidra.functions.items() for a, size in s)
+        self._entries = {a: n for n, s in self.ghidra.functions.items() for a, _ in s}
+        self._starts = self._spans()
         self._start_list = [a for a, _, _ in self._starts]
+
+    def _spans(self) -> list[tuple[int, int, str]]:
+        """(address, size, function) of every contiguous piece of code. Ghidra's export gives the entry and
+        the number of bytes of a body; the other pieces of a body are found by following the code."""
+        md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+        whole = sorted((a, size, n) for n, s in self.ghidra.functions.items() for a, size in s)
+        starts = [a for a, _, _ in whole]
+        out, split = [], []
+        for k, (a, size, n) in enumerate(whole):
+            room = starts[k + 1] - a if k + 1 < len(whole) else size
+            out.append((a, min(size, room), n))
+            if size > room:
+                split.append((a, size, n))
+        taken = sorted((a, a + size) for a, size, _ in out)
+        firsts = [lo for lo, _ in taken]
+        for a, size, n in split:
+            seen: set[int] = set()
+            own: dict[int, int] = {}
+            todo = [a]
+            while todo:                            # through other functions too: a tail may be shared
+                at = todo.pop()
+                i = None if at in seen else next(md.disasm(bytes(self.img[at:at + 16]), at), None)
+                if i is None:
+                    continue
+                seen.add(at)
+                k = bisect_right(firsts, at) - 1
+                if k < 0 or at >= taken[k][1] or taken[k][0] == a:
+                    own[at] = i.size
+                if i.mnemonic not in STOP:
+                    todo.append(at + i.size)
+                if i.mnemonic[0] == "j" and re.fullmatch(r"0x[0-9a-f]+", i.op_str):
+                    todo.append(int(i.op_str, 16))
+            pieces: list[list[int]] = []
+            for at in sorted(own):
+                if pieces and pieces[-1][1] == at:
+                    pieces[-1][1] += own[at]
+                else:
+                    pieces.append([at, at + own[at]])
+            found = [(lo, hi - lo, n) for lo, hi in pieces]
+            if n.startswith("fd2_") and sum(s for _, s, _ in found) != size:
+                raise LookupError(f"{n} 的範圍找到 {found}，和 Ghidra 的 {size} byte 不同")
+            out = [x for x in out if x[0] != a] + found
+        return sorted(out)
 
     # ------------------------------------------------------------ names
     @cached_property
@@ -59,7 +104,7 @@ class Program:
             for a in addrs:
                 if a not in out or out[a].startswith(("L_", "LAB_", "DAT_", "switch")):
                     out[a] = n
-        out.update({a: n for a, _, n in self._starts})
+        out.update(self._entries)
         return out
 
     @cached_property
@@ -109,11 +154,13 @@ class Program:
         return out
 
     def find(self, func: str, pattern: str) -> int:
-        """Address of the first instruction of func whose text matches; the asm basis of a rule."""
-        rx = re.compile(pattern)
-        for i in self.code[func]:
-            if rx.search(i.text):
-                return i.addr
+        """Address of the first instruction of func whose text matches; the asm basis of a rule.
+        " ; " in the pattern separates consecutive instructions."""
+        rx = [re.compile(x) for x in pattern.split(" ; ")]
+        rows = self.code[func]
+        for k in range(len(rows) - len(rx) + 1):
+            if all(r.search(i.text) for r, i in zip(rx, rows[k:])):
+                return rows[k].addr
         raise LookupError(f"{func} 裡找不到 {pattern!r}：規則的 asm 依據已經不成立")
 
     @cached_property
@@ -124,12 +171,11 @@ class Program:
         for rows in self.code.values():
             for prev, cur in zip([None] + rows, rows):
                 insn[cur.addr] = cur
-                if prev and prev.op not in STOP:
+                if prev and prev.op not in STOP and prev.addr + prev.size == cur.addr:
                     preds.setdefault(cur.addr, []).append(prev.addr)
-        firsts = {rows[0].addr for rows in self.code.values() if rows}
         for i in list(insn.values()):                  # a function without a RET runs into the next one
             after = i.addr + i.size
-            if i.op not in STOP and after in firsts and i.addr not in preds.get(after, ()):
+            if i.op not in STOP and after in self._entries and i.addr not in preds.get(after, ()):
                 preds.setdefault(after, []).append(i.addr)
         for i in list(insn.values()):
             if i.op[0] == "j" and re.fullmatch(r"0x[0-9a-f]+", i.args):
@@ -149,7 +195,7 @@ class Program:
     def calls(self) -> dict[str, list[tuple[str, int]]]:
         """Callee -> (caller, address) of each direct call or tail jump."""
         out: dict[str, list[tuple[str, int]]] = {}
-        entry = {a: n for a, _, n in self._starts}
+        entry = self._entries
         for f, rows in self.code.items():
             for i in rows:
                 if (i.op == "call" or i.op[0] == "j") and re.fullmatch(r"0x[0-9a-f]+", i.args):
@@ -163,7 +209,7 @@ class Program:
         """What runs when func is called: the functions it calls or jumps to, and the address and size of
         each instruction. The compiler shares code between functions, so the walk follows jumps into others."""
         insn, _ = self._flow
-        entry = {a: n for a, _, n in self._starts}
+        entry = self._entries
         body: dict[int, int] = {}
         callees: set[str] = set()
         todo = [a for a, _ in self.ghidra.functions[func]]
@@ -250,11 +296,11 @@ class Program:
         return out
 
     # ------------------------------------------------------------ reachability
-    def reachable(self, tables: dict[str, set[int]]) -> set[str]:
-        """Functions reached from the entry point through calls, jumps and function pointers.
+    def reachable(self, tables: dict[str, set[int]]) -> tuple[set[str], set[int]]:
+        """Functions, and data items, reached from the entry point through calls, jumps and pointers.
 
         `tables` narrows dispatch tables: only the listed entries count as taken."""
-        entry = {a: n for a, _, n in self._starts}
+        entry = self._entries
         ptrs: dict[int, list[int]] = {}
         spans = {}
         for a, (size, _, _) in self.ghidra.items.items():
@@ -298,7 +344,7 @@ class Program:
             todo += callees
             for t in {self.fix[s] for a, size in body.items() for s in range(a, a + size) if s in self.fix}:
                 visit(t)
-        return done
+        return done, seen_data
 
     def _entry_function(self) -> str:
         blob = self.facts.game_bytes("FD2.LE")
@@ -322,6 +368,26 @@ class Program:
             if f:
                 out.setdefault(f, slot)
         return out
+
+    def stores(self, slot: int) -> bool:
+        """Whether the instruction holding the relocated address at slot only overwrites what is there."""
+        i = self._insn_at(slot)
+        if i is None:
+            return False
+        first, *rest = i.args.split(", ")
+        target = f"{self.fix[slot]:#x}"
+        return ((i.op in STORES or i.op.startswith("set")) and "[" in first and target in first
+                and not any(target in r for r in rest))
+
+    def _insn_at(self, a: int) -> Insn | None:
+        starts, rows = self._insns
+        k = bisect_right(starts, a) - 1
+        return rows[k] if k >= 0 and a < rows[k].addr + rows[k].size else None
+
+    @cached_property
+    def _insns(self) -> tuple[list[int], list[Insn]]:
+        rows = sorted(self._flow[0].values(), key=lambda i: i.addr)
+        return [i.addr for i in rows], rows
 
     # ------------------------------------------------------------ tables
     def size(self, name: str) -> int:

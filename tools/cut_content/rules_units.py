@@ -82,25 +82,22 @@ def items(sv) -> Kind:
 
 
 def spells(sv) -> Kind:
-    k = Kind(sv, "法術", "data_fd2_battle_spell_effect_table", "查過角色初始法術、升級習得表、出場紀錄的法術與道具的使用效果")
+    k = Kind(sv, "法術", "data_fd2_battle_spell_effect_table", "查過角色初始法術、升級習得表、由玩家操作的出場單位的法術與道具的使用效果")
     base, names = sv.p.addr("data_fd2_battle_spell_effect_table"), _names(sv, "spell_id")
     for s, r in enumerate(sv.p.table("data_fd2_battle_spell_effect_table", "<HBBBBB")):
         k.add(s, f"法術 {s:#04x} {names.get(s, '')}".strip(), f"{base + 7 * s:#x}", note=f"資料 {r}",
               empty=not any(r))
-    for form, known in sv.u.learned.items():
-        for s, how in known.items():
-            k.use([s], how.why)
-    for form, known in sv.u.spell_users.items():
-        for s, how in known.items():
-            if how.placed:
-                k.limit([s], f"玩家學不到，只有形態 {form:#04x} 使用（{how.why}）")
-    effects = sv.p.enum("item_use_effect")
-    casting = {effects[e] for e in ("USE_EFFECT_SPELL_DAMAGE", "USE_EFFECT_FLASH_SPELL_DAMAGE",
-                                    "USE_EFFECT_BEAM_SPELL_DAMAGE")}
-    for i in sv.party_items:
-        r = sv.item_rows[i]
-        if r[9] in casting:
-            k.use([r[10]], f"道具 {i:#04x} 的使用效果")
+    for known in sv.u.player_spells.values():
+        for s, why in known.items():
+            k.use([s], why)
+    for forms in sv.u.computer_spells.values():
+        for form, known in forms.items():
+            for s, why in known.items():
+                k.limit([s], f"玩家不能使用，只有電腦操作的形態 {form:#04x} 使用（{why}）")
+    for s, items in sv.item_spells.items():
+        for i in items:
+            if i in sv.party_items:
+                k.use([s], f"道具 {i:#04x} 的使用效果")
     return k
 
 
@@ -116,7 +113,7 @@ def learning(sv) -> Kind:
             lv, sp = r[2 * j], r[2 * j + 1]
             k.add((i, j), f"第 {i} 列第 {j} 格", f"{base + 12 * i + 2 * j:#x}", empty=(lv, sp) == (NONE, NONE),
                   note=f"形態 {_hexes(owners) or '無'}：{lv} 級習得法術 {sp:#04x}")
-    for f, known in sv.u.learned.items():
+    for f, known in (*sv.u.learned.items(), *sv.u.guests_learn.items()):
         i = growth[f]
         if i == NONE:
             continue
@@ -187,7 +184,9 @@ def events(sv) -> list[Kind]:
             blank = i not in pickups and (kind, param) in ((0, 0), (NONE, 0xFFFF))
             pick.add((c, i), f"地圖 {c} 的寶箱或埋藏物 {i}", f"FDFIELD.DAT+{s.offset('pickup', i):#x}", empty=blank,
                      group=(c, "none") if blank else None, title=f"地圖 {c} 的空格", note="" if blank else f"種類 {kind}、參數 {param:#x}")
-            if i in pickups and battle:
+            if i in pickups and battle and i not in sv.s.walkable_pickups(c):
+                pick.use([(c, i)], f"事件用這個編號換掉圖磚，單位走不上去（FDFIELD.DAT+{pickups[i]:#x}）")
+            elif i in pickups and battle:
                 pick.use([(c, i)], f"地圖格 FDFIELD.DAT+{pickups[i]:#x}")
             elif not blank:
                 pick.entries[c, i].reason = scene if not battle else "地圖上沒有對應的寶箱或埋藏格"
@@ -235,8 +234,20 @@ def towns(sv) -> Kind:
     return k
 
 
-# data_orphan_* items of the C library, not of the game
-NOT_GAME = {"data_orphan_52a4d_ptr_to_open_files_list_head"}
+# data_orphan_* items that are not of the game: one of the C library, and two bits of filler that pad the
+# strings of AIL to the next multiple of four
+NOT_GAME = {"data_orphan_52a4d_ptr_to_open_files_list_head",
+            "data_orphan_string_51555_T_space_3b_final_unreachable_unknown",
+            "data_orphan_string_515af_space_1b_final_unreachable_unknown"}
+# Initial values copied to the stack and then overwritten before use: the copy, then the four stores.
+OVERWRITTEN = {"data_fd2_ui_game_options_menu_slots_template": ("fd2_game_options_menu_loop", (
+    r"^mov esi, data_fd2_ui_game_options_menu_slots_template",
+    *[rf"^add eax, 0x[0-9a-f]+$ ; ^mov dword ptr \[esp \+ {at:#x}\], eax$" for at in (0x10, 0x14, 0x18, 0x1C)]))}
+
+
+def _holder(starts: list[int], slot: int) -> int:
+    """The data item a pointer lies in."""
+    return starts[bisect_right(starts, slot) - 1]
 
 
 def data_objects(sv) -> Kind:
@@ -246,6 +257,7 @@ def data_objects(sv) -> Kind:
     for slot, target in sv.p.fix.items():
         by_target.setdefault(target, []).append(slot)
     targets = sorted(by_target)
+    written: dict[int, list[str]] = {}
     for a in starts:
         name = sv.p.names.get(a, "")
         if not (name.startswith("data_fd2_") or "orphan" in name or not name) or sv.p.func_at(a):
@@ -257,7 +269,19 @@ def data_objects(sv) -> Kind:
         for t in targets[bisect_right(targets, a - 1):bisect_right(targets, a + size - 1)]:
             for slot in by_target[t]:
                 f = sv.p.func_at(slot)
-                k.use([a], f"{f or sv.p.symbol(slot)} {slot:#x}", live=f is None or f in sv.reach)
+                if sv.p.stores(slot):
+                    written.setdefault(a, []).append(f"{f} {slot:#x}")
+                    continue
+                k.use([a], f"{f or sv.p.symbol(slot)} {slot:#x}",
+                      live=f in sv.reach if f else _holder(starts, slot) in sv.data_reached)
+        if a in written and not k.entries[a].refs and not k.entries[a].dead:
+            k.entries[a].unread = f"只有寫入，沒有讀取：{'、'.join(written[a][:3])}"
+    for name, (func, patterns) in OVERWRITTEN.items():
+        at = [sv.p.find(func, p) for p in patterns]
+        e = k.entries[sv.p.addr(name)]
+        if not all(r.startswith(func + " ") for r in e.refs):
+            raise LookupError(f"{name} 另有使用者：{e.refs}")
+        e.refs, e.unread = [], f"複製到堆疊後，每一格都在使用前被覆寫（{func} {at[0]:#x}～{at[-1]:#x}）"
     return k
 
 

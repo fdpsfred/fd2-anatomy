@@ -15,18 +15,17 @@ FORM_REWRITES = (("fd2_chapter_event_handler_1e__ch9_laiting_defeat", "CHAR_LAIT
                  ("fd2_chapter_29_end", "UNIT_SKY_FIEND"))
 
 
-
 class Known(NamedTuple):
     """How a form has a spell; slot is its cell in the row of the spell learning table, None for a start spell."""
     why: str
     slot: int | None = None
-    placed: bool = False             # from a spawn record, not from the player's own form
 
 
 class Units:
     def __init__(self, prog: Program, data: GameData, story: Story):
         self.p, self.d, self.s = prog, data, story
         self.id = {**prog.enum("char_id")}
+        self.team = prog.enum("team")
 
     # ------------------------------------------------------------ player characters
     @cached_property
@@ -108,8 +107,8 @@ class Units:
 
     # ------------------------------------------------------------ spells
     @cached_property
-    def learned(self) -> dict[int, dict[int, Known]]:
-        """Player form -> spells it can know -> how."""
+    def _level_ups(self):
+        """(form, level) -> spells a unit that starts there learns -> how."""
         growth = [r[10] for r in self.p.table("data_fd2_battle_character_growth_table", "<11B")]
         rows = [list(zip(r[::2], r[1::2])) for r in self.p.table("data_fd2_battle_spell_learning_table", "<12B")]
         top = 0x28                                    # LEVEL_MAX
@@ -122,7 +121,12 @@ class Units:
             return {sp: Known(f"形態 {form:#04x} 升到 {lv} 級習得", j) for j, (lv, sp) in enumerate(rows[i])
                     if (lv, sp) != (NONE, NONE) and level < lv <= top}
 
-        out = {}
+        return from_level
+
+    @cached_property
+    def learned(self) -> dict[int, dict[int, Known]]:
+        """Player form -> spells it can know -> how."""
+        from_level, out = self._level_ups, {}
         for c in self.joined:
             base = {s: Known(f"角色 {c:#04x} 加入時就會") for s in self.characters[c]["spells"]}
             base.update(from_level(c, self.characters[c]["level"]))
@@ -132,11 +136,38 @@ class Units:
         return out
 
     @cached_property
-    def spell_users(self) -> dict[int, dict[int, Known]]:
-        """Form -> spells -> how it has them, player and placed units together."""
-        out = {f: dict(v) for f, v in self.learned.items()}
+    def guests(self) -> list[tuple[int, object]]:
+        """(map, spawn record) of each unit placed on the player's side: the player gives it orders."""
+        return [(c, r) for c in range(self.s.chapters) for r in self.s.placed_spawns(c)
+                if r.team == self.team["TEAM_PLAYER"]]
+
+    @cached_property
+    def guests_learn(self) -> dict[int, dict[int, Known]]:
+        """The same for the units of `guests`: they gain levels from the level of their record."""
+        out: dict[int, dict[int, Known]] = {}
+        for _, r in self.guests:
+            for s, k in self._level_ups(r.char_id, r.level).items():
+                out.setdefault(r.char_id, {}).setdefault(s, k)
+        return out
+
+    @cached_property
+    def player_spells(self) -> dict[int, dict[int, str]]:
+        """Form the player gives orders to -> spells -> how it has them."""
+        out = {f: {s: k.why for s, k in v.items()} for f, v in self.learned.items()}
+        for c, r in self.guests:
+            for sp in r.spells:
+                out.setdefault(r.char_id, {}).setdefault(sp, f"由玩家操作的地圖 {c} 出場紀錄 {r.index}")
+        for f, v in self.guests_learn.items():
+            for sp, k in v.items():
+                out.setdefault(f, {}).setdefault(sp, k.why)
+        return out
+
+    @cached_property
+    def computer_spells(self) -> dict[int, dict[int, dict[int, str]]]:
+        """Team moved by the computer -> form -> spells -> how it has them."""
+        out: dict[int, dict[int, dict[int, str]]] = {t: {} for n, t in self.team.items() if n != "TEAM_PLAYER"}
         for c in range(self.s.chapters):
             for r in self.s.placed_spawns(c):
-                for sp in r.spells:
-                    out.setdefault(r.char_id, {}).setdefault(sp, Known(f"地圖 {c} 出場紀錄 {r.index}", placed=True))
+                for sp in r.spells if r.team in out else ():
+                    out[r.team].setdefault(r.char_id, {}).setdefault(sp, f"地圖 {c} 出場紀錄 {r.index}")
         return out

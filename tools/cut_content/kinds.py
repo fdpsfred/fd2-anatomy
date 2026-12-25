@@ -7,6 +7,7 @@ ZERO = "零引用"
 LIMITED = "玩家接觸不到"
 DEAD = "只被走不到的程式引用"
 UNSURE = "判斷不出來"
+UNREAD = "內容沒有被使用"
 EMPTY = "內容是空的"
 EMPTY_USED = "有引用但內容是空的"
 
@@ -21,6 +22,7 @@ class Entry:
     limited: list[str] = field(default_factory=list)     # reachable, but never for the player
     reason: str = ""                 # why this item has no reference, when it is not Kind.absence
     unsure: str = ""                 # what cannot be decided from the code and the data
+    unread: str = ""                 # written or copied, but its content never matters: how
     empty: bool = False              # the slot holds nothing
     group: object = None             # clues with equal group and status are written as one, with this title
     title: str = ""
@@ -31,6 +33,8 @@ class Entry:
         """None: used by something the game can reach."""
         if self.unsure:
             return UNSURE
+        if self.unread:
+            return UNREAD
         if self.refs:
             return EMPTY_USED if self.empty else None
         if self.limited:

@@ -9,8 +9,8 @@ from kinds import Kind
 
 LOAD = "fd2_load_dat_resource"
 FACES, SETS = 4, 3                 # frames of a portrait; idle, attack and cast sheet of a form
+IDLE, ATTACK, CAST = range(SETS)
 TRANSPARENT_RUN = 0xD7             # a row of 24 transparent pixels in the 24x24 run code
-TRANSPARENT_TILE = 5               # terrain class nobody can stand on (story.py reads the same attribute)
 SKILLS = {0x18, 0x1C, 0x1D, 0x1E}       # spells run by fd2_execute_special_attack_skill
 
 UI, EFFECT, MENU, CURSOR = ("data_fd2_ui_anim_sprite_sheet_ptr", "data_fd2_resource_effect_sheet_ptr",
@@ -46,7 +46,7 @@ SHEET_RULES = {
            ("fd2_play_spell_cast_sequence", r"cmp edi, 4$", set(range(0x0B, 0x17)), "施法時背景變色"),
            ("fd2_play_figani_animation_loop", r"\+ eax\*4 \+ 6\]", set(range(0x0B, 0x17)), "施法時背景變色")],
     0x07: [("fd2_render_title_menu_options", r"mov eax, 6$", set(range(1, 7)), "標題選單"),
-           ("fd2_title_attract_and_main_menu", r"push 0$", {0}, "標題選單底圖")],
+           ("fd2_title_attract_and_main_menu", r"^push 0$ ; ^push ebx$ ; ^push 0x140$", {0}, "標題選單底圖")],
     0x09: [("fd2_animate_party_addition_with_appear_effect", r"cmp dword ptr \[esp \+ 0xc\], 0xc$", set(range(12)), "加入隊伍的特效")],
     0x12: [("fd2_tick_cast_anim_fire", r"_frame_counter_array\], 0x10$", set(range(0x10)), "施法動畫")],
     0x13: [("fd2_tick_cast_anim_blaze", r"add eax, 0xf$", set(range(0x1E)), "施法動畫")],
@@ -59,13 +59,13 @@ SHEET_RULES = {
     0x27: [("fd2_tick_cast_anim_skyfire", r"_frame_counter_array\], 0xb$", set(range(33)), "施法動畫")],
     0x2C: [("fd2_tick_cast_anim_death_curse", r"mov eax, 0x3c$", set(range(31)), "施法動畫")],
     0x2D: [("fd2_chapter_event_handler_3d__ch26_ward_recruit", r"cmp ebx, 0x3b$", set(range(0x3B)), "過場")],
-    0x36: [("fd2_play_game_ending_cinematic", r"push 0$", {0}, "結局"),
+    0x36: [("fd2_play_game_ending_cinematic", r"^push ebx$ ; ^push 0$ ; ^push eax$", {0}, "結局"),
            ("fd2_play_game_ending_cinematic", r"push 9$", {9}, "結局"),
            ("fd2_play_game_ending_cinematic", r"cmp ebx, 0x6d$", set(range(0x0C, 0x6D)), "結局"),
            ("fd2_play_game_ending_cinematic", r"add edi, 5$", set(range(1, 9)), "結局")],
     0x3A: [("fd2_play_game_ending_cinematic", r"cmp ebx, 0x14$", set(range(0x14)), "結局")],
-    0x4F: [("fd2_play_game_over_sequence", r"push 1$", {0, 1}, "遊戲結束")],
-    **{e: [("fd2_execute_summon_spell_cast", r"movzx eax, byte ptr \[edi\]$", None, "召喚動畫")] for e in range(0x41, 0x45)},
+    0x4F: [("fd2_play_game_over_sequence", rf"^push {i}$ ; ^push ebx$", {i}, "遊戲結束") for i in (0, 1)],
+    **{e: [("fd2_execute_summon_spell_cast", r"^movzx eax, byte ptr \[edi\]$ ; ^cmp ebx, eax$", None, "召喚動畫")] for e in range(0x41, 0x45)},
 }
 ENEMY_SHEETS = {0x14: 0x12, 0x15: 0x13, 0x17: 0x16, 0x19: 0x18, 0x1E: 0x1C, 0x21: 0x20, 0x26: 0x25, 0x2B: 0x27}
 DRAGON_SHEETS = (0x1A, 0x1B)
@@ -121,7 +121,7 @@ def entries(sv) -> Kind:
     p.find("fd2_title_attract_and_main_menu", r"lea eax, \[esi \+ 0x45\]")
     p.find("fd2_execute_summon_spell_cast", r"add eax, 0x21$")
     p.find("fd2_run_town_shop_menu", r"mov esi, 0x3f$")
-    summons = {s + 0x21 for s in sv.spells_cast if s >= 0x20}
+    summons = {s + 0x21 for s in sv.player_spells if s >= 0x20}
     tables = {"fd2_execute_summon_spell_cast": "data_fd2_battle_summon_spell_sfx_bank_index_table",
               "fd2_load_figani_sfx_bank": "data_fd2_audio_figani_sfx_bank_fdother_index_lut",
               "fd2_chapter_transition_menu": "data_fd2_chapter_town_picture_resource_table"}
@@ -145,17 +145,25 @@ def entries(sv) -> Kind:
             raise LookupError(f"{func} {a.call:#x}：條目編號是算出來的，沒有規則")
         k.use(sorted({a.value} if a.value is not None else dynamic[func]), f"{func} {a.push:#x}",
               live=a.func is None or func in sv.reach)
+    for s, e in enumerate(p.table(ENEMY_TABLE)):
+        if not k.entries[e].refs:
+            k.entries[e].reason = f"敵方施放法術 {s:#04x} 時才載入，沒有敵方單位會這個法術"
     return k
+
+
+ENEMY_TABLE = "data_fd2_battle_spell_enemy_sprite_sheet_resource_table"
 
 
 def spell_sheets(sv) -> dict[int, set[int]]:
     """FDOTHER.DAT entry of a spell animation -> spells that show it."""
     out: dict[int, set[int]] = {}
     player = sv.p.table("data_fd2_battle_spell_player_side_sprite_sheet_resource_table")
-    enemy = sv.p.table("data_fd2_battle_spell_enemy_sprite_sheet_resource_table")
-    for table, known in ((player, sv.player_spells), (enemy, sv.spells_cast)):
-        for s, e in enumerate(table):
-            if s in known:
+    enemy = sv.p.table(ENEMY_TABLE)
+    sv.p.find("fd2_play_spell_cast_sequence", r"^movzx eax, byte ptr \[eax \+ 6\]$ ; ^test eax, eax$ ; ^jne ")  # team 0: enemy
+    for team in sv.u.team.values():
+        shown = {s for v in sv.cinematic_spells(team).values() for s in v}
+        for s, e in enumerate(enemy if team == sv.u.team["TEAM_ENEMY"] else player):
+            if s in shown:
                 out.setdefault(e, set()).add(s)
     return out
 
@@ -219,14 +227,19 @@ def sheets(sv) -> Kind:
 
     # cross menus: three pictures per option (two blinking, one disabled)
     options: dict[int, str] = {}
+    toggles = "data_fd2_ui_game_options_menu_slots_template"           # its values are computed again before use
     for name in p.ghidra.addresses:
-        if name.startswith("data_fd2_ui_") and name.endswith("_template") and "menu" in name and "state" not in name:
+        if name.startswith("data_fd2_ui_") and name.endswith("_template") and "menu" in name and "state" not in name \
+                and name != toggles:
             options.update({g: name for g in p.table(name, "<i")})
     prompt = "data_fd2_dialog_prompt_expand_template"
     options.update({g: prompt for g in p.table(prompt, "<i")})
-    p.find("fd2_game_options_menu_loop", r"sete al$")
-    toggles = "data_fd2_ui_game_options_menu_slots_template"
-    options.update({g + 1: toggles for g in p.table(toggles, "<i")})
+    loop = "fd2_game_options_menu_loop"                 # on and off picture of each option: base + (flag == 0)
+    p.find(loop, r"^sete al$ ; ^movzx eax, al$ ; ^add eax, ")
+    for i in p.code[loop]:
+        if i.op == "add" and i.args.startswith("eax, "):
+            g = int(i.args.split(", ")[1], 0)
+            options.update({g: f"{loop} {i.addr:#x}", g + 1: f"{loop} {i.addr:#x}"})
     for g, name in options.items():
         k.use([(0x02, 3 * g), (0x02, 3 * g + 1)], name)
     for func, pattern, template, slot in DISABLED:
@@ -237,8 +250,9 @@ def sheets(sv) -> Kind:
         if e in used_entries:
             apply(e, rules)
     for enemy, same in ENEMY_SHEETS.items():
-        apply(enemy, SHEET_RULES[same])
-    for e in DRAGON_SHEETS:
+        if enemy in used_entries:
+            apply(enemy, SHEET_RULES[same])
+    for e in used_entries & set(DRAGON_SHEETS):
         k.rule([(e, i) for i in _dragon_frames(sv.d.fdother_sheet(e))], "fd2_tick_cast_anim_flame_dragon",
                r"sprite_idx\], 0xa$", "施法動畫")
 
@@ -259,6 +273,8 @@ def sheets(sv) -> Kind:
 
     pictures = {(e, i.index): i.data for e in range(sv.d.count("FDOTHER.DAT"))
                 if (s := sv.d.fdother_sheet(e)) for i in s.items}
+    for (sheet, _), e in k.entries.items():
+        e.reason = sv.entry_kind.entries[sheet].reason
     used = {pictures[key]: key for key, e in k.entries.items() if e.refs}
     for key, e in k.entries.items():
         if not e.refs and pictures[key] in used:
@@ -324,47 +340,89 @@ def portraits(sv) -> Kind:
 
 
 # ---------------------------------------------------------------- FIGANI.DAT
-def _cast_frames(sv, sheet: int, form: int) -> set[int]:
-    """fd2_play_spell_cast_sequence plays up to first_part, fd2_execute_special_attack_skill all of the sheet."""
-    pose, spells = sv.d.pose_sheet(sheet), set(sv.u.spell_users.get(form, ()))
-    if spells & SKILLS:
-        return set(range(len(pose.frames)))
-    if any(s < 0x0A for s in spells):
-        return set(range(min(pose.first_part + 1, len(pose.frames))))
-    return set()
+HOLD_COUNT, KIND = 6, 4            # bytes of anim_frame
+CREDITS = "data_fd2_chapter_ending_credit_roll_{}_form_id_table"
 
 
-HOLD_COUNT = 6                     # byte of anim_frame
+def poses(sv) -> tuple[dict[int, dict[int, str]], dict[int, set[int]]]:
+    """Pose sheet of FIGANI.DAT -> frame -> why it is shown; and the frames whose sample is played."""
+    p, team = sv.p, sv.u.team
+    shown: dict[int, dict[int, str]] = {}
+    heard: dict[int, set[int]] = {}
 
+    def show(form, kind, why, frames=None, held=True, sound=False):
+        """held: each frame is drawn hold count times, so 0 hides it; else it is drawn once, then held."""
+        sheet, pose = SETS * form + kind, sv.d.pose_sheet(SETS * form + kind)
+        out = shown.setdefault(sheet, {})
+        if pose:
+            frames = range(len(pose.frames)) if frames is None else frames
+            if sound:                 # the sample starts before the frame is drawn
+                heard.setdefault(sheet, set()).update(frames)
+            for i in frames:
+                if not held or pose.frames[i].data[HOLD_COUNT] or kind == ATTACK and pose.lead_in and i < pose.first_part:
+                    out.setdefault(i, why)
 
-def poses(sv) -> dict[int, dict[int, str]]:
-    """Pose sheet of FIGANI.DAT -> frame -> why it is shown."""
-    sv.p.find("fd2_play_full_combat_cinematic", r"inc ebx$")
-    sv.p.find("fd2_execute_special_attack_skill", r"add ebx, 2$")
-    sv.p.find("fd2_play_final_chapter_30_ending", r"cmp edi, eax$")
-    battle = {f: why[0] for f, why in sv.u.forms(battle_only=True).items()}
-    credits = {f: f"data_fd2_chapter_ending_credit_roll_{name}_form_id_table" for name in ("top", "bottom")
-               for f in sv.p.table(f"data_fd2_chapter_ending_credit_roll_{name}_form_id_table")}
-    out: dict[int, dict[int, str]] = {}
-    for f in sorted({*battle, *credits}):
-        for k in range(SETS):
-            pose = sv.d.pose_sheet(SETS * f + k)
-            if pose is None:
-                out[SETS * f + k] = {}
-                continue
-            shown = {}
-            if f in credits:              # the ending copies each frame to the screen, then waits its hold count
-                shown = {i: credits[f] for i in (range(len(pose.frames)) if k == 0 else
-                                                 range(pose.first_part) if k == 1 else ())}
-            if f in battle:               # the battle screen draws a frame hold count times
-                frames = range(len(pose.frames)) if k < 2 else _cast_frames(sv, SETS * f + k, f)
-                shown |= {i: battle[f] for i in frames if pose.frames[i].data[HOLD_COUNT]}
-            out[SETS * f + k] = shown
-    return out
+    forms = sv.u.forms(battle_only=True)
+    armed = {f: f"角色 {f:#04x} 可以裝備武器" for f in sv.u.player_forms}
+    beams = {}
+    first_armor = p.enum("item_type")["ITEM_TYPE_CLOTHES"]
+    p.find("fd2_ai_score_physical_attack", r"^call fd2_find_equipped_item_by_kind ; .* ; ^cmp eax, -1$")
+    p.find("fd2_check_can_counter_attack", r"^call fd2_find_equipped_item_by_kind")
+    p.find("fd2_execute_ai_item_use", r"^cmp eax, 0x10$ ; ^jge ")
+    p.find("fd2_play_figani_char_intro_animation", r"^inc edi$ ; ^movzx ebx, byte ptr \[esi\]$ ; ^cmp edi, ebx$")
+    for c, r in sv.battle_spawns():
+        for i in r.items:
+            if sv.item_rows[i][0] < first_armor:
+                armed.setdefault(r.char_id, f"地圖 {c} 出場紀錄 {r.index} 有武器")
+            if sv.item_rows[i][9] and sv.item_rows[i][11] >= 0x10:      # use_effect, cast_range: a straight line
+                beams.setdefault(r.char_id, f"地圖 {c} 出場紀錄 {r.index} 使用道具 {i:#04x}")
+    for f, why in forms.items():
+        show(f, IDLE, why[0])
+    for f, why in armed.items():
+        show(f, ATTACK, why, sound=True)
+    for f, why in beams.items():
+        show(f, ATTACK, why, held=False, sound=True)
+
+    # spells: up to first_part, then the first and the last frame; an empty cast sheet gives the attack sheet
+    p.find("fd2_play_figani_animation_loop", r"^movzx e.., byte ptr \[e.. \+ 2\]$")
+    p.find("fd2_execute_special_attack_skill", r"^movzx eax, byte ptr \[eax\]$ ; ^cmp eax, dword ptr \[esp \+ 0xb8\]$")
+    p.find("fd2_play_spell_cast_sequence", r"^movzx eax, byte ptr \[eax\]$ ; ^dec eax$")
+    for t in team.values():
+        for f, spells in sv.cinematic_spells(t).items():
+            if spells & SKILLS and t == team["TEAM_PLAYER"]:            # the player's branch into the skills
+                show(f, CAST, f"形態 {f:#04x} 的特技", sound=True)
+            if any(s < 0x0A for s in spells):
+                kind = CAST if sv.d.pose_sheet(SETS * f + CAST) else ATTACK
+                if pose := sv.d.pose_sheet(SETS * f + kind):
+                    last = len(pose.frames) - 1
+                    show(f, kind, f"形態 {f:#04x} 施法", {*range(pose.first_part), 0, last})
+
+    # the ending: the roll call of the party, then twenty duels without weapons or sound
+    p.find("fd2_play_final_chapter_30_ending", r"^cmp edi, eax$")
+    for f in sv.u.player_forms:
+        show(f, IDLE, "結局的隊員介紹")
+        if pose := sv.d.pose_sheet(SETS * f + ATTACK):
+            show(f, ATTACK, "結局的隊員介紹", range(pose.first_part), held=False)
+    ending, duel = "fd2_play_game_ending_cinematic", "fd2_execute_combat_hit_cinematic"
+    p.find(duel, r"scripted_cinematic_mode_or_terrain_idx\], 1$")
+    if 1 in p.table("data_fd2_chapter_ending_credit_roll_terrain_table"):
+        raise ValueError("結局的地形編號 1 會讓上排的攻擊提早結束")
+    for row in ("top", "bottom"):
+        table = CREDITS.format(row)
+        p.find(ending, table)
+        for f in p.table(table):
+            show(f, IDLE, table)
+            if pose := sv.d.pose_sheet(SETS * f + ATTACK):
+                first = pose.first_part if pose.lead_in else 0
+                hits = sum(bool(x.data[KIND]) for x in pose.frames) or 1
+                seen = [i for i in range(first, len(pose.frames)) if pose.frames[i].data[KIND]]
+                early = row == "bottom" and len(seen) >= hits         # it returns after the last hit
+                show(f, ATTACK, table, range(seen[hits - 1] + 1 if early else len(pose.frames)))
+    return shown, heard
 
 
 def pose_frames(sv) -> Kind:
-    k = Kind(sv, "戰鬥圖", "FIGANI.DAT 的畫格", "這個形態不會出現在戰鬥畫面，或施法圖的這一格沒有法術或特技會播放")
+    k = Kind(sv, "戰鬥圖", "FIGANI.DAT 的畫格", "這個形態不會出現在戰鬥畫面或沒有武器，或施法圖的這一格沒有法術或特技會播放")
     names = ("待機", "攻擊", "施法")
     for sheet in range(sv.d.count("FIGANI.DAT")):
         form, kind = divmod(sheet, SETS)
@@ -372,7 +430,7 @@ def pose_frames(sv) -> Kind:
         if pose is None:
             k.add((None, sheet), label, f"FIGANI.DAT+{sv.d.entry('FIGANI.DAT', sheet).start:#x}", empty=True,
                   group=("empty", kind), title=f"{names[kind]}圖是空的條目")
-            if sheet in sv.poses_shown and kind < 2:
+            if sheet in sv.poses_shown:
                 k.use([(None, sheet)], sv.u.forms(battle_only=True)[form][0])
             continue
         for f in pose.frames:
@@ -380,6 +438,9 @@ def pose_frames(sv) -> Kind:
                   title=f"{label}的格", note=f"共 {len(pose.frames)} 格")
         for i, why in sv.poses_shown.get(sheet, {}).items():
             k.use([(sheet, i)], why)
+        for f in pose.frames:
+            if f.index not in sv.poses_shown.get(sheet, {0: ""}) and not f.data[HOLD_COUNT]:
+                k.entries[sheet, f.index].reason = "停留次數是 0，戰鬥畫面不畫這一格"
     return k
 
 
@@ -399,7 +460,7 @@ def backgrounds(sv) -> list[Kind]:
         attrs = sv.d.tile_attributes(sv.d.setup(c).tile_set)
         for word, _, _, at in sv.d.tile_map(c)[2]:
             _, cls, ground, _ = attrs[word & 0x3FF]
-            if ground and cls != TRANSPARENT_TILE:
+            if ground and cls not in sv.s.walls:
                 terrain.setdefault(ground, f"地圖 {c} 的格子 FDFIELD.DAT+{at:#x}")
     for t in ("data_fd2_chapter_combat_cinematic_default_terrain_table", "data_fd2_chapter_ending_credit_roll_terrain_table"):
         for i, g in enumerate(sv.p.table(t)):

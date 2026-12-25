@@ -105,7 +105,7 @@ class GameData:
         offs = _table(d, 8, len(d), d[0])
         ends = offs[1:] + [len(d)]
         frames = tuple(Item(k, e.start + a, d[a:b]) for k, (a, b) in enumerate(zip(offs, ends)))
-        return PoseSheet(frames, d[2], d[4], tuple(f.data[5] for f in frames))
+        return PoseSheet(frames, d[1], d[2], d[4], tuple(f.data[5] for f in frames))
 
     # ------------------------------------------------------------ DATO.DAT, FDICON.B24, font
     @lru_cache(maxsize=None)
@@ -189,6 +189,7 @@ class GameData:
 @dataclass(frozen=True)
 class PoseSheet:
     frames: tuple[Item, ...]
+    lead_in: int                     # lead_in_scene: the first part plays before the background scrolls
     first_part: int
     sfx_bank: int
     sfx: tuple[int, ...]

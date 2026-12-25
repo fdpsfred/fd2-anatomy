@@ -198,6 +198,21 @@ class Story:
                 steps.setdefault(event - 1, at)
         return steps, pickups
 
+    @lru_cache(maxsize=None)
+    def walkable_pickups(self, chapter: int) -> frozenset[int]:
+        """Pickups with a tile a unit can walk on; the others only change the picture of their tile."""
+        attrs = self.d.tile_attributes(self.d.setup(chapter).tile_set)
+        cells = [(attrs[word & 0x3FF], flags) for word, flags, _, _ in self.d.tile_map(chapter)[2]]
+        return frozenset(flags & 0x1F for (kind, terrain, _, _), flags in cells
+                         if kind & 0x60 and terrain not in self.walls)
+
+    @cached_property
+    def walls(self) -> set[int]:
+        """Terrain classes that cost every job but the dragons' the highest cost of the table."""
+        rows = self.p.table("data_fd2_battle_movement_cost_table", "<20B")
+        dragon, highest = self.p.enum("job_id")["JOB_DRAGON"], max(map(max, rows))
+        return {t for t in range(20) if all(r[t] == highest for j, r in enumerate(rows) if j != dragon)}
+
     def _solve(self, chapter: int):
         if chapter in self._memo:
             return self._memo[chapter]

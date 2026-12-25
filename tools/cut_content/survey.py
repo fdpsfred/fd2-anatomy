@@ -39,10 +39,19 @@ class Survey:
         self.u = Units(self.p, self.d, self.s)
 
     @cached_property
-    def reach(self) -> set[str]:
-        """Functions the game can run; event handlers count only when a chapter triggers them."""
+    def _reached(self) -> tuple[set[str], set[int]]:
         live = {h for c in range(self.s.chapters) for h in self.s.handlers(c)}
         return self.p.reachable({HANDLERS: live})
+
+    @property
+    def reach(self) -> set[str]:
+        """Functions the game can run; event handlers count only when a chapter triggers them."""
+        return self._reached[0]
+
+    @property
+    def data_reached(self) -> set[int]:
+        """Data items those functions point at, directly or through other data."""
+        return self._reached[1]
 
     # ------------------------------------------------------------ items
     def battle_spawns(self):
@@ -82,12 +91,15 @@ class Survey:
         for c in self.u.joined:
             for i in self.u.characters[c]["items"]:
                 put(START, i, f"角色 {c:#04x} 的初始道具")
+        for c, r in self.u.guests:
+            for i in r.items:
+                put(START, i, f"由玩家操作的地圖 {c} 出場紀錄 {r.index} 帶著")
         for (c, name), items in self.shop_lists.items():
             for i in items:
                 put(SHOP, i, f"章節 id {c} 的{name}")
         for c in range(self.s.chapters):
             for i, (kind, param) in enumerate(self.d.setup(c).pickups):
-                if i in self.s.tile_events(c)[1] and kind == 0:
+                if i in self.s.walkable_pickups(c) and kind == 0:
                     put(PICKUP, param, f"地圖 {c} 的寶箱或埋藏物 {i}")
         for c, r in self.battle_spawns():
             if r.drop[0] == 0:
@@ -143,22 +155,54 @@ class Survey:
     # ------------------------------------------------------------ spells, jobs, races
     @cached_property
     def player_spells(self) -> set[int]:
-        return {s for v in self.u.learned.values() for s in v}
+        return {s for v in self.u.player_spells.values() for s in v}
 
     @cached_property
     def level_spells(self) -> set[int]:
-        return {s for v in self.u.learned.values() for s, known in v.items() if known.slot is not None}
+        return {s for way in (self.u.learned, self.u.guests_learn) for v in way.values()
+                for s, known in v.items() if known.slot is not None}
 
     @cached_property
-    def spells_cast(self) -> set[int]:
-        return {s for v in self.u.spell_users.values() for s in v}
+    def full_screen_spells(self) -> tuple[set[int], set[int]]:
+        """Spells that open the full-screen cinematic when the player, and when the computer, casts them."""
+        menu, ai = "fd2_spell_selection_menu_main", "fd2_execute_ai_offensive_spell"
+        self.p.find(menu, r"^cmp eax, 9$ ; ^jl ")
+        self.p.find(menu, r"^cmp eax, 0x18$ ; ^je ")
+        self.p.find(menu, r"^cmp eax, 0x1b$ ; ^jle ")
+        self.p.find(ai, r"best_spell_id\], 0xa$ ; ^jge ")
+        spells = range(self.p.size("data_fd2_battle_spell_effect_table") // 7)
+        return {s for s in spells if s < 9 or s == 0x18 or s > 0x1B}, {s for s in spells if s < 0x0A}
+
+    def cinematic_spells(self, team: int) -> dict[int, set[int]]:
+        """Form -> spells it casts in the full-screen cinematic while it is on this team."""
+        by_player, by_computer = self.full_screen_spells
+        users, shown = ((self.u.player_spells, by_player) if team == self.u.team["TEAM_PLAYER"] else
+                        (self.u.computer_spells[team], by_computer))
+        return {f: set(v) & shown for f, v in users.items()}
+
+    @cached_property
+    def item_spells(self) -> dict[int, list[int]]:
+        """Spell -> items that cast it when used."""
+        effects = self.p.enum("item_use_effect")
+        casting = {effects[e] for e in ("USE_EFFECT_SPELL_DAMAGE", "USE_EFFECT_FLASH_SPELL_DAMAGE",
+                                        "USE_EFFECT_BEAM_SPELL_DAMAGE")}
+        out: dict[int, list[int]] = {}
+        for i in sorted(self.items_seen):
+            if self.item_rows[i][9] in casting:
+                out.setdefault(self.item_rows[i][10], []).append(i)
+        return out
 
     @cached_property
     def impact_spells(self) -> set[int]:
-        """Spells whose handler runs fd2_animate_spell_impact_per_target."""
+        """Spells shown on the map by fd2_animate_spell_impact_per_target. The computer's
+        spells skip the cinematic while data_fd2_ui_game_speed_flag is set, the player's own never do."""
+        self.p.find("fd2_execute_ai_offensive_spell", r"data_fd2_ui_game_speed_flag")
         handlers = [self.p.symbol(a) for a in self.p.table("data_fd2_battle_spell_handler_table", "<I")]
-        return {s for s, h in enumerate(handlers) if s in self.spells_cast
-                and "fd2_animate_spell_impact_per_target" in self.p.closure((h,))}
+        cast = self.player_spells - self.full_screen_spells[0]
+        cast |= {s for forms in self.u.computer_spells.values() for v in forms.values() for s in v}
+        return set(self.item_spells) | {
+            s for s, h in enumerate(handlers) if s in cast
+            and "fd2_animate_spell_impact_per_target" in self.p.closure((h,))}
 
     @cached_property
     def promoted_jobs(self) -> set[int]:
@@ -189,8 +233,16 @@ class Survey:
 
     # ------------------------------------------------------------ shared by the rules
     @cached_property
-    def poses_shown(self) -> dict[int, dict[int, str]]:
+    def _poses(self):
         return rules_graphics.poses(self)
+
+    @property
+    def poses_shown(self) -> dict[int, dict[int, str]]:
+        return self._poses[0]
+
+    @property
+    def poses_heard(self) -> dict[int, set[int]]:
+        return self._poses[1]
 
     @cached_property
     def weapon_steps(self) -> list[tuple[int, int, int]]:
@@ -263,6 +315,8 @@ def _row(k: Kind, run: list) -> tuple[str, ...]:
     label = e.label if len(run) == 1 else f"{e.title} {_ranges(x.n for x in run)}（共 {len(run)} 項）"
     if e.unsure:
         why = e.unsure
+    elif e.unread:
+        why = e.unread
     elif e.refs:
         why = "引用：" + "；".join(e.refs[:3])
     elif e.limited or e.dead:
