@@ -21,7 +21,7 @@
 - 堆積擁有者與指標欄位：`data_fd2_battle_runtime_char_array_ptr`（0x159C1 讀出當陣列基底）、`data_fd2_battle_tile_map_ptr`（0x15A49、0x15A78、0x15AB6 讀出傳給洪水填充與 fd2_battle_reset_tile_transient_state）、`data_fd2_tile_attribute_table_ptr`（0x15A43 傳給洪水填充）；洪水填充把這三個區塊與消耗表的位址存進 `data_fd2_battle_pathfind_battle_tile_map_ptr`、`data_fd2_battle_pathfind_move_cost_table_ptr`、`data_fd2_battle_pathfind_tile_attribute_table_ptr`，所以這三個全域也是指標欄位。malloc 的格座標緩衝區不屬於任何擁有者，只計數。
 - 回傳值：兩條返回路徑都是 0（0x15B6D），比 32 位元。結果寫在 `data_fd2_battle_ai_best_spell_score`、`_target_x`、`_target_y`、`_id`（0x1599B、0x15AF5-0x15B12），由遊戲資料寫入的比對涵蓋。
 - 洪水填充在 `data_fd2_battle_pathfind_step_stack` 留下的內容兩邊不同，依例外紀錄 `exceptions/pathfind-step-stack-scratch.md` 不比對寫入。
-- 格座標緩衝區溢出是原版行為，照樣保留：malloc 只配置 0x190 byte（200 格，0x159D8），fd2_collect_unmarked_tile_positions（0x15A68）寫入時不檢查格數。CH26 起點的第 14 號單位（未改寫，用快照中原有的法術）洪水填充到 412 格、寫了 824 byte，蓋掉後面堆積區塊的標頭，0x15B65 的 free 依被蓋掉的標頭把堆積區塊位址寫到由格座標 byte 組成的位址 0x28092810、0x280B280E。兩邊寫入的位址相同，寫入的值是各自的堆積區塊位址（隨堆積佈局不同）；這兩個位址在快照 RAM 之外、不屬於任何擁有者或配置區，`tools/emu` 把它們當成野位址只計數不比對（`tools/emu/compare.md`「分類與比對」）。這是只讀 asm 與模擬得到的結果，實際遊玩時是否發生、有什麼後果沒有在原版 runtime 驗證，所以只記在 functions/ 紀錄的痕跡候選，不列進 program_info/known_bugs.md（該檔只收成因與後果都已確認的 bug）。
+- 格座標緩衝區溢出是原版行為，照樣保留：malloc 只配置 0x190 byte（200 格，0x159D8），fd2_collect_unmarked_tile_positions（0x15A68）寫入時不檢查格數。CH26 起點的第 14 號單位（未改寫，用快照中原有的法術）洪水填充到 412 格、寫了 824 byte，蓋掉後面堆積區塊的標頭，0x15B65 的 free 依被蓋掉的標頭把堆積區塊位址寫到由格座標 byte 組成的位址 0x28092810、0x280B280E。兩邊寫入的位址相同，寫入的值是各自的堆積區塊位址（隨堆積佈局不同）；這兩個位址在快照 RAM 之外、不屬於任何擁有者或配置區，`tools/emu` 把它們當成野位址只計數不比對（`tools/emu/compare.md`「分類與比對」）。模擬可以指定任何單位，所以會寫出去；正常遊玩走不到，因為電腦操作的單位中會音速刃的只有第 14 章一名 MP 是 0 的獸人隊長，見 program_info/known_bugs.md 最後一節。
 - 指令上限：12 個法術的單位在大地圖上每個可施法格都要重設整張 tile map，放寬到 60000000。
 
 每章 21 × 3 = 63 次執行。
