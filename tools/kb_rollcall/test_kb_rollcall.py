@@ -25,7 +25,8 @@ from facts import OUT, REPO, Facts, git  # noqa: E402
 from kb_doc import Doc, Rule, read_record  # noqa: E402
 import tomllib  # noqa: E402
 
-BASE = "cfad94b41"
+BASE = "44294ceb7"
+LAYOUT_BASE = "cfad94b41"   # the last fdfield.md with the table GameFileTable compares
 WORK = OUT / "test"
 CHAPTER, TABLE, SPELLS, ITEMS = "chapters/chapter_04.md", "assets/tables/spell_effect.md", "assets/spells.md", "assets/items.md"
 CLAIMS = "| 說法 | 證據 | 結論 | 說明 |\n| --- | --- | --- | --- |\n"
@@ -44,8 +45,8 @@ symbol = "data_fd2_battle_spell_effect_table"
 "距離" = 'e.cast_range'
 "範圍" = 'e.area'
 "MP" = 'e.mp_cost'
-"最大傷害" = 'e.damage'
-"實際傷害" = 'f"{e.damage * 9 // 10}-{e.damage - 1}"'
+"基礎傷害" = 'e.damage'
+"實際傷害" = 'f"{e.damage * 9 // 10}-{e.damage * 9 // 10 + 99 * e.damage // 1000}"'
 '命中率 ~ ^(\d+)%' = 'e.hit_rate'
 '''
 ITEM_EFFECTS = r'''
@@ -416,15 +417,15 @@ class SpellTable(Case):
     def test_one_cell(self):
         self.edit("| 炎龍術 | 5 | 1  | 20 | 250 |", "| 炎龍術 | 5 | 1  | 20 | 260 |")
         self.assertEqual(len(self.compare().diffs), 1)
-        self.assertRegex(self.compare().diffs[0], "第 2 筆欄 '最大傷害'：文件 '260'，資料 250")
+        self.assertRegex(self.compare().diffs[0], "第 2 筆欄 '基礎傷害'：文件 '260'，資料 250")
 
     def test_rows(self):
         self.edit("| 電擊術 | 4 | 1  |  4 |  40 |  36-39  | 85% |\n", "")
-        self.assertRegex(" ".join(self.compare().diffs), "^L50: 缺第 4 筆$")
+        self.assertRegex(" ".join(self.compare().diffs), "^L53: 缺第 4 筆$")
         self.setUp()
         row = "| 火炎術 | 5 | 0  |  2 |  50 |  45-49  | 90% |\n"
         self.edit(row, row * 2)
-        self.assertRegex(" ".join(self.compare().diffs), "第 0 筆已在 L52 出現")
+        self.assertRegex(" ".join(self.compare().diffs), "第 0 筆已在 L55 出現")
 
     def test_rule_that_cannot_be_applied(self):
         for old, new, want in (
@@ -483,7 +484,7 @@ fields = { shap = "+0 u8", chars = "+0x2 u8", hooks = "HOOKS" }
         toml = self.TOML
         for a, b in words.items():
             toml = toml.replace(a, b)
-        doc = doc or git("show", f"{BASE}:resource_info/fdfield.md")
+        doc = doc or git("show", f"{LAYOUT_BASE}:resource_info/fdfield.md")
         return run_rule(Doc(doc), Rule("x", 0, tomllib.loads(toml)), FACTS)
 
     def test_ghidra_types_and_scalars(self):
@@ -491,7 +492,7 @@ fields = { shap = "+0 u8", chars = "+0x2 u8", hooks = "HOOKS" }
             o = self.compare(words)
             self.assertEqual(o.diffs, [])
             self.assertIn("33 筆 165 格", o.summary)
-        bad = git("show", f"{BASE}:resource_info/fdfield.md").replace("| ch8 | 0x07 | 60 |", "| ch8 | 0x07 | 61 |")
+        bad = git("show", f"{LAYOUT_BASE}:resource_info/fdfield.md").replace("| ch8 | 0x07 | 60 |", "| ch8 | 0x07 | 61 |")
         self.assertEqual(self.compare(self.TYPED, bad).diffs, ["L93: 第 7 筆欄 'char_count'：文件 '61'，資料 60"])
 
     def test_beyond_the_end(self):

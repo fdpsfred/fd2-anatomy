@@ -31,8 +31,8 @@ symbol = "data_fd2_battle_spell_effect_table"
 "距離" = 'e.cast_range'
 "範圍" = 'e.area'
 "MP" = 'e.mp_cost'
-"最大傷害" = 'e.damage'
-"實際傷害" = 'f"{e.damage * 9 // 10}-{e.damage - 1}"'
+"基礎傷害" = 'e.damage'
+"實際傷害" = 'f"{e.damage * 9 // 10}-{e.damage * 9 // 10 + 99 * e.damage // 1000}"'
 '命中率 ~ ^(\d+)%' = 'e.hit_rate'
 ```
 
