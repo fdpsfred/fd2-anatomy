@@ -24,13 +24,14 @@ LLLLLL DAT archive parser + 各遊戲資源檔解碼器。
 - `test_fdfield_char_spawn_decoder.py` — 出場紀錄解碼器與使用它的工具（`tools/kb_overhaul/`、`tools/chevt_audit/`）的測試。
 - `fdfield_layout_inspector.py` — 各章 `chapter_battle_setup` 的大小檢查與項目統計。
 - `test_fdfield_layout.py` — 上面兩支回合事件、項目統計工具的測試。
-- `test_fdtxt_parser.py` — `fdtxt_parser.py` 對各筆用途的說明的測試。
+- `test_fdtxt_parser.py` — `fdtxt_parser.py` 對各筆用途的說明與字模清單的測試。
 - `fdshap_decoder.py` — FDSHAP.DAT 戰鬥地形 24×24 tile sheet decoder（解 `[24][24]
   [count][int32 offsets]` + 各 tile 的 command-only rle_blit 指令流，輸出 tile
   atlas PGM/PPM）+ 4-byte/tile attribute。`test_fdshap_decoder.py` 是屬性位元名稱的測試。
 - `dato_decoder.py` — DATO.DAT 80×80 portrait decoder（4 個畫格：嘴形與閉眼，每 frame
   `[w][h]` + **dialog-pixel** 格式 `fd2_decode_dialog_pixel_byte`，非 rle_blit）。
 - `fdmus_xmi_extractor.py` — FDMUS.DAT XMI sequence 抽取工具。
+- `test_fdmus_xmi_extractor.py` — `fdmus_xmi_extractor.py` 回合音樂表的測試。
 - `bg_tai_decoder.py` — BG.DAT 320×100 `fd2_rle_blit_sprite` RLE 背景 ；TAI.DAT 只列大小與統計。
 - `fdicon_decoder.py` — FDICON.B24 1680 個 24×24 8bpp icon RLE decoder。
 

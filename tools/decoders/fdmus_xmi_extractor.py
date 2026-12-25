@@ -5,9 +5,7 @@ FDMUS layout (verified by hex peek):
     idx 1, 3, 4, 6, 8, 10..19  XMI sequences (size 562..12784 bytes)
     idx 0, 2, 5, 7, 9          3-byte placeholders (' \\r\\n')
 
-Per-chapter BGM tables (from FD2.LE @ 0x51E63 + 0x51E81):
-    player_turn[30]  -> see PLAYER_BGM constant below
-    enemy_turn[30]   -> see ENEMY_BGM constant below
+What each track is played for is in resource_info/fdmus.md.
 
 CLI:
     python tools/decoders/fdmus_xmi_extractor.py --list
@@ -31,14 +29,19 @@ FDMUS_PATH = shared_cache.game_dir() / "FDMUS.DAT"
 DEFAULT_OUT_DIR = REPO_ROOT / "workspace" / "decoders" / "fdmus"
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "fd2_play"))
+import expect  # noqa: E402  (FD2.LE vaddr -> bytes)
 from dat_header_parser import parse_dat_header, read_dat_entry  # noqa: E402
 
-PLAYER_BGM = [0x13, 0x13, 0x13, 0x13, 0x03, 0x13, 0x13, 0x13, 0x03, 0x04,
-              0x13, 0x13, 0x13, 0x13, 0x03, 0x13, 0x04, 0x13, 0x13, 0x03,
-              0x13, 0x03, 0x04, 0x13, 0x03, 0x13, 0x04, 0x13, 0x13, 0x08]
-ENEMY_BGM = [0x0C, 0x0C, 0x01, 0x0C, 0x06, 0x0C, 0x0C, 0x01, 0x06, 0x04,
-             0x0C, 0x01, 0x0C, 0x01, 0x06, 0x0C, 0x08, 0x0C, 0x0C, 0x06,
-             0x0C, 0x06, 0x08, 0x0C, 0x06, 0x01, 0x08, 0x01, 0x01, 0x08]
+PLAYER_TURN_TRACKS = 0x51E63     # data_fd2_audio_per_chapter_player_turn_bgm_track
+ENEMY_TURN_TRACKS = 0x51E81      # data_fd2_audio_per_chapter_enemy_turn_bgm_track
+CHAPTERS = 30
+
+
+def turn_tracks() -> tuple[bytes, bytes]:
+    """The FDMUS entry of the player's and of the enemy's turn, by chapter_id, from FD2.LE."""
+    image = expect.LEImage(expect.LE_FILE)
+    return image.read(PLAYER_TURN_TRACKS, CHAPTERS), image.read(ENEMY_TURN_TRACKS, CHAPTERS)
 
 
 def parse_iff_chunks(data: bytes, depth: int = 0, base: int = 0) -> list:
@@ -90,6 +93,7 @@ def cmd_extract(out_dir: Path) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     hdr = parse_dat_header(FDMUS_PATH)
     summary = {"fdmus_entries": []}
+    player, enemy = turn_tracks()
     for e in hdr["entries"]:
         idx = e["idx"]
         entry = read_dat_entry(FDMUS_PATH, idx)
@@ -97,8 +101,8 @@ def cmd_extract(out_dir: Path) -> int:
             "idx": idx,
             "size": len(entry),
             "first16_hex": entry[:16].hex().upper(),
-            "in_player_turn_bgm": idx in PLAYER_BGM,
-            "in_enemy_turn_bgm": idx in ENEMY_BGM,
+            "in_player_turn_bgm": idx in player,
+            "in_enemy_turn_bgm": idx in enemy,
         }
         if len(entry) == 3:
             info["classification"] = "placeholder_3byte"
@@ -124,12 +128,10 @@ def cmd_extract(out_dir: Path) -> int:
 
 
 def cmd_bgm_table() -> int:
+    player, enemy = turn_tracks()
     print(f"{'ch':>3}  player_turn  enemy_turn")
-    for i in range(30):
-        print(f"{i+1:>3}  0x{PLAYER_BGM[i]:02X}         0x{ENEMY_BGM[i]:02X}")
-    used = set(PLAYER_BGM) | set(ENEMY_BGM) | {0x10, 0x11, 0x12}
-    print(f"\nReferenced FDMUS idx (BGM tables + main_menu + special): "
-          f"{sorted(used)}")
+    for i in range(CHAPTERS):
+        print(f"{i+1:>3}  0x{player[i]:02X}         0x{enemy[i]:02X}")
     return 0
 
 
