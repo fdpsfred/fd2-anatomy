@@ -112,8 +112,9 @@ class Transcript(Case):
 
     def test_an_unclosed_block_is_named(self):
         s = self.load([SOL])
-        with self.assertRaisesRegex(ValueError, "沒有結尾"):
-            decoder.rewrite(ARCHIVE, s, "chapters/chapter_04.md", "### Page 0\n\n```text\n舊\n")
+        for after in ("", "說明\n\n```c\nx\n```\n", "### Page 1\n\n```\n"):
+            with self.subTest(after=after), self.assertRaisesRegex(ValueError, "沒有結尾"):
+                decoder.rewrite(ARCHIVE, s, "chapters/chapter_04.md", "### Page 0\n\n```text\n舊\n" + after)
 
 
 class RealRecords(unittest.TestCase):

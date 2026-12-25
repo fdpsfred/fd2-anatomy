@@ -86,9 +86,9 @@ def rewrite(archive: FdtxtArchive, speakers: Speakers, doc: str, text: str) -> t
         elif line.startswith("#"):
             page = None
         elif line.startswith("```"):
-            if "```" not in lines[i:]:
+            end = next((k for k in range(i, len(lines)) if lines[k].startswith(("```", "### Page "))), None)
+            if end is None or lines[end] != "```":
                 raise ValueError(f"{doc}:{i}: 程式碼區塊沒有結尾的 ```")
-            end = lines.index("```", i)
             body = lines[i:end]
             if line == "```text" and page is not None:
                 if (entry, page) in seen:
