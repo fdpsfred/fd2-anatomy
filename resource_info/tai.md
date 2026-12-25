@@ -34,12 +34,12 @@ u16，之後是指令流），編碼見 [codecs.md](codecs.md)。
 | `fd2_play_figani_char_intro_animation` @ 0x28784 | 0x2883C | 固定 3（空白圖） |
 | `fd2_play_final_chapter_30_ending` @ 0x2C405 | 0x2C58F | 固定 3（空白圖） |
 
-**飛行單位**：職業是龍騎士，或種族是龍人、魔族的單位，達克塞除外。前兩個函式對飛行單位改用
-`data_fd2_chapter_combat_cinematic_default_terrain_table` @ 0x52363 中該章的預設值。
-這張表在第 25、26、27、29、30 章是 0，其他各章都是 3。
+**飛行單位**：前兩個函式對飛行單位改用 `data_fd2_chapter_combat_cinematic_default_terrain_table` @ 0x52363
+中該章的預設值，只有 0 與 3 兩種，各章的值見 [bg.md](bg.md#選用哪一張)。哪些單位會飛行，見
+[races.md](../assets/races.md#種族的影響)。
 
 - 物理攻擊直接拿這個值當編號。0 與 3 都是空白圖，所以飛行單位腳下一律沒有底座。
-- 法術在預設值是 0 時改用格子的地形，所以上述五章的飛行單位仍可能有底座；其他各章沒有。
+- 法術在預設值是 0 時改用格子的地形，所以預設值是 0 的五章中，飛行單位仍可能有底座；其他各章沒有。
   目標有好幾個時，由 `fd2_resolve_terrain_for_aoe_targets` @ 0x2B5E1 從最後一個目標往前逐一決定：
   不飛行的目標一定換成自己腳下的地形，飛行的目標只在目前的值是 0 時才換。
 

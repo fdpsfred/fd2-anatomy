@@ -1,7 +1,7 @@
 # assets/tables/character_base.md
 
 判斷者：agent
-commit：b5145a5cb
+commit：c530ae994
 
 ## L3-5 3:46d0766cad3b
 
@@ -32,7 +32,13 @@ commit：b5145a5cb
 | +14 的 4 件是沒有裝備的道具，放進第 2～5 格，0xFF 是空格 | ghidra 0x11361-0x1138F fd2_init_runtime_char_from_base_growth；src src/include/table.h:228 | 修改 | 同上，由 `initial_items` 拆出來的 `carried_items` |
 | +18、+20、+22 是還沒有加上等級成長的 AP、DP、DX，AP、DP 不含裝備 | ghidra 0x1131F-0x11333, 0x113D5-0x11422 fd2_init_runtime_char_from_base_growth；ghidra 0x10E69-0x10EB9 fd2_init_runtime_char_for_battle；src src/include/common.h:686-687 | 修改 | 原寫「基礎攻擊力」「基礎防禦力」「基礎敏捷 / 迴避」；改用遊戲的能力名稱並說明是哪一個時候的值 |
 
-## L26-31 4:9426af6e5ea3
+## L26-27 2:b18876412581
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 攻略本縮寫與欄名的對應 | src src/include/table.h:219-232；repo .claude/skills/fd2-knowledge/data/offsets.md:84-104 | 保留 | 由 `assets/tables/_index.md` 移來 |
+
+## L29-34 4:9426af6e5ea3
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -43,7 +49,7 @@ commit：b5145a5cb
 | 兩件裝備一律標成已裝備，不檢查 0xFF；32 筆都有道具 | ghidra 0x1134D-0x1135E fd2_init_runtime_char_from_base_growth；ghidra 0x61DA1-0x620A0 data_fd2_battle_character_base_table | 修改 | 原寫 6 格都以 0xFF 表示空格；32 筆的 +12、+13 逐一看過，沒有 0xFF |
 | 第 6、7 格在加入時是空的 | ghidra 0x11391-0x11395 fd2_init_runtime_char_from_base_growth | 修改 | 新增 |
 
-## L35-42 6:177fdd7a2a06
+## L38-45 6:177fdd7a2a06
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -53,7 +59,7 @@ commit：b5145a5cb
 | 出場函式的等級、法術與道具取自出場紀錄，其他欄位取自本表 | ghidra 0x10D8A-0x10D8E, 0x10E4E-0x10EAA, 0x10F06-0x10F4B, 0x10F7F-0x10F8D fd2_init_runtime_char_for_battle | 修改 | 原寫出場時由本表建立整個單位，沒有區分這三項 |
 | 編號 0x44 以上改用敵方資料表 | ghidra 0x10D99-0x10DAC fd2_init_runtime_char_for_battle；src src/include/common.h:527 | 保留 | |
 
-## L44-46 3:167c09d50d43
+## L47-49 3:167c09d50d43
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -61,7 +67,7 @@ commit：b5145a5cb
 | 公式見 `battle.md` | repo program_info/battle.md | 改成連結 | 原文在這裡重複寫出 HP／MP 與 AP／DP／DX 的公式，並說完整公式在 `characters.md`；正本是 `battle.md`「出場數值 pipeline」 |
 | 以出場紀錄的內容留在隊伍中的角色見 `characters.md` | repo assets/characters.md | 改成連結 | 新增；只看本表會以為這些角色的等級、道具與法術就是表中的值 |
 
-## L50-63 12:941f4414218f
+## L53-66 12:941f4414218f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

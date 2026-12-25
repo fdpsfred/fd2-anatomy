@@ -89,7 +89,7 @@
 | 各種地形的移動成本 | 見 [`movement_cost.md`](tables/movement_cost.md)；飛行單位與達克塞會改用別的職業的那一列，見 [`pathfind.md`](../program_info/pathfind.md) |
 | 飛行 | 龍騎士（0x13）是飛行單位；種族也會決定能否飛行，見 [`races.md`](races.md#種族的影響) |
 | 不會中異常狀態的法術 | 機兵（0x19）與？？？（0x1A）不會中封咒術、毒擊術、麻庳術（`fd2_cast_status_inflict_spell @ 0x22D1B`）；武器特效的中毒不看職業 |
-| 經驗值 | 物理攻擊以攻擊者的等級、恢復與輔助法術以目標的等級計算經驗值，這時進階職業的等級多算 30，見 [`battle.md`](../program_info/battle.md) 與 [`spell.md`](../program_info/spell.md) |
+| 經驗值 | 物理攻擊以攻擊者的等級、恢復與輔助法術以目標的等級計算經驗值，這時進階職業的等級多算 30；封咒術、毒擊術、麻庳術例外，直接用目標的等級（`fd2_cast_status_inflict_spell`）。見 [`battle.md`](../program_info/battle.md) 與 [`spell.md`](../program_info/spell.md) |
 | 腳步聲 | 走路音效的種類與間隔（`fd2_tick_walk_step_footstep_sfx @ 0x2C9EC`）；飛行單位使用專用的音效，不看職業 |
 
 等級多算 30 的範圍，有兩處不只是進階職業：

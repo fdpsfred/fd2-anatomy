@@ -1,7 +1,7 @@
 # assets/tables/enemy_data.md
 
 判斷者：agent
-commit：58bafc84d
+commit：c530ae994
 
 ## L3-5 3:3f6857f484f7
 
@@ -19,7 +19,7 @@ commit：58bafc84d
 | --- | --- | --- | --- |
 | 單位的名稱與數值列在 `assets/enemies.md` | repo assets/enemies.md | 改成連結 | 原本在文末，只寫路徑，改成連結並移到開頭 |
 
-## L11-23 12:d5fcea099b39
+## L11-25 13:1d9b783c15ad
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -31,21 +31,22 @@ commit：58bafc84d
 | +8 是移動力，出場時原樣複製 | ghidra 0x10E1D-0x10E20 fd2_init_runtime_char_for_battle；src src/include/table.h:187 | 修改 | 欄名由 `mv` 改成 `move_range`；刪掉「非魔法抗性」這種更正舊說法的註記 |
 | +9 是每等級的經驗值，由它算出打這個單位得到的經驗值 | ghidra 0x1C8BC-0x1C8E2 fd2_apply_damage_and_award_xp；ghidra 0x1F00C-0x1F03C fd2_execute_attack_damage_calculation；ghidra 0x2A243-0x2A275 fd2_calculate_combat_hit_outcome；src src/include/table.h:188 | 修改 | 欄名由 `exp_reward` 改成 `exp_per_level`；原寫「擊殺 XP 係數」，但沒有打倒時也會依傷害比例給經驗值 |
 | `_per_level` 的欄位要乘上等級，其餘三欄與等級無關 | ghidra 0x10DB4-0x10E20 fd2_init_runtime_char_for_battle；ghidra 0x1C8BC-0x1C8C4 fd2_apply_damage_and_award_xp | 保留 | 原文在表格、公式與說明中重複寫了三次，合併成一句 |
+| 攻略本縮寫與欄名的對應 | src src/include/table.h:179-189；repo .claude/skills/fd2-knowledge/data/offsets.md:255-268 | 保留 | 由 `assets/tables/_index.md` 移來 |
 
-## L25-26 2:2963a314dc94
+## L27-28 2:2963a314dc94
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 女村民、男村民、卡納恩三世的職業是 0x1B，名稱頁是空白 | ghidra 0x61D83-0x61DA0 data_fd2_battle_enemy_data_table；data FDTXT.DAT[0]；src src/include/common.h:520-522,562 | 修改 | 原文沒有提到這兩個職業編號，補上。FDTXT 第 0 筆第 0x86～0x88 頁是單位名稱，第 0xB1 頁是兩個全形空白 |
 | 沼澤怪物的職業是 0x1C，名稱頁是「？？？」 | ghidra 0x61D0B-0x61D14 data_fd2_battle_enemy_data_table；data FDTXT.DAT[0]；src src/include/common.h:508,563 | 修改 | 同上；名稱頁是第 0x7A 頁與第 0xB2 頁 |
 
-## L28-28 1:54e3b8ac066a
+## L30-30 1:54e3b8ac066a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 移動力是 0 的單位只有火龍、雷龍、光束砲座、暗黑龍四個 | ghidra 0x61AF9-0x61DA0 data_fd2_battle_enemy_data_table；data FDTXT.DAT[0]；src src/include/common.h:491-492,500 | 修改 | 原寫「光束炮座、火龍、雷龍、暗黑龍等」，名稱改用遊戲字模的「光束砲座」；看過全部 68 筆，確定只有這四個 |
 
-## L32-34 3:eed48aa5ec97
+## L34-36 3:eed48aa5ec97
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -54,7 +55,7 @@ commit：58bafc84d
 | 四個呼叫者都先確認編號不小於 0x44 | ghidra 0x10D99-0x10D9E fd2_init_runtime_char_for_battle；ghidra 0x1C8A7-0x1C8AA fd2_apply_damage_and_award_xp；ghidra 0x1EFDF-0x1EFE2 fd2_execute_attack_damage_calculation；ghidra 0x2A216-0x2A219 fd2_calculate_combat_hit_outcome | 修改 | 原文只寫出場時的判斷，補上另外三個呼叫者 |
 | 編號小於 0x44 的角色出場時用角色基本資料表與成長表 | ghidra 0x10E28-0x10EB9 fd2_init_runtime_char_for_battle；src src/battle/btl_init.c:186-200 fd2_init_runtime_char_for_battle | 保留 | 原文寫了兩次，合併成一次 |
 
-## L38-43 6:5d07af4c591d
+## L40-45 6:5d07af4c591d
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -63,13 +64,13 @@ commit：58bafc84d
 | 算經驗值的三個函式以目標的 `form_id` 計算索引，只讀 +9 | ghidra 0x1C8A3-0x1C8BC fd2_apply_damage_and_award_xp；ghidra 0x1EFDB-0x1F00C fd2_execute_attack_damage_calculation；ghidra 0x2A212-0x2A243 fd2_calculate_combat_hit_outcome；src src/include/common.h:672 | 修改 | 原文一律寫 `char_id`；這三處讀的是 `runtime_char` +7 的 `form_id` |
 | `fd2_apply_damage_and_award_xp` 用於法術等非物理攻擊的傷害 | src src/battle/battle.c:350 fd2_calc_magic_damage；src src/spell/spelleff.c:1168-1170 fd2_cast_status_inflict_spell；src src/spell/spellcin.c:1144-1145 | 修改 | 原寫「法術 / 間接傷害路徑」，改成較明白的說法 |
 
-## L45-45 1:5159a7edd067
+## L47-47 1:5159a7edd067
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 出場數值、經驗值的算法與移動力的用途見 `battle.md` | repo program_info/battle.md | 改成連結 | 原文在這裡重複寫出場公式、兩種經驗值算法與移動力的用途；正本是 `program_info/battle.md`「出場數值 pipeline」，三項都有 |
 
-## L49-51 3:c5ee9354bd07
+## L51-53 3:c5ee9354bd07
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

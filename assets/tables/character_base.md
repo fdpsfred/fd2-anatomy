@@ -23,6 +23,9 @@ struct 定義在 `src/include/table.h`，資料在 `src/table/btltab3.c`。緊�
 | +20 | 2 | `dp` | 還沒有加上等級成長的 DP，不含裝備 |
 | +22 | 2 | `dx` | 還沒有加上等級成長的 DX |
 
+攻略本的縮寫依序是 RA（`race_id`）、CL（`job_id`）、LV、HP、MP、MV（`move_range`）、MG（`initial_spell_bitmap`）、
+IT（`equipped_items` 與 `carried_items`）、AP、DP、DX。
+
 2 bytes 的能力欄位都是無號 16 位元，低位在前。
 
 `initial_spell_bitmap` 第 n 個 byte 的位元 b（最低位是 0）代表法術 n × 8 + b，所以能表示法術 0x00～0x1F。角色資料中的

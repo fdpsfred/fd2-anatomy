@@ -1,7 +1,7 @@
 # assets/tables/spell_effect.md
 
 判斷者：agent
-commit：fcd1267f2
+commit：c530ae994
 
 ## L3-6 4:1fc95b3393fe
 
@@ -43,13 +43,13 @@ commit：fcd1267f2
 | 四個恢復法術由 `fd2_apply_heal_spell_to_target` 讀 `damage`，不判定命中，表中 `hit_rate` 是 0 | ghidra 0x1C8F8-0x1C90C fd2_apply_heal_spell_to_target；src src/spell/spell.c:317-318,344-345,371-372,400-401；ghidra 0x61A58-0x61A73 data_fd2_battle_spell_effect_table | 修改 | 原文的讀取端只寫了傷害計算，補上恢復法術 |
 | AI 以 `damage` 估算能否擊倒目標，分數相同時用它選法術 | ghidra 0x15B9A, 0x15C0E-0x15C12 fd2_score_spell_candidate；ghidra 0x15AEA-0x15AF3 fd2_ai_score_offensive_spell；src src/battle/btl_ai.c:51,109 | 修改 | 原文沒有列出 AI 這個讀取端 |
 
-## L32-40 8:21b21e315e74
+## L32-40 8:a813b554daec
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 毒擊術、麻庳術表中是 10 與 50，實際用函式內的常數：機率 50%、傷害基礎值 10 | ghidra 0x61AB3-0x61AC0 data_fd2_battle_spell_effect_table；ghidra 0x22DBA-0x22DD6 fd2_cast_status_inflict_spell；src src/spell/spell.c:616-649 | 修改 | 原文沒有寫；只看表會以為改表就能改變這兩個法術的效果 |
 | 封咒術表中是 0，實際與毒擊術、麻庳術相同 | ghidra 0x61A97-0x61A9D data_fd2_battle_spell_effect_table；ghidra 0x22DCB, 0x22DD0 fd2_cast_status_inflict_spell；src src/spell/spell.c:587-595 | 修改 | 原文沒有寫；補上表中看不出來的命中率與傷害 |
-| 暗邪鬼表中是 0，依序施加中毒、封咒、麻痹 | ghidra 0x61AF2-0x61AF8 data_fd2_battle_spell_effect_table；ghidra 0x28654-0x286A8 fd2_execute_summon_spell_cast | 修改 | 原文沒有寫；補上 |
+| 暗邪鬼表中是 0，依序施加中毒、封咒、麻痺 | ghidra 0x61AF2-0x61AF8 data_fd2_battle_spell_effect_table；ghidra 0x28654-0x286A8 fd2_execute_summon_spell_cast | 修改 | 原文沒有寫；補上 |
 | 風妖精表中是 0，恢復量基礎值是程式中的常數 800 | ghidra 0x61AE4-0x61AEA data_fd2_battle_spell_effect_table；ghidra 0x285DC-0x285ED fd2_execute_summon_spell_cast | 修改 | 原文沒有寫；補上 |
 | 四個劍技表中是 0，以施法者的 AP 計算，不判定命中 | ghidra 0x61AA5-0x61AAB, 0x61AC1-0x61AD5 data_fd2_battle_spell_effect_table；ghidra 0x277BF-0x27822, 0x27C26-0x27C35 fd2_execute_special_attack_skill；src src/anim/anispell.c:656-659 | 修改 | 原文沒有寫；補上 |
 

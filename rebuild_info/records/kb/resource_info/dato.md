@@ -1,7 +1,7 @@
 # resource_info/dato.md
 
 判斷者：agent
-commit：fcd1267f2
+commit：c530ae994
 
 ## L3-4 2:4bff2f7dfd65
 
@@ -58,14 +58,14 @@ commit：fcd1267f2
 | FIGANI.DAT 使用同一套編號 | repo resource_info/figani.md | 改成連結 | 原有一節重述 FIGANI.DAT 的筆號公式與用途，並把一組三張寫成「3 frame variants」；正本在 figani.md |
 | 對話與狀態畫面大多直接用單位的 form_id | ghidra 0x161AD, 0x17F17；src src/battle/btl_turn.c:66,100 fd2_tick_status_effects_and_show_messages | 修改 | 原寫「直接對應」，沒有提到由程式另外指定的編號 |
 
-## L49-58 10:1905ad47f627
+## L49-58 10:b2b9229dd03c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 0x27 是第 13 章給勇者徽章的說話者，只有控制碼 −0x11 直接當頭像編號 | ghidra 0x161A2, 0x1628C-0x16292；ghidra 0x34DCD；src src/field/chevt1.c:477-487 fd2_chapter_event_handler_08__ch13_first_time；data FDTXT.DAT[13]；run 掃過全部 34 筆 FDTXT 的說話者控制碼，運算元 0x27 只出現在第 13 筆第 11 頁 | 修改 | 原文沒有提到這個例外 |
 | 0x4B 用在系統對話 | ghidra 0x100BF, 0x171D2, 0x19F1C, 0x1A1AC, 0x1A25D, 0x2CC2B, 0x2D0D3, 0x31D3E, 0x31E0D；src src/ui_menu/menu.c:131-135 fd2_field_command_menu_loop；src src/ui_menu/menufld.c:276-280,359-363,395-399 fd2_field_menu_status_save_load_quit_dispatch；src src/life/main.c:400-404 fd2_load_save_and_init_engine；src src/field/chtrans.c:371-380 fd2_chapter_transition_menu；src src/field/chtrans.c:579-583 fd2_enter_town_facility；src src/ui_menu/promote.c:834-837 fd2_run_recruitment_or_branch_screen；src src/util/misc.c:196-201 fd2_require_char_id_in_active_party | 修改 | 原文沒有提到 |
 | 0x69 用在結局的一句對話，圖是空白的 | src src/anim/aniend.c:543-547 fd2_play_game_ending_cinematic；data DATO.DAT[105]；data FDTXT.DAT[31]；repo rebuild_info/records/dialog_speakers/characters.tsv | 修改 | 原文沒有提到 |
-| 0x80 到 0x84 是武器店、酒店、道具店、教會、隱藏商店的說話者 | ghidra 0x52659 data_fd2_ui_town_menu_speaker_portrait_id_table；src src/table/chtab3.c:15-22；src src/include/ui_menu.h:24-29；src src/save/save.c:436-437 fd2_save_current_state_to_slot；src src/save/save.c:534-535,578-579 fd2_load_state_from_selected_slot | 修改 | 原文沒有提到 |
+| 0x80 到 0x84 是武器店、酒店、道具店、教會、神秘商店的說話者 | ghidra 0x52659 data_fd2_ui_town_menu_speaker_portrait_id_table；src src/table/chtab3.c:15-22；src src/include/ui_menu.h:24-29；src src/save/save.c:436-437 fd2_save_current_state_to_slot；src src/save/save.c:534-535,578-579 fd2_load_state_from_selected_slot | 修改 | 原文沒有提到 |
 
 ## L60-61 2:01cf4810e428
 
@@ -81,7 +81,7 @@ commit：fcd1267f2
 | 0x39、0x69、0x7F 整張都是 0x4A，也就是對話框的底色 | data DATO.DAT[57]；data DATO.DAT[105]；data DATO.DAT[127]；run 解開這三筆，每個像素都是 0x4A；src src/include/dialog.h:177 | 修改 | 原寫「136 筆各為一個頭像」；有三筆是空白的 |
 | 內容完全相同的各組編號 | run 逐 byte 比較 fd2_game_files/DATO.DAT 的 136 筆，相同的正好是這些組 | 修改 | 原文沒有提到，這是補充 |
 
-## L71-82 11:729d53f5206b
+## L71-82 11:d5f9e0a9ceeb
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -104,7 +104,7 @@ commit：fcd1267f2
 | 只有 6 個函式載入 DATO.DAT，都經過 fd2_load_dat_resource | ghidra 0x51A70 data_fd2_string_resource_filename_dato_dat；ghidra 0x161BD, 0x162A2, 0x163CF, 0x1644B, 0x17F28, 0x19676；src src/ui_menu/shop.c:654-659 fd2_run_equip_member_menu；src src/ui_menu/status.c:1097-1100 fd2_run_status_screen_member_menu；src src/anim/aniend.c:853-855 fd2_play_final_chapter_30_ending | 保留 | |
 | 頭像放在 0x53A85，一次只保留一個 | ghidra 0x161B2, 0x161C5, 0x1966B, 0x1967E；ghidra 0x53A85 data_fd2_portrait_sprite_buf_ptr | 修改 | 原文沒有提到，這是補充；每次載入都把舊的指標傳給載入函式並存回新的 |
 
-## L92-99 8:665b45d171bc
+## L92-99 8:72d490b825e0
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

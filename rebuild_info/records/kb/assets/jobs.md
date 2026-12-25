@@ -1,7 +1,7 @@
 # assets/jobs.md
 
 判斷者：agent
-commit：41778919a
+commit：c530ae994
 
 ## L3-8 5:43833ab648d0
 
@@ -71,7 +71,7 @@ commit：41778919a
 | 悠妮同時帶兩種道具時轉職成召喚師，只用掉精靈契印 | ghidra 0x31823-0x31846 fd2_build_promotion_candidates_with_targets；ghidra 0x3150F-0x31538 fd2_run_class_promotion_menu_main | 修改 | 原文沒有寫，補上 |
 | 全部路線見 `class_promotion.md` | repo assets/tables/class_promotion.md | 改成連結 | 新增的指引，逐筆路線的正本在那裡 |
 
-## L84-93 9:e0090605018d
+## L84-93 9:1597c55c374d
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -83,6 +83,7 @@ commit：41778919a
 | 物理攻擊以攻擊者、恢復與輔助法術以目標的等級計算經驗值，進階職業多算 30 | ghidra 0x1EFF0-0x1F022 fd2_execute_attack_damage_calculation；ghidra 0x2A227-0x2A259 fd2_calculate_combat_hit_outcome；ghidra 0x1C9A4-0x1C9AE fd2_apply_hp_heal_and_award_xp；ghidra 0x221D0-0x221DA fd2_cast_spell_17_teleport；ghidra 0x2279F-0x227A9 fd2_cast_ap_boost_spell；ghidra 0x228E4-0x228EE fd2_cast_dp_boost_spell；ghidra 0x22A14-0x22A1E fd2_cast_speed_boost_spell；ghidra 0x22B6C-0x22B76 fd2_cast_status_cure_spell；ghidra 0x22C8B-0x22C95 fd2_execute_reactivate_spell_id_25 | 修改 | 同上 |
 | 經驗值的公式見 `battle.md` 與 `spell.md` | repo program_info/battle.md；repo program_info/spell.md | 改成連結 | 同上 |
 | 走路音效的種類與間隔由職業決定，飛行單位除外 | ghidra 0x2C9FB-0x2CAB7 fd2_tick_walk_step_footstep_sfx；src src/anim/aniui.c:39-75 fd2_tick_walk_step_footstep_sfx | 修改 | 同上 |
+| 封咒術、毒擊術、麻庳術的經驗值直接用目標的等級，不加 30 | src src/spell/spelleff.c:1165-1176 fd2_cast_status_inflict_spell | 修改 | 補上例外 |
 
 ## L95-99 4:9e7c447fd29b
 

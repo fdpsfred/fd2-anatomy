@@ -1,7 +1,7 @@
 # resource_info/fdtxt.md
 
 判斷者：agent
-commit：edfae90b5
+commit：c530ae994
 
 ## L3-4 2:0bd822553885
 
@@ -131,12 +131,12 @@ commit：edfae90b5
 | 推論是測試或佔位台詞 | infer 只有內容可以判斷：同樣兩句話輪流出現在六章，都與劇情無關 | 修改 | 原來把「測渲染路徑後留下的佔位字串」寫成結論；沒有證據，改成推論 |
 | 後 2 頁接得上前一頁，程式顯示前一頁之後就往下進行 | data FDTXT.DAT[28]；data FDTXT.DAT[32]；ghidra 0x33D7D-0x33DB5 fd2_chapter_28_init；ghidra 0x327AF-0x327EB fd2_chapter_01_init | 修改 | 原文沒有提到這兩頁，這是補充 |
 
-## L141-147 5:4000b7cb45e8
+## L141-147 5:beb91f8743d0
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 頁碼的來源只有章節與結局函式、事件處理函式、DROP_DIALOG | ghidra 0x53A79 data_fd2_current_chapter_text_ptr；run 列出 0x53A79 的全部讀取處，逐函式與 src/ 的顯示呼叫比對：asm 有的 src/ 都有，src/ 較多的函式是原版跳進共用結尾的（例如 0x34C0F）；src src/field/chevt1.c:182-1925；src src/field/chevt2.c:46-1537；src src/anim/aniend.c:541-607,771-906 | 修改 | 原來列的「四種派遣面」漏了序章與結局 |
-| 事件處理函式由回合事件、踏格事件、寶物格與 DROP_EVENT 指定 | src src/include/field.h:110-118；src src/battle/btl_turn.c:828-841 fd2_fire_chapter_turn_events_for_phase；src src/battle/btl_turn.c:287-293；src src/ui_menu/menufld.c:182 fd2_handle_tile_event_interaction；src src/battle/btl_turn.c:1003-1005 fd2_process_battle_drop_entries | 保留 | |
+| 事件處理函式由回合事件、踩格事件、寶物格與 DROP_EVENT 指定 | src src/include/field.h:110-118；src src/battle/btl_turn.c:828-841 fd2_fire_chapter_turn_events_for_phase；src src/battle/btl_turn.c:287-293；src src/ui_menu/menufld.c:182 fd2_handle_tile_event_interaction；src src/battle/btl_turn.c:1003-1005 fd2_process_battle_drop_entries | 保留 | |
 | DROP_DIALOG 的頁碼寫在出場紀錄裡 | src src/battle/btl_turn.c:1006-1010 fd2_process_battle_drop_entries；ghidra 0x1AC43-0x1AC49 fd2_process_battle_drop_entries；src src/include/common.h:383；src src/battle/btl_init.c:239-240 fd2_init_runtime_char_for_battle | 修改 | 原來稱為「type-3 kill-drop、pickup_kind=3」，改用現在的名稱 |
 | 第 1 到 6 章用到 DROP_DIALOG 的頁 | data FDFIELD.DAT[1]；data FDFIELD.DAT[4]；data FDFIELD.DAT[7]；data FDFIELD.DAT[10]；data FDFIELD.DAT[13]；data FDFIELD.DAT[16]；run 解開各章出場紀錄的死亡掉落 | 修改 | 原來多寫了第 5 章第 8 頁；那一頁是死亡掉落指定的事件處理函式（編號 0x13）顯示的，不是 DROP_DIALOG |
 | 其他來源的頁碼多數固定，少數由隊伍成員、事件進度或角色編號算出 | src src/field/chinit.c:762-782 fd2_chapter_15_init；src src/field/chend1.c:743-753 fd2_chapter_15_end；src src/field/chend2.c:810-825 fd2_chapter_26_end；src src/field/chevt2.c:1486-1489 fd2_chapter_event_handler_52__ch30_major_cinematic；src src/anim/aniend.c:902 fd2_play_final_chapter_30_ending | 修改 | 原寫「唯一以執行期資料當頁碼的是 DIALOG 掉落」；還有這幾處也是執行時才算出頁碼 |

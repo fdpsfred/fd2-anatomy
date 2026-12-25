@@ -1,7 +1,7 @@
 # resource_info/tai.md
 
 判斷者：agent
-commit：d5468ad80
+commit：c530ae994
 
 ## L1-7 5:9ddd12a148b2
 
@@ -34,12 +34,12 @@ commit：d5468ad80
 | fd2_play_figani_char_intro_animation 固定載入 3 | ghidra 0x28833-0x2883C fd2_play_figani_char_intro_animation | 保留 | |
 | fd2_play_final_chapter_30_ending 固定載入 3 | ghidra 0x2C584-0x2C58F fd2_play_final_chapter_30_ending | 保留 | |
 
-## L37-48 10:e6f3b278b49a
+## L37-48 10:8485df88b00f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 飛行單位是職業龍騎士或種族龍人、魔族，達克塞除外 | ghidra 0x28BDA-0x28BF8 fd2_play_full_combat_cinematic；ghidra 0x1F183 fd2_check_char_is_flying；src src/battle/battle.c:420-432 fd2_check_char_is_flying；data FDTXT.DAT[0] | 修改 | 原來寫 bClass 0x13、archetype 4/5、portrait≠0x1c，看不出是哪些單位；改用名稱 |
-| 該表第 25、26、27、29、30 章是 0，其他各章是 3 | ghidra 0x52363 data_fd2_chapter_combat_cinematic_default_terrain_table；src src/table/chtab2.c:133-151 data_fd2_chapter_combat_cinematic_default_terrain_table | 修改 | 原來稱 per-chapter cinematic override byte，沒有寫出內容 |
+| 哪些單位會飛行見 races.md（職業龍騎士或種族龍人、魔族，達克塞除外） | repo assets/races.md；ghidra 0x28BDA-0x28BF8 fd2_play_full_combat_cinematic；ghidra 0x1F183 fd2_check_char_is_flying；src src/battle/battle.c:420-432 fd2_check_char_is_flying；data FDTXT.DAT[0] | 修改 | 原來寫 bClass 0x13、archetype 4/5、portrait≠0x1c，看不出是哪些單位；改用名稱 |
+| 該表只有 0 與 3 兩種值，各章的值見 bg.md | ghidra 0x52363 data_fd2_chapter_combat_cinematic_default_terrain_table；src src/table/chtab2.c:133-151 data_fd2_chapter_combat_cinematic_default_terrain_table | 修改 | 原來稱 per-chapter cinematic override byte，沒有寫出內容 |
 | 物理攻擊直接用這個值，飛行單位腳下一律沒有底座 | ghidra 0x28BFA-0x28C0A, 0x28C41 fd2_play_full_combat_cinematic；data TAI.DAT[0]；data TAI.DAT[3] | 修改 | 原來只寫「override==0 亦不退回」，沒有說出結果；表中的值只有 0 與 3，兩張都是空白圖 |
 | 法術在預設值是 0 時改用格子的地形 | ghidra 0x2A8C5-0x2A8E4 fd2_play_spell_cast_sequence；ghidra 0x2B634-0x2B64E fd2_resolve_terrain_for_aoe_targets | 修改 | 原來沒有寫法術對飛行單位的規則；補上 |
 | 多個目標時從最後一個往前決定 | ghidra 0x2B602-0x2B650 fd2_resolve_terrain_for_aoe_targets；src src/battle/btl_aitg.c:935-955 fd2_resolve_terrain_for_aoe_targets | 修改 | 原來沒有寫；補上 |

@@ -53,23 +53,3 @@
 
 95 初版的 `FD2.EXE` 中，這些表的內容相同，但位置不同。`.object3` 的表一律是 Ghidra 位址加 `0x19014`，例如道具表在 0x792C1。
 `.object2` 的三張表沒有共同的差：魔法傷害比例表在 0x76FAA，暴擊率表在 0x774BC，有沒有城鎮的表在 0x773FB。
-
-## 攻略本縮寫
-
-攻略本以兩個字母的縮寫稱呼欄位。道具表與法術表的縮寫寫在 [`item_effect.md`](item_effect.md#欄位) 與
-[`spell_effect.md`](spell_effect.md#欄位)，角色與單位的對照如下：
-
-| 縮寫 | `character_base` | `enemy_data` |
-|---|---|---|
-| RA | `race_id` | `race_id` |
-| CL | `job_id` | `job_id` |
-| LV | `level` | — |
-| HP | `hp` | `hp_per_level` |
-| MP | `mp` | `mp_per_level` |
-| MV | `move_range` | `move_range` |
-| MG | `initial_spell_bitmap` | — |
-| IT | `equipped_items`、`carried_items` | — |
-| AP | `ap` | `ap_per_level` |
-| DP | `dp` | `dp_per_level` |
-| DX | `dx` | `dx_per_level` |
-| EX | — | `exp_per_level` |

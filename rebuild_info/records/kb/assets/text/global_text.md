@@ -1,7 +1,7 @@
 # assets/text/global_text.md
 
 判斷者：agent
-commit：d895fdc2b
+commit：c530ae994
 
 ## L3-4 2:c75614c6ecff
 
@@ -42,13 +42,14 @@ commit：d895fdc2b
 | 勝利條件是 chapter_id × 2 + 0x255，失敗條件是下一頁 | ghidra 0x1B578-0x1B5E5 fd2_render_party_status_overview_content；src src/gfx/rndstat.c:904-919 fd2_render_party_status_overview_content | 保留 |  |
 | 各範圍的頭尾文字 | run 解開第 0 筆，與各頁文字逐頁對照 | 保留 |  |
 
-## L33-35 3:781c763ea619
+## L33-35 3:fa87f314a51d
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 第 150 頁同時是種族 0x0A 與職業 0x00 | src src/include/dialog.h:16-17；src src/include/common.h:535,594；run 解開第 0 筆，與各頁文字逐頁對照 | 修改 | 原表兩列都列了這一頁，沒有說明；補上 |
 | chapter_id 0 對到空存檔格的文字 | ghidra 0x304B5, 0x30515 fd2_render_save_slot_grid；src src/include/dialog.h:73-74；run 解開第 0 筆，與各頁文字逐頁對照 | 修改 | 原寫「兼作哨符」；改成白話 |
 | 第 17 章蜜蒂不在隊伍中時改用第 628 頁 | ghidra 0x1B5AC-0x1B5C3 fd2_render_party_status_overview_content；src src/gfx/rndstat.c:911-915 fd2_render_party_status_overview_content；src src/field/chinit.c:837-839 fd2_chapter_17_init；src src/field/chpost.c:250-257 fd2_chapter_17_post_action | 修改 | 原寫「部分章 title 另有 −2 平移」；只有第 17 章、只有失敗條件，而且有條件 |
+| 第 17 章的蜜蒂是我方單位，不在隊伍名單中 | data FDFIELD.DAT[49]；src src/field/chpost.c:236-251 fd2_chapter_17_post_action | 修改 | 原寫友軍；第 36 筆出場紀錄的 `team` 是 2 |
 
 ## L39-82 44:db046c97956f
 

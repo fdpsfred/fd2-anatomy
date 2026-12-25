@@ -1,7 +1,7 @@
 # resource_info/fdicon.md
 
 判斷者：agent
-commit：41778919a
+commit：c530ae994
 
 ## L3-5 3:b5d513dd3f93
 
@@ -32,7 +32,7 @@ commit：41778919a
 | 15 個形態全部透明，5 個形態只有朝下的三張 | run 自寫腳本解開全部 1680 張，列出沒有任何不透明像素的圖 | 修改 | 補充 |
 | 火龍、雷龍、沼澤怪物、暗黑龍有出場紀錄而小圖空白 | run 自寫腳本列出 FDFIELD.DAT 30 章出場紀錄的 char_id，與空白形態取交集；src src/include/common.h:491-492,508,514 | 修改 | 補充 |
 
-## L50-59 8:00e755f34330
+## L50-60 9:2bcbe8d41844
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -42,8 +42,9 @@ commit：41778919a
 | FD2.TMP 是快取的暫存檔 | repo resource_info/fd2_tmp.md；src src/rsrc/rsrc.c:520-522 fd2_place_spawn_group_and_dump_tmp | 改成連結 | 說法不變 |
 | 八個函式直接以 fopen 開檔，不經 fd2_load_dat_resource | run 以 Ghidra 搜尋字串，FDICON.B24 恰好 8 個，逐一查引用，各由一個函式使用；ghidra 0x5004E, 0x5007B, 0x500AC, 0x50249, 0x50290, 0x5029E, 0x502AC, 0x502BA | 保留 |  |
 | 出場群組進場時加進現有的快取，其他七個先釋放再重建 | src src/rsrc/rsrc.c:482-523 fd2_place_spawn_group_and_dump_tmp；src src/rsrc/rsrc.c:388-389,404 fd2_load_chapter_battle_data；src src/life/main.c:479-482；src src/field/chtrans.c:353-358；src src/save/save.c:558-562；src src/ui_menu/promote.c:563-567,778-780；src src/util/misc.c:378-380 | 修改 | 原寫八處都重建快取；fd2_place_spawn_group_and_dump_tmp 沒有釋放快取，也沒有把計數歸 0 |
+| 最後一個形態的下一個位移沒有讀進來，但沒有角色或單位使用它 | src src/rsrc/rsrc.c:215-226 fd2_load_map_sprites_to_cache；data FDICON.B24+0x0-0x1A4A | 修改 | 補上 |
 
-## L61-70 10:c75feff0650a
+## L62-71 10:c75feff0650a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -56,7 +57,7 @@ commit：41778919a
 | 確認出戰名單之後，載入全部隊員 | src src/ui_menu/promote.c:776-786 fd2_run_recruitment_or_branch_screen | 修改 | 原寫「招募／分歧」；這段程式在玩家確認出戰名單後執行 |
 | 必須上場的角色排到第二位之後，載入全部隊員 | src src/util/misc.c:361-391 fd2_pin_required_char_to_party_slot1 | 修改 | 補充時機、載入的範圍與位址 |
 
-## L74-76 3:2a7399f4614b
+## L75-77 3:2a7399f4614b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

@@ -48,14 +48,14 @@ FIGANI.DAT 的全身姿勢動畫也用它，見 [figani.md](figani.md)。
 
 | 編號 | 用途 |
 |---|---|
-| 0x27 | 第 13 章給予勇者徽章的說話者。對話控制碼 −0x11 的運算元是 0x27 時，`fd2_display_dialog_scene` 直接載入這一筆，不查單位的 `form_id`（0x161A2）；其他三種說話者控制碼沒有這個例外 |
+| 0x27 | 第 13 章給予勇者徽章的說話者。對話控制碼 `SPEAKER_TOP_BY_CHAR_ID`（−0x11）的運算元是 0x27 時，`fd2_display_dialog_scene` 直接載入這一筆，不查單位的 `form_id`（0x161A2）；其他三種說話者控制碼沒有這個例外 |
 | 0x4B | 系統對話的說話者：結束回合、戰場存檔與讀檔、離開戰場、進入戰場的詢問，以及存檔損壞、必須出場的角色不在隊伍中的訊息 |
 | 0x69 | 結局中只聞其聲的那一句對話，圖是空白的 |
 | 0x80 | 武器店的說話者 |
 | 0x81 | 酒店的說話者，也用在酒店的存檔與讀檔 |
 | 0x82 | 道具店的說話者 |
 | 0x83 | 教會的說話者 |
-| 0x84 | 隱藏商店的說話者 |
+| 0x84 | 神秘商店的說話者 |
 
 城鎮設施的五個編號來自 `data_fd2_ui_town_menu_speaker_portrait_id_table @ 0x52659`。結局的其他對話也由程式指定編號
 （`fd2_play_game_ending_cinematic @ 0x2BCE5`）。
@@ -79,7 +79,7 @@ FIGANI.DAT 的全身姿勢動畫也用它，見 [figani.md](figani.md)。
 | 酒店 0x81 | 左上角 (107, 5) | 原樣 |
 | 道具店 0x82 | 左上角 (99, 12) | 原樣 |
 | 教會 0x83 | 左上角 (118, 4) | 原樣 |
-| 隱藏商店 0x84 | 左上角 (124, 11) | 原樣 |
+| 神秘商店 0x84 | 左上角 (124, 11) | 原樣 |
 
 城鎮設施的位置由 `fd2_dialog_open_speaker_portrait @ 0x1956B` 依編號設定，其餘編號由它開啟時一律在下方對話框。
 表中的方向是 `fd2_paint_portrait_to_dialog_area` 重畫頭像時的方向：只有下方對話框翻轉。
@@ -91,7 +91,7 @@ FIGANI.DAT 的全身姿勢動畫也用它，見 [figani.md](figani.md)。
 
 | 函式 | 位址 | 載入的頭像 |
 |---|---|---|
-| `fd2_display_dialog_scene` | 0x15F84 | 對話控制碼 −0x11 到 −0x14 指定的說話者，見 [fdtxt.md](fdtxt.md) |
+| `fd2_display_dialog_scene` | 0x15F84 | 四種說話者控制碼（−0x11 到 −0x14）指定的說話者，見 [fdtxt.md](fdtxt.md) |
 | `fd2_render_status_screen_static_layout` | 0x17EEF | 狀態畫面與選擇法術畫面的單位 |
 | `fd2_dialog_open_speaker_portrait` | 0x1956B | 呼叫者指定的編號：單位的 `form_id`、系統對話、城鎮設施、結局對話 |
 | `fd2_play_final_chapter_30_ending` | 0x2C405 | 結局逐一介紹的隊員 |

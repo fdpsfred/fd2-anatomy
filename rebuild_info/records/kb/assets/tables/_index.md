@@ -1,7 +1,7 @@
 # assets/tables/_index.md
 
 判斷者：agent
-commit：a562c62a6
+commit：c530ae994
 
 ## L1-7 5:252983e6c5a8
 
@@ -50,14 +50,6 @@ commit：a562c62a6
 | 95 初版中這些表的內容相同，`.object3` 的表一律加 0x19014，例如道具表在 0x792C1 | ext 95 初版的 FD2.EXE（509,158 bytes，不在 repo）；run 以自己的腳本逐表比對：10 張 `.object3` 的表照這個差取出的 bytes 都與本版相同 | 修改 | 原寫「另一發行版，未複核」；已用 95 初版的執行檔核對 |
 | `.object2` 的三張表沒有共同的差：0x76FAA、0x774BC、0x773FB | ext 95 初版的 FD2.EXE（509,158 bytes，不在 repo）offset 0x76FAA、0x774BC、0x773FB；run 以自己的腳本搜尋三張表的全部 bytes，在檔案中各只出現一次 | 修改 | 原寫 `.object2` 一律加 0x25014，並舉暴擊率表在 0x773AF 為例；實際只有魔法傷害比例表符合，暴擊率表在 0x774BC |
 
-## L57-75 17:f72fa4d812c3
-
-| 說法 | 證據 | 結論 | 說明 |
-| --- | --- | --- | --- |
-| 道具表與法術表的縮寫寫在各自的文件 | repo assets/tables/item_effect.md；repo assets/tables/spell_effect.md | 改成連結 | 原本在這裡重複列出兩張表的縮寫，而且道具的 K2、K3 等欄與該文件重複 |
-| character_base 各縮寫的欄名 | src src/include/table.h:219-232；repo .claude/skills/fd2-knowledge/data/offsets.md:84-104 | 修改 | 原寫 `class_id`、`mv`、`initial_spells[4]`、`initial_items[6]`；現在是 `job_id`、`move_range`、`initial_spell_bitmap`、`equipped_items` 與 `carried_items` |
-| enemy_data 各縮寫的欄名 | src src/include/table.h:179-189；repo .claude/skills/fd2-knowledge/data/offsets.md:255-268 | 修改 | 原寫 `class_id`、`hp`、`exp_reward` 等舊欄名；現在是 `job_id`、`move_range` 與 `_per_level` 結尾的係數欄 |
-
 ## 刪除
 
 | 說法 | 證據 | 結論 | 說明 |
@@ -68,6 +60,7 @@ commit：a562c62a6
 | character_growth 的縮寫直接用 ap_min、ap_max 等 10 個欄名 | src src/include/table.h:275-282 | 刪除 | 原在縮寫表；欄名已改成五個 `stat_growth_range`，這一列也沒有寫任何攻略縮寫 |
 | 檔案清單各列的全域名稱、位址、筆數、大小 | ghidra 0x61DA1 data_fd2_battle_character_base_table；ghidra 0x620A1 data_fd2_battle_character_growth_table；ghidra 0x61AF9 data_fd2_battle_enemy_data_table；ghidra 0x602AD data_fd2_battle_item_effect_table；ghidra 0x619FD data_fd2_battle_spell_effect_table；ghidra 0x626B3 data_fd2_battle_spell_learning_table；ghidra 0x5239B data_fd2_battle_job_crit_rate_table；ghidra 0x51F96 data_fd2_battle_job_magic_resist_table；ghidra 0x6188A data_fd2_battle_job_allowed_items_table；ghidra 0x61646 data_fd2_battle_movement_cost_table；ghidra 0x615FE data_fd2_battle_class_promotion_data_table；ghidra 0x6238D data_fd2_chapter_town_metadata_table；ghidra 0x526B9 data_fd2_chapter_no_town_flag_table | 刪除 | 原在檔案清單；每份文件開頭都有同樣的內容，索引不重複 |
 | 商店清單沒有獨立的表，內嵌在 31 bytes 的城鎮紀錄內 | src src/include/table.h:353-360 | 刪除 | 原在文件最後；`chapter_town_metadata.md` 的欄位表已有，檔案清單也已指向它 |
+| 攻略本縮寫與欄名的對照表 | repo assets/tables/character_base.md；repo assets/tables/enemy_data.md | 刪除 | 原在文件最後；移到兩張表各自的文件，索引只留指引 |
 
 ## 引用例外
 

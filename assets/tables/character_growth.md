@@ -43,12 +43,7 @@ struct 定義在 `src/include/table.h`，資料在 `src/table/btltab3.c`。緊�
 索引是形態編號，也就是 `runtime_char` 的 `form_id`：
 
 - 0x00～0x1F 是 32 名角色加入時的形態，與角色編號相同。
-- 0x20～0x31 是形態 0x00～0x11 的一般轉職，編號加 0x20。
-- 0x32～0x43 是形態 0x00～0x11 持有專屬道具時的轉職，編號加 0x32。例外是 0x34：鐵諾沒有專屬道具，這一筆是悠妮
-  持有精靈契印時轉職的召喚師。
-
-轉職選單排除蘭斯洛特，所以他對應的 0x27 與 0x39 用不到。0x42 與 0x43 對應凱拉斯與米亞斯多德，這兩人沒有專屬道具。
-轉職的條件與結果見 [`class_promotion.md`](class_promotion.md)。
+- 0x20～0x43 是轉職後的形態。哪個形態轉成哪一個、哪四個用不到，見 [`class_promotion.md`](class_promotion.md)。
 
 ## 讀取端
 

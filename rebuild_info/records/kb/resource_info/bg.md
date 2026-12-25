@@ -1,7 +1,7 @@
 # resource_info/bg.md
 
 判斷者：agent
-commit：fcd1267f2
+commit：c530ae994
 
 ## L1-4 3:19eeb4c2f062
 
@@ -40,7 +40,7 @@ commit：fcd1267f2
 | 轉職只載入 0、1、2，沒有場景圖 | ghidra 0x2A30D-0x2A348 fd2_play_class_promotion_cinematic | 保留 | |
 | 地形取自格子的地形屬性 +2 byte，直接當編號 | ghidra 0x12E67-0x12E9C fd2_read_tile_attribute_at_pos；src src/include/battle.h:59 | 修改 | 原來寫由 `tile_attribute_flags_buffer` 查表得到；程式沒有這個名稱，讀出的 byte 就是編號，不必再查表 |
 
-## L39-48 8:3ced2512151b
+## L39-49 9:45cf66762db3
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -49,12 +49,12 @@ commit：fcd1267f2
 | 第 25、26、27、29、30 章是 0，其他各章是 3 | ghidra 0x52363 data_fd2_chapter_combat_cinematic_default_terrain_table；src src/table/chtab2.c:146-149 data_fd2_chapter_combat_cinematic_default_terrain_table | 修改 | 同上；補上 |
 | 3 是天空與遠山的圖 | data BG.DAT[3]；run 解碼後看過 | 修改 | 同上；補上 |
 | 必殺技的施法者、召喚、使用道具一律用格子的地形 | ghidra 0x2783D-0x2788B fd2_execute_special_attack_skill；ghidra 0x2803A-0x28078 fd2_execute_summon_spell_cast；ghidra 0x28816-0x28894 fd2_play_figani_char_intro_animation | 修改 | 同上；這幾處不看是否飛行 |
-| 飛行單位的定義與多目標的決定方式見 tai.md | repo resource_info/tai.md | 改成連結 | 兩份文件的規則相同，正本在 tai.md |
+| 飛行單位的定義見 races.md，多目標的決定方式見 tai.md | repo assets/races.md；repo resource_info/tai.md | 改成連結 | 定義的正本在 races.md，多目標的規則在 tai.md |
 | 片尾 20 組對打的編號 | ghidra 0x525DC-0x52617；ghidra 0x2C2A0 fd2_play_game_ending_cinematic；ghidra 0x28C15-0x28C23 fd2_play_full_combat_cinematic；src src/anim/aniend.c:501-504,666-667 fd2_play_game_ending_cinematic | 修改 | 原來沒有寫；補上 |
 | 屬性表都沒有用到 10 筆空白圖與場景圖 3、24、38、45 | data FDSHAP.DAT[1]；run 列出 33 組屬性表每一筆的 +2 byte：出現的值沒有 1、2、3、11–13、15、20、23、24、26、38、39、45、46、54 | 修改 | 原來稱 43 筆都是由地形選用；其中 3、24、38、45 不是 |
 | 3 由飛行單位與片尾使用，24 只在片尾，38、45 沒有地方載入 | ghidra 0x52363 data_fd2_chapter_combat_cinematic_default_terrain_table；ghidra 0x525DC-0x52617；run 編號的來源只有固定的 0–2、屬性表、預設值表與片尾清單四種，逐一比對 | 修改 | 同上 |
 
-## L52-63 10:4b409598473a
+## L53-64 10:4b409598473a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -66,7 +66,7 @@ commit：fcd1267f2
 | 必殺技對每個目標各捲動一次，淒煌斬不捲動、從頭用目標的背景 | ghidra 0x27982-0x279B0, 0x27B85-0x27BC1 fd2_execute_special_attack_skill；src src/spell/spellcin.c:1128-1135 fd2_execute_special_attack_skill；data FDTXT.DAT[0] | 修改 | 原來沒有寫；0x1C 是淒煌斬 |
 | 轉職時在角色後方輪流顯示三張 | ghidra 0x2A3ED-0x2A41B, 0x2A47B-0x2A48A, 0x2A498, 0x2A54A fd2_play_class_promotion_cinematic；ghidra 0x2A61F-0x2A65F fd2_cycle_sprite_anim_with_bg_frames | 修改 | 原來只說載入；補上怎麼用 |
 
-## L67-68 2:cd8f7a455d83
+## L68-69 2:cd8f7a455d83
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

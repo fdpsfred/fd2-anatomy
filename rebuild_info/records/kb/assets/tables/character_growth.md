@@ -1,7 +1,7 @@
 # assets/tables/character_growth.md
 
 判斷者：agent
-commit：fcd1267f2
+commit：c530ae994
 
 ## L3-5 3:50e0c9c4156c
 
@@ -44,20 +44,15 @@ commit：fcd1267f2
 | AP 6～7、DP 4～5、DX 固定 2、HP 8～11、MP 固定 0 | ghidra 0x620A1-0x620AA data_fd2_battle_character_growth_table；ghidra 0x1E53F-0x1E558 fd2_roll_stat_gain_and_show_message | 保留 | |
 | 索爾轉職前升級不會學到法術 | ghidra 0x620AB data_fd2_battle_character_growth_table；ghidra 0x1E4D5-0x1E4DE fd2_process_xp_and_level_up_for_char；ghidra 0x6220B data_fd2_battle_character_growth_table | 修改 | 原寫「（無）」；索爾轉職後的第 0x20 筆有法術索引 4，所以寫明是轉職前 |
 
-## L43-51 7:e553d52f6086
+## L43-46 3:51dd6360385d
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 索引是形態編號 `form_id` | ghidra 0x1E2F8-0x1E2FD fd2_process_xp_and_level_up_for_char；ghidra 0x31625-0x3162A fd2_execute_class_promotion_with_dialog | 修改 | 原文沒有寫索引是什麼 |
 | 0x00～0x1F 是 32 名角色加入時的形態，與角色編號相同 | ghidra 0x112DE-0x112E2, 0x1133F-0x11346 fd2_init_runtime_char_from_base_growth；ghidra 0x10D99-0x10D9E, 0x10E36-0x10E3A, 0x10EF8-0x10EFF fd2_init_runtime_char_for_battle；src src/include/common.h:413-444 | 修改 | 原寫「涵蓋 32 角色的基礎 growth 與轉職後 growth，含少數 reserved slot」，改成逐段寫明編號範圍 |
-| 0x20～0x31 是一般轉職，編號加 0x20 | ghidra 0x317EB-0x317EE, 0x31800-0x31808 fd2_build_promotion_candidates_with_targets | 修改 | 同上，原文沒有寫對應方式 |
-| 0x32～0x43 是持有專屬道具時的轉職，編號加 0x32 | ghidra 0x3180A-0x31827 fd2_build_promotion_candidates_with_targets；src src/ui_menu/promote.c:425-429 fd2_build_promotion_candidates_with_targets | 修改 | 同上 |
-| 鐵諾沒有專屬道具，0x34 是悠妮持有精靈契印時的召喚師 | ghidra 0x526A9 data_fd2_ui_per_basic_form_class_change_key_item_id_table；ghidra 0x31829-0x31846 fd2_build_promotion_candidates_with_targets；ghidra 0x61626 data_fd2_battle_class_promotion_data_table | 修改 | 同上 |
-| 蘭斯洛特不能轉職，0x27 與 0x39 用不到 | ghidra 0x317F0-0x317F3 fd2_build_promotion_candidates_with_targets | 修改 | 原文只說有「少數 reserved slot」，沒有指出是哪幾筆；這幾筆都有填數值，不是空的 |
-| 0x42 與 0x43 對應的凱拉斯與米亞斯多德沒有專屬道具 | ghidra 0x526B7-0x526B8 data_fd2_ui_per_basic_form_class_change_key_item_id_table；src src/table/uitab.c:59-62 data_fd2_ui_per_basic_form_class_change_key_item_id_table | 修改 | 同上 |
-| 轉職的條件與結果見 `class_promotion.md` | repo assets/tables/class_promotion.md | 改成連結 | 轉職表的正本在 `class_promotion.md` |
+| 0x20～0x43 是轉職後的形態，對應方式與用不到的四個見 `class_promotion.md` | repo assets/tables/class_promotion.md | 改成連結 | 轉職表的正本在 `class_promotion.md` |
 
-## L55-65 9:370094796fe9
+## L50-60 9:370094796fe9
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -68,7 +63,7 @@ commit：fcd1267f2
 | 成長由 `fd2_roll_stat_gain_and_show_message` 決定，讀 `max` 的只有它 | ghidra 0x1E542 fd2_roll_stat_gain_and_show_message；ghidra 0x10E42-0x10EB9 fd2_init_runtime_char_for_battle；ghidra 0x112F6-0x11422 fd2_init_runtime_char_from_base_growth | 保留 | |
 | 出場能力與成長的公式見 `program_info/battle.md` | repo program_info/battle.md | 改成連結 | 原文有公式、組語與 C 程式三份同樣的內容；公式的正本在 `program_info/battle.md`，這裡只留欄位的意義 |
 
-## L69-71 3:1658fdfe4bac
+## L64-66 3:1658fdfe4bac
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -78,7 +73,7 @@ commit：fcd1267f2
 | `min` 與 `max` 相等的能力不受影響 | ghidra 0x1E546-0x1E558 fd2_roll_stat_gain_and_show_message | 修改 | 原寫「每級比原版多 1」，沒有排除成長固定的能力 |
 | 轉職同樣受影響 | ghidra 0x31699, 0x316AF, 0x316C5, 0x316DB, 0x316F1 fd2_execute_class_promotion_with_dialog | 修改 | 原文只寫升級 |
 
-## L73-80 6:6e877285ccf8
+## L68-75 6:6e877285ccf8
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
