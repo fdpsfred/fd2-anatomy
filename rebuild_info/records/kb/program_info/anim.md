@@ -131,28 +131,29 @@ commit：884731333
 | 混色公式與 `blend` 的意義，只改寫一次調色盤 | src src/gfx/palette.c:462-479 fd2_interpolate_palette_range_toward_color；ghidra 0x286BD fd2_interpolate_palette_range_toward_color | 保留 | |
 | 標題畫面用它在純紅與淡藍白之間轉場 | src src/anim/aniend.c:224 fd2_title_attract_and_main_menu；src src/anim/aniend.c:246 fd2_title_attract_and_main_menu | 修改 | 原寫「紅／青」；第二個顏色是 (0x38,0x3C,0x3F)，接近白色 |
 
-## L109-112 3:37fe9bbeec34
+## L109-113 4:b36cba70a21e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 舊造型滑入播 16 格，20 步變亮，新造型播 24 格，再回到原畫面，背景輪流三張 | src src/anim/anispell.c:323-395 fd2_play_class_promotion_cinematic；src src/anim/anispell.c:457-478 fd2_cycle_sprite_anim_with_bg_frames | 修改 | 新增；原文沒有轉職演出 |
 | 新造型第一張圖的 x 位移是 200，隨即被位移 0 的動畫蓋過 | ghidra 0x2A4C6-0x2A501 fd2_play_class_promotion_cinematic；src src/anim/anispell.c:385-390 fd2_play_class_promotion_cinematic；src src/anim/anispell.c:463 fd2_cycle_sprite_anim_with_bg_frames | 修改 | 新增；位移沿用前一個迴圈的計數 20 乘 10 |
+| 新造型第一張圖整張在畫面外 | ghidra 0x2A4FC-0x2A508 fd2_play_class_promotion_cinematic；run 以未修改的原版轉職，閃光結束那一格的畫面只有背景 | 修改 | 原來只說隨即被位移 0 的動畫蓋過 |
 
-## L116-120 4:023079191657
+## L117-121 4:023079191657
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 滑入、播放攻擊姿勢表、回到戰場，唯一呼叫者是 0x15055 | src src/anim/anicine.c:194-281 fd2_play_figani_char_intro_animation；src src/battle/btl_ai.c:460-469 fd2_execute_ai_item_use；ghidra 0x15195 fd2_execute_ai_item_use | 修改 | 原寫「章節登場 FIGANI 動畫」，與章節無關 |
 | 起始姿勢沒有設定，沿用目標數 | ghidra 0x288FB fd2_play_figani_char_intro_animation；ghidra 0x28960-0x28969 fd2_play_figani_char_intro_animation；ghidra 0x1511C fd2_execute_ai_item_use ；run 未修改的原版，第 27 章讓敵人以光束砲同時打中多個目標：攻擊姿勢從第「目標數」個開始播 | 修改 | 新增；EDI 在 0x1511C 存放目標數，到 0x28960 比較之前沒有人寫入 |
 
-## L124-125 2:743dcddd589d
+## L125-126 2:743dcddd589d
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 輔助、恢復、道具與快速模式的攻擊法術在地圖上演出，由四個函式組成 | src src/spell/spelleff.c:39-188 fd2_apply_use_effect_dispatch；src src/battle/btl_ai.c:341-347 fd2_execute_ai_offensive_spell；src src/spell/spelleff.c:795-836 fd2_cast_ap_boost_spell | 修改 | 原寫「大型攻擊法術以三個 animator 疊出」；三個函式不會同時使用，也不限攻擊法術 |
 | 碎岩術、地震術、裂地術與傳送術另有演出 | src src/spell/spell.c:219-282 fd2_cast_spell_0a_basic；repo program_info/spell.md | 改成連結 | 原文沒有說明例外 |
 
-## L127-132 6:408b90cdccea
+## L128-133 6:408b90cdccea
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -161,7 +162,7 @@ commit：884731333
 | 色帶 8 色、10 格、每格 1 tick | src src/anim/anicombt.c:367-420 fd2_animate_spell_overlay_blink | 保留 | |
 | 0x4A、0x4B 交替 4 輪，每張 90 毫秒 | src src/anim/anicombt.c:288-309 fd2_animate_spell_full_screen_flash | 保留 | |
 
-## L134-143 8:27a0af434e88
+## L135-144 8:27a0af434e88
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -171,7 +172,7 @@ commit：884731333
 | 咒殺術只播效果圖 | src src/spell/spelleff.c:686-708 fd2_execute_offensive_single_target_spell_id_9 | 修改 | 新增 |
 | 使用效果的編號 | repo assets/tables/item_effect.md | 改成連結 | 原文沒有；正本已有 |
 
-## L145-156 11:0afdcf160d75
+## L146-157 11:0afdcf160d75
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -179,19 +180,19 @@ commit：884731333
 | 三個區域陣列、索引 0x00～0x20、初值位址，第三個是第 0 格的音效 | ghidra 0x1C4E4-0x1C514 fd2_animate_spell_impact_per_target；ghidra 0x1C647-0x1C65C fd2_animate_spell_impact_per_target；src src/anim/anicombt.c:156-170 fd2_animate_spell_impact_per_target | 修改 | 原寫三張全域表、索引 0..35，並把第三張說成「觸發 frame」；各只有 33 項，內容是音效編號 |
 | 之後的格播放的音效 | src src/anim/anicombt.c:216-239 fd2_animate_spell_impact_per_target | 保留 | |
 
-## L158-158 1:69b7009dd715
+## L159-159 1:69b7009dd715
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 起點色號是區域陣列 `color_base`，0x00～0x1D，初值在 0x52006 | src src/anim/anicombt.c:352-360 fd2_animate_spell_overlay_blink；ghidra 0x1CD2C-0x1CD3A fd2_animate_spell_overlay_blink；ghidra 0x52006-0x52023 | 修改 | 原寫成全域表；程式把它複製到堆疊後才讀 |
 
-## L160-162 3:1b5fb6425858
+## L161-163 3:1b5fb6425858
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 剪影永遠是 0xC8，`color_template` 對畫面沒有作用 | ghidra 0x4DDEB-0x4DDEE fd2_tile_blit_24x24_solid_color；src src/anim/anicombt.c:56-60 fd2_animate_status_effect_overlay_flicker；src src/anim/anicombt.c:110-111 fd2_animate_status_effect_overlay_flicker；ghidra 0x51F15-0x51F32 | 修改 | 新增；繪製函式只讀三個參數，顏色取自列寬參數 |
 
-## L166-174 8:ee28cb1064c4
+## L167-175 8:ee28cb1064c4
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -200,7 +201,7 @@ commit：884731333
 | 第二段 12 格，音效、0x44 起的圖、前 6 格疊加後 6 格還原 | src src/anim/anicombt.c:546-585 fd2_play_death_animation_and_mark_dead；ghidra 0x53A81 data_fd2_ui_anim_sprite_sheet_ptr | 保留 | |
 | 每格等 1 tick | src src/anim/anicombt.c:536 fd2_play_death_animation_and_mark_dead；src src/anim/anicombt.c:569 fd2_play_death_animation_and_mark_dead；src src/anim/anicombt.c:584 fd2_play_death_animation_and_mark_dead | 保留 | |
 
-## L178-184 6:5ea8b66d9924
+## L179-185 6:5ea8b66d9924
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -209,7 +210,7 @@ commit：884731333
 | 狀態畫面三個面板各從哪一格移動、哪一格不畫 | src src/anim/aniwalk.c:920-944 fd2_render_status_screen_slide_frame | 修改 | 補上畫格 0 是定位 |
 | 0x1839B 只貼下方面板，裁掉畫面外的列 | src src/anim/aniwalk.c:812-826 fd2_slide_panel_up_partial_step | 保留 | |
 
-## L186-198 11:ca1b792ec57f
+## L187-199 11:ca1b792ec57f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -220,7 +221,7 @@ commit：884731333
 | 窄條畫格 9 起看得到，停在第 0xB0 列，畫格 8 沒有畫 | ghidra 0x1B17B-0x1B1A4 fd2_slide_panel_step_bottom_small | 修改 | 新增；畫格 0xB 時頂列是 0xB0，畫格 8 的列數算成負數 |
 | 等待畫面在第 0xAC 列 | ghidra 0x1B349 fd2_open_party_status_overview_screen；ghidra 0x1B491-0x1B4AC fd2_render_party_status_overview_content | 修改 | 新增 |
 
-## L202-206 4:96276d3494f7
+## L203-207 4:96276d3494f7
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -228,7 +229,7 @@ commit：884731333
 | 滑入、攻擊姿勢表第一段、文字畫面 220 與 440 tick，後半是結尾文字 | src src/anim/aniend.c:826-863 fd2_play_final_chapter_30_ending；src src/anim/aniend.c:901-905 fd2_play_final_chapter_30_ending | 修改 | 新增 |
 | 按鍵把索引設為 1，不中斷目前這張；最後一張會重播 | ghidra 0x2C959 fd2_play_final_chapter_30_ending；ghidra 0x2C5E8 fd2_play_final_chapter_30_ending；src src/anim/aniend.c:916-919 fd2_play_final_chapter_30_ending | 修改 | 新增 |
 
-## L210-212 3:0f251b0b5226
+## L211-213 3:0f251b0b5226
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

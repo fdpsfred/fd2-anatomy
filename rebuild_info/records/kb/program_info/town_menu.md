@@ -129,7 +129,7 @@ commit：a024ac956
 | 取消、答「否」或錢不夠時沒有改回商品數 | ghidra 0x2F23E-0x2F244, 0x2F2B3, 0x2F2C0, 0x2F305, 0x2F342 fd2_run_buy_item_menu | 修改 | 原本沒有寫，補上 |
 | 選受贈者時清單總數仍是道具數 | ghidra 0x2FA52, 0x2FAD4 fd2_run_give_item_menu | 修改 | 原本沒有寫，補上 |
 
-## L180-194 12:b69ac02be930
+## L180-194 12:a4430ea470e8
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -140,7 +140,8 @@ commit：a024ac956
 | 新職業的訊息與五項成長 | ghidra 0x31646-0x316F6 fd2_execute_class_promotion_with_dialog；data FDTXT.DAT[0]+0x19F0；repo program_info/battle.md | 修改 | 原寫「依新職業的成長表」；成長表以形態編號查（0x31625） |
 | 有移動力加成時顯示訊息，加到 `move_range` | ghidra 0x316FB-0x3175E fd2_execute_class_promotion_with_dialog；data FDTXT.DAT[0]+0x19FE | 修改 | 原寫以 `portrait_id` 查表、byte[1] 是「此職業」的加成；實際以 `form_id` 查，欄位名是 `mv_bonus` |
 | 重算能力值，等級 1、經驗值 0、HP 與 MP 補滿 | ghidra 0x31761-0x31786 fd2_execute_class_promotion_with_dialog | 保留 |  |
-| 凱拉斯會出現在名單中，轉職後當掉 | ghidra 0x317EB-0x317F3 fd2_build_promotion_candidates_with_targets；repo program_info/known_bugs.md | 修改 | 原本沒有寫，補上一句連結 |
+| 凱拉斯會出現在名單中 | ghidra 0x317EB-0x317F3 fd2_build_promotion_candidates_with_targets；repo program_info/known_bugs.md | 修改 | 原本沒有寫，補上一句連結 |
+| 讓凱拉斯轉職，遊戲停在轉職動畫 | ghidra 0x2A508 fd2_play_class_promotion_cinematic；ghidra 0x29375；run 以未修改的原版讓凱拉斯轉職，兩個存檔都停在畫新造型第一張圖的地方 | 修改 | 原來寫轉職後會當掉 |
 
 ## L198-205 6:fd6e180b597a
 
