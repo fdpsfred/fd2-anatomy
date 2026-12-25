@@ -397,7 +397,7 @@ kind = "text"
 
 FDTXT.DAT 的每個說話者標記（控制碼加一個運算元）是誰。對話解碼工具依這份紀錄輸出 `[人名]`；章節文件的核對紀錄以 `repo rebuild_info/records/dialog_speakers/entry_NN.tsv` 與 `repo rebuild_info/records/dialog_speakers/characters.tsv` 為說話者的證據。UTF-8、tab 分隔，第一行是欄名。
 
-**`characters.tsv`**：`char_id name status picture basis judge note`，每個用到的角色編號一列。標記的運算元是角色編號（`fd2_find_char_by_id_or_template`），畫面顯示的頭像是那個角色當時的 `form_id`；只有 `TOP_BY_CHAR_ID` 的 0x27 直接當頭像編號。不是由對話資料、而是由程式指定說話者的編號也列在這裡，`note` 寫明用處。
+**`characters.tsv`**：`char_id name status picture basis judge note`，每個用到的角色編號一列。標記的運算元是角色編號（`fd2_find_char_by_id_or_template`），畫面顯示的頭像是那個角色當時的 `form_id`；只有 `TOP_BY_CHAR_ID` 的 0x27 直接當頭像編號。程式指定頭像的畫面（系統對話、城鎮選單、結局）與只在序章以欄位指定的人用到的頭像也列在這裡；這些列的 `char_id` 欄是 DATO.DAT 的頭像編號，不是角色編號，`note` 寫明用處。
 
 **`entry_NN.tsv`**：`entry page n op operand name status basis judge note`，NN 是 FDTXT 的筆號（兩位數）。以戰場欄位指定的標記（`TOP_BY_SLOT`、`BOTTOM_BY_SLOT`）每處一列；以角色編號指定的標記只有在說話者與對照表不同時才寫一列，這一列優先於對照表。
 
