@@ -118,8 +118,11 @@ class Units:
             i = growth[form]
             if i == NONE:
                 return {}
-            return {sp: Known(f"形態 {form:#04x} 升到 {lv} 級習得", j) for j, (lv, sp) in enumerate(rows[i])
-                    if (lv, sp) != (NONE, NONE) and level < lv <= top}
+            out: dict[int, Known] = {}
+            for lv, j, sp in sorted((lv, j, sp) for j, (lv, sp) in enumerate(rows[i])):
+                if (lv, sp) != (NONE, NONE) and level < lv <= top:
+                    out.setdefault(sp, Known(f"形態 {form:#04x} 升到 {lv} 級習得", j))       # a second time adds nothing
+            return out
 
         return from_level
 

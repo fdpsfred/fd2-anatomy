@@ -97,15 +97,20 @@
 第 69 張	TITLE.DAT	TITLE.DAT+0x57e9	TITLE.DAT 第 5 條：FD2.LE 裡沒有這個檔名，程式不開這個檔（內容與 FDOTHER.DAT 第 0x07 條第 5 格相同）	TITLE.DAT 的圖	零引用
 第 69 張	TITLE.DAT	TITLE.DAT+0x5975	TITLE.DAT 第 6 條：FD2.LE 裡沒有這個檔名，程式不開這個檔（內容與 FDOTHER.DAT 第 0x07 條第 6 格相同）	TITLE.DAT 的圖	零引用
 第 69 張	FDTXT.DAT 的頁	FDTXT.DAT+0x5bc	全遊戲文字第 0x0 頁：查過 fd2_display_dialog_scene 的每一個呼叫點與內嵌頁參數（「0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ」）	文字	零引用
-第 69 張	FDTXT.DAT 的頁	FDTXT.DAT+0x6f4	全遊戲文字的空白頁 0x21-0x44、0x4c、0x81-0x85、0x89-0x8c、0xb3-0xb4、0x121-0x12f、0x18c-0x199、0x1d8、0x1dd、0x220-0x224、0x244-0x248（共 89 項）：查過 fd2_display_dialog_scene 的每一個呼叫點與內嵌頁參數	文字	內容是空的
+第 69 張	FDTXT.DAT 的頁	FDTXT.DAT+0x6f4	全遊戲文字的空白頁 0x21-0x27、0x29-0x39、0x3b-0x42（共 32 項）：引用：嵌入的名稱（fd2_display_dialog_scene 0x16067）	文字	有引用但內容是空的
+第 69 張	FDTXT.DAT 的頁	FDTXT.DAT+0x702	全遊戲文字的空白頁 0x28、0x3a、0x43-0x44、0x4c、0x81-0x85、0x89-0x8c、0xb3-0xb4、0x121-0x12f、0x18c-0x199、0x1d8、0x1dd、0x220-0x224、0x244-0x248（共 57 項）：查過 fd2_display_dialog_scene 的每一個呼叫點與內嵌頁參數	文字	內容是空的
 第 69 張	FDTXT.DAT 的頁	FDTXT.DAT+0x760	全遊戲文字第 0x4b 頁：查過 fd2_display_dialog_scene 的每一個呼叫點與內嵌頁參數（「惡魔」）	文字	零引用
+第 69 張	FDTXT.DAT 的頁	FDTXT.DAT+0x97e	全遊戲文字第 0x96 頁：查過 fd2_display_dialog_scene 的每一個呼叫點與內嵌頁參數（「龍」）	文字	零引用
 第 69 張	FDTXT.DAT 的頁	FDTXT.DAT+0xa9e	全遊戲文字第 0xc1 頁：查過 fd2_display_dialog_scene 的每一個呼叫點與內嵌頁參數（「小刀」）	文字	零引用
 第 69 張	FDTXT.DAT 的頁	FDTXT.DAT+0xcc2	全遊戲文字第 0x107 頁：查過 fd2_display_dialog_scene 的每一個呼叫點與內嵌頁參數（「觸手」）	文字	零引用
+第 69 張	FDTXT.DAT 的頁	FDTXT.DAT+0xd82	全遊戲文字第 0x11c 頁：查過 fd2_display_dialog_scene 的每一個呼叫點與內嵌頁參數（「火燄」）	文字	零引用
+第 69 張	FDTXT.DAT 的頁	FDTXT.DAT+0xd9a	全遊戲文字第 0x11f 頁：查過 fd2_display_dialog_scene 的每一個呼叫點與內嵌頁參數（「冰燄」）	文字	零引用
+第 69 張	FDTXT.DAT 的頁	FDTXT.DAT+0xda0	全遊戲文字第 0x120 頁：查過 fd2_display_dialog_scene 的每一個呼叫點與內嵌頁參數（「黑暗波」）	文字	零引用
 第 69 張	FDTXT.DAT 的頁	FDTXT.DAT+0xdd6	全遊戲文字第 0x132 頁：查過 fd2_display_dialog_scene 的每一個呼叫點與內嵌頁參數（「11」）	文字	零引用
 第 69 張	FDTXT.DAT 的頁	FDTXT.DAT+0xdda	全遊戲文字第 0x133 頁：查過 fd2_display_dialog_scene 的每一個呼叫點與內嵌頁參數（「22」）	文字	零引用
 第 69 張	FDTXT.DAT 的頁	FDTXT.DAT+0xf16	全遊戲文字第 0x158 頁：查過 fd2_display_dialog_scene 的每一個呼叫點與內嵌頁參數（「龍神鎧甲」）	文字	零引用
+第 69 張	FDTXT.DAT 的頁	FDTXT.DAT+0xfcc	全遊戲文字第 0x16d 頁：查過 fd2_display_dialog_scene 的每一個呼叫點與內嵌頁參數（「龍鱗」）	文字	零引用
 第 69 張	FDTXT.DAT 的頁	FDTXT.DAT+0xfd2	全遊戲文字第 0x16e 頁：查過 fd2_display_dialog_scene 的每一個呼叫點與內嵌頁參數（「勒皮」）	文字	零引用
-第 69 張	FDTXT.DAT 的頁	FDTXT.DAT+0x13da	全遊戲文字第 0x1c2 頁：查過 fd2_display_dialog_scene 的每一個呼叫點與內嵌頁參數（「咒殺術」）	文字	零引用
 第 69 張	FDTXT.DAT 的頁	FDTXT.DAT+0x1878	全遊戲文字第 0x226 頁：查過 fd2_display_dialog_scene 的每一個呼叫點與內嵌頁參數（「孤島」）	文字	零引用
 第 69 張	FDTXT.DAT 的頁	FDTXT.DAT+0x2f46	地圖 0 的文字第 0xa 頁：查過 fd2_display_dialog_scene 的每一個呼叫點與內嵌頁參數（「『奈野啊捏？』」）	文字	零引用
 第 69 張	FDTXT.DAT 的頁	FDTXT.DAT+0x3634	地圖 1 的文字第 0x5 頁：查過 fd2_display_dialog_scene 的每一個呼叫點與內嵌頁參數（「『奈野啊捏？』」）	文字	零引用
@@ -225,7 +230,7 @@
 第 69 張	data_fd2_battle_item_effect_table	0x613bf	道具 0xbe ITEM_WATER_ROBE：只有出場單位帶著，玩家沒有取得途徑：地圖 23 出場紀錄 40、地圖 23 出場紀錄 45、地圖 23 出場紀錄 50 等（類型 0x19，AP 0，DP 210，效果 0x0，價格 24000）	道具	玩家接觸不到
 第 69 張	data_fd2_battle_spell_effect_table	0x61a3c	法術 0x09 SPELL_DEATH_CURSE：玩家不能使用，只有電腦操作的形態 0x6b 使用（地圖 24 出場紀錄 2）；玩家不能使用，只有電腦操作的形態 0x7f 使用（地圖 28 出場紀錄 1）（資料 (999, 50, 3, 0, 30, 0)）	法術	玩家接觸不到
 第 69 張	data_fd2_battle_spell_effect_table	0x61ad6	法術 0x1f SPELL_UNUSED_1F：查過角色初始法術、升級習得表、由玩家操作的出場單位的法術與道具的使用效果（資料 (0, 0, 0, 2, 26, 0)）	法術	零引用
-第 69 張	data_fd2_battle_spell_learning_table	0x6277f	第 17 列第 0 格：這一格的等級到達時不會觸發習得（形態 0x1c：15 級習得法術 0x0b）	習得法術	零引用
+第 69 張	data_fd2_battle_spell_learning_table	0x62783	第 17 列第 2 格：這一格的等級到達時不會觸發習得（形態 0x1c：23 級習得法術 0x0b）	習得法術	零引用
 第 69 張	data_fd2_battle_class_promotion_data_table	0x6160c	形態 0x27：fd2_build_promotion_candidates_with_targets 不會選出這個形態（職業 JOB_HOLY_KNIGHT，移動力加 1）	轉職資料	零引用
 第 69 張	data_fd2_battle_class_promotion_data_table	0x61630	形態 0x39：fd2_build_promotion_candidates_with_targets 不會選出這個形態（職業 JOB_DRAGON_KNIGHT，移動力加 2）	轉職資料	零引用
 第 69 張	data_fd2_battle_class_promotion_data_table	0x61642	形態 0x42：fd2_build_promotion_candidates_with_targets 不會選出這個形態（職業 JOB_MAGIC_WARRIOR，移動力加 0）	轉職資料	零引用

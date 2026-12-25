@@ -218,18 +218,24 @@ class Survey:
         return {self.u.characters[c]["race"] for c in self.u.joined}
 
     @cached_property
-    def jobs_and_races(self) -> tuple[set[int], set[int]]:
-        jobs, races = set(self.party_jobs), set(self.party_races)
+    def status_spawns(self) -> list:
+        """Spawn records of the units whose status screen opens: neither form 0x79 nor race 0x0A."""
+        for at in (r"\+ 7\]$ ; ^cmp ebx, 0x79$ ; ^je ", r"\+ 0x1f\]$ ; ^cmp ebx, 0xa$ ; ^je ", r"^cmp eax, 0xa$ ; ^je "):
+            self.p.find("fd2_game_main_loop", at)
+        return [r for _, r in self.battle_spawns() if r.char_id != 0x79 and self.job_and_race(r.char_id)[1] != 0x0A]
+
+    def job_and_race(self, form: int) -> tuple[int, int]:
         first = self.p.enum("char_id_range")["UNIT_ID_BASE"]
-        rows = self.p.table("data_fd2_battle_enemy_data_table", "<BBHBBBBBB")
-        for _, r in self.battle_spawns():
-            if r.char_id >= first:
-                races.add(rows[r.char_id - first][0])
-                jobs.add(rows[r.char_id - first][1])
-            else:
-                races.add(self.u.characters[r.char_id]["race"])
-                jobs.add(self.u.characters[r.char_id]["job"])
-        return jobs, races
+        if form >= first:
+            race, job = self.p.table("data_fd2_battle_enemy_data_table", "<BBHBBBBBB")[form - first][:2]
+            return job, race
+        return self.u.characters[form]["job"], self.u.characters[form]["race"]
+
+    @cached_property
+    def jobs_and_races(self) -> tuple[set[int], set[int]]:
+        """Of the units whose status screen opens."""
+        seen = [self.job_and_race(r.char_id) for r in self.status_spawns]
+        return self.party_jobs | {j for j, _ in seen}, self.party_races | {r for _, r in seen}
 
     # ------------------------------------------------------------ shared by the rules
     @cached_property

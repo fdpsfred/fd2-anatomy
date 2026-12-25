@@ -64,6 +64,8 @@ def game_pages(sv) -> dict[int, list[str]]:
     u = sv.u
     chars = {r.char_id for _, r in sv.battle_spawns()} | set(u.joined)
     jobs, races = sv.jobs_and_races
+    items = {i for r in sv.status_spawns for i in r.items}
+    spells = {s for r in sv.status_spawns for s in r.spells}
     saved = range(1, sv.s.chapters)       # with or without a town, the player can save before every later battle
     sv.p.find("fd2_chapter_transition_menu", r"call fd2_save_current_state_to_slot$")
     rules = {
@@ -72,7 +74,7 @@ def game_pages(sv) -> dict[int, list[str]]:
             (r"add eax, 0x8c$", {r + 0x8C for r in races}, "狀態畫面的種族"),
             (r"add eax, 0x96$", {j + 0x96 for j in jobs}, "狀態畫面的職業")],
         "fd2_render_inventory_item_grid": [
-            (r"add eax, 0xb5$", {i + 0xB5 for i in sv.items_seen}, "道具欄的道具名")],
+            (r"add eax, 0xb5$", {i + 0xB5 for i in sv.party_items | items}, "道具欄的道具名")],
         "fd2_render_mini_char_status_panel": [(r"^inc eax$", {c + 1 for c in chars}, "小狀態框的名字")],
         "fd2_tick_status_effects_and_show_messages": [
             (r"lea eax, \[edi \+ 0x1e1\]", {0x1E1 + i for i in range(6)}, "狀態結束訊息")],
@@ -80,7 +82,7 @@ def game_pages(sv) -> dict[int, list[str]]:
             (r"add edi, 0x255$", {0x255 + 2 * c + k for c in range(sv.s.chapters) for k in (0, 1)},
              "勝敗條件")],
         "fd2_draw_spell_selection_list": [
-            (r"add eax, 0x1b9", {0x1B9 + s for s in sv.player_spells}, "法術選單的法術名")],
+            (r"add eax, 0x1b9", {0x1B9 + s for s in sv.player_spells | spells}, "法術選單與狀態畫面的法術名")],
         "fd2_roll_stat_gain_and_show_message": [
             (r"push dword ptr \[esp \+ 0x38\]",
              {a.value for a in sv.p.call_args("fd2_roll_stat_gain_and_show_message", 2)}, "能力上升訊息")],
@@ -111,7 +113,7 @@ def game_pages(sv) -> dict[int, list[str]]:
             (r"push dword ptr \[data_fd2_dialog_last_action_text_id_param\]",
              {i + 0xB5 for i in sv.party_items}
              | {0x1B9 + s for s in sv.level_spells} | {j + 0x96 for j in sv.promoted_jobs}
-             | {c + 1 for c in u.joined}, "嵌入的名稱"),
+             | {c + 1 for c in u.joined} | {f + 1 for f in u.player_forms}, "嵌入的名稱"),
             (r"push dword ptr \[data_fd2_dialog_drop_swap_text_id_param\]",
              {i + 0xB5 for i in sv.party_items}, "嵌入的換下道具名")],
     }

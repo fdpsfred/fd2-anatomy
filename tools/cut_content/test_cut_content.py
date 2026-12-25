@@ -206,7 +206,20 @@ class Rules(unittest.TestCase):
     def test_a_guest_learns_from_the_level_of_its_record(self):
         """Marin joins at level 8, but fights on map 4 as a level 6 unit of the player: level 7 comes there."""
         self.assertEqual(status("習得法術", (1, 0)), {None})
-        self.assertEqual(status("習得法術", (17, 0)), {ZERO})
+
+    def test_a_spell_twice_in_one_row_is_learned_at_the_lower_level(self):
+        """Row 17 has spell 0x0B at level 15 (0x6277F) and again at level 23 (0x62783)."""
+        self.assertEqual(status("習得法術", (17, 0)), {None})
+        self.assertEqual(status("習得法術", (17, 2)), {ZERO})
+
+    def test_the_status_screen_names_what_enemy_units_have_except_for_dragons(self):
+        """0x118FC-0x11926 and 0x11A00-0x11A17 open it for any unit but form 0x79 and race 0x0A."""
+        self.assertEqual(status("文字", (0, 0x1C2)), {None})                        # 咒殺術, only cast by enemies
+        self.assertEqual(status("文字", (0, 0x11C), (0, 0x11F), (0, 0x120), (0, 0x16D)), {ZERO})     # items of dragons
+
+    def test_the_shop_embeds_the_name_page_of_a_promoted_form(self):
+        """0x2F385 and 0x2F6A2 add 1 to the form, so the blank page 0x21 of form 0x20 is shown."""
+        self.assertEqual(status("文字", (0, 0x21)), {EMPTY_USED})
 
     def test_sound_events_and_files(self):
         self.assertEqual(status("音樂", 0, 2, 5, 7, 9), {EMPTY_USED})
