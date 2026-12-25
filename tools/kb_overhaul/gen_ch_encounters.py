@@ -60,7 +60,7 @@ def classify_pickup(kind: int, param: int) -> dict | None:
             return {"type": "gold_decoy", "gold": 0}
         return {"type": "gold", "gold": param}
     # kind >= 2: chapter-scripted event dispatch, not treasure
-    return {"type": "event", "consequence_idx": param}
+    return {"type": "event", "handler_idx": param}
 
 
 # A spawn record only ever spawns when a chapter handler calls
@@ -202,7 +202,7 @@ def preview_md(d: dict) -> str:
         elif t["type"] == "gold_decoy":
             lines.append(f"  tile[{t['tile_event_id']}] (decoy, 0 gold)")
     if d["map_events"]:
-        ev = ", ".join(f"tile[{e['tile_event_id']}]->consequence[{e['consequence_idx']}]"
+        ev = ", ".join(f"tile[{e['tile_event_id']}]->consequence[{e['handler_idx']}]"
                        for e in d["map_events"])
         lines.append(f"地圖事件 (kind>=2, 非寶物): {ev}")
     if d["enemy_drops"]:

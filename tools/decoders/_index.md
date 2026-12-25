@@ -32,7 +32,7 @@ LLLLLL DAT archive parser + 各遊戲資源檔解碼器。
   `[w][h]` + **dialog-pixel** 格式 `fd2_decode_dialog_pixel_byte`，非 rle_blit）。
 - `fdmus_xmi_extractor.py` — FDMUS.DAT XMI sequence 抽取工具。
 - `test_fdmus_xmi_extractor.py` — `fdmus_xmi_extractor.py` 回合音樂表的測試。
-- `bg_tai_decoder.py` — BG.DAT 320×100 `fd2_rle_blit_sprite` RLE 背景 ；TAI.DAT 只列大小與統計。
+- `bg_tai_decoder.py` — BG.DAT 320×100 `fd2_rle_blit_sprite` RLE 背景；TAI.DAT 只列大小與統計。
 - `fdicon_decoder.py` — FDICON.B24 1680 個 24×24 8bpp icon RLE decoder。
 
 每個 script 的完整 CLI 用法看 `python <script> --help`；所有檔案輸出預設目的地為 `workspace/decoders/<sub>/`。

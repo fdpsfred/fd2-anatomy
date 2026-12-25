@@ -4,12 +4,12 @@ spawn table embedded in each chapter's tile_event_data_table entry.
 Each tile_event entry layout:
     +0..+2       header (shap_id_byte, party_member_count, active_char_count)
     +3..+0x32    16 x 3-byte turn-event hooks
-    +0x33..+0x52 16 x 2-byte tile-step-event hooks (consequence_idx, event_type)
+    +0x33..+0x52 16 x 2-byte tile-step-event hooks (handler_idx, trigger)
     +0x53..+0x82 16 x 3-byte tile_pickup table (kind, param_lo, param_hi)
     +0x83..      char_spawn_records (x active_char_count, stride 0x1A)
 
 char_spawn_record (0x1A bytes; derived from fd2_init_runtime_char_for_battle @ 0x10C50):
-    +0x00 bTeam              (0=enemy, 1=NPC, 2=player)
+    +0x00 team               (0=enemy, 1=NPC, 2=player)
     +0x01 char_id            (<0x44 = player class; >=0x44 = enemy class)
     +0x02 ai_tile_event      (tile event looted by AI class 5)
     +0x04 level
@@ -110,7 +110,7 @@ def decode_tile_step_event(entry: bytes, idx: int) -> dict | None:
     base = TILE_STEP_EVENT_OFFSET + idx * TILE_STEP_EVENT_STRIDE
     if base + 2 > len(entry):
         return None
-    return {"consequence_idx": entry[base], "event_type": entry[base + 1]}
+    return {"handler_idx": entry[base], "trigger": entry[base + 1]}
 
 
 def chapter_entry(blob: bytes, offsets: list[int], chapter_n: int) -> bytes:
@@ -172,21 +172,21 @@ def cmd_chapter(blob: bytes, offsets: list[int], chapter_n: int,
     actives_step: list[tuple[int, dict]] = []
     for i in range(TILE_STEP_EVENT_COUNT):
         h = decode_tile_step_event(entry, i)
-        if h and h["consequence_idx"] != 0xFF:
+        if h and h["handler_idx"] != 0xFF:
             actives_step.append((i, h))
     if not actives_step:
         print("    (all 16 entries sentinel 0xFF/0x00 - no tile-step events)")
     else:
         for i, h in actives_step:
             handler_addr = (
-                f"0x{fd.CHAPTER_EVENT_JUMP_TABLE[h['consequence_idx']]:08X}"
-                if h['consequence_idx'] < len(fd.CHAPTER_EVENT_JUMP_TABLE)
+                f"0x{fd.CHAPTER_EVENT_JUMP_TABLE[h['handler_idx']]:08X}"
+                if h['handler_idx'] < len(fd.CHAPTER_EVENT_JUMP_TABLE)
                 else "?"
             )
             print(
                 f"    [{i:2d}] tile_event_id={i+1} "
-                f"consequence_idx=0x{h['consequence_idx']:02X} "
-                f"event_type=0x{h['event_type']:02X}  handler @ {handler_addr}"
+                f"handler_idx=0x{h['handler_idx']:02X} "
+                f"trigger=0x{h['trigger']:02X}  handler @ {handler_addr}"
             )
     if show_pickup:
         print(f"  +0x53..+0x82 tile_pickup x 16:")

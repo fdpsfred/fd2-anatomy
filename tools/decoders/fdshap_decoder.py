@@ -67,7 +67,7 @@ def flag_names(flags: int) -> str:
     for enum in ("tile_attribute_flag", "tile_attribute_pickup", "tile_attribute_layer"):
         body = re.search(rf"enum {enum} \{{(.*?)\}};", text, re.S).group(1)
         bits.update({int(v, 16): n for n, v in re.findall(r"^\s*(\w+)\s*=\s*(0x[0-9A-F]+)", body, re.M)})
-    bits.pop(0x60)                                    # the mask of the two pickup kinds
+    bits = {b: n for b, n in bits.items() if n != "TILE_ATTR_PICKUP_MASK"}
     return "|".join(bits[b] for b in sorted(bits) if flags & b) or "-"
 
 

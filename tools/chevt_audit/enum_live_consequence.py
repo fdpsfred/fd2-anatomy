@@ -10,11 +10,12 @@ from a different sub-region of the per-chapter tile_event_data_table blob
        +0x53 3-byte tile_pickup slots; when kind not in {0=item,1=gold} the
        slot is an EVENT and the u16 param is the table index.
   P3 turn_event  (fd2_fire_chapter_turn_events_for_phase @0x1A85A):
-       +0x03 3-byte (turn, event_code, phase) hooks; fires when
-       turn==turn_counter && phase==arg -> table[event_code](0).
+       +0x03 3-byte (turn, handler_idx, phase) hooks; fires when
+       turn==turn_counter && phase==arg -> table[handler_idx](0). An entry
+       whose turn is 0xFF waits until a handler writes the turn into it.
   P4 tile_step   (fd2_check_tile_event_post_action -> latch @0x51A8F):
-       +0x33 2-byte (consequence_idx, event_type) hooks; when
-       consequence_idx!=0xFF the value is latched and dispatched next AI loop.
+       +0x33 2-byte (handler_idx, trigger) hooks; when
+       handler_idx!=0xFF the value is latched and dispatched next AI loop.
   P2 kill_drop   (fd2_process_battle_drop_entries @0x1AC1A, drop type 2):
        char_spawn_record +0x16 kind / +0x17 param; when the collected drop
        entry type==2 the u16 value is the table index. Only spawning records
@@ -46,6 +47,9 @@ import fdfield_char_spawn_decoder as fcs  # noqa: E402
 
 TABLE_SIZE = 90  # 360 bytes / 4; verified via Ghidra read of 0x51B91
 UNPLACED = "UNPLACED_group0xFF"  # no handler places this group
+# (chapter, slot) of the turn events with turn 0xFF whose turn no function writes. Every other one is
+# armed by a write to turn_events[slot].turn in src/field/chevt1.c or chevt2.c.
+NEVER_ARMED = {(27, 1)}
 
 
 class Ref:
@@ -90,15 +94,16 @@ def enum_chapter(blob: bytes, offsets: list[int], chapter_n: int) -> list[Ref]:
         refs.append(Ref(chapter_n, "P1_tile_event", i, param,
                         f"kind=0x{kind:02X} param=0x{param:04X}", note))
 
-    # ---- P3: turn_event (+0x03), reachable iff turn not in {0,0xFF}
+    # ---- P3: turn_event (+0x03), reachable iff turn is not 0, or a handler writes it
     for i, (turn, code, phase) in enumerate(fev.decode_turn_events(entry)):
         if turn == 0 and code == 0 and phase == 0:
             continue  # all-zero sentinel
         raw = f"turn={turn} code=0x{code:02X} phase={phase}"
         if turn == 0xFF:
-            # never fires (turn_counter never 0xFF); record for completeness
+            # does not fire by itself (turn_counter never reaches 0xFF)
+            armed = code != 0xFF and (chapter_n, i) not in NEVER_ARMED
             refs.append(Ref(chapter_n, "P3_turn_event", i, code, raw,
-                            "DEAD_turn0xFF"))
+                            "ARMED_by_handler" if armed else "DEAD_turn0xFF"))
         elif turn == 0:
             # turn_counter starts at 1 -> turn 0 never fires
             refs.append(Ref(chapter_n, "P3_turn_event", i, code, raw,
@@ -107,15 +112,15 @@ def enum_chapter(blob: bytes, offsets: list[int], chapter_n: int) -> list[Ref]:
             note = "" if code < TABLE_SIZE else "INDEX_OOR"
             refs.append(Ref(chapter_n, "P3_turn_event", i, code, raw, note))
 
-    # ---- P4: tile_step (+0x33) latch source, consequence_idx != 0xFF
+    # ---- P4: tile_step (+0x33) latch source, handler_idx != 0xFF
     for i in range(fcs.TILE_STEP_EVENT_COUNT):
         h = fcs.decode_tile_step_event(entry, i)
-        if not h or h["consequence_idx"] == 0xFF:
+        if not h or h["handler_idx"] == 0xFF:
             continue
-        idx = h["consequence_idx"]
+        idx = h["handler_idx"]
         note = "" if idx < TABLE_SIZE else "INDEX_OOR"
         refs.append(Ref(chapter_n, "P4_tile_step", i, idx,
-                        f"cons_idx=0x{idx:02X} evt_type=0x{h['event_type']:02X}",
+                        f"handler_idx=0x{idx:02X} trigger=0x{h['trigger']:02X}",
                         note))
 
     # ---- P2: kill_drop (record +0x16 kind==2), spawning records only

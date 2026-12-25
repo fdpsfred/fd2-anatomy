@@ -86,8 +86,8 @@ void fd2_cleanup_dialog_sprite_buffer(saved_screen_block_header *saved_block, ui
  * operand PORTRAIT_HERO_BADGE_GIVER uses it as the picture number and
  * does not load the speaker (0x161A2-0x161AD), so the open animation
  * starts from the two bytes at whatever record still holds: the
- * picture of the previous box, or the caller's EDI. BY_CHAR_ID takes the speaker from
- * data_fd2_dialog_current_speaker_char_ptr, which
+ * picture of the previous box, or the caller's EDI. BY_CHAR_ID takes
+ * the speaker from data_fd2_dialog_current_speaker_char_ptr, which
  * fd2_find_char_by_id_or_template sets; a character that is not found
  * gives box row 0, and fd2_play_dialog_open_animation then opens the
  * box in place.
