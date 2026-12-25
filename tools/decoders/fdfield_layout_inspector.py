@@ -1,15 +1,15 @@
-"""FDFIELD.DAT layout inspector — proves the byte-level layout of every
-tile_event_data_table entry (chapter_id*3 + 1) by counting active hooks,
-pickups, and char_spawn records.
+"""FDFIELD.DAT layout inspector — checks the size of every
+chapter_battle_setup (entry chapter_id*3 + 1, src/include/field.h) and counts
+its used events, pickups and spawn records.
 
-Per-entry layout (33 entries: 30 main chapters + 3 endgame):
-    +0x00     u8       shap_id
-    +0x01     u8       party_member_count
-    +0x02     u8       char_spawn_count (N)
-    +0x03..+0x32  16 x 3 bytes = 48 B  turn_event_hooks[16]
-    +0x33..+0x52  16 x 2 bytes = 32 B  tile_step_event_hooks[16]
-    +0x53..+0x82  16 x 3 bytes = 48 B  tile_pickup_table[16]
-    +0x83..       N x 0x1A bytes      char_spawn_records[N]
+Per-entry layout (33 entries: 30 chapters, the ending map and 2 prologue maps):
+    +0x00     u8       tile_set_id
+    +0x01     u8       party_slot_count
+    +0x02     u8       spawn_record_count (N)
+    +0x03..+0x32  16 x 3 bytes = 48 B  turn_events[16]
+    +0x33..+0x52  16 x 2 bytes = 32 B  step_events[16]
+    +0x53..+0x82  16 x 3 bytes = 48 B  pickups[16]
+    +0x83..       N x 0x1A bytes      spawn_records[N]
 
 Math: 3 + 48 + 32 + 48 = 131 = 0x83.
 
@@ -38,47 +38,17 @@ from dat_header_parser import read_dat_entry  # noqa: E402
 
 HEADER_SIZE = 0x83
 RECORD_SIZE = 0x1A
+NO_HANDLER = 0xFF
 
 
-def parse_tile_event_entry(entry: bytes, ch_id: int) -> dict:
-    shap_id = entry[0]
-    party_member_count = entry[1]
-    char_spawn_count = entry[2]
+def parse_battle_setup(entry: bytes, ch_id: int) -> dict:
+    """Counts of one chapter_battle_setup, under the field names of src/include/field.h."""
+    spawn_record_count = entry[2]
+    turn_events = [entry[0x03 + i * 3:0x06 + i * 3] for i in range(16)]    # turn, handler_idx, phase
+    step_events = [entry[0x33 + i * 2:0x35 + i * 2] for i in range(16)]    # handler_idx, trigger
+    pickups = [entry[0x53 + i * 3:0x56 + i * 3] for i in range(16)]        # kind, param
 
-    turn_hooks = []
-    for i in range(16):
-        off = 0x03 + i * 3
-        turn = entry[off]
-        event_code = entry[off + 1]
-        phase = entry[off + 2]
-        turn_hooks.append({
-            "hook_idx": i, "turn": turn, "event_code": event_code,
-            "phase": phase,
-            "is_sentinel": (turn == 0xFF and event_code == 0xFF and phase == 0),
-        })
-
-    tile_step_hooks = []
-    for i in range(16):
-        off = 0x33 + i * 2
-        consequence_idx = entry[off]
-        event_type = entry[off + 1]
-        tile_step_hooks.append({
-            "hook_idx": i,
-            "consequence_idx": consequence_idx,
-            "event_type": event_type,
-            "is_sentinel": (consequence_idx == 0xFF and event_type == 0xFF),
-        })
-
-    pickup_table = []
-    for i in range(16):
-        off = 0x53 + i * 3
-        a, b, c = entry[off], entry[off + 1], entry[off + 2]
-        pickup_table.append({
-            "slot": i, "byte_a": a, "byte_b": b, "byte_c": c,
-            "is_sentinel": (a == 0xFF and b == 0xFF and c == 0xFF),
-        })
-
-    expected_size = HEADER_SIZE + char_spawn_count * RECORD_SIZE
+    expected_size = HEADER_SIZE + spawn_record_count * RECORD_SIZE
     actual_size = len(entry)
     size_match = (actual_size == expected_size)
     size_match_with_reserved = (
@@ -87,34 +57,31 @@ def parse_tile_event_entry(entry: bytes, ch_id: int) -> dict:
 
     return {
         "ch_id": ch_id,
-        "shap_id": shap_id,
-        "party_member_count": party_member_count,
-        "char_spawn_count": char_spawn_count,
+        "tile_set_id": entry[0],
+        "party_slot_count": entry[1],
+        "spawn_record_count": spawn_record_count,
         "expected_size": expected_size,
         "actual_size": actual_size,
         "size_match_exact": size_match,
         "size_match_with_1_reserved_record": size_match_with_reserved,
-        "turn_event_hooks_active_count":
-            sum(1 for h in turn_hooks if not h["is_sentinel"]),
-        "tile_step_event_hooks_active_count":
-            sum(1 for h in tile_step_hooks if not h["is_sentinel"]),
-        "pickup_table_active_count":
-            sum(1 for p in pickup_table if not p["is_sentinel"]),
+        "turn_events_used": sum(e[1] != NO_HANDLER for e in turn_events),
+        "step_events_used": sum(e[0] != NO_HANDLER for e in step_events),
+        "pickups_not_zero": sum(any(e) for e in pickups),
     }
 
 
 def chapter_label(ch_id: int) -> str:
-    return f"ch{ch_id+1}" if ch_id < 30 else f"endgame_ch{ch_id}"
+    return f"ch{ch_id+1}" if ch_id < 30 else ("ending_map", "prologue_map_b", "prologue_map_a")[ch_id - 30]
 
 
 def cmd_all(want_json: bool, out_path: Path | None) -> int:
     parsed_entries = []
     for ch_id in range(33):
-        tile_event_idx = ch_id * 3 + 1
+        setup_idx = ch_id * 3 + 1
         try:
-            entry = read_dat_entry(FDFIELD_PATH, tile_event_idx)
-            info = parse_tile_event_entry(entry, ch_id)
-            info["fdfield_idx"] = tile_event_idx
+            entry = read_dat_entry(FDFIELD_PATH, setup_idx)
+            info = parse_battle_setup(entry, ch_id)
+            info["fdfield_idx"] = setup_idx
             info["chapter_label"] = chapter_label(ch_id)
             parsed_entries.append(info)
         except Exception as e:
@@ -130,23 +97,23 @@ def cmd_all(want_json: bool, out_path: Path | None) -> int:
         and not e.get("size_match_with_1_reserved_record")
         and "error" not in e
     )
-    total_turn_hooks = sum(e.get("turn_event_hooks_active_count", 0)
+    total_turn_events = sum(e.get("turn_events_used", 0)
                            for e in parsed_entries)
-    total_step_hooks = sum(e.get("tile_step_event_hooks_active_count", 0)
+    total_step_events = sum(e.get("step_events_used", 0)
                            for e in parsed_entries)
-    total_pickups = sum(e.get("pickup_table_active_count", 0)
+    total_pickups = sum(e.get("pickups_not_zero", 0)
                         for e in parsed_entries)
-    total_chars = sum(e.get("char_spawn_count", 0)
+    total_chars = sum(e.get("spawn_record_count", 0)
                       for e in parsed_entries)
 
     print(f"FDFIELD entry layout proof (33 chapters):")
     print(f"  Size 0x83 + N*0x1A exact match     : {total_size_match}/33")
     print(f"  Size match with +1 reserved record : {total_size_match_reserved}/33")
     print(f"  Size mismatch                      : {total_size_mismatch}/33")
-    print(f"  Total active turn-event hooks  : {total_turn_hooks}")
-    print(f"  Total active tile-step hooks   : {total_step_hooks}")
-    print(f"  Total active pickup entries    : {total_pickups}")
-    print(f"  Total char_spawn_records       : {total_chars}")
+    print(f"  Total turn_events with handler : {total_turn_events}")
+    print(f"  Total step_events with handler : {total_step_events}")
+    print(f"  Total pickups not all zero     : {total_pickups}")
+    print(f"  Total spawn_records            : {total_chars}")
     print()
     for e in parsed_entries:
         if "error" in e:
@@ -155,12 +122,12 @@ def cmd_all(want_json: bool, out_path: Path | None) -> int:
         match_str = ("exact" if e["size_match_exact"]
                      else ("+1reserved" if e["size_match_with_1_reserved_record"]
                            else "MISMATCH"))
-        print(f"  {e['chapter_label']:14s} shap_id=0x{e['shap_id']:02X} "
-              f"chars={e['char_spawn_count']:>3d} "
+        print(f"  {e['chapter_label']:14s} tile_set_id=0x{e['tile_set_id']:02X} "
+              f"chars={e['spawn_record_count']:>3d} "
               f"size={e['actual_size']:>5d} (expected {e['expected_size']:>5d}, "
-              f"{match_str})  turn_hooks={e['turn_event_hooks_active_count']:>2d} "
-              f"step_hooks={e['tile_step_event_hooks_active_count']:>2d} "
-              f"pickup={e['pickup_table_active_count']:>2d}")
+              f"{match_str})  turn_events={e['turn_events_used']:>2d} "
+              f"step_events={e['step_events_used']:>2d} "
+              f"pickups={e['pickups_not_zero']:>2d}")
 
     if want_json:
         report = {
@@ -171,10 +138,10 @@ def cmd_all(want_json: bool, out_path: Path | None) -> int:
                 "size_match_exact": total_size_match,
                 "size_match_with_reserved": total_size_match_reserved,
                 "size_mismatch": total_size_mismatch,
-                "total_active_turn_event_hooks": total_turn_hooks,
-                "total_active_tile_step_event_hooks": total_step_hooks,
-                "total_active_pickup_entries": total_pickups,
-                "total_char_spawn_records": total_chars,
+                "total_turn_events_used": total_turn_events,
+                "total_step_events_used": total_step_events,
+                "total_pickups_not_zero": total_pickups,
+                "total_spawn_records": total_chars,
             },
             "entries": parsed_entries,
         }
@@ -190,10 +157,10 @@ def cmd_all(want_json: bool, out_path: Path | None) -> int:
 
 def cmd_chapter(chapter_n: int) -> int:
     ch_id = chapter_n - 1
-    tile_event_idx = ch_id * 3 + 1
-    entry = read_dat_entry(FDFIELD_PATH, tile_event_idx)
-    info = parse_tile_event_entry(entry, ch_id)
-    info["fdfield_idx"] = tile_event_idx
+    setup_idx = ch_id * 3 + 1
+    entry = read_dat_entry(FDFIELD_PATH, setup_idx)
+    info = parse_battle_setup(entry, ch_id)
+    info["fdfield_idx"] = setup_idx
     info["chapter_label"] = chapter_label(ch_id)
     print(json.dumps(info, indent=2))
     return 0

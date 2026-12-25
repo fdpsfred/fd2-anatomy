@@ -1,20 +1,7 @@
-"""FDFIELD.DAT chapter turn-event decoder — extracts the 16 (turn, event_code,
-phase) hooks from each chapter's tile_event_data_table entry and looks each
-event_code up against the chapter_event jump table at 0x00051B91.
-
-FDFIELD entry chapter_id*3+1 (= "tile_event_data_table") layout:
-
-    +0:        shap_id_byte             FDSHAP idx = byte * 2
-    +1:        party_member_count
-    +2:        active_char_count
-    +3..+50:   16 x 3-byte turn-event hooks: (turn: u8, event_code: u8, phase: u8)
-                  phase 0 = enemy_turn_intro
-                  phase 1 = end_of_player_turn
-                  phase 2 = new_player_turn_intro
-                  event_code = idx into compiled handler table at 0x00051B91
-    +51..+82:  16 x 2-byte tile-step-event hooks (consequence_idx, event_type)
-    +83..+130: 16 x 3-byte tile_pickup table (kind, param u16 LE)
-    +131 (0x83)..: N x 26-byte char spawn records (see fdfield_char_spawn_decoder.py)
+"""FDFIELD.DAT turn-event decoder — extracts the 16 turn_events of each chapter's
+chapter_battle_setup (FDFIELD entry chapter_id*3+1, src/include/field.h) and looks each
+handler_idx up in data_fd2_chapter_event_handler_table (0x00051B91). The layout of the whole
+entry is in resource_info/fdfield.md; phase is the team whose turn starts next (enum team).
 
 CLI:
     python tools/decoders/fdfield_event_decoder.py --chapter 1
@@ -42,8 +29,8 @@ TURN_EVENT_STRIDE = 3
 TURN_EVENT_BLOCK_SIZE = TURN_EVENT_COUNT * TURN_EVENT_STRIDE  # 48 bytes
 
 # Chapter event jump table at 0x00051B91 in FD2.LE (88 entries).
-# event_code 0xFF in chapter data is an empty slot (turn=0xFF never matches
-# the turn counter which starts at 1).
+# handler_idx 0xFF is an entry without a handler. turn 0xFF with a handler is an entry whose turn
+# a story function writes during the battle.
 CHAPTER_EVENT_JUMP_TABLE: list[int] = [
     0x000341DB, 0x000342B5, 0x0003431D, 0x00034377, 0x000343E2, 0x00034D68,
     0x00034422, 0x00034D72, 0x00034DCD, 0x000344C2, 0x00034E3B, 0x00034565,
@@ -63,11 +50,7 @@ CHAPTER_EVENT_JUMP_TABLE: list[int] = [
 ]
 JUMP_TABLE_BASE = 0x00051B91
 
-PHASE_NAME = {
-    0: "enemy_turn_intro",
-    1: "end_of_player_turn",
-    2: "new_player_turn_intro",
-}
+PHASE_NAME = {0: "TEAM_ENEMY", 1: "TEAM_NPC", 2: "TEAM_PLAYER"}
 
 
 def read_offset_table(blob: bytes) -> list[int]:
@@ -104,7 +87,7 @@ def slice_resource(blob: bytes, offsets: list[int], idx: int) -> bytes:
 def decode_turn_events(entry: bytes) -> list[tuple[int, int, int]]:
     if len(entry) < TURN_EVENT_OFFSET + TURN_EVENT_BLOCK_SIZE:
         raise ValueError(
-            f"tile_event entry too short ({len(entry)} bytes) - need at least "
+            f"chapter_battle_setup too short ({len(entry)} bytes) - need at least "
             f"{TURN_EVENT_OFFSET + TURN_EVENT_BLOCK_SIZE}"
         )
     out: list[tuple[int, int, int]] = []
@@ -118,18 +101,16 @@ def chapter_tile_event_idx(chapter_id_zero_based: int) -> int:
     return chapter_id_zero_based * 3 + 1
 
 
-def fmt_event(turn: int, event_code: int, phase: int) -> str:
-    if turn == 0xFF and event_code == 0xFF and phase == 0:
-        return "  (empty/sentinel)"
+def fmt_event(turn: int, handler_idx: int, phase: int) -> str:
+    if handler_idx == 0xFF:
+        return "  (no handler)"
     phase_name = PHASE_NAME.get(phase, f"phase{phase}?")
-    if event_code < len(CHAPTER_EVENT_JUMP_TABLE):
-        addr = CHAPTER_EVENT_JUMP_TABLE[event_code]
+    if handler_idx < len(CHAPTER_EVENT_JUMP_TABLE):
+        addr = CHAPTER_EVENT_JUMP_TABLE[handler_idx]
         handler_str = f"  handler @ 0x{addr:08X}"
-    elif event_code == 0xFF:
-        handler_str = "  handler @ (out-of-range; 0xFF sentinel)"
     else:
-        handler_str = f"  handler @ ? (event_code 0x{event_code:02X} > table size)"
-    return (f"  turn={turn:3d}  event_code=0x{event_code:02X}  "
+        handler_str = f"  handler @ ? (handler_idx 0x{handler_idx:02X} > table size)"
+    return (f"  turn={turn:3d}  handler_idx=0x{handler_idx:02X}  "
             f"phase={phase} ({phase_name}){handler_str}")
 
 
@@ -142,13 +123,13 @@ def cmd_chapter(blob: bytes, offsets: list[int], chapter_n: int) -> None:
     entry = slice_resource(blob, offsets, idx)
     print(f"=== Chapter {chapter_n} (binary chapter_id={chapter_id}) ===")
     print(f"  FDFIELD idx     : {idx}")
-    print(f"  tile_event size : {len(entry)} bytes")
-    print(f"  +0 shap-related : 0x{entry[0]:02X}")
-    print(f"  +1 party_count  : {entry[1]}")
-    print(f"  +2 char_count   : {entry[2]}")
+    print(f"  entry size      : {len(entry)} bytes")
+    print(f"  +0 tile_set_id  : 0x{entry[0]:02X}")
+    print(f"  +1 party_slot_count   : {entry[1]}")
+    print(f"  +2 spawn_record_count : {entry[2]}")
     events = decode_turn_events(entry)
-    nonempty = [e for e in events if e != (0, 0, 0)]
-    print(f"  +3..+50 turn-events: {len(nonempty)}/16 active")
+    nonempty = [e for e in events if e[1] != 0xFF]
+    print(f"  +3..+50 turn_events: {len(nonempty)}/16 used")
     for turn, code, phase in events:
         print(fmt_event(turn, code, phase))
 
@@ -165,14 +146,14 @@ def cmd_dump_opcodes(blob: bytes, offsets: list[int]) -> None:
         chapter_id = ch - 1
         entry = slice_resource(blob, offsets, chapter_tile_event_idx(chapter_id))
         for turn, code, phase in decode_turn_events(entry):
-            if turn == 0 and code == 0 and phase == 0:
+            if code == 0xFF:
                 continue
             occurrences.setdefault(code, []).append((ch, turn, phase))
     if not occurrences:
         print("(no non-empty events found across 30 chapters)")
         return
-    print(f"# Distinct event_code values across 30 chapters: {len(occurrences)}")
-    print(f"# Format: event_code (hits) [chapter:turn/phase, ...]")
+    print(f"# Distinct handler_idx values across 30 chapters: {len(occurrences)}")
+    print(f"# Format: handler_idx (hits) [chapter:turn/phase, ...]")
     for code in sorted(occurrences):
         hits = occurrences[code]
         sample = ", ".join(f"ch{c}:t{t}/p{p}" for c, t, p in hits[:8])
@@ -187,7 +168,7 @@ def main() -> int:
     ap.add_argument("--all", action="store_true",
                     help="dump all 30 chapters")
     ap.add_argument("--dump-opcodes", action="store_true",
-                    help="aggregate event_code values across 30 chapters")
+                    help="aggregate handler_idx values across 30 chapters")
     args = ap.parse_args()
     if not (args.chapter or args.all or args.dump_opcodes):
         ap.print_help()

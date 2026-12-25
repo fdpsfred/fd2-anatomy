@@ -11,7 +11,8 @@ FDTXT.DAT layout:
 Entry idx -> purpose:
     idx 0       : all_game_text         (global dialog library)
     idx 1..30   : current_chapter_text  (chapter_id+1)
-    idx 31..33  : endgame extras        (chapter_id 30/31/32)
+    idx 31      : ending                (chapter_id 30)
+    idx 32, 33  : prologue, second and first scene (chapter_id 31, 32)
 
 Per-entry layout:
     bytes [0 .. 2*N-1]  : N x u16 little-endian page offsets (entry-relative).
@@ -89,7 +90,8 @@ def purpose_for(idx: int) -> str:
     if 1 <= idx <= 30:
         return f"chapter {idx} dialog (chapter_id={idx - 1})"
     if 31 <= idx <= 33:
-        return f"endgame extras (chapter_id={idx - 1})"
+        scene = ("ending", "prologue, second scene", "prologue, first scene")[idx - 31]
+        return f"{scene} (chapter_id={idx - 1})"
     return "<out of range>"
 
 
