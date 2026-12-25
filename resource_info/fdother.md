@@ -1,246 +1,279 @@
-# FDOTHER.DAT — UI / portrait / SFX / cinematic 雜項資源
+# FDOTHER.DAT — 介面圖、背景、演出、音效庫與調色盤
 
-內容最雜的資源檔（第三大，排在 FIGANI.DAT 15,279,582 與 FDSHAP.DAT 3,557,794 之後）。
-outer 103 entries 內含 29 個 nested LLLLLL sub-archive；可定址資源約 250
-（74 個 leaf outer + 176 個 sub-entry）。
-file size 3,382,481 bytes，103 outer entries (idx 0..102) + 176 sub-entries。
+其他資源檔不收的東西都放在這裡：介面圖、戰場背景、片頭與結局的圖、法術演出的圖、音效庫、中文字模與調色盤。
+檔案大小 3,382,481 bytes，是第三大的資源檔（次於 FIGANI.DAT 與 FDSHAP.DAT），共 103 筆（0x00..0x66）。
+其中 29 筆自己又是一個 LLLLLL 檔，裡面合計 176 項。
 
 ## 檔案格式
 
-LLLLLL archive (outer)。29 個 outer entries 自身又是 LLLLLL sub-archive，
-sub-entries 各自獨立索引。
+外層是 LLLLLL 格式，見 [overview.md](overview.md)。各筆的內容有下列幾種，程式不檢查種類，由使用它的函式決定怎麼讀：
 
-## 啟動載入靜態 (main 序列)
-
-`main @ 0x25BF4` 啟動時載入 7 個 FDOTHER + 1 個 FDTXT entry（載入順序 0x1F 最先，
-其後 idx 1..6；FDTXT idx 0）：
-
-| idx | 全域變數 | 用途 | 大小 |
-|---|---|---|---|
-| 0x01 | `data_fd2_cursor_highlight_sprite_sheet_ptr @ 0x53A4D` | battle tile sprite table | 2,235 |
-| 0x02 | `data_fd2_menu_dialog_box_sprite_sheet_ptr @ 0x53A89` | menu dialog state | 37,680 |
-| 0x03 | `data_fd2_graphics_palette_remap_tables_base @ 0x53A6D` | 換色表 (LMI1 magic) | 5,990 |
-| **0x04** | `data_fd2_chinese_font_sheet @ 0x53A75` | **1bpp 中文字模 (1824 glyphs × 32 bytes)** | 58,368 |
-| 0x05 | `data_fd2_ui_anim_sprite_sheet_ptr @ 0x53A81` | UI / 動畫 sprite sheet (LMI1 magic) | 44,181 |
-| **0x06** | `data_fd2_resource_effect_sheet_ptr @ 0x53AD1` | 特效圖集：法術命中、飄動數字、戰鬥面板 (LMI1 magic) | 33,415 |
-| **0x1F** | `data_fd2_audio_fdother_sfx_bank_buf_ptr @ 0x53EEC` | UI/menu SFX bank (nested archive 13 sub-entries，全為 8-bit PCM 樣本) | 31,771 |
-
-`data_fd2_chinese_font_sheet` 是 **1bpp** (58368 ÷ 1824 ÷ 32 = 1.0)。
-
-> 版本差異:此字模圖集(entry `0x04`)是 95 初版與 98 合輯版之間唯一不同的 FDOTHER
-> entry,兩版為同一組 1824 字的重新編號(permutation),見 `version_diff.md`。
-`fd2_blit_glyph_1bpp_with_outline @ 0x4EA2A` 的「1bpp」指 **input glyph**（每字
-32 bytes = 16 列 × 2 byte）;輸出是 8bpp mode-13h（每像素一個 palette-index byte）——
-每個 set bit 寫一個 fill_color byte，並在其左下、正下各寫一個 outline_color byte 作
-drop-shadow。
-
-## 章節載入靜態 (chapter_id-dispatched)
-
-| idx | caller | 用途 |
+| 種類 | 筆數 | 佈局 |
 |---|---|---|
-| 0x09 | `fd2_animate_party_addition_with_appear_effect` | 角色加入動畫 |
-| 0x0A | `fd2_chapter_transition_menu` | 城鎮選單的招牌面板 |
-| 0x0D | `fd2_chapter_transition_menu` / `fd2_main_menu_dispatcher` / `fd2_run_town_tavern_menu` | 酒店背景與選項圖集（也用於存讀檔畫面）|
-| 0x0E | `fd2_run_town_church_menu` | 教會背景與選項圖集 |
-| 0x22 | `fd2_play_chapter_21_hidden_stage_unlock_cinematic` | chapter intro slideshow |
-| 0x2A | `fd2_load_chapter_background_layers` | chapter background |
-| 0x2D | `fd2_chapter_event_handler_3d__ch26_ward_recruit` | ch26 渥德加入動畫 |
-| 0x4F | `fd2_play_game_over_sequence` | game over screen (2-frame) |
-| 0x58 | `fd2_chapter_25_init` | earthquake_sfx (nested archive 2 sub-entries) |
+| 子封存檔 | 29 | 與外層相同的 LLLLLL 格式，位移從這一筆的開頭起算 |
+| LMI1 | 7 | `LMI1` 4 bytes、u16 項數、從 +6 起的 u32 位移表；位移表比項數多一個，最後一個是這一筆的大小 |
+| 動畫 | 28 | `anim_sheet`：第一個 byte 是格數，+8 起是 i32 位移表；每一格是 9 bytes 的 `anim_frame` 加一張圖，見 [figani.md](figani.md) |
+| 單張圖 | 28 | 寬、高（各 u16），接著是像素 |
+| 24×24 圖塊 | 2 | u16 寬、u16 高、u16 項數，從 +6 起的 u32 位移表 |
+| 圖集 | 1 | 0x02：沒有檔頭，開頭就是 78 個 u32 位移 |
+| 字模 | 1 | 0x04：沒有檔頭，每字 32 bytes |
+| 調色盤 | 7 | 768 bytes，256 色，每色是紅、綠、藍各 1 byte，值 0..63 |
 
-## Cinematic / Ending 序列靜態
+子封存檔與 LMI1 的位移表都從 +6 開始，所以取一張圖或一個取樣的函式可以共用。
+`anim_sheet` 有一部分欄位只用在 FIGANI.DAT，這個檔的 28 筆動畫裡都沒有用到：第一段格數等於格數，其餘檔頭欄位是 0。
 
-| idx | caller | 用途 |
-|---|---|---|
-| 0x07 | `fd2_title_attract_and_main_menu` | nested archive 7 sub-entries — 標題主選單的圖 |
-| 0x08 | `fd2_title_attract_and_main_menu` | 標題主選單的調色盤 |
-| 0x36 | `fd2_play_game_ending_cinematic` | 結局的動畫圖集（263 KB） |
-| 0x38 | `fd2_play_final_chapter_30_ending` | final chapter 30 ending image |
-| 0x39, 0x3A, 0x3B, 0x3C | `fd2_play_game_ending_cinematic` | 結局：0x39 是製作人員名單的調色盤，0x3A 是名單的圖，0x3B、0x3C 是圖 |
-| 0x4A, 0x4C | `fd2_title_attract_and_main_menu` | 片頭公司標誌的圖與它的調色盤 |
-| 0x4D | `fd2_title_attract_and_main_menu` | 片頭與標題的 SFX bank (nested archive 4 sub-entries，全為 PCM 樣本；`sfx_bank`) |
-| 0x4E | `fd2_play_ani_file_animation_sequence` | nested archive 1 sub-entry — ANI 配套 SFX |
-| 0x63 | `fd2_title_attract_and_main_menu` | 片頭動畫的調色盤 |
-| **0x65** | `fd2_title_attract_and_main_menu` (×3) + `fd2_display_cinematic_image_with_fade` (×1) | VGA palette (768 bytes = 256 × 3 RGB DAC) |
-| 0x66 | `fd2_title_attract_and_main_menu` | 片頭捲動畫面閃光時的調色盤 |
+### 圖的編碼
 
-## SFX / Animation 群組靜態
+編碼的內容見 [codecs.md](codecs.md)。
 
-| idx | caller | 用途 |
-|---|---|---|
-| 0x40 | `fd2_maybe_load_speed_mode_sfx_bank` | nested archive 6 sub-entries — speed-mode attack-hit SFX bank |
-| 0x50 | `fd2_load_spell_sfx_bank` | nested archive 16 sub-entries — 法術動畫 SFX bank |
-| 0x51 | `fd2_animate_warp_teleport_char` | nested archive 2 sub-entries — warp teleport 動畫 |
-| 0x5F | `fd2_animate_party_addition_with_appear_effect` | nested archive 1 sub-entry |
-
-## Dynamic-domain 公式
-
-### chapter-id-dispatched (`fd2_load_chapter_background_layers @ 0x10652`)
-
-`fd2_load_chapter_background_layers` 依 `current_chapter_id` 分三型載入 FDOTHER
-背景圖層 (single-sprite / widescreen 上下雙圖 / 往下捲動的背景)。widescreen 型
-以 `idx_base` 與 `idx_base + 1` 各載上下半：
-
-| current_chapter_id | FDOTHER idx | 型態 (bg_width × bg_height) |
-|---|---|---|
-| 9 / 0x18 / 0x19 | 0x0F | single-sprite (0x1CE × 0xE2) |
-| 0x11 | 0x10 + 0x11 | widescreen 上下雙圖 (0x1CE × 0xE2) |
-| 0x15 | 0x23 + 0x24 | widescreen (0x198 × 0x114) |
-| 0x16 | 0x28 + 0x29 | widescreen (0x198 × 0x100) |
-| 0x1B | 0x2E + 0x2F | widescreen (0x1CE × 0xF4) |
-| 0x17 | 0x2A | 往下捲動的森林背景 (0x138 × 0xC0 = 312 × 192) |
-| 0x1C / 0x1D | 0x37 | single-sprite |
-| 其他 (default) | 0x10 | single-sprite (0x1CE × 0xE2) |
-
-### spell_id derived (`fd2_execute_summon_spell_cast`)
-
-`fd2_load_dat_resource(... "FDOTHER.DAT", NULL, spell_id + 0x21)` 對 summon spells
-spell_id ∈ {0x20, 0x21, 0x22, 0x23} → FDOTHER idx **0x41 / 0x42 / 0x43 / 0x44**。
-
-### 片頭捲動畫面的載入迴圈 (`fd2_title_attract_and_main_menu`)
-
-迴圈 `for(i=0..4) load("FDOTHER", i+0x45)` → FDOTHER idx **0x45..0x49**
-(5 entries，rle_blit 逐段疊成垂直捲動的片頭畫面)。0x4A/0x4B/0x4C/0x4D 由各自獨立
-單次載入（公司標誌圖／捲動快結束時插入的圖／這兩張圖的調色盤／片頭與標題的 SFX bank），非此 loop。
-
-## Table/LUT-driven idx（immediate-search 掃不到）
-
-dead 判定不能只掃「callsite 50 instruction 內的 immediate」——那會漏掉用查表分派的
-載入。共有 6 張 idx 表把 FDOTHER entry index 餵給 `fd2_load_dat_resource`，都是
-function-local 陣列（原版由資料區拷到 stack 後 byte-index）：`fd2_chapter_transition_menu`、
-召喚函式 `fd2_execute_summon_spell_cast`、`fd2_load_figani_sfx_bank` 各 1 張，外加施法
-cinematic `fd2_play_spell_cast_sequence @ 0x2A6BD` 內的 3 張，表內 idx 皆 live：
-
-| 表 | 內容 idx | dispatcher | 索引方式 / 用途 |
-|---|---|---|---|
-| `town_picture_resource[3]`（function-local，初值 @ 0x526D7，Ghidra 標籤 `data_fd2_chapter_town_picture_resource_table`） | 0x0B / 0x3D / 0x3E | `fd2_chapter_transition_menu @ 0x2CAD7` | `table[bCategory]`（0/1/2）story 章的城鎮圖 |
-| `sfx_bank_index[4]`（function-local，初值 @ 0x5255B） | 0x5B / 0x5C / 0x5D / 0x5E | `fd2_execute_summon_spell_cast @ 0x27FC9` | `table[spell_id-0x20]`（spell 0x20..0x23）召喚系 SFX bank |
-| `fdother_index[6]`（`fd2_load_figani_sfx_bank` 的區域陣列，初值 @ 0x525D6，Ghidra 標籤 `data_fd2_audio_figani_sfx_bank_fdother_index_lut`） | 0x30..0x35 | `fd2_load_figani_sfx_bank @ 0x2BC9A`（3 caller）| `table[sfx_bank_id-1]` FIGANI 動畫 SFX bank |
-| `sfx_banks[10]`（function-local） | 0x52..0x5A | `fd2_play_spell_cast_sequence @ 0x2A6BD` | `table[spell_id]`（spell 0..9）施法前奏 SFX bank |
-| `player_side_sprites[9]`（function-local） | 含 0x12/0x13/0x1A/0x27/0x16/0x18/0x20/**0x25**/0x1C | 同上（`caster->team != 0`） | `table[spell_id]` 施法者不是敵方時的法術效果精靈表 |
-| `enemy_sprites[10]`（function-local） | 含 0x14/0x15/0x1B/**0x2B**/0x17/0x19/0x21/**0x26**/0x1E/**0x2C** | 同上（`caster->team == 0`） | `table[spell_id]` 敵方施法者的法術效果精靈表 |
-
-過去因只做 immediate-search 而被誤判為 dead、實為 table-driven live 的 idx 共 17 個：
-經前 3 張表回收 8 個（0x3D / 0x3E / 0x5B / 0x5D / 0x31 / 0x33 / 0x34 / 0x35），
-再經上述 3 張 function-local 表回收 9 個（0x25 / 0x26 / 0x2B / 0x2C / 0x52 / 0x53 / 0x55 / 0x56 / 0x57）。
-
-## Dead idx：3 個真 dead（另 9 個曾誤判、已回收）
-
-以 `src/` 全檔窮舉每一個 `fd2_load_dat_resource(FDOTHER, …)` 載入點（61 處）+ 每一張餵
-FDOTHER index 的表（2 張全域 dispatch 表 + 召喚函式與施法 cinematic 的 function-local 表），取代舊的
-binary immediate-search（掃「callsite 50 指令內 immediate」+ 排除前 3 張表）。結論：**只有
-3 個 idx 真的無任何載入路徑**。舊 KB 的「12 confirmed dead」其中 9 個是誤判——它們由
-`fd2_play_spell_cast_sequence @ 0x2A6BD`（基礎攻擊法術 cinematic）以 `table[spell_id]` 載入，
-表是函數內的 `const` 陣列（原版由 .rodata REP MOVSD 拷到 stack 後 byte-index），既非 literal
-也不在 3 張全域表內，故 immediate-search 掃不到（與當初漏掉 8 個 table/LUT-driven idx 同一類問題）。
-
-真正 dead 的 3 個（全 src 載入點 + 全表值 + 全算式定義域皆不含此 idx；工具
-`tools/rsrc_unresolved/verify_dead.py`）：
-
-| idx | size | dead payload 內容（實檔解碼 + PNG 檢視） |
-|---|---|---|
-| 0x60 | 24,156 | 24×24 sheet（84 格；沿用 FDSHAP tile-sheet header 格式，但內容是約 64 個角色小頭像 + 0-9 數字字模，非地形 tile） |
-| 0x61 | 39,358 | 320×200 全螢幕圖：未用的英文標題/選擇畫面「FLAME DRAGON II」，(C) 1994,1995 Dynasty International，含「NO.」數字欄與空槽面板 |
-| 0x62 | 3,273 | 155×30 橫幅：未用的「密碼輸入錯誤 !!!」錯誤訊息（被移除的密碼／防拷機制） |
-
-判定：cut content，且三者是**同一個被移除的早期英文前端**——英文標題（0x61）→ 密碼防拷（0x62 錯誤橫幅）→ 以數字（0x60 字模）＋角色小頭像（0x60）呈現的存檔／角色選擇畫面。皆合法資源、binary 零引用，非隨機殘料。
-
-三者解碼後的實圖如下，以 FDOTHER[0]（base gameplay VGA palette；`main.c` 載入
-`data_fd2_vga_palette_data_ptr`）上色。0x61 的正確外觀即此藍色調——live 標題序列
-實際載入的 palette FDOTHER[0x63]（`fd2_title_attract_and_main_menu` Phase 3 的
-mid-ANI palette）渲染 0x61 得到相同藍調，佐證這張未用英文標題沿用同一組標題配色。
-0x60 / 0x62 同以 base palette 上色。（解碼工具見 `tools/rsrc_unresolved/`。）
-
-**0x61** — 未用英文標題/選擇畫面「FLAME DRAGON II」（(C) 1994,1995 Dynasty International）：
-
-![0x61 英文標題/選擇畫面](img/fdother_dead_0x61_english_title.png)
-
-**0x60** — 24×24 sheet：約 64 個角色小頭像 + 0-9 數字字模：
-
-![0x60 角色小頭像 + 數字字模](img/fdother_dead_0x60_char_icons_digits.png)
-
-**0x62** — 未用「密碼輸入錯誤 !!!」橫幅：
-
-![0x62 密碼輸入錯誤橫幅](img/fdother_dead_0x62_password_error.png)
-
-被回收的 9 個（原誤判 dead，實為 live；載入者 `fd2_play_spell_cast_sequence` 的 spell-index 表）：
-
-| idx | 載入表[slot] | 用途 |
-|---|---|---|
-| 0x25 | `player_side_sprites[7]` | 施法者不是敵方時的法術效果精靈表（spell 7） |
-| 0x26 | `enemy_sprites[7]` | 敵方施法者的法術效果精靈表（spell 7） |
-| 0x2B | `enemy_sprites[3]` | 敵方施法者的法術效果精靈表（spell 3） |
-| 0x2C | `enemy_sprites[9]` | 敵方施法者的法術效果精靈表（spell 9） |
-| 0x52 | `sfx_banks[0/1]` | 施法前奏 SFX bank（spell 0/1） |
-| 0x53 | `sfx_banks[2]` | 施法前奏 SFX bank（spell 2） |
-| 0x55 | `sfx_banks[4]` | 施法前奏 SFX bank（spell 4） |
-| 0x56 | `sfx_banks[5]` | 施法前奏 SFX bank（spell 5） |
-| 0x57 | `sfx_banks[6]` | 施法前奏 SFX bank（spell 6） |
-
-## 完整分類
-
-| 分類 | 計數 |
+| 圖 | 編碼 |
 |---|---|
-| documented_static | 38 |
-| documented_dynamic_recovered_via_binary_immediate_search | 33 |
-| documented_dynamic_domain (formula explicit) | 12 |
-| documented_dynamic_table_indexed (全域 8 + spell-cinematic function-local 9，皆前誤判 dead) | 17 |
-| confirmed_dead (src 全載入點窮舉，真 no-ref) | 3 |
-| **TOTAL** | **103** |
+| 動畫、標題選單 0x07 | RLE 4-op |
+| 單張圖 | RLE 4-op，除了 0x0A 是 dialog-pixel，0x0F 與 0x37 是 raw |
+| 0x01、0x60 | RLE 4-op 的 24×24 圖塊 |
+| 0x02 | raw |
+| 0x06、0x09 | dialog-pixel，除了 0x06 的第 0x7D 項是 raw |
+| 0x05、城鎮設施的圖集（0x0C、0x0D、0x0E、0x1D、0x3F） | 三種混用 |
 
-## 29 個 nested sub-archive
+每張圖用哪一張調色盤見 [`tools/media_convert/rules.md`](../tools/media_convert/rules.md)。
 
-29 個 nested archive 合計 176 個 sub-entry，內容經實檔逐一解碼分兩類：
+## 全部 103 筆
 
-- **sprite 群組（3 個 archive、65 sprite）**：0x07（7）、0x0C（28）、0x3F（30），
-  sub-entry 自帶 `[w][h]` header。0x07 全是 RLE 4-op；0x0C 與 0x3F 混用 RLE 4-op、
-  dialog-pixel、raw 三種編碼（見 `codecs.md`）。0x0C 與
-  0x3F 是近乎重複的商店圖集（前 23 個 sub-sprite 尺寸完全相同，
-  含 1 張 320×200 全景）。
-- **PCM 音訊 bank（26 個 archive、111 樣本）**：其餘全部，sub-entry 皆 8-bit unsigned
-  PCM 樣本（靜音值 0x80）；即各系 SFX bank（UI/menu、figani、法術動畫、summon、
-  warp、speed-mode、片頭與標題、ANI chime、施法前奏 spell-intro 0x52-0x5A 等）。播放端
-  `fd2_play_sfx_with_handle` /
-  `fd2_play_sfx_sample_from_bank` 以 `base + 6 + id×4` 的 u32 offset 表取樣本位址
-  （即 sub-archive 的 LLLLLL offset 表），`AIL_set_sample_address(base + off, len)`。
+`main @ 0x25BF4` 在啟動時載入的 7 筆整個執行期間都留在記憶體，其他的要用時才載入。
 
-sub-entry 本身仍走 LLLLLL 容器格式（sig + u32 offset 表），與 outer 相同。
+| 編號 | 大小 | 內容 | 用途 | 載入函式 |
+|---|---|---|---|---|
+| 0x00 | 768 | 調色盤 | 地圖、選單、戰鬥與結局的基本調色盤；也用於片頭插入的部分動畫 | `fd2_main_menu_dispatcher`、`fd2_load_save_and_init_engine`、`fd2_load_and_fade_in_cinematic_image` |
+| 0x01 | 2235 | 24×24 圖塊，20 項 | 戰場游標與範圍框 | `main` |
+| 0x02 | 37680 | 圖集，78 項 | 十字選單、是／否與遊戲設定的選項圖示 | `main` |
+| 0x03 | 5990 | LMI1，23 項 | 換色表 | `main` |
+| 0x04 | 58368 | 字模，1824 字 | 中文字模 | `main` |
+| 0x05 | 44181 | LMI1，138 項 | 對話框的框線、狀態面板、數字、陣亡動畫、回合橫幅等介面圖 | `main` |
+| 0x06 | 33415 | LMI1，230 項 | 地圖上的攻擊與法術命中圖、傳送門、交戰雙方的 HP 面板 | `main` |
+| 0x07 | 23377 | 子封存檔，7 項 | 標題畫面與主選單的選項 | `fd2_title_attract_and_main_menu` |
+| 0x08 | 768 | 調色盤 | 標題主選單的調色盤 | `fd2_title_attract_and_main_menu` |
+| 0x09 | 3999 | LMI1，12 項 | 單位登場的閃光 | `fd2_animate_party_addition_with_appear_effect` |
+| 0x0A | 274 | 單張圖，62×26 | 城鎮畫面右下角的招牌面板 | `fd2_chapter_transition_menu` |
+| 0x0B | 53587 | 單張圖，320×200 | 城鎮全景圖，類別 0 | `fd2_chapter_transition_menu` |
+| 0x0C | 51759 | 子封存檔，28 項 | 武器店的背景與選單圖 | `fd2_run_town_shop_menu` |
+| 0x0D | 53210 | LMI1，28 項 | 酒店的背景與選單圖；存檔、讀檔畫面也用它的清單面板 | `fd2_run_town_tavern_menu`、`fd2_chapter_transition_menu`、`fd2_main_menu_dispatcher` |
+| 0x0E | 51157 | LMI1，32 項 | 教會的背景與選單圖 | `fd2_run_town_church_menu` |
+| 0x0F | 64004 | 單張圖，320×200 | 第 10、25、26 章的戰場背景 | `fd2_load_chapter_background_layers` |
+| 0x10 | 1950 | 單張圖，462×113 | 第 18 章戰場背景的上半 | `fd2_load_chapter_background_layers` |
+| 0x11 | 34664 | 單張圖，462×113 | 第 18 章戰場背景的下半 | `fd2_load_chapter_background_layers` |
+| 0x12 | 9466 | 動畫，16 格 | 火炎術的效果圖，施法者不是敵方 | `fd2_play_spell_cast_sequence` |
+| 0x13 | 15998 | 動畫，30 格 | 烈炎術的效果圖，施法者不是敵方 | `fd2_play_spell_cast_sequence` |
+| 0x14 | 9565 | 動畫，16 格 | 火炎術的效果圖，施法者是敵方 | `fd2_play_spell_cast_sequence` |
+| 0x15 | 18376 | 動畫，30 格 | 烈炎術的效果圖，施法者是敵方 | `fd2_play_spell_cast_sequence` |
+| 0x16 | 8866 | 動畫，14 格 | 電擊術的效果圖，施法者不是敵方 | `fd2_play_spell_cast_sequence` |
+| 0x17 | 9904 | 動畫，14 格 | 電擊術的效果圖，施法者是敵方 | `fd2_play_spell_cast_sequence` |
+| 0x18 | 15344 | 動畫，12 格 | 落雷術的效果圖，施法者不是敵方 | `fd2_play_spell_cast_sequence` |
+| 0x19 | 16882 | 動畫，12 格 | 落雷術的效果圖，施法者是敵方 | `fd2_play_spell_cast_sequence` |
+| 0x1A | 121579 | 動畫，18 格 | 炎龍術的效果圖，施法者不是敵方 | `fd2_play_spell_cast_sequence` |
+| 0x1B | 168844 | 動畫，18 格 | 炎龍術的效果圖，施法者是敵方 | `fd2_play_spell_cast_sequence` |
+| 0x1C | 38751 | 動畫，32 格 | 聖光彈的效果圖，施法者不是敵方 | `fd2_play_spell_cast_sequence` |
+| 0x1D | 48030 | LMI1，24 項 | 道具店的背景與選單圖 | `fd2_run_town_shop_menu` |
+| 0x1E | 38238 | 動畫，32 格 | 聖光彈的效果圖，施法者是敵方 | `fd2_play_spell_cast_sequence` |
+| 0x1F | 31771 | 子封存檔，13 項 | 共用音效庫 | `main` |
+| 0x20 | 12485 | 動畫，10 格 | 轟雷術的效果圖，施法者不是敵方 | `fd2_play_spell_cast_sequence` |
+| 0x21 | 14113 | 動畫，10 格 | 轟雷術的效果圖，施法者是敵方 | `fd2_play_spell_cast_sequence` |
+| 0x22 | 102345 | 動畫，101 格 | 第 21 章取得天空之鑰的演出 | `fd2_play_chapter_21_hidden_stage_unlock_cinematic` |
+| 0x23 | 1936 | 單張圖，408×138 | 第 22 章戰場背景的上半 | `fd2_load_chapter_background_layers` |
+| 0x24 | 31008 | 單張圖，408×138 | 第 22 章戰場背景的下半 | `fd2_load_chapter_background_layers` |
+| 0x25 | 9181 | 動畫，5 格 | 神雷術的效果圖，施法者不是敵方 | `fd2_play_spell_cast_sequence` |
+| 0x26 | 11079 | 動畫，5 格 | 神雷術的效果圖，施法者是敵方 | `fd2_play_spell_cast_sequence` |
+| 0x27 | 48466 | 動畫，33 格 | 天火術的效果圖，施法者不是敵方 | `fd2_play_spell_cast_sequence` |
+| 0x28 | 1796 | 單張圖，408×128 | 第 23 章戰場背景的上半 | `fd2_load_chapter_background_layers` |
+| 0x29 | 30868 | 單張圖，408×128 | 第 23 章戰場背景的下半 | `fd2_load_chapter_background_layers` |
+| 0x2A | 59412 | 單張圖，312×192 | 第 24 章的戰場背景 | `fd2_load_chapter_background_layers` |
+| 0x2B | 57305 | 動畫，33 格 | 天火術的效果圖，施法者是敵方 | `fd2_play_spell_cast_sequence` |
+| 0x2C | 227904 | 動畫，31 格 | 咒殺術的效果圖，施法者是敵方 | `fd2_play_spell_cast_sequence` |
+| 0x2D | 2073 | 動畫，59 格 | 第 26 章渥德加入的演出 | `fd2_chapter_event_handler_3d__ch26_ward_recruit` |
+| 0x2E | 16482 | 單張圖，462×122 | 第 28 章戰場背景的上半 | `fd2_load_chapter_background_layers` |
+| 0x2F | 17927 | 單張圖，462×122 | 第 28 章戰場背景的下半 | `fd2_load_chapter_background_layers` |
+| 0x30 | 24183 | 子封存檔，6 項 | FIGANI.DAT 姿勢動畫的音效庫 1 | `fd2_load_figani_sfx_bank` |
+| 0x31 | 27871 | 子封存檔，7 項 | FIGANI.DAT 姿勢動畫的音效庫 2 | `fd2_load_figani_sfx_bank` |
+| 0x32 | 31429 | 子封存檔，5 項 | FIGANI.DAT 姿勢動畫的音效庫 3 | `fd2_load_figani_sfx_bank` |
+| 0x33 | 28106 | 子封存檔，5 項 | FIGANI.DAT 姿勢動畫的音效庫 4 | `fd2_load_figani_sfx_bank` |
+| 0x34 | 26164 | 子封存檔，6 項 | FIGANI.DAT 姿勢動畫的音效庫 5 | `fd2_load_figani_sfx_bank` |
+| 0x35 | 19394 | 子封存檔，4 項 | FIGANI.DAT 姿勢動畫的音效庫 6 | `fd2_load_figani_sfx_bank` |
+| 0x36 | 263655 | 動畫，111 格 | 結局演出的動畫圖 | `fd2_play_game_ending_cinematic` |
+| 0x37 | 64004 | 單張圖，320×200 | 第 29、30 章的戰場背景 | `fd2_load_chapter_background_layers` |
+| 0x38 | 13609 | 單張圖，320×200 | 結局逐一介紹隊員時的背景 | `fd2_play_final_chapter_30_ending` |
+| 0x39 | 768 | 調色盤 | 製作人員名單的調色盤 | `fd2_play_game_ending_cinematic` |
+| 0x3A | 45921 | 動畫，20 格 | 製作人員名單，每格一項職務 | `fd2_play_game_ending_cinematic` |
+| 0x3B | 3278 | 單張圖，320×200 | 結局最後的「THE END」 | `fd2_play_game_ending_cinematic` |
+| 0x3C | 2849 | 單張圖，320×200 | 製作人員名單開頭的「STAFF」 | `fd2_play_game_ending_cinematic` |
+| 0x3D | 54727 | 單張圖，320×200 | 城鎮全景圖，類別 1 | `fd2_chapter_transition_menu` |
+| 0x3E | 43434 | 單張圖，320×200 | 城鎮全景圖，類別 2 | `fd2_chapter_transition_menu` |
+| 0x3F | 60972 | 子封存檔，30 項 | 神秘商店的背景與選單圖 | `fd2_run_town_shop_menu` |
+| 0x40 | 18791 | 子封存檔，6 項 | 快速模式的攻擊命中音效庫 | `fd2_maybe_load_speed_mode_sfx_bank` |
+| 0x41 | 118996 | 動畫，5 格 | 熾天使的召喚動畫 | `fd2_execute_summon_spell_cast` |
+| 0x42 | 18460 | 動畫，14 格 | 風妖精的召喚動畫 | `fd2_execute_summon_spell_cast` |
+| 0x43 | 20245 | 動畫，9 格 | 破壞神的召喚動畫 | `fd2_execute_summon_spell_cast` |
+| 0x44 | 97950 | 動畫，9 格 | 暗邪鬼的召喚動畫 | `fd2_execute_summon_spell_cast` |
+| 0x45 | 10482 | 單張圖，320×147 | 片頭捲動畫面，由上往下第 1 段 | `fd2_title_attract_and_main_menu` |
+| 0x46 | 11095 | 單張圖，320×147 | 片頭捲動畫面，由上往下第 2 段 | `fd2_title_attract_and_main_menu` |
+| 0x47 | 7308 | 單張圖，320×147 | 片頭捲動畫面，由上往下第 3 段 | `fd2_title_attract_and_main_menu` |
+| 0x48 | 10915 | 單張圖，320×147 | 片頭捲動畫面，由上往下第 4 段 | `fd2_title_attract_and_main_menu` |
+| 0x49 | 10930 | 單張圖，320×147 | 片頭捲動畫面，由上往下第 5 段 | `fd2_title_attract_and_main_menu` |
+| 0x4A | 6585 | 單張圖，320×200 | 片頭的公司標誌 | `fd2_title_attract_and_main_menu` |
+| 0x4B | 37776 | 單張圖，320×200 | 片頭捲動快結束時插入的圖 | `fd2_display_cinematic_image_with_fade` |
+| 0x4C | 768 | 調色盤 | 公司標誌與 0x4B 的調色盤 | `fd2_title_attract_and_main_menu`、`fd2_display_cinematic_image_with_fade` |
+| 0x4D | 52031 | 子封存檔，4 項 | 片頭與標題的音效庫 | `fd2_title_attract_and_main_menu` |
+| 0x4E | 6492 | 子封存檔，1 項 | ANI.DAT 編號 1（標題出現的動畫）的音效庫 | `fd2_play_ani_file_animation_sequence` |
+| 0x4F | 6801 | 動畫，2 格 | 遊戲結束畫面：倒地的人物與「GAME OVER」 | `fd2_play_game_over_sequence` |
+| 0x50 | 116165 | 子封存檔，16 項 | 地圖上的法術動畫音效庫 | `fd2_load_spell_sfx_bank` |
+| 0x51 | 18710 | 子封存檔，2 項 | 傳送動畫的音效庫 | `fd2_animate_warp_teleport_char` |
+| 0x52 | 20003 | 子封存檔，2 項 | 火炎術、烈炎術的音效庫 | `fd2_play_spell_cast_sequence` |
+| 0x53 | 33848 | 子封存檔，4 項 | 炎龍術的音效庫 | `fd2_play_spell_cast_sequence` |
+| 0x54 | 24389 | 子封存檔，3 項 | 天火術的音效庫 | `fd2_play_spell_cast_sequence` |
+| 0x55 | 13959 | 子封存檔，2 項 | 電擊術的音效庫 | `fd2_play_spell_cast_sequence` |
+| 0x56 | 11670 | 子封存檔，2 項 | 落雷術的音效庫 | `fd2_play_spell_cast_sequence` |
+| 0x57 | 20143 | 子封存檔，4 項 | 轟雷術的音效庫 | `fd2_play_spell_cast_sequence` |
+| 0x58 | 14953 | 子封存檔，2 項 | 第 25 章開場的地震音效，也是神雷術的音效庫 | `fd2_chapter_25_init`、`fd2_play_spell_cast_sequence` |
+| 0x59 | 15308 | 子封存檔，3 項 | 聖光彈的音效庫 | `fd2_play_spell_cast_sequence` |
+| 0x5A | 26591 | 子封存檔，3 項 | 咒殺術的音效庫 | `fd2_play_spell_cast_sequence` |
+| 0x5B | 33581 | 子封存檔，3 項 | 熾天使的召喚音效庫 | `fd2_execute_summon_spell_cast` |
+| 0x5C | 20247 | 子封存檔，2 項 | 風妖精的召喚音效庫 | `fd2_execute_summon_spell_cast` |
+| 0x5D | 20247 | 子封存檔，2 項 | 破壞神的召喚音效庫 | `fd2_execute_summon_spell_cast` |
+| 0x5E | 33581 | 子封存檔，3 項 | 暗邪鬼的召喚音效庫 | `fd2_execute_summon_spell_cast` |
+| 0x5F | 10458 | 子封存檔，1 項 | 單位登場的音效庫 | `fd2_animate_party_addition_with_appear_effect` |
+| 0x60 | 24156 | 24×24 圖塊，84 項 | 沒有使用，見「沒有使用的內容」 | — |
+| 0x61 | 39358 | 單張圖，320×200 | 沒有使用，見「沒有使用的內容」 | — |
+| 0x62 | 3273 | 單張圖，155×30 | 沒有使用，見「沒有使用的內容」 | — |
+| 0x63 | 768 | 調色盤 | 片頭動畫與 0x64 的調色盤 | `fd2_title_attract_and_main_menu`、`fd2_load_and_fade_in_cinematic_image`、`fd2_display_cinematic_image_with_fade` |
+| 0x64 | 15746 | 單張圖，320×200 | 片頭捲動開始不久插入的圖 | `fd2_display_cinematic_image_with_fade` |
+| 0x65 | 768 | 調色盤 | 片頭捲動畫面的調色盤 | `fd2_title_attract_and_main_menu`、`fd2_display_cinematic_image_with_fade` |
+| 0x66 | 768 | 調色盤 | 片頭捲動畫面閃光時的調色盤 | `fd2_title_attract_and_main_menu` |
 
-| outer idx | size (bytes) | sub-entries | 用途 |
+- 0x5B 與 0x5E、0x5C 與 0x5D 的內容完全相同。
+- 0x07 與 TITLE.DAT 整個檔的內容完全相同，見 [title.md](title.md)。
+- 95 初版與 98 合輯版只有 0x04 不同，見 [version_diff.md](version_diff.md)。
+
+## 啟動時載入的資源
+
+| 編號 | 存放位置 |
+|---|---|
+| 0x01 | `data_fd2_cursor_highlight_sprite_sheet_ptr @ 0x53A4D` |
+| 0x02 | `data_fd2_menu_dialog_box_sprite_sheet_ptr @ 0x53A89` |
+| 0x03 | `data_fd2_graphics_palette_remap_tables_base @ 0x53A6D` |
+| 0x04 | `data_fd2_chinese_font_sheet @ 0x53A75` |
+| 0x05 | `data_fd2_ui_anim_sprite_sheet_ptr @ 0x53A81` |
+| 0x06 | `data_fd2_resource_effect_sheet_ptr @ 0x53AD1` |
+| 0x1F | `data_fd2_audio_fdother_sfx_bank_buf_ptr @ 0x53EEC` |
+
+- 0x02 每個選項有 3 張圖：平常、選取時閃爍的另一格、不能選。
+- 0x03 是 23 張換色表，每張 256 bytes，把一個顏色編號換成另一個。以基本調色盤來看，第 0x00..0x0A 張往白色調亮，
+  第 0x0B..0x0E 張偏紅，第 0x0F..0x12 張偏藍，都是第一張最強；第 0x13..0x16 張與第 0x04、0x06、0x08、0x0A 張相同。
+- 0x04 是 1824 個 16×16 的 1bpp 字模，編碼與畫法見 [chinese_glyph_encoding.md](chinese_glyph_encoding.md)。
+- 0x05 包含飄動的傷害與回復數字，不在 0x06。
+- 0x1F 的 13 個取樣各在什麼時候播放，見 `src/include/audio.h` 的 `enum common_sfx`。
+
+## 城鎮
+
+城鎮全景圖的編號由 `fd2_chapter_transition_menu @ 0x2CAD7` 的區域陣列 `town_picture_resource`（初值在 0x526D7）
+以該章城鎮資料的類別 0..2 查出，類別見 [chapter_town_metadata.md](../assets/tables/chapter_town_metadata.md)。
+
+五個城鎮設施的圖集編排相同，前 0x17 項的尺寸也都相同，只有背景與選項的圖案隨設施改變：
+
+| 項 | 內容 |
+|---|---|
+| 0x00 | 320×200 的全螢幕背景 |
+| 0x01 | 金錢框 |
+| 0x02 | 直排的數字，金額增減時用來捲動金錢框的數字 |
+| 0x03..0x0A | 四個選項，每個 2 張：平常、選取 |
+| 0x0B..0x0E | 清單的向上箭頭 2 張、向下箭頭 2 張 |
+| 0x0F | 價格前的 `$` 符號 |
+| 0x10 | 清單的面板 |
+| 0x11 | 清單不能再捲動時蓋在箭頭位置的底色 |
+| 0x12..0x16 | AP、DP、HIT、EV 的標籤與向右箭頭 |
+| 0x17 起 | 交易或服務完成時的動畫：武器店 5 張、道具店 1 張、教會 9 張、神秘商店 7 張 |
+
+酒店的 0x0D 也有第 0x17..0x1B 項，畫的是武器店老闆的眼睛，像素與 0x0C 的同編號各項相同。
+播放這段動畫的 `fd2_animate_shop_transaction_feedback @ 0x2F4C6` 不處理酒店，所以這 5 張圖不會出現，屬於殘留內容。
+
+## 戰場背景
+
+只有下列章節在地圖後面另外畫一張背景，由 `fd2_load_chapter_background_layers @ 0x10652` 依章節載入；其他章節不載入任何背景。
+
+| 章 | 編號 | 背景大小 | 內容 |
 |---|---|---|---|
-| 0x07 | 23377 | 7 | 標題主選單的圖 (`fd2_title_attract_and_main_menu`) |
-| 0x0C | 51759 | 28 | 武器店背景與選項圖集 |
-| 0x1F | 31771 | 13 | UI/menu SFX bank，PCM (`main` 啟動) |
-| 0x30 | 24183 | 6 | figani SFX bank (LUT @0x525D6) |
-| 0x31 | 27871 | 7 | figani SFX bank (LUT @0x525D6) |
-| 0x32 | 31429 | 5 | figani SFX bank (LUT @0x525D6) |
-| 0x33 | 28106 | 5 | figani SFX bank (LUT @0x525D6) |
-| 0x34 | 26164 | 6 | figani SFX bank (LUT @0x525D6) |
-| 0x35 | 19394 | 4 | figani SFX bank (LUT @0x525D6) |
-| 0x3F | 60972 | 30 | 神秘商店背景與選項圖集（0x0C 近重複變體） |
-| 0x40 | 18791 | 6 | speed_mode_overlay |
-| 0x4D | 52031 | 4 | 片頭與標題的 SFX bank，PCM |
-| 0x4E | 6492 | 1 | ANI 配套 |
-| 0x50 | 116165 | 16 | 法術動畫 SFX bank |
-| 0x51 | 18710 | 2 | warp_teleport |
-| 0x52 | 20003 | 2 | 施法前奏 SFX bank，PCM (`sfx_banks[0/1]`, spell 0/1) |
-| 0x53 | 33848 | 4 | 施法前奏 SFX bank，PCM (`sfx_banks[2]`, spell 2) |
-| 0x54 | 24389 | 3 | 施法前奏 SFX bank，PCM (`sfx_banks[3]`, spell 3) |
-| 0x55 | 13959 | 2 | 施法前奏 SFX bank，PCM (`sfx_banks[4]`, spell 4) |
-| 0x56 | 11670 | 2 | 施法前奏 SFX bank，PCM (`sfx_banks[5]`, spell 5) |
-| 0x57 | 20143 | 4 | 施法前奏 SFX bank，PCM (`sfx_banks[6]`, spell 6) |
-| 0x58 | 14953 | 2 | chapter_25_init earthquake_sfx；亦 `sfx_banks[7]` (spell 7) |
-| 0x59 | 15308 | 3 | 施法前奏 SFX bank，PCM (`sfx_banks[8]`, spell 8) |
-| 0x5A | 26591 | 3 | 施法前奏 SFX bank，PCM (`sfx_banks[9]`, spell 9) |
-| 0x5B | 33581 | 3 | summon SFX bank (table @0x5255B, spell 0x20) |
-| 0x5C | 20247 | 2 | summon SFX bank (table @0x5255B, spell 0x21) |
-| 0x5D | 20247 | 2 | summon SFX bank (table @0x5255B, spell 0x22) |
-| 0x5E | 33581 | 3 | summon SFX bank (table @0x5255B, spell 0x23) |
-| 0x5F | 10458 | 1 | fd2_animate_party_addition_with_appear_effect |
+| 10、25、26 | 0x0F | 320×200 | 火焰，畫面會波動 |
+| 18 | 0x10 與 0x11 | 462×226 | 天空與遠山 |
+| 22 | 0x23 與 0x24 | 408×276 | 天空與遠山 |
+| 23 | 0x28 與 0x29 | 408×256 | 天空與遠山 |
+| 24 | 0x2A | 312×192 | 重複的森林圖樣，沒有文字，往下捲動 |
+| 28 | 0x2E 與 0x2F | 462×244 | 雲 |
+| 29、30 | 0x37 | 320×200 | 藍色的雲霧，畫面會波動 |
+
+兩個編號的，前一筆是上半、後一筆是下半，載入時上下接成一張。
+
+## 法術
+
+`fd2_play_spell_cast_sequence @ 0x2A6BD` 以法術編號查三個區域陣列，決定載入哪一筆。施法者是不是敵方，效果圖不同：
+
+| 法術編號 | 法術 | 音效庫 | 施法者不是敵方 | 施法者是敵方 |
+|---|---|---|---|---|
+| 0x00 | 火炎術 | 0x52 | 0x12 | 0x14 |
+| 0x01 | 烈炎術 | 0x52 | 0x13 | 0x15 |
+| 0x02 | 炎龍術 | 0x53 | 0x1A | 0x1B |
+| 0x03 | 天火術 | 0x54 | 0x27 | 0x2B |
+| 0x04 | 電擊術 | 0x55 | 0x16 | 0x17 |
+| 0x05 | 落雷術 | 0x56 | 0x18 | 0x19 |
+| 0x06 | 轟雷術 | 0x57 | 0x20 | 0x21 |
+| 0x07 | 神雷術 | 0x58 | 0x25 | 0x26 |
+| 0x08 | 聖光彈 | 0x59 | 0x1C | 0x1E |
+| 0x09 | 咒殺術 | 0x5A | — | 0x2C |
+
+三個陣列在 `src/anim/anispell.c` 是 `sfx_banks`、`player_side_sprites`、`enemy_sprites`，初值在 0x525CC、0x525B9、0x525C2。
+`player_side_sprites` 只有 9 項，沒有咒殺術的。
+
+召喚法術由 `fd2_execute_summon_spell_cast @ 0x27FC9` 載入。動畫是法術編號加 0x21，音效庫查區域陣列 `sfx_bank_index`（初值在 0x5255B）：
+
+| 法術編號 | 召喚 | 動畫 | 音效庫 |
+|---|---|---|---|
+| 0x20 | 熾天使 | 0x41 | 0x5B |
+| 0x21 | 風妖精 | 0x42 | 0x5C |
+| 0x22 | 破壞神 | 0x43 | 0x5D |
+| 0x23 | 暗邪鬼 | 0x44 | 0x5E |
+
+## 音效庫
+
+29 個子封存檔中，0x07、0x0C、0x3F 是圖集（合計 65 張），其餘 26 個都是音效庫，合計 111 個取樣。
+取樣沒有檔頭，是 8-bit 無號、單聲道、11025 Hz 的 PCM。
+
+`fd2_play_sfx_with_handle @ 0x25A96` 與 `fd2_play_sfx_sample_from_bank @ 0x25B45` 播放音效庫的一個取樣，
+從 +6 的位移表取第 i 與第 i+1 個位移，前者是取樣的開頭，兩者的差是長度。兩個函式各用一個播放槽，所以兩個音效可以同時播放。
+
+FIGANI.DAT 姿勢動畫的音效庫由 `fd2_load_figani_sfx_bank @ 0x2BC9A` 載入，姿勢表的 `sfx_bank_id` 1..6 依序對應 0x30..0x35，
+對照表是它的區域陣列 `fdother_index`（初值在 0x525D6）。
+
+## 沒有使用的內容
+
+程式中引用 `FDOTHER.DAT` 檔名字串（0x51A4D）的 57 處全都是呼叫 `fd2_load_dat_resource @ 0x111BA`，
+把每一處可能的編號列出來，只有 0x60、0x61、0x62 沒有任何地方載入，屬於殘留內容。
+`tools/rsrc_unresolved/verify_dead.py` 可以從 `src/` 重新檢查這三筆。
+
+**0x61**：英文標題「FLAME DRAGON II」，下面有「NO.」欄位、三個空格與一條長方形的面板，最下面是 1994、1995 年的版權字樣：
+
+![0x61 英文標題](img/fdother_dead_0x61_english_title.png)
+
+**0x60**：84 個圖塊，前 64 個是小人物，接著 10 個是數字 0 到 9，最後 10 個是空白：
+
+![0x60 小人物與數字](img/fdother_dead_0x60_char_icons_digits.png)
+
+**0x62**：「密碼輸入錯誤 !!!」的訊息：
+
+![0x62 密碼輸入錯誤](img/fdother_dead_0x62_password_error.png)
+
+推論：三筆屬於同一個沒有使用的密碼輸入畫面。0x62 是 155×30，和 0x61 下方的長方形面板一樣大；0x61 的三個空格放得下 24×24 的小人物，
+數字則可以填在「NO.」欄位。找不到畫這個畫面的程式，實際的玩法無法得知。
+
+上面三張圖用 0x00 的調色盤上色，是推論；0x61 用到的顏色在 0x00、0x63、0x66 裡都相同。
 
 ## 工具
 
-- 圖存 PNG、音效存 WAV：`tools/media_convert/`；每張圖用哪一條調色盤、取樣的格式見它的 `rules.md`
-- archive header / nested sub-archive 拆解：`tools/decoders/dat_header_parser.py`
-- sprite / cinematic image 解碼：`tools/decoders/rle_decoder.py` (RLE 4-op，編碼見
-  `resource_info/codecs.md`)
+- 把圖存成 PNG、音效存成 WAV：[`tools/media_convert/`](../tools/media_convert/_index.md)
+- 列出 LLLLLL 檔的各筆位移與大小：`tools/decoders/dat_header_parser.py`
+- 解開 RLE 4-op 與 dialog-pixel 的圖：`tools/decoders/rle_decoder.py`
