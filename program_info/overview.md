@@ -1,258 +1,118 @@
 # 整體架構
 
-FD2.LE 是 Watcom C/C++ 9.5a 編譯的 DOS 32-bit Linear Executable（見
-`rebuild_info/crt/fid_match.md`），搭配 DOS/4GW Protected Mode Extender 在 386+
-環境執行。畫面用 VGA mode 13h (320×200×256 色)，音訊用 Miles Sound System
-(AIL) 走連結進來的 driver。
+炎龍騎士團二代是 32 位元的 DOS 程式，以 Watcom C/C++ 編譯，靠 DOS/4GW 在保護模式下執行。畫面使用 VGA mode 13h
+（320×200、256 色），音樂與音效由連結進執行檔的 Miles 音效程式庫（AIL）播放。
 
-## 驗證對象
+本檔說明程式從啟動到結束的流程，以及每個單位的資料 `runtime_char`。各系統的文件見 [`_index.md`](_index.md)，
+編譯器的判定見 [`original_compiler.md`](../rebuild_info/original_compiler.md)。
 
-- src：`life/main.c`（`main`、`fd2_main_menu_dispatcher`、`fd2_load_save_and_init_engine`
-  以及 lifecycle 全域資料的 owner 檔）。
-- 主要 Ghidra 對象（位址即時核對）：
-  - `_cstart_ @ 0x3C964` — Watcom 9.5a CRT 進入點（LE binary EIP）
-  - `__CMain @ 0x45D4B` — CRT main bridge
-  - `main @ 0x25BF4` — 遊戲進入點
-  - `fd2_load_chapter_battle_data @ 0x1088D` — 每章 battle 資料載入
-  - `fd2_init_runtime_char_for_battle @ 0x10C50` — runtime_char 佈局來源
-  - `fd2_check_battle_end_condition @ 0x205BE` — 勝敗旗標判定
-  - 資料表 accessor（`fd2_get_*_entry`，逐一清單見 `table.md`）
-- 相關資源檔：`FD2.SAV`（存檔）、`FDOTHER.DAT` / `FDTXT.DAT` / `FDFIELD.DAT` /
-  `FDSHAP.DAT` / `FDICON.B24`（章節、UI、字模、portrait 資源）。
+## 記憶體配置
 
-## 模組與記憶體佈局
+執行檔分成三個區段，本專案的位址都以 Ghidra 中的這個配置為準：
 
-執行時的 segment 由 LE loader 配置，主要分三大 object（範圍即時取自 Ghidra segment 表）：
-
-```
-0x00010000  .object1  0x00010000 - 0x0004EBD8   code：遊戲邏輯 + Watcom CRT + Miles AIL
-                                                 （三類在 binary 中互相交錯，不分區擺放）
-                       進入點 _cstart_ @ 0x0003C964
-0x00050000  .object2  0x00050000 - 0x000556AF   靜態資料 + BSS runtime state
-                                                 低位址：字串表 / jump table / lookup 資料
-                                                 高位址：runtime 變數（cursor、
-                                                 runtime_char 陣列指標 @ 0x53A45、
-                                                 data_fd2_battle_runtime_char_count @ 0x53BEB 等）
-0x00060000  .object3  0x00060000 - 0x000634D1   initialization image（遊戲資料表）
-  0x000602AD data_fd2_battle_item_effect_table[215]        (0x17 B/entry)
-  0x000619FD data_fd2_battle_spell_effect_table[36]        (7 B/entry)
-  0x00061AF9 data_fd2_battle_enemy_data_table[68]          (0xA B/entry)
-  0x00061DA1 data_fd2_battle_character_base_table[32]      (0x18 B/entry)
-  0x000620A1 data_fd2_battle_character_growth_table[68]    (0xB B/entry)
-  0x0006238D data_fd2_chapter_town_metadata_table[26]      (0x1F B/entry)
-  0x000626B3 data_fd2_battle_spell_learning_table[20]      (0xC B/entry)
-```
-
-`.object1` 內 FD2 自寫遊戲邏輯、Watcom C runtime、Miles Sound System library
-這三類函式 **互相交錯擺放**（Watcom linker 沒有依模組分區）。判別任一函式屬於
-哪一類必須看：函式名稱前綴（`crt_*` / `AIL_*` / 已命名 game function）、callee
-模式、字串引用，不能依 address range（見
-`rebuild_info/equivalence/pool_classification.md`）。LE segment 的完整佈局與 wlink
-設定見 `rebuild_info/link/le_layout.md`。
-
-## 啟動與主迴圈
-
-life 模組（`main.c`）負責整個 process 生命週期：從 CRT 交棒進 `main`，做完一次性
-初始化後跑外層主選單／內層章節迴圈，最後關閉 AIL 與還原文字模式退出。
-
-```
-LE loader (EIP = 0x3C964)
- └─ _cstart_ @ 0x3C964          Watcom 9.5a CRT startup（vendor CSTART3S）
-      · 偵測 DOS extender：INT 21h AX=FF00h / DX=78h → Rational DOS/4G，variant_id = 1
-        （另辨 Phar Lap 386|DOS variant_id=0x22、Intel CodeBuilder variant_id=9）
-      · 存 PSP / cmdline / 環境區塊、REP STOSD 清 BSS
-      ├─ __InitRtns @ 0x45D9A   CRT 初始化常式表（XI，8 筆都是 CRT 的函式）
-      └─ __CMain @ 0x45D4B      → __CommonInit（atexit / stdio / math init）
-           └─ main @ 0x25BF4    （life/main.c）
-                ── 一次性初始化 ──
-                ├─ AIL_startup + install MDI/DIG driver + 配置 sequence / sample handle
-                ├─ 8 次 fd2_load_dat_resource：FDOTHER 的 SFX bank(0x1F)/游標(1)/對話框(2)/
-                │   tile 動畫(3)/中文字模(4)/UI 動畫(5)/portrait(6) + FDTXT 全文字(0)
-                ├─ 3 次 malloc：tile-event consumed flags(0x20)、
-                │   大型 game state buffer(0x25680)、menu 隊伍 roster(0xA00)
-                ├─ INT 10h 設 VGA mode 13h
-                └─ RNG 暖機（見下方「亂數暖機」）
-                ── 外層迴圈 do { … } while (menu_result == 0) ──
-                ├─ fd2_set_bgm_track_with_fade(0x12)   主選單 BGM
-                ├─ fd2_main_menu_dispatcher()          標題／存檔選單
-                │    · NEW GAME  → 章 0 init handler + 章 BGM
-                │    · CONTINUE  → 讀 FD2.SAV slot（fd2_save_slot_selector_ui）
-                │    · 其他       → fd2_load_save_and_init_engine（LOAD GAME）
-                └─ 若 menu_result == 0（進入遊戲）:
-                     └─ 內層迴圈 do { … } while (game_loop_result == 0):
-                          ├─ fd2_game_main_loop()      per-frame 輸入 / AI / 動畫 dispatcher
-                          ├─ end_code == 1（fd2_check_battle_end_condition 判主角索爾陣亡＝落敗）:
-                          │    播 game-over 過場 sprite（fd2_play_game_over_sequence）→ 回主選單
-                          └─ end_code == 2（敵全滅＝過關）:
-                               ├─ data_fd2_chapter_end_handler_table[chapter_id]()   章結束 handler
-                               ├─ fd2_chapter_transition_menu()                       存檔／續戰提示
-                               └─ 未退出 → data_fd2_chapter_init_handler_table[chapter_id]() + 章 BGM
-   離開外層迴圈 → AIL_shutdown → INT 10h 還原 text mode 3
-```
-
-`data_fd2_battle_end_code`（@ 0x53ECC）是主迴圈與戰鬥／章節系統之間
-的信號：`fd2_check_battle_end_condition` 預設判「敵全滅」寫 2、「主角索爾死」寫 1、
-其餘 0；各章 post-action handler（`field.md`）會依劇情覆寫勝敗（見「勝負判定覆寫」
-的 win-overrides-loss 機制）。值 1 是落敗（回主選單），值 2 是過關（跑章結束 handler
-後轉場到下一章）。
-
-關鍵：FD2 沒有獨立的 `battle_loop()` function。戰鬥就是 `main` 的內迴圈反覆呼叫
-`fd2_game_main_loop`，每 frame 處理一個輸入或繼續動畫。chapter init 把地圖、敵人配置好
-之後，`fd2_game_main_loop` 自己跑，直到 `data_fd2_battle_end_code`
-變成 1 或 2。
-
-### 亂數暖機
-
-`main` 啟動尾段跑一段 RNG 暖機：以 `rand() % 0x100` 決定迭代次數，重複呼叫
-`fd2_advance_rng_state()` 打散初始亂數序列。同一段也把 BIOS tick 計數（word @ 0x46C）
-latch 進 `data_fd2_graphics_ambient_anim_tick_latch`，用來給地圖環境
-動畫定速。RNG 演算法本身與 seeding 細節見 `battle.md`。
-
-## 遊戲子系統概觀
-
-以 src 模組為單位，各子系統的主要 function 與進入點對照（細節見對應 KB 檔）：
-
-| 子系統（KB 檔）| 主要 function | 進入點 |
+| 區段 | 範圍 | 內容 |
 |---|---|---|
-| lifecycle (`overview.md`) | `main`、`_cstart_`、AIL_startup/shutdown、`fd2_load_save_and_init_engine` | `_cstart_` @ 0x3C964 |
-| `rsrc.md` | `fd2_load_dat_resource` | 各子系統自行呼叫 |
-| `save.md` | FD2.SAV 存取 helper、`fd2_field_menu_status_save_load_quit_dispatch` | `fd2_field_command_menu_loop` |
-| `field.md` | 各章 init/end handler、`fd2_chapter_transition_menu`、FDFIELD event 派遣 | jump table |
-| `battle.md` | `fd2_attack_action_dispatch`（AI 三路 score）、12-class 敵 AI dispatcher | `fd2_enemy_turn_phase_team0` |
-| `spell.md` | 法術 dispatch / cinematic / effect 三層 | `fd2_attack_action_dispatch` |
-| `pathfind.md` | `fd2_init_movement_range_floodfill`、`fd2_pathfind_to_destination` | 選單／AI 走位 |
-| `ui_menu.md` | `fd2_game_main_loop`、cursor 移動、`fd2_player_action_menu_loop`、`fd2_field_command_menu_loop` | scancode dispatch |
-| `town_menu.md` | 商店 / 轉職 / status / 城鎮設施選單樹 | 章節交接 |
-| `dialog.md` | `fd2_display_dialog_scene`、`fd2_blit_glyph_1bpp_with_outline`、地圖小圖快取 | `fd2_display_dialog_scene` |
-| `anim.md` | `fd2_play_figani_animation_loop`、slide 動畫 | spell / cinematic 執行 |
-| `gfx.md` | `fd2_rle_blit_sprite`、`fd2_blit_rectangle`、`fd2_composite_battle_tile_map` | `fd2_composite_battle_frame` |
-| `audio.md` | AIL wrapper + `fd2_play_sfx_with_handle` | per-event |
-| `input.md` | `fd2_wait_for_input_with_idle`、BIOS 鍵盤直讀 | `fd2_game_main_loop` |
-| `table.md` | `fd2_get_*_entry` accessor 群 | 各子系統查表 |
-| `util.md` | `fd2_delay_400ms`、party-roster helper | 各子系統呼叫 |
-| `ail.md` | 音效程式庫的支援模組 `DLLLOAD.C`（`MEM_*`、`VMM_*`、`DLL_*`、`FILE_*`；vendor 的程式） | `fd2_set_bgm_track_with_fade` 呼叫 `VMM_lock`，其餘由程式庫呼叫 |
+| `.object1` | 0x10000～0x4EBD8 | 全部的程式碼。遊戲、Watcom 執行期程式庫與 AIL 的函式都在這裡 |
+| `.object2` | 0x50000～0x556AF | 字串、大部分的全域變數與較小的表，最後 4 KB 是堆疊 |
+| `.object3` | 0x60000～0x634D1 | 道具、法術、敵人、角色等主要資料表，以及少數全域變數 |
 
-另有跨系統的章節事件派遣機制（FDFIELD 章節 event hook → jump table → 編譯好的
-cinematic C 函式），同一張表也被 AI post-action consequence 共用，詳 `field.md`。
+- 各區段的細部排列見 [`le_layout.md`](../rebuild_info/link/le_layout.md)。
+- 一個函式屬於遊戲還是程式庫不能只看位址，判別方式見 [`pool_classification.md`](../rebuild_info/equivalence/pool_classification.md)。
+- 每張資料表的位址與存取函式見 [table.md](table.md)，欄位與數值見 [`assets/tables/`](../assets/tables/_index.md)。
 
-函式的四 pool 分類（`ail` / `crt` / `fd2` / `binary_artifact`）、binary_artifact pool
-的 alignment NOP 詳見 `rebuild_info/equivalence/pool_classification.md`；Watcom CRT 真符號
-inventory 見 `rebuild_info/crt/lookup_9.5a.json` 與 `matched_function_sources.md`，
-`crt_equivalent_*` 見 `rebuild_info/crt/symbol_inventory.md`。
+## 啟動
 
-## 共享資料結構
+執行檔的進入點是 Watcom 執行期程式庫的 `_cstart_` @ 0x3C964，到 `main` 之前都是程式庫的程式：
 
-### `runtime_char` struct (80 bytes = 0x50)
+1. `_cstart_` 判斷 DOS extender 的種類，取得命令列與環境變數，並把沒有初值的全域變數清成 0（0x3CB52～0x3CB6C）。
+2. `__InitRtns` @ 0x45D9A 執行程式庫的初始化函式。
+3. `__CMain` @ 0x45D4B 呼叫 `main`；`main` 返回後以 `exit` 結束程式。
 
-每個玩家／敵人／NPC 的執行時狀態。指標 `data_fd2_battle_runtime_char_array_ptr`
-（@ 0x00053A45）指向 malloc 出來的 runtime_char 陣列；元素個數在
-`data_fd2_battle_runtime_char_count`（@ 0x00053BEB）。
+`main` @ 0x25BF4 在 `src/life/main.c`，先做一次性的準備：
 
-```
-+0x00 bPos_x          位置 X
-+0x01 bPos_y          位置 Y
-+0x02 pSprite_state[3]  [0]=sprite_cache_idx [1]=facing(0=down) [2]=walk_anim_phase
-+0x05 bFlags          bit 0x01 = dead；bit 0x04 = cannot act；bit 0x80 = acted-this-turn
-+0x06 bTeam           0 = enemy, 1 = NPC ally, 2 = player
-+0x07 bPortrait_id    portrait sprite 索引
-+0x08 bChar_id         char_id (0..0x43 player / 0x44+ enemy)；
-                      AI scoring / fd2_find_char_by_id_or_template 等以此判定身份。
-                      值 0 觸發 flanking +50% 判斷。
-+0x09 bReserved_padding_09  reserved padding。只有兩個 init 函式
-                      (fd2_init_runtime_char_for_battle @ 0x10c50、
-                      fd2_init_runtime_char_from_base_growth @ 0x112a5) 寫 0；
-                      AI / combat / save / death / XP / item-use / cutscene
-                      paths 無任何讀取點。save/load 透過 0x50-byte memcpy
-                      整段保留但無語意讀取。
-+0x0A pInventory_slots[8]   8 × (bSlot_flag, bItem_id)
-                      slot_flag bit 0x40 = equipped, bit 0x80 = empty
-+0x1A pSpells_known_bitmap[5]   40 spells × 1 bit
-+0x1F bArchetype_flag  fd2_game_main_loop 檢查值 == 10 特殊化（boss/NPC 種類）
-+0x20 bJob_id         職業 ID，決定移動/抗性
-+0x21 pStatus_flags_block[5]
-                      [0] level (init = base[2])
-                      [1] AP buff flag (fd2_recalculate_combat_stats AP × 1.15, 截斷)
-                      [2] DP buff flag (fd2_recalculate_combat_stats DP × 1.15, 截斷)
-                      [3] DX buff flag (+0xF)
-                      [4] 狀態 A (毒？AI fd2_score_spell_candidate spell 0x14 檢查)
-+0x26 bStatus_paralysis_flag  麻痹狀態旗標；spell 0x15 解；scorer +6 if non-zero
-+0x27 pCombat_aux_block[21]
-                      [0]      bSilence_flag
-                      [1..9]   reserved padding (9 bytes)。AI / combat /
-                               status / item / cutscene 等 path 無讀寫；
-                               兩個 init 函式不寫；save/load 走 memcpy
-                               整段保留但無語意讀取
-                      [0xA]    bPickup_kind (init from char_spawn_record +0x16)
-                      [0xB-C]  wPickup_param (ushort)
-                      [0xD]    bAi_class_and_flags
-                               low nibble = AI behavior class (0..11)
-                               bit 0x01 = heal-boost (×2 score)
-                               bit 0x40 = tie-break modifier
-                               bit 0x80 = 高價值/脆弱目標 (×3 score)
-                      [0xE]    bAi_aux_byte (movement param)
-                      [0xF]    bAi_target_pos
-                      [0x10-0x11] wAP_total (ushort)
-                      [0x12-0x13] wDP_total (ushort)
-                      [0x14]   bMove_range 移動力 (= runtime_char +0x3B)
-                               player = character_base[7]；enemy = enemy_data[8]（皆原值，不乘等級）；
-                               升職時加 promotion 表 byte[1]（顯示 all_game_text page 0x254
-                               「移動力增加N點」）。所有讀取端都當「移動距離預算」餵給
-                               fd2_init_movement_range_floodfill / fd2_pathfind_to_destination（見 pathfind.md）。
-+0x3C bExp_carry      EX 經驗餘額（升級用的 XP carry，每滿 100 進位一級；
-                      init: player = 0、NPC/enemy = 0xFF）。
-                      注意：「本回合已行動」旗標不在此，而是 bFlags(+0x05) bit7。
-+0x3D pAi_target_and_DX_block[3]
-                      [0] bAi_target_id
-                      [1-2] wDX_total (ushort)
-+0x40 wHP_current
-+0x42 wHP_max
-+0x44 wMP_current
-+0x46 wMP_max
-+0x48 wAP             AP after equipment + status
-+0x4A wDP             DP after equipment + status
-+0x4C wDX_current     DX_total = base + status[3]*0xF + sum item.short@+3
-+0x4E wEvade          回避 EV (init = DX_total + sum item.short@+7)
-```
+1. 啟動 AIL，安裝音樂與音效的驅動程式，見 [audio.md](audio.md#啟動時的準備)。
+2. 載入整個執行期間都要用的資源：FDOTHER.DAT 的第 0x1F 筆與第 1～6 筆，以及 FDTXT.DAT 的第 0 筆。各筆的內容見
+   [fdother.md](../resource_info/fdother.md) 與 [fdtxt.md](../resource_info/fdtxt.md)。
+3. 配置三塊記憶體：
 
-`runtime_char` 詳細欄位語意與如何被各個 scorer / 動畫 / damage 函式使用，見
-`battle.md`。
+   | 指標 | 位址 | 大小 | 用途 |
+   |---|---|---|---|
+   | `data_fd2_chapter_event_state_ptr` | 0x53AD5 | 0x20 | 章節事件的狀態，見 [field.md](field.md#章節事件狀態) |
+   | `data_fd2_graphics_work_area_ptr` | 0x53A49 | 0x25680 | 合成畫面的工作區，見 [gfx.md](gfx.md#工作區) |
+   | `data_fd2_shared_menu_party_roster_buffer_ptr` | 0x53BF7 | 0xA00 | 隊伍名單，32 筆 `runtime_char` |
 
-### 遊戲資料表 schema 索引
+4. 以 INT 10h 切換到 mode 13h。
+5. 推進亂數產生器，見 [battle.md](battle.md#亂數產生器-rng)。
 
-`.object3` 內建 7 張以上的唯讀資料表（位址見「模組與記憶體佈局」）；欄位 schema 一律
-以 `assets/tables/` 為正典：
+## 主流程
 
-| 表 | 結構 size | 數量 | 詳細 schema |
+準備完成後，`main` 執行兩層迴圈：
+
+1. 外層播放標題音樂，呼叫 `fd2_main_menu_dispatcher` @ 0x25EBB 顯示標題畫面，並依選項開始遊戲。各選項做什麼見
+   [save.md](save.md#標題選單)。在 LOAD 的 slot 選擇畫面取消時，重新執行外層。
+2. 內層反覆呼叫 `fd2_game_main_loop` @ 0x117E7，每次返回後檢查戰鬥結束碼 `data_fd2_battle_end_code` @ 0x53ECC：
+   - 0：繼續戰鬥。
+   - 1（戰敗）：播放戰敗畫面，回到外層的標題畫面。
+   - 2（勝利）：執行這一章的結尾，經過章節之間的選單，再執行下一章的開場，然後留在內層。
+
+   章節的流程見 [field.md](field.md#章節的流程)，戰鬥中的操作見 [ui_menu.md](ui_menu.md)，回合的進行見 [battle.md](battle.md#回合循環)。
+
+玩家在戰場選單或章節之間的選單選擇離開遊戲時，兩層迴圈都結束。`main` 關閉 AIL、切回文字模式（mode 3），然後返回。
+
+## 單位資料 `runtime_char`
+
+我方、友軍與敵方的每個單位都用同一種 0x50 bytes 的紀錄，定義在 `src/include/common.h`。有兩個陣列使用它：
+
+| 陣列 | 指標 | 使用中的筆數 | 容量 |
 |---|---|---|---|
-| `data_fd2_battle_item_effect_table` | 23 B | 215 | `assets/tables/item_effect.md` |
-| `data_fd2_battle_spell_effect_table` | 7 B | 36 | `assets/tables/spell_effect.md` |
-| `data_fd2_battle_enemy_data_table` | 10 B | 68 | `assets/tables/enemy_data.md` |
-| `data_fd2_battle_character_base_table` | 24 B | 32 | `assets/tables/character_base.md` |
-| `data_fd2_battle_character_growth_table` | 11 B | 68 | `assets/tables/character_growth.md` |
-| `data_fd2_chapter_town_metadata_table` | 31 B | 26 | `assets/tables/chapter_town_metadata.md` |
-| `data_fd2_battle_spell_learning_table` | 12 B | 20 | `assets/tables/spell_learning.md` |
-| `data_fd2_battle_job_magic_resist_table` | dword × 28 | 28 | `assets/tables/job_magic_resist.md` |
-| `data_fd2_battle_job_crit_rate_table` | byte × 28 | 28 | `assets/tables/job_crit.md` |
+| 戰場單位 | `data_fd2_battle_runtime_char_array_ptr` @ 0x53A45 | `data_fd2_battle_runtime_char_count` @ 0x53BEB | 96 筆 |
+| 隊伍名單 | `data_fd2_shared_menu_party_roster_buffer_ptr` @ 0x53BF7 | `data_fd2_shared_menu_party_member_count` @ 0x53BFB | 32 筆 |
 
-資料表模組級索引（哪張表在哪個 src 檔、誰在用、accessor 清單）見 `table.md`。
+- 戰場單位包含三方的單位，陣亡的也算在內。最前面的 `data_fd2_battle_party_slot_count` @ 0x53BE7 筆保留給我方，從隊伍名單複製；
+  沒有角色可放的格子清成 0 並標記為陣亡（0x10B06～0x10B13）。之後出場的單位依序接在後面。
+- 兩個陣列加入新的一筆時都不檢查容量（0x1100B、0x1144C）。
+- 戰鬥的結果由 `fd2_save_runtime_char_to_template` @ 0x11506 依 `char_id` 寫回隊伍名單。
+- 在城鎮設施與出戰編成畫面中，戰場單位的指標暫時指向隊伍名單（0x2CCCC、0x2D161、0x2D190），讀取戰場單位的函式這時讀到的是名單。
 
-## 關鍵遊戲機制
+| 位移 | 欄位 | 內容 |
+|---|---|---|
+| +0x00 | `pos_x` | 所在格子的 x |
+| +0x01 | `pos_y` | 所在格子的 y |
+| +0x02 | `sprite_slot` | 地圖小圖在快取中的編號，見 [rsrc.md](rsrc.md#地圖小圖快取) |
+| +0x03 | `facing` | 面向：0 下、1 左、2 上、3 右 |
+| +0x04 | `walk_phase` | 走向下一格時的畫格，從 1 起算；0 是站著 |
+| +0x05 | `flags` | 0x01 陣亡、0x04 不能行動、0x80 本回合已行動。沒有程式設定 0x04，只有檢查 |
+| +0x06 | `team` | 0 敵方、1 友軍、2 我方 |
+| +0x07 | `form_id` | 目前形態的編號，轉職時改變。用來選頭像、地圖小圖、成長資料與等級上限 |
+| +0x08 | `char_id` | 角色或單位的編號，轉職時不變。用來顯示名稱與尋找角色 |
+| +0x09 | `reserved_09` | 出場時寫 0，沒有自己的用途。單位沒有裝備武器時，這個 byte 可能被當成武器的道具編號讀出，見 [battle.md](battle.md#沒有武器的單位) |
+| +0x0A | `inventory[8]` | 背包 8 格，每格是旗標與道具編號各 1 byte。旗標 0x40 是裝備中，0x80 是空格 |
+| +0x1A | `spells_known_bitmap[5]` | 會的法術，每個法術 1 位元：第（編號 ÷ 8）個 byte 的第（編號 mod 8）位元 |
+| +0x1F | `race_id` | 種族編號，見 [races.md](../assets/races.md) |
+| +0x20 | `job_id` | 職業編號，見 [jobs.md](../assets/jobs.md) |
+| +0x21 | `level` | 等級，轉職後從 1 重新開始 |
+| +0x22 | `status_turns[6]` | 六種狀態剩餘的回合數，0 是沒有該狀態。依序是攻擊力提升、防禦力提升、速度提升、中毒、麻痺、封咒 |
+| +0x28 | `reserved_28[9]` | 沒有用到，只隨整筆資料一起複製 |
+| +0x31 | `drop` | 陣亡時的掉落物，種類 1 byte、參數 2 bytes。種類是 0 道具、1 金錢、2 事件、3 對話、0xFF 沒有，見 [battle.md](battle.md#掉落物) |
+| +0x34 | `ai_class` | 低 4 位元是 AI 類別，0x40 與 0x80 是旗標，見 [battle.md](battle.md#ai-類別) |
+| +0x35 | `ai_param1` | AI 類別 3、9 要接近的角色編號，或類別 4、7、10 的目的地 x |
+| +0x36 | `ai_param2` | AI 類別 4、7、10 的目的地 y |
+| +0x37 | `base_ap` | 攻擊力，不含裝備與狀態。這一欄與下一欄都是 2 bytes、有正負號 |
+| +0x39 | `base_dp` | 防禦力，不含裝備與狀態 |
+| +0x3B | `move_range` | 移動力，有些職業轉職時會增加 |
+| +0x3C | `exp` | 經驗值，滿 100 升一級。我方角色新加入時是 0，不滿 100 的部分會留到之後；友軍與敵方是 0xFF |
+| +0x3D | `ai_tile_event` | AI 類別 5 要去拿的寶物編號 |
+| +0x3E | `base_dx` | 速度，不含裝備與狀態，2 bytes、有正負號 |
+| +0x40 | `hp_current` | 目前的 HP。從這一欄到最後都是 2 bytes |
+| +0x42 | `hp_max` | HP 上限 |
+| +0x44 | `mp_current` | 目前的 MP |
+| +0x46 | `mp_max` | MP 上限 |
+| +0x48 | `ap` | 攻擊力，含裝備與狀態 |
+| +0x4A | `dp` | 防禦力，含裝備與狀態 |
+| +0x4C | `hit` | 命中：`base_dx` 加裝備的命中，再加速度提升的 15 |
+| +0x4E | `evade` | 迴避：`base_dx` 加裝備的迴避，再加速度提升的 15 |
 
-1. **Enemy AI 12 種 behavior class** (`pCombat_aux_block[0xD] & 0x0F`) — 每個
-   敵人的「個性」，從 class 0「只會打」到 class 11「智者 spell-then-physical」
-   到 class 8「完全不動」。詳 `battle.md`。
-2. **AI kill-shot 加權**：物理 score = 0x12 (18)、道具 score = 0x12、**法術
-   score = 0x18 (24)**。敵法師會優先用魔法秒殺玩家殘血。詳 `battle.md`。
-3. **20% HP_max idle heal** (`fd2_ai_pass_turn_with_heal`)：AI 待機自動恢復 20%
-   最大 HP。FD2 重型敵人「拖不死」的程式根源。詳 `battle.md`。
-4. **Two-pass enemy phase**：smart caster 第一輪先動（佔 AoE 位置與秒殺），
-   melee 第二輪。AI 戰術設計，不是 bug。詳 `battle.md`。
-5. **Mirror dialog blit** (`fd2_dialog_sprite_blit_mirrored`)：友軍對話用右→左
-   pixel order blit，產生「兩人面對面」視覺效果。詳 `dialog.md`。
-6. **20-bit pitch state** (AIL mixer)：`data_ail_mix_pitch_low`（byte[12] parent，含 alt-label `ail_mix_pitch_int` @+4／`ail_mix_pitch_int_plus_one` @+8）
-   是 16.16 fixed-point pitch increment；雙倍 stereo / 16-bit 時 left-shift 一次。
-   詳 `audio.md`。
-7. **Save data obfuscation** (`fd2_save_crypt_buffer`)：XOR-style involution
-   (同一 function 加密與解密)；`fd2_save_compute_checksum` 是 4-byte 快速 checksum
-   (非 CRC32，作為完整性檢查 / cheat deterrent，不是 cryptographic 安全)。詳 `save.md`。
-```
+最後四欄由 `fd2_recalculate_combat_stats` @ 0x1B750 從前面的欄位與裝備算出；隊伍名單使用
+`fd2_recompute_runtime_char_total_stats` @ 0x1145A，不計入狀態。出場時各欄的來源見 [battle.md](battle.md#出場數值-pipeline)。
+
+友軍與敵方的 `exp` 已經超過 100，所以只要被加上經驗值就會立刻升級。原版有一個 bug 會走到這個情形，見 [known_bugs.md](known_bugs.md)。
