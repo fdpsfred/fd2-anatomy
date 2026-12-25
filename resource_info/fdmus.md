@@ -1,86 +1,102 @@
-# FDMUS.DAT — Miles XMI MIDI 音樂
+# FDMUS.DAT — 背景音樂
 
-20 entries 中 15 個是 Miles XMIDI (.XMI) IFF-wrapped sequences、5 個是
-3-byte 編譯期 placeholder。
-file size 80,367 bytes。
+遊戲的全部背景音樂，80,367 bytes。外層是 LLLLLL archive（格式見 [`overview.md`](overview.md#llllll-archive-統一格式)），共 20 筆：15 筆是 Miles 音效程式庫（AIL）的 XMIDI 樂曲，5 筆是沒有樂曲的 3-byte 內容。筆號就是曲號，程式不經過對照表。
 
-## 檔案格式
+## 每一筆的格式
 
-LLLLLL archive (詳 `overview.md`)，搭配兩種 entry：
+### 沒有樂曲的筆（0x00、0x02、0x05、0x07、0x09）
 
-### Placeholder (idx 0, 2, 5, 7, 9)
+內容都是 `20 0D 0A`（一個空格加換行）。
 
-5 個 3-byte slot，內容固定 `20 0D 0A` (` \r\n`)。編譯期填充 / 預留 slot，
-不可作 BGM 播放。
+### 樂曲（其餘 15 筆）
 
-### XMI sequence (idx 1, 3, 4, 6, 8, 10..19)
-
-15 個 IFF XMIDI 序列：
+一筆是一個完整的 XMIDI 檔，只含一首曲子，15 筆的結構都相同。區塊依 IFF 的寫法：4-byte 名稱、4-byte 大小（big-endian，不含名稱與大小這 8 bytes），然後是內容。
 
 ```
-+0x00  4 bytes  "FORM"           (IFF magic)
-+0x04  u32 BE   chunk_size       (例 0x0E for XDIR header)
-+0x08  4 bytes  "XDIR"           (XMIDI directory chunk)
-+0x0C  bytes    further IFF chunks ("INFO", "CAT ", 等)
++0x00  "FORM"  大小 0x0E，類型 "XDIR"
++0x0C    "INFO"  大小 2，內容 01 00；推論是曲數 1，AIL 不讀它
++0x16  "CAT "  類型 "XMID"，一直到這一筆的結尾
++0x22    "FORM"  類型 "XMID"，就是這首曲子
++0x2E      "TIMB"  需要的音色：u16 LE 個數，接著每個音色 2 bytes（音色編號、音色庫編號）
+           "EVNT"  演奏事件，緊接在 TIMB 之後
 ```
 
-## BGM dispatch
+`AIL_internal_xmidi_find_chunk`（0x421D0）跳過 `XDIR` 找到曲子，`AIL_internal_init_sequence_inner`（0x44080）再從中取出 `TIMB` 與 `EVNT`。它也會找 `RBRN` 區塊，但 15 首都沒有。事件的編碼與時間單位見 [`rules.md`](../tools/media_convert/rules.md#音樂)。
 
-- Dispatcher：`fd2_set_bgm_track_with_fade @ 0x25977`
-- `track_id`（第 1 個引數）直接當 FDMUS idx
-- **無 lookup table** — track_id ≡ FDMUS idx (1:1)
-- Loop count：第 2 個引數 `loop_count`（`fd2_set_bgm_track_with_fade` 是 `__cdecl (track_id, loop_count)`）
-- 特殊規則：
-  - `track_id == 0xFFFFFFFF` → stop with 4-second fade
-  - `track_id == 0x10` 或 `0x11` → instant volume change (no fade-in)
-  - 其他 → 2000ms fade-in 至 0x7F volume
+## 曲目與用途
 
-## 全 idx 對照與用途
+播放、淡入淡出與播放次數的處理見 [`audio.md`](../program_info/audio.md#fd2-自寫的-bgm-派遣器)。「玩家回合」與「敵方回合」兩欄是把該曲當回合音樂的章號，來自下一節的兩張表。
 
-| idx | size | 類型 | 用途 |
-|---|---|---|---|
-| 0x00 | 3 | placeholder | 編譯期填充 |
-| 0x01 | 6164 | XMI | enemy_turn ch3 / ch8 / ch12 / ch14 / ch26 / ch28 / ch29 |
-| 0x02 | 3 | placeholder | 編譯期填充 |
-| 0x03 | 6796 | XMI | player_turn ch5 / ch9 / ch15 / ch20 / ch22 / ch25 |
-| 0x04 | 6264 | XMI | player_turn ch10 / ch17 / ch23 / ch27 + enemy_turn ch10 |
-| 0x05 | 3 | placeholder | 編譯期填充 |
-| 0x06 | 9660 | XMI | enemy_turn ch5 / ch9 / ch15 / ch20 / ch22 / ch25 |
-| 0x07 | 3 | placeholder | 編譯期填充 |
-| 0x08 | 12784 | XMI | player_turn ch30 + enemy_turn ch17 / ch23 / ch27 / ch30 |
-| 0x09 | 3 | placeholder | 編譯期填充 |
-| 0x0A | 5316 | XMI | dynamic-only (cinematic / event-handler register-passed) |
-| 0x0B | 3152 | XMI | dynamic-only |
-| 0x0C | 2542 | XMI | enemy_turn ch1 / ch2 / ch4 / ch6 / ch7 / ch11 / ch13 / ch16 / ch18 / ch19 / ch21 / ch24 |
-| 0x0D | 6966 | XMI | dynamic-only |
-| 0x0E | 2924 | XMI | dynamic-only |
-| 0x0F | 4128 | XMI | dynamic-only |
-| 0x10 | 562 | XMI | special：dispatcher 特判為 instant fade-in、無 smooth ramp (短曲；具體用途 pending) |
-| 0x11 | 1530 | XMI | special：dispatcher 特判為 instant fade-in、無 smooth ramp (短曲；具體用途 pending) |
-| 0x12 | 9884 | XMI | main_menu (`main` 0x25BF4 `fd2_set_bgm_track_with_fade(0x12, 0)`) |
-| 0x13 | 1590 | XMI | player_turn ch1 / ch2 / ch3 / ch4 / ch6 / ch7 / ch8 / ch11..14 / ch16 / ch18 / ch19 / ch21 / ch24 / ch26 / ch28 / ch29（共 19 章；ch20 為 0x03）|
+| 曲號 | 大小 | 內容 | 玩家回合 | 敵方回合 | 其他用途 |
+|---|---|---|---|---|---|
+| 0x00 | 3 | 無 | — | — | — |
+| 0x01 | 6164 | 樂曲 | — | 3、8、12、14、26、28、29 | — |
+| 0x02 | 3 | 無 | — | — | — |
+| 0x03 | 6796 | 樂曲 | 5、9、15、20、22、25 | — | — |
+| 0x04 | 6264 | 樂曲 | 10、17、23、27 | 10 | 結局逐一介紹隊員的畫面 |
+| 0x05 | 3 | 無 | — | — | — |
+| 0x06 | 9660 | 樂曲 | — | 5、9、15、20、22、25 | — |
+| 0x07 | 3 | 無 | — | — | — |
+| 0x08 | 12784 | 樂曲 | 30 | 17、23、27、30 | — |
+| 0x09 | 3 | 無 | — | — | — |
+| 0x0A | 5316 | 樂曲 | — | — | 城鎮選單，以及從設施回到城鎮選單時 |
+| 0x0B | 3152 | 樂曲 | — | — | 教會、序章的城鎮場景；教會中轉職或復活的樂曲之後 |
+| 0x0C | 2542 | 樂曲 | — | 1、2、4、6、7、11、13、16、18、19、21、24 | — |
+| 0x0D | 6966 | 樂曲 | — | — | 酒店 |
+| 0x0E | 2924 | 樂曲 | — | — | 武器店、神秘商店 |
+| 0x0F | 4128 | 樂曲 | — | — | 道具店 |
+| 0x10 | 562 | 樂曲 | — | — | 轉職動畫 |
+| 0x11 | 1530 | 樂曲 | — | — | 教會復活成功 |
+| 0x12 | 9884 | 樂曲 | — | — | 標題畫面與主選單、結局的製作人員名單 |
+| 0x13 | 1590 | 樂曲 | 1、2、3、4、6、7、8、11、12、13、14、16、18、19、21、24、26、28、29 | — | — |
 
-## per_chapter BGM 表 (30 章 dump)
+除了復活之後的 0x0B，以及 0x10、0x11 只播一次，其餘都循環播放。
 
-`data_fd2_audio_per_chapter_player_turn_bgm_track[30] @ 0x51E63` (30 bytes)：
+城鎮選單另有沒有提示的 G 鍵（`fd2_chapter_transition_menu`，0x2CE4D）：每按一次換下一首，從 0x01 到 0x09，再回到 0x00，循環播放。其中包含 5 筆沒有樂曲的內容；換到它們時，`AIL_init_sequence` 找不到曲子而失敗，`fd2_set_bgm_track_with_fade`（0x25977）不檢查結果，仍然開始播放，讀的是上一首樂曲已經釋放的緩衝區；實際會播出什麼沒有測試過。
 
-| ch | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| FDMUS | 13 | 13 | 13 | 13 | 03 | 13 | 13 | 13 | 03 | 04 | 13 | 13 | 13 | 13 | 03 | 13 | 04 | 13 | 13 | 03 | 13 | 03 | 04 | 13 | 03 | 13 | 04 | 13 | 13 | 08 |
+## 各章的回合音樂
 
-`data_fd2_audio_per_chapter_enemy_turn_bgm_track[30] @ 0x51E81` (30 bytes)：
+兩張表都是每章 1 byte 的曲號，以 chapter_id（章號 − 1）為索引：
 
-| ch | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| FDMUS | 0C | 0C | 01 | 0C | 06 | 0C | 0C | 01 | 06 | 04 | 0C | 01 | 0C | 01 | 06 | 0C | 08 | 0C | 0C | 06 | 0C | 06 | 08 | 0C | 06 | 01 | 08 | 01 | 01 | 08 |
+- 玩家回合：`data_fd2_audio_per_chapter_player_turn_bgm_track`（0x51E63）。戰鬥開始、讀取戰場存檔後與每個新的玩家回合開始時播放，友軍行動時不換曲。
+- 敵方回合：`data_fd2_audio_per_chapter_enemy_turn_bgm_track`（0x51E81）。敵方開始行動前播放。
 
-兩張表共用 7 個 distinct XMI: `{0x01, 0x03, 0x04, 0x06, 0x08, 0x0C, 0x13}`。
+| 章 | 玩家回合 | 敵方回合 |
+|---|---|---|
+| 1 | 0x13 | 0x0C |
+| 2 | 0x13 | 0x0C |
+| 3 | 0x13 | 0x01 |
+| 4 | 0x13 | 0x0C |
+| 5 | 0x03 | 0x06 |
+| 6 | 0x13 | 0x0C |
+| 7 | 0x13 | 0x0C |
+| 8 | 0x13 | 0x01 |
+| 9 | 0x03 | 0x06 |
+| 10 | 0x04 | 0x04 |
+| 11 | 0x13 | 0x0C |
+| 12 | 0x13 | 0x01 |
+| 13 | 0x13 | 0x0C |
+| 14 | 0x13 | 0x01 |
+| 15 | 0x03 | 0x06 |
+| 16 | 0x13 | 0x0C |
+| 17 | 0x04 | 0x08 |
+| 18 | 0x13 | 0x0C |
+| 19 | 0x13 | 0x0C |
+| 20 | 0x03 | 0x06 |
+| 21 | 0x13 | 0x0C |
+| 22 | 0x03 | 0x06 |
+| 23 | 0x04 | 0x08 |
+| 24 | 0x13 | 0x0C |
+| 25 | 0x03 | 0x06 |
+| 26 | 0x13 | 0x01 |
+| 27 | 0x04 | 0x08 |
+| 28 | 0x13 | 0x01 |
+| 29 | 0x13 | 0x01 |
+| 30 | 0x08 | 0x08 |
 
-## XMI → MID 轉換
-
-用 `tools/media_convert/`；時間換算與事件對應的規則見它的 `rules.md`。
+第 10 章與第 30 章的兩個回合用同一首，換回合時音樂不中斷。
 
 ## 工具
 
-- 抽取 XMI：`tools/decoders/fdmus_xmi_extractor.py`
-- 轉成標準 MIDI：`tools/media_convert/`
+- 列出各筆、取出 XMIDI 檔：`tools/decoders/fdmus_xmi_extractor.py`
+- 轉成標準 MIDI：[`tools/media_convert/`](../tools/media_convert/_index.md)
