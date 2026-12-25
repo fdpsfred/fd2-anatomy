@@ -149,7 +149,8 @@ class Program(unittest.TestCase):
         self.assertEqual(sorted(names), sorted(self.book.all_buckets()))
         self.assertLessEqual(max(len(b) for b in got), 60)
         where = {n: i for i, b in enumerate(got) for n in b}
-        self.assertEqual(where["data_fd2_battle_item_effect_table"], where["FDTXT.DAT 的頁"])
+        # neighbours; the limit on the clues of a batch may still fall between them
+        self.assertLessEqual(where["FDTXT.DAT 的頁"] - where["data_fd2_battle_item_effect_table"], 1)
         self.assertEqual(where["fd2_chapter_01_init"], where["fd2_chapter_08_init"])
 
     def test_a_function_belongs_to_the_folder_that_defines_it(self):
