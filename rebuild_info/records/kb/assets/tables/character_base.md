@@ -66,7 +66,7 @@ commit：ea8993bc5
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 兩個函式都把同一名角色的最小成長加到能力上 | ghidra 0x112DE-0x1131B, 0x113D5-0x11422 fd2_init_runtime_char_from_base_growth；ghidra 0x10E36-0x10EB9 fd2_init_runtime_char_for_battle | 保留 | |
-| 公式見 `battle.md` | repo program_info/battle.md | 改成連結 | 原文在這裡重複寫出 HP／MP 與 AP／DP／DX 的公式，並說完整公式在 `characters.md`；正本是 `battle.md`「出場數值 pipeline」 |
+| 公式見 `battle.md` | repo program_info/battle.md | 改成連結 | 原文在這裡重複寫出 HP／MP 與 AP／DP／DX 的公式，並說完整公式在 `characters.md`；正本是 `battle.md`「出場數值的計算」 |
 | 以出場紀錄的內容留在隊伍中的角色見 `characters.md` | repo assets/characters.md | 改成連結 | 新增；只看本表會以為這些角色的等級、道具與法術就是表中的值 |
 
 ## L53-66 12:941f4414218f

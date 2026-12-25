@@ -7682,8 +7682,9 @@ facing FACING_DOWN, view window and cursor at (8, 0xE). Then:
   black out the palette and clear the screen;
   洛娜 (CHAR_LORNA) joins, write the battlefield units back into the
   party roster, advance the current chapter by one.
-Original bug: the cutscenes move fixed unit numbers; when 哈諾 is not in the
-party the units after him move up one place and the wrong ones walk.
+Original bug: the cutscenes move fixed unit numbers. When 哈諾 is not in the
+party, 希莉亞 and 鐵諾 move up one place, and the later members too when 鐵諾
+is also missing (0x10AE1-0x10AF4), so the wrong unit walks.
 
 Dialog pages are pages of the chapter's own text, drawn straight to the
 screen with the portrait blinking.

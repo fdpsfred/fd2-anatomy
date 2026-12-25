@@ -69,7 +69,7 @@ commit：a024ac956
 | 切換到 mode 13h | src src/life/main.c:122-123 main | 保留 |  |
 | 推進亂數產生器，見 battle.md | repo program_info/battle.md；src src/life/main.c:125-134 main | 改成連結 | 原本另有一節說明，與 battle.md 重複 |
 
-## L49-58 7:65342b061871
+## L49-58 7:c94cafbbad55
 
 commit：ea8993bc5
 

@@ -70,7 +70,7 @@ commit：ea8993bc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 出場數值、經驗值的算法與移動力的用途見 `battle.md` | repo program_info/battle.md | 改成連結 | 原文在這裡重複寫出場公式、兩種經驗值算法與移動力的用途；正本是 `program_info/battle.md`「出場數值 pipeline」，三項都有 |
+| 出場數值、經驗值的算法與移動力的用途見 `battle.md` | repo program_info/battle.md | 改成連結 | 原文在這裡重複寫出場公式、兩種經驗值算法與移動力的用途；正本是 `program_info/battle.md`「出場數值的計算」，三項都有 |
 
 ## L51-53 3:c5ee9354bd07
 

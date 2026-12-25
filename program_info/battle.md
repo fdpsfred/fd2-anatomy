@@ -323,7 +323,7 @@ HP −= 傷害，最低到 0
 
 - `fd2_collect_pending_death_drops` @ 0x1B6B7 收集所有種類。玩家的攻擊與法術、電腦的物理攻擊、使用道具都用它。
 - `fd2_collect_dead_char_drops` @ 0x1B653 只收集劇情對話。只有電腦施法時用它，所以被電腦的法術打倒的單位不會留下道具與金錢，
-  也不觸發掉落事件。友軍施法也一樣，但原版的配置中，會用攻擊法術的友軍遇不到帶掉落物的敵人，見
+  也不觸發掉落事件。友軍施法也一樣，但原版的配置中，沒有友軍會以法術打倒帶掉落物的敵人，見
   [known_bugs.md](known_bugs.md#7-友軍打倒敵人時道具與金錢消失)。
 
 `fd2_process_battle_drop_entries` @ 0x1AA1D 依種類處理，紀錄的格式見 [fdfield.md](../resource_info/fdfield.md#寶物-drop_record3-bytes)：

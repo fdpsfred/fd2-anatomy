@@ -17,7 +17,7 @@ commit：ea8993bc5
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | HP、MP、AP、DP、DX、經驗值是每等級的係數，移動力不隨等級改變 | ghidra 0x10DB4-0x10E20 fd2_init_runtime_char_for_battle；ghidra 0x1C8BC-0x1C8C4 fd2_apply_damage_and_award_xp；src src/include/table.h:179-189 enemy_data | 保留 | 原文重複說了三次，合併成一句 |
-| 出場數值與經驗值的算法見 `battle.md` | repo program_info/battle.md | 改成連結 | 原文重複寫出場公式與兩條經驗值算法；正本是 `battle.md`「出場數值 pipeline」，兩者都有 |
+| 出場數值與經驗值的算法見 `battle.md` | repo program_info/battle.md | 改成連結 | 原文重複寫出場公式與兩條經驗值算法；正本是 `battle.md`「出場數值的計算」，兩者都有 |
 | 等級由 FDFIELD.DAT 的出場紀錄決定 | ghidra 0x10D8A-0x10D8E fd2_init_runtime_char_for_battle；src src/include/field.h:77-92 char_spawn_record | 保留 | |
 
 ## L10-11 2:8015134ed561

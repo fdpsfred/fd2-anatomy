@@ -273,7 +273,7 @@ commit：ea8993bc5
 | 觸發兩個時只執行後一個 | ghidra 0x13A95 fd2_check_tile_event_post_action | 修改 | 新增；編號存在同一個變數，後者蓋過前者 |
 | 條件與呼叫的時機 | repo program_info/field.md | 改成連結 | 正本是 field.md「踩格事件」；原文把格子的事件編號說成地形類別 |
 
-## L321-327 6:72bb49d70311
+## L321-327 6:ba93db7a11af
 
 commit：ea8993bc5
 

@@ -23,7 +23,7 @@
 | `kb/` | 知識庫核對紀錄：每份文件一份，路徑是 `kb/<文件路徑>.md` | 知識庫翻新時 | `tools/kb_rollcall/` |
 | `dialog_speakers/` | 對話說話者：角色編號對人名的對照表 `characters.tsv`，與 FDTXT.DAT 每一筆的逐處判斷 `entry_NN.tsv` | 對話說話者改成人名時 | `tools/dialog_speakers/` |
 | `emulation/` | 函式級模擬差分的輸入清單：每個函式一份 `<函式>.md` | 逐函式改寫時 | — |
-| `runtime/` | 原版行為的 runtime 確認：每個問題一份 `<編號>.md`，寫起點存檔、改過的欄位、按鍵、觀察值與 asm 依據。`kb/` 紀錄的證據寫「run 相關結果 <編號>」時就是指這裡的檔案。文中的 `workspace/` 輸出與 `<編號>/` 資料夾是執行時的暫存，沒有保留 | 知識庫翻新時 | — |
+| `runtime/` | 原版行為的 runtime 確認：每個問題一份 `<編號>.md`，寫起點存檔、改過的欄位、按鍵、觀察值與 asm 依據。`kb/` 紀錄的證據寫「run 相關結果 <編號>」時就是指這裡的檔案。文中的 `workspace/` 輸出與 `<編號>/` 資料夾是執行時的暫存，`SRC-<字母>.tsv` 與 `bugs.txt` 是當時的線索清單，都沒有保留；這些線索的結論在 `program_info/known_bugs.md` | 知識庫翻新時 | — |
 | `ghidra/` | Ghidra 對齊：保留的 flow override 與理由（`flow_overrides.tsv`）、確定沒有 src/ 定義的遊戲函式（`no_src.tsv`） | 逐函式改寫時 | `tools/ghidra_align/` |
 | `register_state/` | 手寫組語函式之間經暫存器共用的狀態：`functions.tsv`，有手寫組語成員的單位每個成員一列 | 逐函式改寫開跑前；之後發現新的一組時 | `tools/rewrite_run/plan.py` |
 

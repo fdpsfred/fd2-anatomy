@@ -1,6 +1,6 @@
 # 42: 知識庫：程式資訊
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 39, 102
 
 ## What to build
@@ -15,12 +15,12 @@ Blocked by: 39, 102
 
 ## Acceptance criteria
 
-- [ ] 文件以文件為單位、後續事項以則為單位用 workflow 平行，預設 6 個 agent；一個單位完成就 commit，續跑跳過已 commit 者
-- [ ] 33 則後續事項每則都有結論與 asm 依據
-- [ ] 每份文件切段寫核對紀錄（說法、證據種類與位置、保留／修改／刪除），點名腳本確認每一行都被涵蓋、範圍與文件現況一致、正文引用全部存在而且對得上
-- [ ] 每一句都對照證據：對的保留、錯的改、過時的刪；找不到證據的刪除，或明確標成推論並附理由
-- [ ] 重複內容只留正本，其餘改成一句話加連結（正本的歸屬依 spec 故事 95；改成連結的段落在核對紀錄中結論寫「改成連結」，點名檢查連結存在）；專有名詞錯誤寫法與以 0 起算的章號逐處改正
-- [ ] 第 3 階段標明的原版 bug 都已寫進已知 bug 文件，與 src/ 註解一致
+- [x] 文件以文件為單位、後續事項以則為單位用 workflow 平行，預設 6 個 agent；一個單位完成就 commit，續跑跳過已 commit 者
+- [x] 33 則後續事項每則都有結論與 asm 依據
+- [x] 每份文件切段寫核對紀錄（說法、證據種類與位置、保留／修改／刪除），點名腳本確認每一行都被涵蓋、範圍與文件現況一致、正文引用全部存在而且對得上
+- [x] 每一句都對照證據：對的保留、錯的改、過時的刪；找不到證據的刪除，或明確標成推論並附理由
+- [x] 重複內容只留正本，其餘改成一句話加連結（正本的歸屬依 spec 故事 95；改成連結的段落在核對紀錄中結論寫「改成連結」，點名檢查連結存在）；專有名詞錯誤寫法與以 0 起算的章號逐處改正
+- [x] 第 3 階段標明的原版 bug 都已寫進已知 bug 文件，與 src/ 註解一致
 
 依據：[spec](../spec.md)。
 
@@ -41,3 +41,8 @@ Blocked by: 39, 102
 - 第 36 張交接：逐函式改寫時 agent 發現、屬於知識庫的過時或與 asm 不符的說法列在 [`phase3_kb_followups.tsv`](../phase3_kb_followups.tsv)（`n time unit role text`，由 `python tools/rewrite_run/problems.py kb` 在每次執行結束後接續寫入，說明見 `tools/rewrite_run/problems.md`「problems.py」）。每則所指的文件屬於本票範圍的由本票處理；每則都只是線索，處理前要依 asm 核對。
 - 第 39 張交接：核對 `resource_info/` 與 `assets/` 時發現的不符，列在 [`kb39_followups.tsv`](../kb39_followups.tsv)（`n ticket doc text`），`ticket` 是 42 的由本票處理。每則都是線索，處理前要依 asm 核對。
 - 第 39 張交接（傳送法杖的 MP 下溢，已在原版 runtime 重現，寫進 `program_info/known_bugs.md`）：未修改的原版 `FD2.EXE` 讀第 28 章戰場存檔，只把希爾法的 `mp_current` 改成 5（`mp_max` 276），使用傳送法杖後 `mp_current` 是 65521（5 − 20 取 16 位元；`fd2_deduct_caster_mp` 0x1CAB7-0x1CAC1 沒有下限檢查）。狀態畫面顯示 000／276，因為 `rndstat.c` 轉成有號數再畫；選法術時以無號值比較，下一回合照樣能施法，施放治療術（MP 3）後是 65518。玩家使用的條件只看使用者是希爾法與 `mp_max` 至少 20，不看目前的 MP（`fd2_item_command_menu_dispatch`，0x1BDAD-0x1BDDE）。
+- 結論：19 份文件都有核對紀錄，`kb_rollcall.py check --ticket 42` 與 `--ticket 39` 全部通過。交接事項（含第 1 階段的 33 則）逐則的結論與 asm 依據在 [`kb42_handover.tsv`](../kb42_handover.tsv)。
+- 原版 bug 的正本是 `program_info/known_bugs.md`（49 項，另有記憶體漏失與走不到的缺陷兩張表）。src/ 註解與它的逐條對照、不收的理由在 [`kb42_bug_map.tsv`](../kb42_bug_map.tsv)。runtime 確認的做法與觀察值在 `rebuild_info/records/runtime/`。能實測的都實測了，沒有實測的在該項寫明只有 asm 依據。
+- 改名（src/ 與 Ghidra 同步）：`fd2_chapter_event_handler_1e__ch9_laiten_defeat`、`fd2_chapter_event_handler_25__ch12_orc_captain_defeat`。src/ 其餘只改註解，FD2.EXE 與 baseline 逐 byte 相同。
+- 工具：`tools/wgd/snapshot.py` 的畫面起點、`run_original.py` 的 `--keep` 與逾時結束碼、`tools/english_check/` 對名稱頁空白的處理、`tools/chevt_audit/` 對沒放在地圖上的寶物與踩格事件的處理已修正。
+- 整局差分的 DOSBox-X 設定沒有音效卡，不涵蓋音樂與音效的路徑（`rebuild_info/verification.md`）。

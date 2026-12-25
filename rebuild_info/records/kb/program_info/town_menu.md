@@ -33,7 +33,7 @@ commit：ea8993bc5
 | 回傳 0 進入戰場，接著初始化並播放音樂；回傳 1 是離開遊戲 | ghidra 0x25E2F-0x25E59 main；ghidra 0x2CF58-0x2CF65 fd2_chapter_transition_menu；ghidra 0x2FE4D fd2_run_town_tavern_menu | 修改 | 原本沒有寫回傳值的意義 |
 | 這段期間戰場單位的指標指向隊伍名單 | repo program_info/overview.md | 改成連結 | 正本是 overview.md；離開後設成 0 與位址已補進去 |
 
-## L55-59 4:3c9692abc173
+## L55-59 4:7c5d401bae6c
 
 commit：ea8993bc5
 

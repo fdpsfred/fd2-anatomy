@@ -1,6 +1,6 @@
 # 存檔與讀檔
 
-遊戲只有一個存檔檔案 `FD2.SAV`，裡面分成一份戰場存檔與 4 個存檔欄位（原始碼稱為 slot）。本檔說明存讀檔的入口、流程與選擇存檔欄位的畫面。檔案的 byte 佈局、加擾方式與 checksum 的算法見 [resource_info/save_format.md](../resource_info/save_format.md)。
+遊戲只有一個存檔檔案 `FD2.SAV`，裡面分成一份戰場存檔與 4 個存檔欄位（原始碼稱為 slot）。本檔說明存讀檔的入口、流程與存檔欄位選單。檔案的 byte 佈局、加擾方式與 checksum 的算法見 [resource_info/save_format.md](../resource_info/save_format.md)。
 
 - 戰場存檔記錄戰鬥進行中的狀態，在戰場選單存讀，標題選單的 CONTINUE 也讀它。
 - 存檔欄位記錄兩場戰鬥之間的隊伍與進度，在城鎮酒店或沒有城鎮的章節開戰前存，由標題選單的 LOAD 或城鎮酒店讀回。
@@ -15,8 +15,8 @@
 | 0x25EBB | `fd2_main_menu_dispatcher` | `src/life/main.c` | 執行標題選單選中的項目；LOAD 的讀取寫在這裡 |
 | 0x30012 | `fd2_save_current_state_to_slot` | `src/save/save.c` | 把隊伍與進度存進選中的存檔欄位 |
 | 0x301F4 | `fd2_load_state_from_selected_slot` | `src/save/save.c` | 城鎮酒店的讀檔 |
-| 0x30550 | `fd2_save_slot_selector_ui` | `src/save/save.c` | 選擇存檔欄位的畫面，由上面三個存讀檔的函式共用 |
-| 0x30437 | `fd2_render_save_slot_grid` | `src/gfx/rndmenu.c` | 畫出選擇存檔欄位的畫面的 4 列文字 |
+| 0x30550 | `fd2_save_slot_selector_ui` | `src/save/save.c` | 存檔欄位選單，由上面三個存讀檔的函式共用 |
+| 0x30437 | `fd2_render_save_slot_grid` | `src/gfx/rndmenu.c` | 畫出存檔欄位選單的 4 列文字 |
 | 0x4DBB9 | `fd2_save_compute_checksum` | `src/save/save.c` | 計算 checksum |
 | 0x4DBD8 | `fd2_save_crypt_buffer` | `src/save/save.c` | 加擾與還原，兩個方向是同一個函式 |
 | 0x11506 | `fd2_save_runtime_char_to_template` | `src/save/save.c` | 章節結束時把戰場上的角色狀態寫回隊伍名單，不讀寫檔案 |
@@ -36,7 +36,7 @@
 選定之後由 `fd2_main_menu_dispatcher` 執行：
 
 - START：章節設成第 1 章、隊伍人數設成 0，執行第 1 章的開場，金錢在開場中設成 0。四個選項設定不會重設。
-- LOAD：開啟選擇存檔欄位的畫面。選到有存檔的存檔欄位就還原隊伍與進度，再進入 `fd2_chapter_transition_menu`（0x2CAD7），也就是那一章開戰前的城鎮或存檔詢問。按 Esc 則回到標題畫面。
+- LOAD：開啟存檔欄位選單。選到有存檔的存檔欄位就還原隊伍與進度，再進入 `fd2_chapter_transition_menu`（0x2CAD7），也就是那一章開戰前的城鎮或存檔詢問。按 Esc 則回到標題畫面。
 - CONTINUE：以 `fd2_load_save_and_init_engine` 讀取戰場存檔，直接回到戰場。
 
 LOAD 先把存檔欄位的內容複製進遊戲狀態，才檢查它是不是空的。所以選過空的存檔欄位、再按 Esc 回標題選 START 時，新遊戲會帶著空的存檔欄位裡的選項設定，遊戲速度與地形資訊因此關不掉。這是原版的 bug，見 [known_bugs.md](known_bugs.md#29-選過空的存檔欄位後新遊戲的設定關不掉)。
@@ -70,11 +70,11 @@ LOAD 先把存檔欄位的內容複製進遊戲狀態，才檢查它是不是空
 - 城鎮酒店的「存檔」：`fd2_run_town_tavern_menu`（0x2FC85）。
 - 沒有城鎮的章節，在開戰前詢問「要記錄戰況嗎？」選「是」時：`fd2_chapter_transition_menu`。哪幾章沒有城鎮見 [chapter_no_town_flag.md](../assets/tables/chapter_no_town_flag.md)。
 
-函式先讀入並還原舊檔，再開啟選擇存檔欄位的畫面。每選一個存檔欄位，就寫入隊伍名單、章節、隊伍人數、金錢與四個選項設定，然後把整個檔案寫回磁碟。寫完會再開啟選擇畫面，可以接著存到別的欄位，按 Esc 才離開。有城鎮的章節每次寫完會顯示「記錄儲存完畢！」，沒有城鎮的章節不顯示（0x3017C）。
+函式先讀入並還原舊檔，再開啟存檔欄位選單。每選一個存檔欄位，就寫入隊伍名單、章節、隊伍人數、金錢與四個選項設定，然後把整個檔案寫回磁碟。寫完會再開啟這個選單，可以接著存到別的欄位，按 Esc 才離開。有城鎮的章節每次寫完會顯示「記錄儲存完畢！」，沒有城鎮的章節不顯示（0x3017C）。
 
 ### 讀取
 
-標題選單的 LOAD 與城鎮酒店的「讀檔」都會還原同樣的欄位，但對選中的存檔欄位處理不同：
+標題選單的 LOAD 與城鎮酒店的「讀檔」還原的資料相同，但對選中的存檔欄位處理不同：
 
 | 選中的存檔欄位 | 標題選單（0x25EBB） | 城鎮酒店（0x301F4） |
 | --- | --- | --- |
@@ -86,7 +86,7 @@ LOAD 先把存檔欄位的內容複製進遊戲狀態，才檢查它是不是空
 
 兩者都不比對 checksum。
 
-## 選擇存檔欄位的畫面
+## 存檔欄位選單
 
 `fd2_save_slot_selector_ui` 從畫面下方滑入一個面板，列出 4 個存檔欄位。每列是編號、章數與章節副標；空的存檔欄位（`chapter_id` 是 `0xFF`）顯示「無儲存記錄」。游標所在的那一列用另一種文字顏色。
 

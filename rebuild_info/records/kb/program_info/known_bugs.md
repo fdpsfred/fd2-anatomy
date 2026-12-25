@@ -238,7 +238,7 @@ commit：ea8993bc5
 | 旗標不是 0 就不找空格 | ghidra 0x10CB7-0x10CC0 fd2_init_runtime_char_for_battle；ghidra 0x10D4E-0x10D5A fd2_init_runtime_char_for_battle | 修改 | 新增；原文沒有 |
 | 各章的出場時間與終點格 | run 相關結果 R-11 (g)：由出場紀錄與走位腳本算出 | 修改 | 新增；原文沒有 |
 
-## L332-336 3:ea8df91d57c6
+## L332-336 3:c0d348d654b5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

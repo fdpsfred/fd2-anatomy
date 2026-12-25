@@ -3,7 +3,7 @@
 判斷者：agent
 commit：4f5d16f7f
 
-## L3-6 3:b137495ebae6
+## L3-6 3:a8ce0722640a
 
 commit：ea8993bc5
 
@@ -13,7 +13,7 @@ commit：ea8993bc5
 | 戰場存檔在戰場選單存讀，CONTINUE 也讀它 | ghidra 0x1A251 fd2_field_menu_status_save_load_quit_dispatch；ghidra 0x26130 fd2_main_menu_dispatcher；src src/ui_menu/menufld.c:333-339 fd2_field_menu_status_save_load_quit_dispatch | 修改 | 原寫「game-time 與 main-menu 兩條入口」，沒有分清楚兩種存檔 |
 | slot 在酒店或沒有城鎮的章節開戰前存，由 LOAD 或酒店讀回 | ghidra 0x2CCB6 fd2_chapter_transition_menu；ghidra 0x2FD93, 0x2FDA9 fd2_run_town_tavern_menu；ghidra 0x26019 fd2_main_menu_dispatcher | 修改 | 原文沒有寫 slot 由哪裡存讀 |
 
-## L10-22 13:c9814768bcea
+## L10-22 13:ff14d954db91
 
 commit：ea8993bc5
 
@@ -40,7 +40,7 @@ commit：ea8993bc5
 | +0x30C5 是戰場存檔的 chapter_id，0xFF 代表沒有 | ghidra 0x1FDD8, 0x1FDFC-0x1FE05 fd2_title_attract_and_main_menu；ghidra 0x1A06B-0x1A071 fd2_field_menu_status_save_load_quit_dispatch | 修改 | 同上 |
 | 三個選項的文字是 START、LOAD、CONTINUE | data FDOTHER.DAT[7]；src src/gfx/rndstat.c:944-970 fd2_render_title_menu_options；run 解出 FDOTHER.DAT 第 7 筆的第 1 至 6 張圖並讀圖 | 修改 | 原寫 NEW GAME / CONTINUE |
 
-## L36-42 5:292505882085
+## L36-42 5:4310375e1d10
 
 commit：ea8993bc5
 
@@ -70,7 +70,7 @@ commit：ea8993bc5
 | 播放音樂、淡入、顯示回合數 | src src/life/main.c:512-535 fd2_load_save_and_init_engine | 修改 | 原文沒有寫，補上 |
 | 沒有戰場存檔時在戰場讀檔，遊戲會結束 | repo program_info/known_bugs.md；ghidra 0x10143-0x10147 fd2_load_save_and_init_engine；ghidra 0x19E25-0x19E71 fd2_field_menu_status_save_load_quit_dispatch；run 未修改的原版，以只有 slot 的存檔進第 2 章戰場選讀檔：印出 Out of Memory at Load FDFIELD.DAT Number:767!! 後結束 | 改成連結 | 正本是 known_bugs.md；原本在這裡重述成因 |
 
-## L68-73 4:2c8c787137b3
+## L68-73 4:7606b82dd3ca
 
 commit：ea8993bc5
 
@@ -81,7 +81,7 @@ commit：ea8993bc5
 | 寫入的欄位、寫完再開啟選擇畫面、Esc 才離開 | ghidra 0x30090-0x301E6 fd2_save_current_state_to_slot；src src/save/save.c:397-446 fd2_save_current_state_to_slot | 修改 | 原來只寫「寫當前狀態到選定 slot」 |
 | 有城鎮的章節才顯示儲存完畢 | ghidra 0x30177-0x301D5 fd2_save_current_state_to_slot；data FDTXT.DAT[0]+0x1DC4 | 修改 | 新增 |
 
-## L77-87 8:84cff03d1876
+## L77-87 8:0f1525d881a6
 
 commit：ea8993bc5
 

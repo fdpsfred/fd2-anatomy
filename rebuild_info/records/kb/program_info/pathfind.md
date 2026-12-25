@@ -160,7 +160,7 @@ commit：ea8993bc5
 | 計算段數與存路徑時從第一層起讀方向 | ghidra 0x4E3DA-0x4E3F4 fd2_pathfind_count_unique_directions；ghidra 0x4E42B-0x4E440 fd2_pathfind_check_destination_save_path | 保留 | |
 | 只讀同一次搜尋寫入的內容，結束後沒有人讀，是暫存區 | ghidra 0x4E0DC-0x4E16D fd2_flood_fill_movement_range_recursive；ghidra 0x4E27C-0x4E32F fd2_pathfind_recursive_with_direction；run 以 Ghidra 列出 0x60079 的全部引用：0x4E0CC、0x4E252、0x4E3DA、0x4E42B | 保留 | |
 
-## L161-174 12:1b44f1b0eaa9
+## L161-174 12:03516dd895f1
 
 commit：ea8993bc5
 
