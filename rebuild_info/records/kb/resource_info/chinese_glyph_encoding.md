@@ -1,7 +1,7 @@
 # resource_info/chinese_glyph_encoding.md
 
 判斷者：agent
-commit：6fbbaa611
+commit：0702a0b8a
 
 ## L3-3 1:e61759f33bae
 
@@ -10,20 +10,21 @@ commit：6fbbaa611
 | 第 4 筆是 1,824 個 16×16 的 1bpp 點陣，共 58,368 bytes | data FDOTHER.DAT[4]；ghidra 0x4EA96-0x4EAE1 fd2_blit_glyph_1bpp_with_outline；run 自己的腳本取出這一筆：58,368 bytes，除以 32 是 1,824 | 保留 | |
 | `main` 啟動時載入一次，指標存在 0x53A75 | src src/life/main.c:101-104 main；ghidra 0x53A75 data_fd2_chinese_font_sheet；run 查 0x53A75 的參照：只有 main 讀寫（0x25CCD、0x25CE0）與 fd2_display_dialog_scene 讀取（0x16113、0x16471） | 修改 | 補上載入的函式；原文只寫由這一筆載入 |
 
-## L7-9 2:a6436255eaf8
+## L7-9 2:0d01b2188c86
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 控制碼以外的 u16 就是字模編號，不是標準編碼，不做轉碼 | src src/dialog/dialog.c:281-284 fd2_display_dialog_scene；ghidra 0x1645F-0x16477 fd2_display_dialog_scene；ghidra 0x4EAA0-0x4EAA9 fd2_blit_glyph_1bpp_with_outline | 修改 | 意思不變；原寫「每個 u16 都是編號」，漏了控制碼 |
 | FDTXT.DAT 的格式與控制碼見 fdtxt.md | repo resource_info/fdtxt.md | 保留 | |
 | 編號範圍 0x0000–0x071F，全部出現過 | run 逐頁讀完 FDTXT.DAT 的 34 筆，跳過控制碼與運算元：最小 0、最大 0x71F，1,824 種都有 | 修改 | 補上每個編號都有用到 |
+| 編號是依字模在 FDTXT.DAT 中第一次出現的先後編的 | run 依第 0 到 33 筆、頁的順序列出每個字模第一次出現的先後：恰好是 0、1、2…1823 | 修改 | 新增 |
 | 繪製函式不檢查編號範圍 | ghidra 0x4EA96-0x4EAA9 fd2_blit_glyph_1bpp_with_outline | 修改 | 原文沒有寫；編號乘以 32 之前只與 10 比較 |
 
-## L11-11 1:5ba14d1e8eb4
+## L11-11 1:587b51bc9937
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 95 初版是同一組字模，編號排法不同 | repo resource_info/version_diff.md；run 比對兩版 FDOTHER.DAT 第 4 筆：點陣的集合相同，751 個編號的點陣不同 | 改成連結 | 原來重述「751 個字換了 glyph_id」；數字的正本在 version_diff.md |
+| 95 初版是同一組字模，編法相同，因法術改名有些編號不同 | repo resource_info/version_diff.md；run 比對兩版 FDOTHER.DAT 第 4 筆：點陣的集合相同，751 個編號的點陣不同 | 改成連結 | 751 個編號不同、依第一次出現的先後編號都寫在 version_diff.md |
 
 ## L15-22 8:64382b50d916
 
