@@ -50,7 +50,7 @@
 | `proto_keyinj_compare.py` | 比較多次 `proto_keyinj_run.py` 執行在指定送鍵數（排程靜置點）上的狀態：取各段結尾連續相同的快照為穩定狀態，回合數、結束碼、種子與完整 runtime_char 須逐 byte 相同 |
 | `proto_range_snap.py` | 30 章戰場起點存檔各拍一張原版快照（`idle`：讀檔後待命；`range`：讀檔後 `Esc`、`Enter` 顯示移動範圍；`--stream`、固定 20000 cycles），轉成 `proto_snapmap.py` 映像供 `proto_speed_emu.java` 使用，並讀出章節、play-active、已讀鍵數、BIOS tick、戰場地圖與圖塊圖形指標、地圖上 byte +3 marker 不是 `0xFF` 的格數，用來確認快照真的在預期狀態；只報告 → `workspace/src_ghidra_refine/t23/<state>_sweep.json` |
 | `proto_keyinj_grid.py` | 把一次 `proto_keyinj_run.py` 執行的快照畫面依 BIOS tick 排成縮圖，供判讀片頭等場景的時序（只排圖，不分類）→ `stall/<tag>_grid.png` |
-| `proto_speed_timeline.py` | 兩次 `proto_keyinj_run.py` 執行逐鍵並排：模式 0 列出去向或時刻不同的鍵與前後文（送入 tick、被讀走／清掉、延遲）；`--stream`（兩邊都用模式 1）把第 k 次讀鍵當第 k 個邏輯鍵，比較每鍵從前一鍵被讀走到自己被讀走的 tick 數（遊戲處理前一鍵的時間），印出不同的鍵與總差；只讀 TSR 緩衝區紀錄 |
+| `proto_speed_timeline.py` | 兩次 `proto_keyinj_run.py` 執行逐鍵並排：模式 0 列出去向或時刻不同的鍵與前後文（送入 tick、被讀走／清掉、延遲）；`--stream`（兩邊都用模式 1）把第 k 次讀鍵當第 k 個邏輯鍵，比較每鍵從前一鍵被讀走到自己被讀走的 tick 數（遊戲處理前一鍵的時間），印出不同的鍵與總差；只讀 TSR 緩衝區紀錄。`--stream` 的正式版是 `tools/key_timing/` |
 | `proto_speed_emu.java` | 在目前 program（原版或重建版）上，從 `proto_snapmap.py` 的快照執行指定函式，逐指令計數並歸到所屬函式：`REP` 字串指令的額外重複另計、I/O 埠當空操作計次、遇軟體中斷停止；指定的等待函式跳過並當畫格分界、指定的替身函式跳過、指定的停止函式結束執行 → 每格每函式的指令數與字串重複次數 TSV；可另列要逐次記錄的函式與每個參數的指紋方式（取值、雜湊指向的 256／1024 bytes、忽略），每次呼叫的指令數、字串重複次數與指紋寫到 `<out>.calls`；只產生證據 |
 | `proto_snap_timing.py` | 讀 `tools/fd2_diff/run_original.py` 的執行：每張快照的模擬時刻減主機時刻（BIOS tick 對快照檔時間）、BIOS 鍵盤緩衝區 head／tail、8042 傳送環內容，並排出畫面縮圖，用來判斷 autotype 按鍵落在模擬時間的哪裡 |
 | `proto_build_cov.py` | `build`：涵蓋率版的正式建置（`tools/fd2_build/build_fd2.py` 的流程，輸出改到 `covexe/`，編譯旗標加 `-ep`，另加 `tools/fd2_diff/make_pro_obj.py` 的 `fd2cov.obj` 與 link map，src/ 不改）；`read --tag ...`：從各執行的最後一張快照讀出執行中映像裡的涵蓋率位元圖，以 map 對回進入過的遊戲函式，印出個數與聯集，並把名單寫成 `stall/<tag>/cov_funcs.txt` |

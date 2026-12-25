@@ -102,11 +102,11 @@ golden 只證明「與上一次凍結的重建版相同」，跑的是 replay �
 - **依模擬時間送鍵**：在原版之前載入一支 DOS TSR，掛 INT 1Ch，依排程在 BIOS tick 上把鍵碼字組寫進 BIOS
   鍵盤緩衝區（0040:001A／001C）。原版只透過 BIOS 讀鍵（輪詢緩衝區指標、INT 16h AH=10h 讀取），所以等同使用者
   按鍵；送鍵在模擬執行緒內、不經 8042 與 PIC 事件。搭配固定 cycles（`cycles=fixed N`），同一排程每次執行
-  逐 byte 相同，turbo 與一般速度結果也相同；turbo 下模擬時間是真實時間的 2.8 倍（`fixed 50000`）到 6 倍
+  的遊戲狀態逐 byte 相同（讀鍵的 tick 則會因執行中拍 save-state 而差 1 tick，見 `tools/key_timing/_index.md`「可重現的條件」），turbo 與一般速度結果也相同；turbo 下模擬時間是真實時間的 2.8 倍（`fixed 50000`）到 6 倍
   （`fixed 20000`）。送鍵 TSR 與執行器在 `tools/wgd/`（`keyinj.S`、`dosrun.py`），原版的執行腳本
   `tools/fd2_diff/run_original.py` 也用它送鍵。
-- **原版與重建版的對稱差分要用邏輯按鍵流**：重建版的機器碼與原版不完全相同，固定 cycles 下有些段落（如單位
-  移動動畫、讀檔）慢 1～2 tick；而三個等待迴圈依等待時間抽亂數（`fd2_wait_for_input_dialog_with_blink`、
+- **原版與重建版的對稱差分要用邏輯按鍵流**：重建版的機器碼與原版不完全相同，固定 cycles 下有些鍵的處理
+  時間差 1 tick；而三個等待迴圈依等待時間抽亂數（`fd2_wait_for_input_dialog_with_blink`、
   `fd2_wait_input_with_town_menu_blink`、`fd2_dialog_yes_no_prompt_loop`：進入時抽 1 次，之後每 2 tick
   遞減的倒數歸零才再抽），動畫結束時 `fd2_clear_keyboard_buffer`（tail := head）也會丟掉提早到的鍵。所以
   依絕對 tick 送同一串鍵，兩邊會在讀鍵時刻差 1 tick 處分歧。送鍵 TSR 改成一次一鍵：緩衝區空了才送、被讀走
@@ -116,8 +116,9 @@ golden 只證明「與上一次凍結的重建版相同」，跑的是 replay �
   眨眼步進以全域 tick latch 計時，會跨過這些鍵累積；確認框裡連續吞掉的鍵一多，累積的 tick 數就取決於每鍵的
   處理時間，兩邊會差一次抽數（實測：賣出確認框裡連續 6 個方向鍵，重建版多抽 1 次）。所以隨機巨集裡不結束
   確認框的鍵要限制連續個數（城鎮巨集上限 2 個，之後強制 Enter）。這樣兩邊與 cycles 數、turbo、涵蓋率儀器
-  都無關，第 0 章隨機巨集的每個靜置檢查點（種子與全部 runtime_char）逐 byte 一致。代價是看不到執行速度造成的
-  差異（動畫長度、與音效的相對時序），要另行驗證。
+  都無關，第 0 章隨機巨集的每個靜置檢查點（種子與全部 runtime_char）逐 byte 一致。代價是狀態比對看不到執行速度
+  造成的差異（動畫長度、與音效的相對時序），由計數（「改動 src/ 後的驗證關卡」第 5 項）與整局計時
+  （`tools/key_timing/_index.md`）另行驗證。
 - **城鎮與新遊戲路徑的檢查點**：城鎮裡唯一不抽亂數的等待是地點選單（`fd2_chapter_transition_menu` 自己的
   輸入迴圈），商店、教會、酒店的所有等待都依時間抽亂數，所以城鎮的靜置檢查點只能設在地點選單上；地點選單
   不理會 Esc，服務內任何層按 Esc 都會退出，連按足夠的 Esc 就一定回到地點選單。往戰場的路上，出戰編成畫面
@@ -395,6 +396,15 @@ python tools/rewrite_run/merge_queue.py submit --unit <U> [--behavior-fix] [--st
      紀錄處理。
    - `timing.py count` 與 `func_io.py run` 的重建版各邊用的是 `snap` 放進快照目錄的建置（EXE 與 map），所以規格只用補拍
      快照、沒有章的時候也要先執行一次 `snap`，章任給一個（例如 `--chapters 1`）。
+   - **整局計時**：同一個整局差分案例以固定 7800 cycles 在原版與重建版各跑一次，逐鍵比較遊戲的處理時間，列出不同的鍵。
+     它不是每次改動都要過的關卡，也沒有數字門檻，用來確認計數沒有涵蓋的一般 C 函式合起來造成多少時序差異；每個不同的鍵
+     由判斷者歸因到函式，並確認那個函式不在畫格迴圈裡。做法、輸出、判讀時要注意的事與可重現的條件見
+     `tools/key_timing/_index.md`。
+
+     ```
+     python tools/key_timing/key_timing.py diff <案例> ...
+     ```
+
    - 第 4、5 點的 `emu.py run`、`timing.py count`、`func_io.py run` 都以結束碼 0 為通過；`snap` 失敗表示快照的狀態檢查不符、
      不能拿來比對，`loops` 與 `reach.py` 只產生證據。計數、指紋與快照的規則由 `tools/timing/_index.md` 指引，輸入輸出差分的
      比對規則見 `tools/func_io/compare.md`，模擬差分的比對規則見 `tools/emu/compare.md`。
@@ -565,6 +575,6 @@ python tools/src_refine/eqcheck.py --gen workspace/fd2_build/exe/out/FD2.EXE
   不證明與原版一致。
 - FD2_REPLAY 是讓生產碼可被決定論驅動 + 擷取的載體，本身不判對錯，但保證被測 codegen == 出貨版。
 - 行為一致以原版為正解，由三層證明：第 1 層靜態 review、第 2 層函式級模擬差分、第 3 層整局差分；時序另以組語逐條
-  比對與逐次呼叫計數驗收。
+  比對與逐次呼叫計數驗收，並以整局計時逐鍵列出剩下的差異。
 - playthrough golden 只證明與上一次凍結的重建版相同，負責整局差分不比對的畫面與 `combat_attack` 的傷害公式 oracle；
   只在行為修正對照原版畫面後重新凍結。

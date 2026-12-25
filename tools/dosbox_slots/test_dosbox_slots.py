@@ -37,7 +37,8 @@ REPO = DS.REPO
 EXEMPT = HERE / "exempt.tsv"
 SCRIPT_SUFFIXES = {".py", ".bat", ".cmd", ".ps1", ".js", ".sh"}
 # the places that must launch DOSBox-X through a slot: each takes one, under its name
-SLOT_USERS = {"tools/wgd/dosrun.py": "wgd", "tools/fd2_build/build_fd2.py": "build_fd2",
+SLOT_USERS = {"tools/wgd/dosrun.py": "wgd", "tools/key_timing/key_timing.py": "key_timing",
+              "tools/fd2_build/build_fd2.py": "build_fd2",
               "tools/fd2_play/build_replay.py": "build_replay", "tools/fd2_play/run_play.py": "run_play",
               "tools/code_emit/build_test.py": "build_test",
               "tools/shared_cache/shared_cache.py": "mainline_build"}
@@ -63,6 +64,9 @@ QUOTES = re.compile(r"""\A[A-Za-z]*('''|\"\"\"|'|")|('''|\"\"\"|'|")\Z""")
 # with it and an option, or anything with "dosbox-x.exe" in it; case does not matter. Messages
 # such as "DOSBox-X exited" or "dosbox-x exit=1" do not match
 EXE_STRING = re.compile(r"(\A|[\\/])dosbox-x(\.exe)?\Z|\Adosbox-x(\.exe)?\s+-|dosbox-x\.exe", re.I)
+# the same forms in JavaScript, whose long template strings (the prompts of the workflow scripts)
+# mention DOSBox-X in prose
+JS_EXE = re.compile(r"""['"`]([^'"`\n]*[\\/])?dosbox-x(\.exe)?(['"`]|\s+-)|dosbox-x\.exe""", re.I)
 # what only dosbox_slots.py may use: its executable lookup and the inherited-slot variable (tools
 # import the module and qualify its names, so a `from dosbox_slots import` is refused as well)
 SLOT_INTERNALS = re.compile(r"dosbox_slots\.(_exe|FALLBACK_EXE|HELD_ENV)\b|from\s+dosbox_slots\s+import"
@@ -82,12 +86,13 @@ def _python_strings(text: str) -> list[str]:
 
 def names_dosbox(path: Path, text: str) -> bool:
     """Does the file name the DOSBox-X executable to run it? In Python, a string literal matching
-    EXE_STRING; in a batch, PowerShell, shell or JavaScript file, the name on a line that is not a
-    comment."""
+    EXE_STRING; in JavaScript, the same forms (JS_EXE), and in a batch, PowerShell or shell file the
+    bare name, on a line that is not a comment."""
     if path.suffix == ".py":
         return any(EXE_STRING.search(s) for s in _python_strings(text))
     comment = re.compile(r"\s*(rem\b|::|#|//)", re.I)
-    return any(re.search(r"\bdosbox-x(\.exe)?\b", line, re.I)
+    name = JS_EXE if path.suffix == ".js" else re.compile(r"\bdosbox-x(\.exe)?\b", re.I)
+    return any(name.search(line)
                for line in text.splitlines() if not comment.match(line))
 
 
@@ -368,6 +373,12 @@ class UnitLaunchSites(unittest.TestCase):
             self.assertFalse(names_dosbox(py, text), text)
         self.assertTrue(names_dosbox(Path("a.bat"), "@echo off\ndosbox-x -conf a.conf\n"))
         self.assertFalse(names_dosbox(Path("a.bat"), "rem build inside DOSBox-X\n"))
+        for text in ("spawn('dosbox-x', args)", 'exec("dosbox-x -conf a.conf")', "exec(`dosbox-x -c ${x}`)",
+                     'const E = "C:/DOSBox-X/dosbox-x.exe"', "spawn('C:/DOSBox-X/dosbox-x')"):
+            self.assertTrue(names_dosbox(Path("a.js"), text), text)
+        for text in ("const P = `builds that need DOSBox-X, Watcom or Ghidra`", "log('DOSBox-X exited')",
+                     "// spawn('dosbox-x')"):
+            self.assertFalse(names_dosbox(Path("a.js"), text), text)
         self.assertTrue(names_dosbox(Path("a.ps1"), "& 'C:\\DOSBox-X\\dosbox-x.exe' -silent\n"))
 
     def test_every_direct_launch_is_exempt_and_every_exemption_is_used(self):

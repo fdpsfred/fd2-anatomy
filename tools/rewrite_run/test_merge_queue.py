@@ -115,7 +115,7 @@ class Unit(unittest.TestCase):
         wt = Path(r"C:\Users\u\Documents\fd2-anatomy-wt\fd2_x")
         rows = [(10, r'cmd /v:on /c "cd /d C:\Users\u\Documents\fd2-anatomy-wt\fd2_x && python tools/a.py"'),
                 (11, "python tools/a.py"),                                     # names no path
-                (12, r"dosbox-x.exe -conf c:/users/u/documents/FD2-anatomy-wt/fd2_x/workspace/run.conf"),
+                (12, r"clang.exe -c c:/users/u/documents/FD2-anatomy-wt/fd2_x/workspace/keyinj.S"),
                 (13, r"python C:\Users\u\Documents\fd2-anatomy-wt\fd2_x_2\tools\a.py"),   # a sibling
                 (14, r"python C:\Users\u\Documents\fd2-anatomy\tools\a.py"),             # main checkout
                 (15, r"git -C C:\Users\u\Documents\fd2-anatomy-wt\fd2_x status"),

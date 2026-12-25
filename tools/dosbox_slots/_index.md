@@ -19,6 +19,7 @@
 | 啟動點 | 工具名 | 用到它的工作 |
 |---|---|---|
 | `tools/wgd/dosrun.py` | `wgd` | 整局差分、`emu`／`timing`／`func_io` 的快照、`tools/fd2_diff/run_original.py` |
+| `tools/key_timing/key_timing.py` | `key_timing` | 整局計時的逐鍵比對 |
 | `tools/fd2_build/build_fd2.py` | `build_fd2` | 正式建置，以及經由 `build()` 建置的涵蓋率版、`emu`／`timing`／`func_io`／`header_split`／`asm_align`／`code_compare` 的建置 |
 | `tools/fd2_play/build_replay.py` | `build_replay` | replay 建置 |
 | `tools/fd2_play/run_play.py` | `run_play` | golden |
@@ -29,7 +30,7 @@
 其餘直接啟動 DOSBox-X 的檔案列在 `exempt.tsv`。測試掃描 repo 中所有已追蹤與未追蹤
 （不含被忽略的檔案與 `legacy/`）的 `.py`、`.bat`、`.cmd`、`.ps1`、`.js`、`.sh`，不分大小寫：Python 檔中有字串常數就是執行檔
 （`"dosbox-x"`，或以 `\dosbox-x.exe` 結尾的路徑）、以執行檔名稱加選項開頭的命令列（`"dosbox-x -silent ..."`），或含有
-`dosbox-x.exe`；其他檔案在註解以外的行寫了執行檔名稱，就算直接啟動。只是提到 DOSBox-X 的訊息（`"DOSBox-X exited"`、
+`dosbox-x.exe`；`.js` 檔在註解以外的行有同樣的寫法；其他檔案在註解以外的行寫了執行檔名稱，就算直接啟動。只是提到 DOSBox-X 的訊息（`"DOSBox-X exited"`、
 `"dosbox-x exit=1"`）不算。直接啟動的檔案必須正好是豁免清單上的檔案，多出或少了都失敗；這支模組與它的測試不算在內。另外，
 其他 script 不得取用模組的執行檔查找（`dosbox_slots._exe`、`dosbox_slots.FALLBACK_EXE`）與沿用名額的環境變數
 （`dosbox_slots.HELD_ENV`、`FD2_DOSBOX_SLOT_HELD`），也不得用 `from dosbox_slots import`。
