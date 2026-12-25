@@ -1,6 +1,6 @@
 # 全遊戲共用對話片段 (FDTXT.DAT entry 0)
 
-全遊戲共用對話片段庫 (661 pages)。`SUB_DIALOG_A` / `SUB_DIALOG_B` opcode 從
+全遊戲共用對話片段庫 (661 pages)。`EMBED_LAST_ACTION_TEXT` / `EMBED_DROP_SWAP_TEXT` opcode 從
 chapter dialogs 遞迴到此；名稱表以欄位值加常數當 page 索引（如角色名 = char_id + 1、
 職業名 = job_id + 0x96、道具名 = item_id + 0xB5）。各 page 的語意分區與 src 消費端見
 下方「Page 語意分區」表。
@@ -40,7 +40,7 @@ entry 0 是全遊戲共用文字庫，661 頁裡多數是名稱表與系統提�
 | 550–579 | 0x226–0x243 | 各章場景副標（孤島…傳說的終章）| chapter_id + 0x226 | rndmenu.c:692 |
 | 597–656 | 0x255–0x290 | 各章勝/敗條件顯示（敵全滅 / 索爾死亡…）| 勝利 = current_chapter_id×2 + 0x255；敗北 = +1（部分章 title 另有 −2 平移）| rndstat.c:995–1006 |
 
-道具名頁與法術名頁同時是拾取寶箱、商店、狀態面板等 `[SUB_DIALOG_A]` 內嵌名稱的來源。
+道具名頁與法術名頁同時是拾取寶箱、商店、狀態面板等 `[EMBED_LAST_ACTION_TEXT]` 內嵌名稱的來源。
 
 ### 固定 page 的系統提示簇（caller 寫死 page 值）
 
@@ -51,13 +51,13 @@ entry 0 是全遊戲共用文字庫，661 頁裡多數是名稱表與系統提�
   `fd2_process_xp_and_level_up_for_char`（btl_turn.c:950–961）依序印出，各 stat 訊息
   page 由 `fd2_roll_stat_gain_and_show_message` 帶入。
 - **戰場/存讀檔/寶箱/行軍是非框對白** page 410–440（0x19A–0x1B8）：記錄戰況、讀取戰況、
-  離開戰場、行軍、結束回合、開寶箱（發現 `[SUB_DIALOG_A]`）、道具滿了要交換/丟棄等。
+  離開戰場、行軍、結束回合、開寶箱（發現 `[EMBED_LAST_ACTION_TEXT]`）、道具滿了要交換/丟棄等。
 - **商店招牌** page 495–500（0x1EF–0x1F4）：酒店 / 武器店 / 出口 / 道具店 / 教會 / ？？？。
 - **商店/教會 buy·sell·give·revive·promote 對白** page 501–513、585–596、657–660。其中
   各店 tier 的拒絕/確認頁不是連續段，而是由 7 張 `data_fd2_dialog_shop_*` 表選出
   （src/table/dlgtab.c，位址 0x5265F–0x52736，各 `int16[6]`，以 shop-tier cursor_state
   0..5 索引；值域含 0x1B5/0x1B6/0x1B7/0x1F6/0x1F8–0x1FD/0x293）。升職「移動力增加
-  [NUMBER]點！」固定為 page 0x254（596），由轉職流程印出。
+  [EMBED_NUMBER]點！」固定為 page 0x254（596），由轉職流程印出。
 - **存檔格「Slot N」標頭** page 549（0x225）。src: rndmenu.c:680。
 
 ## Pages
@@ -2929,7 +2929,7 @@ entry 0 是全遊戲共用文字庫，661 頁裡多數是名稱表與系統提�
 
 ```text
 好的，
-[PAGE_BREAK]
+[LINE_ADVANCE]
 就結束本回合的行動吧！
 [END]
 ```
@@ -2945,7 +2945,7 @@ entry 0 是全遊戲共用文字庫，661 頁裡多數是名稱表與系統提�
 
 ```text
 打開寶箱，發現
-[SUB_DIALOG_A]
+[EMBED_LAST_ACTION_TEXT]
 ！
 [END]
 ```
@@ -2961,8 +2961,8 @@ entry 0 是全遊戲共用文字庫，661 頁裡多數是名稱表與系統提�
 
 ```text
 那麼就把
-[SUB_DIALOG_A]
-[PAGE_BREAK]
+[EMBED_LAST_ACTION_TEXT]
+[LINE_ADVANCE]
 放回去吧！
 [END]
 ```
@@ -2971,11 +2971,11 @@ entry 0 是全遊戲共用文字庫，661 頁裡多數是名稱表與系統提�
 
 ```text
 拿起
-[SUB_DIALOG_A]
+[EMBED_LAST_ACTION_TEXT]
 ，
-[PAGE_BREAK]
+[LINE_ADVANCE]
 把
-[SUB_DIALOG_B]
+[EMBED_DROP_SWAP_TEXT]
 放了回去！
 [END]
 ```
@@ -2984,8 +2984,8 @@ entry 0 是全遊戲共用文字庫，661 頁裡多數是名稱表與系統提�
 
 ```text
 打開寶箱，
-[PAGE_BREAK]
-發現[NUMBER]元！
+[LINE_ADVANCE]
+發現[EMBED_NUMBER]元！
 [END]
 ```
 
@@ -3007,7 +3007,7 @@ entry 0 是全遊戲共用文字庫，661 頁裡多數是名稱表與系統提�
 
 ```text
 挖掘寶藏，得到
-[SUB_DIALOG_A]
+[EMBED_LAST_ACTION_TEXT]
 ！
 [END]
 ```
@@ -3016,8 +3016,8 @@ entry 0 是全遊戲共用文字庫，661 頁裡多數是名稱表與系統提�
 
 ```text
 挖掘寶藏，
-[PAGE_BREAK]
-發現[NUMBER]元！
+[LINE_ADVANCE]
+發現[EMBED_NUMBER]元！
 [END]
 ```
 
@@ -3032,9 +3032,9 @@ entry 0 是全遊戲共用文字庫，661 頁裡多數是名稱表與系統提�
 
 ```text
 從敵人身上，
-[PAGE_BREAK]
+[LINE_ADVANCE]
 得到
-[SUB_DIALOG_A]
+[EMBED_LAST_ACTION_TEXT]
 ！
 [END]
 ```
@@ -3050,7 +3050,7 @@ entry 0 是全遊戲共用文字庫，661 頁裡多數是名稱表與系統提�
 
 ```text
 那麼就放棄
-[SUB_DIALOG_A]
+[EMBED_LAST_ACTION_TEXT]
 吧！
 [END]
 ```
@@ -3059,8 +3059,8 @@ entry 0 是全遊戲共用文字庫，661 頁裡多數是名稱表與系統提�
 
 ```text
 從敵人身上，
-[PAGE_BREAK]
-得到[NUMBER]元！
+[LINE_ADVANCE]
+得到[EMBED_NUMBER]元！
 [END]
 ```
 
@@ -3068,7 +3068,7 @@ entry 0 是全遊戲共用文字庫，661 頁裡多數是名稱表與系統提�
 
 ```text
 戰況記錄被破壞了，
-[PAGE_BREAK]
+[LINE_ADVANCE]
 放棄讀取！
 [END]
 ```
@@ -3077,7 +3077,7 @@ entry 0 是全遊戲共用文字庫，661 頁裡多數是名稱表與系統提�
 
 ```text
 現在的隊伍之中，
-[PAGE_BREAK]
+[LINE_ADVANCE]
 似乎沒有人可以裝備喔！
 [END]
 ```
@@ -3092,8 +3092,8 @@ entry 0 是全遊戲共用文字庫，661 頁裡多數是名稱表與系統提�
 ### Page 439  (offset 0x12d6, span 18 bytes)
 
 ```text
-[SUB_DIALOG_A]
-要[NUMBER]元，好嗎？
+[EMBED_LAST_ACTION_TEXT]
+要[EMBED_NUMBER]元，好嗎？
 [END]
 ```
 
@@ -3428,15 +3428,15 @@ entry 0 是全遊戲共用文字庫，661 頁裡多數是名稱表與系統提�
 
 ```text
 毒性發作，
-[PAGE_BREAK]
-HP減少[NUMBER]點！
+[LINE_ADVANCE]
+HP減少[EMBED_NUMBER]點！
 [END]
 ```
 
 ### Page 488  (offset 0x14f4, span 16 bytes)
 
 ```text
-得到經驗[NUMBER]點！
+得到經驗[EMBED_NUMBER]點！
 [END]
 ```
 
@@ -3444,47 +3444,47 @@ HP減少[NUMBER]點！
 
 ```text
 等級上升了！！
-[PARAGRAPH]
+[PAGE_BREAK]
 [END]
 ```
 
 ### Page 490  (offset 0x1516, span 18 bytes)
 
 ```text
-力量上升[NUMBER]點！
-[PARAGRAPH]
+力量上升[EMBED_NUMBER]點！
+[PAGE_BREAK]
 [END]
 ```
 
 ### Page 491  (offset 0x1528, span 18 bytes)
 
 ```text
-耐力上升[NUMBER]點！
-[PARAGRAPH]
+耐力上升[EMBED_NUMBER]點！
+[PAGE_BREAK]
 [END]
 ```
 
 ### Page 492  (offset 0x153a, span 18 bytes)
 
 ```text
-速度上升[NUMBER]點！
-[PARAGRAPH]
+速度上升[EMBED_NUMBER]點！
+[PAGE_BREAK]
 [END]
 ```
 
 ### Page 493  (offset 0x154c, span 20 bytes)
 
 ```text
-MHP上升[NUMBER]點！
-[PARAGRAPH]
+MHP上升[EMBED_NUMBER]點！
+[PAGE_BREAK]
 [END]
 ```
 
 ### Page 494  (offset 0x1560, span 20 bytes)
 
 ```text
-MMP上升[NUMBER]點！
-[PARAGRAPH]
+MMP上升[EMBED_NUMBER]點！
+[PAGE_BREAK]
 [END]
 ```
 
@@ -3541,10 +3541,10 @@ MMP上升[NUMBER]點！
 
 ```text
 這個
-[SUB_DIALOG_A]
+[EMBED_LAST_ACTION_TEXT]
 ，
-[PAGE_BREAK]
-[NUMBER]元，要不要啊？
+[LINE_ADVANCE]
+[EMBED_NUMBER]元，要不要啊？
 [END]
 ```
 
@@ -3572,7 +3572,7 @@ MMP上升[NUMBER]點！
 ### Page 506  (offset 0x15fa, span 14 bytes)
 
 ```text
-[SUB_DIALOG_A]
+[EMBED_LAST_ACTION_TEXT]
 帶不動了！
 [END]
 ```
@@ -3588,17 +3588,17 @@ MMP上升[NUMBER]點！
 
 ```text
 這個
-[SUB_DIALOG_A]
+[EMBED_LAST_ACTION_TEXT]
 ，
-[PAGE_BREAK]
-[NUMBER]元，賣不賣啊？
+[LINE_ADVANCE]
+[EMBED_NUMBER]元，賣不賣啊？
 [END]
 ```
 
 ### Page 509  (offset 0x1634, span 16 bytes)
 
 ```text
-[SUB_DIALOG_A]
+[EMBED_LAST_ACTION_TEXT]
 沒東西可賣！
 [END]
 ```
@@ -3613,7 +3613,7 @@ MMP上升[NUMBER]點！
 ### Page 511  (offset 0x1650, span 14 bytes)
 
 ```text
-[SUB_DIALOG_A]
+[EMBED_LAST_ACTION_TEXT]
 沒東西了！
 [END]
 ```
@@ -3875,7 +3875,7 @@ MMP上升[NUMBER]點！
 ### Page 549  (offset 0x17e0, span 6 bytes)
 
 ```text
-[NUMBER]）
+[EMBED_NUMBER]）
 [END]
 ```
 
@@ -4137,7 +4137,7 @@ MMP上升[NUMBER]點！
 
 ```text
 學會了
-[SUB_DIALOG_A]
+[EMBED_LAST_ACTION_TEXT]
 ！
 [END]
 ```
@@ -4159,10 +4159,10 @@ MMP上升[NUMBER]點！
 ### Page 590  (offset 0x199c, span 24 bytes)
 
 ```text
-[SUB_DIALOG_A]
+[EMBED_LAST_ACTION_TEXT]
 復活
-[PAGE_BREAK]
-要[NUMBER]元，好嗎？
+[LINE_ADVANCE]
+要[EMBED_NUMBER]元，好嗎？
 [END]
 ```
 
@@ -4190,7 +4190,7 @@ MMP上升[NUMBER]點！
 ### Page 594  (offset 0x19e2, span 14 bytes)
 
 ```text
-[SUB_DIALOG_A]
+[EMBED_LAST_ACTION_TEXT]
 要轉職嗎？
 [END]
 ```
@@ -4199,7 +4199,7 @@ MMP上升[NUMBER]點！
 
 ```text
 職業轉成
-[SUB_DIALOG_A]
+[EMBED_LAST_ACTION_TEXT]
 ！
 [END]
 ```
@@ -4207,7 +4207,7 @@ MMP上升[NUMBER]點！
 ### Page 596  (offset 0x19fe, span 18 bytes)
 
 ```text
-移動力增加[NUMBER]點！
+移動力增加[EMBED_NUMBER]點！
 [END]
 ```
 
@@ -4348,7 +4348,7 @@ MMP上升[NUMBER]點！
 
 ```text
 索爾死亡　索菲亞死亡
-[PAGE_BREAK]
+[LINE_ADVANCE]
 卡納恩三世死亡
 [END]
 ```
@@ -4378,7 +4378,7 @@ MMP上升[NUMBER]點！
 
 ```text
 索爾死亡
-[PAGE_BREAK]
+[LINE_ADVANCE]
 米亞斯多德死亡
 [END]
 ```
@@ -4422,7 +4422,7 @@ MMP上升[NUMBER]點！
 
 ```text
 索爾死亡
-[PAGE_BREAK]
+[LINE_ADVANCE]
 塞可邦勒死亡
 [END]
 ```
@@ -4438,7 +4438,7 @@ MMP上升[NUMBER]點！
 
 ```text
 索爾死亡
-[PAGE_BREAK]
+[LINE_ADVANCE]
 密蒂死亡
 [END]
 ```
@@ -4468,7 +4468,7 @@ MMP上升[NUMBER]點！
 
 ```text
 索爾死亡　約拿死亡
-[PAGE_BREAK]
+[LINE_ADVANCE]
 蘭斯洛特死亡
 [END]
 ```
@@ -4484,7 +4484,7 @@ MMP上升[NUMBER]點！
 
 ```text
 索爾死亡
-[PAGE_BREAK]
+[LINE_ADVANCE]
 巴拿羅西亞死亡
 [END]
 ```
@@ -4493,7 +4493,7 @@ MMP上升[NUMBER]點！
 
 ```text
 沼澤怪物之外的
-[PAGE_BREAK]
+[LINE_ADVANCE]
 敵人全滅
 [END]
 ```
@@ -4502,7 +4502,7 @@ MMP上升[NUMBER]點！
 
 ```text
 索爾死亡
-[PAGE_BREAK]
+[LINE_ADVANCE]
 謝多死亡或精靈全滅
 [END]
 ```
@@ -4518,7 +4518,7 @@ MMP上升[NUMBER]點！
 
 ```text
 索爾死亡
-[PAGE_BREAK]
+[LINE_ADVANCE]
 羅蘭死亡　希爾法死亡
 [END]
 ```
@@ -4534,7 +4534,7 @@ MMP上升[NUMBER]點！
 
 ```text
 索爾死亡
-[PAGE_BREAK]
+[LINE_ADVANCE]
 希爾法死亡
 [END]
 ```
@@ -4550,7 +4550,7 @@ MMP上升[NUMBER]點！
 
 ```text
 索爾死亡　希爾法死亡
-[PAGE_BREAK]
+[LINE_ADVANCE]
 卡里斯或羅德曼死亡
 [END]
 ```
@@ -4580,7 +4580,7 @@ MMP上升[NUMBER]點！
 
 ```text
 索爾死亡
-[PAGE_BREAK]
+[LINE_ADVANCE]
 聖寇拉斯死亡
 [END]
 ```
@@ -4596,7 +4596,7 @@ MMP上升[NUMBER]點！
 
 ```text
 索爾死亡
-[PAGE_BREAK]
+[LINE_ADVANCE]
 悠妮或亞齊梅吉死亡
 [END]
 ```
@@ -4612,7 +4612,7 @@ MMP上升[NUMBER]點！
 
 ```text
 索爾死亡
-[PAGE_BREAK]
+[LINE_ADVANCE]
 悠妮死亡
 [END]
 ```
@@ -4628,7 +4628,7 @@ MMP上升[NUMBER]點！
 
 ```text
 索爾死亡
-[PAGE_BREAK]
+[LINE_ADVANCE]
 悠妮死亡
 [END]
 ```
@@ -4644,7 +4644,7 @@ MMP上升[NUMBER]點！
 
 ```text
 索爾死亡
-[PAGE_BREAK]
+[LINE_ADVANCE]
 悠妮死亡
 [END]
 ```
@@ -4660,7 +4660,7 @@ MMP上升[NUMBER]點！
 
 ```text
 索爾死亡
-[PAGE_BREAK]
+[LINE_ADVANCE]
 悠妮死亡
 [END]
 ```
@@ -4669,7 +4669,7 @@ MMP上升[NUMBER]點！
 
 ```text
 本章
-[SUB_DIALOG_A]
+[EMBED_LAST_ACTION_TEXT]
 必須出場！
 [END]
 ```
@@ -4685,10 +4685,10 @@ MMP上升[NUMBER]點！
 
 ```text
 這個
-[SUB_DIALOG_A]
+[EMBED_LAST_ACTION_TEXT]
 ，
-[PAGE_BREAK]
-值[NUMBER]元，要賣嗎？
+[LINE_ADVANCE]
+值[EMBED_NUMBER]元，要賣嗎？
 [END]
 ```
 

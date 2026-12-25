@@ -32,8 +32,8 @@ SAVE_ROSTER, SAVE_UNITS, SAVE_UNIT_COUNT, SAVE_ROSTER_COUNT = 0x8A3, 0x12A3, 0x3
 
 def text_of(tokens) -> str:
     return "".join(glyphs().get(t.value, f"〈{t.value:04X}〉") if t.name == "GLYPH" else
-                   "[NUMBER]" if t.name == "NUMBER" else "/" for t in tokens
-                   if t.name in ("GLYPH", "NUMBER", "PAGE_BREAK", "PARAGRAPH"))
+                   "[EMBED_NUMBER]" if t.name == "EMBED_NUMBER" else "/" for t in tokens
+                   if t.name in ("GLYPH", "EMBED_NUMBER", "LINE_ADVANCE", "PAGE_BREAK"))
 
 
 def name_of(archive: FdtxtArchive, char_id: int) -> str:

@@ -3,7 +3,7 @@
 Notation:
     [NAME]              a speaker box opens; NAME comes from the judges' records
                         (rebuild_info/records/dialog_speakers/, read by tools/dialog_speakers/)
-    [PAGE_BREAK] ...    the other control codes, by their fdtxt_parser.py name
+    [LINE_ADVANCE] ...  the other control codes, by their fdtxt_parser.py name
     a character         a glyph, from assets/tables/glyph_id_to_character.csv
     〈NNNN〉            a glyph without a character
 
@@ -41,8 +41,8 @@ def render_page(archive: FdtxtArchive, speakers: Speakers, idx: int, page: int) 
     for tok in tokenize(archive.page_bytes(idx, page)):
         if tok.name == "GLYPH":
             text += glyphs().get(tok.value, f"〈{tok.value:04X}〉")
-        elif tok.name == "NUMBER":
-            text += "[NUMBER]"
+        elif tok.name == "EMBED_NUMBER":
+            text += "[EMBED_NUMBER]"
         else:
             if text:
                 lines.append(text)

@@ -20,8 +20,8 @@ from kb_doc import Doc, KbError, Outcome, Rule, runs  # noqa: E402
 import fdtxt_parser  # noqa: E402  (tools/decoders/, on the path through facts)
 from fdtxt_parser import glyphs  # noqa: E402
 
-CONTROLS = {name for name, _ in fdtxt_parser.OPCODES.values() if not name.startswith("PORTRAIT_")}
-OWN_LINE = CONTROLS - {"NUMBER"}
+CONTROLS = {name for name, _ in fdtxt_parser.OPCODES.values() if not name.startswith("SPEAKER_")}
+OWN_LINE = CONTROLS - {"EMBED_NUMBER"}
 SPEAKER = "[說話者]"
 KEYS = {"kind", "basis", "file", "entry", "heading", "nth", "block", "pages"}
 
@@ -34,13 +34,13 @@ def decode(page: bytes) -> list[str]:
     for t in fdtxt_parser.tokenize(page):
         if t.name == "GLYPH":
             cur += glyphs().get(t.value, f"〈{t.value:04X}〉")
-        elif t.name == "NUMBER":
-            cur += "[NUMBER]"
+        elif t.name == "EMBED_NUMBER":
+            cur += "[EMBED_NUMBER]"
         else:
             if cur:
                 lines.append(cur)
             cur = ""
-            lines.append(SPEAKER if t.name.startswith("PORTRAIT_") else f"[{t.name}]")
+            lines.append(SPEAKER if t.name.startswith("SPEAKER_") else f"[{t.name}]")
     return lines + ([cur] if cur else [])
 
 

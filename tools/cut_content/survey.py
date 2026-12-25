@@ -268,7 +268,7 @@ class Survey:
 
     def page_text(self, entry: int, page: int) -> str:
         return "".join(self.glyph_chars.get(t.value, "?") if t.name == "GLYPH" else
-                       "／" if t.name in ("PAGE_BREAK", "PARAGRAPH") else "" for t in self.d.tokens(entry, page))
+                       "／" if t.name in ("LINE_ADVANCE", "PAGE_BREAK") else "" for t in self.d.tokens(entry, page))
 
     # ------------------------------------------------------------ result
     @cached_property

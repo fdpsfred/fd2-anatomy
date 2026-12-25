@@ -23,12 +23,7 @@ STATUSES = ("確定", "待確認")
 CHAR_COLUMNS = ["char_id", "name", "status", "picture", "basis", "judge", "note"]
 PLACE_COLUMNS = ["entry", "page", "n", "op", "operand", "name", "status", "basis", "judge", "note"]
 ENTRY_COLUMNS = ["entry", "by_char_id", "by_slot", "judge", "note"]
-OPS = {
-    "PORTRAIT_LEFT_BY_ID": "TOP_BY_CHAR_ID",
-    "PORTRAIT_RIGHT_BY_ID": "BOTTOM_BY_CHAR_ID",
-    "PORTRAIT_LEFT_BY_CHAR": "TOP_BY_SLOT",
-    "PORTRAIT_RIGHT_BY_CHAR": "BOTTOM_BY_SLOT",
-}
+OPS = {name: name.removeprefix("SPEAKER_") for name, _ in OPCODES.values() if name.startswith("SPEAKER_")}
 CONTROLS = {name for name, _ in OPCODES.values()}
 HEX2 = re.compile(r"0x[0-9A-F]{2}")
 

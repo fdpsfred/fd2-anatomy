@@ -1,0 +1,91 @@
+n	doc	source	text	conclusion
+1	resource_info/fdshap.md	.scratch/src-ghidra-refine-run/phase1_followups.tsv n=5	屬性 byte 的位元 0x08/0x80/0x10/0x04 由哪個消費者處理（0x12B5C、0x12B6B、0x121CB、0x121E2）	
+2	resource_info/figani.md	.scratch/src-ghidra-refine-run/phase1_followups.tsv n=228	見該列	
+3	resource_info/figani.md	.scratch/src-ghidra-refine-run/phase1_followups.tsv n=229	見該列	
+4	resource_info/figani.md	.scratch/src-ghidra-refine-run/phase1_followups.tsv n=309	見該列	
+5	resource_info/figani.md	.scratch/src-ghidra-refine-run/phase1_followups.tsv n=362	見該列	
+6	resource_info/dato.md	.scratch/src-ghidra-refine-run/phase1_followups.tsv n=255	畫格 0 位移：0x19B9F 只讀低 byte，0x16579 讀 dword	
+7	resource_info/fdfield.md	.scratch/src-ghidra-refine-run/phase1_followups.tsv n=314	AI 參數 +0x35/+0x36 的兩種用途；出場紀錄 +0x12/+0x13	
+8	assets/tables/item_effect.md	.scratch/src-ghidra-refine-run/phase1_followups.tsv n=541	+0x16 是目標選取模式／隊伍篩選，不是尾端 byte	
+9	resource_info/fdfield.md	.scratch/src-ghidra-refine-run/phase3_kb_followups.tsv n=1	出場紀錄欄位名與 spawn_group；只處理屬於本文件的部分	
+10	resource_info/fdfield.md	.scratch/src-ghidra-refine-run/phase3_kb_followups.tsv n=3	出場紀錄欄位名與 spawn_group；只處理屬於本文件的部分	
+11	resource_info/fdfield.md	.scratch/src-ghidra-refine-run/phase3_kb_followups.tsv n=17	出場紀錄欄位名與 spawn_group；只處理屬於本文件的部分	
+12	assets/races.md	.scratch/src-ghidra-refine-run/phase3_kb_followups.tsv n=3	第 28～34 行附近的 race_id 與 spawn_group 混用	
+13	assets/tables/class_promotion.md	.scratch/src-ghidra-refine-run/phase3_kb_followups.tsv n=9	索引是轉職後的形態 form_id − PROMOTED_FORM_BASE	
+14	resource_info/fdother.md	.scratch/src-ghidra-refine-run/phase3_kb_followups.tsv n=10	0x2A 第 24 章背景：沒有文字，畫面往下捲	
+15	resource_info/codecs.md	.scratch/src-ghidra-refine-run/phase3_kb_followups.tsv n=19	blitspr.c 行號過時；正文不寫行號	
+16	assets/tables/job_magic_resist.md	.scratch/src-ghidra-refine-run/phase3_kb_followups.tsv n=20	src/ 沒有這個全域，是 fd2_calc_magic_damage 的區域陣列初值，int32	
+17	assets/jobs.md	.scratch/src-ghidra-refine-run/phase3_kb_followups.tsv n=21	抗性表的稱呼與元素型別 int32	
+18	assets/tables/enemy_data.md	.scratch/src-ghidra-refine-run/phase3_kb_followups.tsv n=21	抗性表的稱呼與元素型別 int32	
+19	assets/tables/job_crit.md	.scratch/src-ghidra-refine-run/phase3_kb_followups.tsv n=21	抗性表的稱呼與元素型別 int32	
+20	assets/tables/_index.md	.scratch/src-ghidra-refine-run/phase3_kb_followups.tsv n=21	抗性表的稱呼與元素型別 int32	
+21	resource_info/fdfield.md	第 39 張 Comments：第 32 張（runtime_char）	AI 類別 3／9 目標角色、4／7／10 目的格；依據 rebuild_info/records/data/runtime_char.md 第 131、146 行	
+22	resource_info/fdother.md	第 39 張 Comments：第 32 張（play_sfx）	0x1F 是整個執行期間共用的音效庫，引用 enum common_sfx；rebuild_info/records/data/param_fd2_play_sfx_with_handle.md	
+23	resource_info/save_format.md	第 39 張 Comments：第 60 張第一批	rebuild_info/records/data/base_save_file.md：可加註 SAVE_FILE_SIZE、SAVE_FILE_CHECKSUM_OFFSET	
+24	assets/characters.md	第 39 張 Comments：第 60 張第一批	rebuild_info/records/data/consts_char_id.md 第 93 行：成長表索引就是形態編號	
+25	assets/races.md	第 39 張 Comments：第 60 張第一批	rebuild_info/records/data/consts_race_id.md 第 61 行：種族值的四個用途	
+26	assets/text/global_text.md	第 39 張 Comments：第 60 張第一、三批	rebuild_info/records/data/consts_fdtxt_page.md 第 67 行：種族列的索引是 race_id；頁 0x96 同時是種族 0x0A 與職業 0x00	
+27	assets/tables/class_promotion.md	第 39 張 Comments：第 60 張第一批	rebuild_info/records/data/consts_promotion.md：轉職目標是形態編號，0x34 是悠妮召喚師、0x5A 是精靈契印	
+28	assets/characters.md	第 39 張 Comments：第 60 張第一批	rebuild_info/records/data/consts_promotion.md：轉職目標是形態編號，0x34 是悠妮召喚師、0x5A 是精靈契印	
+29	assets/jobs.md	第 39 張 Comments：第 60 張第一批	rebuild_info/records/data/consts_promotion.md：轉職目標是形態編號，0x34 是悠妮召喚師、0x5A 是精靈契印	
+30	assets/items.md	第 39 張 Comments：第 60 張第一批	rebuild_info/records/data/consts_promotion.md：轉職目標是形態編號，0x34 是悠妮召喚師、0x5A 是精靈契印	
+31	assets/tables/item_effect.md	第 39 張 Comments：第 60 張第一批	rebuild_info/records/data/consts_item_use_effect.md：20 個使用效果代碼（代碼表的正本放 item_effect.md，items.md 核對有沒有寫錯的效果）	
+32	assets/items.md	第 39 張 Comments：第 60 張第一批	rebuild_info/records/data/consts_item_use_effect.md：20 個使用效果代碼（代碼表的正本放 item_effect.md，items.md 核對有沒有寫錯的效果）	
+33	assets/items.md	第 39 張 Comments：第 60 張第一批	rebuild_info/records/data/consts_spell_data.md 第 46～48 行：傳送法杖的使用條件與扣 MP；MP 下溢由編排者另外驗證，文件只寫條件	
+34	assets/jobs.md	第 39 張 Comments：第 60 張第一批	rebuild_info/records/data/consts_job_id.md：行動選單的職業加成沒有上限（若文件有寫）	
+35	assets/characters.md	第 39 張 Comments：第 60 張第一批	rebuild_info/records/data/consts_ch16_rule.md 第 55 行：第 16 章招募的三個條件（若文件有寫）；rebuild_info/records/data/consts_exp_level_rule.md：0x1E／0x1F 是蓋亞與渥德	
+36	assets/tables/enemy_data.md	第 39 張 Comments：第 60 張第二批	rebuild_info/records/data/enemy_data.md：新欄位名、enemy_data[68]、職業 0x1B／0x1C	
+37	assets/tables/_index.md	第 39 張 Comments：第 60 張第二批	rebuild_info/records/data/enemy_data.md：新欄位名、enemy_data[68]、職業 0x1B／0x1C	
+38	assets/items.md	第 39 張 Comments：第 60 張第二批	rebuild_info/records/data/inventory_slot.md 第 83 行：武器類與防具類各一件，巨岩鎧／魔神甲／魔岩鎧例外	
+39	assets/tables/item_effect.md	第 39 張 Comments：第 60 張第二批	rebuild_info/records/data/item_effect.md 與 object3_00060000.md 第 261 行：+2～+8 有號、+15／+16 合併、+17／+18／+19／+22 欄名與意義、表起點	
+40	assets/tables/_index.md	第 39 張 Comments：第 60 張第二批	rebuild_info/records/data/item_effect.md 與 object3_00060000.md 第 261 行：+2～+8 有號、+15／+16 合併、+17／+18／+19／+22 欄名與意義、表起點	
+41	resource_info/figani.md	第 39 張 Comments：第 60 張第二批	rebuild_info/records/data/consts_figani_resource.md：檔頭三個 byte、第 3 筆資源、呼叫者表、姿勢資料塊的 x、y 位移	
+42	assets/tables/character_growth.md	第 39 張 Comments：第 60 張第二批	rebuild_info/records/data/character_growth.md：五個 stat_growth_range，索引是形態編號	
+43	assets/tables/_index.md	第 39 張 Comments：第 60 張第二批	rebuild_info/records/data/character_growth.md：五個 stat_growth_range，索引是形態編號	
+44	assets/tables/character_base.md	第 39 張 Comments：第 60 張第二批	rebuild_info/records/data/character_base.md：+8 是法術位元圖、+0x0C 前 2 個是已裝備道具	
+45	assets/tables/_index.md	第 39 張 Comments：第 60 張第二批	rebuild_info/records/data/character_base.md：+8 是法術位元圖、+0x0C 前 2 個是已裝備道具	
+46	assets/tables/spell_effect.md	rebuild_info/records/data/spell_effect.md 第 61、73 行（編排者補列）	+3 是範圍代碼；+3、+4、+6 的欄名與意義	
+47	assets/tables/_index.md	rebuild_info/records/data/spell_effect.md 第 61、73 行（編排者補列）	+3 是範圍代碼；+3、+4、+6 的欄名與意義	
+48	assets/jobs.md	第 39 張 Comments：第 60 張第三批	rebuild_info/records/data/consts_job_id.md 第 93 行：職業共 29 個（0x00～0x1C），村民、卡納恩三世、沼澤怪物、達克塞的職業	
+49	assets/enemies.md	第 39 張 Comments：第 60 張第三批	rebuild_info/records/data/consts_job_id.md 第 93 行：職業共 29 個（0x00～0x1C），村民、卡納恩三世、沼澤怪物、達克塞的職業	
+50	assets/characters.md	第 39 張 Comments：第 60 張第三批	rebuild_info/records/data/consts_job_id.md 第 93 行：職業共 29 個（0x00～0x1C），村民、卡納恩三世、沼澤怪物、達克塞的職業	
+51	assets/proper_nouns.md	第 39 張 Comments：第 60 張第三批	rebuild_info/records/data/consts_job_id.md 第 93 行：職業共 29 個（0x00～0x1C），村民、卡納恩三世、沼澤怪物、達克塞的職業	
+52	.claude/skills/fd2-knowledge/SKILL.md	第 39 張 Comments：第 60 張第三批	說明檔的「job IDs (00h-1Ah)」	
+53	resource_info/fdfield.md	第 39 張 Comments：第 60 張第三批	rebuild_info/records/data/object2_00053a4d.md：出場位置表格式、出場紀錄 +0x02 與 +0x15	
+54	resource_info/fdother.md	第 39 張 Comments：第 60 張第三批	rebuild_info/records/data/object2_00053a6d.md：第 0x03 項是 23 張色盤轉換表	
+55	assets/spells.md	第 39 張 Comments：第 60 張第五批	rebuild_info/records/data/params_battle_battle.md 第 87 行：解除狀態時的回復量、附加狀態時的傷害量恆為 9；fd2_find_equipped_item_by_kind 第 2 個參數	
+56	assets/items.md	第 39 張 Comments：第 60 張第五批	rebuild_info/records/data/params_battle_battle.md 第 87 行：解除狀態時的回復量、附加狀態時的傷害量恆為 9；fd2_find_equipped_item_by_kind 第 2 個參數	
+57	assets/tables/spell_effect.md	第 39 張 Comments：第 60 張第五批	rebuild_info/records/data/params_battle_battle.md 第 87 行：解除狀態時的回復量、附加狀態時的傷害量恆為 9；fd2_find_equipped_item_by_kind 第 2 個參數	
+58	assets/tables/item_effect.md	第 39 張 Comments：第 60 張第五批	rebuild_info/records/data/params_battle_battle.md 第 87 行：解除狀態時的回復量、附加狀態時的傷害量恆為 9；fd2_find_equipped_item_by_kind 第 2 個參數	
+59	resource_info/save_format.md	第 39 張 Comments：第 60 張第六批	rebuild_info/records/data/object2_00053a81.md「重大翻案」：三個改名	
+60	resource_info/tai.md	第 39 張 Comments：第 60 張第六批 B	rebuild_info/records/data/param_fd2_load_dat_resource.md：第 3 筆是空白佔位資源	
+61	resource_info/fdother.md	第 39 張 Comments：第 60 張第六批 B	rebuild_info/records/data/param_fd2_load_dat_resource.md：預設 0x10 一列、0x07／0x0D 的用途	
+62	assets/proper_nouns.md	第 39 張 Comments：第 60 張第七批	rebuild_info/records/data/params_rsrc_rsrc.md：0x4B、0x80～0x84 的識別字與用途	
+63	resource_info/fdtxt.md	第 39 張 Comments：第 60 張第八批	rebuild_info/records/data/rest_dialog_dialog.md 第 115、123 行：−0x11／−0x12 的運算元是角色編號，0x27 例外；0x728／0x9017 左右（要讀 0x4E8AF／0x4E8E1）	
+64	src/dialog/dialog.c	第 39 張 Comments：第 60 張第八批	0x161A2 的 0x27 取名	
+65	resource_info/chinese_glyph_encoding.md	第 39 張 Comments：第 60 張第九批	rebuild_info/records/data/rest_gfx_blitspr.md：字形 10 不畫；金錢數字圖跳過的 4 byte 是寬、高	
+66	assets/text/glyph_table.md	第 39 張 Comments：第 60 張第九批	rebuild_info/records/data/rest_gfx_blitspr.md：字形 10 是「A」但不畫	
+67	resource_info/fdother.md	第 39 張 Comments：第 60 張第九批	rebuild_info/records/data/rest_gfx_blitspr.md：金錢數字圖開頭 4 byte 是一般圖像的寬、高（0x2D63C-0x2D647）（若文件有寫）	
+68	resource_info/save_format.md	第 39 張 Comments：第 60 張第十二次執行	rebuild_info/records/data/rest_life_main.md 第 73 行：struct 名與欄位名、+0x30C4 的名稱、主選單第 3 項	
+69	resource_info/figani.md	第 39 張 Comments：第 64 張請求 5	rebuild_info/records/requests/5-*.md：三張表是區域陣列初值；0x51F75 是音效樣本索引。另見 requests/25-*.md 第 81 行	
+70	resource_info/fdother.md	第 39 張 Comments：第 64 張請求 4	rebuild_info/records/requests/4-*.md：0x526D7 是 town_picture_resource 的初值；另見 requests/25-*.md 第 81 行（0x525D6）	
+71	assets/tables/chapter_town_metadata.md	第 39 張 Comments：第 64 張請求 4	rebuild_info/records/requests/4-*.md：0x526D7 是 fd2_chapter_transition_menu 區域陣列 town_picture_resource 的初值（文件原名 chapter_intro_metadata.md）	
+72	resource_info/dato.md	第 39 張 Comments：第 45 張（頭像）	0x27、0x4B、0x80～0x84 的用途；characters.tsv	
+73	assets/proper_nouns.md	第 39 張 Comments：第 45 張（頭像）	0x27、0x4B、0x80～0x84；名稱待使用者在第 71 張過目，不寫成定案人名	
+74	resource_info/fdtxt.md	第 39 張 Comments：第 45 張（控制碼）	控制碼名稱統一、章節對話現在輸出人名、LINE_ADVANCE／PAGE_BREAK／PARAGRAPH 的名稱	
+75	src/include/dialog.h、src/anim/aniend.c	第 39 張 Comments：第 45 張（src/）	DIALOG_OP_SPEAKER_TOP_BY_CHAR_ID 註解的 0x27 例外；頭像 0x69 的名稱	
+76	assets/items.md	第 67 張 Comments	8 個名稱與遊戲字串不同（光束砲、激水砲、火焰、冰焰、祭師袍、武神鬥服、草藥、退麻藥），缺 0x7D、0x7E	
+77	assets/text/endgame_text.md	.scratch/src-ghidra-refine-run/speaker_kb_followups.md「第 1 章」	第 32 筆第 10 頁沒有程式顯示（最後一次在 0x327AF）	
+78	resource_info/fdtxt.md	.scratch/src-ghidra-refine-run/speaker_kb_followups.md「第 4 章」	神秘商店熱鍵：fdtxt.md 寫 Shift+F1，章節文件寫 Shift+F4，查證哪個對	
+79	assets/tables/job_crit.md	rebuild_info/records/data/object2_000521b3.md 第 165～166 行（編排者補列）	暴擊率表筆數、索引 job_id − 1	
+80	assets/text/global_text.md	rebuild_info/records/data/runtime_char.md 第 189 行	舊欄位名 archetype_flag 等	
+81	assets/races.md	rebuild_info/records/data/runtime_char.md 第 140、189 行	archetype_flag 是 race_id	
+82	tools/decoders/fdfield_char_spawn_decoder.py 等	.scratch/src-ghidra-refine-run/phase3_kb_followups.tsv n=2	AI_CLASS_NAMES 與 enum ai_class 不一致；鍵名 race_id 改 spawn_group	
+83	program_info/（第 42 張）	第 39 張 Comments：第 60 張第一批	rebuild_info/records/data/base_work_area_geometry.md（gfx.md）：屬於 program_info/，移交第 42 張	
+84	program_info/（第 42 張）	第 39 張 Comments：第 60 張第一批	rebuild_info/records/data/base_composite_area.md（gfx.md）：屬於 program_info/，移交第 42 張	
+85	program_info/（第 42 張）	第 39 張 Comments：第 60 張第一批	rebuild_info/records/data/consts_exp_level_rule.md（known_bugs.md、battle.md）：屬於 program_info/，移交第 42 張	
+86	program_info/（第 42 張）	第 39 張 Comments：第 60 張第一批	rebuild_info/records/data/consts_target_candidate_buffer.md（fd2_compute_aoe_targets）：屬於 program_info/，移交第 42 張	
+87	program_info/（第 42 張）	第 39 張 Comments：第 60 張第一批	rebuild_info/records/data/consts_ch16_rule.md（field.md 第 245 行）：屬於 program_info/，移交第 42 張	
+88	program_info/（第 42 張）	第 39 張 Comments：第 60 張第一批	rebuild_info/records/data/consts_job_id.md 第 94 行（spell.md）：屬於 program_info/，移交第 42 張	
+89	program_info/（第 42 張）	第 39 張 Comments：第 60 張第一批	rebuild_info/records/data/consts_char_id.md（ui_menu.md 的 0x79）：屬於 program_info/，移交第 42 張	
+90	program_info/（第 42 張）	第 39 張 Comments：第 60 張第一批	rebuild_info/records/data/consts_spell_data.md（傳送法杖 MP 下溢）：屬於 program_info/，移交第 42 張	

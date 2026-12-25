@@ -19,17 +19,18 @@ Per-entry layout:
     bytes [2*N .. ]     : page bytecode payloads, contiguous.
 
 Page bytecode opcodes (u16 little-endian):
-    0xFFFF  END                          terminate page
-    0xFFFE  PAGE_BREAK                   wait-for-key
-    0xFFFD  PARAGRAPH                    paragraph break + cinematic scroll
-    0xFFFC  SUB_DIALOG_A                 recurse using last_action_sprite_id
-    0xFFFB  SUB_DIALOG_B                 recurse using drop_dialog_swap_text_id
-    0xFFFA  NUMBER                       runtime numeric substitution
-    0xFFEF  PORTRAIT_LEFT_BY_ID  arg     top box, speaker = char_id arg, portrait = its form_id
-                                         (0x27 is used as the portrait itself)
-    0xFFEE  PORTRAIT_RIGHT_BY_ID arg     bottom box, speaker = char_id arg
-    0xFFED  PORTRAIT_LEFT_BY_CHAR arg    top box, speaker = runtime_char[arg]
-    0xFFEC  PORTRAIT_RIGHT_BY_CHAR arg   bottom box, speaker = runtime_char[arg]
+(names: enum dialog_opcode in src/include/dialog.h, without DIALOG_OP_)
+    0xFFFF  END                             end of the page
+    0xFFFE  LINE_ADVANCE                    next line, no key wait
+    0xFFFD  PAGE_BREAK                      next line, then wait for a key
+    0xFFFC  EMBED_LAST_ACTION_TEXT          draw the entry 0 page of the last action here
+    0xFFFB  EMBED_DROP_SWAP_TEXT            draw the entry 0 page of the dropped item here
+    0xFFFA  EMBED_NUMBER                    draw a number here
+    0xFFEF  SPEAKER_TOP_BY_CHAR_ID arg      top box, speaker = char_id arg, portrait = its form_id
+                                            (0x27 is used as the portrait itself)
+    0xFFEE  SPEAKER_BOTTOM_BY_CHAR_ID arg   bottom box, speaker = char_id arg
+    0xFFED  SPEAKER_TOP_BY_SLOT arg         top box, speaker = runtime_char[arg]
+    0xFFEC  SPEAKER_BOTTOM_BY_SLOT arg      bottom box, speaker = runtime_char[arg]
     other (0x0000..0xFFEB)               TEXT glyph index into chinese_font_sheet
 
 CLI:
@@ -193,15 +194,15 @@ class FdtxtArchive:
 
 OPCODES = {
     0xFFFF: ("END", 0),
-    0xFFFE: ("PAGE_BREAK", 0),
-    0xFFFD: ("PARAGRAPH", 0),
-    0xFFFC: ("SUB_DIALOG_A", 0),
-    0xFFFB: ("SUB_DIALOG_B", 0),
-    0xFFFA: ("NUMBER", 0),
-    0xFFEF: ("PORTRAIT_LEFT_BY_ID", 1),
-    0xFFEE: ("PORTRAIT_RIGHT_BY_ID", 1),
-    0xFFED: ("PORTRAIT_LEFT_BY_CHAR", 1),
-    0xFFEC: ("PORTRAIT_RIGHT_BY_CHAR", 1),
+    0xFFFE: ("LINE_ADVANCE", 0),
+    0xFFFD: ("PAGE_BREAK", 0),
+    0xFFFC: ("EMBED_LAST_ACTION_TEXT", 0),
+    0xFFFB: ("EMBED_DROP_SWAP_TEXT", 0),
+    0xFFFA: ("EMBED_NUMBER", 0),
+    0xFFEF: ("SPEAKER_TOP_BY_CHAR_ID", 1),
+    0xFFEE: ("SPEAKER_BOTTOM_BY_CHAR_ID", 1),
+    0xFFED: ("SPEAKER_TOP_BY_SLOT", 1),
+    0xFFEC: ("SPEAKER_BOTTOM_BY_SLOT", 1),
 }
 
 

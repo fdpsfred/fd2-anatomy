@@ -6,6 +6,7 @@ Expected transcripts are written out here by hand; the records of the first grou
 """
 from __future__ import annotations
 
+import re
 import subprocess
 import sys
 import tempfile
@@ -17,7 +18,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "decoders"))
 import fdtxt_dialog_decoder as decoder  # noqa: E402
 from speakers import (CHAR_COLUMNS, ENTRY_COLUMNS, PLACE_COLUMNS, RecordError, Speakers)  # noqa: E402
-from fdtxt_parser import FdtxtArchive  # noqa: E402
+from fdtxt_parser import OPCODES, FdtxtArchive  # noqa: E402
 
 ARCHIVE = FdtxtArchive.from_default()
 SOL = "0x00\t甲\t確定\t圖\t0x1\tagent\t"
@@ -82,12 +83,21 @@ class Records(Case):
         self.assertProblem(self.load([SOL.replace("agent", "script")]), "判斷者")
 
 
+class ControlCodes(unittest.TestCase):
+    def test_names_and_values_are_those_of_the_source(self):
+        header = (HERE.parents[1] / "src" / "include" / "dialog.h").read_text(encoding="utf-8")
+        body = re.search(r"enum dialog_opcode \{(.*?)\};", header, re.S).group(1)
+        source = {int(v, 0) & 0xFFFF: n for n, v in re.findall(r"DIALOG_OP_(\w+)\s*=\s*(-\w+)", body)}
+        self.assertEqual(len(source), 10)
+        self.assertEqual({value: name for value, (name, _) in OPCODES.items()}, source)
+
+
 class Transcript(Case):
     def test_page_with_names(self):
         s = self.load([SOL, THIEF, "0x04\t戊\t確定\t圖\t0x1\tagent\t"])
         self.assertEqual(decoder.render_page(ARCHIVE, s, 4, 1).split("\n")[:9], [
-            "[乙]", "『你們想到賽拉村嗎？", "[PAGE_BREAK]", "　你們是來幹什麼的？』", "[PAGE_BREAK]",
-            "[甲]", "『干你屁事！不要礙路！』", "[PAGE_BREAK]", "[乙]"])
+            "[乙]", "『你們想到賽拉村嗎？", "[LINE_ADVANCE]", "　你們是來幹什麼的？』", "[LINE_ADVANCE]",
+            "[甲]", "『干你屁事！不要礙路！』", "[LINE_ADVANCE]", "[乙]"])
 
     def test_a_place_row_overrides_the_character_table(self):
         s = self.load([SOL, THIEF], ["4\t6\t1\tTOP_BY_CHAR_ID\t0x61\t己\t確定\t0x1\tagent\t"])

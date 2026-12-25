@@ -331,7 +331,7 @@ def portraits(sv) -> Kind:
             show(form, f"data_fd2_ui_town_menu_speaker_portrait_id_table[{i}]")
     for entry, page in sorted(sv.pages_shown):
         for t in sv.d.tokens(entry, page):
-            if t.name.startswith("PORTRAIT") and t.name.endswith("BY_ID"):
+            if t.name.startswith("SPEAKER") and t.name.endswith("BY_CHAR_ID"):
                 c = t.args[0]
                 for form in ({c} if c not in sv.u.promotions else {c, *sv.u.promotions[c]}):
                     if form < n:
