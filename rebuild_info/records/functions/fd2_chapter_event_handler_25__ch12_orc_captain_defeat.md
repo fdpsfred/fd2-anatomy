@@ -1,4 +1,4 @@
-# fd2_chapter_event_handler_25__ch12_orc_leader_defeat
+# fd2_chapter_event_handler_25__ch12_orc_captain_defeat
 
 判斷者：agent
 

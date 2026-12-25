@@ -868,7 +868,8 @@ void fd2_animate_warp_light_fade_out(uint32 anim_tile_x, uint32 anim_tile_y,
  *
  * On return the VGA palette is still nearly white; the caller restores it or
  * goes on from white. Neither load frees the bank loaded before it (see
- * fd2_load_spell_sfx_bank), so the first one stays allocated. The result
+ * fd2_load_spell_sfx_bank), so the first bank is lost here and
+ * the second at the next load. The result
  * of malloc is not checked.
  *
  * The original has no RET: 0x2474F jumps to 0x10B46 (ADD ESP,8 / POP
@@ -996,6 +997,8 @@ void fd2_cast_screen_wide_spell_with_fade(uint32 epicenter_tile_x,
  *   - The caster background buffer is freed twice (0x27E80 and 0x27EAD).
  *   - fd2_play_sfx_with_handle(bank, SFX_STOP, 1) is called before the
  *     bank pointer is tested for 0 (0x27F22-0x27F3B).
+ *   - base_damage minus the target's DP is not checked for a negative value
+ *     (0x27C31-0x27C35): the technique then heals the target and gives negative EXP.
  * ---------------------------------------------------------------- */
 void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
                                       int n_targets, uint8 *target_idx_buf)

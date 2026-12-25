@@ -184,6 +184,8 @@ int /* enum field_command_result */ fd2_field_command_menu_loop(void)
  *                      earned (capped at EXP_GAIN_PER_ACTION_MAX) and run
  *                      the chapter's post-action handler, the end-of-turn
  *                      check and the chapter event the action triggered.
+ *                      When that check runs the turn cycle, the event is
+ *                      cleared there (0x1D853) and lost.
  *   F1, PgUp           tactical overview map.
  *   F2, Home           status screen of the selectable unit under the
  *                      cursor.
@@ -506,7 +508,8 @@ int fd2_player_action_menu_loop(uint32 char_idx)
  *   - attack is disabled when the unit has no weapon equipped, or when no
  *     enemy stands inside the weapon's reach from the cursor tile
  *     (fd2_compute_aoe_targets with range_max as the range code and
- *     range_min as the excluded inner radius, counting only);
+ *     range_min as the excluded inner radius, counting only).
+ * After it has slid open (0x18E67), so they look enabled during the slide:
  *   - item is disabled when the inventory is empty;
  *   - spell is disabled when the unit has no usable spell or is silenced.
  * data_fd2_battle_pending_xp_credit is cleared first. sprite_groups holds

@@ -206,7 +206,7 @@ commit：3582bba4d
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 第 4、7、9、13、14、25、26 章的項目 | src src/field/chevt1.c:592-596 fd2_chapter_event_handler_0c__ch4_orc_flee；src src/field/chevt1.c:479-486 fd2_chapter_event_handler_08__ch13_first_time；src src/field/chevt1.c:1654-1658 fd2_chapter_event_handler_0a__ch14_first_time；src src/field/chevt1.c:1126-1134 fd2_chapter_event_handler_19__ch7_first_time；src src/field/chevt1.c:1156-1159 fd2_chapter_event_handler_1a__ch7_char_cond；src src/field/chend1.c:312-326 fd2_chapter_07_end；src src/field/chevt1.c:1318 fd2_chapter_event_handler_1e__ch9_laiting_defeat；src src/field/chevt1.c:1353-1355 fd2_chapter_event_handler_1f__ch9_reinforcement；src src/field/chevt2.c:388-398 fd2_chapter_event_handler_37__ch25_first_time；src src/field/chevt2.c:622-660 fd2_chapter_event_handler_3d__ch26_ward_recruit；src src/field/chend2.c:810-822 fd2_chapter_26_end | 修改 | 原說第 26 章的 0xC 決定「寶箱路線」，它是渥德是否加入的旗標；原只列兩章，補齊全部使用處 |
+| 第 4、7、9、13、14、25、26 章的項目 | src src/field/chevt1.c:592-596 fd2_chapter_event_handler_0c__ch4_orc_flee；src src/field/chevt1.c:479-486 fd2_chapter_event_handler_08__ch13_first_time；src src/field/chevt1.c:1654-1658 fd2_chapter_event_handler_0a__ch14_first_time；src src/field/chevt1.c:1126-1134 fd2_chapter_event_handler_19__ch7_first_time；src src/field/chevt1.c:1156-1159 fd2_chapter_event_handler_1a__ch7_char_cond；src src/field/chend1.c:312-326 fd2_chapter_07_end；src src/field/chevt1.c:1318；src src/field/chevt1.c:1353-1355 fd2_chapter_event_handler_1f__ch9_reinforcement；src src/field/chevt2.c:388-398 fd2_chapter_event_handler_37__ch25_first_time；src src/field/chevt2.c:622-660 fd2_chapter_event_handler_3d__ch26_ward_recruit；src src/field/chend2.c:810-822 fd2_chapter_26_end | 修改 | 原說第 26 章的 0xC 決定「寶箱路線」，它是渥德是否加入的旗標；原只列兩章，補齊全部使用處 |
 | 第 25 章的項目 0：索爾與火龍（0x11）戰鬥後火龍倒下才設定，並給予炎龍劍 | src src/field/chevt2.c:385-398 fd2_chapter_event_handler_37__ch25_first_time；ghidra 0x353DA fd2_chapter_event_handler_37__ch25_first_time；data FDFIELD.DAT[73]+0x9D-0xB6 | 修改 | 原文沒有寫，補上 |
 | 第 27～30 章的項目 | src src/field/chevt2.c:691-694 fd2_chapter_event_handler_3e__ch27_dyn_turn_event；src src/field/chevt2.c:768-782 fd2_chapter_event_handler_40__ch27_mech_defeat_seq；src src/field/chevt2.c:814-817 fd2_chapter_event_handler_41__ch28_dyn_turn_event；src src/field/chevt2.c:921-927 fd2_chapter_event_handler_44__ch28_dialog_with_state；src src/field/chevt2.c:954-959 fd2_chapter_event_handler_45__ch28_dyn_turn_event；src src/field/chevt2.c:1037-1042 fd2_chapter_event_handler_47__ch28_mech_defeat_seq；src src/field/chevt2.c:1139-1147 fd2_chapter_event_handler_4a__ch29_dyn_turn_event；src src/field/chevt2.c:1201-1204 fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger；src src/field/chevt2.c:1252-1266 fd2_chapter_event_handler_4c__ch29_major_cinematic；src src/field/chevt2.c:1439 fd2_chapter_event_handler_51__ch30_boss_defeat_pump；src src/field/chevt2.c:1485-1507 fd2_chapter_event_handler_52__ch30_major_cinematic；ghidra 0x35C41-0x35C4A fd2_chapter_event_handler_4a__ch29_dyn_turn_event | 修改 | 原說第 29 章的 0x12～0x14 是三個祭壇格子，實際是三隻龍被擊倒；0x10 是出場群組 |
 
@@ -273,7 +273,7 @@ commit：3582bba4d
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 第 9、27～30 章有 turn 是 0xFF 的事件，執行中寫入才觸發 | data FDFIELD.DAT[25]+0x3-0x8；data FDFIELD.DAT[79]+0x3-0x8；data FDFIELD.DAT[82]+0x3-0xB；data FDFIELD.DAT[85]+0x3-0xB；data FDFIELD.DAT[88]+0x3-0x5 | 修改 | 原漏了第 9 章 |
-| 第 9、27、28 章的寫入者、時機與回合 | ghidra 0x34AA7-0x34AC5 fd2_chapter_event_handler_1e__ch9_laiting_defeat；ghidra 0x358AD-0x358BA fd2_chapter_event_handler_3e__ch27_dyn_turn_event；ghidra 0x359B0-0x359BB fd2_chapter_event_handler_41__ch28_dyn_turn_event；ghidra 0x35A39-0x35A44 fd2_chapter_event_handler_43__ch28_arm_turn_event；ghidra 0x35AED-0x35AF8 fd2_chapter_event_handler_45__ch28_dyn_turn_event；src src/field/chevt2.c:691-694,814-817,888-889,954-959；data FDFIELD.DAT[82]+0x169-0x16B | 修改 | 原說都由踩格事件改寫；第 9 章與第 28 章的一項由擊倒單位觸發，第 28 章寫入的是這一回合。原只詳述第 27 章，其餘叫讀者看 Ghidra |
+| 第 9、27、28 章的寫入者、時機與回合 | ghidra 0x34AA7-0x34AC5 fd2_chapter_event_handler_1e__ch9_laiten_defeat；ghidra 0x358AD-0x358BA fd2_chapter_event_handler_3e__ch27_dyn_turn_event；ghidra 0x359B0-0x359BB fd2_chapter_event_handler_41__ch28_dyn_turn_event；ghidra 0x35A39-0x35A44 fd2_chapter_event_handler_43__ch28_arm_turn_event；ghidra 0x35AED-0x35AF8 fd2_chapter_event_handler_45__ch28_dyn_turn_event；src src/field/chevt2.c:691-694,814-817,888-889,954-959；data FDFIELD.DAT[82]+0x169-0x16B | 修改 | 原說都由踩格事件改寫；第 9 章與第 28 章的一項由擊倒單位觸發，第 28 章寫入的是這一回合。原只詳述第 27 章，其餘叫讀者看 Ghidra |
 | 第 29、30 章的寫入者、時機與回合 | ghidra 0x35C64-0x35C71 fd2_chapter_event_handler_4a__ch29_dyn_turn_event；ghidra 0x35D38-0x35D5C fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger；ghidra 0x35D90-0x35DF1 fd2_chapter_event_handler_4c__ch29_major_cinematic；ghidra 0x35EF4-0x35F02 fd2_chapter_event_handler_4f__ch29_dyn_turn_event；ghidra 0x35F81-0x35F8E fd2_chapter_event_handler_51__ch30_boss_defeat_pump；src src/field/chevt2.c:1139-1147,1199-1206,1252-1268,1372-1379,1439-1441；data FDFIELD.DAT[88]+0x83-0x104 | 修改 | 原只寫「以同型 handler 控制」，改成逐項列出；事件由回合事件自己與擊倒單位排定 |
 
 ## L260-260 1:d36558450db2
@@ -289,12 +289,12 @@ commit：3582bba4d
 | --- | --- | --- | --- |
 | 事件函式分在兩個檔案，名稱中的數字是編號 | src src/field/chevt1.c:171-1925；src src/field/chevt2.c:28-1685；run 讀 src/table/btltab.c 中 data_fd2_chapter_event_handler_table 的 90 個初值，與本表的名稱依序相同 | 修改 | 原寫位址範圍 0x34000-0x36100；改寫哪些編號在哪個檔案 |
 
-## L267-358 92:5c8b62d64b0e
+## L267-358 92:8598c4e3cef0
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 90 個函式的名稱 | run 讀 src/table/btltab.c 中 data_fd2_chapter_event_handler_table 的 90 個初值，與本表的名稱依序相同；src src/table/btltab.c:75 data_fd2_chapter_event_handler_table | 保留 |  |
-| 90 個函式的編號、位址、使用的章與觸發次數 | compare 事件函式 | 修改 | 原「refs」欄只有總數，改成依觸發方式分開的項數；編號 0x41 補上第 27 章那一項。名稱中的 laiting（0x1E）、orc_leader（0x25）與專有名詞表的寫法不同，但這是 src 與 Ghidra 的現行名稱，照原樣保留。原有 category 欄，刪掉（見刪除） |
+| 90 個函式的編號、位址、使用的章與觸發次數 | compare 事件函式 | 修改 | 原「refs」欄只有總數，改成依觸發方式分開的項數；編號 0x41 補上第 27 章那一項。原有 category 欄，刪掉（見刪除） |
 
 ## L360-365 6:b6aeba58655d
 

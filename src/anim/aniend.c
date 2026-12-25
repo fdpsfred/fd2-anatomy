@@ -699,8 +699,8 @@ void fd2_play_game_ending_cinematic(void)
  *     blit offset to row 10, column 8.
  *   - Draws text page ENDING_TEXT_FAREWELL_NARRATION into a 700-row
  *     workspace and scrolls it up one row per tick for 500 ticks. The
- *     palette darkens by 1 every 5 ticks during the first 200 ticks (down
- *     to 0) and brightens by 1 every 5 ticks after tick 300.
+ *     picture starts 40 levels dark, brightens to normal by 1 level every 5
+ *     ticks during the first 200 ticks and darkens again after tick 300.
  *   - Draws the FDOTHER_CH30_ENDING_BACKDROP image into the backdrop buffer
  *     and starts BGM_TRACK_FINAL_ENDING.
  *   - Walks the party from the last member down to index 0. Indexes 0 and

@@ -3949,7 +3949,7 @@
     "reviewed": true
   },
   "00034a7a": {
-    "name": "fd2_chapter_event_handler_1e__ch9_laiting_defeat",
+    "name": "fd2_chapter_event_handler_1e__ch9_laiten_defeat",
     "target": "field/chevt1.c",
     "phase": 7,
     "done": true,
@@ -4013,7 +4013,7 @@
     "reviewed": true
   },
   "00034ccc": {
-    "name": "fd2_chapter_event_handler_25__ch12_orc_leader_defeat",
+    "name": "fd2_chapter_event_handler_25__ch12_orc_captain_defeat",
     "target": "field/chevt1.c",
     "phase": 7,
     "done": true,

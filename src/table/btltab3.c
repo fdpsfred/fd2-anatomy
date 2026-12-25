@@ -78,7 +78,8 @@ uint8 data_fd2_battle_cast_anim_thunderbolt_sprite_base_array[CAST_ANIM_THUNDERB
  *
  * Nothing checks for overflow. Every step costs at least 1, so a search with n steps
  * stacks at most n + 1 frames; the buffer holds 32 path frames, and the AI's long
- * searches use AI_PATHFIND_EXTENDED_STEPS (28) steps (0x14C72, 0x141A8). */
+ * searches use AI_PATHFIND_EXTENDED_STEPS (28) steps (0x14C72, 0x141A8). A unit's own
+ * searches use its move_range, at most 21 with every item of the game used on one unit. */
 uint8 data_fd2_battle_pathfind_step_stack[256];
 
 /* data_fd2_battle_item_effect_table @ 0x602AD
@@ -322,7 +323,9 @@ const item_effect data_fd2_battle_item_effect_table[215] = {
  *   - Forms 0x10 and 0x11 have no key item either (0xFF). Inferred: their entries 34
  *     and 35 are never used.
  *   - fd2_build_promotion_candidates_with_targets skips CHAR_LANCELOT (0x317F0), so it
- *     offers neither of his entries, 7 and 25. */
+ *     offers neither of his entries, 7 and 25.
+ *   - Entry 16 is offered to CHAR_KAILAS, but form 0x30 has no FIGANI.DAT pictures: the game
+ *     hangs in the promotion cinematic (0x2A508) before the entry is applied. */
 const class_promotion_data_entry data_fd2_battle_class_promotion_data_table[36] = {
     /* idx  form  job                       mv */
     0x09, 0x01,  /*  0  0x20  0x09 JOB_SWORD_MASTER     1 */

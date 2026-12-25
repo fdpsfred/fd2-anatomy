@@ -296,9 +296,11 @@ void fd2_animate_bg_scroll_left_transition(uint32 char_idx,
  *      (fd2_cycle_sprite_anim_with_bg_frames).
  *   3. Flash, 20 steps of 10 ms: the amount added to the palette rises
  *      from 0 to 57, 3 a step.
- *   4. The first pose of the new form over layer 0, at x 200, shown when
- *      the palette goes back to normal; then 24 frames of its poses,
- *      which are drawn at x 0.
+ *   4. The first pose of the new form over layer 0, at x 200, which is
+ *      entirely off the screen, shown when the palette goes back to normal;
+ *      then 24 frames of its poses, which are drawn at x 0. The sheet is not
+ *      checked: that of form 0x30 (promoted 凱拉斯) is empty, and the game hangs
+ *      drawing garbage as its first pose (0x2A508).
  *   5. Fade to black, restore the saved screen, fade in and free every
  *      buffer. The freed layer pointers stay in the global array.
  *
@@ -378,7 +380,7 @@ void fd2_play_class_promotion_cinematic(uint32 promoting_char_idx, uint32 target
     }
 
     /* 4. The new form. step is still 20 here, which puts the first picture
-     * at x 200 (0x2A4FC). */
+     * at x 200, off the screen (0x2A4FC). */
     memset(composite, 0, COMPOSITE_AREA_SIZE);
     fd2_rle_blit_sprite((uint32)data_fd2_battle_special_cinematic_bg_layers[0], 0, 50,
                         (uint32)composite, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);

@@ -64,9 +64,9 @@ CJK_RANGES = (
 CJK_RUN = re.compile("[" + "".join(
     f"{chr(a)}-{chr(b)}" for a, b in CJK_RANGES) + "]+")
 
-# GLOSSARY.md "空槽": a slot whose name page is blank has the identifier UNUSED_xx and no
-# Chinese name; its 中文名 cell holds a marker, not a name.
-EMPTY_SLOT_IDENT = re.compile(r"`UNUSED_[0-9A-F]{2}`")
+# An id whose name page is blank (GLOSSARY.md "空槽", the speakers) has no Chinese name; its
+# 中文名 cell holds this marker, not a name.
+BLANK_NAME = "（空白）"
 
 
 # ---------------------------------------------------------------------------------------------
@@ -85,7 +85,8 @@ def load_names(path: Path = NAMES) -> dict[str, list[str]]:
         if not line.startswith("|"):
             head = None
             continue
-        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        # strip ASCII space only: a name may be full-width spaces (a blank name page)
+        cells = [c.strip(" \t") for c in line.strip().strip("|").split("|")]
         if "中文名" in cells:
             head = cells
             continue
@@ -94,7 +95,7 @@ def load_names(path: Path = NAMES) -> dict[str, list[str]]:
         if len(cells) != len(head):
             raise ValueError(f"{path.name}:{no}: {len(cells)} cells, header has {len(head)}")
         name = cells[head.index("中文名")]
-        if "識別字" in head and EMPTY_SLOT_IDENT.fullmatch(cells[head.index("識別字")]):
+        if name == BLANK_NAME:
             continue
         if not name:
             raise ValueError(f"{path.name}:{no}: empty 中文名")

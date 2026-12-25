@@ -17,7 +17,7 @@ commit：d43c3ca74
 | 欄的格式，以及出現位置由 `tools/proper_noun_occurrences/` 列出 | repo tools/proper_noun_occurrences/proper_noun_occurrences.py | 保留 | |
 | 本檔由 `render_table.py` 產生，識別字的正本是 `proper_nouns.tsv` | repo tools/proper_noun_inventory/render_table.py；repo tools/proper_noun_inventory/data/proper_nouns.tsv | 保留 | |
 
-## L13-48 35:6cb57c4625af
+## L13-48 35:8f3580d63081
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -25,7 +25,7 @@ commit：d43c3ca74
 | 每個角色是西方原名或自訂拼寫；聖寇拉斯的「聖」意譯 | repo GLOSSARY.md；repo tools/proper_noun_inventory/data/proper_nouns.tsv | 保留 | 這是本表自己訂的命名分類，不是遊戲中的事實 |
 | 索爾：第 1 章的文件寫成 Lan | repo chapters/chapter_01.md:9 | 修改 | 刪去 src/ 的 Sol：它就是正確的英文名 |
 | 哈瓦特在對白與結局另作哈瓦那 | data FDTXT.DAT[13]；data FDTXT.DAT[31] | 修改 | 原來只寫對白；第 13 筆第 1、9 頁，第 31 筆第 13、15 頁 |
-| 萊汀：函式名還寫成 laiting；同名敵方單位是 0x76 | src src/field/chevt1.c:1286 fd2_chapter_event_handler_1e__ch9_laiting_defeat；data FDTXT.DAT[0]；src src/include/common.h:419,505 | 保留 | |
+| 萊汀沒有要改的既有寫法；同名敵方單位是 0x76 | ghidra 0x34A7A fd2_chapter_event_handler_1e__ch9_laiten_defeat；data FDTXT.DAT[0]；src src/include/common.h:419,505 | 修改 | 刪去 laiting：函式已改名為 laiten |
 | 塞可邦勒在對白與結局另作賽可邦勒、賽可邦德 | data FDTXT.DAT[15]；data FDTXT.DAT[16]；data FDTXT.DAT[17]；data FDTXT.DAT[31] | 修改 | 原來只寫對白；結局第 24、27 頁也這樣寫 |
 | 蜜蒂在失敗條件、對白與結局作密蒂 | data FDTXT.DAT[0]；data FDTXT.DAT[16]；data FDTXT.DAT[17]；data FDTXT.DAT[23]；data FDTXT.DAT[31] | 修改 | 原來沒有寫失敗條件（第 0 筆第 628 頁） |
 | 達克塞：`rules.md` 寫成 Dakuse | repo rebuild_info/equivalence/rules.md:252 | 修改 | 刪去 src/ 的 btltab.c，那裡已經沒有這個寫法 |
@@ -33,7 +33,7 @@ commit：d43c3ca74
 | 其餘角色沒有要改的既有寫法 | run 在 src/ 搜尋 Lancelot、Yuni、Sophia、Shan、Sumeti、Mitti、Sara，只剩註解中的正確名稱，Sumeti 已不存在 | 修改 | 刪去這些寫法與「沿用 src」：它們是正確的英文名，或已經改掉 |
 | `proper_noun_occurrences` 列在本表的各處都是正確的識別字或正確的中文名 | run 逐列看過 occurrences.tsv 中位置在本檔的每一處 | 保留 | 例如 `SHORT_SWORD` 中的 Sword、女村民與男村民，都是別的名詞的正確寫法 |
 
-## L52-123 71:d57c363bc619
+## L52-123 71:de8e7051dd35
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -48,7 +48,7 @@ commit：d43c3ca74
 | 0x44 與 0x4C、0x45 與 0x52、0x46 與 0x4F、0x4A 與 0x6D 同名 | data FDTXT.DAT[0] | 保留 | |
 | 0x4B 名稱頁空白，只在序章第二個場景出場一筆 | data FDTXT.DAT[0]；data FDFIELD.DAT[94]；src src/field/chinit.c:119 fd2_chapter_01_init | 保留 | |
 | 0x4B 的頭像是系統對話的說話者：結束回合、存檔、讀檔、離開戰場、出擊、錯誤訊息 | src src/ui_menu/menu.c:132；src src/ui_menu/menufld.c:277,360,395；src src/field/chtrans.c:377,581；src src/ui_menu/promote.c:834；src src/life/main.c:402 fd2_load_save_and_init_engine；src src/util/misc.c:198 fd2_require_char_id_in_active_party | 修改 | 原來漏了結束回合與讀檔；「章節轉換」其實是存檔與出擊的詢問 |
-| 0x67 獸人隊長：函式名還寫成 orc_leader | src src/field/chevt1.c:1587；run 在 src/ 搜尋 orc_leader，只有 fd2_chapter_event_handler_25__ch12_orc_leader_defeat | 修改 | 原來列的是已經不在註解中的 orc leader 與 captain；0x66 的 orc 是正確的識別字，也刪去 |
+| 0x67 獸人隊長沒有要改的既有寫法 | ghidra 0x34CCC fd2_chapter_event_handler_25__ch12_orc_captain_defeat | 修改 | 刪去 orc_leader：函式已改名為 orc_captain；0x66 的 orc 是正確的識別字，也刪去 |
 | 火龍在第 25 章是友軍、第 29 章是敵軍 | data FDFIELD.DAT[73]；data FDFIELD.DAT[85] | 保留 | |
 | 0x70 與 0x72 的名稱在五章的文件中互換 | data FDTXT.DAT[0]；repo chapters/chapter_23.md:21-25；repo chapters/chapter_26.md:24-25；repo chapters/chapter_28.md:19-20；repo chapters/chapter_29.md:19-25 | 保留 | 第 27 章的文件也是 |
 | 0x71 字模是「砲」，三章的文件寫成「炮」 | data FDTXT.DAT[0]；repo chapters/chapter_27.md:15；repo chapters/chapter_28.md:18；repo chapters/chapter_29.md:18 | 保留 | |

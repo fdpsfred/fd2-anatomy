@@ -72,7 +72,7 @@
 
 ## 第 9 章
 
-- 第 2、3 頁沒有寫由誰顯示：都由事件 0x1E `fd2_chapter_event_handler_1e__ch9_laiting_defeat`（0x34A7A，萊汀陣亡的掉落，FDFIELD 第 25 筆紀錄 0 的 drop 02 1E 00）顯示，第 2 頁在 0x34B0F，接著 0x34B19 放群組 1，第 3 頁在 0x34B40。
+- 第 2、3 頁沒有寫由誰顯示：都由事件 0x1E `fd2_chapter_event_handler_1e__ch9_laiten_defeat`（0x34A7A，萊汀陣亡的掉落，FDFIELD 第 25 筆紀錄 0 的 drop 02 1E 00）顯示，第 2 頁在 0x34B0F，接著 0x34B19 放群組 1，第 3 頁在 0x34B40。
 - 群組 1（突擊騎兵 LV16 ×1、騎兵 LV14 ×4）由 0x34A7A 當場放（0x34B19），不是由 0x34B5D 放；「從出場群組 0 起算」也不對：0x34B57 先把 `chapter_event_state[0x10]` 設成 2，0x34B5D 之後兩個回合依序放群組 2（鎧甲武士 ×6）、群組 3（弓箭手 ×2）。
 - 格 0x0B 是萊汀：被打敗時 0x34AC8～0x34AEA 把原格改成友方（team 1、form_id 與 char_id 0x06、ai_class 0x80、HP 1），不是「init 已預初始化但 marked dead 的角色」；章末 0x235D0 只清 flags。
 - 群組 4（士兵 LV5 ×1）只在章末放（0x235E2），是第 4 頁報告葛雷被殺的衛兵，不是戰鬥中的敵人或援軍。
@@ -98,7 +98,7 @@
 
 ## 第 12 章
 
-- 第 1 頁不是掉落種類 3（直接顯示對話）：獸人隊長（FDFIELD 第 34 筆紀錄 1）的 drop 是 02 25 00，陣亡時由 0x1AC1A 呼叫事件 0x25 `fd2_chapter_event_handler_25__ch12_orc_leader_defeat`（0x34CCC），在 0x34CF5 顯示第 1 頁。
+- 第 1 頁不是掉落種類 3（直接顯示對話）：獸人隊長（FDFIELD 第 34 筆紀錄 1）的 drop 是 02 25 00，陣亡時由 0x1AC1A 呼叫事件 0x25 `fd2_chapter_event_handler_25__ch12_orc_captain_defeat`（0x34CCC），在 0x34CF5 顯示第 1 頁。
 - 第 2 頁才是掉落種類 3：米亞斯多德（紀錄 0，友軍，不是敵人）的 drop 是 03 02 00，陣亡時由 `fd2_process_battle_drop_entries` 在 0x1AC49 顯示。
 - 事件 0x25 沒有寫進章節文件：打倒獸人隊長後，0x34D12 放群組 3（紀錄 19～24：黑暗法師 ×2、獸人 ×3、黑暗射手 ×1），0x34D45 放群組 4（紀錄 25～30，組成相同），各接演出事件 0x2B（0x34D23）、0x2C（0x34D56）。這兩波援軍不是回合事件。
 - 事件 0x23（0x34C76）在 0x34C95 放的是群組 2（紀錄 11～18：獸人 ×6、黑暗射手 ×2），接演出事件 0x2A（0x34CA6）。

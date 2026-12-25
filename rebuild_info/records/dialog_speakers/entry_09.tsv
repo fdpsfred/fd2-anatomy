@@ -2,7 +2,7 @@ entry	page	n	op	operand	name	status	basis	judge	note
 9	1	1	TOP_BY_SLOT	0x0B	萊汀	確定	第 1 頁只由 fd2_chapter_09_init（0x3327D）在 0x33312 顯示；0x33288 之後到這裡沒有再放群組。陣列是我方 11 格（party_slot_count，0x00～0x0A）接群組 0，第一筆是 FDFIELD 第 25 筆的紀錄 0（char_id 0x76），在 0x0B；戰場存檔 ch09.sav 的 0x0B 也是 0x76 萊汀	agent	此時是敵方單位；下一句希莉亞稱他「萊汀」
 9	1	3	TOP_BY_SLOT	0x0B	萊汀	確定	同一次顯示（0x33312），陣列只有我方 11 格與群組 0，0x0B 是紀錄 0（char_id 0x76），與戰場存檔的 0x0B 相符；這句回答希莉亞對「萊汀」說的要他撤走禁衛軍，下一句她又以「萊汀，你敢對我動手！」回應	agent	
 9	1	5	TOP_BY_SLOT	0x0B	萊汀	確定	同一次顯示（0x33312），格 0x0B 是群組 0 的紀錄 0（char_id 0x76），與戰場存檔的 0x0B 相符；這句緊接「萊汀，你敢對我動手！」，下令手下抓人，與禁衛軍隊長的身分相符	agent	
-9	2	1	TOP_BY_SLOT	0x0B	萊汀	確定	第 2 頁只由事件 0x1E 的 fd2_chapter_event_handler_1e__ch9_laiting_defeat（0x34A7A）在 0x34B0F 顯示，觸發者是紀錄 0（萊汀）的陣亡掉落（drop.kind 2、param 0x1E，0x1AC1A 呼叫），全章只有這一筆有事件掉落。顯示前 0x34AC8～0x34AEA 把格 0x0B（位移 0x370）改成友方、form_id 與 char_id 0x06、HP 1，仍是萊汀	agent	原格改寫：敵方 0x76 變成友方 0x06，兩個編號的正名都是萊汀
+9	2	1	TOP_BY_SLOT	0x0B	萊汀	確定	第 2 頁只由事件 0x1E 的 fd2_chapter_event_handler_1e__ch9_laiten_defeat（0x34A7A）在 0x34B0F 顯示，觸發者是紀錄 0（萊汀）的陣亡掉落（drop.kind 2、param 0x1E，0x1AC1A 呼叫），全章只有這一筆有事件掉落。顯示前 0x34AC8～0x34AEA 把格 0x0B（位移 0x370）改成友方、form_id 與 char_id 0x06、HP 1，仍是萊汀	agent	原格改寫：敵方 0x76 變成友方 0x06，兩個編號的正名都是萊汀
 9	2	3	TOP_BY_SLOT	0x0B	萊汀	確定	同一次顯示（0x34B0F）；格 0x0B 是群組 0 的紀錄 0，剛由 0x34ADA、0x34ADE 改成 form_id、char_id 0x06（萊汀）。上一句希莉亞以「萊汀」稱呼並問宮中的事，這句回答刺客夜襲的經過	agent	
 9	2	5	TOP_BY_SLOT	0x0B	萊汀	確定	同一次顯示（0x34B0F），兩個標記之間沒有程式改動陣列，格 0x0B 仍是 0x34ACD～0x34AEA 改成友方的萊汀（char_id 0x06）；這句接希莉亞的「說下去！」，續講刺客的事	agent	
 9	2	7	TOP_BY_SLOT	0x0B	萊汀	確定	同一次顯示（0x34B0F），格 0x0B 是改成友方的萊汀（紀錄 0，0x34ADE 寫 char_id 0x06）；這句以「我們在王國各地派出調查隊」回答索爾，是王國軍方的立場	agent	

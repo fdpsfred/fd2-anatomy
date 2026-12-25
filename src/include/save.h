@@ -17,8 +17,8 @@ enum save_file_layout {
 };
 
 /* Chapter byte (slot record +0xA00) of an empty save slot. Without FD2.SAV
- * the save and load paths fill the whole save buffer with it, so every slot
- * reads as empty. */
+ * the slot save and load paths fill the whole save buffer with it; the battle save sets only
+ * the four chapter bytes (0x19FCD-0x19FE2) and writes the rest as malloc returned it. */
 enum save_slot_state {
     SAVE_SLOT_EMPTY = 0xFF
 };
@@ -80,7 +80,7 @@ typedef struct {
     uint8 cursor_world_x;            /* +0x05  data_fd2_battle_cursor_world_x */
     uint8 cursor_world_y;            /* +0x06  data_fd2_battle_cursor_world_y */
     uint8 cursor_screen_x;           /* +0x07  data_fd2_battle_cursor_screen_x, read back zero-extended */
-    uint8 cursor_screen_y;           /* +0x08  data_fd2_battle_cursor_screen_y, read back zero-extended */
+    uint8 cursor_screen_y;           /* +0x08  data_fd2_battle_cursor_screen_y, read back zero-extended; never negative at a save */
     uint8 party_member_count;        /* +0x09  data_fd2_shared_menu_party_member_count */
     int32 party_gold;                /* +0x0A  data_fd2_shared_party_total_gold */
     uint8 game_speed_flag;           /* +0x0E  data_fd2_ui_game_speed_flag */
@@ -107,9 +107,9 @@ ASSERT_SIZE(save_battle_scalars, 0x12);
 
 /* Battle save: the first SAVE_SLOT_AREA_OFFSET bytes of the save buffer.
  * The save command of the field menu (fd2_field_menu_status_save_load_quit_dispatch)
- * writes it; fd2_load_save_and_init_engine reads it back for the
- * TITLE_MENU_LOAD_BATTLE_SAVE choice, which fd2_title_attract_and_main_menu
- * offers only when scalars.chapter_id is not SAVE_SLOT_EMPTY. */
+ * writes it; fd2_load_save_and_init_engine reads it back for the TITLE_MENU_LOAD_BATTLE_SAVE
+ * choice, which fd2_title_attract_and_main_menu offers only when scalars.chapter_id is not
+ * SAVE_SLOT_EMPTY, and for the load command of the field menu, which does not check it. */
 typedef struct {
     chapter_battle_setup battle_setup;               /* +0x0000  *data_fd2_chapter_battle_setup_ptr */
     runtime_char roster[ROSTER_CHAR_CAPACITY];       /* +0x08A3  party roster buffer (data_fd2_shared_menu_party_roster_buffer_ptr) */

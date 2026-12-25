@@ -392,8 +392,8 @@ uint32 data_fd2_battle_cursor_world_y;
  * Signed: the cursor moves compare it with JLE and JGE (0x11C19, 0x11C73), and it
  * can be negative. fd2_walk_step_left chooses between scrolling and
  * decrementing this value by the column of the walking unit, not by this value,
- * so it can fall below 0 when a chapter scene walks a unit that the cursor is not
- * on. */
+ * so a chapter scene that walks a unit the cursor is not on could take it below 0;
+ * no shipped scene does. */
 int32 data_fd2_battle_cursor_screen_x;
 
 /* data_fd2_battle_cursor_screen_y @ 0x53ABD
@@ -403,7 +403,8 @@ int32 data_fd2_battle_cursor_screen_x;
  * data_fd2_battle_cursor_screen_x.
  *
  * Signed for the same reasons: the compares are JGE and JLE (0x11B62, 0x11BBA),
- * and fd2_walk_step_up decrements it without a lower bound (0x13205). Read as
- * unsigned, a negative row would make fd2_cursor_move_down scroll the view
- * instead of moving the cursor. */
+ * and fd2_walk_step_up decrements it without a lower bound (0x13205). Only the walks of
+ * the chapter 1 prologue take it below 0 (0x32351, 0x3239A), and the next map load
+ * clears it (0x2064B). Read as unsigned, a negative row would make fd2_cursor_move_down
+ * scroll the view instead of moving the cursor. */
 int32 data_fd2_battle_cursor_screen_y;

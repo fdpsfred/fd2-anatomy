@@ -624,8 +624,8 @@ int fd2_inventory_selection_modal_dispatch(uint32 char_idx, uint32 usable_only)
  * completed give sets
  * data_fd2_battle_player_item_given_flag. Sort/Equip opens
  * fd2_equip_unequip_inventory_menu. Drop removes the picked item. Give and
- * Drop recompute the user's combat stats even when nothing was picked;
- * all three return ITEM_MENU_RETRY.
+ * Drop recompute the user's combat stats even when nothing was picked, but not the
+ * recipient's when an equipped item was taken; all three return ITEM_MENU_RETRY.
  *
  * The two local arrays are copied whole from their initial values at
  * 0x51F05 and 0x53F32 (REP MOVSD, 0x1BBF1-0x1BC0F). The teleport test
@@ -1040,7 +1040,7 @@ void fd2_equip_item_in_slot(uint32 char_idx, uint32 slot_idx)
  * is full the item is not given and nothing is shown.
  *
  * Callers: fd2_chapter_02_end (ITEM_POWER_POTION) and
- * fd2_chapter_21_end (ITEM_SKY_KEY).
+ * fd2_chapter_21_end (ITEM_SKY_KEY, after taking six items, so there is always room).
  *
  * The array pointer is read from the global on every pass, not kept in
  * a local: the original reloads it after each call (0x1C247).

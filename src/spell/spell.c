@@ -13,7 +13,7 @@
  *   id 0x11-0x13: stat boost wrappers (AP/DP/speed)
  *   id 0x14-0x15: fd2_apply_status_effect_with_anim
  *   id 0x16,0x1A-0x1B: fd2_cast_status_inflict_spell_wrapper
- *   id 0x17:      complex teleport spell
+ * id 0x17 (fd2_cast_spell_17_teleport) is in spelleff.c.
  */
 
 #include "fd2.h"

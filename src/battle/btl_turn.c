@@ -19,8 +19,8 @@
  * portrait dialog after the camera pans to it.
  *
  * Between the passes, fd2_play_death_animation_and_mark_dead handles
- * the units the poison killed, then the current chapter's post-action
- * handler runs.
+ * the units the poison killed, without processing their drops (items, gold,
+ * events and dialogs are lost), then the current chapter's post-action handler runs.
  *
  * Pass 2 (countdown): every non-zero status_turns entry of each unit
  * is decremented. An entry that reaches 0 shows the page
@@ -820,7 +820,9 @@ void fd2_run_full_turn_cycle(void)
  * (0x1A831), so a handler that rewrites a later entry's turn byte
  * affects the rest of the same scan. handler_idx is not range checked.
  * Both comparisons are equality tests on zero-extended bytes
- * (0x1A840-0x1A852); no turn value is treated specially.
+ * (0x1A840-0x1A852); no turn value is treated specially. In turn 255 the unused
+ * entries of the enemy phase (turn 0xFF, handler_idx 0xFF) match as well: the call
+ * goes through a value past the end of the table and the game hangs.
  *
  * The original leaves the loop through JGE 0x190A9 into the
  * POP ESI / POP EBX / RET tail of fd2_player_inline_action_menu_dispatch
@@ -876,7 +878,8 @@ void fd2_fire_chapter_turn_events_for_phase(uint32 phase)
  *
  * In the bag-full flow the value returned by
  * fd2_get_inventory_slot_item_id and by the second
- * fd2_add_item_to_inventory call is not used (0x1AAF9, 0x1AB12).
+ * fd2_add_item_to_inventory call is not used (0x1AAF9, 0x1AB12), and the
+ * combat stats are not recomputed when the item removed was equipped.
  *
  * The original leaves through JMP 0x22BBE into the ADD ESP,4 / POP EBP /
  * POP EDI / POP ESI / POP EBX / RET tail of a function in another file;
@@ -1101,11 +1104,12 @@ int fd2_roll_stat_gain_and_show_message(int16 *stat_ptr, const stat_growth_range
  * spent. A level-up that lands on LEVEL_XP_DISCARD (any form), or on
  * LEVEL_MAX_GAIA_WARD for CHAR_GAIA and CHAR_WARD, drops the EXP left
  * over, which ends the loop. So this function never takes a unit past
- * level LEVEL_XP_DISCARD from below it; a unit already above it (up to
- * LEVEL_MAX - 1) still enters and keeps gaining levels.
+ * level LEVEL_XP_DISCARD from below it; a unit at or above it still enters.
+ * The limit is tested on entry only, and only for equality (0x1E2EF), so a unit
+ * at LEVEL_MAX - 1 can pass LEVEL_MAX and one above its limit keeps gaining levels.
  *
  * Finally the low byte of the EXP left over is stored in runtime_char.exp
- * and the pending credit is cleared.
+ * (above 99 when a negative credit takes the sum below 0) and the pending credit is cleared.
  * ---------------------------------------------------------------- */
 void fd2_process_xp_and_level_up_for_char(uint32 char_idx)
 {
@@ -1213,7 +1217,7 @@ void fd2_process_xp_and_level_up_for_char(uint32 char_idx)
 }
 
 /* ----------------------------------------------------------------
- * fd2_kill_runtime_chars_from_index_to_end @ 0x35BBA (4 callers)
+ * fd2_kill_runtime_chars_from_index_to_end @ 0x35BBA (5 callers)
  *
  * Story-event mass kill: sets hp_current = 0 for every runtime_char from
  * start_char_idx up to the last used battle slot
@@ -1228,7 +1232,8 @@ void fd2_process_xp_and_level_up_for_char(uint32 char_idx)
  * Callers: fd2_chapter_29_end @ 0x2548C,
  *   fd2_chapter_event_handler_35__ch23_mech_boss_defeat @ 0x35321,
  *   fd2_chapter_event_handler_40__ch27_mech_defeat_seq @ 0x358EA,
- *   fd2_chapter_event_handler_47__ch28_mech_defeat_seq @ 0x35B6B.
+ *   fd2_chapter_event_handler_47__ch28_mech_defeat_seq @ 0x35B6B,
+ *   fd2_chapter_event_handler_53__ch30_final_boss_defeat @ 0x36088.
  * ---------------------------------------------------------------- */
 void fd2_kill_runtime_chars_from_index_to_end(int32 start_char_idx)
 {

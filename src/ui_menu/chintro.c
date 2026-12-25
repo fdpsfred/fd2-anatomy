@@ -247,7 +247,7 @@ uint32 fd2_run_town_shop_menu(uint32 town_picture_bitmap)
  *   TAVERN_OPTION_LOAD    fd2_load_state_from_selected_slot
  *   TAVERN_OPTION_DEPART  ask GAME_TEXT_LEAVE_BATTLEFIELD_PROMPT; "yes"
  *                         answers GAME_TEXT_LEAVE_BATTLEFIELD_REPLY and
- *                         leaves the town for the battle
+ *                         ends the game
  * Returns 1 when the player chose to leave (the caller returns it as its
  * own result), 0 when the menu was cancelled.
  *
@@ -269,7 +269,7 @@ uint32 fd2_run_town_shop_menu(uint32 town_picture_bitmap)
  *      MENU_SELECT_CANCELLED leave the loop. The departure prompt reads
  *      the yes/no box from data_fd2_ui_menu_cursor_idx; a cancel key or
  *      "no" closes the prompt and continues the menu.
- *   4. Leaving for the battle returns 1 right after the reply (0x2FE52
+ *   4. Leaving the game returns 1 right after the reply (0x2FE52
  *      jumps to the epilogue at 0x2FF9E): the exit zoom does not run, and
  *      the atlas buffer is neither freed nor cleared.
  *   5. Cancel: redraw the background sprite, wait, fade to black, then
@@ -829,7 +829,7 @@ int32 data_fd2_ui_menu_cursor_idx;
  * Each loader passes the old pointer to fd2_load_dat_resource, which frees it
  * when it is not 0. The screens free the buffer and store 0 on exit, except
  * fd2_chapter_transition_menu, which leaves the freed address here (0x2CCBE),
- * and the tavern when the player departs for the battle (0x2FE52), which
+ * and the tavern when the player leaves the game there (0x2FE52), which
  * neither frees nor clears it. */
 uint8 *data_fd2_ui_menu_screen_sprite_atlas_buf_ptr;
 

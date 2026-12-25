@@ -11,7 +11,7 @@ from story import Story
 
 NONE = 0xFF
 # Where code hands a form to a unit already on the field: function, form.
-FORM_REWRITES = (("fd2_chapter_event_handler_1e__ch9_laiting_defeat", "CHAR_LAITEN"),
+FORM_REWRITES = (("fd2_chapter_event_handler_1e__ch9_laiten_defeat", "CHAR_LAITEN"),
                  ("fd2_chapter_29_end", "UNIT_SKY_FIEND"))
 
 

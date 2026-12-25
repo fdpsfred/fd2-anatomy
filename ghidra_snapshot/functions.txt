@@ -3147,7 +3147,7 @@
 00034a0e | 0x2e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_1c__ch8_ai_ctrl(uint event_arg)
     var EDX:4 | /undefined4 | i
 00034a3c | 0x3e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_1d__ch8_captain_defeat(uint event_arg)
-00034a7a | 0xe3 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_1e__ch9_laiting_defeat(uint event_arg)
+00034a7a | 0xe3 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_1e__ch9_laiten_defeat(uint event_arg)
     var EDX:4 | /undefined4 | i
     var HASH:3f790091d6:4 | /undefined4 | p
 00034b5d | 0x85 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_1f__ch9_reinforcement(uint event_arg)
@@ -3158,7 +3158,7 @@
 00034c6c | 0xa | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_22__ch10_boss_defeat(uint event_arg)
 00034c76 | 0x3d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_23__ch12_cinematic(uint event_arg)
 00034cb3 | 0x19 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_24__ch12_ai_ctrl(uint event_arg)
-00034ccc | 0x9c | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_25__ch12_orc_leader_defeat(uint event_arg)
+00034ccc | 0x9c | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_25__ch12_orc_captain_defeat(uint event_arg)
 00034d68 | 0xa | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_05__ch13_thunk(uint event_arg)
 00034d72 | 0x5b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_07__ch13_dialog_with_state(uint event_arg)
 00034dcd | 0x6e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_08__ch13_first_time(uint char_idx)

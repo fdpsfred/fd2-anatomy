@@ -423,8 +423,8 @@ Exception: when the matched unit is 索爾 (CHAR_SOL) and he is dead
 on the battlefield (fd2_check_char_is_dead), his roster entry is
 left untouched.
 
-Called by the chapter_NN_end handlers of chapters 1-5, 7, 10-21,
-23-27 and 29.
+Called at the end of chapters 1-29; the endings of chapters 6, 8, 9, 22
+and 28 reach the call in code shared with another chapter's ending.
 
 === 000115b6 [PLATE]
 fd2_wait_for_action_target_input @ 0x115B6
@@ -482,6 +482,8 @@ calls it again while it returns PLAY_LOOP_CONTINUE.
                      earned (capped at EXP_GAIN_PER_ACTION_MAX) and run
                      the chapter's post-action handler, the end-of-turn
                      check and the chapter event the action triggered.
+                     When that check runs the turn cycle, the event is
+                     cleared there (0x1D853) and lost.
   F1, PgUp           tactical overview map.
   F2, Home           status screen of the selectable unit under the
                      cursor.
@@ -1219,7 +1221,7 @@ clamped to the map: the callers pass origins inside the map.
 No return value.
 
 === 0001366a [PLATE]
-fd2_cutscene_event_trigger @ 0x1366A  (51 callers)
+fd2_cutscene_event_trigger @ 0x1366A  (50 callers)
 
 Plays the cutscene script event_id (fd2_get_cutscene_event_script): a
 sequence of groups that walk, turn or lift runtime chars of the battle.
@@ -1435,7 +1437,10 @@ when the walk returned non-zero, else 0.
 
 A unit standing on (0, 0) matches the destination at the start, so
 the search returns 0 even when no tile is found; dst_xy is then
-read without having been written.
+read without having been written (0x141E2-0x141E7). After
+fd2_attack_action_dispatch its stack slot still holds that function's AP - DP
+difference (0x14F5F): a negative one gives a target far off the map, and the
+unit walks 255 steps, off the map.
 
 === 00014237 [PLATE]
 fd2_ai_score_physical_attack @ 0x14237
@@ -1679,7 +1684,9 @@ flying unit, and of 劍士 for 達克塞 whatever the first two say.
 
 Returns 1 when the last search returned a step count other than 0
 and the walk ran, else 0. PATHFIND_UNREACHABLE is not told apart
-there: it is walked as a path of that many steps.
+there: it is walked as a path of that many steps, past the end of the
+path buffer. It comes up when step 2 has no candidate, with a target
+far off the map (see fd2_ai_seek_optimal_position).
 
 === 00014ef0 [PLATE]
 fd2_attack_action_dispatch @ 0x14EF0
@@ -1738,7 +1745,8 @@ Two paths, chosen by the item's cast_range (a range code):
   first target.
   The first target is read from target_idxs[0] without checking the
   target count, as the original does (0x15168, 0x152D8): with no
-  target it is an unwritten byte of the frame.
+  target it is an unwritten byte of the frame. That does not happen: the scorer
+  keeps only aim tiles with a target (0x157EC), found by the same scan (0x150F1).
   n_targets is still in EDI when fd2_play_figani_char_intro_animation
   is called (0x1511C, 0x15195).
 
@@ -1768,7 +1776,8 @@ the spell's area. Spells below SPELL_STONE_BREAK at normal game speed
 play the full cast sequence; any other spell, or any spell at fast
 speed, calls its data_fd2_battle_spell_handler_table entry (indexed
 by the spell id without a range check) between loading and freeing
-the status-effect SFX. Deaths and item drops are resolved afterwards.
+the status-effect SFX. Deaths and dialog drops are resolved afterwards
+(0x15433): the units it kills give no items or gold and run no drop event.
 
 The drop receiver is data_fd2_battle_ai_best_physical_target_idx, not
 the caster. On the AI_CLASS_SCORED_ACTION path of
@@ -1778,8 +1787,9 @@ by an earlier evaluation.
 
 drops_buf has room for 4 drop records (3 bytes each) as in the
 original frame (-0x1C, 0xC bytes, 0x1542E); fd2_collect_dead_char_drops
-writes one record per dead unit without a limit, so a fifth record
-overruns the frame exactly as in the original.
+writes one record per unit just killed that has a DROP_DIALOG drop, without a limit.
+A fifth record lands in the target count, no longer needed by then, and later ones in the
+saved registers; the shipped chapters do not reach a harmful count.
 
 === 0001548e [PLATE]
 fd2_execute_ai_physical_attack @ 0x1548E
@@ -2147,8 +2157,8 @@ runtime_char and then the portrait picture of the box just opened,
 and is not initialised. DIALOG_OP_SPEAKER_TOP_BY_CHAR_ID with the
 operand PORTRAIT_HERO_BADGE_GIVER uses it as the picture number and
 does not load the speaker (0x161A2-0x161AD), so the open animation
-starts from the two bytes at whatever record still holds: the
-picture of the previous box, or the caller's EDI. BY_CHAR_ID takes
+is passed two bytes of whatever record still holds. No unit has that
+char id, so the box row is 0 and they are not used. BY_CHAR_ID takes
 the speaker from data_fd2_dialog_current_speaker_char_ptr, which
 fd2_find_char_by_id_or_template sets; a character that is not found
 gives box row 0, and fd2_play_dialog_open_animation then opens the
@@ -2306,7 +2316,8 @@ other than 1 draws no arrow, the portrait blinks either way.
 The loop polls the BIOS keyboard buffer and calls
 fd2_update_palette_cycle_anim on every pass. It takes one animation
 step when the signed 16-bit difference between the current tick and
-the tick saved at the previous step is at least 2 (0x16D15):
+the tick saved at the previous step is at least 2 (0x16D15; while that
+difference is negative the blinking and the arrow stand still):
 
  - Prompt arrow (mode 1 only): before the loop UI_SPRITE_PROMPT_ARROW
    is drawn; every third step switches to the other of its
@@ -3089,7 +3100,8 @@ Before the menu opens:
   - attack is disabled when the unit has no weapon equipped, or when no
     enemy stands inside the weapon's reach from the cursor tile
     (fd2_compute_aoe_targets with range_max as the range code and
-    range_min as the excluded inner radius, counting only);
+    range_min as the excluded inner radius, counting only).
+After it has slid open (0x18E67), so they look enabled during the slide:
   - item is disabled when the inventory is empty;
   - spell is disabled when the unit has no usable spell or is silenced.
 data_fd2_battle_pending_xp_credit is cleared first. sprite_groups holds
@@ -3137,7 +3149,8 @@ event number (chapter_battle_setup.pickups) decides:
     marked taken. With a full inventory the unit may swap one of its items
     for it: the swapped-out item then becomes the record's param and the
     event stays untaken, so the tile can be opened again; declining or
-    cancelling the selection puts the item back.
+    cancelling the selection puts the item back. The combat stats are not
+    recomputed when the item swapped out was equipped (0x19332-0x1933C).
   - DROP_GOLD: param is added to data_fd2_shared_party_total_gold and the
     event is marked taken. With param 0 the "empty" page is shown and
     data_fd2_dialog_last_action_value_param is not written, yet its old
@@ -3309,8 +3322,9 @@ fd2_field_menu_status_save_load_quit_dispatch @ 0x19DF7
 
 Status / save / load / leave submenu of the field command menu. Before
 the menu opens, MENU_SLOT_RIGHT (load) is disabled when FD2.SAV cannot be
-opened (an existing file is read once into a scratch buffer and freed),
-and MENU_SLOT_LEFT (save) is disabled while a living battle unit has
+opened (an existing file is read once into a scratch buffer and freed; that
+it holds a battle save is not checked, and loading one never written ends
+the program, 0x10143), and MENU_SLOT_LEFT (save) is disabled while a living battle unit has
 already acted this turn. The chosen slot then runs:
   MENU_SLOT_UP    the party status screen,
   MENU_SLOT_LEFT  "record the battle?": on yes the battle save
@@ -3458,7 +3472,9 @@ argument 0. The pointer and the entry are read again for every entry
 (0x1A831), so a handler that rewrites a later entry's turn byte
 affects the rest of the same scan. handler_idx is not range checked.
 Both comparisons are equality tests on zero-extended bytes
-(0x1A840-0x1A852); no turn value is treated specially.
+(0x1A840-0x1A852); no turn value is treated specially. In turn 255 the unused
+entries of the enemy phase (turn 0xFF, handler_idx 0xFF) match as well: the call
+goes through a value past the end of the table and the game hangs.
 
 The original leaves the loop through JGE 0x190A9 into the
 POP ESI / POP EBX / RET tail of fd2_player_inline_action_menu_dispatch
@@ -3478,8 +3494,8 @@ STATUS_POISON_DAMAGE_DIVISOR HP, clamped at 0. The damage is the
 portrait dialog after the camera pans to it.
 
 Between the passes, fd2_play_death_animation_and_mark_dead handles
-the units the poison killed, then the current chapter's post-action
-handler runs.
+the units the poison killed, without processing their drops (items, gold,
+events and dialogs are lost), then the current chapter's post-action handler runs.
 
 Pass 2 (countdown): every non-zero status_turns entry of each unit
 is decremented. An entry that reaches 0 shows the page
@@ -3524,7 +3540,8 @@ processed (0x1AC82, 0x1AB9C). entry_count is compared signed.
 
 In the bag-full flow the value returned by
 fd2_get_inventory_slot_item_id and by the second
-fd2_add_item_to_inventory call is not used (0x1AAF9, 0x1AB12).
+fd2_add_item_to_inventory call is not used (0x1AAF9, 0x1AB12), and the
+combat stats are not recomputed when the item removed was equipped.
 
 The original leaves through JMP 0x22BBE into the ADD ESP,4 / POP EBP /
 POP EDI / POP ESI / POP EBX / RET tail of a function in another file;
@@ -4024,8 +4041,8 @@ item of the recipient is picked and the two items are exchanged. A
 completed give sets
 data_fd2_battle_player_item_given_flag. Sort/Equip opens
 fd2_equip_unequip_inventory_menu. Drop removes the picked item. Give and
-Drop recompute the user's combat stats even when nothing was picked;
-all three return ITEM_MENU_RETRY.
+Drop recompute the user's combat stats even when nothing was picked, but not the
+recipient's when an equipped item was taken; all three return ITEM_MENU_RETRY.
 
 The two local arrays are copied whole from their initial values at
 0x51F05 and 0x53F32 (REP MOVSD, 0x1BBF1-0x1BC0F). The teleport test
@@ -4105,7 +4122,7 @@ and returns as soon as fd2_add_item_to_inventory places the item
 is full the item is not given and nothing is shown.
 
 Callers: fd2_chapter_02_end (ITEM_POWER_POTION) and
-fd2_chapter_21_end (ITEM_SKY_KEY).
+fd2_chapter_21_end (ITEM_SKY_KEY, after taking six items, so there is always room).
 
 The array pointer is read from the global on every pass, not kept in
 a local: the original reloads it after each call (0x1C247).
@@ -4165,9 +4182,9 @@ The battle frame is composed and the work area saved; running out of
 memory for the copy ends the program. Each of frame_count[spell_id]
 frames restores the work area, draws sprite first_sprite[spell_id] +
 frame of the effect sheet (data_fd2_resource_effect_sheet_ptr) on
-every target in or one tile outside the battle view, six rows above
-the target's tile, copies the view to the screen and waits one BIOS
-tick. Frame 0 plays sample frame0_sfx[spell_id] of the status effect
+every target in the battle view, up to one tile left, right or above it
+or two rows below, six rows above the target's tile, copies the view to the
+screen and waits one BIOS tick. Frame 0 plays sample frame0_sfx[spell_id] of the status effect
 sound bank when it is not 0; six spells play a sample on later
 frames as well. The saved copy is freed and the battle frame
 composed again at the end.
@@ -4199,11 +4216,12 @@ Steps, in the original's order:
 Returns the damage actually applied, or 0 when an earth spell targets
 a flying defender or the hit misses (callers show "miss" for 0).
 
-job_damage_tenths has an entry for every job_id a unit can hold: the
+job_damage_tenths has an entry for every job_id a living unit can hold: the
 only field stores of runtime_char.job_id copy it from the character
 base table (0x10E84, 0x113B7), the enemy data table (0x10DDE) or the
 class promotion table (0x31573), and none of those tables holds
-JOB_DRAGON (0), so index -1 is never formed. Jobs JOB_BLANK and
+JOB_DRAGON (0). An empty party slot is zeroed (0x10B06) but marked dead (0x10B13)
+and never a target, so index -1 is never formed. Jobs JOB_BLANK and
 JOB_UNKNOWN_1C do occur and read the last two entries.
 
 === 0001c81f [PLATE]
@@ -4218,7 +4236,9 @@ Deal one hit of damage to a battle unit and credit the EXP it earns.
 The damage dealt is base_damage * 9 / 10 plus
 (rng % 100) * base_damage / 1000, i.e. 90% to 99.9% of base_damage
 (all divisions signed, truncating toward zero; one RNG draw).
-hp_current loses that much and stops at 0.
+hp_current loses that much and stops at 0. base_damage may be negative
+(fd2_execute_special_attack_skill): hp_current then rises, not limited to hp_max, and
+the EXP is negative.
 
 Only a unit built from enemy_data (form_id at or above UNIT_ID_BASE)
 gives EXP: its enemy_data.exp_per_level times its level when the hit
@@ -4355,7 +4375,7 @@ two images EFFECT_SHEET_SPELL_FLASH_A and _B into two buffers and
 then alternates them on screen.
 
 The view cull is the one of the normal char paint: one tile of margin
-left and above, none to the right, two rows below (origin_y + height
+left, right and above, two rows below (origin_y + height
 + 1 is still drawn). Sprites are drawn 6 pixel rows above the top of
 the char's tile, as in fd2_paint_char_sprite_at_world_pos.
 
@@ -4842,11 +4862,12 @@ the new level, and fd2_recalculate_combat_stats; then EXP_PER_LEVEL is
 spent. A level-up that lands on LEVEL_XP_DISCARD (any form), or on
 LEVEL_MAX_GAIA_WARD for CHAR_GAIA and CHAR_WARD, drops the EXP left
 over, which ends the loop. So this function never takes a unit past
-level LEVEL_XP_DISCARD from below it; a unit already above it (up to
-LEVEL_MAX - 1) still enters and keeps gaining levels.
+level LEVEL_XP_DISCARD from below it; a unit at or above it still enters.
+The limit is tested on entry only, and only for equality (0x1E2EF), so a unit
+at LEVEL_MAX - 1 can pass LEVEL_MAX and one above its limit keeps gaining levels.
 
 Finally the low byte of the EXP left over is stored in runtime_char.exp
-and the pending credit is cleared.
+(above 99 when a negative credit takes the sum below 0) and the pending credit is cleared.
 
 === 0001e529 [PLATE]
 fd2_roll_stat_gain_and_show_message @ 0x1E529 (2 callers)
@@ -4925,6 +4946,9 @@ column of it; it stays visible only when the defender's hp_current is 0,
 where fd2_render_combatant_hp_bar_proportional draws nothing
 (0x1E67A, 0x1E6BC, 0x1E81B-0x1E825).
 
+The background copies that fd2_alloc_and_blit_indexed_sprite_chunk returns
+for the two panel frames are never freed (0x1E677, 0x1E6F5).
+
 The original ends by pushing the copy's source arguments and jumping
 into the final copy of fd2_composite_battle_frame (0x1E734 -> 0x11D2C),
 which pushes the screen address and pitch and calls fd2_blit_rectangle.
@@ -4991,8 +5015,8 @@ fd2_render_combat_hp_bar_segments, which gets the same stride.
 
 No return value. Callers: fd2_execute_ai_physical_attack (target and,
 when it can counter, attacker, on the screen) and
-fd2_render_combat_combatant_panels (attacker and, when shown,
-defender, in the work area).
+fd2_render_combat_combatant_panels (defender and, when shown,
+attacker, in the work area).
 
 === 0001e856 [PLATE]
 fd2_animate_combat_hit_with_hp_drain @ 0x1E856
@@ -5054,7 +5078,8 @@ fd2_animate_combat_hit_with_hp_drain, runs that right before.
 
 The hit sprite's column is relative to the view's column on screen
 (+ 4), its row is not: BATTLE_VIEW_SCREEN_OFFSET also moves the view 4
-rows down, so the sprite sits 4 rows above the top of the tile.
+rows down, so the sprite sits 4 rows above the top of the tile (2 rows
+below the unit's own map sprite, which is drawn 6 rows up, 0x1DB08-0x1DB13).
 
 The weapon slot is not checked for EQUIPPED_SLOT_NONE (0x1E9A7-0x1E9B4).
 An unarmed attacker does not get here: the AI scores no physical attack
@@ -5137,7 +5162,7 @@ Steps, in the original's order:
      data_fd2_battle_tile_attr_dp_modifier_table by the terrain_class
      of the unit's tile.
   3. The critical chance starts at the attacker job's entry in
-     data_fd2_battle_job_crit_rate_table (index job_id - 1; no unit
+     data_fd2_battle_job_crit_rate_table (index job_id - 1; no living unit
      holds JOB_DRAGON, see fd2_calc_magic_damage). A weapon special:
      ITEM_SPECIAL_CRIT_BONUS adds special_chance to it;
      ITEM_SPECIAL_POISON draws the RNG and, when rng % 100 <
@@ -5158,6 +5183,8 @@ Steps, in the original's order:
      the attacker's job is an advanced job (above JOB_BASIC_LAST and
      below JOB_ADVANCED_END) or the attacker is CHAR_DAKSE (8-bit sum).
      When the defender survives, that is scaled by damage / hp_max.
+     The result overwrites data_fd2_battle_pending_xp_credit, so of a multiple strike only
+     the last one counts.
 
 All divisions and remainders are signed, as in the original
 (SAR EDX,0x1F / IDIV). The RNG is drawn 1 to 5 times.
@@ -7472,6 +7499,9 @@ Steps:
   - write the battlefield units back into the party roster and set the
     current chapter to CH03. The chapter id is stored outright rather
     than incremented.
+Original bug: cutscene events 0xE and 0x10 move unit 0x1B, which is 希莉亞
+only after the turn 3 bandits have entered; she does not move if the
+battle ends before that.
 
 Dialog pages are pages of the chapter's own text, drawn straight to the
 screen with the portrait blinking. After pages 8 and 9 the cursor
@@ -7560,6 +7590,9 @@ is 3); pan the view window to (5, 0xE); play cutscene script 0x1B;
 dialog page 6 of the chapter's own text (drawn straight to the screen,
 portrait blinking on); write the battlefield units back into the party
 roster; advance the current chapter by one.
+Original bug: cutscene script 0x1B moves unit 0x22, but 貝克威 is unit 0x2E
+when the 13 units of turn 15 have entered (0x34835), and he does not walk
+in.
 
 The original pushes the dialog arguments and then jumps (0x232E3) into
 the tail of fd2_chapter_04_end at 0x231DF, which pushes the text
@@ -7665,10 +7698,11 @@ data_fd2_chapter_end_handler_table.
 
 Steps:
   - clear every flag of runtime char 0xB, CHARFLAG_DEAD included, so it
-    is alive again whatever happened to it in the battle; in chapter 9
+    is drawn again whatever happened to it in the battle; in chapter 9
     that slot is 萊汀, an allied unit (TEAM_NPC) since
-    fd2_chapter_event_handler_1e__ch9_laiting_defeat turned him; this is
-    a status reset, not a recruitment;
+    fd2_chapter_event_handler_1e__ch9_laiten_defeat turned him, still an
+    enemy with 0 HP when he died of poison; this is a status reset, not a
+    recruitment;
   - pan the view window to (6, 1);
   - bring in spawn group 4 of the chapter's spawn records;
   - play cutscene event 0x24;
@@ -7676,6 +7710,9 @@ Steps:
     screen, portrait blinking on);
   - write the battlefield units back into the party roster;
   - advance the current chapter by one.
+Original bug: cutscene event 0x24 moves unit 0x2F, which is the reporting
+soldier only after both reinforcements that follow 萊汀's defeat have
+entered; otherwise he does not walk in.
 
 The original ends with `JMP 0x231C6` (0x235F4) into the body of
 fd2_chapter_04_end, which shows the same dialog page 4 and finishes the
@@ -7894,6 +7931,9 @@ Steps:
     cutscene event 0x33;
   - both paths: dialog page 6, cutscene event 0x35, dialog page 8, then
     凱拉斯 (CHAR_KAILAS) joins and the current chapter advances by one.
+Original bug: cutscene events 0x34 and 0x33 move units 0x3C and 0x3D, which
+is 凱拉斯 only after the 8 soldiers of turn 4 have entered; he does not walk
+in if the battle ends before that.
 
 Dialog pages are pages of the chapter's own text, drawn straight to the
 screen with the portrait blinking. The tables are copied on both paths
@@ -8118,7 +8158,8 @@ Flow:
 
 On return the VGA palette is still nearly white; the caller restores it or
 goes on from white. Neither load frees the bank loaded before it (see
-fd2_load_spell_sfx_bank), so the first one stays allocated. The result
+fd2_load_spell_sfx_bank), so the first bank is lost here and
+the second at the next load. The result
 of malloc is not checked.
 
 The original has no RET: 0x2474F jumps to 0x10B46 (ADD ESP,8 / POP
@@ -8294,6 +8335,9 @@ to the roster, persist the runtime-character state back to the template
 store, add 亞齊梅吉 (CHAR_AZIMEGI) to the roster, then advance the
 current-chapter id by 1. 亞齊梅吉 is added after the template save
 (0x24E74, 0x24E79).
+Original bug: cutscene event 0x4B moves unit 0x46, which is 亞齊梅吉 only
+after the 8 allied dragonkin of turn 6 have entered; he does not walk in
+if the battle ends before that.
 
 Shared tail in the binary (written out in full here; the source does not
 express the jump-into-middle sharing): the function has no RET of its own.
@@ -8390,10 +8434,10 @@ runtime_char slots 0..0xF, then places slots 0..0xF and aims the camera at
 plays cutscene event 0x52. It then forks on fd2_any_char_has_item(ITEM_SKY_KEY):
 
   Key held: dialog page 9, cutscene event 0x53, page 0xA, a cursor/window
-    pan to (9, 8), cutscene event 0x54, page 0xB, five over-bright palette
+    pan to (9, 8), cutscene event 0x54, page 0xB, six over-bright palette
     pulses (fd2_palette_overbright_settle_step_loop, start 0x50,
-    5/4/3/2/2 ms per step) with page 0xC after the first and
-    500/250/100/50 ms delays after the next four, a screen-wide spell centred
+    5/4/3/2/2/2 ms per step) with page 0xC after the first and 500/250/100/50 ms
+    delays after the next four, a screen-wide spell right after the sixth, centred
     one row above the cursor, a 500 ms delay, the whole screen filled with
     CHAPTER_END_FLASH_COLOR, a palette fade to black, the screen cleared to
     0, then the runtime chars are saved to the templates, the chapter id is
@@ -8569,7 +8613,7 @@ sample slot, data_fd2_audio_sfx_sample_handle_1. It is the twin of
 fd2_play_sfx_with_handle, which drives slot 0; having two slots lets a
 sound on this slot play without cutting off one on the other. Callers:
 the cast animations (fd2_tick_cast_anim_skyfire,
-fd2_tick_cast_anim_death_curse, _shock,
+fd2_tick_cast_anim_death_curse, _thunderclap,
 _thunderbolt, _divine_thunder and _holy_bolt, fd2_execute_summon_spell_cast),
 fd2_enemy_turn_action_dispatcher and fd2_handle_tile_event_interaction
 (both play COMMON_SFX_TREASURE when a unit takes a tile-event treasure),
@@ -8649,8 +8693,9 @@ loop (0x25DBD), no parameters.
     palette, clear the screen, read FD2.SAV into a buffer (filled
     with SAVE_SLOT_EMPTY when the file does not exist) and run the
     save slot selector until the player cancels or picks a slot that
-    is not empty. A picked slot's roster and scalar fields are copied
-    into their globals; then fd2_chapter_transition_menu runs, and
+    is not empty. A picked slot's roster and scalar fields are copied into
+    their globals, even an empty one's, before it is found empty (0x2604A-0x2609D);
+    then fd2_chapter_transition_menu runs, and
     when it returns 0 the chapter init handler and the chapter's BGM
     follow. Returns MAIN_MENU_BACK when the pick was cancelled
     (fd2_save_slot_selector_ui's MENU_SELECT_CANCELLED), otherwise
@@ -9189,6 +9234,8 @@ Original quirks kept:
   - The caster background buffer is freed twice (0x27E80 and 0x27EAD).
   - fd2_play_sfx_with_handle(bank, SFX_STOP, 1) is called before the
     bank pointer is tested for 0 (0x27F22-0x27F3B).
+  - base_damage minus the target's DP is not checked for a negative value
+    (0x27C31-0x27C35): the technique then heals the target and gives negative EXP.
 
 === 00027fc9 [PLATE]
 fd2_execute_summon_spell_cast @ 0x27fc9  (1 caller)
@@ -9696,7 +9743,7 @@ Steps, in the original's order:
      data_fd2_battle_tile_attr_dp_modifier_table by the terrain_class
      of the unit's tile.
   3. The critical chance starts at the attacker job's entry in
-     data_fd2_battle_job_crit_rate_table (index job_id - 1; no unit
+     data_fd2_battle_job_crit_rate_table (index job_id - 1; no living unit
      holds JOB_DRAGON, see fd2_calc_magic_damage). A weapon special:
      ITEM_SPECIAL_CRIT_BONUS adds special_chance to it;
      ITEM_SPECIAL_POISON draws the RNG and, when rng % 100 <
@@ -9717,7 +9764,8 @@ Steps, in the original's order:
      the attacker's job is an advanced job (above JOB_BASIC_LAST and
      below JOB_ADVANCED_END) or the attacker is CHAR_DAKSE (8-bit sum).
      When the defender survives, that is scaled by damage / hp_max.
-     The result overwrites data_fd2_battle_pending_xp_credit.
+     The result overwrites data_fd2_battle_pending_xp_credit, so of a multiple strike only
+     the last one counts.
 
 All divisions and remainders are signed, as in the original
 (SAR EDX,0x1F / IDIV). The RNG is drawn 1 to 5 times. The original
@@ -9773,9 +9821,11 @@ and waits one BIOS tick. Then:
      (fd2_cycle_sprite_anim_with_bg_frames).
   3. Flash, 20 steps of 10 ms: the amount added to the palette rises
      from 0 to 57, 3 a step.
-  4. The first pose of the new form over layer 0, at x 200, shown when
-     the palette goes back to normal; then 24 frames of its poses,
-     which are drawn at x 0.
+  4. The first pose of the new form over layer 0, at x 200, which is
+     entirely off the screen, shown when the palette goes back to normal;
+     then 24 frames of its poses, which are drawn at x 0. The sheet is not
+     checked: that of form 0x30 (promoted 凱拉斯) is empty, and the game hangs
+     drawing garbage as its first pose (0x2A508).
   5. Fade to black, restore the saved screen, fade in and free every
      buffer. The freed layer pointers stay in the global array.
 
@@ -10183,8 +10233,8 @@ character's epilogue.
     blit offset to row 10, column 8.
   - Draws text page ENDING_TEXT_FAREWELL_NARRATION into a 700-row
     workspace and scrolls it up one row per tick for 500 ticks. The
-    palette darkens by 1 every 5 ticks during the first 200 ticks (down
-    to 0) and brightens by 1 every 5 ticks after tick 300.
+    picture starts 40 levels dark, brightens to normal by 1 level every 5
+    ticks during the first 200 ticks and darkens again after tick 300.
   - Draws the FDOTHER_CH30_ENDING_BACKDROP image into the backdrop buffer
     and starts BGM_TRACK_FINAL_ENDING.
   - Walks the party from the last member down to index 0. Indexes 0 and
@@ -10244,7 +10294,7 @@ the period; the counter is then incremented whether or not it played.
 cadence_class_by_job holds one class per job id 1..0x1D; its 29-byte
 initializer sits at 0x52618 and is copied onto the stack on entry
 (0x2C9FB-0x2CA09). A job_id of 0 would read the byte just below the
-array; no unit holds that job.
+array; no living unit holds that job.
 
 === 0002cad7 [PLATE]
 fd2_chapter_transition_menu @ 0x2CAD7  (2 callers)
@@ -11180,7 +11230,9 @@ Each pass of the loop:
   3. Open the item panel in sell layout (sell_mode_flag 1) over the list
      and let the player pick an item. Esc starts over.
   4. Show the "give to whom?" prompt (GAME_TEXT_GIVE_TO_WHOM), then pick
-     the receiver. Esc starts over.
+     the receiver. Esc starts over. data_fd2_ui_menu_list_item_count is
+     still the giver's item count there (0x2FA52), so the roster's
+     scroll-down arrow is wrong.
   5. If every inventory slot of the receiver is occupied, show the
      town's inventory-full text
      (data_fd2_dialog_shop_inventory_full_dialog_text_id_table indexed by
@@ -11246,7 +11298,7 @@ TOWN_MENU_TAVERN). Its four options are enum tavern_option:
   TAVERN_OPTION_LOAD    fd2_load_state_from_selected_slot
   TAVERN_OPTION_DEPART  ask GAME_TEXT_LEAVE_BATTLEFIELD_PROMPT; "yes"
                         answers GAME_TEXT_LEAVE_BATTLEFIELD_REPLY and
-                        leaves the town for the battle
+                        ends the game
 Returns 1 when the player chose to leave (the caller returns it as its
 own result), 0 when the menu was cancelled.
 
@@ -11268,7 +11320,7 @@ Flow:
      MENU_SELECT_CANCELLED leave the loop. The departure prompt reads
      the yes/no box from data_fd2_ui_menu_cursor_idx; a cancel key or
      "no" closes the prompt and continues the menu.
-  4. Leaving for the battle returns 1 right after the reply (0x2FE52
+  4. Leaving the game returns 1 right after the reply (0x2FE52
      jumps to the epilogue at 0x2FF9E): the exit zoom does not run, and
      the atlas buffer is neither freed nor cleared.
   5. Cancel: redraw the background sprite, wait, fade to black, then
@@ -11436,8 +11488,8 @@ The four-slot save / load picker. __cdecl, two arguments:
                          Non-zero: fd2_wait_for_input_dialog_with_blink(0)
                          reads them, which keeps the speaker portrait
                          blinking and draws no prompt arrow.
-The title menu's continue (fd2_main_menu_dispatcher, 0x26016) and the
-town menu's save (fd2_save_current_state_to_slot called with 0) pass 0;
+The title menu's load (fd2_main_menu_dispatcher, 0x26019) and the save prompt of
+chapters without a town (fd2_save_current_state_to_slot(0), 0x2CCB4) pass 0;
 the tavern's save and load pass 1 (0x2FD92, 0x30271).
 
 Returns MENU_SELECT_CONFIRMED on Enter or Space, with the chosen slot
@@ -11794,6 +11846,8 @@ Build the list of party members who can promote, together with the form
 party in order; a member is a candidate when its level is at least
 PROMOTION_MIN_LEVEL, its form is one of the basic forms
 0 .. PROMOTABLE_FORM_COUNT - 1 and it is not 蘭斯洛特 (CHAR_LANCELOT).
+凱拉斯 (CHAR_KAILAS), who also joins in an advanced job, is not excluded, and
+promoting him hangs the game: see fd2_play_class_promotion_cinematic.
 For the n-th candidate:
   out_chars[n]        = its runtime_char index;
   out_target_forms[n] = form + PROMOTED_FORM_BASE (default promotion),
@@ -11849,8 +11903,8 @@ out of roster entries 1 .. data_fd2_shared_menu_party_member_count - 1,
 shown as a grid of RECRUIT_GRID_COLUMNS cells per row; cell i is roster
 entry i + 1, and roster entry 0 is not on the grid. Returns 1 when the
 pick is accepted and the player answers yes to "enter the
-battlefield?", else 0; both callers (fd2_chapter_transition_menu,
-fd2_enter_town_facility) open the screen again on 0.
+battlefield?", else 0. On 0 fd2_chapter_transition_menu opens the
+screen again; fd2_enter_town_facility returns to the town menu.
 
   - selection_state holds one byte per cell, 1 while that member is
     picked. Only its first 0x1E cells are cleared, but a full roster of
@@ -13651,7 +13705,7 @@ handler_1c does not read it.
 Walkthrough: chapters/chapter_08.md
 
 === 00034a7a [PLATE]
-fd2_chapter_event_handler_1e__ch9_laiting_defeat @ 0x34A7A
+fd2_chapter_event_handler_1e__ch9_laiten_defeat @ 0x34A7A
   -- Chapter 9 boss-defeat beat, dispatched as idx 0x1E of the
      per-event handler table at 0x51B91.
 
@@ -13690,8 +13744,8 @@ fd2_chapter_event_handler_1f__ch9_reinforcement @ 0x34B5D
   -- Chapter 9 reinforcement wave, dispatched as idx 0x1F of the
      per-event handler table at 0x51B91.
 
-Chapter 9 turn-event entries 0 and 1 point here; both start dormant
-(turn 0xFF) and are armed by fd2_chapter_event_handler_1e__ch9_laiting_defeat
+Chapter 9 turn-event entries 0 and 1 point here; both start with turn
+0xFF (idle before turn 255) and are armed by fd2_chapter_event_handler_1e__ch9_laiten_defeat
 for the next two turns, after it sets the wave counter to 2.
 
 The wave counter is byte [0x10] of the per-chapter event state block
@@ -13852,7 +13906,7 @@ Called with the table's uniform cdecl event argument, which the body
 never reads.
 
 === 00034ccc [PLATE]
-fd2_chapter_event_handler_25__ch12_orc_leader_defeat @ 0x34CCC
+fd2_chapter_event_handler_25__ch12_orc_captain_defeat @ 0x34CCC
   (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51C25)
 
 Entry 0x25 of data_fd2_chapter_event_handler_table. Chapter 12 reaches
@@ -14597,8 +14651,8 @@ Parameters:
       pans to; passed through unchanged to fd2_pan_cursor_and_window.
   spawn_group -- only its low byte is used (MOVZX at 0x3583C). It is handed
       to fd2_place_spawn_group_and_dump_tmp, which creates every
-      character whose spawn record has this spawn_group. Callers pass small
-      group numbers (0..8), not chapter numbers.
+      character whose spawn record has this spawn_group. Callers pass
+      groups 0..9 and, from handler 0x34, also 0x10, 0x11, 0xFE and 0xFF (no such spawn records).
 
 Steps:
   1. pan the view to the target origin;
@@ -14649,8 +14703,8 @@ Runs two white-flash spawn cutscenes: the first pans the view window to
 and brings in spawn group 2.
 
 Chapter 27 lists this handler as turn event 0, phase 0 (start of the
-enemy turn), with turn 0xFF, which data_fd2_battle_turn_counter never
-reaches. fd2_chapter_event_handler_3e__ch27_dyn_turn_event sets that
+enemy turn), with turn 0xFF, so it does not fire by itself before turn
+255. fd2_chapter_event_handler_3e__ch27_dyn_turn_event sets that
 turn to the next turn the first time a unit steps onto tile event 1,
 so the cutscene runs at the start of the following enemy turn.
 
@@ -14671,7 +14725,7 @@ Entry 0x40 of data_fd2_chapter_event_handler_table. Chapter 27 reaches
 it through a kill drop: char spawn records 8-10 of the chapter are the
 three mech captains (UNIT_MECH_CAPTAIN, level 32), each with drop kind
 DROP_EVENT and param 0x40, so fd2_process_battle_drop_entries calls this
-handler each time one of them dies. Like every entry of the table it
+handler each time one of them is killed, except by poison. Like every entry of the table it
 takes one cdecl argument; this handler does not read it.
 
 Byte 0x10 of the tile-event flags block counts these deaths. The
@@ -14709,7 +14763,9 @@ trigger 0) holds idx 0x41, and turn_events[0] holds idx 0x42
 (fd2_chapter_event_handler_42__ch28_dialog_only) with phase TEAM_ENEMY
 and turn 0xFF, so once armed it fires when
 fd2_fire_chapter_turn_events_for_phase(TEAM_ENEMY) runs on this same
-turn. Chapter 27's turn_events[1] also holds idx 0x41 with turn 0xFF;
+turn. It does not check which side stepped on the tile: when a unit does so
+during the enemy phase, that scan has already run (0x1A552) and the wave
+never comes. Chapter 27's turn_events[1] also holds idx 0x41 with turn 0xFF;
 no chapter 27 handler rewrites that turn byte, so it would fire there
 only if the turn counter reached 0xFF.
 
@@ -14726,7 +14782,7 @@ fd2_chapter_event_handler_42__ch28_dialog_only @ 0x359C8
 
 Chapter 28 first enemy reinforcement wave. Chapter 28 ships
 turn_events[0] with handler 0x42, phase TEAM_ENEMY and turn 0xFF, so it
-never fires on its own. When a unit first steps onto tile event 1,
+does not fire on its own before turn 255. When a unit first steps onto tile event 1,
 fd2_chapter_event_handler_41__ch28_dyn_turn_event copies the current turn
 into that turn byte, and fd2_fire_chapter_turn_events_for_phase calls this
 handler when the enemy phase of that turn starts. Like every entry of the
@@ -14755,8 +14811,8 @@ fd2_chapter_event_handler_43__ch28_arm_turn_event @ 0x35A2F
 
 Chapter 28 drop event. The chapter 28 battle setup gives spawn record 8
 (UNIT_MECH_ASSAULT_TROOPER 機甲突擊兵, level 23) the drop {DROP_EVENT, 0x43},
-so when that unit is defeated fd2_process_battle_drop_entries calls this
-handler through the handler table with the recipient's battle slot as
+so when that unit is killed, except by poison, fd2_process_battle_drop_entries calls
+this handler through the handler table with the recipient's battle slot as
 event_arg. Like every entry of the table it takes one cdecl argument; this
 handler does not read it.
 
@@ -14766,6 +14822,8 @@ turn 0xFF, handler 0x44 and phase 0, so fd2_fire_chapter_turn_events_for_phase
 fires handler 0x44 (fd2_chapter_event_handler_44__ch28_dialog_with_state) the
 next time it runs for phase 0 while the turn counter still holds this value.
 There is no gate: each call overwrites the same byte with the current turn.
+When the unit falls during the enemy phase (to a counter-attack), the phase 0
+scan of that turn has already run and the wave never comes.
 
 Only the low byte of data_fd2_battle_turn_counter is read and stored
 (MOV DL,[0x53BEF] / MOV [EAX+6],DL at 0x35A3E-0x35A44); the (uint8) cast
@@ -14776,8 +14834,8 @@ fd2_chapter_event_handler_44__ch28_dialog_with_state @ 0x35A48
   (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51CA1)
 
 Entry 0x44 of data_fd2_chapter_event_handler_table. Chapter 28 ships
-turn_events[1] with turn 0xFF, handler 0x44 and phase 0, so the entry stays
-idle until fd2_chapter_event_handler_43__ch28_arm_turn_event (the drop event
+turn_events[1] with turn 0xFF, handler 0x44 and phase 0, so before turn 255
+the entry stays idle until fd2_chapter_event_handler_43__ch28_arm_turn_event (the drop event
 of spawn record 8) writes the current turn into it; the next phase-0 pass of
 fd2_fire_chapter_turn_events_for_phase then calls this handler. Like every
 entry of the table it takes one cdecl argument; this handler does not read
@@ -14858,7 +14916,7 @@ Entry 0x47 of data_fd2_chapter_event_handler_table. Chapter 28 reaches
 it through a kill drop: the chapter's first two char spawn records are
 the two MECH_CAPTAINs (enemy_data 48, char_id 0x74), each with drop kind
 DROP_EVENT and param 0x47, so fd2_process_battle_drop_entries calls this
-handler each time one of them dies. The handler does not read its
+handler each time one of them is killed, except by poison. The handler does not read its
 argument.
 
 Byte 0x13 of the tile-event flags block counts these deaths. When the
@@ -14875,7 +14933,7 @@ is written as a plain truth test because that form gives the byte CMP;
 "!= 0" gives MOVZX and TEST, with the same result.
 
 === 00035bba [PLATE]
-fd2_kill_runtime_chars_from_index_to_end @ 0x35BBA (4 callers)
+fd2_kill_runtime_chars_from_index_to_end @ 0x35BBA (5 callers)
 
 Story-event mass kill: sets hp_current = 0 for every runtime_char from
 start_char_idx up to the last used battle slot
@@ -14890,7 +14948,8 @@ event wipes every non-party unit.
 Callers: fd2_chapter_29_end @ 0x2548C,
   fd2_chapter_event_handler_35__ch23_mech_boss_defeat @ 0x35321,
   fd2_chapter_event_handler_40__ch27_mech_defeat_seq @ 0x358EA,
-  fd2_chapter_event_handler_47__ch28_mech_defeat_seq @ 0x35B6B.
+  fd2_chapter_event_handler_47__ch28_mech_defeat_seq @ 0x35B6B,
+  fd2_chapter_event_handler_53__ch30_final_boss_defeat @ 0x36088.
 
 === 00035bf2 [PLATE]
 fd2_chapter_event_handler_48__ch29_spawn_cutscene @ 0x35BF2
@@ -14931,7 +14990,7 @@ Entrants:
     JMPs here at 0x36073 and 0x36083. Both still have the three arguments of
     their last call on the stack, which ADD ESP,0xC removes.
   - 0x35C18: fd2_chapter_event_handler_17__ch6_captain_defeat (JMP at 0x348F7)
-    and fd2_chapter_event_handler_25__ch12_orc_leader_defeat (JMP at 0x34D63).
+    and fd2_chapter_event_handler_25__ch12_orc_captain_defeat (JMP at 0x34D63).
   - 0x35C22: fd2_chapter_event_handler_17__ch6_captain_defeat (JGE at 0x3488A).
 src/ has no definition: each entrant writes the cursor overlay store itself.
 The name is historical (0x51A83 is the cursor overlay mode, not an animation
@@ -14943,7 +15002,7 @@ fd2_chapter_event_handler_49__ch29_dragon_down_1 @ 0x35C23
 
 Chapter 29 drop event. The chapter 29 battle setup gives spawn record 0
 (UNIT_FIRE_DRAGON 火龍, level 30) the drop {DROP_EVENT, 0x49}, so when that
-unit is defeated fd2_process_battle_drop_entries calls this handler through
+unit is killed, except by poison, fd2_process_battle_drop_entries calls this handler through
 the handler table with the recipient's battle slot as event_arg. Like every
 entry of the table it takes one cdecl argument; this handler does not read
 it.
@@ -14964,7 +15023,7 @@ fd2_chapter_event_handler_4a__ch29_dyn_turn_event @ 0x35C32
   (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51CB9)
 
 Entry 0x4A of data_fd2_chapter_event_handler_table. Chapter 29 holds it in
-turn_events[0] with phase TEAM_ENEMY and turn 0xFF, so it stays idle until
+turn_events[0] with phase TEAM_ENEMY and turn 0xFF, so before turn 255 it stays idle until
 fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger sets byte 0x10 of
 the tile-event flags block to 4 and writes the current turn into that turn
 byte; fd2_fire_chapter_turn_events_for_phase then calls it in the enemy
@@ -15027,7 +15086,7 @@ fd2_chapter_event_handler_4c__ch29_major_cinematic @ 0x35D60
    entry 0x4C @ 0x51CC1)
 
 Entry 0x4C of data_fd2_chapter_event_handler_table. Chapter 29 holds it
-in turn_events[1] with phase TEAM_PLAYER and turn 0xFF, so it stays idle
+in turn_events[1] with phase TEAM_PLAYER and turn 0xFF, so before turn 255 it stays idle
 until fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger (悠妮
 reaching the control panel) sets chapter event state byte 0x11 to 1 and
 writes the next turn into that turn byte; fd2_fire_chapter_turn_events_for_phase
@@ -15088,8 +15147,8 @@ fd2_chapter_event_handler_4d__ch29_dragon_down_2 @ 0x35EBE
 
 Chapter 29 drop event. The chapter 29 battle setup gives spawn record 1
 (UNIT_DARK_DRAGON 暗黑龍, level 30, spawn group 1) the drop {DROP_EVENT, 0x4D},
-so when that unit is defeated fd2_process_battle_drop_entries calls this
-handler through the handler table with the recipient's battle slot as
+so when that unit is killed, except by poison, fd2_process_battle_drop_entries calls
+this handler through the handler table with the recipient's battle slot as
 event_arg. Like every entry of the table it takes one cdecl argument; this
 handler does not read it.
 
@@ -15105,7 +15164,7 @@ fd2_chapter_event_handler_4e__ch29_dragon_down_3 @ 0x35ED2
 
 Chapter 29 drop event. The chapter 29 battle setup gives spawn record 2
 (UNIT_THUNDER_DRAGON 雷龍, level 30) the drop {DROP_EVENT, 0x4E}, so when
-that unit is defeated fd2_process_battle_drop_entries calls this handler
+that unit is killed, except by poison, fd2_process_battle_drop_entries calls this handler
 through the handler table with the drop recipient's index as event_arg.
 Like every entry of the table it takes one cdecl argument; this handler
 does not read it.
@@ -15121,7 +15180,7 @@ fd2_chapter_event_handler_4f__ch29_dyn_turn_event @ 0x35EE6
   (1 caller: dispatch table @ 0x51B91, entry @ 0x51CCD)
 
 Entry 0x4F of data_fd2_chapter_event_handler_table. Chapter 29 holds it in
-turn_events[2] with phase TEAM_ENEMY and turn 0xFF, so it stays idle until
+turn_events[2] with phase TEAM_ENEMY and turn 0xFF, so before turn 255 it stays idle until
 fd2_chapter_event_handler_4c__ch29_major_cinematic writes the current turn
 into that turn byte; fd2_fire_chapter_turn_events_for_phase then calls it at
 the start of the enemy phase (after fd2_clear_all_chars_acted_flag) with
@@ -15179,14 +15238,14 @@ Entry 0x51 of data_fd2_chapter_event_handler_table. Chapter 30 reaches it
 through kill drops, not through a turn-event or step-event hook: char spawn
 records 1..4 (enemy_data 54..57) carry drop kind DROP_EVENT with param 0x51,
 so fd2_process_battle_drop_entries calls this handler once for each of those
-four bosses that dies. The handler does not read its argument.
+four bosses that is killed, except by poison. The handler does not read its argument.
 
 Effect: advance the chapter 30 stage counter (event state byte 0x10) by one,
 then schedule turn event 0 (handler 0x52, the stage cinematic
 fd2_chapter_event_handler_52__ch30_major_cinematic, which reads the stage
 counter at 0x36012) for the next turn by writing turn counter + 1 into its
 turn byte. There is no gate: every call advances the counter and
-re-schedules the same turn event.
+re-schedules the same turn event, so two bosses killed in one turn skip a stage.
 
 The stage counter is a byte incremented in place (INC byte ptr [EAX+0x10]
 @ 0x35F7E, wraps in 8 bits). The turn counter is read as its low byte and
@@ -15199,7 +15258,7 @@ fd2_chapter_event_handler_52__ch30_major_cinematic @ 0x35F92
 
 Entry 0x52 of data_fd2_chapter_event_handler_table, run by chapter 30
 turn event 0. Its turn byte starts at 0xFF, so it does not fire by
-itself; fd2_chapter_event_handler_51__ch30_boss_defeat_pump, run when
+itself before turn 255; fd2_chapter_event_handler_51__ch30_boss_defeat_pump, run when
 one of the four bosses of spawn records 1..4 dies, increments the stage
 value (byte 0x10 of data_fd2_chapter_event_state_ptr)
 and schedules this handler for the next turn. The stage value is
@@ -15511,7 +15570,7 @@ Steps:
 === 0003647b [PLATE]
 DLL_load @ 0x3647B
 
-Loads an LX module (a sound driver) into one memory block and applies its
+Loads an LX module into one memory block and applies its
 fixups, so that the block can be called at the module's entry point.
 Nothing in the original calls this function.
 
@@ -15528,7 +15587,10 @@ is closed when the source is a file; a block allocated here is not freed.
 Steps:
   1. Clear the block (DLL_size bytes) and read the LX header as DLL_size
      does.
-  2. For every object, read its pages one after another into the block.
+  2. For every object, read its pages one after another into the block. The
+     page table is read from its first entry for every object, not from the
+     object's own first page (0x365DD-0x365E4), so a second object gets the
+     pages of the first.
      At the first page of an object that is both readable and writable
      and is not the first object, the write position is moved up when it
      is not on a 16-byte boundary; the amount is 16 minus the low 4 bits
@@ -15545,7 +15607,8 @@ Steps:
      three bits set, that has an additive value which is not 32 bits wide,
      or that carries a source list ends the load with NULL. Otherwise the dword at (page start + source offset) receives
      (start of the target object + target offset), unless the source
-     offset is greater than the page size.
+     offset is greater than the page size. A 32-bit additive value is neither
+     added nor skipped (0x3680B-0x36851), so the next record is misread.
 
 === 000368fa [PLATE]
 FILE_error @ 0x368FA
@@ -22493,9 +22556,9 @@ fd2_save_compute_checksum @ 0x4dbb9 (4 callers)
 Computes the checksum of the FD2.SAV save buffer: the sum of every
 byte except the last 4, each byte zero-extended and added into a
 32-bit total that wraps on overflow. The last 4 bytes are the uint32
-checksum field itself (SAVE_FILE_CHECKSUM_OFFSET); the save path
-stores the result there and the load paths compare it with the stored
-value. All four callers pass size = SAVE_FILE_SIZE, so the sum covers
+checksum field itself (SAVE_FILE_CHECKSUM_OFFSET). The two save
+paths store the result there; of the loads only the title menu (0x1FDE4) and the battle
+save (0x100AD) compare it. All four callers pass size = SAVE_FILE_SIZE, so the sum covers
 bytes 0 to SAVE_FILE_CHECKSUM_OFFSET - 1.
 
 Extreme inputs: the byte count is size - 4 in the 32-bit ECX
@@ -23077,8 +23140,8 @@ Returns: the tick count's low word, zero-extended to 32 bits in EAX
 === 0004dfcc [PLATE]
 fd2_update_palette_cycle_anim @ 0x4DFCC
 
-Advances the palette-cycle animation (the shimmering colours of water,
-lava and fire) by one frame when at least 2 BIOS ticks (about 110 ms)
+Advances the palette-cycle animation (the shimmering blues of
+water) by one frame when at least 2 BIOS ticks (about 110 ms)
 have passed since the last advance; the game's wait, input and
 animation loops call it on every pass. The tick difference is the
 16-bit unsigned difference between the current tick and
@@ -23301,7 +23364,7 @@ marked, 0 when it was not.
 === 0004e1a6 [PLATE]
 fd2_pathfind_to_destination @ 0x4E1A6
 
-Searches the battle tile map for a shortest path from tile (x, y) to
+Searches the battle tile map for a path from tile (x, y) to
 tile (dest_x, dest_y) with at most max_steps movement steps, and writes
 the path to path_out as one direction code (enum facing) per step.
 Returns the number of steps of the path, or PATHFIND_UNREACHABLE when
@@ -23310,7 +23373,9 @@ no path was found. Like the movement range fill
 arrival into battle_tile.range_mark of every tile it enters, the start
 tile gets max_steps; the callers clear the map to
 BATTLE_TILE_NOT_IN_RANGE with fd2_battle_reset_tile_transient_state
-first.
+first. The path is not always the one with the fewest steps: a tile is
+entered again only with more steps left (0x4E355-0x4E359), so a shorter path of
+equal cost is not tried; a new path replaces the stored one unless it is longer (0x4E41D).
 
 mode takes the values of enum pathfind_mode (only its low byte is used)
 and selects how fd2_pathfind_neighbor_step_with_tiebreak treats a
@@ -23339,7 +23404,7 @@ data_fd2_battle_pathfind_move_cost_table_ptr, the low bytes of x, y and
 max_steps in data_fd2_battle_pathfind_floodfill_seed_x / _seed_y /
 _max_steps, path_out in data_fd2_battle_pathfind_path_output_buffer_ptr,
 the low bytes of dest_x, dest_y and mode in
-data_fd2_battle_pathfind_dst_x / _dst_y / _mode_flags, the map in
+data_fd2_battle_pathfind_dst_x / _dst_y / _mode, the map in
 data_fd2_battle_pathfind_battle_tile_map_ptr with the low bytes of its
 width and height in data_fd2_battle_pathfind_map_width / _map_height,
 and the attribute table in
@@ -23420,8 +23485,8 @@ fd2_pathfind_check_destination_save_path read. On exit it pops the
 frame with a 16-bit SUB DI,8 (0x4E31B), which equals EDI - 8 as long as
 no frame of the buffer straddles a 64 KB address boundary, reloads DX,
 CX and EBX from it (0x4E31F-0x4E326; no caller uses them) and subtracts
-1 from current_depth. The frame keeps FACING_UP. Both the depth and the
-frame cursor wrap without a check: 32 levels fill the 256-byte buffer.
+1 from current_depth. The frame keeps FACING_UP. The depth is not
+checked: 32 levels fill the 256-byte buffer and later frames are written past it (0x4E288).
 
 Hand-written assembly in the original (no __CHK stack probe and no
 stack frame). Its interface is registers only: EDI = next free frame,
@@ -23743,7 +23808,9 @@ fd2_execute_class_promotion_with_dialog push runtime_char.form_id
 its character id argument (0x112DE-0x112E2), and
 fd2_init_runtime_char_for_battle a character id it has checked to be
 below UNIT_ID_BASE (0x10D99, 0x10E36-0x10E3A). The callers only read
-the record.
+the record. fd2_process_xp_and_level_up_for_char also passes enemy forms
+(0x44 and up) when an attack of an allied unit credits EXP to the enemy it hit
+(0x15664-0x1566A), which reads past the 68 records.
 
 No range check: 0x4E4DC MUL EDX keeps only the low 32 bits of idx * 0xB
 in EAX, and 0x4E4E4 ADD EAX,EDX adds the table address, so any 32-bit
@@ -25286,7 +25353,8 @@ data_fd2_ui_terrain_hud_user_enabled @ 0x51AAB
 
 Terrain panel option: 1 = fd2_render_terrain_info_hud_panel draws the panel, 0 = off.
 Toggled in fd2_game_options_menu_loop (0x173BA) and kept in both the save slots and the
-battle save.
+battle save. Like data_fd2_ui_game_speed_flag it cannot be turned off after an empty save
+slot has left a value above 1 here.
 
 The panel also needs data_fd2_ui_play_active_flag.
 
@@ -25862,7 +25930,8 @@ slot. fd2_chapter_22_end passes this table, the Y table and the facing table
 to fd2_setup_chars_and_camera_for_intro, which writes them to pos_x, pos_y
 and facing of each runtime_char (0x23407..0x2341D).
 These slots are the party. Slot 0x48, where 莎拉 is created on turn 5, also
-stands in the scene; its tile and facing are arguments of the call.
+stands in the scene, even when the chapter ended before she was created; its
+tile and facing are arguments of the call.
 
 === 00052283 [PLATE]
 data_fd2_chapter_ch22_end_scene_char_pos_y_table @ 0x52283
@@ -27881,8 +27950,8 @@ scrolls under the cursor.
 Signed: the cursor moves compare it with JLE and JGE (0x11C19, 0x11C73), and it
 can be negative. fd2_walk_step_left chooses between scrolling and
 decrementing this value by the column of the walking unit, not by this value,
-so it can fall below 0 when a chapter scene walks a unit that the cursor is not
-on.
+so a chapter scene that walks a unit the cursor is not on could take it below 0;
+no shipped scene does.
 
 === 00053abd [PLATE]
 data_fd2_battle_cursor_screen_y @ 0x53ABD
@@ -27892,9 +27961,10 @@ BATTLE_VIEW_ROWS - 1 the bottom edge. The vertical counterpart of
 data_fd2_battle_cursor_screen_x.
 
 Signed for the same reasons: the compares are JGE and JLE (0x11B62, 0x11BBA),
-and fd2_walk_step_up decrements it without a lower bound (0x13205). Read as
-unsigned, a negative row would make fd2_cursor_move_down scroll the view
-instead of moving the cursor.
+and fd2_walk_step_up decrements it without a lower bound (0x13205). Only the walks of
+the chapter 1 prologue take it below 0 (0x32351, 0x3239A), and the next map load
+clears it (0x2064B). Read as unsigned, a negative row would make fd2_cursor_move_down
+scroll the view instead of moving the cursor.
 
 === 00053ac1 [PLATE]
 data_fd2_battle_map_width_tiles @ 0x53AC1
@@ -28025,6 +28095,9 @@ data_fd2_ui_game_speed_flag @ 0x53AF9
 
 Game speed option: 0 = normal, 1 = fast. Toggled in fd2_game_options_menu_loop
 (0x173A5) and kept in both the save slots and the battle save.
+An empty save slot picked in the load menu leaves its own byte here
+(fd2_main_menu_dispatcher), usually 0xFF; the toggle is XOR 1, so any value
+above 1 never becomes 0 and the option cannot be turned off.
 
 When set, AI units act on the map without the combat cinematic: a physical attack
 (0x154F5) and a spell with an id below 0xA (0x153DE-0x15426; higher ids always do).
@@ -29212,7 +29285,8 @@ the visible ones: shop items, inventory items, party members or candidate
 characters. fd2_render_town_menu_panels uses it to choose the
 scroll-down arrow and to limit the portrait row (0x2DAFD, 0x2DB92, 0x2DBD8).
 fd2_run_buy_item_menu saves the shop's count while the buyer is chosen and then
-restores it (0x2F23E, 0x2F342). Signed: compared by JGE and JLE.
+restores it (0x2F23E, 0x2F342), but not when the purchase is cancelled, declined or too
+expensive (0x2F2B3, 0x2F2C0, 0x2F305). Signed: compared by JGE and JLE.
 
 === 00054143 [PLATE]
 data_fd2_ui_menu_candidate_array_ptr @ 0x54143
@@ -29244,7 +29318,7 @@ from the start of the buffer.
 Each loader passes the old pointer to fd2_load_dat_resource, which frees it
 when it is not 0. The screens free the buffer and store 0 on exit, except
 fd2_chapter_transition_menu, which leaves the freed address here (0x2CCBE),
-and the tavern when the player departs for the battle (0x2FE52), which
+and the tavern when the player leaves the game there (0x2FE52), which
 neither frees nor clears it.
 
 === 0005414b [PLATE]
@@ -29838,7 +29912,8 @@ directions out.
 
 Nothing checks for overflow. Every step costs at least 1, so a search with n steps
 stacks at most n + 1 frames; the buffer holds 32 path frames, and the AI's long
-searches use AI_PATHFIND_EXTENDED_STEPS (28) steps (0x14C72, 0x141A8).
+searches use AI_PATHFIND_EXTENDED_STEPS (28) steps (0x14C72, 0x141A8). A unit's own
+searches use its move_range, at most 21 with every item of the game used on one unit.
 
 === 0006017a [PLATE]
 data_fd2_battle_pathfind_mode @ 0x6017A
@@ -29890,6 +29965,8 @@ data_fd2_ui_per_basic_form_class_change_key_item_id_table. Exceptions:
     and 35 are never used.
   - fd2_build_promotion_candidates_with_targets skips CHAR_LANCELOT (0x317F0), so it
     offers neither of his entries, 7 and 25.
+  - Entry 16 is offered to CHAR_KAILAS, but form 0x30 has no FIGANI.DAT pictures: the game
+    hangs in the promotion cinematic (0x2A508) before the entry is applied.
 
 === 00061646 [PLATE]
 data_fd2_battle_movement_cost_table @ 0x61646
@@ -30359,7 +30436,7 @@ spread out, 1 or 2 tiles each.
 data_fd2_chapter_cutscene_event_script_043 @ 0x62E85
 
 cutscene_event_script_data[1285..1303] in src/table/chtab3.c.
-Played by fd2_chapter_event_handler_25__ch12_orc_leader_defeat (0x34D23):
+Played by fd2_chapter_event_handler_25__ch12_orc_captain_defeat (0x34D23):
 runtime chars 33-37
 spread out, 1 or 2 tiles each.
 
@@ -30367,7 +30444,7 @@ spread out, 1 or 2 tiles each.
 data_fd2_chapter_cutscene_event_script_044 @ 0x62E98
 
 cutscene_event_script_data[1304..1322] in src/table/chtab3.c.
-Played by fd2_chapter_event_handler_25__ch12_orc_leader_defeat (0x34D56):
+Played by fd2_chapter_event_handler_25__ch12_orc_captain_defeat (0x34D56):
 runtime chars 39 and
 41-44 spread out, 1 or 2 tiles each.
 

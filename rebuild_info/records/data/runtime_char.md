@@ -269,7 +269,7 @@ enum facing {
 | local:fd2_chapter_event_handler_06__ch2_reinforcement:iVar2 | 0xb | 1 | 0xB | 000344ba,000344bb,000344be | 保留字面：第 2 章事件改寫的角色槽範圍 5～0xA 的終點（不含），與 0x22F52 同一個範圍；由出場資料順序決定，沒有可重用的名稱 |
 | local:fd2_chapter_event_handler_0d__ch15_dialog_with_state:iVar1 | 0x40 | 1 | 0x40 | 00034ec2,00034ec7,00034ec9-00034ed9,00034ede,00034edf | 保留字面：第 15 章事件改寫的角色槽範圍 0x40～0x49 的起點，由出場資料順序決定，沒有可重用的名稱 |
 | local:fd2_chapter_event_handler_0d__ch15_dialog_with_state:iVar1 | 0x49 | 1 | 0x49 | 00034edf,00034ee2 | 保留字面：第 15 章事件改寫的角色槽範圍 0x40～0x49 的終點（含，0x34EE2 JLE），由出場資料順序決定，沒有可重用的名稱 |
-| local:fd2_chapter_event_handler_1e__ch9_laiting_defeat:iVar2 | 0xc | 1 | 0xC | 00034a85,00034a8a,00034a8c-00034a9c,00034aa1-00034aa5 | 保留字面：章節劇情指定的 runtime_char 陣列角色槽編號，由出場資料順序決定，沒有可重用的名稱 |
+| local:fd2_chapter_event_handler_1e__ch9_laiten_defeat:iVar2 | 0xc | 1 | 0xC | 00034a85,00034a8a,00034a8c-00034a9c,00034aa1-00034aa5 | 保留字面：章節劇情指定的 runtime_char 陣列角色槽編號，由出場資料順序決定，沒有可重用的名稱 |
 | local:fd2_load_chapter_battle_data:pTemplate\|m:g:data_fd2_shared_menu_party_roster_buffer_ptr | 0x50 | 1 | RUNTIME_CHAR_SIZE | 00010ace |  |
 | local:fd2_render_full_char_stat_panel:iVar1 | 0x3 | 1 | STATUS_SLOT_COUNT - STATUS_POISON | 00018271,00018275,00018276,00018279 |  |
 | local:fd2_tick_cast_anim_thunderclap:var_14\|m:f:runtime_char.team | 0x0 | 2 | TEAM_ENEMY | 00027053,00027058 |  |

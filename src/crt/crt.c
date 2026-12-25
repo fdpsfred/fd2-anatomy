@@ -219,8 +219,8 @@ int crt_equivalent_matherr_default_return_zero(void *exc)
  *
  * Original body is a single 5-byte JMP:
  *     0x4d340: JMP 0x4d8ea
- * forwarding to the separate emit target crt_equivalent_matherr_default_
- * return_zero_4d8ea @ 0x4d8ea, whose body is the "return 0" primitive
+ * forwarding to the separate emit target
+ * crt_equivalent_matherr_default_return_zero @ 0x4d8ea, whose body is the "return 0" primitive
  * (PUSH EBP; MOV EBP,ESP; XOR EAX,EAX; POP EBP; RET). Net effect at the
  * call boundary: EAX = 0, stack balanced.
  *
@@ -229,7 +229,7 @@ int crt_equivalent_matherr_default_return_zero(void *exc)
  * real, callable function with a genuine PUBDEF symbol, not folded away.
  *
  * Emit form (mirrors crt_equivalent_get_eflags_thunk @ 0x37f86): the control transfer MUST be
- * a JMP to a distinct symbol, not a C `return ...4d8ea();` CALL. The
+ * a JMP to a distinct symbol, not a C `return ...return_zero();` CALL. The
  * original thunk has no frame at all — it JMPs straight through, and 0x4d8ea
  * RETs directly back to _matherr. A C return-call would push a 4-byte
  * return address and route the RET back here instead of to _matherr; the

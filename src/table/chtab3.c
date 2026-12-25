@@ -90,12 +90,12 @@ const chapter_town_metadata_entry data_fd2_chapter_town_metadata_table[26] = {
  *   per group: [mode] [pair_count] then pair_count x {char_index, direction}
  *   mode bit 0x80 clear: walk mode, mode = number of steps.
  *   mode bit 0x80 set:   facing mode; low 7 bits 0 = set facings and redraw
- *                        all characters once, otherwise hold for that many
- *                        frames.
+ *                        all characters once, the named ones CUTSCENE_LIFT_ROWS
+ *                        rows higher, otherwise hold for that many frames.
  *
  * Quirks of the original data:
  *   script 24 declares 5 pairs but holds 4; the 5th pair is read from the
- *   first 2 bytes of script 25 (char 1, direction 5).
+ *   first 2 bytes of script 25 (char 1, direction 5: 悠妮 is drawn with a wrong sprite).
  *   script 84 declares 1 group; its trailing 4 bytes (a second group) are
  *   never executed. */
 static const uint8 cutscene_event_script_data[2898] = {

@@ -174,8 +174,8 @@ void fd2_set_vga_palette_range_with_add(uint32 start_idx, uint32 end_idx,
 /* ----------------------------------------------------------------
  * fd2_update_palette_cycle_anim @ 0x4DFCC
  *
- * Advances the palette-cycle animation (the shimmering colours of water,
- * lava and fire) by one frame when at least 2 BIOS ticks (about 110 ms)
+ * Advances the palette-cycle animation (the shimmering blues of
+ * water) by one frame when at least 2 BIOS ticks (about 110 ms)
  * have passed since the last advance; the game's wait, input and
  * animation loops call it on every pass. The tick difference is the
  * 16-bit unsigned difference between the current tick and

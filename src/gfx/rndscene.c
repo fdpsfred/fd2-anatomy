@@ -478,7 +478,7 @@ void fd2_mark_opposing_unit_tiles(uint32 acting_team)
  * then alternates them on screen.
  *
  * The view cull is the one of the normal char paint: one tile of margin
- * left and above, none to the right, two rows below (origin_y + height
+ * left, right and above, two rows below (origin_y + height
  * + 1 is still drawn). Sprites are drawn 6 pixel rows above the top of
  * the char's tile, as in fd2_paint_char_sprite_at_world_pos.
  *
@@ -724,6 +724,9 @@ void fd2_paint_char_sprite_at_world_with_mode(uint32 dst_buf, uint32 dst_stride,
  * where fd2_render_combatant_hp_bar_proportional draws nothing
  * (0x1E67A, 0x1E6BC, 0x1E81B-0x1E825).
  *
+ * The background copies that fd2_alloc_and_blit_indexed_sprite_chunk returns
+ * for the two panel frames are never freed (0x1E677, 0x1E6F5).
+ *
  * The original ends by pushing the copy's source arguments and jumping
  * into the final copy of fd2_composite_battle_frame (0x1E734 -> 0x11D2C),
  * which pushes the screen address and pitch and calls fd2_blit_rectangle.
@@ -902,8 +905,8 @@ void fd2_render_combat_hp_bar_segments(uint32 dst_addr, uint32 stride,
  *
  * No return value. Callers: fd2_execute_ai_physical_attack (target and,
  * when it can counter, attacker, on the screen) and
- * fd2_render_combat_combatant_panels (attacker and, when shown,
- * defender, in the work area).
+ * fd2_render_combat_combatant_panels (defender and, when shown,
+ * attacker, in the work area).
  * ---------------------------------------------------------------- */
 void fd2_render_combatant_hp_bar_proportional(uint32 dst_origin, uint32 stride,
                                               uint32 char_idx, uint32 panel_pos_ptr)

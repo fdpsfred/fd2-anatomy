@@ -197,8 +197,9 @@ void main(void)
  *     palette, clear the screen, read FD2.SAV into a buffer (filled
  *     with SAVE_SLOT_EMPTY when the file does not exist) and run the
  *     save slot selector until the player cancels or picks a slot that
- *     is not empty. A picked slot's roster and scalar fields are copied
- *     into their globals; then fd2_chapter_transition_menu runs, and
+ *     is not empty. A picked slot's roster and scalar fields are copied into
+ *     their globals, even an empty one's, before it is found empty (0x2604A-0x2609D);
+ *     then fd2_chapter_transition_menu runs, and
  *     when it returns 0 the chapter init handler and the chapter's BGM
  *     follow. Returns MAIN_MENU_BACK when the pick was cancelled
  *     (fd2_save_slot_selector_ui's MENU_SELECT_CANCELLED), otherwise
@@ -607,6 +608,9 @@ uint8 *data_fd2_chapter_event_state_ptr;
  *
  * Game speed option: 0 = normal, 1 = fast. Toggled in fd2_game_options_menu_loop
  * (0x173A5) and kept in both the save slots and the battle save.
+ * An empty save slot picked in the load menu leaves its own byte here
+ * (fd2_main_menu_dispatcher), usually 0xFF; the toggle is XOR 1, so any value
+ * above 1 never becomes 0 and the option cannot be turned off.
  *
  * When set, AI units act on the map without the combat cinematic: a physical attack
  * (0x154F5) and a spell with an id below 0xA (0x153DE-0x15426; higher ids always do).
@@ -753,7 +757,8 @@ uint8 data_fd2_audio_sfx_driver_available_flag;
  *
  * Terrain panel option: 1 = fd2_render_terrain_info_hud_panel draws the panel, 0 = off.
  * Toggled in fd2_game_options_menu_loop (0x173BA) and kept in both the save slots and the
- * battle save.
+ * battle save. Like data_fd2_ui_game_speed_flag it cannot be turned off after an empty save
+ * slot has left a value above 1 here.
  *
  * The panel also needs data_fd2_ui_play_active_flag. */
 uint8 data_fd2_ui_terrain_hud_user_enabled = 1;

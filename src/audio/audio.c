@@ -214,7 +214,7 @@ void fd2_play_sfx_with_handle(uint32 sfx_table_base, int sfx_id,
  * fd2_play_sfx_with_handle, which drives slot 0; having two slots lets a
  * sound on this slot play without cutting off one on the other. Callers:
  * the cast animations (fd2_tick_cast_anim_skyfire,
- * fd2_tick_cast_anim_death_curse, _shock,
+ * fd2_tick_cast_anim_death_curse, _thunderclap,
  * _thunderbolt, _divine_thunder and _holy_bolt, fd2_execute_summon_spell_cast),
  * fd2_enemy_turn_action_dispatcher and fd2_handle_tile_event_interaction
  * (both play COMMON_SFX_TREASURE when a unit takes a tile-event treasure),

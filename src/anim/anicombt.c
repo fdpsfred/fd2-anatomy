@@ -139,9 +139,9 @@ void fd2_animate_status_effect_overlay_flicker(uint32 caster_idx, uint32 /* enum
  * memory for the copy ends the program. Each of frame_count[spell_id]
  * frames restores the work area, draws sprite first_sprite[spell_id] +
  * frame of the effect sheet (data_fd2_resource_effect_sheet_ptr) on
- * every target in or one tile outside the battle view, six rows above
- * the target's tile, copies the view to the screen and waits one BIOS
- * tick. Frame 0 plays sample frame0_sfx[spell_id] of the status effect
+ * every target in the battle view, up to one tile left, right or above it
+ * or two rows below, six rows above the target's tile, copies the view to the
+ * screen and waits one BIOS tick. Frame 0 plays sample frame0_sfx[spell_id] of the status effect
  * sound bank when it is not 0; six spells play a sample on later
  * frames as well. The saved copy is freed and the battle frame
  * composed again at the end.
@@ -948,7 +948,8 @@ int fd2_animate_combat_hit_with_hp_drain(uint32 attacker_idx, uint32 defender_id
  *
  * The hit sprite's column is relative to the view's column on screen
  * (+ 4), its row is not: BATTLE_VIEW_SCREEN_OFFSET also moves the view 4
- * rows down, so the sprite sits 4 rows above the top of the tile.
+ * rows down, so the sprite sits 4 rows above the top of the tile (2 rows
+ * below the unit's own map sprite, which is drawn 6 rows up, 0x1DB08-0x1DB13).
  *
  * The weapon slot is not checked for EQUIPPED_SLOT_NONE (0x1E9A7-0x1E9B4).
  * An unarmed attacker does not get here: the AI scores no physical attack

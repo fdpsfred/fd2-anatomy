@@ -326,7 +326,8 @@ void fd2_chapter_21_end(void)
  * to fd2_setup_chars_and_camera_for_intro, which writes them to pos_x, pos_y
  * and facing of each runtime_char (0x23407..0x2341D).
  * These slots are the party. Slot 0x48, where 莎拉 is created on turn 5, also
- * stands in the scene; its tile and facing are arguments of the call. */
+ * stands in the scene, even when the chapter ended before she was created; its
+ * tile and facing are arguments of the call. */
 const uint8 data_fd2_chapter_ch22_end_scene_char_pos_x_table[16] = {
     0x16, 0x16, 0x15, 0x17, 0x14, 0x15, 0x16, 0x17,
     0x18, 0x14, 0x15, 0x16, 0x17, 0x18, 0x15, 0x17
@@ -691,6 +692,9 @@ void fd2_chapter_24_end(void)
  * store, add 亞齊梅吉 (CHAR_AZIMEGI) to the roster, then advance the
  * current-chapter id by 1. 亞齊梅吉 is added after the template save
  * (0x24E74, 0x24E79).
+ * Original bug: cutscene event 0x4B moves unit 0x46, which is 亞齊梅吉 only
+ * after the 8 allied dragonkin of turn 6 have entered; he does not walk in
+ * if the battle ends before that.
  *
  * Shared tail in the binary (written out in full here; the source does not
  * express the jump-into-middle sharing): the function has no RET of its own.
@@ -869,10 +873,10 @@ const uint8 data_fd2_chapter_ch27_end_scene_char_pos_y_table[16] = {
  * plays cutscene event 0x52. It then forks on fd2_any_char_has_item(ITEM_SKY_KEY):
  *
  *   Key held: dialog page 9, cutscene event 0x53, page 0xA, a cursor/window
- *     pan to (9, 8), cutscene event 0x54, page 0xB, five over-bright palette
+ *     pan to (9, 8), cutscene event 0x54, page 0xB, six over-bright palette
  *     pulses (fd2_palette_overbright_settle_step_loop, start 0x50,
- *     5/4/3/2/2 ms per step) with page 0xC after the first and
- *     500/250/100/50 ms delays after the next four, a screen-wide spell centred
+ *     5/4/3/2/2/2 ms per step) with page 0xC after the first and 500/250/100/50 ms
+ *     delays after the next four, a screen-wide spell right after the sixth, centred
  *     one row above the cursor, a 500 ms delay, the whole screen filled with
  *     CHAPTER_END_FLASH_COLOR, a palette fade to black, the screen cleared to
  *     0, then the runtime chars are saved to the templates, the chapter id is

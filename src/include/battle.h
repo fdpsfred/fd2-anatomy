@@ -21,7 +21,8 @@ enum target_candidate_buffer {
  * (x, y) byte pairs that fd2_collect_unmarked_tile_positions stores, one per
  * tile left marked by the range fill; the path buffer receives the direction
  * code of each step that fd2_pathfind_to_destination finds. Neither callee
- * checks the size. */
+ * checks the size; the path buffer is large enough because no search has more than
+ * AI_PATHFIND_EXTENDED_STEPS (28) steps and no unit a move_range above 21. */
 enum ai_scan_buffer {
     AI_USE_RANGE_TILE_POS_BUFFER_SIZE  = 400,   /* bytes: tiles within an item's or a spell's use range, 200 entries */
     AI_MOVE_RANGE_TILE_POS_BUFFER_SIZE = 0x800, /* bytes: tiles within movement range, 1024 entries */

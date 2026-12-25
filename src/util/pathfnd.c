@@ -566,7 +566,7 @@ int fd2_flood_fill_neighbor_step(uint8 remaining_steps, uint8 *tile_mark,
 /* ----------------------------------------------------------------
  * fd2_pathfind_to_destination @ 0x4E1A6
  *
- * Searches the battle tile map for a shortest path from tile (x, y) to
+ * Searches the battle tile map for a path from tile (x, y) to
  * tile (dest_x, dest_y) with at most max_steps movement steps, and writes
  * the path to path_out as one direction code (enum facing) per step.
  * Returns the number of steps of the path, or PATHFIND_UNREACHABLE when
@@ -575,7 +575,9 @@ int fd2_flood_fill_neighbor_step(uint8 remaining_steps, uint8 *tile_mark,
  * arrival into battle_tile.range_mark of every tile it enters, the start
  * tile gets max_steps; the callers clear the map to
  * BATTLE_TILE_NOT_IN_RANGE with fd2_battle_reset_tile_transient_state
- * first.
+ * first. The path is not always the one with the fewest steps: a tile is
+ * entered again only with more steps left (0x4E355-0x4E359), so a shorter path of
+ * equal cost is not tried; a new path replaces the stored one unless it is longer (0x4E41D).
  *
  * mode takes the values of enum pathfind_mode (only its low byte is used)
  * and selects how fd2_pathfind_neighbor_step_with_tiebreak treats a
@@ -604,7 +606,7 @@ int fd2_flood_fill_neighbor_step(uint8 remaining_steps, uint8 *tile_mark,
  * max_steps in data_fd2_battle_pathfind_floodfill_seed_x / _seed_y /
  * _max_steps, path_out in data_fd2_battle_pathfind_path_output_buffer_ptr,
  * the low bytes of dest_x, dest_y and mode in
- * data_fd2_battle_pathfind_dst_x / _dst_y / _mode_flags, the map in
+ * data_fd2_battle_pathfind_dst_x / _dst_y / _mode, the map in
  * data_fd2_battle_pathfind_battle_tile_map_ptr with the low bytes of its
  * width and height in data_fd2_battle_pathfind_map_width / _map_height,
  * and the attribute table in
@@ -761,8 +763,8 @@ uint32 fd2_pathfind_to_destination(uint32 move_cost_row, uint32 x, uint32 y,
  * frame with a 16-bit SUB DI,8 (0x4E31B), which equals EDI - 8 as long as
  * no frame of the buffer straddles a 64 KB address boundary, reloads DX,
  * CX and EBX from it (0x4E31F-0x4E326; no caller uses them) and subtracts
- * 1 from current_depth. The frame keeps FACING_UP. Both the depth and the
- * frame cursor wrap without a check: 32 levels fill the 256-byte buffer.
+ * 1 from current_depth. The frame keeps FACING_UP. The depth is not
+ * checked: 32 levels fill the 256-byte buffer and later frames are written past it (0x4E288).
  *
  * Hand-written assembly in the original (no __CHK stack probe and no
  * stack frame). Its interface is registers only: EDI = next free frame,

@@ -390,7 +390,7 @@ enum drop_kind {
 enum ai_class {
     AI_CLASS_ATTACK_SEEK_ADVANCE = 0,   /* attack, else reposition, else advance, else rest */
     AI_CLASS_ATTACK_SEEK         = 1,   /* attack, else reposition, else rest */
-    AI_CLASS_ATTACK_ONLY         = 2,   /* attack, else physical attack scoring; rest if that returns 0 */
+    AI_CLASS_ATTACK_ONLY         = 2,   /* attack, else physical attack scoring, which always returns 0, then rest */
     AI_CLASS_ATTACK_CHASE_CHAR   = 3,   /* attack, else walk to char ai_param1 */
     AI_CLASS_MOVE_TO_TILE        = 4,   /* walk to (ai_param1, ai_param2) */
     AI_CLASS_ATTACK_LOOT_TILE    = 5,   /* attack, else go loot tile event ai_tile_event */

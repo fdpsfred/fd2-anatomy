@@ -24,7 +24,7 @@ enum bgm_track {
     BGM_TRACK_FINAL_ENDING  = 0x04, /* chapter-30 ending party roll call; also a battle track in the per-chapter tables */
     BGM_TRACK_TOWN_MENU     = 0x0A, /* town menu, also after every facility menu */
     BGM_TRACK_TOWN          = 0x0B, /* church menu, chapter-1 prologue town scene, after promotion / revive */
-    BGM_TRACK_BATTLE_PREP   = 0x0D, /* tavern menu: status / save / load / begin battle */
+    BGM_TRACK_BATTLE_PREP   = 0x0D, /* tavern menu: status / save / load / leave the game */
     BGM_TRACK_SHOP          = 0x0E, /* weapon shop and mystery shop menus */
     BGM_TRACK_ITEM_SHOP     = 0x0F, /* item shop menu */
     BGM_TRACK_PROMOTION     = 0x10, /* class-promotion fanfare; starts at full volume, no fade-in */

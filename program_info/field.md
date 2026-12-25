@@ -296,14 +296,14 @@
 | 0x1B | `fd2_chapter_event_handler_1b__ch8_cinematic` @ 0x349D9 | 8 | 回合 6 |
 | 0x1C | `fd2_chapter_event_handler_1c__ch8_ai_ctrl` @ 0x34A0E | 8 | 回合 1 |
 | 0x1D | `fd2_chapter_event_handler_1d__ch8_captain_defeat` @ 0x34A3C | 8 | 擊倒 1 |
-| 0x1E | `fd2_chapter_event_handler_1e__ch9_laiting_defeat` @ 0x34A7A | 9 | 擊倒 1 |
+| 0x1E | `fd2_chapter_event_handler_1e__ch9_laiten_defeat` @ 0x34A7A | 9 | 擊倒 1 |
 | 0x1F | `fd2_chapter_event_handler_1f__ch9_reinforcement` @ 0x34B5D | 9 | 回合 2 |
 | 0x20 | `fd2_chapter_event_handler_20__ch10_dialog` @ 0x34BE2 | 10 | 回合 1 |
 | 0x21 | `fd2_chapter_event_handler_21__ch10_dialog_with_state` @ 0x34C1E | 10 | 回合 1 |
 | 0x22 | `fd2_chapter_event_handler_22__ch10_boss_defeat` @ 0x34C6C | 10 | 擊倒 1 |
 | 0x23 | `fd2_chapter_event_handler_23__ch12_cinematic` @ 0x34C76 | 12 | 回合 1 |
 | 0x24 | `fd2_chapter_event_handler_24__ch12_ai_ctrl` @ 0x34CB3 | 12 | 回合 1 |
-| 0x25 | `fd2_chapter_event_handler_25__ch12_orc_leader_defeat` @ 0x34CCC | 12 | 擊倒 1 |
+| 0x25 | `fd2_chapter_event_handler_25__ch12_orc_captain_defeat` @ 0x34CCC | 12 | 擊倒 1 |
 | 0x26 | `fd2_chapter_event_handler_26__ch15_dialog` @ 0x34F42 | 15 | 回合 1 |
 | 0x27 | `fd2_chapter_event_handler_27__ch15_eye_gem_drop` @ 0x34F74 | 15 | 擊倒 1 |
 | 0x28 | `fd2_chapter_event_handler_28__ch17_dialog_with_state` @ 0x34FCB | 17 | 回合 1 |

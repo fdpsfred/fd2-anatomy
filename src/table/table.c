@@ -258,7 +258,9 @@ const character_base *fd2_get_char_base_entry(uint32 idx)
  * its character id argument (0x112DE-0x112E2), and
  * fd2_init_runtime_char_for_battle a character id it has checked to be
  * below UNIT_ID_BASE (0x10D99, 0x10E36-0x10E3A). The callers only read
- * the record.
+ * the record. fd2_process_xp_and_level_up_for_char also passes enemy forms
+ * (0x44 and up) when an attack of an allied unit credits EXP to the enemy it hit
+ * (0x15664-0x1566A), which reads past the 68 records.
  *
  * No range check: 0x4E4DC MUL EDX keeps only the low 32 bits of idx * 0xB
  * in EAX, and 0x4E4E4 ADD EAX,EDX adds the table address, so any 32-bit

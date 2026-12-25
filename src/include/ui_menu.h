@@ -180,7 +180,7 @@ enum tavern_option {
     TAVERN_OPTION_STATUS = 0, /* fd2_run_status_screen_member_menu */
     TAVERN_OPTION_SAVE   = 1, /* fd2_save_current_state_to_slot */
     TAVERN_OPTION_LOAD   = 2, /* fd2_load_state_from_selected_slot */
-    TAVERN_OPTION_DEPART = 3  /* asks whether to leave; yes starts the battle */
+    TAVERN_OPTION_DEPART = 3  /* asks whether to leave; yes ends the game */
 };
 
 /* Options of the church screen (fd2_run_town_church_menu). */

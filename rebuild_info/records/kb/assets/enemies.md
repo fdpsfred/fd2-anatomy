@@ -48,14 +48,14 @@ commit：2dc76483a
 | 52 個單位的位址、名稱、編號、種族、職業與數值 | compare 敵人 | 修改 | 0x70 與 0x72 的名稱寫反了：0x70 是機甲突擊兵、0x72 是機甲射手；「光束炮座」改為「光束砲座」；加上單位編號欄，種族與職業加上名稱。原有的數值都正確 |
 | 五個單位名稱中的「魔神」與職業、種族名稱無關 | data FDTXT.DAT[0]；src src/include/common.h:509-513 | 保留 | 專有名詞清單把它比對成種族 0x07 的舊寫法；這裡是名稱表的單位名（地魔神等），種族欄已寫名稱表的「元素」與「其他」 |
 
-## L88-91 4:12f2e6fbc32d
+## L88-91 4:cbc986f0ea20
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 出場紀錄都是敵方，只有第 25 章的火龍是友軍；第 29 章的火龍是敵方 | data FDFIELD.DAT[73]；data FDFIELD.DAT[85]；data FDFIELD.DAT+0x0-0x3B5E0 | 修改 | 補上；看過 33 份戰場設定的全部出場紀錄 |
 | 萊汀與我方角色 0x06 同名 | data FDTXT.DAT[0]；src src/include/common.h:419-425,505 | 修改 | 補上 |
-| 第 9 章打倒萊汀時改成友軍，兩個編號都改成 0x06、目前 HP 設成 1 | ghidra 0x34AC8-0x34AEA fd2_chapter_event_handler_1e__ch9_laiting_defeat；data FDFIELD.DAT[25]+0x83；src src/field/chevt1.c:1302-1308 fd2_chapter_event_handler_1e__ch9_laiting_defeat | 修改 | 原文只泛稱「char[N] 變身」時改寫 `bPortrait_id` 與 `bChar_id`；改寫成實際的例子。出場紀錄的掉落欄是事件 0x1E，所以打倒時觸發 |
-| 其他能力沿用敵方版本的數值，不改讀角色的資料表 | ghidra 0x34A7A-0x34B5C fd2_chapter_event_handler_1e__ch9_laiting_defeat | 修改 | 補上；整個函式沒有重算能力，也沒有讀角色基本資料表 |
+| 第 9 章打倒萊汀時改成友軍，兩個編號都改成 0x06、目前 HP 設成 1 | ghidra 0x34AC8-0x34AEA fd2_chapter_event_handler_1e__ch9_laiten_defeat；data FDFIELD.DAT[25]+0x83；src src/field/chevt1.c:1302-1308 | 修改 | 原文只泛稱「char[N] 變身」時改寫 `bPortrait_id` 與 `bChar_id`；改寫成實際的例子。出場紀錄的掉落欄是事件 0x1E，所以打倒時觸發 |
+| 其他能力沿用敵方版本的數值，不改讀角色的資料表 | ghidra 0x34A7A-0x34B5C fd2_chapter_event_handler_1e__ch9_laiten_defeat | 修改 | 補上；整個函式沒有重算能力，也沒有讀角色基本資料表 |
 
 ## L95-104 10:cadced966a95
 
@@ -79,7 +79,7 @@ commit：2dc76483a
 | 編號 6、7 是不在表中列出的 hidden entry | ghidra 0x61B35-0x61B48 data_fd2_battle_enemy_data_table | 刪除 | 原在「char_id ↔ enemy_id 對應」；兩筆已列入表中 |
 | 各個編號換算的範例，以及「address-based numbering 是正確 mapping」 | ghidra 0x4E502-0x4E512 fd2_get_enemy_data_entry | 刪除 | 原在同一節；表中已有單位編號與位址，不需要另外換算 |
 | 空魔神是第 30 章的最終 boss | data FDFIELD.DAT[88] | 刪除 | 原在同一節的範例；屬於章節內容，見第 30 章的文件 |
-| 頭像編號等於 char_id，改寫兩個編號就能切換地圖小圖與身分 | ghidra 0x34AC8-0x34AEA fd2_chapter_event_handler_1e__ch9_laiting_defeat；src src/gfx/rndscene.c:291 | 刪除 | 原在文末；不正確：地圖小圖依 `sprite_slot` 繪製，只改 `form_id` 與 `char_id` 不會換掉它。編號與頭像的關係由 `dato.md` 說明 |
+| 頭像編號等於 char_id，改寫兩個編號就能切換地圖小圖與身分 | ghidra 0x34AC8-0x34AEA fd2_chapter_event_handler_1e__ch9_laiten_defeat；src src/gfx/rndscene.c:291 | 刪除 | 原在文末；不正確：地圖小圖依 `sprite_slot` 繪製，只改 `form_id` 與 `char_id` 不會換掉它。編號與頭像的關係由 `dato.md` 說明 |
 
 ## 比對 友軍
 

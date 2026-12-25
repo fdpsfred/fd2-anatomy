@@ -587,7 +587,8 @@ int fd2_wait_input_with_dialog_repaint(uint32 sprite_groups,
  * The loop polls the BIOS keyboard buffer and calls
  * fd2_update_palette_cycle_anim on every pass. It takes one animation
  * step when the signed 16-bit difference between the current tick and
- * the tick saved at the previous step is at least 2 (0x16D15):
+ * the tick saved at the previous step is at least 2 (0x16D15; while that
+ * difference is negative the blinking and the arrow stand still):
  *
  *  - Prompt arrow (mode 1 only): before the loop UI_SPRITE_PROMPT_ARROW
  *    is drawn; every third step switches to the other of its

@@ -33,7 +33,7 @@ COMPUTED_GROUPS = {
 # instruction that ends the count, groups.
 COUNTED_GROUPS = {
     "fd2_chapter_event_handler_1f__ch9_reinforcement":
-        ("fd2_chapter_event_handler_1e__ch9_laiting_defeat", r"mov byte ptr \[eax \+ 0x10\], 2", None, {2, 3}),
+        ("fd2_chapter_event_handler_1e__ch9_laiten_defeat", r"mov byte ptr \[eax \+ 0x10\], 2", None, {2, 3}),
     "fd2_chapter_event_handler_4a__ch29_dyn_turn_event":
         ("fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger", r"mov byte ptr \[eax \+ 0x10\], 4",
          r"cmp .*, 7$", {4, 5, 6, 7}),

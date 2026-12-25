@@ -51,6 +51,9 @@ void fd2_chapter_01_end(void)
  *   - write the battlefield units back into the party roster and set the
  *     current chapter to CH03. The chapter id is stored outright rather
  *     than incremented.
+ * Original bug: cutscene events 0xE and 0x10 move unit 0x1B, which is 希莉亞
+ * only after the turn 3 bandits have entered; she does not move if the
+ * battle ends before that.
  *
  * Dialog pages are pages of the chapter's own text, drawn straight to the
  * screen with the portrait blinking. After pages 8 and 9 the cursor
@@ -253,6 +256,9 @@ void fd2_chapter_05_end(void)
  * dialog page 6 of the chapter's own text (drawn straight to the screen,
  * portrait blinking on); write the battlefield units back into the party
  * roster; advance the current chapter by one.
+ * Original bug: cutscene script 0x1B moves unit 0x22, but 貝克威 is unit 0x2E
+ * when the 13 units of turn 15 have entered (0x34835), and he does not walk
+ * in.
  *
  * The original pushes the dialog arguments and then jumps (0x232E3) into
  * the tail of fd2_chapter_04_end at 0x231DF, which pushes the text
@@ -406,10 +412,11 @@ void fd2_chapter_08_end(void)
  *
  * Steps:
  *   - clear every flag of runtime char 0xB, CHARFLAG_DEAD included, so it
- *     is alive again whatever happened to it in the battle; in chapter 9
+ *     is drawn again whatever happened to it in the battle; in chapter 9
  *     that slot is 萊汀, an allied unit (TEAM_NPC) since
- *     fd2_chapter_event_handler_1e__ch9_laiting_defeat turned him; this is
- *     a status reset, not a recruitment;
+ *     fd2_chapter_event_handler_1e__ch9_laiten_defeat turned him, still an
+ *     enemy with 0 HP when he died of poison; this is a status reset, not a
+ *     recruitment;
  *   - pan the view window to (6, 1);
  *   - bring in spawn group 4 of the chapter's spawn records;
  *   - play cutscene event 0x24;
@@ -417,6 +424,9 @@ void fd2_chapter_08_end(void)
  *     screen, portrait blinking on);
  *   - write the battlefield units back into the party roster;
  *   - advance the current chapter by one.
+ * Original bug: cutscene event 0x24 moves unit 0x2F, which is the reporting
+ * soldier only after both reinforcements that follow 萊汀's defeat have
+ * entered; otherwise he does not walk in.
  *
  * The original ends with `JMP 0x231C6` (0x235F4) into the body of
  * fd2_chapter_04_end, which shows the same dialog page 4 and finishes the
@@ -776,6 +786,9 @@ void fd2_chapter_15_end(void)
  *     cutscene event 0x33;
  *   - both paths: dialog page 6, cutscene event 0x35, dialog page 8, then
  *     凱拉斯 (CHAR_KAILAS) joins and the current chapter advances by one.
+ * Original bug: cutscene events 0x34 and 0x33 move units 0x3C and 0x3D, which
+ * is 凱拉斯 only after the 8 soldiers of turn 4 have entered; he does not walk
+ * in if the battle ends before that.
  *
  * Dialog pages are pages of the chapter's own text, drawn straight to the
  * screen with the portrait blinking. The tables are copied on both paths

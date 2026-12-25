@@ -28,7 +28,8 @@
  *     marked taken. With a full inventory the unit may swap one of its items
  *     for it: the swapped-out item then becomes the record's param and the
  *     event stays untaken, so the tile can be opened again; declining or
- *     cancelling the selection puts the item back.
+ *     cancelling the selection puts the item back. The combat stats are not
+ *     recomputed when the item swapped out was equipped (0x19332-0x1933C).
  *   - DROP_GOLD: param is added to data_fd2_shared_party_total_gold and the
  *     event is marked taken. With param 0 the "empty" page is shown and
  *     data_fd2_dialog_last_action_value_param is not written, yet its old
@@ -197,8 +198,9 @@ void fd2_handle_tile_event_interaction(uint32 char_idx)
  *
  * Status / save / load / leave submenu of the field command menu. Before
  * the menu opens, MENU_SLOT_RIGHT (load) is disabled when FD2.SAV cannot be
- * opened (an existing file is read once into a scratch buffer and freed),
- * and MENU_SLOT_LEFT (save) is disabled while a living battle unit has
+ * opened (an existing file is read once into a scratch buffer and freed; that
+ * it holds a battle save is not checked, and loading one never written ends
+ * the program, 0x10143), and MENU_SLOT_LEFT (save) is disabled while a living battle unit has
  * already acted this turn. The chosen slot then runs:
  *   MENU_SLOT_UP    the party status screen,
  *   MENU_SLOT_LEFT  "record the battle?": on yes the battle save

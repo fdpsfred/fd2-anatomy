@@ -245,8 +245,8 @@ void fd2_chapter_event_handler_34__ch23_spawn_cutscene(uint32 event_arg)
  *       pans to; passed through unchanged to fd2_pan_cursor_and_window.
  *   spawn_group -- only its low byte is used (MOVZX at 0x3583C). It is handed
  *       to fd2_place_spawn_group_and_dump_tmp, which creates every
- *       character whose spawn record has this spawn_group. Callers pass small
- *       group numbers (0..8), not chapter numbers.
+ *       character whose spawn record has this spawn_group. Callers pass
+ *       groups 0..9 and, from handler 0x34, also 0x10, 0x11, 0xFE and 0xFF (no such spawn records).
  *
  * Steps:
  *   1. pan the view to the target origin;
@@ -705,8 +705,8 @@ void fd2_chapter_event_handler_3e__ch27_dyn_turn_event(uint32 event_arg)
  * and brings in spawn group 2.
  *
  * Chapter 27 lists this handler as turn event 0, phase 0 (start of the
- * enemy turn), with turn 0xFF, which data_fd2_battle_turn_counter never
- * reaches. fd2_chapter_event_handler_3e__ch27_dyn_turn_event sets that
+ * enemy turn), with turn 0xFF, so it does not fire by itself before turn
+ * 255. fd2_chapter_event_handler_3e__ch27_dyn_turn_event sets that
  * turn to the next turn the first time a unit steps onto tile event 1,
  * so the cutscene runs at the start of the following enemy turn.
  *
@@ -735,7 +735,7 @@ void fd2_chapter_event_handler_3f__ch27_spawn_cutscene(uint32 event_arg)
  * it through a kill drop: char spawn records 8-10 of the chapter are the
  * three mech captains (UNIT_MECH_CAPTAIN, level 32), each with drop kind
  * DROP_EVENT and param 0x40, so fd2_process_battle_drop_entries calls this
- * handler each time one of them dies. Like every entry of the table it
+ * handler each time one of them is killed, except by poison. Like every entry of the table it
  * takes one cdecl argument; this handler does not read it.
  *
  * Byte 0x10 of the tile-event flags block counts these deaths. The
@@ -797,7 +797,9 @@ void fd2_chapter_event_handler_40__ch27_mech_defeat_seq(uint32 event_arg)
  * (fd2_chapter_event_handler_42__ch28_dialog_only) with phase TEAM_ENEMY
  * and turn 0xFF, so once armed it fires when
  * fd2_fire_chapter_turn_events_for_phase(TEAM_ENEMY) runs on this same
- * turn. Chapter 27's turn_events[1] also holds idx 0x41 with turn 0xFF;
+ * turn. It does not check which side stepped on the tile: when a unit does so
+ * during the enemy phase, that scan has already run (0x1A552) and the wave
+ * never comes. Chapter 27's turn_events[1] also holds idx 0x41 with turn 0xFF;
  * no chapter 27 handler rewrites that turn byte, so it would fire there
  * only if the turn counter reached 0xFF.
  *
@@ -825,7 +827,7 @@ void fd2_chapter_event_handler_41__ch28_dyn_turn_event(uint32 event_arg)
  *
  * Chapter 28 first enemy reinforcement wave. Chapter 28 ships
  * turn_events[0] with handler 0x42, phase TEAM_ENEMY and turn 0xFF, so it
- * never fires on its own. When a unit first steps onto tile event 1,
+ * does not fire on its own before turn 255. When a unit first steps onto tile event 1,
  * fd2_chapter_event_handler_41__ch28_dyn_turn_event copies the current turn
  * into that turn byte, and fd2_fire_chapter_turn_events_for_phase calls this
  * handler when the enemy phase of that turn starts. Like every entry of the
@@ -865,8 +867,8 @@ void fd2_chapter_event_handler_42__ch28_dialog_only(uint32 event_arg)
  *
  * Chapter 28 drop event. The chapter 28 battle setup gives spawn record 8
  * (UNIT_MECH_ASSAULT_TROOPER 機甲突擊兵, level 23) the drop {DROP_EVENT, 0x43},
- * so when that unit is defeated fd2_process_battle_drop_entries calls this
- * handler through the handler table with the recipient's battle slot as
+ * so when that unit is killed, except by poison, fd2_process_battle_drop_entries calls
+ * this handler through the handler table with the recipient's battle slot as
  * event_arg. Like every entry of the table it takes one cdecl argument; this
  * handler does not read it.
  *
@@ -876,6 +878,8 @@ void fd2_chapter_event_handler_42__ch28_dialog_only(uint32 event_arg)
  * fires handler 0x44 (fd2_chapter_event_handler_44__ch28_dialog_with_state) the
  * next time it runs for phase 0 while the turn counter still holds this value.
  * There is no gate: each call overwrites the same byte with the current turn.
+ * When the unit falls during the enemy phase (to a counter-attack), the phase 0
+ * scan of that turn has already run and the wave never comes.
  *
  * Only the low byte of data_fd2_battle_turn_counter is read and stored
  * (MOV DL,[0x53BEF] / MOV [EAX+6],DL at 0x35A3E-0x35A44); the (uint8) cast
@@ -894,8 +898,8 @@ void fd2_chapter_event_handler_43__ch28_arm_turn_event(uint32 event_arg)
  *   (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51CA1)
  *
  * Entry 0x44 of data_fd2_chapter_event_handler_table. Chapter 28 ships
- * turn_events[1] with turn 0xFF, handler 0x44 and phase 0, so the entry stays
- * idle until fd2_chapter_event_handler_43__ch28_arm_turn_event (the drop event
+ * turn_events[1] with turn 0xFF, handler 0x44 and phase 0, so before turn 255
+ * the entry stays idle until fd2_chapter_event_handler_43__ch28_arm_turn_event (the drop event
  * of spawn record 8) writes the current turn into it; the next phase-0 pass of
  * fd2_fire_chapter_turn_events_for_phase then calls this handler. Like every
  * entry of the table it takes one cdecl argument; this handler does not read
@@ -1014,7 +1018,7 @@ void fd2_chapter_event_handler_46__ch28_dialog_with_state(uint32 event_arg)
  * it through a kill drop: the chapter's first two char spawn records are
  * the two MECH_CAPTAINs (enemy_data 48, char_id 0x74), each with drop kind
  * DROP_EVENT and param 0x47, so fd2_process_battle_drop_entries calls this
- * handler each time one of them dies. The handler does not read its
+ * handler each time one of them is killed, except by poison. The handler does not read its
  * argument.
  *
  * Byte 0x13 of the tile-event flags block counts these deaths. When the
@@ -1080,7 +1084,7 @@ void fd2_chapter_event_handler_48__ch29_spawn_cutscene(uint32 event_arg)
  *
  * Chapter 29 drop event. The chapter 29 battle setup gives spawn record 0
  * (UNIT_FIRE_DRAGON 火龍, level 30) the drop {DROP_EVENT, 0x49}, so when that
- * unit is defeated fd2_process_battle_drop_entries calls this handler through
+ * unit is killed, except by poison, fd2_process_battle_drop_entries calls this handler through
  * the handler table with the recipient's battle slot as event_arg. Like every
  * entry of the table it takes one cdecl argument; this handler does not read
  * it.
@@ -1108,7 +1112,7 @@ void fd2_chapter_event_handler_49__ch29_dragon_down_1(uint32 event_arg)
  *   (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51CB9)
  *
  * Entry 0x4A of data_fd2_chapter_event_handler_table. Chapter 29 holds it in
- * turn_events[0] with phase TEAM_ENEMY and turn 0xFF, so it stays idle until
+ * turn_events[0] with phase TEAM_ENEMY and turn 0xFF, so before turn 255 it stays idle until
  * fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger sets byte 0x10 of
  * the tile-event flags block to 4 and writes the current turn into that turn
  * byte; fd2_fire_chapter_turn_events_for_phase then calls it in the enemy
@@ -1213,7 +1217,7 @@ void fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger(uint32 stepping_cha
  *    entry 0x4C @ 0x51CC1)
  *
  * Entry 0x4C of data_fd2_chapter_event_handler_table. Chapter 29 holds it
- * in turn_events[1] with phase TEAM_PLAYER and turn 0xFF, so it stays idle
+ * in turn_events[1] with phase TEAM_PLAYER and turn 0xFF, so before turn 255 it stays idle
  * until fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger (悠妮
  * reaching the control panel) sets chapter event state byte 0x11 to 1 and
  * writes the next turn into that turn byte; fd2_fire_chapter_turn_events_for_phase
@@ -1290,8 +1294,8 @@ void fd2_chapter_event_handler_4c__ch29_major_cinematic(uint32 event_arg)
  *
  * Chapter 29 drop event. The chapter 29 battle setup gives spawn record 1
  * (UNIT_DARK_DRAGON 暗黑龍, level 30, spawn group 1) the drop {DROP_EVENT, 0x4D},
- * so when that unit is defeated fd2_process_battle_drop_entries calls this
- * handler through the handler table with the recipient's battle slot as
+ * so when that unit is killed, except by poison, fd2_process_battle_drop_entries calls
+ * this handler through the handler table with the recipient's battle slot as
  * event_arg. Like every entry of the table it takes one cdecl argument; this
  * handler does not read it.
  *
@@ -1314,7 +1318,7 @@ void fd2_chapter_event_handler_4d__ch29_dragon_down_2(uint32 event_arg)
  *
  * Chapter 29 drop event. The chapter 29 battle setup gives spawn record 2
  * (UNIT_THUNDER_DRAGON 雷龍, level 30) the drop {DROP_EVENT, 0x4E}, so when
- * that unit is defeated fd2_process_battle_drop_entries calls this handler
+ * that unit is killed, except by poison, fd2_process_battle_drop_entries calls this handler
  * through the handler table with the drop recipient's index as event_arg.
  * Like every entry of the table it takes one cdecl argument; this handler
  * does not read it.
@@ -1337,7 +1341,7 @@ void fd2_chapter_event_handler_4e__ch29_dragon_down_3(uint32 event_arg)
  *   (1 caller: dispatch table @ 0x51B91, entry @ 0x51CCD)
  *
  * Entry 0x4F of data_fd2_chapter_event_handler_table. Chapter 29 holds it in
- * turn_events[2] with phase TEAM_ENEMY and turn 0xFF, so it stays idle until
+ * turn_events[2] with phase TEAM_ENEMY and turn 0xFF, so before turn 255 it stays idle until
  * fd2_chapter_event_handler_4c__ch29_major_cinematic writes the current turn
  * into that turn byte; fd2_fire_chapter_turn_events_for_phase then calls it at
  * the start of the enemy phase (after fd2_clear_all_chars_acted_flag) with
@@ -1418,14 +1422,14 @@ void fd2_chapter_event_handler_50__ch30_ai_ctrl(uint32 stepping_char_id)
  * through kill drops, not through a turn-event or step-event hook: char spawn
  * records 1..4 (enemy_data 54..57) carry drop kind DROP_EVENT with param 0x51,
  * so fd2_process_battle_drop_entries calls this handler once for each of those
- * four bosses that dies. The handler does not read its argument.
+ * four bosses that is killed, except by poison. The handler does not read its argument.
  *
  * Effect: advance the chapter 30 stage counter (event state byte 0x10) by one,
  * then schedule turn event 0 (handler 0x52, the stage cinematic
  * fd2_chapter_event_handler_52__ch30_major_cinematic, which reads the stage
  * counter at 0x36012) for the next turn by writing turn counter + 1 into its
  * turn byte. There is no gate: every call advances the counter and
- * re-schedules the same turn event.
+ * re-schedules the same turn event, so two bosses killed in one turn skip a stage.
  *
  * The stage counter is a byte incremented in place (INC byte ptr [EAX+0x10]
  * @ 0x35F7E, wraps in 8 bits). The turn counter is read as its low byte and
@@ -1447,7 +1451,7 @@ void fd2_chapter_event_handler_51__ch30_boss_defeat_pump(uint32 event_arg)
  *
  * Entry 0x52 of data_fd2_chapter_event_handler_table, run by chapter 30
  * turn event 0. Its turn byte starts at 0xFF, so it does not fire by
- * itself; fd2_chapter_event_handler_51__ch30_boss_defeat_pump, run when
+ * itself before turn 255; fd2_chapter_event_handler_51__ch30_boss_defeat_pump, run when
  * one of the four bosses of spawn records 1..4 dies, increments the stage
  * value (byte 0x10 of data_fd2_chapter_event_state_ptr)
  * and schedules this handler for the next turn. The stage value is

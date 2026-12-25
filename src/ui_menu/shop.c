@@ -679,7 +679,9 @@ void fd2_run_equip_member_menu(void)
  *   3. Open the item panel in sell layout (sell_mode_flag 1) over the list
  *      and let the player pick an item. Esc starts over.
  *   4. Show the "give to whom?" prompt (GAME_TEXT_GIVE_TO_WHOM), then pick
- *      the receiver. Esc starts over.
+ *      the receiver. Esc starts over. data_fd2_ui_menu_list_item_count is
+ *      still the giver's item count there (0x2FA52), so the roster's
+ *      scroll-down arrow is wrong.
  *   5. If every inventory slot of the receiver is occupied, show the
  *      town's inventory-full text
  *      (data_fd2_dialog_shop_inventory_full_dialog_text_id_table indexed by
@@ -845,5 +847,6 @@ int32 data_fd2_ui_menu_scroll_offset;
  * characters. fd2_render_town_menu_panels uses it to choose the
  * scroll-down arrow and to limit the portrait row (0x2DAFD, 0x2DB92, 0x2DBD8).
  * fd2_run_buy_item_menu saves the shop's count while the buyer is chosen and then
- * restores it (0x2F23E, 0x2F342). Signed: compared by JGE and JLE. */
+ * restores it (0x2F23E, 0x2F342), but not when the purchase is cancelled, declined or too
+ * expensive (0x2F2B3, 0x2F2C0, 0x2F305). Signed: compared by JGE and JLE. */
 int32 data_fd2_ui_menu_list_item_count;

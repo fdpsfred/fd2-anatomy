@@ -238,7 +238,9 @@ int fd2_apply_heal_spell_to_target(uint32 target_idx, uint32 spell_id)
  * The damage dealt is base_damage * 9 / 10 plus
  * (rng % 100) * base_damage / 1000, i.e. 90% to 99.9% of base_damage
  * (all divisions signed, truncating toward zero; one RNG draw).
- * hp_current loses that much and stops at 0.
+ * hp_current loses that much and stops at 0. base_damage may be negative
+ * (fd2_execute_special_attack_skill): hp_current then rises, not limited to hp_max, and
+ * the EXP is negative.
  *
  * Only a unit built from enemy_data (form_id at or above UNIT_ID_BASE)
  * gives EXP: its enemy_data.exp_per_level times its level when the hit
@@ -312,11 +314,12 @@ int fd2_apply_damage_and_award_xp(uint32 target_idx, uint32 base_damage)
  * Returns the damage actually applied, or 0 when an earth spell targets
  * a flying defender or the hit misses (callers show "miss" for 0).
  *
- * job_damage_tenths has an entry for every job_id a unit can hold: the
+ * job_damage_tenths has an entry for every job_id a living unit can hold: the
  * only field stores of runtime_char.job_id copy it from the character
  * base table (0x10E84, 0x113B7), the enemy data table (0x10DDE) or the
  * class promotion table (0x31573), and none of those tables holds
- * JOB_DRAGON (0), so index -1 is never formed. Jobs JOB_BLANK and
+ * JOB_DRAGON (0). An empty party slot is zeroed (0x10B06) but marked dead (0x10B13)
+ * and never a target, so index -1 is never formed. Jobs JOB_BLANK and
  * JOB_UNKNOWN_1C do occur and read the last two entries.
  * ---------------------------------------------------------------- */
 int fd2_calc_magic_damage(uint32 target_idx, uint32 spell_id)
@@ -458,7 +461,7 @@ int fd2_check_char_is_flying(uint32 char_idx)
  *      data_fd2_battle_tile_attr_dp_modifier_table by the terrain_class
  *      of the unit's tile.
  *   3. The critical chance starts at the attacker job's entry in
- *      data_fd2_battle_job_crit_rate_table (index job_id - 1; no unit
+ *      data_fd2_battle_job_crit_rate_table (index job_id - 1; no living unit
  *      holds JOB_DRAGON, see fd2_calc_magic_damage). A weapon special:
  *      ITEM_SPECIAL_CRIT_BONUS adds special_chance to it;
  *      ITEM_SPECIAL_POISON draws the RNG and, when rng % 100 <
@@ -479,7 +482,8 @@ int fd2_check_char_is_flying(uint32 char_idx)
  *      the attacker's job is an advanced job (above JOB_BASIC_LAST and
  *      below JOB_ADVANCED_END) or the attacker is CHAR_DAKSE (8-bit sum).
  *      When the defender survives, that is scaled by damage / hp_max.
- *      The result overwrites data_fd2_battle_pending_xp_credit.
+ *      The result overwrites data_fd2_battle_pending_xp_credit, so of a multiple strike only
+ *      the last one counts.
  *
  * All divisions and remainders are signed, as in the original
  * (SAR EDX,0x1F / IDIV). The RNG is drawn 1 to 5 times. The original
@@ -1082,7 +1086,7 @@ int fd2_check_can_default_attack_target(uint32 char_idx,
  *      data_fd2_battle_tile_attr_dp_modifier_table by the terrain_class
  *      of the unit's tile.
  *   3. The critical chance starts at the attacker job's entry in
- *      data_fd2_battle_job_crit_rate_table (index job_id - 1; no unit
+ *      data_fd2_battle_job_crit_rate_table (index job_id - 1; no living unit
  *      holds JOB_DRAGON, see fd2_calc_magic_damage). A weapon special:
  *      ITEM_SPECIAL_CRIT_BONUS adds special_chance to it;
  *      ITEM_SPECIAL_POISON draws the RNG and, when rng % 100 <
@@ -1103,6 +1107,8 @@ int fd2_check_can_default_attack_target(uint32 char_idx,
  *      the attacker's job is an advanced job (above JOB_BASIC_LAST and
  *      below JOB_ADVANCED_END) or the attacker is CHAR_DAKSE (8-bit sum).
  *      When the defender survives, that is scaled by damage / hp_max.
+ *      The result overwrites data_fd2_battle_pending_xp_credit, so of a multiple strike only
+ *      the last one counts.
  *
  * All divisions and remainders are signed, as in the original
  * (SAR EDX,0x1F / IDIV). The RNG is drawn 1 to 5 times.

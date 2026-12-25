@@ -91,7 +91,7 @@
  * fd2_chapter_event_handler_1d__ch8_captain_defeat @ 0x34A3C
  *     (0 direct callers; dispatched as idx 0x1D of the per-event
  *      handler table at 0x51B91)
- * fd2_chapter_event_handler_1e__ch9_laiting_defeat @ 0x34A7A
+ * fd2_chapter_event_handler_1e__ch9_laiten_defeat @ 0x34A7A
  *     (0 direct callers; dispatched as idx 0x1E of the per-event
  *      handler table at 0x51B91)
  * fd2_chapter_event_handler_1f__ch9_reinforcement @ 0x34B5D
@@ -116,7 +116,7 @@
  * fd2_chapter_event_handler_24__ch12_ai_ctrl @ 0x34CB3
  *     (0 direct callers; dispatched as idx 0x24 of the per-event
  *      handler table at 0x51B91)
- * fd2_chapter_event_handler_25__ch12_orc_leader_defeat @ 0x34CCC
+ * fd2_chapter_event_handler_25__ch12_orc_captain_defeat @ 0x34CCC
  *     (0 direct callers; dispatched as idx 0x25 of the per-event
  *      handler table at 0x51B91)
  * fd2_chapter_event_handler_27__ch15_eye_gem_drop @ 0x34F74
@@ -1249,7 +1249,7 @@ void fd2_chapter_event_handler_1d__ch8_captain_defeat(uint32 event_arg)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_1e__ch9_laiting_defeat @ 0x34A7A
+ * fd2_chapter_event_handler_1e__ch9_laiten_defeat @ 0x34A7A
  *   -- Chapter 9 boss-defeat beat, dispatched as idx 0x1E of the
  *      per-event handler table at 0x51B91.
  *
@@ -1283,7 +1283,7 @@ void fd2_chapter_event_handler_1d__ch8_captain_defeat(uint32 event_arg)
  *
  * Walkthrough: chapters/chapter_09.md
  * ---------------------------------------------------------------- */
-void fd2_chapter_event_handler_1e__ch9_laiting_defeat(uint32 event_arg)
+void fd2_chapter_event_handler_1e__ch9_laiten_defeat(uint32 event_arg)
 {
     int32 i;
     runtime_char *p;
@@ -1323,8 +1323,8 @@ void fd2_chapter_event_handler_1e__ch9_laiting_defeat(uint32 event_arg)
  *   -- Chapter 9 reinforcement wave, dispatched as idx 0x1F of the
  *      per-event handler table at 0x51B91.
  *
- * Chapter 9 turn-event entries 0 and 1 point here; both start dormant
- * (turn 0xFF) and are armed by fd2_chapter_event_handler_1e__ch9_laiting_defeat
+ * Chapter 9 turn-event entries 0 and 1 point here; both start with turn
+ * 0xFF (idle before turn 255) and are armed by fd2_chapter_event_handler_1e__ch9_laiten_defeat
  * for the next two turns, after it sets the wave counter to 2.
  *
  * The wave counter is byte [0x10] of the per-chapter event state block
@@ -1579,7 +1579,7 @@ void fd2_chapter_event_handler_24__ch12_ai_ctrl(uint32 event_arg)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_25__ch12_orc_leader_defeat @ 0x34CCC
+ * fd2_chapter_event_handler_25__ch12_orc_captain_defeat @ 0x34CCC
  *   (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51C25)
  *
  * Entry 0x25 of data_fd2_chapter_event_handler_table. Chapter 12 reaches
@@ -1603,7 +1603,7 @@ void fd2_chapter_event_handler_24__ch12_ai_ctrl(uint32 event_arg)
  * not a function of its own, and the source writes the cursor overlay
  * store here.
  * ---------------------------------------------------------------- */
-void fd2_chapter_event_handler_25__ch12_orc_leader_defeat(uint32 event_arg)
+void fd2_chapter_event_handler_25__ch12_orc_captain_defeat(uint32 event_arg)
 {
     (void)event_arg;
 

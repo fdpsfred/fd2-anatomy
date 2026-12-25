@@ -498,7 +498,9 @@ int fd2_ai_pass_turn_with_heal(uint32 char_idx)
  *
  * Returns 1 when the last search returned a step count other than 0
  * and the walk ran, else 0. PATHFIND_UNREACHABLE is not told apart
- * there: it is walked as a path of that many steps.
+ * there: it is walked as a path of that many steps, past the end of the
+ * path buffer. It comes up when step 2 has no candidate, with a target
+ * far off the map (see fd2_ai_seek_optimal_position).
  * ---------------------------------------------------------------- */
 int fd2_ai_walk_to_target_tile(uint32 target_x, uint32 target_y,
                                uint32 char_idx, uint32 team_selector)
@@ -791,7 +793,10 @@ int fd2_compute_aoe_targets(uint32 center_x, uint32 center_y,
  *
  * A unit standing on (0, 0) matches the destination at the start, so
  * the search returns 0 even when no tile is found; dst_xy is then
- * read without having been written.
+ * read without having been written (0x141E2-0x141E7). After
+ * fd2_attack_action_dispatch its stack slot still holds that function's AP - DP
+ * difference (0x14F5F): a negative one gives a target far off the map, and the
+ * unit walks 255 steps, off the map.
  * ---------------------------------------------------------------- */
 int fd2_ai_seek_optimal_position(uint32 char_idx, uint32 team_selector)
 {

@@ -20,7 +20,7 @@
 | 0x03 | 哈瓦特 | `HAWAT` |  | 自訂拼寫；對白與結局另作哈瓦那 |
 | 0x04 | 亞雷斯 | `ARES` |  | 西方原名 |
 | 0x05 | 洛娜 | `LORNA` |  | 西方原名 |
-| 0x06 | 萊汀 | `LAITEN` | src: laiting (fd2_chapter_event_handler_1e__ch9_laiting_defeat) | 自訂拼寫；同名敵方單位見 unit 0x76 |
+| 0x06 | 萊汀 | `LAITEN` |  | 自訂拼寫；同名敵方單位見 unit 0x76 |
 | 0x07 | 蘭斯洛特 | `LANCELOT` |  | 西方原名 |
 | 0x08 | 希莉亞 | `CELIA` |  | 西方原名 |
 | 0x09 | 悠妮 | `YUNI` |  | 自訂拼寫 |
@@ -88,7 +88,7 @@
 | 0x64 | 武術家 | `MARTIAL_ARTIST` |  |  |
 | 0x65 | 黑暗鬥士 | `DARK_GLADIATOR` |  |  |
 | 0x66 | 獸人 | `ORC` |  |  |
-| 0x67 | 獸人隊長 | `ORC_CAPTAIN` | src: orc_leader (fd2_chapter_event_handler_25__ch12_orc_leader_defeat) |  |
+| 0x67 | 獸人隊長 | `ORC_CAPTAIN` |  |  |
 | 0x68 | 火龍 | `FIRE_DRAGON` |  | ch25 以友軍、ch29 以敵軍出場 |
 | 0x69 | 雷龍 | `THUNDER_DRAGON` |  |  |
 | 0x6A | 龍人戰士 | `DRAGONKIN_WARRIOR` |  |  |

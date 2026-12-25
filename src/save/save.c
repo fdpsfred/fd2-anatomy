@@ -28,8 +28,8 @@
  * on the battlefield (fd2_check_char_is_dead), his roster entry is
  * left untouched.
  *
- * Called by the chapter_NN_end handlers of chapters 1-5, 7, 10-21,
- * 23-27 and 29.
+ * Called at the end of chapters 1-29; the endings of chapters 6, 8, 9, 22
+ * and 28 reach the call in code shared with another chapter's ending.
  * ---------------------------------------------------------------- */
 void fd2_save_runtime_char_to_template(void)
 {
@@ -75,9 +75,9 @@ void fd2_save_runtime_char_to_template(void)
  * Computes the checksum of the FD2.SAV save buffer: the sum of every
  * byte except the last 4, each byte zero-extended and added into a
  * 32-bit total that wraps on overflow. The last 4 bytes are the uint32
- * checksum field itself (SAVE_FILE_CHECKSUM_OFFSET); the save path
- * stores the result there and the load paths compare it with the stored
- * value. All four callers pass size = SAVE_FILE_SIZE, so the sum covers
+ * checksum field itself (SAVE_FILE_CHECKSUM_OFFSET). The two save
+ * paths store the result there; of the loads only the title menu (0x1FDE4) and the battle
+ * save (0x100AD) compare it. All four callers pass size = SAVE_FILE_SIZE, so the sum covers
  * bytes 0 to SAVE_FILE_CHECKSUM_OFFSET - 1.
  *
  * Extreme inputs: the byte count is size - 4 in the 32-bit ECX
@@ -603,8 +603,8 @@ void fd2_load_state_from_selected_slot(void)
  *                          Non-zero: fd2_wait_for_input_dialog_with_blink(0)
  *                          reads them, which keeps the speaker portrait
  *                          blinking and draws no prompt arrow.
- * The title menu's continue (fd2_main_menu_dispatcher, 0x26016) and the
- * town menu's save (fd2_save_current_state_to_slot called with 0) pass 0;
+ * The title menu's load (fd2_main_menu_dispatcher, 0x26019) and the save prompt of
+ * chapters without a town (fd2_save_current_state_to_slot(0), 0x2CCB4) pass 0;
  * the tavern's save and load pass 1 (0x2FD92, 0x30271).
  *
  * Returns MENU_SELECT_CONFIRMED on Enter or Space, with the chosen slot

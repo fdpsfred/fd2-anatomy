@@ -33,7 +33,7 @@
  * cadence_class_by_job holds one class per job id 1..0x1D; its 29-byte
  * initializer sits at 0x52618 and is copied onto the stack on entry
  * (0x2C9FB-0x2CA09). A job_id of 0 would read the byte just below the
- * array; no unit holds that job.
+ * array; no living unit holds that job.
  * ---------------------------------------------------------------- */
 void fd2_tick_walk_step_footstep_sfx(uint32 walking_char_idx)
 {

@@ -5,7 +5,7 @@
  * ships it as C source for the application to compile, and declares it in
  * DLL.H ("386FX file & DLL loader functions/equates"). It holds the library's
  * memory functions (the MEM_alloc / MEM_free hooks, DOS memory, page
- * locking), the LX driver loader and the whole-file read and write
+ * locking), a loader for LX modules and the whole-file read and write
  * functions. The original's 18 functions at 0x36107-0x36AE6 are this module;
  * they stand here in the original's address order and keep the vendor's
  * names for functions, globals, parameters and locals (a local the vendor
@@ -33,8 +33,8 @@
  * that the C library itself relies on; the real INT 31h allocates real DOS
  * memory and locks real pages). The memory functions and FILE_size /
  * FILE_read are exercised in the real game flow by the sound driver set-up;
- * nothing in the original calls MEM_use_malloc, MEM_use_free or DLL_load, so
- * those and DLL_size, DLL_read never run.
+ * nothing in the original calls MEM_use_malloc, MEM_use_free, DLL_load, FILE_error,
+ * FILE_write or FILE_append, so those and DLL_size, DLL_read never run.
  */
 
 #include "fd2.h"
@@ -382,7 +382,7 @@ uint32 DLL_size(void *source, uint32 flags /* enum dll_flags */)
 /* ----------------------------------------------------------------
  * DLL_load @ 0x3647B
  *
- * Loads an LX module (a sound driver) into one memory block and applies its
+ * Loads an LX module into one memory block and applies its
  * fixups, so that the block can be called at the module's entry point.
  * Nothing in the original calls this function.
  *
@@ -399,7 +399,10 @@ uint32 DLL_size(void *source, uint32 flags /* enum dll_flags */)
  * Steps:
  *   1. Clear the block (DLL_size bytes) and read the LX header as DLL_size
  *      does.
- *   2. For every object, read its pages one after another into the block.
+ *   2. For every object, read its pages one after another into the block. The
+ *      page table is read from its first entry for every object, not from the
+ *      object's own first page (0x365DD-0x365E4), so a second object gets the
+ *      pages of the first.
  *      At the first page of an object that is both readable and writable
  *      and is not the first object, the write position is moved up when it
  *      is not on a 16-byte boundary; the amount is 16 minus the low 4 bits
@@ -416,7 +419,8 @@ uint32 DLL_size(void *source, uint32 flags /* enum dll_flags */)
  *      three bits set, that has an additive value which is not 32 bits wide,
  *      or that carries a source list ends the load with NULL. Otherwise the dword at (page start + source offset) receives
  *      (start of the target object + target offset), unless the source
- *      offset is greater than the page size.
+ *      offset is greater than the page size. A 32-bit additive value is neither
+ *      added nor skipped (0x3680B-0x36851), so the next record is misread.
  * ---------------------------------------------------------------- */
 void *DLL_load(void *source, uint32 flags /* enum dll_flags */, void *dll)
 {

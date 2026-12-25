@@ -1,4 +1,4 @@
-# fd2_chapter_event_handler_1e__ch9_laiting_defeat
+# fd2_chapter_event_handler_1e__ch9_laiten_defeat
 
 判斷者：agent
 

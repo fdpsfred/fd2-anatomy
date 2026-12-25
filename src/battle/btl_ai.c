@@ -279,7 +279,8 @@ int fd2_execute_ai_physical_attack(uint32 attacker_idx,
  * play the full cast sequence; any other spell, or any spell at fast
  * speed, calls its data_fd2_battle_spell_handler_table entry (indexed
  * by the spell id without a range check) between loading and freeing
- * the status-effect SFX. Deaths and item drops are resolved afterwards.
+ * the status-effect SFX. Deaths and dialog drops are resolved afterwards
+ * (0x15433): the units it kills give no items or gold and run no drop event.
  *
  * The drop receiver is data_fd2_battle_ai_best_physical_target_idx, not
  * the caster. On the AI_CLASS_SCORED_ACTION path of
@@ -289,8 +290,9 @@ int fd2_execute_ai_physical_attack(uint32 attacker_idx,
  *
  * drops_buf has room for 4 drop records (3 bytes each) as in the
  * original frame (-0x1C, 0xC bytes, 0x1542E); fd2_collect_dead_char_drops
- * writes one record per dead unit without a limit, so a fifth record
- * overruns the frame exactly as in the original.
+ * writes one record per unit just killed that has a DROP_DIALOG drop, without a limit.
+ * A fifth record lands in the target count, no longer needed by then, and later ones in the
+ * saved registers; the shipped chapters do not reach a harmful count.
  * ---------------------------------------------------------------- */
 int fd2_execute_ai_offensive_spell(uint32 caster_idx, uint32 team)
 {
@@ -398,7 +400,8 @@ int fd2_execute_ai_offensive_spell(uint32 caster_idx, uint32 team)
  *   first target.
  *   The first target is read from target_idxs[0] without checking the
  *   target count, as the original does (0x15168, 0x152D8): with no
- *   target it is an unwritten byte of the frame.
+ *   target it is an unwritten byte of the frame. That does not happen: the scorer
+ *   keeps only aim tiles with a target (0x157EC), found by the same scan (0x150F1).
  *   n_targets is still in EDI when fd2_play_figani_char_intro_animation
  *   is called (0x1511C, 0x15195).
  *

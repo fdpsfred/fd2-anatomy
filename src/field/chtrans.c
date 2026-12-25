@@ -9,7 +9,7 @@
 #include <dos.h>
 
 /* ----------------------------------------------------------------
- * fd2_cutscene_event_trigger @ 0x1366A  (51 callers)
+ * fd2_cutscene_event_trigger @ 0x1366A  (50 callers)
  *
  * Plays the cutscene script event_id (fd2_get_cutscene_event_script): a
  * sequence of groups that walk, turn or lift runtime chars of the battle.

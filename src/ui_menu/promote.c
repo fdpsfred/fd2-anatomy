@@ -374,6 +374,8 @@ void fd2_execute_class_promotion_with_dialog(uint32 char_idx)
  * party in order; a member is a candidate when its level is at least
  * PROMOTION_MIN_LEVEL, its form is one of the basic forms
  * 0 .. PROMOTABLE_FORM_COUNT - 1 and it is not 蘭斯洛特 (CHAR_LANCELOT).
+ * 凱拉斯 (CHAR_KAILAS), who also joins in an advanced job, is not excluded, and
+ * promoting him hangs the game: see fd2_play_class_promotion_cinematic.
  * For the n-th candidate:
  *   out_chars[n]        = its runtime_char index;
  *   out_target_forms[n] = form + PROMOTED_FORM_BASE (default promotion),
@@ -590,8 +592,8 @@ void fd2_run_class_promotion_menu_main(void)
  * shown as a grid of RECRUIT_GRID_COLUMNS cells per row; cell i is roster
  * entry i + 1, and roster entry 0 is not on the grid. Returns 1 when the
  * pick is accepted and the player answers yes to "enter the
- * battlefield?", else 0; both callers (fd2_chapter_transition_menu,
- * fd2_enter_town_facility) open the screen again on 0.
+ * battlefield?", else 0. On 0 fd2_chapter_transition_menu opens the
+ * screen again; fd2_enter_town_facility returns to the town menu.
  *
  *   - selection_state holds one byte per cell, 1 while that member is
  *     picked. Only its first 0x1E cells are cleared, but a full roster of
@@ -965,7 +967,7 @@ void fd2_run_revive_menu_main(void)
                 fd2_close_intro_dialog_with_slide_out();
                 fd2_set_bgm_track_with_fade(BGM_TRACK_REVIVE, 1);
                 fd2_animate_shop_transaction_feedback();
-                fd2_set_bgm_track_with_fade(BGM_TRACK_TOWN, 1);
+                fd2_set_bgm_track_with_fade(BGM_TRACK_TOWN, 1); /* loop count 1: it plays only once (0x31002) */
             }
         }
         else {
