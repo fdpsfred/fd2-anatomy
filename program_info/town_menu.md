@@ -1,273 +1,291 @@
-# 城鎮 / 章節交接選單樹 (town_menu)
+# 城鎮與章節之間的選單 (town_menu)
 
-章節與章節之間的非戰鬥服務畫面。玩家在此買賣道具、整備裝備、贈送物品、到教會復活陣亡
-夥伴、轉職、查看角色狀態，並在戰鬥章節開打前決定出戰名單。整棵選單樹由章節交接流程
-(`fd2_chapter_transition_menu`) 進入，依「該章是劇情章或戰鬥章」分成兩條路：劇情章顯示
-城鎮畫面與設施選單樹、戰鬥章只顯示存檔提示後直接進編成畫面。
+打完一章之後、下一章開戰之前的畫面：城鎮、商店、酒店、教會、轉職、復活、出戰編成，以及戰場也會用到的角色狀態畫面與背包。
+戰場的操作與選單見 [ui_menu.md](ui_menu.md)，每一章的初始化與結束處理見 [field.md](field.md)。
 
-章節本身的生命週期 (init / end / post-action) 屬 `field.md`；本檔只涵蓋玩家實際操作的選單。
+訊息的文字見 [global_text.md](../assets/text/global_text.md)，本文件以「第 0x… 頁」指它的頁碼；設施的圖片見
+[fdother.md](../resource_info/fdother.md#城鎮)，音樂的曲號見 [fdmus.md](../resource_info/fdmus.md#曲目與用途)，讀鍵見 [input.md](input.md)。
 
-## 驗證對象
+## 主要函式
 
-**對應 src**：`src/ui_menu/chintro.c`、`src/ui_menu/shop.c`、`src/ui_menu/promote.c`、
-`src/ui_menu/status.c`（章節交接進入點 `fd2_chapter_transition_menu` 與其設施分派器
-`fd2_enter_town_facility` 定義在 `src/field/chtrans.c`，屬 `field.md` 正典，本檔以進入點
-角度引用）。
-
-**主要 Ghidra 對象（位址即時核對）**
-
-城鎮設施 / 交接選單（chintro.c）
-- `fd2_chapter_transition_menu` @ 0x2CAD7 — 章節交接分派 + 城鎮/存檔選單（chtrans.c）
-- `fd2_town_facility_menu_input_loop` @ 0x2D7BD — 設施四選項的左右鍵輸入迴圈
-- `fd2_run_town_shop_menu` @ 0x2E341 — 商店選單（買/賣/裝備/贈）
-- `fd2_run_town_tavern_menu` @ 0x2FC85 — 酒店選單（狀態/存檔/讀檔/開戰）
-- `fd2_run_town_church_menu` @ 0x3072F — 教會選單（狀態/贈/復活/轉職）
-- `fd2_party_roster_single_select_loop` @ 0x2E6B8 — 2 欄 3 列夥伴選擇格
-- `fd2_party_roster_class_select_loop` @ 0x2E8CF — 單欄夥伴選擇格 + 裝備後屬性預覽
-
-商店（shop.c）
-- `fd2_open_shop_dialog_panel` @ 0x2E0BD — 開商品格面板（6 格滑入）
-- `fd2_shop_menu_input_loop` @ 0x2DF6B — 商品格游標導航 + 分頁捲動
-- `fd2_pick_stat_compare_color` @ 0x2EF8F — 屬性預覽的比較色
-- `fd2_run_buy_item_menu` @ 0x2F0B0 — 買
-- `fd2_run_sell_item_menu` @ 0x2F642 — 賣
-- `fd2_run_equip_member_menu` @ 0x2F883 — 裝備
-- `fd2_run_give_item_menu` @ 0x2F8EA — 贈
-
-轉職 / 復活 / 編成（promote.c）
-- `fd2_run_class_promotion_menu_main` @ 0x31385 — 轉職主迴圈
-- `fd2_execute_class_promotion_with_dialog` @ 0x31602 — 轉職結算（屬性成長 + 移動力加成）
-- `fd2_promote_member_select_loop` @ 0x311DC — 轉職候選格
-- `fd2_build_promotion_candidates_with_targets` @ 0x31793 — 建轉職候選 + 目標職業表
-- `fd2_run_revive_menu_main` @ 0x30DC3 — 教會復活主迴圈
-- `fd2_revive_member_select_loop` @ 0x30C22 — 復活候選格
-- `fd2_build_dead_chars_list_for_revive` @ 0x309FF — 建陣亡名單
-- `fd2_run_recruitment_or_branch_screen` @ 0x318AD — 出戰編成畫面（10x3 格）
-
-狀態畫面（status.c；面板繪製 `fd2_render_full_char_stat_panel` 定義在 `src/gfx/rndstat.c`）
-- `fd2_run_status_screen_member_menu` @ 0x2FFA5 — 逐一挑夥伴看狀態的迴圈
-- `fd2_open_char_status_screen` @ 0x17AED — 開單一角色狀態畫面（含法術頁）
-- `fd2_open_status_screen_with_slide_in` @ 0x17E0B — 狀態面板 12 幀滑入
-- `fd2_render_full_char_stat_panel` @ 0x17FC0 — 狀態面板數值/血條/圖示繪製
-
-存取器與資料表（欄位細節見 `table.md` 與 `assets/`）
-- `fd2_get_chapter_town_metadata_entry` @ 0x4E4B9
-- `fd2_get_class_promotion_data_entry` @ 0x4E48D
-- `data_fd2_chapter_no_town_flag_table` @ 0x526B9（byte[30]，劇情/戰鬥章旗標）
-- `data_fd2_chapter_town_picture_resource_table` @ 0x526D7（byte[3] = 0x0B, 0x3D, 0x3E）
-- `data_fd2_chapter_town_facility_x_table` @ 0x52635（byte[18] = [3][6]）
-- `data_fd2_chapter_town_facility_y_table` @ 0x52647（byte[18] = [3][6]）
-- `data_fd2_ui_town_menu_speaker_portrait_id_table` @ 0x52659（byte[6] = 0x81, 0x80, 0x00, 0x82, 0x83, 0x84）
-
-**相關資源檔**：FDOTHER.DAT（城鎮圖 RLE、選單 overlay、存檔用 sprite、UI 音效 bank）、
-DATO.DAT（80x80 角色 portrait）、FDICON.B24（地圖小圖快取來源）、FDTXT（`all_game_text` 對話頁）。
-
-## 章節交接進入點與劇情/戰鬥章分派
-
-主迴圈在 `game_event_flag == 2` 時透過每章 dispatch 表叫到 `fd2_chapter_transition_menu`。它先
-釋放上一章的 runtime 狀態（runtime_char array、章節戰鬥設定、tile map、地圖小圖快取），從
-FDICON.B24 依當前出戰名單重建地圖小圖快取，然後依
-`data_fd2_chapter_no_town_flag_table[current_chapter_id]` 分成兩條路：
-
-- **值為 0（劇情章）**：載入城鎮圖、淡入、進城鎮設施選單樹。
-- **值非 0（戰鬥章）**：清畫面、以 portrait 0x4B 顯示存檔提示對話（FDTXT 0x19A），玩家選「是」
-  就進 `fd2_save_current_state_to_slot(0)`：slot 選擇器游標從 slot 0 起，每存一次就重新顯示選擇器，
-  直到玩家按 Esc 才離開；選「否」或 Esc 則不存。之後進 `fd2_run_recruitment_or_branch_screen`
-  出戰編成，不顯示服務選單。
-
-這張 30-byte 表是**劇情/戰鬥章的分派依據**，與下述的城鎮外觀變體碼 `bCategory` 是兩件事、
-用不同表；不要把 `bCategory` 當成劇情/戰鬥旗標。
-
-## 城鎮外觀變體碼 bCategory
-
-劇情章的城鎮外觀由城鎮 metadata 的第 0 個 byte 決定。
-`fd2_chapter_transition_menu` 以 `fd2_get_chapter_town_metadata_entry(current_chapter_id)` 取得
-metadata entry，`bCategory = metadata[0]`，值域 0/1/2。它是純外觀變體碼，有兩個用途：
-
-1. **選城鎮圖資源**：以 `bCategory` 直接索引
-   `data_fd2_chapter_town_picture_resource_table` = {0x0B, 0x3D, 0x3E}，
-   取得 FDOTHER.DAT 的城鎮圖 RLE 資源編號（0->0x0B、1->0x3D、2->0x3E）。
-2. **決定設施位置**：以 `bCategory*6 + 城鎮游標` 索引 [3][6] 的
-   `data_fd2_chapter_town_facility_x_table` / `_y_table`，得到游標人物在
-   城鎮圖上的位置，也是離開設施時 zoom-out 動畫的座標。
-
-metadata 表的 `bCategory` 欄位語意與 26-entry 逐章值見 `assets/tables/chapter_town_metadata.md`。
-
-`fd2_chapter_transition_menu` 內的城鎮選單是一個 radio 游標
-`data_fd2_ui_town_menu_cursor`（0..4，特殊 hotkey 提交時為 5；左右鍵循環、Enter/Space
-提交），提交時呼叫 `fd2_enter_town_facility`（chtrans.c，見 `field.md`）依游標
-分派到下述三個設施選單之一：1（武器店）／3（道具店）／5（神秘商店）走商店、0 走酒店、4 走教會，
-2 則走劇情推進分支（顯示 portrait 0x4B + FDTXT `0x201` 確認對話、晚期章再觸發出戰編成），
-不開服務選單也不存檔。
-
-## 三個城鎮設施選單
-
-三者 orchestrator 形狀相同：載入固定或依游標決定的 FDOTHER 背景、淡入、畫講者 portrait、顯示
-問候對話，然後跑共用的四方向輸入迴圈 `fd2_town_facility_menu_input_loop`（左右鍵移動 0..3 游標、
-Enter/Space 提交回 1、Esc 取消回 -1），提交時依游標分派到子選單，取消則播 zoom-out 過場並返回。
-講者 portrait 由 `data_fd2_ui_town_menu_speaker_portrait_id_table` 提供（商店用
-`[城鎮游標]`、酒店用 `[0]`、教會用 `[4]`）。
-
-| 設施 | Ghidra | 背景資源 | 四方向分派（游標 0/1/2/3） |
+| 位址 | 名稱 | 檔案 | 用途 |
 |---|---|---|---|
-| 商店 | `fd2_run_town_shop_menu` @ 0x2E341 | FDOTHER 0x1D/0x3F/0x0C 依游標 3/5/其他 | 買 / 賣 / 裝備 / 贈 |
-| 酒店 | `fd2_run_town_tavern_menu` @ 0x2FC85 | FDOTHER 0x0D（固定）| 狀態 / 存檔 slot 1 / 讀檔 / 開戰 |
-| 教會 | `fd2_run_town_church_menu` @ 0x3072F | FDOTHER 0x0E（固定）| 狀態 / 贈 / 復活 / 轉職 |
+| 0x2CAD7 | `fd2_chapter_transition_menu` | `src/field/chtrans.c` | 章節之間的進入點、城鎮選單 |
+| 0x2D093 | `fd2_enter_town_facility` | `src/field/chtrans.c` | 進入城鎮選單選中的設施 |
+| 0x2CF71 | `fd2_render_town_screen` | `src/gfx/rndmenu.c` | 畫城鎮、招牌與主角 |
+| 0x2D7BD | `fd2_town_facility_menu_input_loop` | `src/ui_menu/chintro.c` | 設施的四個選項 |
+| 0x2E341 | `fd2_run_town_shop_menu` | `src/ui_menu/chintro.c` | 三家商店 |
+| 0x2FC85 | `fd2_run_town_tavern_menu` | `src/ui_menu/chintro.c` | 酒店 |
+| 0x3072F | `fd2_run_town_church_menu` | `src/ui_menu/chintro.c` | 教會 |
+| 0x2E6B8 | `fd2_party_roster_single_select_loop` | `src/ui_menu/chintro.c` | 隊員名單 |
+| 0x2E8CF | `fd2_party_roster_class_select_loop` | `src/ui_menu/chintro.c` | 買裝備時的名單，附裝備後的能力值 |
+| 0x2E0BD | `fd2_open_shop_dialog_panel` | `src/ui_menu/shop.c` | 開啟道具清單 |
+| 0x2DF6B | `fd2_shop_menu_input_loop` | `src/ui_menu/shop.c` | 操作道具清單 |
+| 0x2F0B0 | `fd2_run_buy_item_menu` | `src/ui_menu/shop.c` | 買 |
+| 0x2F642 | `fd2_run_sell_item_menu` | `src/ui_menu/shop.c` | 賣 |
+| 0x2F883 | `fd2_run_equip_member_menu` | `src/ui_menu/shop.c` | 裝備 |
+| 0x2F8EA | `fd2_run_give_item_menu` | `src/ui_menu/shop.c` | 給予 |
+| 0x31385 | `fd2_run_class_promotion_menu_main` | `src/ui_menu/promote.c` | 轉職 |
+| 0x31793 | `fd2_build_promotion_candidates_with_targets` | `src/ui_menu/promote.c` | 找出能轉職的隊員與轉職後的形態 |
+| 0x31602 | `fd2_execute_class_promotion_with_dialog` | `src/ui_menu/promote.c` | 轉職後的成長 |
+| 0x30DC3 | `fd2_run_revive_menu_main` | `src/ui_menu/promote.c` | 復活 |
+| 0x318AD | `fd2_run_recruitment_or_branch_screen` | `src/ui_menu/promote.c` | 出戰編成 |
+| 0x2FFA5 | `fd2_run_status_screen_member_menu` | `src/ui_menu/status.c` | 城鎮的「狀態」：選隊員、看狀態 |
+| 0x17AED | `fd2_open_char_status_screen` | `src/ui_menu/status.c` | 一個角色的狀態畫面 |
+| 0x17FC0 | `fd2_render_full_char_stat_panel` | `src/gfx/rndstat.c` | 畫狀態畫面的數值 |
 
-- 商店的四個分支對應 `fd2_run_buy_item_menu` / `fd2_run_sell_item_menu`
-  / `fd2_run_equip_member_menu` / `fd2_run_give_item_menu`。開場先把隊伍金錢面板（sprite 取自
-  atlas 的 +0x0A 記錄）blit 到 0xA76C5 並以 `fd2_render_decimal_number_to_buffer` 印出金額。
-- 酒店（城鎮游標 0）提供狀態、存讀檔與開戰。選項 3「開戰」會顯示確認對話
-  （FDTXT 0x19F），玩家選「是」（確認游標 0）就顯示「戰鬥開始」（0x1A0）並回 1，代表開始戰鬥。
-- 教會（城鎮游標 4）的四分支對應狀態畫面、贈物、教會復活
-  (`fd2_run_revive_menu_main`)、轉職 (`fd2_run_class_promotion_menu_main`)，沒有開戰分支，恆回 0。
+## 進入與離開
 
-三者退出時都跑 11 幀（iVar5 10..0）的 zoom-out：以 `bCategory*6 + 城鎮游標` 查設施位置表得到
-縮放中心，逐幀縮放 `fd2_blit_scaled_town_picture` 並降亮度淡出。
+`fd2_chapter_transition_menu` 有兩個呼叫者：
 
-## 夥伴選擇格
+- `main`（0x25E2A）：打完一章，執行完那一章的結束處理之後。這時 `chapter_id` 已經是下一章。
+- `fd2_main_menu_dispatcher`（0x260E5）：在標題選單讀取 slot 存檔之後。
 
-服務選單的子流程都先讓玩家選一名夥伴或一件道具，用兩種選擇格：
+它先釋放戰場的資料，再依隊伍名單從 `FDICON.B24` 重新載入地圖小圖，然後以 `data_fd2_chapter_no_town_flag_table`（0x526B9）決定下一章戰前有沒有城鎮
+（0x2CBF7–0x2CBFE）。沒有城鎮的是第 23、24、25、28、29、30 章，見 [chapter_no_town_flag.md](../assets/tables/chapter_no_town_flag.md)。
 
-- `fd2_party_roster_single_select_loop` @ 0x2E6B8：2 欄 3 列、一次顯示 6 名的夥伴格，游標在
-  0..count-1 移動、以 2 為步進分頁捲動；買（消耗品收件人）、賣（賣方）、贈（來源/目標）、狀態
-  都用它。
-- `fd2_party_roster_class_select_loop` @ 0x2E8CF：單欄、一次顯示 3 名的夥伴格，只上下移動、以 1
-  為步進捲動，每列預覽「裝上這件裝備後的屬性」；只有買裝備分支用它。
+回傳 0 表示進入戰場，`main` 接著執行該章的初始化並播放音樂；回傳 1 表示玩家在酒店選了離開遊戲。
 
-兩者都分配三個 64000-byte（320x200 mode 13h）工作緩衝
-(`data_fd2_ui_slide_anim_accumulator_buf_ptr` / `_bg_snapshot_buf_ptr` / `_composed_target_buf_ptr`)，
-快照 VGA、滑入面板，清理由呼叫端的 `fd2_close_intro_dialog_with_slide_out` 負責。
+隊伍名單在這段期間代替戰場上的單位：進入設施或編成畫面時，`data_fd2_battle_runtime_char_array_ptr`（0x53A45）指向隊伍名單，離開後設成 0
+（0x2D161–0x2D170、0x2D190–0x2D195、0x2D30A、0x2CCCC–0x2CCDB）。所以本文件的函式都以隊伍名單中的位置指定角色。
 
-## 商店：買 / 賣 / 裝備 / 贈
+### 沒有城鎮的章節
 
-商品格由 `fd2_open_shop_dialog_panel` 開（6 格滑入）、`fd2_shop_menu_input_loop` 導航（2 欄格、
-一次 6 格、以 2 分頁）。每筆道具的類別與價格取自 `fd2_get_item_effect_entry(item_id)`：類別
-byte 是 `item_effect.type`（+0）、16-bit 價格是 `price`（+0x13）（欄位表見 `assets/tables/item_effect.md`）。
+1. 清除畫面，詢問「要記錄戰況嗎？」（第 0x19A 頁）。選「是」就開啟 slot 選擇畫面，可以連續存檔，按 Esc 離開，見 [save.md](save.md#slot-存檔)。
+2. 開啟[出戰編成畫面](#出戰編成畫面)，直到玩家確認出戰為止（0x2CCCC–0x2CCE7），然後把畫面變黑，進入戰場。
 
-- **買** (`fd2_run_buy_item_menu`)：商品的類別 byte < 0x20 視為裝備（要先掃出能裝的角色、走
-  屬性預覽選擇格、購入後可選自動裝備），>= 0x20 視為消耗品（全隊皆可、走一般選擇格、不裝備）。
-  流程為「篩可裝對象 -> 買給誰確認 -> 金錢是否足夠 -> 選收件人 -> 背包是否已滿 -> 加入道具 ->
-  可選自動裝備 -> 扣款與掉錢動畫」。各商店階（0..5，即城鎮游標）的對話頁取自五張 short[6]
-  文字 id 表。
-- **賣** (`fd2_run_sell_item_menu`)：先選賣方、建該角色的道具清單、跑賣出模式的商品格；賣價為
-  基準價的 75%（`price * 3 >> 2`）。
-- **裝備** (`fd2_run_equip_member_menu`)：選夥伴後進 `fd2_equip_unequip_inventory_menu`（見下述
-  背包模型），返回後重載該章講者 portrait。
-- **贈** (`fd2_run_give_item_menu`)：兩次夥伴選擇（來源、目標）之間夾一次道具選擇，把道具從來源
-  slot 移到目標背包（以未裝備狀態加入），只重算來源的戰鬥屬性。商店的選項 3 與教會的選項 1
-  都叫它。
+存檔之後，選單圖集已經釋放，指標 `data_fd2_ui_menu_screen_sprite_atlas_buf_ptr`（0x54147）卻沒有清成 0（0x2CCBE–0x2CCC9）。
+`fd2_load_dat_resource` 看到傳入的舊指標不是 0 就先釋放它（0x111CB–0x111D0），所以下次載入圖集時，同一個位址會再釋放一次。
+這是依 asm 得到的結論，實際後果未能以 runtime 確認。
 
-裝備屬性預覽（`fd2_compute_equipped_stats_with_item_preview` @ 0x2EFB7）算出「換上候選道具後」的
-AP/DP/命中/迴避：以候選道具類別 byte <= 0x14 為武器、> 0x14 為防具，只替換同類別的已裝道具、保留
-另一類別的加成。`fd2_pick_stat_compare_color` 依現值與預覽值比較給出數字顏色。
+## 城鎮選單
+
+城鎮的外觀取自該章城鎮資料的 `category`（0–2），它決定用哪一張城鎮圖，以及每個設施在圖上的位置
+（`data_fd2_chapter_town_facility_x_table` 與 `data_fd2_chapter_town_facility_y_table`，以 `category` × 6 加游標查）。
+各章的資料見 [chapter_town_metadata.md](../assets/tables/chapter_town_metadata.md)。
+
+畫面上，主角的地圖小圖站在游標所在的設施，右下角的招牌顯示設施名稱（第 0x1EF–0x1F4 頁）。游標
+`data_fd2_ui_town_menu_cursor`（0x5412B）的值是 `enum town_menu_option`：
+
+| 值 | 設施 | 音樂 |
+|---|---|---|
+| 0 | 酒店 | 0x0D |
+| 1 | 武器店 | 0x0E |
+| 2 | 出口 | — |
+| 3 | 道具店 | 0x0F |
+| 4 | 教會 | 0x0B |
+| 5 | 神秘商店，招牌是「？？？」 | 0x0E |
+
+進入城鎮時游標在酒店。操作如下：
+
+- 左鍵讓游標加 1，右鍵減 1，在 0–4 之間循環（0x2CE7A–0x2CED2）。
+- Enter 或空白鍵進入設施，數字鍵盤的 Enter 與 Insert 也可以。
+- 神秘商店只能用隱藏熱鍵選到：游標停在指定的設施時按熱鍵，游標移到 5，再按 Enter 進入（0x2CEDE–0x2CEF7）。
+  各章的熱鍵見 [chapter_town_metadata.md](../assets/tables/chapter_town_metadata.md#神秘商店的隱藏熱鍵)。
+- G 鍵換一首音樂（0x2CE4D–0x2CE6D），播放的順序見 [fdmus.md](../resource_info/fdmus.md#曲目與用途)。
+
+進入設施時，城鎮圖以該設施為中心分 10 格放大並變暗；離開時反過來，分 11 格縮小並變亮，回到城鎮選單後播放曲號 0x0A。
+
+選「出口」會詢問「要進入戰場嗎？」（第 0x201 頁）。選「是」之後，隊伍（含主角）超過 16 人才開啟[出戰編成畫面](#出戰編成畫面)，
+沒有確認出戰就回到城鎮選單；16 人以下全員出戰，直接進入戰場。程式對第 28 章起另有超過 20 人的條件（0x2D14F–0x2D15F），
+但這幾章戰前都沒有城鎮，走不到。
+
+## 城鎮設施
+
+五家設施的流程相同：載入圖集、淡入、老闆說招呼語、顯示四個選項，做完一件事再回到選項。四個選項排成一列，
+左右鍵循環移動，Enter 或空白鍵確定，Esc 離開設施；數字鍵盤的 Enter 與 Insert 等於 Enter，Delete 等於 Esc。回到選項時游標停在上次選的那一個。
+
+| 設施 | 圖集（FDOTHER.DAT） | 選項 |
+|---|---|---|
+| 武器店 | 0x0C | 買、賣、裝備、給予 |
+| 道具店 | 0x1D | 買、賣、裝備、給予 |
+| 神秘商店 | 0x3F | 買、賣、裝備、給予 |
+| 酒店 | 0x0D | 狀態、存檔、讀檔、離開遊戲 |
+| 教會 | 0x0E | 狀態、給予、復活、轉職 |
+
+- 老闆的頭像編號取自 `data_fd2_ui_town_menu_speaker_portrait_id_table`（0x52659），以城鎮游標查。
+- 商店與教會在畫面上顯示隊伍的金錢，酒店沒有。
+- 酒店的存檔與讀檔都由玩家選 slot，見 [save.md](save.md#slot-存檔)。
+- 酒店的「離開遊戲」詢問「要離開戰場嗎？」（第 0x19F 頁），選「是」就顯示「那麼請休息吧！」（第 0x1A0 頁），結束遊戲（0x2FE4D）。
+- 商店的商品取自該章的城鎮資料，由 `fd2_load_chapter_shop_item_ids`（0x2D392）讀出。
+
+### 選隊員的名單
+
+| 名單 | 排列 | 用途 |
+|---|---|---|
+| `fd2_party_roster_single_select_loop` | 2 欄 3 列，共 6 人 | 買非裝備的道具、賣、裝備、給予、狀態 |
+| `fd2_party_roster_class_select_loop` | 單欄 3 人 | 買裝備；列出裝備前後的能力值 |
+| `fd2_revive_member_select_loop`（0x30C22） | 單欄 3 人 | 復活；列出費用 |
+| `fd2_promote_member_select_loop`（0x311DC） | 單欄 3 人 | 轉職；列出目前與轉職後的職業 |
+
+兩欄的名單用方向鍵移動，單欄的用上下鍵，到頭尾就停住。Enter 或空白鍵確定，Esc 取消。
+選中的位置留在 `data_fd2_ui_menu_cursor_idx`（0x53C57）。
+
+名單與道具清單都從畫面下方分 6 格滑入，由呼叫者以 `fd2_close_intro_dialog_with_slide_out`（0x2D31B）滑出並釋放緩衝區，
+做法見 [dialog.md](dialog.md#滑入式對話框)。移動游標時只重畫螢幕，沒有更新滑出用的影像，所以滑出時內容會跳回剛開啟的樣子
+（0x2DFD4–0x2DFE7、0x2E7EA–0x2E7F5），見 [known_bugs.md](known_bugs.md)。
+
+右下角的向下箭頭在「捲動位置加上一頁的數量，小於清單總數」時才畫（兩欄的清單在 0x2DAF5–0x2DB03）。清單總數
+`data_fd2_ui_menu_list_item_count`（0x5413F）只用來決定箭頭；游標能移動的範圍用的是另外的數字，所以總數不對時只有箭頭畫錯。
+
+## 商店
+
+道具的種類與價格取自道具表的 `type` 與 `price`，見 [item_effect.md](../assets/tables/item_effect.md)。`type` 小於 0x20 的是裝備。
+道具清單是 2 欄 3 列，一頁 6 件，操作方式與兩欄的隊員名單相同。
+
+### 買
+
+1. 選商品。
+2. 找出可以拿的人：裝備只列職業能裝備的隊員，其他道具是全隊。沒有人能裝備就顯示訊息，回到清單。
+3. 詢問要不要買，再檢查錢夠不夠。
+4. 選一名隊員。他已經有 8 件道具時顯示「帶不動了！」，回到清單。
+5. 把道具加進背包。商品是裝備時，詢問是否立刻裝備。
+6. 播放交易動畫並扣錢，回到清單。
+
+三種商店的訊息不完全相同，頁碼見 [global_text.md](../assets/text/global_text.md#直接指定頁碼的訊息)。同一次進店中，商品清單會記住上次的游標與捲動位置（0x5414B、0x5414F）。
+
+買裝備的名單列出攻擊力、防禦力、命中率與迴避率在裝備前後的值。`fd2_compute_equipped_stats_with_item_preview`（0x2EFB7）
+以基本能力加上這件商品，再加上目前裝備中的另一類道具：`type` 在 0x14 以下算武器，超過的算防具。
+`fd2_pick_stat_compare_color`（0x2EF8F）決定數字的顏色：不變是白色、上升是綠色、下降是黃色。
+
+### 賣
+
+選隊員，再從他的背包選道具，確認後得到價格的四分之三，小數捨去（0x2F7BE–0x2F7D6）。每家店都收購任何道具。賣掉之後重算這名隊員的能力值。
+
+### 裝備
+
+選隊員後開啟 `fd2_equip_unequip_inventory_menu`（0x1BFFE），與戰場的「裝備」是同一個畫面。選一件職業能裝備的道具就換上，可以連續更換，
+按 Esc 結束。只能換上別的裝備，不能單獨卸下。
+
+### 給予
+
+商店與教會共用。依序選給予者、道具、受贈者，道具移到受贈者的背包，變成沒有裝備，再重算給予者的能力值。
+
+- 受贈者已經有 8 件道具時顯示「帶不動了！」，道具不會移動，也不能像戰場那樣交換。
+- 受贈者可以是給予者本人：道具移到自己的最後一格，原本裝備中的會變成沒有裝備。背包 8 格全滿時，給自己也會顯示「帶不動了！」。
+
+### 原版 bug
+
+都只影響顯示，詳見 [known_bugs.md](known_bugs.md)：
+
+- 買與賣的「帶不動了！」「沒東西可賣！」以 `form_id` + 1 查名字（0x2F385、0x2F6A2），隊員已經轉職時名字是空白。給予用的是 `char_id`，沒有這個問題。
+- 選好商品後取消、答「否」或錢不夠時，清單總數仍是可以拿的人數（0x2F244），沒有改回商品數，商品清單的向下箭頭因此可能少畫或多畫。
+- 給予時選受贈者的名單，清單總數仍是給予者的道具數（0x2FA52），向下箭頭同樣可能少畫或多畫。
 
 ## 轉職
 
-`fd2_run_class_promotion_menu_main`（教會選項 3）先用
-`fd2_build_promotion_candidates_with_targets` 建候選：只收「等級 >= 20 且 portrait_id 為基本職
-(< 0x12) 且非蘭斯洛特 (portrait_id != 7)」的夥伴，並算出各人的目標職業（預設 portrait_id+0x20；
-持有對應轉職道具時改 portrait_id+0x32；悠妮 portrait_id==9 持精靈契印 0x5A 時改召喚師 0x34）。
-玩家經 `fd2_promote_member_select_loop` 選人、確認後，扣除對應轉職道具（tier-1 升級不耗物）、
-播轉職過場，寫回新 job_id / portrait_id、重建地圖小圖快取，最後呼叫
-`fd2_execute_class_promotion_with_dialog` 結算。轉職候選的等級/職業細節見 `assets/jobs.md`。
+教會的「轉職」。誰能轉職、使用哪件道具、轉成什麼職業，見 [class_promotion.md](../assets/tables/class_promotion.md) 與
+[jobs.md](../assets/jobs.md#轉職物品)。
 
-`fd2_execute_class_promotion_with_dialog` @ 0x31602 的結算順序：
+選好隊員並確認後，`fd2_run_class_promotion_menu_main` 依序：
 
-1. 顯示「成為[職業]」對話（FDTXT 0x253）。
-2. 依新職業的成長表逐一 roll 五項屬性成長（AP/DP/DX/HP/MP），對話頁 0x1EA..0x1EE 逐列往下堆；
-   成長公式與 exclusive 上界語意見 `battle.md`（`fd2_roll_stat_gain_and_show_message`）。
-3. 取 `fd2_get_class_promotion_data_entry(portrait_id)`，**若 promotion 表 byte[1] 非 0（此職業轉職
-   時給移動力加成）**：顯示「移動力增加[N]點」對話（FDTXT **page 0x254**），等待按鍵，再把該值
-   加進 runtime_char +0x3B（`combat_aux_block[0x14]`，MV 移動力欄）。此 byte[1] 是**移動力加成、
-   不是所學法術**，也與 +0x1A 的法術 bitmap 無關。
-4. 重算戰鬥屬性、滑出對話，把新職業重設成 1 級狀態：level = 1、EX 經驗餘額 (+0x3C) 歸零、HP/MP
-   補滿。
+1. 使用道具的轉職扣掉那件道具（0x3150F–0x31538），一般轉職不需要道具。
+2. 播放曲號 0x10 與[轉職演出](anim.md#轉職演出)，之後恢復教會的 0x0B。
+3. 寫入新的 `job_id` 與 `form_id`，重新載入全隊的地圖小圖。
+4. 呼叫 `fd2_execute_class_promotion_with_dialog`：
+   - 顯示新的職業（第 0x253 頁）。
+   - 力量、耐力、速度、HP 上限與 MP 上限依新形態的成長表各成長一次，逐行顯示。算法見 [battle.md](battle.md#升級與屬性成長)。
+   - 新形態有移動力加成時，顯示「移動力增加」（第 0x254 頁），等按鍵後加到 `move_range`。
+   - 重算能力值，等級設成 1，經驗值歸零，HP 與 MP 補滿。
 
-promotion 表本身（`fd2_get_class_promotion_data_entry` 讀的表）欄位細節屬 `table.md` 與
-`assets/`；此處只記其消費行為：byte[0] = 新 job_id、byte[1] = 升職移動力加成。
+凱拉斯也會出現在名單中，轉職後遊戲會當掉，見 [known_bugs.md](known_bugs.md)。
 
 ## 教會復活
 
-`fd2_run_revive_menu_main`（教會選項 2）以 `fd2_build_dead_chars_list_for_revive` 建陣亡名單
-（runtime_char bFlags bit0 = 死亡），選一名後，費用 =
-該角色等級 × `data_fd2_ui_per_job_revive_cost_table[job_id - 1]`（@ 0x5266B，
-int16[30]）。候選清單上每人顯示的價格由 `fd2_render_revive_members_grid` 以**同一張表、同一個
-索引**算出，所以清單價與確認對白／實際扣款金額恆等 —— 這是必守的不變式，`fd2_run_revive_menu_main`
-的原版讀取把 -1 折進基底寫成 `[job_id*2 + 0x52669]`，不可誤當成前一個符號的越界索引（見
-`../rebuild_info/equivalence/rules.md`「跨符號讀取不變式」）。玩家付得起且選「是」就扣款、清
-bFlags、HP 補滿，播復活音效（BGM 0x11 -> 0x0B）後繼續。相關對話頁：無人陣亡 0x24C、復活誰
-0x24D、付款確認 0x24E、金錢不足 0x1F8。
+`fd2_build_dead_chars_list_for_revive`（0x309FF）找出隊伍中陣亡的隊員。費用是等級乘以職業的復活單價，單價以 `job_id` − 1 查
+`data_fd2_ui_per_job_revive_cost_table`（0x5266B），數值見 [jobs.md](../assets/jobs.md)。
+扣款的程式把 −1 併入位址，寫成以 0x52669 為起點、用 `job_id` 查（0x30EE1），讀到的是同一筆；名單上的費用（0x30B5A）也用同一個算式，所以兩邊一定相同。
+
+確認付款而且錢夠時，扣錢、把 `flags` 整個清成 0、HP 補滿，播放曲號 0x11 與復活動畫。MP 不會補滿。
+
+之後恢復教會的 0x0B 時指定只播一次（0x31002–0x31006），進入教會與轉職之後都是循環播放，所以播完一遍後就沒有音樂，直到換曲為止。
+依 asm 判斷是原版 bug，未能以 runtime 確認，見 [known_bugs.md](known_bugs.md)。
 
 ## 出戰編成畫面
 
-戰鬥章開打前的 10x3 選格由 `fd2_run_recruitment_or_branch_screen` @ 0x318AD 呈現：玩家勾選出戰
-名單（`current_chapter_id > 0x1A` 時上限 0x13 人，否則 0x0F 人），勾滿即
-`fd2_reorder_party_by_selection` 重排隊伍。此畫面無法用 Esc 略過（兩個呼叫端都以 `TEST EAX / JZ`
-在回 0 時重跑）。勾滿後有 per-chapter 的必帶角色 gate 與 pin：確認名單含必帶角色，再
-`fd2_pin_required_char_to_party_slot1` 把必帶角色釘進 roster slot 1，最後顯示「準備好開戰了嗎」
-對話（FDTXT 0x292），選「是」回 1。必帶角色不在名單內時，`fd2_require_char_id_in_active_party`
-把 `data_fd2_dialog_last_action_text_id_param` 設為該角色 char_id + 1 後顯示拒絕對話（FDTXT 0x291），
-畫面回 0：劇情章（經 `fd2_enter_town_facility`）退回城鎮 radio 選單，戰鬥章重開編成畫面。
-選格中 Enter 會切換游標所在成員並右移一格（循環），因此從某格起連按 Enter 會勾選從該格起連續的
-上限人數。逐章 pin 表與 slot-1 身分（如 ch22 希爾法、ch26 亞奇梅吉/
-悠妮、ch27/28 悠妮）見 `field.md` 與各 `chapters/`。
+`fd2_run_recruitment_or_branch_screen` 讓玩家選出戰的隊員，每列 10 人。主角一定出戰，不列在畫面上；另外要選的人數，
+第 27 章以前是 15 人，第 28 章起是 19 人（0x318D7–0x318E0）。畫面同時顯示還要選幾人，以及游標所在隊員的能力值。沒有選中的隊員畫成灰色。
+
+- 左右鍵移動一格，在頭尾循環；上下鍵移動一列，不循環。
+- Enter 或空白鍵切換選取，並把游標往右移一格。數字鍵盤的 Enter 與 Insert 等於 Enter。
+- 選滿人數就自動結束，不能少選。
+- Esc 或 Delete 放棄，函式回傳 0。
+
+選滿後依序：
+
+1. 把選中的隊員排到隊伍名單前面，重新載入地圖小圖。
+2. 部分章節檢查必須出場的角色。沒有選他就顯示「必須出場！」（第 0x291 頁），函式回傳 0。
+3. 部分章節把特定角色移到主角後面的第 1 格。
+4. 詢問「確定要進入戰場嗎？」（第 0x292 頁）。選「是」回傳 1，否則回傳 0。
+
+排列與檢查的函式，以及各章的角色，見 [util.md](util.md#出戰編成畫面的工具)。
+
+回傳 0 時，有城鎮的章節回到城鎮選單，沒有城鎮的章節重新開啟這個畫面。隊伍在第 1 步就已經重新排列，之後才放棄也不會復原。
 
 ## 角色狀態畫面
 
-`fd2_run_status_screen_member_menu`（酒店與教會選單的「狀態」分支）逐一讓玩家挑夥伴、開該角色的
-狀態畫面、再重載被覆蓋的 DATO portrait，直到 Esc。單一角色狀態畫面
-`fd2_open_char_status_screen` @ 0x17AED 以 `fd2_open_status_screen_with_slide_in` 滑入面板、等按鍵，
-若該角色有可用法術再滑入唯讀法術頁（法術清單 `fd2_build_usable_spell_list` 見 `spell.md`），最後
-滑出還原畫面。
+酒店與教會的「狀態」先選隊員，再開啟 `fd2_open_char_status_screen`，看完回到名單，按 Esc 結束。戰場上查看單位也用同一個畫面。
+在教會看完一人回到名單時，神父的位置會畫成酒店老闆：程式固定重新載入酒店老闆的頭像（0x2FFE9），離開名單才恢復，見 [known_bugs.md](known_bugs.md)。
 
-面板數值由 `fd2_render_full_char_stat_panel` @ 0x17FC0 繪製（定義在 `src/gfx/rndstat.c`，屬
-`gfx.md`）。面板上三格白色 2 位數依序是 **LV / EX / MV**：
+狀態畫面有三個面板，滑入的方式見 [anim.md](anim.md#面板滑動)：
 
-- LV：`status_flags_block[0]`（runtime_char **+0x21**，等級），繪到 +0x29DD。
-- EX：runtime_char **+0x3C**（升級經驗餘額 XP carry），繪到 +0x379D。
-- MV：`combat_aux_block[0x14]`（runtime_char **+0x3B**，移動力），繪到 +0x455D。
+- 左上是頭像，以 `form_id` 載入。
+- 右上是名字、種族、職業與能力值。
+- 下方是背包。角色學會任何法術時，按任意鍵換成法術清單，再按一次才關閉；只看有沒有學會，不看 MP 與封咒（0x1C269）。
 
-其餘為 HP/MP 血條與數字、AP/DP/DX 基準值/現值/迴避（依 boost 旗標紅字），以及隊伍/狀態圖示與
-角色名/職業/原型文字標籤。runtime_char 欄位佈局的正典在 `overview.md`。
+`fd2_render_full_char_stat_panel` 畫的內容，欄位見 `src/include/common.h` 的 `runtime_char`：
+
+- **等級、經驗值、移動力**：`level`、`exp`、`move_range`，綠色的 2 位數。
+- **HP 與 MP**：量條，以及目前值與上限。
+- **攻擊力、防禦力、命中率、迴避率**：平常是綠色，受到對應的強化時是黃色；命中率與迴避率都看速度強化。
+- **速度**：基本值 `base_dx`，一定是綠色。
+- **標誌與圖示**：敵人與其他陣營的標誌不同；中毒、麻痺、封咒時各顯示一個圖示。
 
 ## 背包模型與共用道具原語
 
-背包是 8 個 slot，每 slot 2 byte：flag byte（bit0x80 = 空、bit0x40 = 已裝備、0 = 佔用未裝備）與
-item_id byte。status.c 收錄一組被城鎮選單與戰鬥道具指令共用的原語：
+每個角色的背包是 `runtime_char` +0x0A 起的 8 格，每格 2 bytes：
 
-- `fd2_count_occupied_inventory_slots` @ 0x1B8A6 — 數非空 slot。
-- `fd2_add_item_to_inventory` @ 0x1BB8C — 加到第一個空 slot（滿則回 -1）。
-- `fd2_remove_inventory_slot_at` @ 0x1B8E7 — 移除並把後續 slot 往前補齊、slot 7 標空（背包保持
-  無縫，故壓縮清單索引恆等於原 slot 索引）。
-- `fd2_equip_item_in_slot` @ 0x1C142 — 標記已裝備，先自動卸下同類別的已裝道具（item_id < 0x80 為
-  物理、>= 0x80 為魔法，同類別最多一件，實現「一武器 + 一法術書」規則）。
-- `fd2_check_job_can_equip_item` @ 0x1C1C3 — 職業能否裝備（掃 `fd2_get_job_allowed_items_table_entry`
-  的前 6 項允許類別）。
-- `fd2_equip_unequip_inventory_menu` @ 0x1BFFE — 裝備/卸下互動模態（城鎮「裝備」與戰鬥道具指令
-  的 SORT/EQUIP 都用它）。
-- `fd2_inventory_selection_modal_dispatch` @ 0x1B932 / `fd2_inventory_grid_input_step` @ 0x1B9DE —
-  背包格選取模態與逐幀輸入。
-- `fd2_find_inventory_slot_with_item` @ 0x31860 — 找持有指定道具的 slot（轉職金鑰道具判定用）。
+| offset | 內容 |
+|---|---|
+| +0 | 旗標：0x80 是空格，0x40 是裝備中，0 是有道具而沒有裝備 |
+| +1 | 道具編號 |
 
-戰鬥回合中的道具指令 4 選單 `fd2_item_command_menu_dispatch` @ 0x1BBDC（使用/贈與/整理裝備/丟棄）
-也定義在此 TU 並共用上述原語，但其戰鬥情境（AoE 目標選取、施法書 teleport 分支）屬 `battle.md`。
-另全螢幕「軍隊狀態」總覽 `fd2_open_party_status_overview_screen` @ 0x1B1E7 由戰場欄選單叫用，
-細節見 `ui_menu.md`。
+背包永遠緊密排列：有道具的格都在前面，空格都在後面。出場紀錄與角色基本表的初始道具沒有中間空格，加入道具放在第一個空格，
+移除道具會把後面的格往前補，存讀檔與進出戰場都是整筆複製。因此選單上的第幾個道具就是第幾格，選單、賣出、給予、AI 評分與尋找道具都直接這樣使用，
+不另外檢查空格。
 
-## 本檔擁有的 global 狀態
+下列函式都在 `src/ui_menu/status.c`，由城鎮與戰場共用：
 
-- `data_fd2_ui_menu_cursor_idx` @ 0x53C57、`data_fd2_ui_menu_scroll_offset` @ 0x5412F、
-  `data_fd2_ui_menu_list_item_count` @ 0x5413F、`data_fd2_ui_menu_candidate_array_ptr` @ 0x54143：
-  各模態選單共用的游標 / 捲動 / 清單總項數 / 候選陣列指標（皆 BSS）。開單時游標與捲動歸零
-  （買道具選單改由下列存檔副本還原，0x2F1B0-0x2F1BF），總項數與指標設成該清單的值。
-- `data_fd2_ui_menu_saved_cursor_idx` @ 0x5414B、`data_fd2_ui_menu_saved_scroll_offset` @ 0x5414F：
-  買道具面板重開之間持存游標/捲動的存檔副本。
-- `data_fd2_ui_menu_screen_sprite_atlas_buf_ptr` @ 0x54147：從 FDOTHER.DAT 載入的選單 sprite atlas
-  緩衝，用畢 free 並寫回 0；例外是 `fd2_chapter_transition_menu`（0x2CCBE）只 free 不清除，
-  酒館的出發路徑（0x2FE52）兩者都跳過。
-- `data_fd2_ui_slide_anim_accumulator_buf_ptr` @ 0x53C5B、`data_fd2_ui_slide_bg_snapshot_buf_ptr`
-  @ 0x53C5F、`data_fd2_ui_slide_composed_target_buf_ptr` @ 0x53C63：滑入/滑出過場的三個 64000-byte
-  工作緩衝（開單時 malloc、關單時 free）。
-- `data_fd2_dialog_last_action_text_id_param` @ 0x53AD9：對話 VM 的暫存文字頁參數，商店/贈/轉職/
-  復活各路徑在叫對話前寫入（如 item_id+0xB5、portrait_id+1、char_id+1），語意見 `dialog.md`。
+| 位址 | 名稱 | 作用 |
+|---|---|---|
+| 0x1B8A6 | `fd2_count_occupied_inventory_slots` | 道具數 |
+| 0x1BB8C | `fd2_add_item_to_inventory` | 以沒有裝備的狀態放進第一個空格，回傳 1；已滿回傳 −1 |
+| 0x1B8E7 | `fd2_remove_inventory_slot_at` | 移除一格，後面往前補 |
+| 0x1C142 | `fd2_equip_item_in_slot` | 裝備一格，並卸下同一類的裝備 |
+| 0x1C1C3 | `fd2_check_job_can_equip_item` | 職業能不能裝備，規則見 [job_allowed_items.md](../assets/tables/job_allowed_items.md) |
+| 0x1BFFE | `fd2_equip_unequip_inventory_menu` | 裝備的畫面 |
+| 0x1B932 | `fd2_inventory_selection_modal_dispatch` | 從背包選一件道具 |
+| 0x1B9DE | `fd2_inventory_grid_input_step` | 上面兩個畫面共用的一次按鍵處理 |
+| 0x31860 | `fd2_find_inventory_slot_with_item` | 找出指定道具在第幾格，沒有就回傳 −1 |
+| 0x1C220 | `fd2_give_item_to_first_player_char` | 給第一個還有空格的我方單位，第 2 與第 21 章結束時使用；全部都滿時道具直接消失 |
+
+- 裝備分成兩類，每類最多裝備一件：道具編號小於 0x80 的是武器，0x80 以上的是防具（0x1C18A–0x1C1B0）。這裡不看 `type`，
+  所以編號 0x7B、0x7C、0x7F 的三件防具會算成武器。
+- 加入、移除與裝備都不重算能力值，由呼叫者自己呼叫 `fd2_recalculate_combat_stats`（0x1B750）。
+
+## 全域變數
+
+| 位址 | 名稱 | 內容 |
+|---|---|---|
+| 0x53C57 | `data_fd2_ui_menu_cursor_idx` | 目前選單或清單的游標，選擇的結果也留在這裡 |
+| 0x5412F | `data_fd2_ui_menu_scroll_offset` | 清單的捲動位置 |
+| 0x5413F | `data_fd2_ui_menu_list_item_count` | 清單總數，決定向下箭頭 |
+| 0x54143 | `data_fd2_ui_menu_candidate_array_ptr` | 單欄名單的隊員清單，指向選單函式堆疊上的陣列 |
+| 0x5414B | `data_fd2_ui_menu_saved_cursor_idx` | 買的商品清單上次的游標 |
+| 0x5414F | `data_fd2_ui_menu_saved_scroll_offset` | 買的商品清單上次的捲動位置 |
+| 0x54147 | `data_fd2_ui_menu_screen_sprite_atlas_buf_ptr` | 設施的圖集，離開設施時釋放並清成 0 |
+| 0x54133 | `data_fd2_ui_town_menu_anim_step` | 城鎮與設施選單的動畫步，0–3 循環 |
+| 0x54137 | `data_fd2_chapter_town_active_metadata_entry_ptr` | 目前這一章的城鎮資料 |
+| 0x5413B | `data_fd2_ui_town_menu_sign_panel_buf_ptr` | 城鎮招牌的底圖 |
+
+滑動用的三塊緩衝區見 [dialog.md](dialog.md#滑入式對話框)。
