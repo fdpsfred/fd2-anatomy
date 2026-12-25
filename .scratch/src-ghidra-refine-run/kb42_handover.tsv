@@ -142,11 +142,11 @@ C-53a81	program_info/overview.md	第 42 張 Comments：第 60 張第六批	objec
 C-53a81	program_info/field.md	第 42 張 Comments：第 60 張第六批	object2_00053a81：0x53BEB 是角色陣列已使用總數、0x53BE7 是我方出場槽數、0x53ECC 只存結束碼 0/1/2、0x53AFB 是變暗的亮度減量、環境調色盤動畫 tick 差值大於 4 才前進；舊名改正	
 C-dlgop	program_info/dialog.md	第 42 張 Comments：第 60 張第八批	rest_dialog_dialog：−0x11／−0x12 以角色編號找單位，−0x13／−0x14 直接取陣列第幾個，都不分敵我（0x16183-0x16433）；左右槽說法	成立，已改：四個說話者控制碼都不分敵我（0x16183～0x16433）；逐碼的表改連 resource_info/fdtxt.md。
 C-blink	program_info/dialog.md	第 42 張 Comments：第 60 張第八批	「打字機」說法改正：等鍵時說話者肖像隨機眨眼（0x1997C-0x19C07）	成立，已改：每 2 次換一個嘴型，順序 0、1、2、1，另播放音效並等 1 tick（0x164F2～0x16550）；等待按鍵時的眨眼是另一套（0x16D56～0x16D95）。
-C-blink	program_info/input.md	第 42 張 Comments：第 60 張第八批	「打字機」說法改正：等鍵時說話者肖像隨機眨眼（0x1997C-0x19C07）	
+C-blink	program_info/input.md	第 42 張 Comments：第 60 張第八批	「打字機」說法改正：等鍵時說話者肖像隨機眨眼（0x1997C-0x19C07）	本檔沒有「打字機」說法，不必改正。等鍵時頭像隨機眨眼成立（0x16D56-0x16D95；確認框 0x1997C-0x19C07），細節以 dialog.md 為正本，本檔改成連結。
 C-blink	program_info/ui_menu.md	第 42 張 Comments：第 60 張第八批	「打字機」說法改正：等鍵時說話者肖像隨機眨眼（0x1997C-0x19C07）	
 C-title3	program_info/save.md	第 42 張 Comments：第 60 張第八批	rest_anim_aniend：標題選單第 3 個選項出現的條件是存檔 +0x30C3 狀態區的章號不是 0xFF（0x1FDD8-0x1FE07）	成立，已寫進「標題選單」：第 3 個選項 CONTINUE 的條件是 +0x30C3 區的 chapter_id（+0x30C5）不是 0xFF（0x1FDD8、0x1FDFC-0x1FE07）
 C-title3	program_info/overview.md	第 42 張 Comments：第 60 張第八批	rest_anim_aniend：標題選單第 3 個選項出現的條件是存檔 +0x30C3 狀態區的章號不是 0xFF（0x1FDD8-0x1FE07）	
-C-keys	program_info/input.md	第 42 張 Comments：第 60 張第八批	rest_input_input：0x52、0x53 是 Insert、Delete（當 Enter、Esc 用）；章節轉場選單輪替樂曲的是 G 鍵（0x22），不是 F8	
+C-keys	program_info/input.md	第 42 張 Comments：第 60 張第八批	rest_input_input：0x52、0x53 是 Insert、Delete（當 Enter、Esc 用）；章節轉場選單輪替樂曲的是 G 鍵（0x22），不是 F8	成立，已改：0x52 是 Insert 當 Enter、0x53 是 Delete 當 Esc（0x11B20-0x11B38）；城鎮選單換樂曲的是 G 鍵 0x22（0x2CE4D），連到 fdmus.md。另更正 0xE0 是數字鍵盤的 Enter 與「/」，不是擴展鍵前綴（0x11B19）。
 C-keys	program_info/town_menu.md	第 42 張 Comments：第 60 張第八批	rest_input_input：0x52、0x53 是 Insert、Delete（當 Enter、Esc 用）；章節轉場選單輪替樂曲的是 G 鍵（0x22），不是 F8	
 C-keys	program_info/ui_menu.md	第 42 張 Comments：第 60 張第八批	rest_input_input：0x52、0x53 是 Insert、Delete（當 Enter、Esc 用）；章節轉場選單輪替樂曲的是 G 鍵（0x22），不是 F8	
 C-aitg	program_info/battle.md	第 42 張 Comments：第 60 張第九批	rest_battle_btl_aitg：battle_tile.flags 0x40 是格上有被標出的角色、0x80 是與這種角色相鄰	
