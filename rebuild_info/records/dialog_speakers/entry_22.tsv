@@ -1,0 +1,2 @@
+entry	page	n	op	operand	name	status	basis	judge	note
+22	3	1	TOP_BY_SLOT	0x10	風魔神	確定	第 3 頁只由事件 0x33 的 fd2_chapter_event_handler_33__ch22_teleport_staff_drop（0x3529A）顯示（0x352DB 推入頁碼 3，0x352DD 跳到 0x34FB7 的共用對話呼叫）；FDFIELD 第 64 筆只有紀錄 0（敵，char_id 0x7C）的 drop 是 02 33 00（DROP_EVENT，事件 0x33），由掉落處理在 0x1AC1A 呼叫，也沒有 DROP_DIALOG 的紀錄。紀錄 0 是群組 0 的第一筆，載入時接在我方 16 格（0x00～0x0F，隊伍不滿也保留格子）之後，在 0x10；戰場存檔 ch22.sav 的 0x10 是 0x7C 風魔神，位置 (22,16)	agent	說話的就是剛倒下的風魔神。群組 1、2、3（魔鬼與莎拉，0x35202、0x3526D）都從 0x42 起接在尾端，放了幾組都不影響 0x10；台詞呼喚「主人」，與第 0 頁他自述有主人相符
