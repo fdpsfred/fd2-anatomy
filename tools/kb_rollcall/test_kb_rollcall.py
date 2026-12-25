@@ -25,7 +25,7 @@ from facts import OUT, REPO, Facts, git  # noqa: E402
 from kb_doc import Doc, Rule, read_record  # noqa: E402
 import tomllib  # noqa: E402
 
-BASE = "7f9c15479427ced55d288ab2a8a5fdeaf9d3a574"
+BASE = "cfad94b41"
 WORK = OUT / "test"
 CHAPTER, TABLE, SPELLS, ITEMS = "chapters/chapter_04.md", "assets/tables/spell_effect.md", "assets/spells.md", "assets/items.md"
 CLAIMS = "| 說法 | 證據 | 結論 | 說明 |\n| --- | --- | --- | --- |\n"
@@ -363,13 +363,13 @@ class Dialogue(Case):
 
     def test_who_speaks_is_not_compared(self):
         t = self.doc.read_text(encoding="utf-8")
-        t = re.sub(r"\[PORTRAIT_\w+=0x0*(\w+)\]", r"[人物\1]", t)
-        self.assertNotIn("PORTRAIT", t)
+        t, n = re.subn(r"\[(亞雷斯|盜賊)\]", r"[人物\1]", t)
+        self.assertGreater(n, 0)
         self.doc.write_text(t, encoding="utf-8", newline="\n")
         self.assertEqual(self.compare().diffs, [])
 
     def test_control_code_missing_line_missing_page(self):
-        self.edit("[PAGE_BREAK]\n　很快就到了", "[PAGE_BRAEK]\n　很快就到了")
+        self.edit("[LINE_ADVANCE]\n　很快就到了", "[LINE_ADVNACE]\n　很快就到了")
         self.assertEqual(len(self.compare().diffs), 1)
         self.setUp()
         self.edit("　很快就到了。怎樣？\n", "")
@@ -470,7 +470,7 @@ entry = "i * 3 + 1"
 count = 33
 fields = { shap = "+0 u8", chars = "+0x2 u8", hooks = "HOOKS" }
 [columns]
-"Chapter" = 'f"ch{i + 1}" if i < 30 else f"endgame_ch{i}"'
+"Chapter" = 'f"ch{i + 1}" if i < 30 else ("ending_map", "prologue_map_b", "prologue_map_a")[i - 30]'
 "shap_id" = 'f"0x{e.shap:02X}"'
 "char_count" = "e.chars"
 'size ~ ^(\d+)' = "len(e.raw)"
