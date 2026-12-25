@@ -8,6 +8,7 @@ at every level are compared with gen_growth, which test_growth_table.py checks a
 """
 from __future__ import annotations
 
+import math
 import re
 import sys
 import tempfile
@@ -81,10 +82,10 @@ def cells(rows) -> list[list[str]]:
     return [[str(r.low[s]) if r.low[s] == r.high[s] else f"{r.low[s]}–{r.high[s]}" for s in STATS] for r in rows]
 
 
-# For every character and job, all at once on the page: [character and heading, the level table without the rows on the promotion]
+# For every character and job, all of a character at once on the page: [character and heading, the level table
+# without the rows on the promotion]
 READ_LEVEL_TABLES = """() => {
   const out = [];
-
   for (let i = 0; i < document.querySelectorAll("#roster button").length; i++) {
     document.querySelectorAll("#roster button")[i].click();
     const name = document.querySelector("#dpanel h2").textContent;
@@ -125,14 +126,14 @@ def show(page: Page, name: str, promoted: int = 40):
     page.locator("#roster button", has_text=name).click()
 
 
-def job(page: Page, name: str):
+def level_table(page: Page, name: str):
     """The level table under the heading `name`."""
     return page.locator(".job", has=page.get_by_role("heading", name=name, exact=True)).locator("table.levels")
 
 
 def learned(page: Page, name: str) -> dict[str, str]:
     """Level -> text of the column 「學會的法術」 of the level table `name`, where there is any."""
-    table = job(page, name)
+    table = level_table(page, name)
     head = table.locator("thead th").all_text_contents()
     rows = table.locator("tbody tr:not(.promo)").evaluate_all(
         "trs => trs.map(tr => [...tr.cells].map(td => td.textContent))")
@@ -224,14 +225,26 @@ class Detail(Case):
     def test_a_row_marks_the_promotion(self):
         page = self.open()
         show(page, "洛娜", promoted=20)
-        row = job(page, "轉職為龍騎士").locator("tbody tr").first
+        row = level_table(page, "轉職為龍騎士").locator("tbody tr").first
         # growth and move range of form 0x37 in assets/characters.md and class_promotion.md
         expect(row).to_have_text("在 LV20 轉職為龍騎士，需要飛龍卵。等級回到 1，移動力 +2，並立刻得到一次新職業的成長："
                                  "HP +11–14、AP +9–13、DP +8–9、DX +2–3（已算進下一列）。")
         show(page, "哈瓦特", promoted=20)
-        expect(job(page, "轉職為聖戰士").locator("tbody tr").first).to_contain_text("在 LV23 轉職為聖戰士，不需要道具。等級回到 1，移動力不變，")
+        expect(level_table(page, "轉職為聖戰士").locator("tbody tr").first).to_contain_text("在 LV23 轉職為聖戰士，不需要道具。等級回到 1，移動力不變，")
         show(page, "蓋亞")
         expect(page.locator("tr.promo")).to_have_count(0)
+
+    def test_the_open_details_follow_the_slider(self):
+        """悠妮, without another click. 大法師 1 at HP: what she has at the level of the promotion, plus 9 to 12."""
+        page = self.open()
+        show(page, "悠妮")
+        expect(page.locator(".job h4")).to_have_text(["法師", "轉職為大法師", "轉職為聖者", "轉職為召喚師"])
+        first = level_table(page, "轉職為大法師").locator("tbody tr").nth(1).locator("td").nth(1)
+        for level, hp in ((20, "132–192"), (30, "182–272"), (40, "232–352")):      # 28 at level 1, 5 to 8 a level
+            promote_at(page, level)
+            expect(first).to_have_text(hp)
+            expect(level_table(page, "法師").locator("tr.promo")).to_contain_text(f"在 LV{level} 轉職")
+            expect(page.locator("#sparkBox .marklabel").first).to_have_text("轉職")
 
     def test_the_first_job_shows_where_the_promotion_leaves_it(self):
         page = self.open()
@@ -241,7 +254,7 @@ class Detail(Case):
                 ("洛娜", "騎士", 40, "騎士 40", "在 LV40 轉職。")):
             with self.subTest(name, promoted=promoted):
                 show(page, name, promoted=promoted)
-                row = job(page, basic).locator("tr.promo")
+                row = level_table(page, basic).locator("tr.promo")
                 expect(row).to_have_text(said)
                 expect(row.locator("xpath=preceding-sibling::tr[1]/td[1]")).to_have_text(above)
                 self.assertEqual(row.locator("xpath=following-sibling::tr").count(), 40 - int(above.split()[1]))
@@ -311,7 +324,40 @@ class Detail(Case):
                          {"？？？ 15": "地震術", "？？？ 20": "魔鎧術", "？？？ 23": "地震術（已經會了）"})
 
 
+# How a colour looks (linear RGB): in normal vision, and without the red or the green cones
+# (Machado, Oliveira and Fernandes 2009, severity 1.0)
+VISION = {
+    "normal": ((1, 0, 0), (0, 1, 0), (0, 0, 1)),
+    "protan": ((0.152286, 1.052583, -0.204868), (0.114503, 0.786281, 0.099216), (-0.003882, -0.048116, 1.051998)),
+    "deutan": ((0.367322, 0.860646, -0.227968), (0.280085, 0.672501, 0.047413), (-0.011820, 0.042940, 0.968881))}
+
+
+def mix(matrix, v) -> list[float]:
+    return [sum(m * x for m, x in zip(row, v)) for row in matrix]
+
+
+def oklab(colour: str, vision: str) -> list[float]:
+    """A colour "#rrggbb" in OKLab, where distances match how different two colours look."""
+    rgb = [int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    seen = mix(VISION[vision], [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb])
+    cones = mix(((0.4122214708, 0.5363325363, 0.0514459929), (0.2119034982, 0.6806995451, 0.1073969566),
+                 (0.0883024619, 0.2817188376, 0.6299787005)), [min(1, max(0, c)) for c in seen])
+    return mix(((0.2104542553, 0.7936177850, -0.0040720468), (1.9779984951, -2.4285922050, 0.4505937099),
+                (0.0259040371, 0.7827717662, -0.8086757660)), [c ** (1 / 3) for c in cones])
+
+
 class Compare(Case):
+    def test_the_colours_of_the_lines_are_told_apart(self):
+        """Colours next to each other in the order they are given out, and any two of the first three."""
+        for theme in ("light", "dark"):
+            colours = self.open(color_scheme=theme).evaluate(
+                "SERIES.map(s => getComputedStyle(document.documentElement).getPropertyValue(s).trim())")
+            self.assertEqual(len(set(colours)), 8)
+            for a, b in {*zip(colours, colours[1:]), (colours[0], colours[2])}:
+                for vision, least in (("normal", 15), ("protan", 8), ("deutan", 8)):
+                    with self.subTest(theme=theme, pair=f"{a} {b}", vision=vision):
+                        self.assertGreaterEqual(100 * math.dist(oklab(a, vision), oklab(b, vision)), least)
+
     def test_the_axis_counts_the_levels_of_both_jobs(self):
         """索爾: HP 42 at level 1, 8 to 11 a level, as 英雄 12 to 14. 莎拉 joins in a job others are promoted to."""
         page = self.open()

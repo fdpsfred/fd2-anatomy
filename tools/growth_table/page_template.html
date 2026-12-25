@@ -20,9 +20,9 @@
   --shadow:0 1px 2px rgba(40,28,10,.06),0 8px 24px -12px rgba(40,28,10,.14);
   /* solid glyph outline (theme-aware via --surface) so labels stay legible on any bar colour */
   --bar-outline:1px 1px 0 var(--surface),-1px -1px 0 var(--surface),1px -1px 0 var(--surface),-1px 1px 0 var(--surface),1px 0 0 var(--surface),-1px 0 0 var(--surface),0 1px 0 var(--surface),0 -1px 0 var(--surface),0 0 3px var(--surface);
-  /* validated categorical palette (light) */
-  --s1:#2a78d6; --s2:#eda100; --s3:#e87ba4; --s4:#e34948;
-  --s5:#4a3aa7; --s6:#eb6834; --s7:#1baf7a; --s8:#008300;
+  /* colours of the lines; the order keeps neighbours apart (test_page.py) */
+  --s1:#2a78d6; --s2:#008300; --s3:#e87ba4; --s4:#eda100;
+  --s5:#1baf7a; --s6:#eb6834; --s7:#4a3aa7; --s8:#e34948;
   --chart-surface:#fbf9f4; --grid:#e6e0d3; --axis:#cabfad;
 }
 @media (prefers-color-scheme: dark){
@@ -35,8 +35,8 @@
     --max:#e8933a;
     --hero:#e6b24d;
     --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px -14px rgba(0,0,0,.6);
-    --s1:#3987e5; --s2:#c98500; --s3:#d55181; --s4:#e66767;
-    --s5:#9085e9; --s6:#d95926; --s7:#199e70; --s8:#008300;
+    --s1:#3987e5; --s2:#008300; --s3:#d55181; --s4:#c98500;
+    --s5:#199e70; --s6:#d95926; --s7:#9085e9; --s8:#e66767;
     --chart-surface:#1b1712; --grid:#2c261d; --axis:#3b3327;
   }
 }
@@ -47,8 +47,8 @@
   --line:#e2dccf; --line-2:#ccc4b3;
   --accent:#ad5513; --accent-2:#9c4d12; --accent-soft:#f6e3cf; --accent-ink:#fff8f0;
   --min:#2f6fae; --max:#c0631b; --hero:#8a5a12;
-  --s1:#2a78d6; --s2:#eda100; --s3:#e87ba4; --s4:#e34948;
-  --s5:#4a3aa7; --s6:#eb6834; --s7:#1baf7a; --s8:#008300;
+  --s1:#2a78d6; --s2:#008300; --s3:#e87ba4; --s4:#eda100;
+  --s5:#1baf7a; --s6:#eb6834; --s7:#4a3aa7; --s8:#e34948;
   --chart-surface:#fbf9f4; --grid:#e6e0d3; --axis:#cabfad;
 }
 :root[data-theme="dark"]{
@@ -58,8 +58,8 @@
   --line:#2c261d; --line-2:#3b3327;
   --accent:#e8933a; --accent-2:#f0a942; --accent-soft:#3a2a16; --accent-ink:#1a1206;
   --min:#5aa0e4; --max:#e8933a; --hero:#e6b24d;
-  --s1:#3987e5; --s2:#c98500; --s3:#d55181; --s4:#e66767;
-  --s5:#9085e9; --s6:#d95926; --s7:#199e70; --s8:#008300;
+  --s1:#3987e5; --s2:#008300; --s3:#d55181; --s4:#c98500;
+  --s5:#199e70; --s6:#d95926; --s7:#9085e9; --s8:#e66767;
   --chart-surface:#1b1712; --grid:#2c261d; --axis:#3b3327;
 }
 *{box-sizing:border-box}
@@ -870,7 +870,7 @@ function attachHover(box, series, opt, g){
 /* one column per stat; each column ranks every (character x build) endpoint by
    its final (max-level) stat value as a left-aligned horizontal bar. Per-column
    toggles: max/min growth version + ascending/descending order. */
-const STAT_COLOR={hp:"--s4",mp:"--s1",ap:"--s6",dp:"--s7",dx:"--s5"};
+const STAT_COLOR={hp:"--s8",mp:"--s1",ap:"--s6",dp:"--s5",dx:"--s7"};
 const rankGrid=document.getElementById("rankGrid");
 // build endpoints: promotable -> one per promotion line; others -> sole path.
 const RANK_BUILDS=[];
