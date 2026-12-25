@@ -36,3 +36,4 @@ Blocked by: 46, 103
 - 第 36 張交接：逐函式改寫時 agent 發現、屬於知識庫的過時或與 asm 不符的說法列在 [`phase3_kb_followups.tsv`](../phase3_kb_followups.tsv)（`n time unit role text`，由 `python tools/rewrite_run/problems.py kb` 在每次執行結束後接續寫入，說明見 `tools/rewrite_run/problems.md`「problems.py」）。每則所指的文件屬於本票範圍的由本票處理；每則都只是線索，處理前要依 asm 核對。
 - 使用者決定（2026-12-25）：範圍內的文件比開票時多（第 67 張的範圍清單現為 278 份、約 19,100 行，增加的多數是 `tests/timing/`、`tests/func_io/` 的測試規格檔），仍然每份文件一個 agent 逐份核對，規格檔也一樣，不合併、不排除。
 - 第 39 張交接：核對 `resource_info/` 與 `assets/` 時發現的不符，列在 [`kb39_followups.tsv`](../kb39_followups.tsv)（`n ticket doc text`），`ticket` 是 47 的由本票處理。每則都是線索，處理前要依 asm 核對。
+- 使用者決定（2026-12-25）：同意刪除 `tools/kb_overhaul/rebase_row_addr.py`（已沒有用途，而且一執行就會改寫兩份文件），由本票處理，相對應的 `_index.md` 一併更新。
