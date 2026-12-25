@@ -226,6 +226,16 @@ class Program:
             todo += self._succs.get(a, ())
         return frozenset(callees), body
 
+    def flow_after(self, addr: int) -> set[int]:
+        """Addresses of the instructions that can run after the one at addr without returning from its function."""
+        out, todo = set(), list(self._succs.get(addr, ()))
+        while todo:
+            a = todo.pop()
+            if a not in out:
+                out.add(a)
+                todo += self._succs.get(a, ())
+        return out
+
     @cached_property
     def _succs(self) -> dict[int, list[int]]:
         out: dict[int, list[int]] = {}

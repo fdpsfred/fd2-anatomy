@@ -1,23 +1,49 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Inject growth_compact.json into page_template.html -> fd2_growth_tables.html."""
-import json, os
+"""Build the character growth page from page_template.html and the game data.
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(os.path.dirname(HERE))
-TMPL = os.path.join(HERE, "page_template.html")
-DATA = os.path.join(ROOT, "workspace", "growth_table", "growth_compact.json")
-# local preview copy (workspace/ is gitignored) + committed GitHub Pages copy
-OUT = os.path.join(ROOT, "workspace", "growth_table", "fd2_growth_tables.html")
-DOCS_OUT = os.path.join(ROOT, "docs", "character-stat-comparison", "fd2_growth_tables.html")
+    python tools/growth_table/build_page.py [--check] [--out FILE]
 
-tmpl = open(TMPL, encoding="utf-8").read()
-data = open(DATA, encoding="utf-8").read().strip()
-# embed as raw JSON inside the <script type="application/json"> tag.
-# guard against premature </script> (none expected in numeric data, but be safe)
-data = data.replace("</", "<\\/")
-html = tmpl.replace("/*__DATA__*/", data)
-for out in (OUT, DOCS_OUT):
-    os.makedirs(os.path.dirname(out), exist_ok=True)
-    open(out, "w", encoding="utf-8").write(html)
-    print("wrote %s (%d bytes)" % (out, len(html.encode("utf-8"))))
+Needs Ghidra with FD2.LE open (127.0.0.1:8089).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gen_growth  # noqa: E402
+
+REPO = Path(__file__).resolve().parents[2]
+TEMPLATE = Path(__file__).resolve().parent / "page_template.html"
+PUBLISHED = REPO / "docs" / "character-stat-comparison" / "fd2_growth_tables.html"
+
+
+def render() -> str:
+    """The template with /*__DATA__*/ and every {{address:<Ghidra name>}} filled in."""
+    game = gen_growth.load()
+    data = json.dumps(gen_growth.page_data(game.characters), ensure_ascii=False, indent=1)
+    html = re.sub(r"\{\{address:(\w+)\}\}", lambda m: f"0x{game.address(m.group(1)):05X}",
+                  TEMPLATE.read_text(encoding="utf-8"))
+    return html.replace("/*__DATA__*/", data.replace("</", "<\\/"))
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
+    ap.add_argument("--out", type=Path, default=PUBLISHED, help="the page to write; the published one by default")
+    ap.add_argument("--check", action="store_true", help="only compare the page with what would be built")
+    args = ap.parse_args(argv)
+    html = render()
+    if args.check:
+        # git may check the page out with CRLF, which read_text turns back
+        same = args.out.is_file() and args.out.read_text(encoding="utf-8") == html
+        print(f"{args.out}：" + ("和重新產生的相同" if same else "和重新產生的不同，請重跑 build_page.py"))
+        return 0 if same else 1
+    args.out.write_text(html, encoding="utf-8", newline="\n")
+    print(f"寫出 {args.out}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

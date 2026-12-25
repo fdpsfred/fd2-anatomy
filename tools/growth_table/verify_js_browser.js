@@ -7,6 +7,8 @@
  * Python generator's full output (growth_data.json, same origin) to diff every value.
  *
  * HOW TO RUN:
+ *   0. python tools/growth_table/gen_growth.py
+ *      python tools/growth_table/build_page.py --out workspace/growth_table/fd2_growth_tables.html
  *   1. Serve workspace/growth_table/ on the host and load fd2_growth_tables.html in the
  *      (Joe-DT) Chrome the extension is connected to.
  *   2. Paste this whole file into that tab's javascript_tool and execute.

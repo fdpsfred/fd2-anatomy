@@ -31,7 +31,7 @@ Blocked by: 46, 103
 ## Comments
 
 - 第 28 張交接：第 1 階段判斷者回報的後續事項列在 [`phase1_followups.tsv`](../phase1_followups.tsv)（`n unit tickets text`），`tickets` 含 47 的 1 則由本票處理。每則都是判斷者讀 asm 時的線索，處理前要依 asm 核對。
-- 第 32 張交接（`runtime_char` 設計）：工具與測試的註解仍用舊欄位名：`tools/fd2_play/expect.py`（`dx_current`、`stat4_current`，+0x4C／+0x4E 現在是 `hit`、`evade`）、`tools/growth_table/gen_growth.py`、`tools/program_analysis/realfile_groundtruth/dump_real.py`（`portrait_id`，+0x07 現在是 `form_id`）、`tests/include/minipfix.h`（`status_flags_block`）、`tests/testglob.c`（`sprite_state`）。核對這些文件時一併改成現名。
+- 第 32 張交接（`runtime_char` 設計）：工具與測試的註解仍用舊欄位名：`tools/fd2_play/expect.py`（`dx_current`、`stat4_current`，+0x4C／+0x4E 現在是 `hit`、`evade`）、`tools/program_analysis/realfile_groundtruth/dump_real.py`（`portrait_id`，+0x07 現在是 `form_id`）、`tests/include/minipfix.h`（`status_flags_block`）、`tests/testglob.c`（`sprite_state`）。核對這些文件時一併改成現名。
 - 第 60 張第二批交接：`rebuild_info/records/data/_unowned_object1.md`「## 交出的事項」給 `rebuild_info/link/code_coverage.md` 的更新（第 19 列 0x45120 是 `uint[128]`；第 1 列與「遊戲函式中沒有 fixup 的參考」表中已刪除的 6 筆引用）由本票處理。
 - 第 36 張交接：逐函式改寫時 agent 發現、屬於知識庫的過時或與 asm 不符的說法列在 [`phase3_kb_followups.tsv`](../phase3_kb_followups.tsv)（`n time unit role text`，由 `python tools/rewrite_run/problems.py kb` 在每次執行結束後接續寫入，說明見 `tools/rewrite_run/problems.md`「problems.py」）。每則所指的文件屬於本票範圍的由本票處理；每則都只是線索，處理前要依 asm 核對。
 - 使用者決定（2026-12-25）：範圍內的文件比開票時多（第 67 張的範圍清單現為 278 份、約 19,100 行，增加的多數是 `tests/timing/`、`tests/func_io/` 的測試規格檔），仍然每份文件一個 agent 逐份核對，規格檔也一樣，不合併、不排除。

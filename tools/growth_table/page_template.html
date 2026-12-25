@@ -416,7 +416,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
     <div class="method-grid">
       <div>
         <h4>初始等級與基礎值</h4>
-        <p>各角色的初始等級與基礎 HP／MP／AP／DP／DX 取自 <code>character_base</code> 表（<code>@0x61DA1</code>，每筆 24 byte）。招募進隊時等級即為此表的等級欄。</p>
+        <p>基礎 HP／MP／AP／DP／DX 取自角色基礎表（<code>@{{address:data_fd2_battle_character_base_table}}</code>，每筆 24 byte）。初始等級是剛成為隊員時的等級：有些角色加入後，資料又在該章結尾被戰場上的自己整筆蓋過，等級以 <span class="mono">FDFIELD.DAT</span> 的出場紀錄為準（在那場戰鬥中升的等級另計）；其他角色以基礎表的等級欄為準。</p>
       </div>
       <div>
         <h4>每級成長公式</h4>
@@ -428,7 +428,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
       </div>
       <div>
         <h4>最小 vs 最大版本</h4>
-        <p>成長表 <code>@0x620A1</code> 每屬性記 <code>(最小, 上界)</code>；每級實際成長落在 <code>[最小, 上界−1]</code>。<b style="color:var(--min)">最小版本</b>＝每級都擲最小（＝保底下限）；<b style="color:var(--max)">最大版本</b>＝登場後每級都擲最大（＝理論上限）。登場當級兩版本相同。</p>
+        <p>成長表 <code>@{{address:data_fd2_battle_character_growth_table}}</code> 每屬性記 <code>(最小, 上界)</code>；每級實際成長落在 <code>[最小, 上界−1]</code>。<b style="color:var(--min)">最小版本</b>＝每級都擲最小（＝保底下限）；<b style="color:var(--max)">最大版本</b>＝登場後每級都擲最大（＝理論上限）。登場當級兩版本相同。</p>
       </div>
       <div>
         <h4>轉職（第二段成長）</h4>
@@ -436,7 +436,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
       </div>
       <div>
         <h4>等級上限</h4>
-        <p>一般角色上限 LV40。<b style="color:var(--hero)">蓋亞、渥德</b>不能轉職，但可一路升到 <b style="color:var(--hero)">LV99</b>（程式以 portrait 0x1E／0x1F 判定）。</p>
+        <p>一般角色上限 LV40。<b style="color:var(--hero)">蓋亞、渥德</b>不能轉職，但可一路升到 <b style="color:var(--hero)">LV99</b>（程式以形態編號 0x1E／0x1F 判定）。</p>
       </div>
       <div>
         <h4 class="warn" style="color:var(--max)">已知例外</h4>

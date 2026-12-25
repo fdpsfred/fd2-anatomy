@@ -72,7 +72,6 @@ n	ticket	doc	text
 71	46	chapters/（序章）	序章第二個場景中出場單位 0x4B 的地圖圖示是躺在地上的紅髮人，推論是昏倒的悠妮（rebuild_info/records/dialog_speakers/characters.tsv；FDFIELD.DAT chapter_id 0x1F 紀錄 2），知識庫正文還沒有寫。
 72	46	chapters/chapter_13.md	第 43 行的「哈斯米爾鎮」應為「哈斯米爾」，遊戲文字中沒有「哈斯米爾鎮」。
 73	47	tests/saves/_index.md	第 35 行附近的「劇情章／戰鬥章」是舊稱，改成「有城鎮／沒有城鎮」；tests/wgd/_index.md、tools/wgd/schedules.md、tools/src_ghidra_refine/_index.md 也有。
-74	47	tools/growth_table/_index.md	仍寫 `_max`；「growth_table[portrait_id]」應為 form_id。
 75	47	tools/rsrc_unresolved/	_index.md 11、23 行，verify_dead.py 2、98、171 行，analyze.py 160 行：仍說 fdother.md 列了 12 個 dead 編號，現在只有 3 個。
 76	47	tools/glyph/_index.md	「使用流程」第 3 步提到產生 glyph_table.json，兩支腳本都不產生。
 77	47	rebuild_info/link/le_layout.md、rebuild_info/ail/inventory.md	le_layout.md「FD2.LE 位址 <-> 另一發行版…」：「未在本專案內獨立複核」過時，.object3 的差 0x19014 已用 95 初版核對（13 張表內容相同）；.object2 沒有固定的差（0x25014、0x25121、0x24D42），後面以此推論編譯器擺放資料的那句要重新核對。

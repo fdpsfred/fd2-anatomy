@@ -1,348 +1,214 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
+"""The data of the character growth page, read from the real FD2.LE and game files.
+
+load().characters gives every character that can join the party with the forms it can take. Addresses,
+names and constants come from Ghidra (FD2.LE open on 127.0.0.1:8089), the values from fd2_game_files/.
 """
-gen_growth.py -- FD2 character stat-growth table generator.
+from __future__ import annotations
 
-Reads the four game data tables dumped from FD2.LE (workspace/growth_table/
-raw_tables.json) and computes, for every playable character, the per-level
-stat table across its whole growth path (base job -> LV40, then each possible
-promotion target LV1..40; Gaia/Ward: base job -> LV99).
+import json
+import sys
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass
+from pathlib import Path
+from typing import NamedTuple
 
-Two variants per stat curve:
-  - "min": every level-up rolls the minimum gain (the deterministic floor,
-     identical to the game's spawn/recruit formula).
-  - "max": every level-up rolls the maximum gain (the theoretical ceiling).
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "cut_content"))
+import survey  # noqa: E402
 
-Verified game mechanics (all from src/ + Ghidra, see accompanying KB):
-  * Join level      = character_base[char_id] + 2  (recruit path
-                      fd2_init_runtime_char_from_base_growth uses base[+2]).
-  * Spawn stats     = HP/MP = base + growth_min*(LV-1);
-                      AP/DP/DX = base + growth_min*LV.
-  * Level-up gain   = fd2_roll_stat_gain_and_show_message: gain in
-                      [min_byte, max_byte-1]; range 0 (max==min) => fixed min.
-  * Growth entry    = growth_table[portrait_id]; base char portrait==char_id;
-                      promotion target portrait = char_id+0x20 / +0x32 / 0x34.
-  * Level cap       = 99 for portrait 0x1E/0x1F (Gaia/Ward), else 40 (0x28).
-  * Promotion       = level resets to 1, exp cleared, HP/MP restored; ONE roll
-                      of the new growth applied immediately; then LV1..40.
-                      Eligible: portrait_id in 0..0x11 and != 7 (Lancelot).
-"""
-import json, os, sys
+OUT = Path(__file__).resolve().parents[2] / "workspace" / "growth_table"
+PAGE_STATS = ("hp", "mp", "ap", "dp", "dx")             # the order of the page
+GROWTH_FIELDS = ("ap", "dp", "dx", "hp", "mp")          # the order of struct character_growth
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(os.path.dirname(HERE))
-RAW = os.path.join(ROOT, "workspace", "growth_table", "raw_tables.json")
-OUT = os.path.join(ROOT, "workspace", "growth_table", "growth_data.json")
-
-MAX_LEVEL_NORMAL = 40   # 0x28
-MAX_LEVEL_HERO = 99     # Gaia (portrait 0x1E) / Ward (portrait 0x1F)
-
-# Mechanically-reachable but game-CRASHING promotions -> excluded from the tables.
-# char_id -> set of buggy target portrait ids.
-#   Kairas (16, base class 龍劍士) is flagged promotion-eligible (portrait 0x10 < 0x12,
-#   != 7), joins at LV2, reaches the LV20 promote threshold, and his only target 0x30
-#   (聖戰士) has real growth data + a real 1627-byte portrait -- yet EMPIRICALLY (playtest-
-#   confirmed) actually promoting Kairas to 聖戰士 crashes the game. Static analysis of the
-#   promotion path did NOT find the fault (portrait/growth/promo/cinematic indices are all
-#   in-bounds), so the crash is subtler than a missing resource; root cause under study.
-#   Kept out of the usable growth tables and surfaced as a documented crash bug instead.
-KNOWN_CRASH_PROMOTIONS = {16: {0x30}}
-
-CHAR_NAMES = [
-    "索爾", "哈諾", "鐵諾", "哈瓦特",
-    "亞雷斯", "洛娜", "萊汀", "蘭斯洛特",
-    "希莉亞", "悠妮", "瑪琳", "索菲亞",
-    "凱麗", "貝克威", "珊", "塞可邦勒",
-    "凱拉斯", "米亞斯多德", "蜜蒂",
-    "羅德曼", "莎拉", "約拿", "卡里斯",
-    "羅蘭", "希爾法", "謝多", "聖寇拉斯",
-    "巴拿羅西亞", "達克塞", "亞齊梅吉",
-    "蓋亞", "渥德",
-]
-
-JOB_NAMES = {
-    0x00: "龍", 0x01: "劍士", 0x02: "戰士", 0x03: "騎士",
-    0x04: "弓兵", 0x05: "法師", 0x06: "僧侶", 0x07: "盜賊",
-    0x08: "武者", 0x09: "劍聖", 0x0A: "聖戰士", 0x0B: "聖騎士",
-    0x0C: "狙擊手", 0x0D: "大法師", 0x0E: "祭師", 0x0F: "龍劍士",
-    0x10: "鬥士", 0x11: "英雄", 0x12: "魔戰士", 0x13: "龍騎士",
-    0x14: "神射手", 0x15: "召喚師", 0x16: "聖者", 0x17: "忍者",
-    0x18: "武聖", 0x19: "機兵", 0x1A: "？？？", 0x1C: "？？？",
-}
-
-ITEM_NAMES = {
-    0x58: "聖者之戒", 0x59: "勇者徽章",
-    0x5A: "精靈契印", 0x5B: "領悟之書",
-    0x5C: "心眼之書", 0x5D: "白金徽章",
-    0xCD: "飛龍卵",
-}
-
-RACE_NAMES = {1: "人類", 2: "精靈", 3: "豹人", 4: "龍人", 5: "魔族",
-              6: "機械", 7: "魔神", 8: "獸人", 9: "魔物", 0x0A: "龍"}
-
-STATS = ["hp", "mp", "ap", "dp", "dx"]
+# Promotions the menu offers but that stop the game: program_info/known_bugs.md, item 1.
+CRASHING_PROMOTIONS = {"CHAR_KAILAS": 0x30}
 
 
-def hx(s):
-    return bytes.fromhex(s)
+class Row(NamedTuple):
+    """Stats at one level when every level-up so far gave the smallest gain, and the largest."""
+    level: int
+    low: dict[str, int]
+    high: dict[str, int]
 
 
-def u16(b, i):
-    return b[i] | (b[i + 1] << 8)
+@dataclass(frozen=True)
+class Form:
+    """A form of a character: the one it joins in, or one it is promoted to."""
+    form_id: int
+    job_name: str
+    key_item: str | None                    # what the character must carry to be promoted into the form
+    mv_bonus: int                           # added to the move range by the promotion into the form
+    move_range: int
+    gains: dict[str, tuple[int, int]]       # stat -> smallest and largest gain of one level-up
+    spell_learning_idx: int
+    rows: tuple[Row, ...]
 
 
-def parse_base(raw):
-    b = hx(raw["hex"])
-    st = raw["stride"]
-    out = []
-    for i in range(raw["count"]):
-        e = b[i * st:(i + 1) * st]
-        out.append({
-            "race": e[0], "cls": e[1], "level": e[2],
-            "hp": u16(e, 3), "mp": u16(e, 5), "mv": e[7],
-            "ap": u16(e, 0x12), "dp": u16(e, 0x14), "dx": u16(e, 0x16),
-        })
-    return out
+@dataclass(frozen=True)
+class Character:
+    char_id: int
+    name: str
+    race_name: str
+    join_level: int
+    base: dict[str, int]                    # stats of the base entry
+    forms: tuple[Form, ...]                 # the first is the one it joins in
+    crashing_jobs: tuple[str, ...]          # jobs the menu offers whose promotion stops the game
 
 
-def parse_growth(raw):
-    b = hx(raw["hex"])
-    st = raw["stride"]
-    out = []
-    for i in range(raw["count"]):
-        e = b[i * st:(i + 1) * st]
-        # order in entry: AP, DP, DX, HP, MP (each min,max), then spell idx
-        out.append({
-            "ap": (e[0], e[1]), "dp": (e[2], e[3]), "dx": (e[4], e[5]),
-            "hp": (e[6], e[7]), "mp": (e[8], e[9]), "spell_idx": e[10],
-        })
-    return out
+def _gains(low: int, limit: int) -> tuple[int, int]:
+    """fd2_roll_stat_gain_and_show_message: low + random % (limit - low), or low when they are equal."""
+    return low, max(low, limit - 1)
 
 
-def parse_promotion(raw):
-    b = hx(raw["hex"])
-    st = raw["stride"]
-    base = raw["base_class_id"]
-    out = {}
-    for i in range(raw["count"]):
-        e = b[i * st:(i + 1) * st]
-        out[base + i] = {"job": e[0], "mv_bonus": e[1]}
-    return out
+class Base(NamedTuple):
+    """An entry of data_fd2_battle_character_base_table."""
+    race: int
+    job: int
+    level: int
+    hp: int
+    mp: int
+    move_range: int
+    ap: int
+    dp: int
+    dx: int
 
 
-def parse_keyitem(raw):
-    return list(hx(raw["hex"]))
+def _joined(base: Base, level: int, gains: dict[str, tuple[int, int]]) -> Row:
+    """fd2_init_runtime_char_from_base_growth and fd2_init_runtime_char_for_battle: the smallest gain for
+    each level, counted from level 1 for HP and MP and from level 0 for the others."""
+    stats = {f: getattr(base, f) + low * (level - 1 if f in ("hp", "mp") else level)
+             for f, (low, _) in gains.items()}
+    return Row(level, stats, stats)
 
 
-def gains(pair):
-    """(min_gain, max_gain) actually applied per level for a (min,max) byte pair."""
-    mn, mx = pair
-    gmin = mn
-    gmax = mx - 1 if mx > mn else mn   # range 0 => fixed min
-    return gmin, gmax
+def _grow(start: Row, levels: range, gains: dict[str, tuple[int, int]]) -> tuple[Row, ...]:
+    """start plus one roll of the growth for each of levels."""
+    return tuple(Row(level, {f: v + gains[f][0] * n for f, v in start.low.items()},
+                     {f: v + gains[f][1] * n for f, v in start.high.items()})
+                 for n, level in enumerate(levels, 1))
 
 
-def base_segment(base, growth, join_level, cap):
-    """First-job per-level table from join_level..cap. Returns list of level dicts."""
-    g = {s: gains(growth[s]) for s in STATS}
-    rows = []
-    for L in range(join_level, cap + 1):
-        mn, mx = {}, {}
-        for s in STATS:
-            gmin, gmax = g[s]
-            b = base[s]
-            if s in ("hp", "mp"):
-                spawn = b + gmin * (join_level - 1)
-                mn[s] = b + gmin * (L - 1)
-                mx[s] = spawn + gmax * (L - join_level)
-            else:  # ap/dp/dx use * level
-                spawn = b + gmin * join_level
-                mn[s] = b + gmin * L
-                mx[s] = spawn + gmax * (L - join_level)
-        rows.append({"lv": L, "min": mn, "max": mx})
-    return rows
+class _Reader:
+    def __init__(self, s: survey.Survey):
+        self.s, self.p = s, s.p
+        self.base = [Base(*r[:6], *r[-3:]) for r in
+                     self.p.table("data_fd2_battle_character_base_table", "<3B2HB4B2B4B3H")]
+        self.growth = self.p.table("data_fd2_battle_character_growth_table", "<11B")
+        self.promotion = self.p.table("data_fd2_battle_class_promotion_data_table", "<2B")
+        rule = self.p.enum("promotion_rule")
+        self.promoted_base, self.key_item_base = rule["PROMOTED_FORM_BASE"], rule["PROMOTED_FORM_KEY_ITEM_BASE"]
+        self.key_items = self.p.table("data_fd2_ui_per_basic_form_class_change_key_item_id_table")
+        self.pages = self.p.enum("game_text_page")
+        limits = self.p.enum("level_limit")
+        self.level_cap = {s.u.id[n]: limits["LEVEL_MAX_GAIA_WARD"] for n in ("CHAR_GAIA", "CHAR_WARD")}
+        self.level_max = limits["LEVEL_MAX"]
+
+    def name(self, kind: str, number: int) -> str:
+        """A name of the table that starts at GAME_TEXT_<kind>_NAME_BASE in the game text."""
+        return self.s.page_text(0, self.pages[f"GAME_TEXT_{kind}_NAME_BASE"] + number)
+
+    def key_item(self, basic_form: int, form_id: int) -> str | None:
+        """fd2_build_promotion_candidates_with_targets. The summoner has an item of its own, the only one
+        written in the code."""
+        if form_id < self.key_item_base:
+            return None
+        if form_id == self.s.u.id["CHAR_YUNI_SUMMONER"]:
+            item, = {a.value for a in self.p.call_args("fd2_find_inventory_slot_with_item", 1)
+                     if a.func == "fd2_build_promotion_candidates_with_targets" and a.value is not None}
+        else:
+            item = self.key_items[basic_form]
+        return self.name("ITEM", item)
+
+    def gains(self, form_id: int) -> dict[str, tuple[int, int]]:
+        row = self.growth[form_id]
+        return {f: _gains(*row[2 * k:2 * k + 2]) for k, f in enumerate(GROWTH_FIELDS)}
+
+    def basic_form(self, char_id: int, join_level: int, level_cap: int) -> Form:
+        base, gains = self.base[char_id], self.gains(char_id)
+        joined = _joined(base, join_level, gains)
+        return Form(char_id, self.name("JOB", base.job), None, 0, base.move_range, gains, self.growth[char_id][10],
+                    (joined, *_grow(joined, range(join_level + 1, level_cap + 1), gains)))
+
+    def promoted_form(self, basic: Form, form_id: int) -> Form:
+        """fd2_execute_class_promotion_with_dialog: level 1 with one roll of the new growth on top of the
+        stats before the promotion; the page promotes at the level cap."""
+        job, bonus = self.promotion[form_id - self.promoted_base]
+        gains = self.gains(form_id)
+        return Form(form_id, self.name("JOB", job), self.key_item(basic.form_id, form_id), bonus,
+                    basic.move_range + bonus, gains, self.growth[form_id][10], _grow(basic.rows[-1], range(1, self.level_max + 1), gains))
+
+    def join_level(self, char_id: int) -> int:
+        """fd2_init_runtime_char_from_base_growth gives a new member the level of its base entry. Then
+        fd2_save_runtime_char_to_template writes the units on the field back over the members at the end of
+        the chapter, so a member that joins before it and stands on the field has the level of its spawn
+        record (levels gained in that battle come on top)."""
+        story = self.s.s
+        saves = {at for _, at in self.p.calls["fd2_save_runtime_char_to_template"]}
+        levels = set()
+        for join in self.p.call_args("fd2_init_runtime_char_from_base_growth", 0):
+            if join.value != char_id:
+                continue
+            in_battle = join.func in story.handler_names
+            placed = set()
+            if in_battle or saves & self.p.flow_after(join.push):
+                placed = {r.level for m in story.maps_of(join.push) for r in story.placed_spawns(m)
+                          if r.char_id == char_id}
+            levels |= placed or {self.base[char_id].level}
+        level, = levels                     # one level, or there is no single answer
+        return level
+
+    def character(self, char_id: int) -> Character:
+        crash = {f for c, f in CRASHING_PROMOTIONS.items() if self.s.u.id[c] == char_id}
+        targets = [f for f in self.s.u.promotions.get(char_id, ()) if f not in crash]
+        level = self.join_level(char_id)
+        basic = self.basic_form(char_id, level, self.level_cap.get(char_id, self.level_max))
+        return Character(char_id, self.s.page_text(0, char_id + 1),     # assets/text/global_text.md
+                         self.name("RACE", self.base[char_id].race), level,
+                         {f: getattr(self.base[char_id], f) for f in PAGE_STATS},
+                         (basic, *(self.promoted_form(basic, f) for f in targets)),
+                         tuple(self.promoted_form(basic, f).job_name for f in crash))
 
 
-def promo_segment(first_final_min, first_final_max, new_growth, cap=MAX_LEVEL_NORMAL):
-    """Second-job table LV1..cap, carrying over first-job final stats then
-    applying N rolls of the new growth (the promotion roll counts as level 1)."""
-    g = {s: gains(new_growth[s]) for s in STATS}
-    rows = []
-    for N in range(1, cap + 1):
-        mn, mx = {}, {}
-        for s in STATS:
-            gmin, gmax = g[s]
-            mn[s] = first_final_min[s] + gmin * N
-            mx[s] = first_final_max[s] + gmax * N
-        rows.append({"lv": N, "min": mn, "max": mx})
-    return rows
+@dataclass(frozen=True)
+class Game:
+    characters: tuple[Character, ...]
+    address: Callable[[str], int]           # Ghidra name -> address
 
 
-def growth_str(growth):
-    """Human-readable growth spec: each stat 'min~maxgain'."""
-    out = {}
-    for s in STATS:
-        gmin, gmax = gains(growth[s])
-        out[s] = [gmin, gmax]
-    out["spell_idx"] = growth["spell_idx"]
-    return out
+def load() -> Game:
+    s = survey.Survey()
+    r = _Reader(s)
+    return Game(tuple(r.character(c) for c in sorted(s.u.joined)), s.p.addr)
 
 
-def main():
-    raw = json.load(open(RAW, encoding="utf-8"))
-    base = parse_base(raw["character_base_table"])
-    growth = parse_growth(raw["character_growth_table"])
-    promo = parse_promotion(raw["class_promotion_table"])
-    keyitem = parse_keyitem(raw["portrait_class_change_key_item_table"])
+def page_data(characters: Iterable[Character]) -> dict:
+    """What the page embeds: the parameters its JavaScript computes every level from."""
+    def segment(form: Form, basic: bool) -> dict:
+        return {"kind": "base" if basic else "promotion", "form": form.form_id, "job_name": form.job_name,
+                "item_name": form.key_item, "mv_bonus": form.mv_bonus, "mv": form.move_range,
+                "from": form.rows[0].level, "to": form.rows[-1].level,
+                "growth": {s: list(form.gains[s]) for s in PAGE_STATS}, "spell_idx": form.spell_learning_idx}
 
-    chars = []
-    report = []
-    for cid in range(32):
-        b = base[cid]
-        name = CHAR_NAMES[cid]
-        portrait = cid   # base char portrait == char_id
-        cap = MAX_LEVEL_HERO if portrait in (0x1E, 0x1F) else MAX_LEVEL_NORMAL
-        join = b["level"]
-        base_stats = {s: b[s] for s in STATS}
-        first_growth = growth[cid]
-        first_seg = base_segment(base_stats, first_growth, join, cap)
-        first_final_min = first_seg[-1]["min"] if cap == MAX_LEVEL_NORMAL else None
-        first_final_max = first_seg[-1]["max"] if cap == MAX_LEVEL_NORMAL else None
-        # For promotion carry-over we always branch from LV40 of the base job.
-        if cap == MAX_LEVEL_NORMAL:
-            lv40 = next(r for r in first_seg if r["lv"] == 40)
-            first_final_min = lv40["min"]
-            first_final_max = lv40["max"]
+    return {"stats": list(PAGE_STATS), "chars": [
+        {"id": c.char_id, "name": c.name, "race": c.race_name, "base_job": c.forms[0].job_name,
+         "join": c.join_level, "cap": c.forms[0].rows[-1].level, "base": c.base,
+         "base_mv": c.forms[0].move_range, "promotable": len(c.forms) > 1,
+         "buggy": [{"job_name": j} for j in c.crashing_jobs],
+         "segments": [segment(f, f is c.forms[0]) for f in c.forms]} for c in characters]}
 
-        eligible = (portrait <= 0x11 and portrait != 7)
-        crash_set = KNOWN_CRASH_PROMOTIONS.get(cid, set())
-        targets = []
-        buggy = []
-        if eligible:
-            for label, tgt, req in [("default", portrait + 0x20, None)] + \
-                    ([("alt", portrait + 0x32, keyitem[portrait])] if keyitem[portrait] != 0xFF else []) + \
-                    ([("summoner", 0x34, 0x5A)] if portrait == 9 else []):
-                if tgt in crash_set:
-                    buggy.append((label, tgt, req))
-                else:
-                    targets.append((label, tgt, req))
-        # "promotable" = has at least one usable (non-crashing) promotion.
-        promotable = len(targets) > 0
 
-        segments = [{
-            "kind": "base",
-            "job_id": b["cls"], "job_name": JOB_NAMES.get(b["cls"], "?"),
-            "from_level": join, "to_level": cap,
-            "growth": growth_str(first_growth),
-            "rows": first_seg,
-        }]
-
-        promo_summ = []
-        for label, tgt, req_item in targets:
-            pj = promo[tgt]["job"]
-            mvb = promo[tgt]["mv_bonus"]
-            ng = growth[tgt]
-            seg = promo_segment(first_final_min, first_final_max, ng)
-            segments.append({
-                "kind": "promotion",
-                "label": label,
-                "target_portrait": tgt,
-                "job_id": pj, "job_name": JOB_NAMES.get(pj, "?"),
-                "required_item": req_item,
-                "required_item_name": ITEM_NAMES.get(req_item) if req_item else None,
-                "mv_bonus": mvb,
-                "from_level": 1, "to_level": MAX_LEVEL_NORMAL,
-                "growth": growth_str(ng),
-                "rows": seg,
-            })
-            promo_summ.append("%s=%s(0x%02X,item=%s,mv+%d)" % (
-                label, JOB_NAMES.get(pj, "?"), tgt,
-                ITEM_NAMES.get(req_item, "-") if req_item else "-", mvb))
-
-        buggy_promotions = [{
-            "label": label, "target_portrait": tgt,
-            "job_id": promo[tgt]["job"], "job_name": JOB_NAMES.get(promo[tgt]["job"], "?"),
-            "note": "mechanically reachable but promoting crashes the game (excluded)",
-        } for (label, tgt, req) in buggy]
-
-        chars.append({
-            "char_id": cid, "name": name,
-            "race": b["race"], "race_name": RACE_NAMES.get(b["race"], "?"),
-            "base_job_id": b["cls"], "base_job_name": JOB_NAMES.get(b["cls"], "?"),
-            "join_level": join, "max_level": cap,
-            "base_stats": base_stats,
-            "mv": b["mv"],
-            "promotable": promotable,
-            "buggy_promotions": buggy_promotions,
-            "segments": segments,
-        })
-        report.append("[%2d] %-6s race=%s job=%s joinLV=%2d cap=%d  promos: %s" % (
-            cid, name, RACE_NAMES.get(b["race"], "?"), JOB_NAMES.get(b["cls"], "?"),
-            join, cap, " | ".join(promo_summ) if promo_summ else "(none)"))
-
-    result = {
-        "meta": {
-            "source": "FD2.LE via Ghidra MCP; formulas verified from src/",
-            "stats": STATS,
-            "max_level_normal": MAX_LEVEL_NORMAL,
-            "max_level_hero": MAX_LEVEL_HERO,
-            "note_min": "min variant = every level-up rolls minimum gain (= spawn/recruit floor)",
-            "note_max": "max variant = every level-up rolls maximum gain (byte max-1)",
-            "note_promo": "promotion carries base-job LV40 stats + one roll of the new growth, then LV1..40",
-        },
-        "job_names": {str(k): v for k, v in JOB_NAMES.items()},
-        "item_names": {str(k): v for k, v in ITEM_NAMES.items()},
-        "characters": chars,
-    }
-    json.dump(result, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-
-    # ---- compact model for the web page (params only; JS recomputes levels) ----
-    compact_chars = []
-    for c in chars:
-        base_mv = c["mv"]
-        segs = []
-        for s in c["segments"]:
-            mv_bonus = s.get("mv_bonus", 0)
-            segs.append({
-                "kind": s["kind"],
-                "label": s.get("label"),
-                "job_name": s["job_name"],
-                "item_name": s.get("required_item_name"),
-                "mv_bonus": mv_bonus,
-                "mv": base_mv + mv_bonus,   # MV is fixed per job (base +0x07, + promotion bonus)
-                "from": s["from_level"], "to": s["to_level"],
-                "growth": {k: s["growth"][k] for k in STATS},
-                "spell_idx": s["growth"]["spell_idx"],
-            })
-        compact_chars.append({
-            "id": c["char_id"], "name": c["name"], "race": c["race_name"],
-            "base_job": c["base_job_name"], "join": c["join_level"], "cap": c["max_level"],
-            "base": c["base_stats"], "base_mv": base_mv, "promotable": c["promotable"],
-            "buggy": [{"job_name": b["job_name"], "note": b["note"]} for b in c["buggy_promotions"]],
-            "segments": segs,
-        })
-    compact = {"stats": STATS, "chars": compact_chars,
-               "max_level_normal": MAX_LEVEL_NORMAL, "max_level_hero": MAX_LEVEL_HERO}
-    json.dump(compact, open(os.path.join(os.path.dirname(OUT), "growth_compact.json"),
-              "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-
-    # ---- verification report ----
-    print("=== Character growth summary ===")
-    for line in report:
-        print(line)
-    print("\n=== Boundary growth entries (raw min,max bytes) ===")
-    for idx in (0x30, 0x42, 0x43):
-        g = growth[idx]
-        print("entry 0x%02X: AP%s DP%s DX%s HP%s MP%s spell=0x%02X" % (
-            idx, g["ap"], g["dp"], g["dx"], g["hp"], g["mp"], g["spell_idx"]))
-    print("\n=== key_item table (portrait -> item) ===")
-    for p in range(18):
-        ki = keyitem[p]
-        print("  portrait 0x%02X (%s): 0x%02X %s" % (
-            p, CHAR_NAMES[p], ki, ITEM_NAMES.get(ki, "(none)" if ki == 0xFF else "?")))
-    print("\nWrote %s" % OUT)
-    print("chars=%d" % len(chars))
+def main() -> int:
+    """Writes the two files verify_js_browser.js and verify_js.mjs compare: the page data, and every level."""
+    characters = load().characters
+    levels = {"characters": [
+        {"char_id": c.char_id, "name": c.name, "segments": [
+            {"rows": [{"lv": r.level, "min": r.low, "max": r.high} for r in f.rows]} for f in c.forms]}
+        for c in characters]}
+    OUT.mkdir(parents=True, exist_ok=True)
+    for name, data in (("growth_compact.json", page_data(characters)), ("growth_data.json", levels)):
+        (OUT / name).write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
+        print(f"寫出 {OUT / name}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

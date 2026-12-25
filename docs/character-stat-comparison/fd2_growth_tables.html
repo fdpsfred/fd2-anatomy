@@ -416,7 +416,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
     <div class="method-grid">
       <div>
         <h4>初始等級與基礎值</h4>
-        <p>各角色的初始等級與基礎 HP／MP／AP／DP／DX 取自 <code>character_base</code> 表（<code>@0x61DA1</code>，每筆 24 byte）。招募進隊時等級即為此表的等級欄。</p>
+        <p>基礎 HP／MP／AP／DP／DX 取自角色基礎表（<code>@0x61DA1</code>，每筆 24 byte）。初始等級是剛成為隊員時的等級：有些角色加入後，資料又在該章結尾被戰場上的自己整筆蓋過，等級以 <span class="mono">FDFIELD.DAT</span> 的出場紀錄為準（在那場戰鬥中升的等級另計）；其他角色以基礎表的等級欄為準。</p>
       </div>
       <div>
         <h4>每級成長公式</h4>
@@ -436,7 +436,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
       </div>
       <div>
         <h4>等級上限</h4>
-        <p>一般角色上限 LV40。<b style="color:var(--hero)">蓋亞、渥德</b>不能轉職，但可一路升到 <b style="color:var(--hero)">LV99</b>（程式以 portrait 0x1E／0x1F 判定）。</p>
+        <p>一般角色上限 LV40。<b style="color:var(--hero)">蓋亞、渥德</b>不能轉職，但可一路升到 <b style="color:var(--hero)">LV99</b>（程式以形態編號 0x1E／0x1F 判定）。</p>
       </div>
       <div>
         <h4 class="warn" style="color:var(--max)">已知例外</h4>
@@ -479,7 +479,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "segments": [
     {
      "kind": "base",
-     "label": null,
+     "form": 0,
      "job_name": "劍士",
      "item_name": null,
      "mv_bonus": 0,
@@ -512,7 +512,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
     },
     {
      "kind": "promotion",
-     "label": "default",
+     "form": 32,
      "job_name": "劍聖",
      "item_name": null,
      "mv_bonus": 1,
@@ -545,7 +545,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
     },
     {
      "kind": "promotion",
-     "label": "alt",
+     "form": 50,
      "job_name": "英雄",
      "item_name": "勇者徽章",
      "mv_bonus": 2,
@@ -583,7 +583,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "name": "哈諾",
    "race": "人類",
    "base_job": "戰士",
-   "join": 3,
+   "join": 1,
    "cap": 40,
    "base": {
     "hp": 36,
@@ -598,12 +598,12 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "segments": [
     {
      "kind": "base",
-     "label": null,
+     "form": 1,
      "job_name": "戰士",
      "item_name": null,
      "mv_bonus": 0,
      "mv": 4,
-     "from": 3,
+     "from": 1,
      "to": 40,
      "growth": {
       "hp": [
@@ -631,7 +631,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
     },
     {
      "kind": "promotion",
-     "label": "default",
+     "form": 33,
      "job_name": "聖戰士",
      "item_name": null,
      "mv_bonus": 0,
@@ -664,7 +664,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
     },
     {
      "kind": "promotion",
-     "label": "alt",
+     "form": 51,
      "job_name": "魔戰士",
      "item_name": "白金徽章",
      "mv_bonus": 0,
@@ -717,7 +717,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "segments": [
     {
      "kind": "base",
-     "label": null,
+     "form": 2,
      "job_name": "劍士",
      "item_name": null,
      "mv_bonus": 0,
@@ -750,7 +750,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
     },
     {
      "kind": "promotion",
-     "label": "default",
+     "form": 34,
      "job_name": "劍聖",
      "item_name": null,
      "mv_bonus": 1,
@@ -803,7 +803,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "segments": [
     {
      "kind": "base",
-     "label": null,
+     "form": 3,
      "job_name": "戰士",
      "item_name": null,
      "mv_bonus": 0,
@@ -836,7 +836,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
     },
     {
      "kind": "promotion",
-     "label": "default",
+     "form": 35,
      "job_name": "聖戰士",
      "item_name": null,
      "mv_bonus": 0,
@@ -869,7 +869,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
     },
     {
      "kind": "promotion",
-     "label": "alt",
+     "form": 53,
      "job_name": "魔戰士",
      "item_name": "白金徽章",
      "mv_bonus": 0,
@@ -922,7 +922,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "segments": [
     {
      "kind": "base",
-     "label": null,
+     "form": 4,
      "job_name": "騎士",
      "item_name": null,
      "mv_bonus": 0,
@@ -955,7 +955,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
     },
     {
      "kind": "promotion",
-     "label": "default",
+     "form": 36,
      "job_name": "聖騎士",
      "item_name": null,
      "mv_bonus": 1,
@@ -988,7 +988,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
     },
     {
      "kind": "promotion",
-     "label": "alt",
+     "form": 54,
      "job_name": "龍騎士",
      "item_name": "飛龍卵",
      "mv_bonus": 2,
@@ -1026,7 +1026,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "name": "洛娜",
    "race": "人類",
    "base_job": "騎士",
-   "join": 8,
+   "join": 12,
    "cap": 40,
    "base": {
     "hp": 72,
@@ -1041,12 +1041,12 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "segments": [
     {
      "kind": "base",
-     "label": null,
+     "form": 5,
      "job_name": "騎士",
      "item_name": null,
      "mv_bonus": 0,
      "mv": 7,
-     "from": 8,
+     "from": 12,
      "to": 40,
      "growth": {
       "hp": [
@@ -1074,7 +1074,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
     },
     {
      "kind": "promotion",
-     "label": "default",
+     "form": 37,
      "job_name": "聖騎士",
      "item_name": null,
      "mv_bonus": 1,
@@ -1107,7 +1107,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
     },
     {
      "kind": "promotion",
-     "label": "alt",
+     "form": 55,
      "job_name": "龍騎士",
      "item_name": "飛龍卵",
      "mv_bonus": 2,
@@ -1160,7 +1160,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "segments": [
     {
      "kind": "base",
-     "label": null,
+     "form": 6,
      "job_name": "騎士",
      "item_name": null,
      "mv_bonus": 0,
@@ -1193,7 +1193,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
     },
     {
      "kind": "promotion",
-     "label": "default",
+     "form": 38,
      "job_name": "聖騎士",
      "item_name": null,
      "mv_bonus": 1,
@@ -1226,7 +1226,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
     },
     {
      "kind": "promotion",
-     "label": "alt",
+     "form": 56,
      "job_name": "龍騎士",
      "item_name": "飛龍卵",
      "mv_bonus": 2,
@@ -1279,7 +1279,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "segments": [
     {
      "kind": "base",
-     "label": null,
+     "form": 7,
      "job_name": "聖騎士",
      "item_name": null,
      "mv_bonus": 0,
@@ -1332,7 +1332,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "segments": [
     {
      "kind": "base",
-     "label": null,
+     "form": 8,
      "job_name": "弓兵",
      "item_name": null,
      "mv_bonus": 0,
@@ -1365,7 +1365,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
     },
     {
      "kind": "promotion",
-     "label": "default",
+     "form": 40,
      "job_name": "狙擊手",
      "item_name": null,
      "mv_bonus": 1,
@@ -1398,7 +1398,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
     },
     {
      "kind": "promotion",
-     "label": "alt",
+     "form": 58,
      "job_name": "神射手",
      "item_name": "心眼之書",
      "mv_bonus": 1,
@@ -1451,7 +1451,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "segments": [
     {
      "kind": "base",
-     "label": null,
+     "form": 9,
      "job_name": "法師",
      "item_name": null,
      "mv_bonus": 0,
@@ -1484,7 +1484,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
     },
     {
      "kind": "promotion",
-     "label": "default",
+     "form": 41,
      "job_name": "大法師",
      "item_name": null,
      "mv_bonus": 1,
@@ -1517,7 +1517,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
     },
     {
      "kind": "promotion",
-     "label": "alt",
+     "form": 59,
      "job_name": "聖者",
      "item_name": "聖者之戒",
      "mv_bonus": 1,
@@ -1550,7 +1550,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
     },
     {
      "kind": "promotion",
-     "label": "summoner",
+     "form": 52,
      "job_name": "召喚師",
      "item_name": "精靈契印",
      "mv_bonus": 2,
@@ -1588,7 +1588,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "name": "瑪琳",
    "race": "人類",
    "base_job": "僧侶",
-   "join": 8,
+   "join": 6,
    "cap": 40,
    "base": {
     "hp": 38,
@@ -1603,12 +1603,12 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "segments": [
     {
      "kind": "base",
-     "label": null,
+     "form": 10,
      "job_name": "僧侶",
      "item_name": null,
      "mv_bonus": 0,
      "mv": 3,
-     "from": 8,
+     "from": 6,
      "to": 40,
      "growth": {
       "hp": [
@@ -1636,7 +1636,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
     },
     {
      "kind": "promotion",
-     "label": "default",
+     "form": 42,
      "job_name": "祭師",
      "item_name": null,
      "mv_bonus": 1,
@@ -1669,7 +1669,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
     },
     {
      "kind": "promotion",
-     "label": "alt",
+     "form": 60,
      "job_name": "聖者",
      "item_name": "聖者之戒",
      "mv_bonus": 1,
@@ -1722,7 +1722,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "segments": [
     {
      "kind": "base",
-     "label": null,
+     "form": 11,
      "job_name": "僧侶",
      "item_name": null,
      "mv_bonus": 0,
@@ -1755,7 +1755,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
     },
     {
      "kind": "promotion",
-     "label": "default",
+     "form": 43,
      "job_name": "祭師",
      "item_name": null,
      "mv_bonus": 1,
@@ -1788,7 +1788,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
     },
     {
      "kind": "promotion",
-     "label": "alt",
+     "form": 61,
      "job_name": "聖者",
      "item_name": "聖者之戒",
      "mv_bonus": 1,
@@ -1841,7 +1841,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "segments": [
     {
      "kind": "base",
-     "label": null,
+     "form": 12,
      "job_name": "武者",
      "item_name": null,
      "mv_bonus": 0,
@@ -1874,7 +1874,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
     },
     {
      "kind": "promotion",
-     "label": "default",
+     "form": 44,
      "job_name": "鬥士",
      "item_name": null,
      "mv_bonus": 0,
@@ -1907,7 +1907,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
     },
     {
      "kind": "promotion",
-     "label": "alt",
+     "form": 62,
      "job_name": "武聖",
      "item_name": "領悟之書",
      "mv_bonus": 1,
@@ -1945,7 +1945,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "name": "貝克威",
    "race": "精靈",
    "base_job": "弓兵",
-   "join": 8,
+   "join": 9,
    "cap": 40,
    "base": {
     "hp": 40,
@@ -1960,12 +1960,12 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "segments": [
     {
      "kind": "base",
-     "label": null,
+     "form": 13,
      "job_name": "弓兵",
      "item_name": null,
      "mv_bonus": 0,
      "mv": 4,
-     "from": 8,
+     "from": 9,
      "to": 40,
      "growth": {
       "hp": [
@@ -1993,7 +1993,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
     },
     {
      "kind": "promotion",
-     "label": "default",
+     "form": 45,
      "job_name": "狙擊手",
      "item_name": null,
      "mv_bonus": 1,
@@ -2026,7 +2026,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
     },
     {
      "kind": "promotion",
-     "label": "alt",
+     "form": 63,
      "job_name": "神射手",
      "item_name": "心眼之書",
      "mv_bonus": 1,
@@ -2079,7 +2079,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "segments": [
     {
      "kind": "base",
-     "label": null,
+     "form": 14,
      "job_name": "法師",
      "item_name": null,
      "mv_bonus": 0,
@@ -2112,7 +2112,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
     },
     {
      "kind": "promotion",
-     "label": "default",
+     "form": 46,
      "job_name": "大法師",
      "item_name": null,
      "mv_bonus": 1,
@@ -2145,7 +2145,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
     },
     {
      "kind": "promotion",
-     "label": "alt",
+     "form": 64,
      "job_name": "聖者",
      "item_name": "聖者之戒",
      "mv_bonus": 1,
@@ -2198,7 +2198,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "segments": [
     {
      "kind": "base",
-     "label": null,
+     "form": 15,
      "job_name": "武者",
      "item_name": null,
      "mv_bonus": 0,
@@ -2231,7 +2231,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
     },
     {
      "kind": "promotion",
-     "label": "default",
+     "form": 47,
      "job_name": "鬥士",
      "item_name": null,
      "mv_bonus": 0,
@@ -2264,7 +2264,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
     },
     {
      "kind": "promotion",
-     "label": "alt",
+     "form": 65,
      "job_name": "武聖",
      "item_name": "領悟之書",
      "mv_bonus": 1,
@@ -2315,14 +2315,13 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "promotable": false,
    "buggy": [
     {
-     "job_name": "聖戰士",
-     "note": "mechanically reachable but promoting crashes the game (excluded)"
+     "job_name": "聖戰士"
     }
    ],
    "segments": [
     {
      "kind": "base",
-     "label": null,
+     "form": 16,
      "job_name": "龍劍士",
      "item_name": null,
      "mv_bonus": 0,
@@ -2375,7 +2374,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "segments": [
     {
      "kind": "base",
-     "label": null,
+     "form": 17,
      "job_name": "劍士",
      "item_name": null,
      "mv_bonus": 0,
@@ -2408,7 +2407,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
     },
     {
      "kind": "promotion",
-     "label": "default",
+     "form": 49,
      "job_name": "龍劍士",
      "item_name": null,
      "mv_bonus": 1,
@@ -2461,7 +2460,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "segments": [
     {
      "kind": "base",
-     "label": null,
+     "form": 18,
      "job_name": "劍聖",
      "item_name": null,
      "mv_bonus": 0,
@@ -2499,7 +2498,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "name": "羅德曼",
    "race": "人類",
    "base_job": "劍聖",
-   "join": 10,
+   "join": 20,
    "cap": 40,
    "base": {
     "hp": 272,
@@ -2514,12 +2513,12 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "segments": [
     {
      "kind": "base",
-     "label": null,
+     "form": 19,
      "job_name": "劍聖",
      "item_name": null,
      "mv_bonus": 0,
      "mv": 5,
-     "from": 10,
+     "from": 20,
      "to": 40,
      "growth": {
       "hp": [
@@ -2552,7 +2551,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "name": "莎拉",
    "race": "人類",
    "base_job": "龍騎士",
-   "join": 8,
+   "join": 12,
    "cap": 40,
    "base": {
     "hp": 290,
@@ -2567,12 +2566,12 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "segments": [
     {
      "kind": "base",
-     "label": null,
+     "form": 20,
      "job_name": "龍騎士",
      "item_name": null,
      "mv_bonus": 0,
      "mv": 9,
-     "from": 8,
+     "from": 12,
      "to": 40,
      "growth": {
       "hp": [
@@ -2620,7 +2619,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "segments": [
     {
      "kind": "base",
-     "label": null,
+     "form": 21,
      "job_name": "聖者",
      "item_name": null,
      "mv_bonus": 0,
@@ -2658,7 +2657,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "name": "卡里斯",
    "race": "人類",
    "base_job": "武聖",
-   "join": 12,
+   "join": 20,
    "cap": 40,
    "base": {
     "hp": 316,
@@ -2673,12 +2672,12 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "segments": [
     {
      "kind": "base",
-     "label": null,
+     "form": 22,
      "job_name": "武聖",
      "item_name": null,
      "mv_bonus": 0,
      "mv": 5,
-     "from": 12,
+     "from": 20,
      "to": 40,
      "growth": {
       "hp": [
@@ -2711,7 +2710,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "name": "羅蘭",
    "race": "精靈",
    "base_job": "神射手",
-   "join": 5,
+   "join": 7,
    "cap": 40,
    "base": {
     "hp": 235,
@@ -2726,12 +2725,12 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "segments": [
     {
      "kind": "base",
-     "label": null,
+     "form": 23,
      "job_name": "神射手",
      "item_name": null,
      "mv_bonus": 0,
      "mv": 5,
-     "from": 5,
+     "from": 7,
      "to": 40,
      "growth": {
       "hp": [
@@ -2779,7 +2778,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "segments": [
     {
      "kind": "base",
-     "label": null,
+     "form": 24,
      "job_name": "祭師",
      "item_name": null,
      "mv_bonus": 0,
@@ -2817,7 +2816,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "name": "謝多",
    "race": "豹人",
    "base_job": "忍者",
-   "join": 5,
+   "join": 7,
    "cap": 40,
    "base": {
     "hp": 380,
@@ -2832,12 +2831,12 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "segments": [
     {
      "kind": "base",
-     "label": null,
+     "form": 25,
      "job_name": "忍者",
      "item_name": null,
      "mv_bonus": 0,
      "mv": 7,
-     "from": 5,
+     "from": 7,
      "to": 40,
      "growth": {
       "hp": [
@@ -2870,7 +2869,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "name": "聖寇拉斯",
    "race": "龍人",
    "base_job": "龍劍士",
-   "join": 15,
+   "join": 18,
    "cap": 40,
    "base": {
     "hp": 294,
@@ -2885,12 +2884,12 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "segments": [
     {
      "kind": "base",
-     "label": null,
+     "form": 26,
      "job_name": "龍劍士",
      "item_name": null,
      "mv_bonus": 0,
      "mv": 7,
-     "from": 15,
+     "from": 18,
      "to": 40,
      "growth": {
       "hp": [
@@ -2938,7 +2937,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "segments": [
     {
      "kind": "base",
-     "label": null,
+     "form": 27,
      "job_name": "龍劍士",
      "item_name": null,
      "mv_bonus": 0,
@@ -2991,7 +2990,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "segments": [
     {
      "kind": "base",
-     "label": null,
+     "form": 28,
      "job_name": "？？？",
      "item_name": null,
      "mv_bonus": 0,
@@ -3044,7 +3043,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "segments": [
     {
      "kind": "base",
-     "label": null,
+     "form": 29,
      "job_name": "大法師",
      "item_name": null,
      "mv_bonus": 0,
@@ -3097,7 +3096,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "segments": [
     {
      "kind": "base",
-     "label": null,
+     "form": 30,
      "job_name": "機兵",
      "item_name": null,
      "mv_bonus": 0,
@@ -3135,7 +3134,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "name": "渥德",
    "race": "機械",
    "base_job": "機兵",
-   "join": 25,
+   "join": 50,
    "cap": 99,
    "base": {
     "hp": 12,
@@ -3150,12 +3149,12 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
    "segments": [
     {
      "kind": "base",
-     "label": null,
+     "form": 31,
      "job_name": "機兵",
      "item_name": null,
      "mv_bonus": 0,
      "mv": 4,
-     "from": 25,
+     "from": 50,
      "to": 99,
      "growth": {
       "hp": [
@@ -3183,9 +3182,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:12px; text-align:cente
     }
    ]
   }
- ],
- "max_level_normal": 40,
- "max_level_hero": 99
+ ]
 }</script>
 <script>
 "use strict";
