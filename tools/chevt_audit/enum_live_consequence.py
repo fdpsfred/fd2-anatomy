@@ -8,14 +8,16 @@ from a different sub-region of the per-chapter tile_event_data_table blob
 
   P1 tile_event  (fd2_handle_tile_event_interaction @0x19511):
        +0x53 3-byte tile_pickup slots; when kind not in {0=item,1=gold} the
-       slot is an EVENT and the u16 param is the table index.
+       slot is an EVENT and the u16 param is the table index. Only a slot whose
+       number is on a chest or buried-treasure tile of the map can be opened.
   P3 turn_event  (fd2_fire_chapter_turn_events_for_phase @0x1A85A):
        +0x03 3-byte (turn, handler_idx, phase) hooks; fires when
        turn==turn_counter && phase==arg -> table[handler_idx](0). An entry
        whose turn is 0xFF waits until a handler writes the turn into it.
   P4 tile_step   (fd2_check_tile_event_post_action -> latch @0x51A8F):
        +0x33 2-byte (handler_idx, trigger) hooks; when
-       handler_idx!=0xFF the value is latched and dispatched next AI loop.
+       handler_idx!=0xFF the value is latched and dispatched next AI loop. Hook i
+       needs a tile with event number i+1 that is not a pickup tile.
   P2 kill_drop   (fd2_process_battle_drop_entries @0x1AC1A, drop type 2):
        char_spawn_record +0x16 kind / +0x17 param; when the collected drop
        entry type==2 the u16 value is the table index. Only spawning records
@@ -36,6 +38,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import struct
 import sys
 from pathlib import Path
 
@@ -47,6 +50,10 @@ import fdfield_char_spawn_decoder as fcs  # noqa: E402
 
 TABLE_SIZE = 90  # 360 bytes / 4; verified via Ghidra read of 0x51B91
 UNPLACED = "UNPLACED_group0xFF"  # no handler places this group
+NO_TILE = "NO_TILE"  # no tile of the map carries this event number
+FDSHAP = fev.FDFIELD.with_name("FDSHAP.DAT")
+# src/include/battle.h: battle_tile fields and TILE_ATTR_PICKUP_MASK
+TILE_ID_MASK, TILE_EVENT_MASK, PICKUP_MASK = 0x3FF, 0x1F, 0x60
 # (chapter, slot) of the turn events with turn 0xFF whose turn no function writes. Every other one is
 # armed by a write to turn_events[slot].turn in src/field/chevt1.c or chevt2.c.
 NEVER_ARMED = {(27, 1)}
@@ -75,10 +82,26 @@ class Ref:
                 f"-> idx 0x{self.index:02X}  raw[{self.raw}]{n}")
 
 
+def map_event_numbers(blob: bytes, offsets: list[int], chapter_n: int,
+                      tile_set_id: int) -> tuple[set[int], set[int]]:
+    """(numbers on pickup tiles, numbers on other tiles) of the chapter's map."""
+    shap = FDSHAP.read_bytes()
+    attrs = fev.slice_resource(shap, fev.read_offset_table(shap), tile_set_id * 2 + 1)
+    tiles = fev.slice_resource(blob, offsets, (chapter_n - 1) * 3)
+    width, height = struct.unpack_from("<HH", tiles)
+    pickup, other = set(), set()
+    for i in range(width * height):
+        word, flags = struct.unpack_from("<HB", tiles, 4 + i * 4)
+        group = pickup if attrs[(word & TILE_ID_MASK) * 4] & PICKUP_MASK else other
+        group.add(flags & TILE_EVENT_MASK)
+    return pickup, other
+
+
 def enum_chapter(blob: bytes, offsets: list[int], chapter_n: int) -> list[Ref]:
     refs: list[Ref] = []
     entry = fcs.chapter_entry(blob, offsets, chapter_n)
     char_count = entry[2]
+    pickup_numbers, step_numbers = map_event_numbers(blob, offsets, chapter_n, entry[0])
 
     # ---- P1: tile_event (+0x53), kind not in {0,1} and not all-0xFF sentinel
     for i in range(fcs.TILE_PICKUP_COUNT):
@@ -90,7 +113,7 @@ def enum_chapter(blob: bytes, offsets: list[int], chapter_n: int) -> list[Ref]:
             continue  # empty slot
         if kind in (0, 1):
             continue  # item / gold, not an event dispatch
-        note = "" if param < TABLE_SIZE else "INDEX_OOR"
+        note = "INDEX_OOR" if param >= TABLE_SIZE else "" if i in pickup_numbers else NO_TILE
         refs.append(Ref(chapter_n, "P1_tile_event", i, param,
                         f"kind=0x{kind:02X} param=0x{param:04X}", note))
 
@@ -118,7 +141,7 @@ def enum_chapter(blob: bytes, offsets: list[int], chapter_n: int) -> list[Ref]:
         if not h or h["handler_idx"] == 0xFF:
             continue
         idx = h["handler_idx"]
-        note = "" if idx < TABLE_SIZE else "INDEX_OOR"
+        note = "INDEX_OOR" if idx >= TABLE_SIZE else "" if i + 1 in step_numbers else NO_TILE
         refs.append(Ref(chapter_n, "P4_tile_step", i, idx,
                         f"handler_idx=0x{idx:02X} trigger=0x{h['trigger']:02X}",
                         note))
@@ -143,7 +166,7 @@ def enum_chapter(blob: bytes, offsets: list[int], chapter_n: int) -> list[Ref]:
 
 def is_live(ref: Ref) -> bool:
     """True iff this reference can actually dispatch its index at runtime."""
-    if ref.note.startswith("DEAD") or ref.note == UNPLACED:
+    if ref.note.startswith("DEAD") or ref.note in (UNPLACED, NO_TILE):
         return False
     if "INDEX_OOR" in ref.note:
         return False

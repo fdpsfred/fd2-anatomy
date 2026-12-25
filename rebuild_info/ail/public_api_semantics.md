@@ -65,7 +65,8 @@ retrace ≈ 16.67ms @ 60Hz。
 ## AIL_set_sequence_loop_count(handle, N)
 
 N > 0 是有限 loop 次數（含第一次）；N = 0 表無限循環（AIL 慣例，wrapper plate 明載
-`0=infinite`；FD2 BGM 一律傳 0）。
+`0=infinite`）。FD2 依樂曲傳 0 或 1：轉職與復活相關的樂曲傳 1，見
+`program_info/audio.md`。
 
 ## Sample setup — AIL 預設足以播 FDOTHER 8-bit PCM
 

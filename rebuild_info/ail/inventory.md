@@ -5,13 +5,12 @@ Interface Library)，是 1990 年代 DOS 遊戲業界標準 (Warcraft II / Fallo
 Command & Conquer 等用同一套)。所有 `AIL_*` 函式從 AIL3DIG / AIL3MDI 靜態
 library 連進 FD2.LE。
 
-`SETSOUND.EXE`（FLAME2 目錄裡的工具）就是 AIL 的設定程式，會產生 `.MDI` /
-`.DIG` driver 設定。
+`SETSOUND.EXE`（FLAME2 目錄裡的工具）就是 AIL 的設定程式，把選好的
+驅動程式寫進 `MDI.INI` 與 `DIG.INI`。
 
 本檔記錄 FD2.LE 內 AIL ecosystem 的 inventory 分類規則、靜態鏈接 thunk
 配對、命名規約、library 邊界、dead 判定方法。FD2 自寫的 game-side audio 層
-（BGM dispatcher、SFX trigger）與 DOS-side driver / patch 檔清單見
-`program_info/audio.md`。
+（BGM dispatcher、SFX trigger）見 `program_info/audio.md`。
 
 ## 重建目標：完整 AIL library reproduction
 
@@ -241,7 +240,7 @@ DPMI lock 範圍。callback semantic 為 inline PCM format converter (XOR
 
 FD2 隨片附的 `.MDI` / `.DIG` driver 與 `AILDRVR.LST` / `SAMPLE.AD/OPL/BNK`
 instrument patch 屬於 game-shipped runtime 資源，清單見
-`program_info/audio.md`。
+`resource_info/overview.md`。
 
 ## Library 邊界
 
