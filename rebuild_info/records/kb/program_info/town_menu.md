@@ -29,7 +29,7 @@ commit：a024ac956
 | 回傳 0 進入戰場，接著初始化並播放音樂；回傳 1 是離開遊戲 | ghidra 0x25E2F-0x25E59 main；ghidra 0x2CF58-0x2CF65 fd2_chapter_transition_menu；ghidra 0x2FE4D fd2_run_town_tavern_menu | 修改 | 原本沒有寫回傳值的意義 |
 | 這段期間角色陣列的指標指向隊伍名單，離開後設成 0 | ghidra 0x2D161-0x2D170, 0x2D190-0x2D195, 0x2D30A fd2_enter_town_facility；ghidra 0x2CCCC-0x2CCDB fd2_chapter_transition_menu | 修改 | 原本沒有寫，補上 |
 
-## L54-59 5:a3d6d34052d5
+## L54-62 8:289707832bc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -38,8 +38,9 @@ commit：a024ac956
 | 重複開啟編成畫面直到確認出戰，然後畫面變黑 | ghidra 0x2CCCC-0x2CCFF fd2_chapter_transition_menu | 保留 |  |
 | 存檔後圖集已釋放但指標沒有清成 0 | ghidra 0x2CCBE-0x2CCC9 fd2_chapter_transition_menu | 保留 |  |
 | 下次載入圖集時同一個位址會再釋放一次，後果未能以 runtime 確認 | ghidra 0x111CB-0x111D0 fd2_load_dat_resource；ghidra 0x2CC9A-0x2CCA7 fd2_chapter_transition_menu；ghidra 0x25F48-0x25F55 fd2_main_menu_dispatcher | 修改 | 原本只寫「不清除」，沒有說明下次載入時會重複釋放 |
+| 第二次釋放遇到已配置的區塊時，會提前釋放章節文字或戰場背景；實測的畫面與流程都正常 | ghidra 0x2CCBE-0x2CCC9 fd2_chapter_transition_menu；ghidra 0x111CB-0x111D0 fd2_load_dat_resource；run 以未修改的原版從第 23、24、25 章存檔，由快照走訪堆積，看舊位址當時配置給誰，並走到下一章 | 修改 | 原來寫未能以 runtime 確認 |
 
-## L63-77 13:53a88ccd6aac
+## L66-80 13:53a88ccd6aac
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -49,7 +50,7 @@ commit：a024ac956
 | 游標 0–5 對應的設施 | ghidra 0x2D28C-0x2D2EB fd2_enter_town_facility；ghidra 0x2CFE7-0x2CFF9 fd2_render_town_screen；src src/include/ui_menu.h:23-31 town_menu_option | 保留 |  |
 | 各設施的音樂 | ghidra 0x2D295-0x2D2E2 fd2_enter_town_facility | 修改 | 原本沒有寫，補上 |
 
-## L79-91 10:b82f90f40252
+## L82-94 10:b82f90f40252
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -63,7 +64,7 @@ commit：a024ac956
 | 出口先詢問；超過 16 人才開編成畫面，沒有確認就回城鎮 | ghidra 0x2D0C4-0x2D18B fd2_enter_town_facility；data FDTXT.DAT[0]+0x166C | 修改 | 原寫「晚期章再觸發出戰編成」；條件是隊伍人數，不是章節早晚 |
 | 第 28 章起超過 20 人的條件走不到 | ghidra 0x2D14F-0x2D15F fd2_enter_town_facility；ghidra 0x2CBF7-0x2CBFE fd2_chapter_transition_menu；repo assets/tables/chapter_no_town_flag.md | 修改 | 原本沒有寫，補上 |
 
-## L95-110 14:8727655d40fa
+## L98-113 14:8727655d40fa
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -78,7 +79,7 @@ commit：a024ac956
 | 離開遊戲的詢問、回應與結果 | ghidra 0x2FDB3-0x2FE52 fd2_run_town_tavern_menu；ghidra 0x2CF58-0x2CF65 fd2_chapter_transition_menu；ghidra 0x25E31-0x25E59 main；data FDTXT.DAT[0]+0x10AC；data FDTXT.DAT[0]+0x10BC | 修改 | 原寫顯示「戰鬥開始」並開始戰鬥；文字是「那麼請休息吧！」，main 收到非 0 就結束遊戲 |
 | 商品由 0x2D392 從城鎮資料讀出 | ghidra 0x2D392-0x2D3FE fd2_load_chapter_shop_item_ids | 修改 | 原本沒有寫，補上 |
 
-## L114-129 13:f767bf885940
+## L117-132 13:f767bf885940
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -91,7 +92,7 @@ commit：a024ac956
 | 滑出時內容跳回剛開啟的樣子 | ghidra 0x2DFD4-0x2DFE7 fd2_shop_menu_input_loop；ghidra 0x2E7EA-0x2E7F5 fd2_party_roster_single_select_loop；ghidra 0x2D32D-0x2D340 fd2_close_intro_dialog_with_slide_out | 修改 | 原本沒有寫，補上 |
 | 向下箭頭的條件，清單總數只影響箭頭 | ghidra 0x2DAF5-0x2DB03, 0x2DB8A-0x2DB8F fd2_render_town_menu_panels；ghidra 0x2E7A4, 0x2E879 fd2_party_roster_single_select_loop；ghidra 0x2DF91, 0x2E06B fd2_shop_menu_input_loop | 修改 | 原本沒有寫，補上；下面的原版 bug 需要這個說明 |
 
-## L133-149 13:52bf97962080
+## L136-152 13:52bf97962080
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -104,7 +105,7 @@ commit：a024ac956
 | 預覽的算法與 0x14 的分界 | ghidra 0x2EFD4-0x2F0A8 fd2_compute_equipped_stats_with_item_preview | 保留 |  |
 | 不變白色、上升綠色、下降黃色 | ghidra 0x2EF99-0x2EFB6 fd2_pick_stat_compare_color；data FDOTHER.DAT[5]；data FDOTHER.DAT[0] | 修改 | 原本沒有寫是哪些顏色；回傳的是數字圖的起始編號 0x1F、0x2A、0x77，解出圖片後確認顏色 |
 
-## L153-158 4:d718625cbf28
+## L156-161 4:d718625cbf28
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -112,7 +113,7 @@ commit：a024ac956
 | 每家店都收購任何道具，賣掉後重算能力值 | ghidra 0x2F673-0x2F688, 0x2F84C-0x2F877 fd2_run_sell_item_menu | 修改 | 原本沒有寫，補上 |
 | 裝備畫面與戰場相同，可連續更換，不能單獨卸下 | ghidra 0x2F8AF-0x2F8B5 fd2_run_equip_member_menu；ghidra 0x1C022-0x1C0D9 fd2_equip_unequip_inventory_menu；ghidra 0x1BFC6 fd2_item_command_menu_dispatch | 修改 | 原稱「裝備／卸下」；選中的一格一定設成裝備中，沒有卸下的功能 |
 
-## L162-165 3:80d119fba85c
+## L165-168 3:80d119fba85c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -120,7 +121,7 @@ commit：a024ac956
 | 受贈者滿 8 件時不移動，也不交換 | ghidra 0x2FAE9-0x2FB67 fd2_run_give_item_menu | 修改 | 原本沒有寫，補上 |
 | 可以給自己，道具移到最後一格並變成沒有裝備；全滿時也不行 | ghidra 0x2FAD4-0x2FAFA, 0x2FB6C-0x2FB92 fd2_run_give_item_menu | 修改 | 原本沒有寫，補上 |
 
-## L169-173 4:d6cacc08aadf
+## L172-176 4:d6cacc08aadf
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -128,7 +129,7 @@ commit：a024ac956
 | 取消、答「否」或錢不夠時沒有改回商品數 | ghidra 0x2F23E-0x2F244, 0x2F2B3, 0x2F2C0, 0x2F305, 0x2F342 fd2_run_buy_item_menu | 修改 | 原本沒有寫，補上 |
 | 選受贈者時清單總數仍是道具數 | ghidra 0x2FA52, 0x2FAD4 fd2_run_give_item_menu | 修改 | 原本沒有寫，補上 |
 
-## L177-191 12:b69ac02be930
+## L180-194 12:b69ac02be930
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -141,7 +142,7 @@ commit：a024ac956
 | 重算能力值，等級 1、經驗值 0、HP 與 MP 補滿 | ghidra 0x31761-0x31786 fd2_execute_class_promotion_with_dialog | 保留 |  |
 | 凱拉斯會出現在名單中，轉職後當掉 | ghidra 0x317EB-0x317F3 fd2_build_promotion_candidates_with_targets；repo program_info/known_bugs.md | 修改 | 原本沒有寫，補上一句連結 |
 
-## L195-202 6:fd6e180b597a
+## L198-205 6:fd6e180b597a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -150,7 +151,7 @@ commit：a024ac956
 | 扣錢、清 `flags`、補滿 HP，不補 MP；播放 0x11 | ghidra 0x30F39-0x30F44, 0x30F8E-0x30FFD fd2_run_revive_menu_main | 修改 | 補上不補 MP |
 | 恢復的 0x0B 只播一次，其他兩處是循環；未能以 runtime 確認 | ghidra 0x31002-0x31006 fd2_run_revive_menu_main；ghidra 0x2D2B2-0x2D2B6 fd2_enter_town_facility；ghidra 0x31559-0x3155D fd2_run_class_promotion_menu_main | 修改 | 原寫「播復活音效（0x11 → 0x0B）」；兩首都是音樂，而且第二首的播放次數與其他地方不同 |
 
-## L206-223 13:858d6600a895
+## L209-226 13:858d6600a895
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -164,7 +165,7 @@ commit：a024ac956
 | 各章的角色與四個工具函式 | repo program_info/util.md | 改成連結 | 原寫見 field.md 與各章文件，又把亞齊梅吉寫成「亞奇梅吉」；逐章的表在 util.md |
 | 回傳 0 時的去處；隊伍順序不會復原 | ghidra 0x2D17A-0x2D17C fd2_enter_town_facility；ghidra 0x2CCE5-0x2CCE7 fd2_chapter_transition_menu；ghidra 0x32113-0x321C0 fd2_reorder_party_by_selection | 修改 | 補上隊伍順序已經改變 |
 
-## L227-242 12:c1122e021e5e
+## L230-245 12:c1122e021e5e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -178,14 +179,14 @@ commit：a024ac956
 | 速度是 `base_dx`，一定是綠色 | ghidra 0x1814F-0x18164 fd2_render_full_char_stat_panel | 保留 |  |
 | 名字、種族、職業、陣營標誌與三種狀態圖示 | ghidra 0x181B5-0x182AB fd2_render_full_char_stat_panel | 修改 | 原把種族寫成「原型」 |
 
-## L246-255 8:164a398d8bbd
+## L249-258 8:164a398d8bbd
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 8 格、每格 2 bytes 與旗標的意義 | ghidra 0x1B8CE-0x1B8DE fd2_count_occupied_inventory_slots；ghidra 0x1BBBF-0x1BBCB fd2_add_item_to_inventory；ghidra 0x1C1BB fd2_equip_item_in_slot | 保留 |  |
 | 背包永遠緊密，第幾個道具就是第幾格 | ghidra 0x1BBB2-0x1BBCB fd2_add_item_to_inventory；ghidra 0x1B908-0x1B92C fd2_remove_inventory_slot_at；ghidra 0x10F06-0x10F69 fd2_init_runtime_char_for_battle；ghidra 0x1134D-0x11395 fd2_init_runtime_char_from_base_growth | 修改 | 原本只在移除函式的說明中提到；補上初始資料與複製也不會產生空格 |
 
-## L257-274 16:14862cc69ca0
+## L260-277 16:14862cc69ca0
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -197,7 +198,7 @@ commit：a024ac956
 | 0x7B、0x7C、0x7F 是防具卻算成武器 | ghidra 0x1C18A-0x1C1B0 fd2_equip_item_in_slot；repo assets/tables/item_effect.md | 修改 | 原本沒有寫，補上 |
 | 三個函式不重算能力值 | ghidra 0x1BB8C-0x1BBDB fd2_add_item_to_inventory；ghidra 0x1B8E7-0x1B931 fd2_remove_inventory_slot_at；ghidra 0x1C142-0x1C1C2 fd2_equip_item_in_slot | 修改 | 原本沒有寫，補上 |
 
-## L278-291 13:9df0d1cf8235
+## L281-294 13:9df0d1cf8235
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
