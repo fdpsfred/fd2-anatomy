@@ -164,7 +164,7 @@ C-uispr	program_info/anim.md	第 42 張 Comments：第 60 張第十批	consts_ui
 C-spellid	program_info/spell.md	第 42 張 Comments：第 60 張第十批	consts_spell_id：0x0A～0x0C 是碎岩術、地震術、裂地術，只有它們先查飛行；提升能力的道具借用法術的演出	
 C-spellid	program_info/battle.md	第 42 張 Comments：第 60 張第十批	consts_spell_id：0x0A～0x0C 是碎岩術、地震術、裂地術，只有它們先查飛行；提升能力的道具借用法術的演出	
 C-pathfnd	program_info/pathfind.md	第 42 張 Comments：第 60 張第十批	rest_util_pathfnd：格旗標 0x40、0x80；tile_word bit 10～15 存路徑方向段數	成立，已改：0x40 是被標出的單位所在格、0x80 是它的鄰格（0x146A1、0x146CD），tile_word bit 10～15 存方向段數（0x4E37A-0x4E382、0x4E3D4-0x4E3FE）。
-C-dpmi	program_info/util.md	第 42 張 Comments：第 60 張第十批	rest_util_dpmi（紀錄檔以 records/data/ 現有的為準）：DOS 記憶體配置回傳 real-mode far pointer	
+C-dpmi	program_info/util.md	第 42 張 Comments：第 60 張第十批	rest_util_dpmi（紀錄檔以 records/data/ 現有的為準）：DOS 記憶體配置回傳 real-mode far pointer	成立，但不屬於 util.md：MEM_alloc_DOS（0x361CC）在 0x36202-0x36209 把段值左移 16 位元寫進 *segment_far_ptr，是 real mode 的 far pointer。util.md 沒有這個說法，正本 program_info/ail.md 已寫對，不必改。
 C-dpmi	program_info/ail.md	第 42 張 Comments：第 60 張第十批	rest_util_dpmi（紀錄檔以 records/data/ 現有的為準）：DOS 記憶體配置回傳 real-mode far pointer	
 C-itemid	program_info/town_menu.md	第 42 張 Comments：第 60 張第十批	consts_item_id：道具 0x5A 是精靈契印（悠妮轉職召喚師）	
 C-flying	program_info/battle.md	第 42 張 Comments：詞彙補充請求 1	0x1F183 是 fd2_check_char_is_flying，判定飛行單位，不是狀態免疫；依呼叫點表改寫；AI 物理評分的地形加成方向與實際傷害相反（0x143D7、0x14540）	
