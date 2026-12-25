@@ -1,153 +1,176 @@
-# rsrc
+# 資源載入模組 (rsrc)
 
-章節資源載入模組：把 FD2 的封裝 DAT 檔（FDTXT / FDOTHER / FDFIELD / FDSHAP /
-DATO / FDMUS）與 FDICON.B24 地圖小圖、FD2.TMP 交換檔搬進遊戲的執行期緩衝區。所有從
-資源檔取資料的路徑最終都經過本模組的核心載入器；各資源檔本身的檔案格式與 index
-對照表見 `resource_info/overview.md` 及對應 DAT 檔的 `.md`。
+`src/rsrc/rsrc.c` 負責把資源檔搬進記憶體：共用的 `.DAT` 載入函式、進入戰場時的整批載入、戰場背景，以及地圖小圖快取。
+資源檔本身的格式與編號見 [`resource_info/overview.md`](../resource_info/overview.md)。
 
-## 驗證對象
+大部分資源檔都經由 `fd2_load_dat_resource` 載入。下列三個檔不經過它，由使用它們的函式自己開檔：
 
-- src：`src/rsrc/rsrc.c`
-- Ghidra function（name@addr，已即時核對）：
-  - `fd2_load_dat_resource @ 0x000111BA`（核心 DAT 載入器，3 參數）
-  - `fd2_load_chapter_battle_data @ 0x0001088D`
-  - `fd2_load_chapter_background_layers @ 0x00010652`
-  - `fd2_load_map_sprites_to_cache @ 0x00011019`
-  - `fd2_place_spawn_group_and_dump_tmp @ 0x00010B4E`
-  - `fd2_dialog_open_speaker_portrait @ 0x0001956B`
-  - `fd2_load_and_fade_in_cinematic_image @ 0x0001F81E`
-  - `fd2_restore_map_sprite_cache_from_tmp @ 0x00029117`
-  - `fd2_load_chapter_shop_item_ids @ 0x0002D392`
-- Ghidra data（BSS，位址已核）：
-  - `data_fd2_resource_last_loaded_resource_size @ 0x00053BFF`
-  - `data_fd2_map_sprite_cache @ 0x00053A61`
-- 相關資源檔：FDTXT、FDOTHER、FDFIELD、FDSHAP、DATO、FDMUS（皆走核心載入器）；
-  FDICON.B24（地圖小圖，直接 fopen）；FD2.TMP（地圖小圖快取交換檔，格式見 `resource_info/`）
+- ANI.DAT：`fd2_play_ani_file_animation_sequence` @ 0x20421 邊讀邊播，見 [`ani.md`](../resource_info/ani.md#播放)。
+- FDICON.B24：地圖小圖，有八個函式會開它，見 [`fdicon.md`](../resource_info/fdicon.md#載入)。
+- FD2.TMP：地圖小圖快取的暫存檔，見 [`fd2_tmp.md`](../resource_info/fd2_tmp.md)。
 
-## 主要 functions
+## 主要函式
 
-| 位址 | 名稱 | 角色 |
+| 位址 | 名稱 | 用途 |
 |---|---|---|
-| `0x000111BA` | `fd2_load_dat_resource` | 核心 DAT 載入器；依 index 取一段資源到新 malloc 緩衝區 |
-| `0x0001088D` | `fd2_load_chapter_battle_data` | 每章開戰前總管：載入該章全部戰鬥資料並建 runtime_char array |
-| `0x00010652` | `fd2_load_chapter_background_layers` | 依章載 FDOTHER 背景圖層（單圖／寬幅雙圖／捲動過場三型） |
-| `0x00011019` | `fd2_load_map_sprites_to_cache` | 把一個形態（form_id）的 12 幀從 FDICON.B24 塞進 200KB 地圖小圖快取（有快取則直接回傳既有 idx） |
-| `0x00010B4E` | `fd2_place_spawn_group_and_dump_tmp` | 把指定出場群組的單位放上戰場，並把整個地圖小圖快取寫進 FD2.TMP |
-| `0x00029117` | `fd2_restore_map_sprite_cache_from_tmp` | 從 FD2.TMP 讀回整個地圖小圖快取 |
-| `0x0001956B` | `fd2_dialog_open_speaker_portrait` | 從 DATO.DAT 載說話者頭像並播對話框滑入 |
-| `0x0001F81E` | `fd2_load_and_fade_in_cinematic_image` | 載 FDOTHER palette、播 ANI 動畫、淡出到黑（結局過場） |
-| `0x0002D392` | `fd2_load_chapter_shop_item_ids` | 從本章城鎮 metadata 取當前商店層的品項 id 清單 |
+| 0x111BA | `fd2_load_dat_resource` | 從 `.DAT` 檔取出一筆資源，放進新配置的記憶體 |
+| 0x1088D | `fd2_load_chapter_battle_data` | 載入一張戰場地圖需要的全部資料，並建立戰場上的單位陣列 |
+| 0x10652 | `fd2_load_chapter_background_layers` | 載入地圖後面的背景圖，只有部分章節有 |
+| 0x10B4E | `fd2_place_spawn_group_and_dump_tmp` | 讓一個出場群組進場，再把地圖小圖快取寫進 FD2.TMP |
+| 0x11019 | `fd2_load_map_sprites_to_cache` | 確保一個形態的地圖小圖在快取中，回傳它的格號 |
+| 0x29117 | `fd2_restore_map_sprite_cache_from_tmp` | 從 FD2.TMP 讀回整個地圖小圖快取 |
+| 0x1956B | `fd2_dialog_open_speaker_portrait` | 載入說話者的頭像，並讓對話框從畫面下方滑入 |
+| 0x1F81E | `fd2_load_and_fade_in_cinematic_image` | 播放一段 ANI.DAT 動畫，再淡出到全黑 |
+| 0x2D392 | `fd2_load_chapter_shop_item_ids` | 取出目前商店的商品清單 |
 
-## 核心載入器 `fd2_load_dat_resource @ 0x111BA`
-
-DAT 檔是簡單的封裝格式：檔頭 6-byte 前綴，之後接一組 32-bit 絕對位移（每個資源
-一個，外加一個結尾標），再接封裝好的各資源負載。載入器以 index 定位並取出對應段落。
+## 共用載入函式 `fd2_load_dat_resource` @ 0x111BA
 
 ```c
-uint32 fd2_load_dat_resource(uint32 fname, uint32 old_buf, uint32 index);
+uint32 fd2_load_dat_resource(uint32 fname, uint32 buf, uint32 index);
 ```
 
-演算法：
+`fname` 是檔名字串的位址，`index` 是第幾筆（從 0 起算），回傳值是新配置的緩衝區。`buf` 不是 0 時會先被釋放，呼叫者通常傳入
+即將被換掉的舊指標。流程如下：
 
-```
-if (old_buf) free(old_buf);                 // 呼叫端可傳前一次的緩衝區交回收
-fp = fopen(fname, "rb");                     // 失敗 -> printf "File not found" + exit(1)
-fseek(fp, index*4 + 6, SEEK_SET);            // +6 跳過 6-byte 檔頭前綴
-fread(header, 1, 8, fp);                     // 讀 (start, end) 兩個 u32
-size = end - start;
-data_fd2_resource_last_loaded_resource_size = size;   // 寫 0x53BFF 供呼叫端沿用
-buf = malloc(size);                          // 失敗 -> printf "Out of Memory" + exit(1)
-fseek(fp, start, SEEK_SET);
-fread(buf, 1, size, fp);
-fclose(fp);
-return buf;
-```
+1. 釋放 `buf`，以 `rb` 模式開檔。
+2. 移到 `index × 4 + 6`，讀出兩個 4-byte 位移：這一筆的起點，以及下一筆的起點。兩者相減就是大小。
+3. 把大小寫進 `data_fd2_resource_last_loaded_resource_size` @ 0x53BFF，並配置同樣大小的記憶體。
+4. 移到起點，讀入整筆資料，關檔。
 
-`data_fd2_resource_last_loaded_resource_size @ 0x53BFF` 在每次載入時被寫入 `end -
-start`，呼叫端不必自行追蹤 size；`fd2_set_bgm_track_with_fade` 就直接讀它，把剛載入
-的 FDMUS 序列長度傳給 DPMI lock。兩個錯誤路徑（開檔失敗、記憶體不足）各自 inline 呼叫 `printf`
-（File not found／Out of Memory）後，跳到 `fd2_load_save_and_init_engine` 內近函式開頭的共用
-`exit(1)` stub（`@0x1005E`：`PUSH 1; JMP exit`）；僅 `exit(1)` tail 共用，`printf` 不共用、也與 `main` 無關。
+它不檢查 `index` 是否超出筆數。開檔失敗時印出 `File not found`，配置不到放資料的記憶體時印出 `Out of Memory at Load`，兩者都
+以 `exit(1)` 結束程式，而且不先切回文字模式。原版在這兩處都跳到 `fd2_load_save_and_init_engine` 裡的 `exit(1)`（0x1005E）；
+`src/` 直接寫成呼叫。
 
-## 章節資源總管 `fd2_load_chapter_battle_data @ 0x1088D`
+本函式以外，只有 `fd2_set_bgm_track_with_fade` 讀取 `data_fd2_resource_last_loaded_resource_size`：載入樂曲之後，拿它當作
+`VMM_lock` 要鎖定的記憶體長度（0x25A07）。
 
-每章開戰前呼叫一次，把該章的所有戰鬥資料一次載齊並建出 runtime_char array。呼叫端為
-`fd2_init_battle_state_for_chapter`、`fd2_chapter_30_end`、`fd2_play_final_chapter_30_ending`。
-流程：
+### 檔名字串
 
-1. `fd2_load_chapter_background_layers()`。
-2. FDTXT.DAT[`chapter_id + 1`] -> 章節對話文字指標（本章戰鬥文字為 entry `chapter_id+1`）。
-3. FDFIELD triplet，索引 `chapter_id*3 + {2,1,0}`：`+2` -> char_spawn_pos_table、
-   `+1` -> chapter_battle_setup（0x53A55）、`+0` -> battle_tile_map。地圖寬高取自 tile_map 開頭兩個 u16。
-4. `scene_id = chapter_battle_setup[0]`；FDSHAP.DAT[`scene_id*2`] -> tile gfx、`[scene_id*2 + 1]`
-   -> tile 屬性旗標緩衝區；接著 `fd2_battle_reset_tile_transient_state`。
-5. 出戰人數 = 同表 [1]、field char 記錄數 = 同表 [2]。
-6. 釋放舊地圖小圖快取與舊 runtime_char array，`malloc(0x1E00)`（96 格 × 0x50-byte runtime_char）。
-7. 開 FDICON.B24，逐格從共用選單隊伍樣板複製角色、填出戰座標、經
-   `fd2_load_map_sprites_to_cache` 載地圖小圖並 `fd2_recalculate_combat_stats`；空格清零並標記為死。
-8. 收尾呼叫 `fd2_place_spawn_group_and_dump_tmp(0)`。
+| 位址 | 名稱 | 檔案 |
+|---|---|---|
+| 0x51A43 | `data_fd2_string_resource_filename_fdtxt_dat` | [FDTXT.DAT](../resource_info/fdtxt.md) |
+| 0x51A4D | `data_fd2_string_resource_filename_fdother_dat` | [FDOTHER.DAT](../resource_info/fdother.md) |
+| 0x51A59 | `data_fd2_string_resource_filename_fdfield_dat` | [FDFIELD.DAT](../resource_info/fdfield.md) |
+| 0x51A65 | `data_fd2_string_resource_filename_fdshap_dat` | [FDSHAP.DAT](../resource_info/fdshap.md) |
+| 0x51A70 | `data_fd2_string_resource_filename_dato_dat` | [DATO.DAT](../resource_info/dato.md) |
+| 0x51A79 | `data_fd2_string_resource_filename_fdmus_dat` | [FDMUS.DAT](../resource_info/fdmus.md) |
+| 0x52381 | `data_fd2_string_resource_filename_bg_dat` | [BG.DAT](../resource_info/bg.md) |
+| 0x52388 | `data_fd2_string_resource_filename_figani_dat` | [FIGANI.DAT](../resource_info/figani.md) |
+| 0x52393 | `data_fd2_string_resource_filename_tai_dat` | [TAI.DAT](../resource_info/tai.md) |
 
-FDFIELD 各區段（turn hook / tile-step hook / pickup table / char_spawn_record）的完整
-layout 見 `resource_info/fdfield.md`；章節生命週期與事件派遣見 `field.md`。malloc 或開
-FDICON.B24 失敗時會先 INT 10h 切回文字模式再 printf + exit。
+## 進入戰場 `fd2_load_chapter_battle_data` @ 0x1088D
 
-## 章節背景圖層 `fd2_load_chapter_background_layers @ 0x10652`
+參數是 `chapter_id`（比章號小 1）。呼叫它的有三處：`fd2_init_battle_state_for_chapter`（0x205FF）、第 30 章的結束場景
+`fd2_chapter_30_end`（0x25870），以及結局 `fd2_play_final_chapter_30_ending`（0x2C437）。流程如下：
 
-先 free 並清空 map_bg 與 animated 兩個背景緩衝區，再依當前章號選三種載入型態之一（來源皆
-FDOTHER.DAT）：
+1. 呼叫 `fd2_load_chapter_background_layers`。它不接受參數，依 `data_fd2_chapter_current_chapter_id` @ 0x53C03 決定背景。
+2. 載入 FDTXT.DAT 第 `chapter_id + 1` 筆，也就是這一章的文字。
+3. 載入 FDFIELD.DAT 的三筆：出場位置表（`chapter_id × 3 + 2`）、戰場設定（`+ 1`）、地圖格子（`+ 0`），並從地圖格子的開頭取得
+   地圖的寬與高。
+4. 依戰場設定的 `tile_set_id` 載入 FDSHAP.DAT 的圖磚圖（`tile_set_id × 2`）與圖磚屬性表（`+ 1`）。
+5. 呼叫 `fd2_battle_reset_tile_transient_state`，清掉地圖格子上執行時才使用的標記。
+6. 從戰場設定取得我方欄位數 `party_slot_count` 與出場紀錄數 `spawn_record_count`。目前的單位數先設成我方欄位數。
+7. 釋放舊的地圖小圖快取與單位陣列，重新配置 0x1E00 bytes 的單位陣列，可放 96 個 0x50-byte 的 `runtime_char`。
+8. 開啟 FDICON.B24，依序填滿我方欄位（見下）。
+9. 釋放出場位置表，呼叫 `fd2_place_spawn_group_and_dump_tmp(0)`，讓一開始就在場上的單位進場。
 
-- 單圖預設：章 9/0x18/0x19 用 idx 0xF、章 0x1C/0x1D 用 idx 0x37、其餘用 idx 0x10；載一張
-  sprite 進 map_bg 緩衝區並另配一塊 320×200 工作緩衝區。
-- 寬幅雙圖：章 0x11/0x15/0x16/0x1B；依章決定 `bg_width*bg_height`，配 map_bg 緩衝區後把上半
-  圖（y=0）與下半圖（y=bg_height/2）兩張 sprite 拼上去。
-- 捲動背景：章 0x17；配 312×192 緩衝區（malloc 0xEA00 = 59904 bytes）、把 idx 0x2A 的森林圖解進去，再以參數 0 呼叫
-  `fd2_scroll_map_bg_down_by_rows` 往下捲動一次。
+單位陣列配置失敗或 FDICON.B24 開檔失敗時，先以 INT 10h 切回文字模式，再印出訊息並以 `exit(1)` 結束。
 
-map_bg／animated 兩個緩衝區指標由本函式獨占管理（`data_fd2_graphics_map_bg_buffer_ptr
-@ 0x53AFF`、`data_fd2_graphics_animated_bg_buffer_ptr @ 0x53B03`），消費端為
-`fd2_composite_battle_tile_map`（背景合成）與 `fd2_scroll_map_bg_down_by_rows`；細節見 `gfx.md`。
+我方欄位依隊伍名單的順序，一格放一名隊員：複製他的 `runtime_char`，放到下一個出場位置，載入地圖小圖，清除狀態效果與掉落物，
+並重新計算戰鬥數值。隊員的出場位置排在位置表中所有出場紀錄的位置之後。下列兩種欄位留空，整筆清為 0 並標記為死亡，
+也不佔用出場位置：
 
-## 地圖小圖快取與 FD2.TMP 往返
+- 名單已經用完。
+- 第 1～13 章的第 7 格（索引 6），而且輪到的隊員不是鐵諾。這一格固定留給鐵諾，輪到的隊員改放下一格。
 
-地圖小圖快取是一塊 `malloc(0x32A00)`（約 207KB）的堆積緩衝區 `data_fd2_map_sprite_cache
-@ 0x53A61`，佈局：`[0..0x77F]` 為幀位移查找表（40 個形態 × 12 幀 × 4-byte 絕對位移，共
-0x780 bytes），`[0x780..]` 為逐形態附加的封裝 sprite 負載。伴隨三個 BSS 標量：
-`data_fd2_resource_map_sprite_cache_count`（目前快取數，0..40）、
-`data_fd2_resource_map_sprite_cache_buffer_used`（負載尾端寫入游標）、
-`data_fd2_resource_map_sprite_cache_form_id_list`（與快取格平行的 form_id 陣列，供命中查找）。
+三筆 FDFIELD.DAT 資料的欄位見 [`fdfield.md`](../resource_info/fdfield.md)。讀取戰場存檔時不經過本函式，由
+`fd2_load_save_and_init_engine` @ 0x10010 自己載入，見
+[`overview.md`](../resource_info/overview.md#進入戰場地圖時載入的資源)。
 
-`fd2_load_map_sprites_to_cache` 從 FDICON.B24 讀 0x1A40-byte 的 sprite 標頭表（跳 6-byte magic），
-取該形態的 13 個 int（12 幀位移 + 1 結尾標），首次載入時初始化快取、否則附加到尾端；若
-form_id 已在快取則直接回傳既有格 idx、不做 I/O。
+### 出場群組 `fd2_place_spawn_group_and_dump_tmp` @ 0x10B4E
 
-FD2.TMP 是地圖小圖快取交換檔：`fd2_place_spawn_group_and_dump_tmp` 在章節 init 與
-各章事件 handler 讓單位進場後，把整個 0x32A00-byte 快取以 `fopen("FD2.TMP","wb")` +
-`fwrite` 覆寫落盤；`fd2_restore_map_sprite_cache_from_tmp` 則對稱地把同樣 0x32A00 bytes 讀回一塊
-新 malloc 的快取。還原路徑在 FIGANI 戰鬥過場（必殺技 / 全戰鬥過場 / 施法過場）釋放並改寫遊戲內
-地圖小圖與 tile 快取之後被呼叫，用預先落盤的檔案復原工作快取。FD2.TMP 的完整檔案格式見
-`resource_info/`。
+參數是出場群組編號。流程是開啟 FDICON.B24，重新載入目前章節的出場位置表，再逐筆比較出場紀錄的 `spawn_group`（+0x15），相等的才呼叫
+`fd2_init_runtime_char_for_battle` @ 0x10C50 建立單位（0x10BE4～0x10BEE）。最後把整個地圖小圖快取寫進 FD2.TMP。
 
-## 其他資源載入路徑
+群組 0 由 `fd2_load_chapter_battle_data` 放置，其他群組由各章的開場、事件與結束場景在需要時放置，見
+[`fdfield.md`](../resource_info/fdfield.md#出場紀錄-char_spawn_record0x1a-bytes)。
 
-- `fd2_dialog_open_speaker_portrait @ 0x1956B`：配三塊 64000-byte 渲染工作區、快照當前畫面、
-  組出對話框，再從 DATO.DAT 依 portrait_id 載說話者頭像（0x80..0x84 為五個固定座標的劇情角色特例，
-  其餘走預設槽），最後播 6 幀滑入。對話框繪製與打字機文字見 `dialog.md`。
-- `fd2_load_and_fade_in_cinematic_image @ 0x1F81E`：`palette_idx != -1` 時清 mode-13h 畫面並從
-  FDOTHER.DAT 載該 palette，全亮度套用後播 ANI 動畫，尾端 fall-through 進
-  `fd2_play_palette_fade_to_black` 淡出到黑；用於結局過場。
-- `fd2_load_chapter_shop_item_ids @ 0x2D392`：依城鎮選單游標選商店層（武器 / 道具 / 神秘），
-  從已快取的章節 intro metadata entry 取品項 id 清單、遇 0xFF 空槽哨兵或層上限停止。商店選單樹見
-  `town_menu.md`。
+## 戰場背景 `fd2_load_chapter_background_layers` @ 0x10652
 
-## 資源檔名常數
+先釋放兩個背景緩衝區並把指標清為 0，再依目前章節載入 FDOTHER.DAT 的背景圖。沒有背景的章節到此為止，兩個指標維持 0。
+哪一章用哪一筆、圖的大小與內容見 [`fdother.md`](../resource_info/fdother.md#戰場背景)。
 
-核心載入器的 `fname` 引數是各 DAT 檔名字串常數指標，命名為 `data_fd2_string_resource_filename_*`
-（FDTXT / FDOTHER / FDFIELD / FDSHAP / DATO 等，DATO.DAT 字串 @ 0x51A70）；字串常數與各 DAT 的 index
-域對照的正典見 `resource_info/overview.md` 與 `table.md`。
+| 章 | `data_fd2_graphics_map_bg_buffer_ptr` @ 0x53AFF | `data_fd2_graphics_animated_bg_buffer_ptr` @ 0x53B03 |
+|---|---|---|
+| 10、25、26、29、30 | 原樣載入的圖，含 4 bytes 的寬高檔頭 | 320×200 的工作緩衝區，繪圖時存放波動後的畫面 |
+| 18、22、23、28 | 比戰場視窗大的圖，由上下兩筆資源解碼後拼成 | 只在解碼時暫放資源，之後釋放並清為 0 |
+| 24 | 312×192 的森林圖，已解碼 | 同上 |
 
-## 為何不把所有 caller 都歸到資源系統
+第 24 章載入後立刻呼叫 `fd2_scroll_map_bg_down_by_rows(0)` @ 0x24D22，把背景往下捲動一次。
 
-歸屬看 function 的「主業」，不看它「用到什麼資源」。例如 `fd2_load_save_and_init_engine` 主業是
-存讀檔，雖然會呼叫 `fd2_load_dat_resource("FDOTHER.DAT", ...)` 載圖，仍歸 save 模組（見 `save.md`）。
-核心載入器的 caller 散布於 save、CRT layer、battle、ui_menu、anim、field 各模組，本模組只保留「載入
-機制」本身為正典，各 caller 的用途歸各自模組。
+除了 `fd2_load_chapter_battle_data`，讀取戰場存檔的 `fd2_load_save_and_init_engine`（0x101D7）與第 23 章的結束場景
+`fd2_chapter_23_end`（0x24A9A）也呼叫本函式；後者已先把目前章節加 1，所以載入的是第 24 章的背景。兩個緩衝區由
+`fd2_composite_battle_tile_map` 畫到地圖後面，見 [`gfx.md`](gfx.md)。
+
+## 地圖小圖快取
+
+戰場、城鎮與隊伍清單上的 24×24 小圖都從一塊 0x32A00 bytes 的快取取用，指標是 `data_fd2_map_sprite_cache` @ 0x53A61。快取
+分成最多 40 格，每格放一個形態（`form_id`）的 12 張小圖；開頭是位移表，後面依載入順序放圖。佈局見
+[`fd2_tmp.md`](../resource_info/fd2_tmp.md#內容佈局)。
+
+快取的使用情形記在另外三個全域：
+
+| 位址 | 名稱 | 內容 |
+|---|---|---|
+| 0x53BDF | `data_fd2_resource_map_sprite_cache_count` | 已使用的格數 |
+| 0x539EC | `data_fd2_resource_map_sprite_cache_buffer_used` | 已使用的 bytes，含位移表；下一個形態的圖從這裡開始放 |
+| 0x53B17 | `data_fd2_resource_map_sprite_cache_form_id_list` | 每一格是哪個 `form_id` |
+
+### 載入一個形態 `fd2_load_map_sprites_to_cache` @ 0x11019
+
+參數是 `form_id` 與已開啟的 FDICON.B24。每次呼叫都先略過 6 bytes 的檔頭、讀入檔案的位移表，算出這個形態的 12 張圖在檔案中的
+位置與總長度，接著分成三種情形：
+
+- 已使用的格數是 0：配置快取，把圖放在位移表之後，回傳格號 0。
+- `form_id` 已在快取中：回傳原來的格號，不再讀取圖。
+- 其他情形：把圖接在現有資料後面，回傳新的格號。
+
+呼叫者把格號存進單位的 `sprite_slot`；城鎮等處依隊伍名單的順序載入，不使用回傳值。要重建快取的函式先釋放舊快取，
+再把格數設成 0，下一次呼叫就會重新配置。
+
+函式不檢查格數與快取容量，也不檢查配置與讀檔是否成功。
+
+### 與 FD2.TMP 的往返
+
+全螢幕的戰鬥、法術與必殺技演出開始時會釋放快取，結束時由 `fd2_restore_map_sprite_cache_from_tmp` 重新配置，並從
+FD2.TMP 讀回全部內容。這段期間上表的三個全域保持不變，所以讀回之後格號仍然有效，也能繼續加入新的形態。
+結局的劇情對戰例外，既不釋放也不讀回。
+哪些函式寫入、哪些函式讀回，見 [`fd2_tmp.md`](../resource_info/fd2_tmp.md)。
+
+## 其他載入函式
+
+### 說話者頭像 `fd2_dialog_open_speaker_portrait` @ 0x1956B
+
+配置三塊 64000 bytes 的緩衝區，分別存放目前畫面的複本、加上對話框與頭像後的完成畫面，以及滑動時的工作畫面。接著從 DATO.DAT
+載入參數指定的頭像，左右翻轉後畫上去，最後以 6 個畫格讓對話框從下方滑入。三塊緩衝區由收起對話框的函式釋放。
+
+編號 0x80～0x84 是城鎮設施的說話者，頭像畫在畫面上半部各自的固定位置；其他編號一律畫在下方對話框。編號與位置見
+[`dato.md`](../resource_info/dato.md#顯示位置)，對話框與文字的繪製見 [`dialog.md`](dialog.md)。
+
+### 片頭插播的動畫 `fd2_load_and_fade_in_cinematic_image` @ 0x1F81E
+
+只有 `fd2_title_attract_and_main_menu` 呼叫它，用來在片頭的捲動畫面中插播 ANI.DAT 的動畫。`palette_idx` 不是 −1 時，先清除畫面，
+再從 FDOTHER.DAT 載入這一筆調色盤；−1 則沿用目前的畫面與調色盤，但沒有呼叫者這樣傳。接著以原亮度套用調色盤、播放動畫，最後
+淡出到全黑。
+
+名稱雖然有 fade in，實際上只有淡出。原版的函式結尾沒有 `RET`，直接接著執行後面的 `fd2_play_palette_fade_to_black`
+@ 0x1F882；`src/` 寫成呼叫。
+
+### 商品清單 `fd2_load_chapter_shop_item_ids` @ 0x2D392
+
+依城鎮選單的游標 `data_fd2_ui_town_menu_cursor` 選擇清單：1 是武器店，最多 12 項；3 是道具店，最多 8 項；其他值是神秘商店，
+最多 8 項。清單取自 `data_fd2_chapter_town_active_metadata_entry_ptr` 指向的城鎮資料，遇到 0xFF 就停止，回傳複製的項數。
+唯一的呼叫者是 `fd2_run_town_shop_menu`。
+
+各章的商品見 [`chapter_town_metadata.md`](../assets/tables/chapter_town_metadata.md)，商店的操作流程見
+[`town_menu.md`](town_menu.md)。
