@@ -1,64 +1,123 @@
-# 全遊戲共用對話片段 (FDTXT.DAT entry 0)
+# 全遊戲共用文字（FDTXT.DAT 第 0 筆）
 
-全遊戲共用對話片段庫 (661 pages)。`EMBED_LAST_ACTION_TEXT` / `EMBED_DROP_SWAP_TEXT` opcode 從
-chapter dialogs 遞迴到此；名稱表以欄位值加常數當 page 索引（如角色名 = char_id + 1、
-職業名 = job_id + 0x96、道具名 = item_id + 0xB5）。各 page 的語意分區與 src 消費端見
-下方「Page 語意分區」表。
+名稱表、選單與系統訊息都在這一筆，共 661 頁，由 `main` 在程式啟動時載入，指標存放在 `data_fd2_all_game_text_ptr`（0x53A7D）。
+檔案格式、控制碼與載入時機見 [`resource_info/fdtxt.md`](../../resource_info/fdtxt.md)，字模編號與中文字的對照見 [`glyph_table.md`](glyph_table.md)。
 
-## Entry metadata
+## 寫法
 
-- idx: 0
-- purpose: `all_game_text` (`main` 啟動載入)
-- range: [0x92, 0x1e66) size 7636 bytes
-- page_count: 661
+- 標題中的 offset 是這一頁從第 0 筆開頭算起的位置，span 是大小，含最後 2 bytes 的 `[END]`。
+- 方括號內是控制碼的名稱。除了 `[EMBED_NUMBER]` 接在同一行的文字中，其他控制碼各占一行。
+- 遊戲只在 `[LINE_ADVANCE]` 與 `[PAGE_BREAK]` 換行；其他地方的換行只是為了排版。
+- 用字照字模抄錄。例如第 628 頁的「密蒂」指的是蜜蒂，原版在這裡用了不同的字。
 
-## Notation
+## Page 語意分區
 
-- `[OPCODE]` / `[OPCODE=0xNNNN]` — dialog VM control code (詳見 `resource_info/fdtxt.md`)
-- `{ascii char}` — 直接渲染的英數字模（atlas glyph_id 0x00–0x23：0x00–0x09 為 '0'–'9'、0x0A–0x23 為 'A'–'Z'；atlas 非 ASCII 對齊，無小寫與標點，'A' 是 glyph 0x0A 非 0x41）
-- 中文字 — glyph_id 已從 `assets/text/glyph_table.md` 替換為實際字符
-- `〈NNNN〉` — 該 glyph_id 無 lookup entry 時的 fallback (極少出現)
-
-## Page 語意分區 (src 定錨)
-
-entry 0 是全遊戲共用文字庫，661 頁裡多數是名稱表與系統提示。下表只列出有 src 消費端
-定錨的語意分區：前半是「用某個欄位值加常數當 page 索引」的名稱表（消費端逐一列出），
-後半是 caller 寫死 page 值的系統提示簇。大量只含 `[END]` 的空頁是預留槽，無消費端，不
-逐一分類。
+頁碼有兩種決定方式：名稱表以編號加上一個常數算出頁碼，其餘的頁由程式直接指定。各頁的常數名稱見 `src/include/dialog.h` 的 `enum game_text_page`（角色名與單位名的「+ 1」沒有常數）。
 
 ### 以索引公式定位的名稱表
 
-| Page (dec) | Page (hex) | 語意 | 索引公式 | src 消費端 |
+| 頁 | 頁（十六進位） | 內容 | 頁碼的算法 | 顯示的函式 |
 |---|---|---|---|---|
-| 1–32 | 0x01–0x20 | 可加入角色名（索爾…渥德）| char_id + 1（玩家 char_id 0x00–0x1F）| rndstat.c:201、rndmenu.c、aniend.c 結局 |
-| 69–136 | 0x45–0x88 | 敵/友軍 unit 名（士兵…卡納恩三世）| char_id + 1（unit char_id ≥ 0x44）| 同上（同一名條查表路徑）|
-| 141–150 | 0x8D–0x96 | 種族/原型名（人類…龍）| archetype_flag + 0x8C | rndstat.c:202 |
-| 150–176 | 0x96–0xB0 | 職業/class 名（龍/劍士…機兵）| job_id + 0x96 | rndstat.c:203、rndmenu.c:802/910、promote.c:365、aniend.c:924 |
-| 181–395 | 0xB5–0x18B | 道具名（短劍…火之眼，215 道具 0x00–0xD6）| item_id + 0xB5 | menufld.c:96、btl_turn.c:719、chevt2.c:553、shop.c:308、rndmenu.c:307、rndstat.c:501 |
-| 441–476 | 0x1B9–0x1DC | 法術/劍技/召喚名（火炎術…暗邪鬼，36 法術 0x00–0x23）| spell_id + 0x1B9 | spellsel.c:167、btl_turn.c:971 |
-| 514–543 | 0x202–0x21F | 章號標題（第二章…第三十章）；page 0x202 兼作空存檔格「無儲存記錄」哨符 | chapter_id + 0x202 | rndmenu.c:689 |
-| 550–579 | 0x226–0x243 | 各章場景副標（孤島…傳說的終章）| chapter_id + 0x226 | rndmenu.c:692 |
-| 597–656 | 0x255–0x290 | 各章勝/敗條件顯示（敵全滅 / 索爾死亡…）| 勝利 = current_chapter_id×2 + 0x255；敗北 = +1（部分章 title 另有 −2 平移）| rndstat.c:995–1006 |
+| 1–32 | 0x1–0x20 | 角色名（索爾…渥德） | char_id + 1，char_id 0x00–0x1F | `fd2_render_full_char_stat_panel @ 0x17FC0`、`fd2_render_mini_char_status_panel @ 0x18C6D`、`fd2_render_party_roster_grid @ 0x2EA90`、`fd2_render_party_roster_with_item_stat_preview @ 0x2EBE0`、`fd2_render_revive_members_grid @ 0x30A47`、`fd2_render_promote_candidates_grid @ 0x31019`、`fd2_play_final_chapter_30_ending @ 0x2C405` |
+| 69–136 | 0x45–0x88 | 敵我軍單位名（士兵…卡納恩三世） | char_id + 1，char_id 0x44–0x87 | `fd2_render_full_char_stat_panel @ 0x17FC0`、`fd2_render_mini_char_status_panel @ 0x18C6D` |
+| 141–150 | 0x8D–0x96 | 種族名（人類…龍） | race_id + 0x8C，race_id 0x01–0x0A | `fd2_render_full_char_stat_panel @ 0x17FC0`、`fd2_render_revive_members_grid @ 0x30A47` |
+| 150–178 | 0x96–0xB2 | 職業名（龍、劍士…機兵、？？？、兩個全形空白、？？？） | job_id + 0x96，job_id 0x00–0x1C | `fd2_render_full_char_stat_panel @ 0x17FC0`、`fd2_render_revive_members_grid @ 0x30A47`、`fd2_render_promote_candidates_grid @ 0x31019`、`fd2_play_final_chapter_30_ending @ 0x2C405` |
+| 181–395 | 0xB5–0x18B | 道具名（短劍…火之眼） | item_id + 0xB5，item_id 0x00–0xD6 | `fd2_render_inventory_item_grid @ 0x184C0`、`fd2_render_shop_item_grid @ 0x2DC55` |
+| 441–476 | 0x1B9–0x1DC | 法術名（火炎術…暗邪鬼） | spell_id + 0x1B9，spell_id 0x00–0x23 | `fd2_draw_spell_selection_list @ 0x1CEED` |
+| 481–486 | 0x1E1–0x1E6 | 狀態效果結束的訊息 | `status_turns` 的索引 + 0x1E1，依序是攻擊力、防禦力、速度、中毒、麻痺、封咒 | `fd2_tick_status_effects_and_show_messages @ 0x1A866` |
+| 495–500 | 0x1EF–0x1F4 | 城鎮選單的招牌（酒店、武器店、出口、道具店、教會、？？？） | `enum town_menu_option` + 0x1EF | `fd2_render_town_screen @ 0x2CF71` |
+| 515–543 | 0x203–0x21F | 章號標題（第二章…第三十章） | chapter_id + 0x202 | `fd2_render_save_slot_grid @ 0x30437` |
+| 550–579 | 0x226–0x243 | 章節副標（孤島…傳說的終章） | chapter_id + 0x226 | `fd2_render_save_slot_grid @ 0x30437` |
+| 597–656 | 0x255–0x290 | 各章的勝利條件與失敗條件，每章兩頁 | 勝利條件是 chapter_id × 2 + 0x255，失敗條件是下一頁 | `fd2_render_party_status_overview_content @ 0x1B41D` |
 
-道具名頁與法術名頁同時是拾取寶箱、商店、狀態面板等 `[EMBED_LAST_ACTION_TEXT]` 內嵌名稱的來源。
+- 第 150 頁「龍」同時是種族 0x0A 與職業 0x00 的名稱，兩張表在這一頁重疊。
+- 章號標題沒有第一章：chapter_id 0 對到的第 514 頁放的是空存檔格的文字「無儲存記錄」。
+- 第 17 章若蜜蒂不在隊伍中，失敗條件改用第 16 章的第 628 頁（索爾死亡、蜜蒂死亡），因為她會以友軍身分出戰（0x1B5AC–0x1B5C3）。
 
-### 固定 page 的系統提示簇（caller 寫死 page 值）
+### 直接指定頁碼的訊息
 
-- **狀態解除訊息** page 480–487（0x1E0–0x1E7）：道具滿了、攻/防/速效果消失、毒/麻消退、
-  封咒消失、毒性發作 HP 減少。
-- **升級簇** page 488–494（0x1E8–0x1EE）：得到經驗(0x1E8) / 等級上升(0x1E9) /
-  力量(0x1EA) / 耐力(0x1EB) / 速度(0x1EC) / MHP(0x1ED) / MMP(0x1EE)。由
-  `fd2_process_xp_and_level_up_for_char`（btl_turn.c:950–961）依序印出，各 stat 訊息
-  page 由 `fd2_roll_stat_gain_and_show_message` 帶入。
-- **戰場/存讀檔/寶箱/行軍是非框對白** page 410–440（0x19A–0x1B8）：記錄戰況、讀取戰況、
-  離開戰場、行軍、結束回合、開寶箱（發現 `[EMBED_LAST_ACTION_TEXT]`）、道具滿了要交換/丟棄等。
-- **商店招牌** page 495–500（0x1EF–0x1F4）：酒店 / 武器店 / 出口 / 道具店 / 教會 / ？？？。
-- **商店/教會 buy·sell·give·revive·promote 對白** page 501–513、585–596、657–660。其中
-  各店 tier 的拒絕/確認頁不是連續段，而是由 7 張 `data_fd2_dialog_shop_*` 表選出
-  （src/table/dlgtab.c，位址 0x5265F–0x52736，各 `int16[6]`，以 shop-tier cursor_state
-  0..5 索引；值域含 0x1B5/0x1B6/0x1B7/0x1F6/0x1F8–0x1FD/0x293）。升職「移動力增加
-  [EMBED_NUMBER]點！」固定為 page 0x254（596），由轉職流程印出。
-- **存檔格「Slot N」標頭** page 549（0x225）。src: rndmenu.c:680。
+| 頁 | 頁（十六進位） | 內容 | 顯示的函式 |
+|---|---|---|---|
+| 410 | 0x19A | 詢問是否記錄戰況 | `fd2_field_menu_status_save_load_quit_dispatch @ 0x19DF7`、`fd2_chapter_transition_menu @ 0x2CAD7` |
+| 411 | 0x19B | 戰況已記錄 | `fd2_field_menu_status_save_load_quit_dispatch @ 0x19DF7` |
+| 412 | 0x19C | 回答「否」或取消時的回應 | `fd2_field_menu_status_save_load_quit_dispatch @ 0x19DF7`、`fd2_field_command_menu_loop @ 0x16F55`、`fd2_handle_tile_event_interaction @ 0x190AC` |
+| 413–414 | 0x19D–0x19E | 讀取戰況的詢問與回應 | `fd2_field_menu_status_save_load_quit_dispatch @ 0x19DF7` |
+| 415–416 | 0x19F–0x1A0 | 離開戰場的詢問與回應 | `fd2_field_menu_status_save_load_quit_dispatch @ 0x19DF7`、`fd2_run_town_tavern_menu @ 0x2FC85` |
+| 417–420 | 0x1A1–0x1A4 | 行軍、結束回合的詢問與回應 | `fd2_field_command_menu_loop @ 0x16F55` |
+| 421 | 0x1A5 | 詢問是否打開寶箱 | `fd2_handle_tile_event_interaction @ 0x190AC` |
+| 422 | 0x1A6 | 打開寶箱得到道具 | `fd2_handle_tile_event_interaction @ 0x190AC`、`fd2_chapter_event_handler_3a__ch26_pickup @ 0x354FE` |
+| 423–425 | 0x1A7–0x1A9 | 道具滿了時的交換、放回 | `fd2_handle_tile_event_interaction @ 0x190AC` |
+| 426–431 | 0x1AA–0x1AF | 寶箱得到金錢或是空的；挖掘寶藏的詢問與結果 | `fd2_handle_tile_event_interaction @ 0x190AC` |
+| 432–435 | 0x1B0–0x1B3 | 從敵人身上得到道具或金錢；道具滿了時的丟棄 | `fd2_process_battle_drop_entries @ 0x1AA1D` |
+| 436 | 0x1B4 | 戰況記錄損壞 | `fd2_load_save_and_init_engine @ 0x10010` |
+| 437–439 | 0x1B5–0x1B7 | 道具店與神秘商店的購買訊息，見下表 | `fd2_run_buy_item_menu @ 0x2F0B0` |
+| 440 | 0x1B8 | 道具店與神秘商店的招呼 | `fd2_run_town_shop_menu @ 0x2E341` |
+| 478–479 | 0x1DE–0x1DF | 在酒店讀取記錄：讀取完畢、該章不能由商店內讀取 | `fd2_load_state_from_selected_slot @ 0x301F4` |
+| 480 | 0x1E0 | 道具滿了，不能打開第 26 章的寶箱 | `fd2_chapter_event_handler_3a__ch26_pickup @ 0x354FE` |
+| 487 | 0x1E7 | 毒性發作 | `fd2_tick_status_effects_and_show_messages @ 0x1A866` |
+| 488–489 | 0x1E8–0x1E9 | 得到經驗、等級上升 | `fd2_process_xp_and_level_up_for_char @ 0x1E292` |
+| 490–494 | 0x1EA–0x1EE | 力量、耐力、速度、MHP、MMP 上升，升級與轉職共用 | `fd2_roll_stat_gain_and_show_message @ 0x1E529` |
+| 501 | 0x1F5 | 武器店的招呼 | `fd2_run_town_shop_menu @ 0x2E341` |
+| 502 | 0x1F6 | 武器店的購買確認，見下表 | `fd2_run_buy_item_menu @ 0x2F0B0` |
+| 503 | 0x1F7 | 武器店做完一件事後的招呼 | `fd2_run_town_shop_menu @ 0x2E341` |
+| 504 | 0x1F8 | 錢不夠 | `fd2_run_buy_item_menu @ 0x2F0B0`、`fd2_run_revive_menu_main @ 0x30DC3` |
+| 505 | 0x1F9 | 武器店：沒有人可以裝備 | `fd2_run_buy_item_menu @ 0x2F0B0` |
+| 506 | 0x1FA | 選定的隊員帶不動了 | `fd2_run_buy_item_menu @ 0x2F0B0`、`fd2_run_give_item_menu @ 0x2F8EA` |
+| 507 | 0x1FB | 詢問是否立刻裝備 | `fd2_run_buy_item_menu @ 0x2F0B0` |
+| 508–509 | 0x1FC–0x1FD | 賣出的確認、沒有東西可賣 | `fd2_run_sell_item_menu @ 0x2F642` |
+| 510–512 | 0x1FE–0x200 | 交給誰、沒有東西了、誰的東西 | `fd2_run_give_item_menu @ 0x2F8EA` |
+| 513 | 0x201 | 在城鎮選「出口」時，詢問是否進入戰場 | `fd2_enter_town_facility @ 0x2D093` |
+| 514 | 0x202 | 空的存檔格 | `fd2_render_save_slot_grid @ 0x30437` |
+| 549 | 0x225 | 存檔格的編號，顯示成「1）」到「4）」 | `fd2_render_save_slot_grid @ 0x30437` |
+| 585–586 | 0x249–0x24A | 酒店與教會的招呼 | `fd2_run_town_tavern_menu @ 0x2FC85`、`fd2_run_town_church_menu @ 0x3072F` |
+| 587 | 0x24B | 升級時學會法術 | `fd2_process_xp_and_level_up_for_char @ 0x1E292` |
+| 588–590 | 0x24C–0x24E | 復活 | `fd2_run_revive_menu_main @ 0x30DC3` |
+| 591–592 | 0x24F–0x250 | 沒有可以轉職的、誰要轉職 | `fd2_run_class_promotion_menu_main @ 0x31385` |
+| 593 | 0x251 | 「轉職成」，畫在目前職業與新職業的名稱之間 | `fd2_render_promote_candidates_grid @ 0x31019` |
+| 594 | 0x252 | 轉職的確認 | `fd2_run_class_promotion_menu_main @ 0x31385` |
+| 595–596 | 0x253–0x254 | 轉職後的新職業、移動力增加 | `fd2_execute_class_promotion_with_dialog @ 0x31602` |
+| 657 | 0x291 | 本章某個角色必須出場 | `fd2_require_char_id_in_active_party @ 0x31DBE` |
+| 658 | 0x292 | 選好出場隊員後，確認是否進入戰場 | `fd2_run_recruitment_or_branch_screen @ 0x318AD` |
+| 659 | 0x293 | 道具店賣出的確認 | `fd2_run_sell_item_menu @ 0x2F642` |
+| 660 | 0x294 | 記錄儲存完畢，只在有城鎮的章節顯示 | `fd2_save_current_state_to_slot @ 0x30012` |
+
+買賣時，三種商店用的頁不完全相同：
+
+| 訊息 | 武器店 | 道具店 | 神秘商店（？？？） |
+|---|---|---|---|
+| 購買的確認 | 502 | 439 | 439 |
+| 錢不夠 | 504 | 438 | 438 |
+| 沒有人可以裝備 | 505 | 437 | 437 |
+| 賣出的確認 | 508 | 659 | 508 |
+
+### 內嵌的名稱
+
+`[EMBED_LAST_ACTION_TEXT]` 與 `[EMBED_DROP_SWAP_TEXT]` 在訊息中插入名稱表的一頁：
+
+| 插入的名稱 | 訊息的頁 |
+|---|---|
+| 道具名 | 422、424、425、429、432、434、439、502、508、659 |
+| 角色名 | 506、509、511、590、594、657 |
+| 法術名 | 587 |
+| 職業名 | 595 |
+
+- 第 425 頁插入兩個道具名：`[EMBED_LAST_ACTION_TEXT]` 是拿起的，`[EMBED_DROP_SWAP_TEXT]` 是放回去的。
+- 購買時的第 506 頁與賣出時的第 509 頁以 `form_id` + 1 決定角色名（0x2F385、0x2F6A2）。轉職後的 `form_id` 是 0x20–0x43，對到的第 33–68 頁是空白，所以這兩則訊息不會顯示已轉職隊員的名字。交付道具時的第 506、511 頁用的是 `char_id`，名字正常。
+
+### 空白頁
+
+89 頁只有 `[END]`。其中落在名稱表範圍內、代表該編號沒有名稱的是：
+
+| 頁 | 編號 |
+|---|---|
+| 33–68 | 轉職後的 `form_id` 0x20–0x43；角色名改用 `char_id` 查，不受影響（例外見上一節） |
+| 76、129–133 | 單位 0x4B、0x80–0x84 |
+| 289–303 | 道具 0x6C–0x7A |
+| 472 | 法術 0x1F |
+
+其餘是各區段之間的空頁：137–140、179–180、396–409、477、544–548、580–584。
+
+第 0 頁列出數字與英文字母，沒有程式指定顯示這一頁。
 
 ## Pages
 
