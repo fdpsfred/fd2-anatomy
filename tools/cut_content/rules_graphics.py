@@ -336,6 +336,9 @@ def portraits(sv) -> Kind:
                 for form in ({c} if c not in sv.u.promotions else {c, *sv.u.promotions[c]}):
                     if form < n:
                         show(form, f"FDTXT.DAT 第 {entry} 條第 {page:#x} 頁的頭像控制碼")
+            elif t.name.startswith("SPEAKER") and entry > sv.s.chapters:      # every unit of a battle is shown already
+                units = sv.s.units_in_order(entry - 1)
+                show(units[t.args[0]].char_id, f"FDTXT.DAT 第 {entry} 條第 {page:#x} 頁的頭像控制碼（單位 {t.args[0]}）")
     return k
 
 

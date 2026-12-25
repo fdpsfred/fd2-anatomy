@@ -206,7 +206,7 @@ class Setup:
         if rest or n < d[2]:
             raise ValueError(f"第 {chapter} 份章節資料的大小 {len(d):#x} 不是 chapter_battle_setup")
         self.chapter, self.start = chapter, item.start
-        self.tile_set, self.spawn_count = d[0], d[2]
+        self.tile_set, self.party_slots, self.spawn_count = d[0], d[1], d[2]
         self.turn_events = [tuple(d[self._o("turn", i):self._o("turn", i) + 3]) for i in range(16)]
         self.step_events = [tuple(d[self._o("step", i):self._o("step", i) + 2]) for i in range(16)]
         self.pickups = [struct.unpack_from("<BH", d, self._o("pickup", i)) for i in range(16)]

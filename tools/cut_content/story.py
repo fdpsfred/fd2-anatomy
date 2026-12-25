@@ -131,6 +131,13 @@ class Story:
         s, groups = self.d.setup(chapter), self.groups(chapter)
         return [r for r in s.spawns[:s.spawn_count] if r.group in groups]
 
+    def units_in_order(self, chapter: int) -> list:
+        """The spawn records of a story map by unit slot: slots follow the order the records are put down."""
+        s, groups = self.d.setup(chapter), list(self.groups(chapter))
+        if s.party_slots:
+            raise ValueError(f"地圖 {chapter} 前面的單位是隊員，不能由出場紀錄決定單位序號")
+        return sorted(self.placed_spawns(chapter), key=lambda r: (groups.index(r.group), r.index))
+
     def turn_fires(self, chapter: int, slot: int) -> bool:
         turn, h, _ = self.d.setup(chapter).turn_events[slot]
         written = {i for g in self.handlers(chapter) for i in self._turn_writers.get(g, ())}

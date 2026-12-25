@@ -13,7 +13,6 @@
 第 69 張	FDOTHER.DAT 圖集裡的圖	FDOTHER.DAT+0x1d7865	第 0x36 條圖集的格 0xa-0xb、0x6d-0x6e（共 4 項）：查過所有用這個圖集的繪圖呼叫與直接讀 offset 表的指令（0x6e 和有用到的第 0x2c 條第 0x1e 格內容相同）	圖集格	零引用
 第 69 張	FDOTHER.DAT 圖集裡的圖	FDOTHER.DAT+0x3252c6	第 0x60 條圖集的格 0x0-0x53（共 84 項）：查過所有用這個圖集的繪圖呼叫與直接讀 offset 表的指令	圖集格	零引用
 第 69 張	DATO.DAT 的頭像與表情	DATO.DAT+0xda4ae	頭像 0x39 的表情 0x0-0x3（共 4 項）：查過 fd2_dialog_open_speaker_portrait、狀態畫面、結局與每一頁顯示文字的頭像控制碼	頭像	內容是空的
-第 69 張	DATO.DAT 的頭像與表情	DATO.DAT+0xfd475	頭像 0x42 的表情 0x0-0x3（共 4 項）：查過 fd2_dialog_open_speaker_portrait、狀態畫面、結局與每一頁顯示文字的頭像控制碼	頭像	零引用
 第 69 張	DATO.DAT 的頭像與表情	DATO.DAT+0x100de9	頭像 0x43 的表情 0x0-0x3（共 4 項）：查過 fd2_dialog_open_speaker_portrait、狀態畫面、結局與每一頁顯示文字的頭像控制碼	頭像	零引用
 第 69 張	DATO.DAT 的頭像與表情	DATO.DAT+0x118c13	頭像 0x4a 的表情 0x0-0x3（共 4 項）：查過 fd2_dialog_open_speaker_portrait、狀態畫面、結局與每一頁顯示文字的頭像控制碼	頭像	零引用
 第 69 張	DATO.DAT 的頭像與表情	DATO.DAT+0x172659	頭像 0x68 表情 3：引用：狀態畫面與狀態結束的訊息：地圖 24 出場紀錄 1（第 0 組）；FDTXT.DAT 第 29 條第 0x3 頁的頭像控制碼；FDTXT.DAT 第 29 條第 0x4 頁的頭像控制碼（208 byte）	頭像	有引用但內容是空的

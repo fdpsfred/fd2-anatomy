@@ -237,5 +237,12 @@ class ClueList(unittest.TestCase):
                          survey.tsv(survey.COLUMNS, SURVEY.clue_rows()))
 
 
+class Portraits(unittest.TestCase):
+    def test_a_unit_that_speaks_by_its_slot_on_a_story_map_shows_its_portrait(self):
+        """The opening on map 32 has no party (+1 is 0), so slot 1 is spawn record 1, form 0x42
+        (FDFIELD.DAT+0x3b135); FDTXT.DAT entry 33 page 0 opens her portrait."""
+        self.assertEqual([kind("頭像").entries[0x42, f].status for f in range(4)], [None] * 4)
+
+
 if __name__ == "__main__":
     unittest.main()
