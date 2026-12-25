@@ -70,6 +70,10 @@ class Dry(unittest.TestCase):
                        if ln.strip().startswith(("python tools/rollcall/rollcall.py",
                                                  "python tools/data_design/"))})
         self.assertEqual(len(gate), 3, gate)
+        # a member without its records must not pass the gate: a tail shared by two functions, which has
+        # no src/ definition, is easy to leave out
+        rollcall = next(c for c in gate if "rollcall.py" in c)
+        self.assertIn("--complete classify,functions,review", rollcall)
         o = run_wf(data(1), {"plan": "x", "concurrency": 1, "milestone": 0, "dry": {}})["r"]
         p = [pr for lb, pr in o["prompts"] if lb.startswith("改寫 ")]
         self.assertTrue(p)

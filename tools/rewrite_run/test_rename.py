@@ -198,7 +198,8 @@ class Live(unittest.TestCase):
                              cwd=self.wt, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(cmp.returncode, 0, cmp.stdout[-2000:])
         # roll-call of the worktree's records and src/
-        rc = subprocess.run([sys.executable, str(self.wt / "tools/rollcall/rollcall.py"), "--overlap", "--transcribed"],
+        rc = subprocess.run([sys.executable, str(self.wt / "tools/rollcall/rollcall.py"),
+                             "--complete", "classify,functions,review", "--overlap", "--transcribed"],
                             cwd=self.wt, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(rc.returncode, 0, rc.stdout[-2000:])
         # ghidra_align: the probe's facts against the worktree's src/ have the same differences

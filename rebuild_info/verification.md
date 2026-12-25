@@ -272,13 +272,13 @@ python tools/rewrite_run/merge_queue.py submit --unit <U> [--behavior-fix] [--st
 
 2. **第 1 層（靜態 review）**：每個受影響函式的 `rebuild_info/records/review/<函式>.md` 依改動後的 src/ 更新，每段的檢查項目
    與格式見 `records/_index.md`「review/」一節；確認 fixup 指向的符號時可反組譯 `.obj`
-   （`build_test/workflow.md`）。寫完點名，末行 `failures 0`（`--overlap` 容許詞彙設計後與直接位址封閉事實重疊的紀錄，
+   （`build_test/workflow.md`）。寫完點名，末行 `failures 0`（`--complete` 要求每個遊戲函式都有三種紀錄，沒有 src/ 定義的共用尾段也要有；`--overlap` 容許詞彙設計後與直接位址封閉事實重疊的紀錄，
    `--transcribed` 要求每筆 `named_const` 都是轉錄後的 src/ 寫法）。快速通道也要點名通過。點名讀的是執行中的 Ghidra，
    而 Ghidra 只有一份：主線經詞彙補充請求改了名、這個 worktree 還沒接上時，點名會依改名紀錄把收集到的名稱換回這個
    checkout 的寫法再比對（`tools/rewrite_run/problems.md`「改名紀錄」），不必為了點名先接上主線。
 
    ```
-   python tools/rollcall/rollcall.py --overlap --transcribed
+   python tools/rollcall/rollcall.py --complete classify,functions,review --overlap --transcribed
    ```
 
    改寫改了常數或欄位在 src/ 的寫法時，逐筆歸類紀錄的 `target` 與認領它的資料物件紀錄的 `## 紀錄對應` 要改成同一個
