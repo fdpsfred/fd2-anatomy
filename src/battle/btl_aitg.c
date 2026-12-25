@@ -501,6 +501,9 @@ int fd2_ai_pass_turn_with_heal(uint32 char_idx)
  * there: it is walked as a path of that many steps, past the end of the
  * path buffer. It comes up when step 2 has no candidate, with a target
  * far off the map (see fd2_ai_seek_optimal_position).
+ *
+ * Original bug: the path buffer is 32 bytes (0x14BE9) whatever the move
+ * range; a unit with a move_range above 32 can write past it.
  * ---------------------------------------------------------------- */
 int fd2_ai_walk_to_target_tile(uint32 target_x, uint32 target_y,
                                uint32 char_idx, uint32 team_selector)

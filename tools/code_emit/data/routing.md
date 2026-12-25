@@ -57,7 +57,7 @@
 |------|---------------------|-----|
 | `cursor.c` | 4 方向 cursor 移動 (`cursor_move_up/down/left/right`), camera pan (`pan_cursor_to_tile_animated`, `pan_cursor_to_char`, `pan_cursor_and_window`) | 7 |
 | `menu.c` | 主指令迴圈 (`game_main_loop`, `field_command_menu_loop`, `player_action_menu_loop`, `player_inline_action_menu_dispatch`) | 4 |
-| `menucfg.c` | 遊戲設定/選項選單 (`game_options_menu_loop`, `open/close_settings_dialog_*`, `settings_menu_input_step`, `repaint_settings_dialog_borders`, `count_active_menu_items_until_zero`, `maybe_load/free_speed_mode_overlay`) | 8 |
+| `menucfg.c` | 設定選單 (`game_options_menu_loop`, `open/close_settings_dialog_*`, `settings_menu_input_step`, `repaint_settings_dialog_borders`, `count_active_menu_items_until_zero`, `maybe_load/free_speed_mode_overlay`) | 8 |
 | `menufld.c` | 田野互動派遣 (`handle_tile_event_interaction`, `field_menu_status_save_load_quit_dispatch`, `open_tactical_overview_zoom`) | 3 |
 | `status.c` | 角色狀態畫面 (`open_char_status_screen`, `open/close_status_screen_*`), 隊伍總覽 (`open_party_status_overview_screen`), 裝備管理 (`equip_unequip_inventory_menu`, `equip_item_in_slot`, `check_job_can_equip_item`), 道具管理 (`inventory_selection_modal_dispatch`, `inventory_grid_input_step`, `item_command_menu_dispatch`, `add/remove/find_inventory_*`, `give_item_to_first_player_char`, `count_usable_inventory_slots`), 裝備預覽 (`compute_equipped_stats_with_item_preview`), 狀態選單 (`run_status_screen_member_menu`) | 17 |
 | `shop.c` | 商店買賣 (`shop_menu_input_loop`, `open_shop_dialog_panel`, `run_buy/sell_item_menu`, `run_equip/give_item_menu`, `pick_stat_compare_color`) | 7 |

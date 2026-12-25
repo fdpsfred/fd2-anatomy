@@ -235,8 +235,9 @@ void fd2_open_shop_dialog_panel(uint32 item_count, uint8 *item_id_array,
  *      plain roster of the whole party for a consumable; cancel ends the
  *      round.
  *   6. A recipient with all INVENTORY_SLOT_COUNT slots taken gets the
- *      "<name> cannot carry any more" page (name page = form_id + 1) and the
- *      round ends; otherwise the item is added.
+ *      "<name> cannot carry any more" page (name page = form_id + 1, an
+ *      original bug: a promoted form has a blank page) and the round ends;
+ *      otherwise the item is added.
  *   7. For gear, the "equip it now?" prompt; Yes equips the new last slot and
  *      recomputes the combat stats.
  *   8. The purchase animation and the gold count-down by the price.
@@ -478,7 +479,8 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
  *   2. Collect the item ids of the seller's non-empty inventory slots (slot flag
  *      without SLOT_EMPTY) into a local list, in slot order.
  *   3. Empty list: the shopkeeper says the seller has nothing to sell (the
- *      seller's name is the dialog parameter, form_id + 1), then back to 1.
+ *      seller's name is the dialog parameter, form_id + 1, blank for a
+ *      promoted form as when buying), then back to 1.
  *   4. Open the item list in sell mode (sell_mode_flag 1: prices shown at 3/4)
  *      with the cursor and scroll reset; Esc goes back to 1.
  *   5. The chosen list index is used directly as the inventory slot index

@@ -89,6 +89,8 @@ int /* enum field_command_result */ fd2_field_command_menu_loop(void)
                  (int)char_idx < (int)data_fd2_battle_runtime_char_count;
                  char_idx = char_idx + 1) {
                 pchar = data_fd2_battle_runtime_char_array_ptr + char_idx;
+                /* Original bug: paralysis is not tested (0x170E4), so a
+                 * paralysed unit marches too. */
                 if (((pchar->flags & (CHARFLAG_DEAD | CHARFLAG_CANNOT_ACT | CHARFLAG_ACTED)) == 0)
                     && (pchar->team == TEAM_PLAYER)) {
                     unit_x = pchar->pos_x;

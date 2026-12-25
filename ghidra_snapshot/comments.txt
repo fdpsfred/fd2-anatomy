@@ -1688,6 +1688,9 @@ there: it is walked as a path of that many steps, past the end of the
 path buffer. It comes up when step 2 has no candidate, with a target
 far off the map (see fd2_ai_seek_optimal_position).
 
+Original bug: the path buffer is 32 bytes (0x14BE9) whatever the move
+range; a unit with a move_range above 32 can write past it.
+
 === 00014ef0 [PLATE]
 fd2_attack_action_dispatch @ 0x14EF0
 
@@ -7679,6 +7682,8 @@ facing FACING_DOWN, view window and cursor at (8, 0xE). Then:
   black out the palette and clear the screen;
   洛娜 (CHAR_LORNA) joins, write the battlefield units back into the
   party roster, advance the current chapter by one.
+Original bug: the cutscenes move fixed unit numbers; when 哈諾 is not in the
+party the units after him move up one place and the wrong ones walk.
 
 Dialog pages are pages of the chapter's own text, drawn straight to the
 screen with the portrait blinking.
@@ -11105,8 +11110,9 @@ position again. Esc on the grid returns; picking an item walks the purchase:
      plain roster of the whole party for a consumable; cancel ends the
      round.
   6. A recipient with all INVENTORY_SLOT_COUNT slots taken gets the
-     "<name> cannot carry any more" page (name page = form_id + 1) and the
-     round ends; otherwise the item is added.
+     "<name> cannot carry any more" page (name page = form_id + 1, an
+     original bug: a promoted form has a blank page) and the round ends;
+     otherwise the item is added.
   7. For gear, the "equip it now?" prompt; Yes equips the new last slot and
      recomputes the combat stats.
   8. The purchase animation and the gold count-down by the price.
@@ -11169,7 +11175,8 @@ Per iteration:
   2. Collect the item ids of the seller's non-empty inventory slots (slot flag
      without SLOT_EMPTY) into a local list, in slot order.
   3. Empty list: the shopkeeper says the seller has nothing to sell (the
-     seller's name is the dialog parameter, form_id + 1), then back to 1.
+     seller's name is the dialog parameter, form_id + 1, blank for a
+     promoted form as when buying), then back to 1.
   4. Open the item list in sell mode (sell_mode_flag 1: prices shown at 3/4)
      with the cursor and scroll reset; Esc goes back to 1.
   5. The chosen list index is used directly as the inventory slot index

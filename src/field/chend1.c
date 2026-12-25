@@ -354,6 +354,8 @@ void fd2_chapter_07_end(void)
  *   black out the palette and clear the screen;
  *   洛娜 (CHAR_LORNA) joins, write the battlefield units back into the
  *   party roster, advance the current chapter by one.
+ * Original bug: the cutscenes move fixed unit numbers; when 哈諾 is not in the
+ * party the units after him move up one place and the wrong ones walk.
  *
  * Dialog pages are pages of the chapter's own text, drawn straight to the
  * screen with the portrait blinking.
