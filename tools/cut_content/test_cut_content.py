@@ -244,5 +244,14 @@ class Portraits(unittest.TestCase):
         self.assertEqual([kind("頭像").entries[0x42, f].status for f in range(4)], [None] * 4)
 
 
+class BattlePoses(unittest.TestCase):
+    def test_the_line_item_never_shows_the_first_attack_frame_of_its_user(self):
+        """Form 0x71 only carries item 0x4F, a line item of attack range 0, so its attack sheet plays
+        only in fd2_play_figani_char_intro_animation. The loop index is EDI, never cleared there
+        (0x28960); the caller left the number of targets in it (0x1511C), at least 1."""
+        self.assertEqual([kind("戰鬥圖").entries[0x154, f].status for f in range(2)], ["零引用", None])
+        self.assertIn("這一格被跳過", kind("戰鬥圖").entries[0x154, 0].reason)
+
+
 if __name__ == "__main__":
     unittest.main()

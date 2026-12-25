@@ -31,10 +31,10 @@
 
 | 場合 | 用到的格 | 依據 |
 | --- | --- | --- |
-| 戰鬥 | 雙方的待機圖整份；有武器可用的形態的攻擊圖整份。沒有武器的單位不攻擊也不反擊，不載入攻擊圖 | `fd2_play_full_combat_cinematic` 0x28C99、0x28D23；0x14296、0x1F15E |
+| 戰鬥 | 雙方的待機圖整份；有武器可用的形態的攻擊圖整份。沒有武器，或武器的最大射程是 0（打不到任何單位）的單位不攻擊也不反擊，不載入攻擊圖 | `fd2_play_full_combat_cinematic` 0x28C99、0x28D23；0x14296、0x1F15E |
 | 全畫面施法 | 施法圖的前段（`first_part_frame_count` 之前）、第 0 格與最後一格；施法圖是空的就改用攻擊圖 | 0x2AA45、0x2AC02、`fd2_play_figani_animation_loop` |
 | 特技 0x18、0x1C～0x1E | 施法圖整份，只有玩家操作時演出 | `fd2_execute_special_attack_skill` 0x27C91～0x27CBD |
-| 電腦使用直線範圍的道具 | 攻擊圖整份 | `fd2_play_figani_char_intro_animation` 0x28963 |
+| 電腦使用直線範圍的道具 | 攻擊圖第 1 格起。迴圈的索引 EDI 沒有歸 0，沿用呼叫者存的命中目標數，至少是 1 | `fd2_execute_ai_item_use` 0x1511C；`fd2_play_figani_char_intro_animation` 0x28960 |
 | 結局的隊員介紹 | 玩家形態的待機圖整份、攻擊圖的前段 | `fd2_play_final_chapter_30_ending` 0x2C77B |
 | 結局的二十場對打 | 兩張形態表的待機圖整份；上排的攻擊圖整份，下排的攻擊圖播到最後一個命中格 | `fd2_play_game_ending_cinematic` 0x2BD1F、0x2BD2F；0x29B27～0x29B42 |
 

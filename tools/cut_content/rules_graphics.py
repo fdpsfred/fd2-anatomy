@@ -372,10 +372,12 @@ def poses(sv) -> tuple[dict[int, dict[int, str]], dict[int, set[int]]]:
     p.find("fd2_ai_score_physical_attack", r"^call fd2_find_equipped_item_by_kind ; .* ; ^cmp eax, -1$")
     p.find("fd2_check_can_counter_attack", r"^call fd2_find_equipped_item_by_kind")
     p.find("fd2_execute_ai_item_use", r"^cmp eax, 0x10$ ; ^jge ")
+    # the frame loop goes on from the number of targets, which the caller left in edi: at least 1
+    p.find("fd2_execute_ai_item_use", r"^call fd2_compute_aoe_targets ; ^add esp, 0x18$ ; ^mov edi, eax$")
     p.find("fd2_play_figani_char_intro_animation", r"^inc edi$ ; ^movzx ebx, byte ptr \[esi\]$ ; ^cmp edi, ebx$")
     for c, r in sv.battle_spawns():
         for i in r.items:
-            if sv.item_rows[i][0] < first_armor:
+            if sv.item_rows[i][0] < first_armor and sv.item_rows[i][8]:         # range_max 0 reaches no unit
                 armed.setdefault(r.char_id, f"地圖 {c} 出場紀錄 {r.index} 有武器")
             if sv.item_rows[i][9] and sv.item_rows[i][11] >= 0x10:      # use_effect, cast_range: a straight line
                 beams.setdefault(r.char_id, f"地圖 {c} 出場紀錄 {r.index} 使用道具 {i:#04x}")
@@ -384,7 +386,8 @@ def poses(sv) -> tuple[dict[int, dict[int, str]], dict[int, set[int]]]:
     for f, why in armed.items():
         show(f, ATTACK, why, sound=True)
     for f, why in beams.items():
-        show(f, ATTACK, why, held=False, sound=True)
+        if pose := sv.d.pose_sheet(SETS * f + ATTACK):
+            show(f, ATTACK, why, range(1, len(pose.frames)), held=False, sound=True)
 
     # spells: up to first_part, then the first and the last frame; an empty cast sheet gives the attack sheet
     p.find("fd2_play_figani_animation_loop", r"^movzx e.., byte ptr \[e.. \+ 2\]$")
@@ -444,6 +447,8 @@ def pose_frames(sv) -> Kind:
         for f in pose.frames:
             if f.index not in sv.poses_shown.get(sheet, {0: ""}) and not f.data[HOLD_COUNT]:
                 k.entries[sheet, f.index].reason = "停留次數是 0，戰鬥畫面不畫這一格"
+            elif kind == ATTACK and f.index not in sv.poses_shown.get(sheet, {f.index: ""}):
+                k.entries[sheet, f.index].reason = "會播放這張攻擊圖的場合都不播這一格，這一格被跳過"
     return k
 
 
