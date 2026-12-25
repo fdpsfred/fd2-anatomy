@@ -238,9 +238,10 @@ DPMI lock 範圍。callback semantic 為 inline PCM format converter (XOR
 
 ## DOS-side driver 檔案
 
-FD2 隨片附的 `.MDI` / `.DIG` driver 與 `AILDRVR.LST` / `SAMPLE.AD/OPL/BNK`
-instrument patch 屬於 game-shipped runtime 資源，清單見
-`resource_info/overview.md`。
+這些檔案隨遊戲附送，執行時由遊戲載入，不是程式庫的一部分：
+
+- 驅動程式 `.MDI` 與 `.DIG` 的清單與用途見 `program_info/audio.md` 的「隨遊戲附的音效驅動程式」。
+- 音色庫 `SAMPLE.AD`、`SAMPLE.OPL`、`SAMPLE.BNK`，以及 `AILDRVR.LST`、設定程式與 INI 檔，見 `resource_info/overview.md` 的「Miles 音效程式庫的檔案」。
 
 ## Library 邊界
 

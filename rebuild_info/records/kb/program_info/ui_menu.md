@@ -94,7 +94,9 @@ commit：9d9a3068e
 | 走路函式依走路的單位的位置決定捲動或減 1 | ghidra 0x13053-0x13076 fd2_walk_step_left；ghidra 0x131DE-0x13205 fd2_walk_step_up | 保留 |  |
 | 游標函式以有號數比較，負數時照常移動；當成無號數就會誤捲 | ghidra 0x11B62 fd2_cursor_move_up；ghidra 0x11BBA fd2_cursor_move_down；ghidra 0x11C19 fd2_cursor_move_right；ghidra 0x11C73 fd2_cursor_move_left | 修改 | 改寫成游標函式的行為，刪去重建過程中的錯誤事例 |
 
-## L101-110 9:de50552f2d88
+## L101-110 9:fa5a79ebf358
+
+commit：ea8993bc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -113,14 +115,18 @@ commit：9d9a3068e
 | 沒有給過道具：撤回移動，重新選目的地；給過：留在原地並算行動過 | ghidra 0x18AA1-0x18AF7 fd2_player_action_menu_loop；ghidra 0x18B50-0x18B59 fd2_player_action_menu_loop | 保留 |  |
 | 只有給予會設定旗標；換裝與丟棄不會復原 | ghidra 0x1BFA7 fd2_item_command_menu_dispatch；src src/ui_menu/status.c:641-809 fd2_item_command_menu_dispatch；src src/ui_menu/menu.c:380-493 fd2_player_action_menu_loop | 修改 | 原本沒有寫，補上 |
 
-## L119-121 3:ac86777c52d2
+## L119-121 3:e7b8c7889543
+
+commit：ea8993bc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 找不到路徑時直接返回，沒有釋放緩衝區 | ghidra 0x18B24-0x18B29 fd2_player_action_menu_loop；ghidra 0x18B77 fd2_player_action_menu_loop | 修改 | 補上單位不移動也不算行動過 |
+| 找不到路徑時直接返回，沒有釋放緩衝區，是原版的缺陷 | ghidra 0x18B24-0x18B29 fd2_player_action_menu_loop；ghidra 0x18B77 fd2_player_action_menu_loop；repo program_info/known_bugs.md | 修改 | 補上單位不移動也不算行動過 |
 | 正常遊玩走不到 | ghidra 0x18928 fd2_player_action_menu_loop；repo program_info/pathfind.md | 修改 | 補上原因與例外；例外的正本是 pathfind.md |
 
-## L123-130 7:a5b0f206ac03
+## L123-130 7:0a3dd0449a5f
+
+commit：ea8993bc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -134,7 +140,9 @@ commit：9d9a3068e
 | 待機的三個步驟 | ghidra 0x19077-0x19094 fd2_player_inline_action_menu_dispatch | 修改 | 原把 tile-event 互動也寫成只有尚未移動時才做；它不論有沒有移動都做 |
 | 休息的規則 | repo program_info/battle.md；ghidra 0x13FD4 fd2_ai_pass_turn_with_heal | 改成連結 | 正本是 battle.md |
 
-## L138-139 2:9b952a86f331
+## L138-139 2:73692d65ae6f
+
+commit：ea8993bc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -146,7 +154,9 @@ commit：9d9a3068e
 | --- | --- | --- | --- |
 | 施法的經驗值除以等級；使用道具得不到經驗值 | ghidra 0x19029-0x19045 fd2_player_inline_action_menu_dispatch；ghidra 0x1906B fd2_player_inline_action_menu_dispatch；repo program_info/spell.md | 改成連結 | 算法的正本是 spell.md |
 
-## L143-150 7:9d4cc2cb6790
+## L143-150 7:d531026c58e2
+
+commit：ea8993bc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -155,13 +165,17 @@ commit：9d9a3068e
 | 裝備：職業能裝備才換，可以連續更換 | src src/ui_menu/status.c:936-987 fd2_equip_unequip_inventory_menu | 修改 | 補上 |
 | 丟棄 | ghidra 0x1BFCD-0x1BFEC fd2_item_command_menu_dispatch | 修改 | 補上 |
 
-## L152-152 1:f04a59cd2e02
+## L152-152 1:62db4037f9f3
+
+commit：ea8993bc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 給予、裝備、丟棄後回到道具選單；背包空了回到行動選單 | ghidra 0x1BFF4 fd2_item_command_menu_dispatch；src src/ui_menu/status.c:641-809 fd2_item_command_menu_dispatch；ghidra 0x1905B-0x19065 fd2_player_inline_action_menu_dispatch | 修改 | 補上 |
 
-## L154-155 2:9fafc1ef4abe
+## L154-155 2:d4b75ffad2b1
+
+commit：ea8993bc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -181,7 +195,9 @@ commit：9d9a3068e
 | MP 不足時使用傳送法杖，MP 變成極大的值 | ghidra 0x1BDD5-0x1BDDC fd2_item_command_menu_dispatch；repo assets/tables/item_effect.md；repo program_info/known_bugs.md | 修改 | 補一句話與連結 |
 | 交換後沒有重算對方的能力值 | ghidra 0x1BF7E-0x1BFB2 fd2_item_command_menu_dispatch；repo program_info/known_bugs.md | 修改 | 補一句話與連結 |
 
-## L165-172 6:08e98abe83b8
+## L165-172 6:697e65a71e01
+
+commit：ea8993bc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -252,7 +268,9 @@ commit：9d9a3068e
 | --- | --- | --- | --- |
 | 音樂音效與另兩項的切換方式不同；值不是 0 或 1 時關不掉 | ghidra 0x173A5-0x173C6 fd2_game_options_menu_loop；repo program_info/save.md；repo program_info/known_bugs.md | 修改 | 補一句話與連結 |
 
-## L222-223 2:9117fb3b26f2
+## L222-223 2:34e0053a517f
+
+commit：ea8993bc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

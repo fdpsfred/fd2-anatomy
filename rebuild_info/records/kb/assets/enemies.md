@@ -10,7 +10,9 @@ commit：2dc76483a
 | 68 個單位 0x44～0x87 的種族、職業與能力係數在 0x61AF9，每個 10 bytes，依單位編號排列 | ghidra 0x61AF9-0x61DA0 data_fd2_battle_enemy_data_table；ghidra 0x4E502-0x4E512 fd2_get_enemy_data_entry；ghidra 0x10DA4-0x10DAC fd2_init_runtime_char_for_battle | 保留 | |
 | 欄位的定義、索引與讀取的函式見 `tables/enemy_data.md` | repo assets/tables/enemy_data.md | 改成連結 | 原文在這裡重複列出 struct 每一欄（職業欄還用舊名 `class_id`）、`fd2_get_enemy_data_entry` 的分支程式碼與編號換算；正本是 `enemy_data.md` |
 
-## L6-8 3:90e972ac2108
+## L6-8 3:941e831e839f
+
+commit：ea8993bc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

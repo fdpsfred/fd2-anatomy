@@ -52,7 +52,9 @@ commit：c530ae994
 | 0x00～0x1F 是 32 名角色加入時的形態，與角色編號相同 | ghidra 0x112DE-0x112E2, 0x1133F-0x11346 fd2_init_runtime_char_from_base_growth；ghidra 0x10D99-0x10D9E, 0x10E36-0x10E3A, 0x10EF8-0x10EFF fd2_init_runtime_char_for_battle；src src/include/common.h:413-444 | 修改 | 原寫「涵蓋 32 角色的基礎 growth 與轉職後 growth，含少數 reserved slot」，改成逐段寫明編號範圍 |
 | 0x20～0x43 是轉職後的形態，對應方式與用不到的四個見 `class_promotion.md` | repo assets/tables/class_promotion.md | 改成連結 | 轉職表的正本在 `class_promotion.md` |
 
-## L50-60 9:370094796fe9
+## L50-60 9:e27d1b10ae5c
+
+commit：ea8993bc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

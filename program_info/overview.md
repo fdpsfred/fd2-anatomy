@@ -49,7 +49,7 @@
 準備完成後，`main` 執行兩層迴圈：
 
 1. 外層播放標題音樂，呼叫 `fd2_main_menu_dispatcher` @ 0x25EBB 顯示標題畫面，並依選項開始遊戲。各選項做什麼見
-   [save.md](save.md#標題選單)。在 LOAD 的 slot 選擇畫面取消時，重新執行外層。
+   [save.md](save.md#標題選單)。在 LOAD 的選擇存檔欄位的畫面取消時，重新執行外層。
 2. 內層反覆呼叫 `fd2_game_main_loop` @ 0x117E7，每次返回後檢查戰鬥結束碼。戰鬥繼續，或過關後進入下一章時，
    留在內層；戰敗時回到外層的標題畫面。結束碼的值與各自的處理見 [field.md](field.md#章節的流程)。
 
@@ -85,7 +85,7 @@
 | +0x07 | `form_id` | 目前形態的編號，轉職時改變。用來選頭像、地圖小圖、成長資料與等級上限 |
 | +0x08 | `char_id` | 角色或單位的編號，轉職時不變。用來顯示名稱與尋找角色 |
 | +0x09 | `reserved_09` | 出場時寫 0，沒有自己的用途。單位沒有裝備武器時，這個 byte 可能被當成武器的道具編號讀出，見 [battle.md](battle.md#沒有武器的單位) |
-| +0x0A | `inventory[8]` | 背包 8 格，每格是旗標與道具編號各 1 byte。旗標 0x40 是裝備中，0x80 是空格 |
+| +0x0A | `inventory[8]` | 道具欄 8 格，每格是旗標與道具編號各 1 byte。旗標 0x40 是裝備中，0x80 是空格 |
 | +0x1A | `spells_known_bitmap[5]` | 會的法術，每個法術 1 位元：第（編號 ÷ 8）個 byte 的第（編號 mod 8）位元 |
 | +0x1F | `race_id` | 種族編號，見 [races.md](../assets/races.md) |
 | +0x20 | `job_id` | 職業編號，見 [jobs.md](../assets/jobs.md) |
@@ -112,6 +112,6 @@
 | +0x4E | `evade` | 迴避：`base_dx` 加裝備的迴避，再加速度提升的 15 |
 
 最後四欄由 `fd2_recalculate_combat_stats` @ 0x1B750 從前面的欄位與裝備算出；隊伍名單使用
-`fd2_recompute_runtime_char_total_stats` @ 0x1145A，不計入狀態。出場時各欄的來源見 [battle.md](battle.md#出場數值-pipeline)。
+`fd2_recompute_runtime_char_total_stats` @ 0x1145A，不計入狀態。出場時各欄的來源見 [battle.md](battle.md#出場數值的計算)。
 
 友軍與敵方的 `exp` 已經超過 100，所以只要被加上經驗值就會立刻升級。原版有一個 bug 會走到這個情形，見 [known_bugs.md](known_bugs.md)。

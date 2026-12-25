@@ -69,7 +69,9 @@ commit：a024ac956
 | 切換到 mode 13h | src src/life/main.c:122-123 main | 保留 |  |
 | 推進亂數產生器，見 battle.md | repo program_info/battle.md；src src/life/main.c:125-134 main | 改成連結 | 原本另有一節說明，與 battle.md 重複 |
 
-## L49-58 7:01571367ff6f
+## L49-58 7:65342b061871
+
+commit：ea8993bc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -100,7 +102,9 @@ commit：a024ac956
 | 結果依 char_id 寫回名單 | src src/save/save.c:41-69 fd2_save_runtime_char_to_template；ghidra 0x11506 fd2_save_runtime_char_to_template | 修改 | 原本沒寫 |
 | 城鎮設施與出戰編成時指標指向名單，離開後設成 0 | src src/field/chtrans.c:399-402 fd2_chapter_transition_menu；src src/field/chtrans.c:603-606,620-621,669 fd2_enter_town_facility；ghidra 0x2CCCC-0x2CCDB fd2_chapter_transition_menu；ghidra 0x2D161-0x2D170, 0x2D190-0x2D195, 0x2D30A fd2_enter_town_facility | 修改 | 離開後設成 0 原本寫在 town_menu.md 與 util.md，收到這裡 |
 
-## L76-112 37:fc5b02274cbb
+## L76-112 37:4abc5c1c8046
+
+commit：ea8993bc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -129,7 +133,9 @@ commit：a024ac956
 | HP、MP 四欄 | src src/battle/btl_init.c:251-254 fd2_init_runtime_char_for_battle | 保留 |  |
 | ap、dp、hit、evade 的組成 | src src/battle/battle.c:919-953 fd2_recalculate_combat_stats；ghidra 0x1B78E-0x1B838 fd2_recalculate_combat_stats | 修改 | 原本把 +0x4C 叫做 DX；它是命中，另外補上速度提升加 15 |
 
-## L114-115 2:2e25c486e3f6
+## L114-115 2:1bcd5036dc93
+
+commit：ea8993bc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

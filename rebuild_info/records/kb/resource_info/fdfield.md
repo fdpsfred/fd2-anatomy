@@ -87,7 +87,9 @@ commit：842d66e55
 | 第 9、27–30 章共 11 項的 turn 是 0xFF 而 handler_idx 有效，等劇情函式寫入回合數 | run 列出 turn 為 0xFF 而 handler_idx 不為 0xFF 的項目：第 9 章 2、第 27 章 2、第 28 章 3、第 29 章 3、第 30 章 1；ghidra 0x34AA7-0x34AC5 fd2_chapter_event_handler_1e__ch9_laiten_defeat；ghidra 0x358AD-0x358BA fd2_chapter_event_handler_3e__ch27_dyn_turn_event；ghidra 0x359B0-0x359BB fd2_chapter_event_handler_41__ch28_dyn_turn_event；ghidra 0x35A39-0x35A44 fd2_chapter_event_handler_43__ch28_arm_turn_event；ghidra 0x35AED-0x35AF8 fd2_chapter_event_handler_45__ch28_dyn_turn_event；ghidra 0x35D38-0x35D5C fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger；ghidra 0x35D90-0x35D9D, 0x35DE6-0x35DF1 fd2_chapter_event_handler_4c__ch29_major_cinematic；ghidra 0x35F81-0x35F8E fd2_chapter_event_handler_51__ch30_boss_defeat_pump | 修改 | 原只說是「動態啟動候選」，逐項找到啟動它的函式 |
 | 第 27 章第 2 項沒有函式寫入回合，不會觸發 | data FDFIELD.DAT[79]+0x6-0x8；src src/field/chevt2.c:687-696；run 在 src/ 列出所有寫入 turn_events 的地方，第 27 章只寫第 1 項 | 修改 | 原文沒有寫，補上 |
 
-## L123-123 1:9acf7b2efa4c
+## L123-123 1:19c2e493ba60
+
+commit：ea8993bc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

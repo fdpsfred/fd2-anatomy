@@ -29,7 +29,9 @@ commit：b52ca13b3
 | 兩個旗標只在安裝成功時設成 1，失敗時照常進行 | ghidra 0x25C12-0x25C16, 0x25C37-0x25C3B main；src src/life/main.c:62-81 main | 保留 | |
 | 0x1F 共用音效庫啟動時載入，一直留著 | ghidra 0x25C63-0x25C78 main；src src/life/main.c:85-88 main | 修改 | 補充；原文只說音效庫來自 FDOTHER.DAT |
 
-## L22-23 2:6539fc60ca48
+## L22-23 2:97f6044c3fd1
+
+commit：ea8993bc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -63,7 +65,9 @@ commit：b52ca13b3
 | 0x10 是轉職、0x11 是復活，立刻最大音量 | ghidra 0x25A43-0x25A4F, 0x25A6C-0x25A7A fd2_set_bgm_track_with_fade；src src/ui_menu/promote.c:556-558,966-968 | 修改 | 原來只寫「特殊 cue」，沒有寫是什麼樂曲 |
 | 其他曲號從 0 用 2 秒淡入 | ghidra 0x25A51-0x25A7A fd2_set_bgm_track_with_fade | 保留 | |
 
-## L49-49 1:7bbc7599eaea
+## L49-49 1:eeb06eb4bba5
+
+commit：ea8993bc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

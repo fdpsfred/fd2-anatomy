@@ -19,10 +19,10 @@ handle，也就是兩個播放槽。安裝成功才把 `data_fd2_audio_bgm_drive
 `data_fd2_audio_sfx_driver_available_flag`（0x53EF1）設成 1；安裝失敗時遊戲照常進行，只是沒有音樂或音效。
 共用音效庫（`FDOTHER.DAT` 第 0x1F 筆）也在這時載入，整個執行期間都留在記憶體中。
 
-玩家可以在戰場的選項選單開關音樂與音效（`fd2_game_options_menu_loop`，0x1728C），設定存在
+玩家可以在戰場的設定選單開關音樂與音效（`fd2_game_options_menu_loop`，0x1728C），設定存在
 `data_fd2_audio_bgm_enabled_flag`（0x51E61）與 `data_fd2_audio_sfx_enabled_flag`（0x51E62），初值都是 1（開啟）。
 
-## FD2 自寫的 BGM 派遣器
+## 播放背景音樂
 
 `fd2_set_bgm_track_with_fade`（0x25977）有兩個參數：
 
@@ -46,7 +46,7 @@ handle，也就是兩個播放槽。安裝成功才把 `data_fd2_audio_bgm_drive
 | 曲號是 0x10（轉職）或 0x11（復活） | 立刻是最大音量，不淡入 |
 | 其他曲號 | 從 0 開始，用 2 秒淡入到最大音量 |
 
-因為關閉音樂時樂曲仍在進行，玩家從選項選單重新開啟音樂時，只要用 1 秒把音量升回最大；關閉時同樣用 1 秒降到 0。
+因為關閉音樂時樂曲仍在進行，玩家從設定選單重新開啟音樂時，只要用 1 秒把音量升回最大；關閉時同樣用 1 秒降到 0。
 
 ### 各章的回合音樂
 
@@ -64,7 +64,7 @@ handle，也就是兩個播放槽。安裝成功才把 `data_fd2_audio_bgm_drive
 
 城鎮選單有一個沒有提示的 G 鍵，每按一次換一首音樂，見 [`fdmus.md`](../resource_info/fdmus.md#曲目與用途)。
 
-## SFX 觸發
+## 播放音效
 
 `fd2_play_sfx_with_handle`（0x25A96）與 `fd2_play_sfx_sample_from_bank`（0x25B45）的內容相同，只差在使用哪一個播放槽。
 參數都是音效庫的位址、音效在庫中的索引、播放次數（0 是一直循環）。有下列任一種情形就直接返回，連正在播的音效也不停止：
@@ -95,7 +95,7 @@ handle，也就是兩個播放槽。安裝成功才把 `data_fd2_audio_bgm_drive
 
 其他演出各自載入自己的音效庫，全部的清單也在 [`fdother.md`](../resource_info/fdother.md)。
 
-## 隨片附的 AIL driver / patch 檔
+## 隨遊戲附的音效驅動程式
 
 遊戲目錄中附有程式庫的驅動程式：`.MDI` 播放音樂，`.DIG` 播放數位音效。設定程式、兩個 INI 檔與音色庫的說明見
 [`resource_info/overview.md`](../resource_info/overview.md#miles-音效程式庫的檔案)。下表的用途取自驅動程式檔內的裝置名稱與

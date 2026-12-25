@@ -50,7 +50,7 @@
 
 `data_fd2_battle_character_base_table @ 0x61DA1`，每名角色一筆，欄位說明見 [`character_base.md`](tables/character_base.md)。
 HP、MP 是 1 級時的值，AP、DP、DX 是還沒有加上任何等級成長的值。出場時再加上每級的最小成長，公式見
-[`program_info/battle.md`](../program_info/battle.md) 的「出場數值 pipeline」。AP、DP、DX 都不含裝備。
+[`program_info/battle.md`](../program_info/battle.md) 的「出場數值的計算」。AP、DP、DX 都不含裝備。
 
 | 編號 | 角色 | 種族 | 職業 | 等級 | HP | MP | 移動力 | AP | DP | DX | 裝備 | 道具 | 初始法術 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|

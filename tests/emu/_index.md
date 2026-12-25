@@ -7,7 +7,7 @@
 | `fd2_calc_magic_damage.md` | 魔法傷害：目標 × 法術 × 種子 |
 | `fd2_calculate_combat_hit_outcome.md` | 命中判定：攻擊方 × 防守方 × 種子，第三個參數是輸出緩衝區 |
 | `fd2_ai_score_physical_attack.md` | AI 物理攻擊評分：單位 × 陣營 |
-| `fd2_execute_special_attack_skill.md` | 必殺技過場：施法者 × 必殺技，以替身執行（配置記憶體、載入真實的 DAT 資源、畫面與等待直接返回） |
+| `fd2_execute_special_attack_skill.md` | 劍技過場：施法者 × 劍技，以替身執行（配置記憶體、載入真實的 DAT 資源、畫面與等待直接返回） |
 
 執行：
 

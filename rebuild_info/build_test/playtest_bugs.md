@@ -65,7 +65,7 @@ context 呼叫」的隱性契約。
 凡原版把多個相鄰全域當一塊連續記憶體存取（array 索引、或 struct punning），rebuild 若把它們 emit
 成多個獨立 scalar，linker 就把它們拆散、reader 讀到鄰居的 garbage。
 
-**B1 炙焰刀（劍聖必殺技 spell 0x1D）施法平移 crash**：`fd2_animate_bg_scroll_right_transition` 用
+**B1 炙焰刀（劍聖的劍技 spell 0x1D）施法平移 crash**：`fd2_animate_bg_scroll_right_transition` 用
 `bg_layer[idx % 3]` 把三個 BG layer 指標當 `uint32[3]`（0x5410B / 0x5410F / 0x54113）索引；emit
 成三個獨立 scalar 後被反序擺放（layer_2 反而在最低位址），reader 的 `[1]` / `[2]`
 讀到鄰居 spotlight_bg / split_bg_b 的 garbage 指標 → 餵 `fd2_rle_blit_sprite` wild read →

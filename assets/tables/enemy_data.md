@@ -44,7 +44,7 @@
 | `fd2_execute_attack_damage_calculation @ 0x1ECC7` | 目標的 `form_id` | 讀 `exp_per_level`，計算物理攻擊的經驗值 |
 | `fd2_calculate_combat_hit_outcome @ 0x29F72` | 目標的 `form_id` | 讀 `exp_per_level`，計算物理攻擊的經驗值 |
 
-出場數值與經驗值的算法、移動力的用途見 [`program_info/battle.md`](../../program_info/battle.md) 的「出場數值 pipeline」。
+出場數值與經驗值的算法、移動力的用途見 [`program_info/battle.md`](../../program_info/battle.md) 的「出場數值的計算」。
 
 ## 範例
 

@@ -64,7 +64,9 @@ commit：c530ae994
 | 算經驗值的三個函式以目標的 `form_id` 計算索引，只讀 +9 | ghidra 0x1C8A3-0x1C8BC fd2_apply_damage_and_award_xp；ghidra 0x1EFDB-0x1F00C fd2_execute_attack_damage_calculation；ghidra 0x2A212-0x2A243 fd2_calculate_combat_hit_outcome；src src/include/common.h:672 | 修改 | 原文一律寫 `char_id`；這三處讀的是 `runtime_char` +7 的 `form_id` |
 | `fd2_apply_damage_and_award_xp` 用於法術等非物理攻擊的傷害 | src src/battle/battle.c:350 fd2_calc_magic_damage；src src/spell/spelleff.c:1168-1170 fd2_cast_status_inflict_spell；src src/spell/spellcin.c:1144-1145 | 修改 | 原寫「法術 / 間接傷害路徑」，改成較明白的說法 |
 
-## L47-47 1:5159a7edd067
+## L47-47 1:3eb4eea19cf1
+
+commit：ea8993bc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

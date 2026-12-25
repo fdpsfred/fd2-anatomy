@@ -3,7 +3,9 @@
 判斷者：agent
 commit：4f5d16f7f
 
-## L3-6 3:2a884b13f2dd
+## L3-6 3:b137495ebae6
+
+commit：ea8993bc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -11,7 +13,9 @@ commit：4f5d16f7f
 | 戰場存檔在戰場選單存讀，CONTINUE 也讀它 | ghidra 0x1A251 fd2_field_menu_status_save_load_quit_dispatch；ghidra 0x26130 fd2_main_menu_dispatcher；src src/ui_menu/menufld.c:333-339 fd2_field_menu_status_save_load_quit_dispatch | 修改 | 原寫「game-time 與 main-menu 兩條入口」，沒有分清楚兩種存檔 |
 | slot 在酒店或沒有城鎮的章節開戰前存，由 LOAD 或酒店讀回 | ghidra 0x2CCB6 fd2_chapter_transition_menu；ghidra 0x2FD93, 0x2FDA9 fd2_run_town_tavern_menu；ghidra 0x26019 fd2_main_menu_dispatcher | 修改 | 原文沒有寫 slot 由哪裡存讀 |
 
-## L10-22 13:67f8c00a77cc
+## L10-22 13:c9814768bcea
+
+commit：ea8993bc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -36,7 +40,9 @@ commit：4f5d16f7f
 | +0x30C5 是戰場存檔的 chapter_id，0xFF 代表沒有 | ghidra 0x1FDD8, 0x1FDFC-0x1FE05 fd2_title_attract_and_main_menu；ghidra 0x1A06B-0x1A071 fd2_field_menu_status_save_load_quit_dispatch | 修改 | 同上 |
 | 三個選項的文字是 START、LOAD、CONTINUE | data FDOTHER.DAT[7]；src src/gfx/rndstat.c:944-970 fd2_render_title_menu_options；run 解出 FDOTHER.DAT 第 7 筆的第 1 至 6 張圖並讀圖 | 修改 | 原寫 NEW GAME / CONTINUE |
 
-## L36-42 5:9d16316a901b
+## L36-42 5:292505882085
+
+commit：ea8993bc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -64,7 +70,9 @@ commit：4f5d16f7f
 | 播放音樂、淡入、顯示回合數 | src src/life/main.c:512-535 fd2_load_save_and_init_engine | 修改 | 原文沒有寫，補上 |
 | 沒有戰場存檔時在戰場讀檔，遊戲會結束 | repo program_info/known_bugs.md；ghidra 0x10143-0x10147 fd2_load_save_and_init_engine；ghidra 0x19E25-0x19E71 fd2_field_menu_status_save_load_quit_dispatch；run 未修改的原版，以只有 slot 的存檔進第 2 章戰場選讀檔：印出 Out of Memory at Load FDFIELD.DAT Number:767!! 後結束 | 改成連結 | 正本是 known_bugs.md；原本在這裡重述成因 |
 
-## L68-73 4:898951f0ce24
+## L68-73 4:2c8c787137b3
+
+commit：ea8993bc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -73,7 +81,9 @@ commit：4f5d16f7f
 | 寫入的欄位、寫完再開啟選擇畫面、Esc 才離開 | ghidra 0x30090-0x301E6 fd2_save_current_state_to_slot；src src/save/save.c:397-446 fd2_save_current_state_to_slot | 修改 | 原來只寫「寫當前狀態到選定 slot」 |
 | 有城鎮的章節才顯示儲存完畢 | ghidra 0x30177-0x301D5 fd2_save_current_state_to_slot；data FDTXT.DAT[0]+0x1DC4 | 修改 | 新增 |
 
-## L77-87 8:f33ad0b61d45
+## L77-87 8:84cff03d1876
+
+commit：ea8993bc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -84,7 +94,9 @@ commit：4f5d16f7f
 | 酒店自己重建小圖快取並換城鎮資料；標題選單由 fd2_chapter_transition_menu 做 | ghidra 0x3034C-0x303C4 fd2_load_state_from_selected_slot；src src/field/chtrans.c:352-372,412-415 fd2_chapter_transition_menu | 修改 | 同上 |
 | 兩者都不比對 checksum | ghidra 0x25FCF-0x2600C fd2_main_menu_dispatcher；ghidra 0x3022A-0x30267 fd2_load_state_from_selected_slot；run 查 0x4DBB9 的呼叫者，只有 0x100AD、0x1A0FA、0x1FDE4、0x30133 四處 | 修改 | 原「讀流程」寫成一律比對；讀 slot 的兩處都沒有 |
 
-## L91-100 7:05dea6258a4a
+## L91-100 7:b8c5a09f52a5
+
+commit：ea8993bc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -98,16 +110,20 @@ commit：4f5d16f7f
 | 由呼叫者收起面板並釋放緩衝區 | src src/dialog/dialog.c:1179-1193 fd2_close_intro_dialog_with_slide_out；ghidra 0x2D31B-0x2D391 fd2_close_intro_dialog_with_slide_out | 修改 | 新增 |
 | 換過 slot 後滑出時反白跳回開啟時的那一列 | repo program_info/known_bugs.md；ghidra 0x306BD-0x30705 fd2_save_slot_selector_ui | 改成連結 | 正本是 known_bugs.md；原本在這裡重述成因，沒有連過去 |
 
-## L104-112 6:103f84eab93c
+## L104-112 6:919f9396861e
+
+commit：ea8993bc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 戰場上每個單位複製到名單中 char_id 相同的那一筆 | ghidra 0x11519-0x11576 fd2_save_runtime_char_to_template；src src/save/save.c:41-60 fd2_save_runtime_char_to_template | 修改 | 原來只提到「章末角色狀態回存」，補上內容 |
-| 第 1 到 29 章的結束函式都會執行；第 27 章只有接第 28 章時 | run 查 0x11506 的呼叫者，24 處分屬第 1-5、7、10-21、23-27、29 章；ghidra 0x232E3 fd2_chapter_06_end；ghidra 0x235B7 fd2_chapter_08_end；ghidra 0x235F4 fd2_chapter_09_end；ghidra 0x24613 fd2_chapter_22_end；ghidra 0x25487 fd2_chapter_28_end；src src/field/chend2.c:896-961 fd2_chapter_27_end；src src/field/chend2.c:1192 fd2_chapter_30_end | 修改 | 新增；第 6、8、9、22、28 章以 JMP 共用別章的結尾 |
+| 第 1 到 29 章的結束函式都會執行；第 27 章只有接第 28 章時 | run 查 0x11506 的呼叫者，24 處分屬第 1-5、7、10-21、23-27、29 章；ghidra 0x232E3 fd2_chapter_06_end；ghidra 0x235B7 fd2_chapter_08_end；ghidra 0x235F4 fd2_chapter_09_end；ghidra 0x24613 fd2_chapter_22_end；ghidra 0x25487 fd2_chapter_28_end；src src/field/chend2.c:896-961 fd2_chapter_27_end；src src/field/chend2.c:1196 fd2_chapter_30_end | 修改 | 新增；第 6、8、9、22、28 章以 JMP 共用別章的結尾 |
 | 清除六種狀態、旗標只留陣亡、HP 與 MP 補滿、重算屬性 | ghidra 0x1157E-0x115AC fd2_save_runtime_char_to_template；src src/save/save.c:60-67 fd2_save_runtime_char_to_template | 修改 | 新增 |
 | 索爾陣亡時他的資料不變 | ghidra 0x11561-0x11570 fd2_save_runtime_char_to_template | 修改 | 新增 |
 
-## L116-130 13:a394a5da9952
+## L116-130 13:cb7877ebfd1d
+
+commit：ea8993bc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

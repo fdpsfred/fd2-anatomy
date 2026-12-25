@@ -78,7 +78,9 @@ commit：4f5d16f7f
 | 開啟 FDICON.B24，依序填滿我方欄位 | ghidra 0x10A1B-0x10B17 fd2_load_chapter_battle_data | 保留 | |
 | 釋放出場位置表，再放置群組 0 | ghidra 0x10B24-0x10B3E fd2_load_chapter_battle_data | 保留 | |
 
-## L77-84 6:ec4620c5fa03
+## L77-84 6:6f0b36c5821f
+
+commit：ea8993bc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

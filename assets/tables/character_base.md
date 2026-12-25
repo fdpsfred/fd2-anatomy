@@ -45,7 +45,7 @@ IT（`equipped_items` 與 `carried_items`）、AP、DP、DX。
 出場紀錄的編號是 0x44 以上時是單位而不是角色，改用 [`enemy_data.md`](enemy_data.md) 的表。
 
 兩個函式都再從 [`character_growth.md`](character_growth.md) 的表取得同一名角色的最小成長，加到能力上。公式見
-[`program_info/battle.md`](../../program_info/battle.md) 的「出場數值 pipeline」；哪些角色最後以出場紀錄的等級、道具與法術留在隊伍中，見
+[`program_info/battle.md`](../../program_info/battle.md) 的「出場數值的計算」；哪些角色最後以出場紀錄的等級、道具與法術留在隊伍中，見
 [`assets/characters.md`](../characters.md) 的「由出場紀錄決定的角色」。
 
 ## 範例

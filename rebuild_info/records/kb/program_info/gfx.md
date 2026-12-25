@@ -10,7 +10,9 @@ commit：fb835e5ab
 | `src/gfx/` 的工作範圍 | src src/gfx/rndscene.c:92-117 fd2_composite_battle_frame；src src/gfx/rndstat.c:711-725 fd2_render_terrain_info_hud_panel；src src/gfx/rndmenu.c:192-215 fd2_render_town_screen；src src/gfx/palette.c:75-90 fd2_set_vga_palette_range | 保留 | |
 | mode 13h，畫面在 0xA0000 | ghidra 0x25D66-0x25D7B main；ghidra 0x11D12-0x11D36 fd2_composite_battle_frame | 保留 | |
 
-## L6-13 8:560527123884
+## L6-13 8:9b89ee2c3ed2
+
+commit：ea8993bc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -189,7 +191,9 @@ commit：fb835e5ab
 | 視窗外不畫 | ghidra 0x126F7 | 修改 | 原本沒有寫，補上 |
 | 游標圖是 FDOTHER.DAT[1] | ghidra 0x25C7D-0x25C92 main | 保留 | |
 
-## L139-139 1:99130b0166a0
+## L139-139 1:131d2bfbc869
+
+commit：ea8993bc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -203,7 +207,9 @@ commit：fb835e5ab
 | 麻痺的單位固定第 0 格並抖動 | ghidra 0x127F9-0x12810, 0x128E7-0x128EF, 0x12914-0x1291C fd2_paint_char_sprite_at_world_pos | 修改 | 同上 |
 | 已行動的單位變灰暗 | ghidra 0x12945-0x12970 fd2_paint_char_sprite_at_world_pos | 修改 | 同上 |
 
-## L145-146 2:5be5c8c6f348
+## L145-146 2:e178efc41069
+
+commit：ea8993bc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -229,7 +235,9 @@ commit：fb835e5ab
 | --- | --- | --- | --- |
 | 兩個旗標都不是 0 才畫 | ghidra 0x1AD0C-0x1AD24 fd2_render_terrain_info_hud_panel | 修改 | 同上 |
 
-## L157-160 4:c85fc6a39838
+## L157-160 4:6d736d2676b6
+
+commit：ea8993bc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

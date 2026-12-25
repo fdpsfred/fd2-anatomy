@@ -4,7 +4,7 @@
 每個單位 10 bytes，依單位編號排列。欄位的定義、索引與讀取的函式見 [`tables/enemy_data.md`](tables/enemy_data.md)。
 
 HP、MP、AP、DP、DX、經驗值六欄是每等級的係數，不是出場時的數值；移動力不隨等級改變。
-出場數值與經驗值的算法見 [`battle.md`](../program_info/battle.md#出場數值-pipeline)，
+出場數值與經驗值的算法見 [`battle.md`](../program_info/battle.md#出場數值的計算)，
 各章單位的等級由 FDFIELD.DAT 的出場紀錄決定（見 [`fdfield.md`](../resource_info/fdfield.md)）。
 
 以下按單位編號分成三段。名稱是遊戲名稱表的寫法，「（空白）」表示名稱頁沒有文字；

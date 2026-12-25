@@ -67,7 +67,7 @@
   `fd2_execute_ai_item_use`。
 - 攻擊的動畫：`fd2_animate_attack_hit_sequence`、`fd2_animate_combat_hit_with_hp_drain`。
 - 使用道具的效果：`fd2_apply_use_effect_dispatch`。
-- 選單、商店與背包：`fd2_player_inline_action_menu_dispatch`、`fd2_item_command_menu_dispatch`、
+- 選單、商店與道具欄：`fd2_player_inline_action_menu_dispatch`、`fd2_item_command_menu_dispatch`、
   `fd2_inventory_grid_input_step`、`fd2_render_inventory_item_grid`、`fd2_render_shop_item_grid`、`fd2_run_buy_item_menu`、
   `fd2_run_sell_item_menu`、`fd2_check_job_can_equip_item`、`fd2_compute_equipped_stats_with_item_preview`。
 

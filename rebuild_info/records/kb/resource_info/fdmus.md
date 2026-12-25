@@ -37,7 +37,9 @@ commit：647bd3fbc
 | 也找 RBRN，15 首都沒有 | ghidra 0x44141-0x44159 AIL_internal_init_sequence_inner；run 同一腳本，15 筆都沒有 RBRN | 修改 | 補充 |
 | 事件的編碼見 rules.md | repo tools/media_convert/rules.md:71-96 | 保留 | |
 
-## L28-51 23:914a7354421f
+## L28-51 23:8f31240123eb
+
+commit：ea8993bc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

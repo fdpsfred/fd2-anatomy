@@ -57,11 +57,13 @@ commit：58bafc84d
 | 索爾固定在隊伍第一格，陣亡就戰敗 | src src/util/misc.c:268-304 fd2_reorder_party_by_selection；src src/util/misc.c:338-377 fd2_pin_required_char_to_party_slot1；src src/battle/btl_turn.c:374-377 fd2_check_battle_end_condition | 修改 | 原寫「主角；任章死即 lose」，改用中文並寫明判斷的是第一格 |
 | 凱麗登場的條件 | src src/field/chevt1.c:1126-1127 fd2_chapter_event_handler_19__ch7_first_time；src src/field/chevt1.c:1156-1158 fd2_chapter_event_handler_1a__ch7_char_cond；data FDFIELD.DAT[19]+0x3-0x5；data FDFIELD.DAT[19]+0x33-0x34 | 修改 | 原表只寫旗標編號，補上旗標怎麼來 |
 
-## L51-53 3:d9f90b1c68c6
+## L51-53 3:8c734d28f595
+
+commit：ea8993bc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 基礎值表在 0x61DA1，每名角色一筆 | ghidra 0x61DA1-0x620A0 data_fd2_battle_character_base_table；src src/table/btltab3.c:638 data_fd2_battle_character_base_table | 保留 | |
+| 基礎值表在 0x61DA1，每名角色一筆 | ghidra 0x61DA1-0x620A0 data_fd2_battle_character_base_table；src src/table/btltab3.c:641 data_fd2_battle_character_base_table | 保留 | |
 | 欄位說明見 character_base.md | repo assets/tables/character_base.md | 改成連結 | 原本已指向它，改成 Markdown 連結 |
 | HP、MP 是 1 級的值，AP、DP、DX 是還沒加上成長的值 | ghidra 0x112EE-0x1131B, 0x113D5-0x11422 fd2_init_runtime_char_from_base_growth；ghidra 0x10E42-0x10EB9 fd2_init_runtime_char_for_battle | 修改 | 原文只寫公式，改成說明表中的數字是什麼 |
 | 出場能力的公式 | repo program_info/battle.md | 改成連結 | 原文重複寫了 `program_info/battle.md` 的公式；敵人的算法不屬於這份文件，刪去 |

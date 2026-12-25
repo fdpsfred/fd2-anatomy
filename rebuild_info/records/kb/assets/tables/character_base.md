@@ -59,7 +59,9 @@ commit：c530ae994
 | 出場函式的等級、法術與道具取自出場紀錄，其他欄位取自本表 | ghidra 0x10D8A-0x10D8E, 0x10E4E-0x10EAA, 0x10F06-0x10F4B, 0x10F7F-0x10F8D fd2_init_runtime_char_for_battle | 修改 | 原寫出場時由本表建立整個單位，沒有區分這三項 |
 | 編號 0x44 以上改用敵方資料表 | ghidra 0x10D99-0x10DAC fd2_init_runtime_char_for_battle；src src/include/common.h:527 | 保留 | |
 
-## L47-49 3:167c09d50d43
+## L47-49 3:2d548f577a5f
+
+commit：ea8993bc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

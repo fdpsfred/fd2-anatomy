@@ -27,8 +27,8 @@
 |---|---|---|
 | [`input.md`](input.md) | `src/input/` | 等待與讀取按鍵的函式、掃描碼、選擇目標格、以 BIOS tick 計時 |
 | [`ui_menu.md`](ui_menu.md) | `src/ui_menu/` 的 `menu.c`、`cursor.c`、`menufld.c`、`menucfg.c`，與 `status.c` 的一部分 | 戰場上的操作：各按鍵、游標與捲動、移動與行動選單、道具選單、寶箱、指令選單與設定、戰術俯瞰圖 |
-| [`town_menu.md`](town_menu.md) | `src/ui_menu/` 的 `chintro.c`、`shop.c`、`promote.c`、`status.c`，與 `src/field/chtrans.c` 的一部分 | 章節之間的畫面：城鎮、商店、酒店、教會、轉職、復活、出戰編成，以及戰場也會用到的角色狀態畫面與背包 |
-| [`save.md`](save.md) | `src/save/` | 存讀檔：標題選單、戰場存檔、slot 存檔，以及章節結束時寫回隊伍名單 |
+| [`town_menu.md`](town_menu.md) | `src/ui_menu/` 的 `chintro.c`、`shop.c`、`promote.c`、`status.c`，與 `src/field/chtrans.c` 的一部分 | 章節之間的畫面：城鎮、商店、酒店、教會、轉職、復活、出戰編成，以及戰場也會用到的角色狀態畫面與道具欄 |
+| [`save.md`](save.md) | `src/save/` | 存讀檔：標題選單、戰場存檔、存檔欄位，以及章節結束時寫回隊伍名單 |
 
 ## 畫面與聲音
 

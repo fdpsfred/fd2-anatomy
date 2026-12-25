@@ -54,7 +54,7 @@ HP、MP、AP、DP、DX 各一欄，每欄 47 條橫條，把每名角色的每�
 - 加入時機與條件的文字取自 [`assets/characters.md`](../../assets/characters.md)「加入時機」（`gen_growth.py` 的 `_joins()` 依那裡的表格欄位與「見表後說明」的寫法解析）；章次由測試和遊戲的加入流程核對。
 - 凱拉斯轉職成聖戰士會使遊戲停住，所以不列入，見 [`program_info/known_bugs.md`](../../program_info/known_bugs.md) 第 1 項。
 - 最大成長是上界減 1，上界與最小值相等時就是最小值，見 [`assets/tables/character_growth.md`](../../assets/tables/character_growth.md)；出場與升級的公式見
-  [`program_info/battle.md`](../../program_info/battle.md) 的「出場數值 pipeline」與「升級與屬性成長」；轉職的目標、道具與移動力加成見
+  [`program_info/battle.md`](../../program_info/battle.md) 的「出場數值的計算」與「升級與屬性成長」；轉職的目標、道具與移動力加成見
   [`assets/tables/class_promotion.md`](../../assets/tables/class_promotion.md)。
 
 ## 攻略本的錯誤

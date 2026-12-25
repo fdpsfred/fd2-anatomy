@@ -28,7 +28,9 @@ commit：3582bba4d
 | 0x20 以上是召喚；0x18 與 0x1C～0x1F 是劍技；其餘由函式本身處理 | ghidra 0x2A7B3-0x2A802 fd2_play_spell_cast_sequence | 修改 | 名稱「必殺技」改成法術表用的「劍技」 |
 | 函式不檢查法術編號；動畫函式表只有 0x00～0x09，由呼叫者保證不超出；非敵方施法者的效果圖表缺咒殺術 | ghidra 0x2A784-0x2A7AF fd2_play_spell_cast_sequence；ghidra 0x2AACB fd2_play_spell_cast_sequence；ghidra 0x2AC2C fd2_play_spell_cast_sequence；run 以 FDFIELD.DAT 全部 33 份配置的出場紀錄計算，有法術 0x09 的只有第 25 章第 2～5 筆、第 26 章第 5～9 筆、第 29 章第 1 筆，隊伍都是敵方 | 修改 | 新增；原文沒有寫 |
 
-## L50-73 21:70f6978c95dd
+## L50-73 21:db2de83698ee
+
+commit：ea8993bc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -42,7 +44,7 @@ commit：3582bba4d
 | 0x14、0x15 解除狀態，0x16、0x1A、0x1B 附加狀態 | ghidra 0x22A9F fd2_cast_spell_14_dispatch；ghidra 0x22AE0 fd2_apply_status_effect_with_anim；ghidra 0x22BF7 fd2_cast_spell_16_dispatch；ghidra 0x22D12 fd2_cast_status_inflict_spell_wrapper；repo assets/proper_nouns.md | 修改 | 法術名改成正名：「祛麻」是袪麻術，「封咒／毒擊／麻痺」是封咒術、毒擊術、麻庳術 |
 | 0x17 傳送術、0x19 行動術 | ghidra 0x2218A-0x22252 fd2_cast_spell_17_teleport；ghidra 0x22C04-0x22CBE fd2_execute_reactivate_spell_id_25 | 保留 | |
 | 第 0x18 項與第 0x10 項同是 0x22153；破龍擊走全螢幕演出，電腦評 0 分，所以用不到這一項 | ghidra 0x1D419-0x1D43C fd2_spell_selection_menu_main；ghidra 0x15D7E-0x15D98 fd2_score_spell_candidate；ghidra 0x22153-0x2217A fd2_cast_spell_10_variant_b；src src/include/common.h:631 | 保留 | |
-| MP 由 `fd2_deduct_caster_mp` 扣除，不檢查夠不夠；魔刃術傳的是魔鎧術的編號 | ghidra 0x1CAAD-0x1CAC5 fd2_deduct_caster_mp；ghidra 0x226FE-0x22704 fd2_cast_spell_11_ap_boost；repo assets/spells.md | 修改 | 新增；原文沒有寫 |
+| MP 由 `fd2_deduct_caster_mp` 扣除，不檢查夠不夠；魔刃術傳的是魔鎧術的編號，是沒有影響的缺陷 | ghidra 0x1CAAD-0x1CAC5 fd2_deduct_caster_mp；ghidra 0x226FE-0x22704 fd2_cast_spell_11_ap_boost；repo assets/spells.md；repo program_info/known_bugs.md | 修改 | 為什麼沒有影響寫在 known_bugs.md |
 
 ## L79-86 8:2947eb3d73a5
 
@@ -64,7 +66,9 @@ commit：3582bba4d
 | Enter、Space 確認時 MP 要足夠；Esc 取消 | ghidra 0x1D671-0x1D6C1 fd2_spell_select_input_loop | 保留 | |
 | 回傳值 −1、0、1 | src src/include/spell.h:103-107；ghidra 0x1D3C9-0x1D3EE fd2_spell_selection_menu_main；ghidra 0x1D4BB fd2_spell_selection_menu_main；ghidra 0x19014-0x1901B fd2_player_inline_action_menu_dispatch | 修改 | 原文只寫了取消選目標的回傳值 |
 
-## L101-111 9:6a389a908a70
+## L101-111 9:81a74fbbc283
+
+commit：ea8993bc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -110,7 +114,9 @@ commit：3582bba4d
 | 淡出 10 格，範圍不變 | ghidra 0x2266C-0x226E3 fd2_animate_warp_light_fade_out | 保留 | |
 | 其他使用處 | ghidra 0x33FA6 fd2_cinematic_warp_char_to_tile；ghidra 0x2541F fd2_chapter_27_end；ghidra 0x25535 fd2_chapter_29_end | 修改 | 新增；原文只寫了傳送術 |
 
-## L163-174 11:b96cb28d40d7
+## L163-174 11:98bedd5b5c27
+
+commit：ea8993bc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -122,7 +128,7 @@ commit：3582bba4d
 | 命中姿勢數：羅德曼 8 個，其餘 1 個 | run 解 FIGANI.DAT 中形態 0x12、0x13、0x20、0x22 的施法姿勢表，第二段 kind 等於 1 的姿勢數依序是 1、8、1、1；repo resource_info/figani.md | 修改 | 新增 |
 | 背景、地形底座與姿勢的資源檔 | ghidra 0x2787F-0x278C5 fd2_execute_special_attack_skill；ghidra 0x279F0-0x27A14 fd2_execute_special_attack_skill；repo resource_info/tai.md | 修改 | 原寫 TAI.DAT 是背景層；它是右側單位腳下的地形底座 |
 | 淒煌斬同一個畫面，其他捲動到每個目標 | ghidra 0x27981-0x279C9 fd2_execute_special_attack_skill；ghidra 0x27B85-0x27BC6 fd2_execute_special_attack_skill | 修改 | 原寫「全角色對角色疊繪」，沒有說明差別 |
-| 背景圖 free 兩次，沒有影響 | ghidra 0x27E80-0x27EB2 fd2_execute_special_attack_skill；ghidra 0x3D331 | 修改 | 新增 |
+| 背景圖 free 兩次，沒有影響 | ghidra 0x27E80-0x27EB2 fd2_execute_special_attack_skill；ghidra 0x3D331；repo program_info/known_bugs.md | 改成連結 | 為什麼沒有影響寫在 known_bugs.md |
 
 ## L178-186 8:1c2483e57d4a
 
@@ -131,7 +137,9 @@ commit：3582bba4d
 | 演出的順序、顏色與漸變 | repo program_info/anim.md；ghidra 0x2811B-0x2854E fd2_execute_summon_spell_cast | 改成連結 | 原文重寫演出步驟與四張表的位址，正本是 anim.md |
 | 四種效果 | ghidra 0x2857F-0x286B0 fd2_execute_summon_spell_cast；src src/spell/spellcin.c:1493-1537 fd2_execute_summon_spell_cast | 修改 | 原寫補血 800；800 是基礎值，實際是 720～799 |
 
-## L192-206 12:530ccc81d825
+## L192-205 11:a6a10f410020
+
+commit：ea8993bc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -141,9 +149,9 @@ commit：3582bba4d
 | 結束時清經驗值，再處理陣亡與掉落 | ghidra 0x21046-0x21077 fd2_apply_use_effect_dispatch | 保留 | |
 | 六種永久提高能力的道具與借用的動畫 | ghidra 0x20D52-0x20DB3 fd2_apply_use_effect_dispatch；ghidra 0x20ED0-0x20F4B fd2_apply_use_effect_dispatch；repo assets/tables/item_effect.md | 修改 | 原寫「永久屬性卷軸」；遊戲中沒有卷軸 |
 | 16-bit 加法會動到 `exp`，所以先存後還原 | ghidra 0x210D8 fd2_apply_item_stat_modifier_with_anim；ghidra 0x20F25-0x20F5A fd2_apply_use_effect_dispatch；src src/include/common.h:660-700 | 修改 | 舊欄名改成 `move_range` 與 `exp` |
-| 能力加在第一個目標，重算的是使用者；現有道具沒有影響 | ghidra 0x210BB-0x210D8 fd2_apply_item_stat_modifier_with_anim；ghidra 0x210FC-0x21100 fd2_apply_item_stat_modifier_with_anim；repo assets/tables/item_effect.md | 修改 | 新增 |
+| 能力加在第一個目標，重算的是使用者；現有道具沒有影響 | ghidra 0x210BB-0x210D8 fd2_apply_item_stat_modifier_with_anim；ghidra 0x210FC-0x21100 fd2_apply_item_stat_modifier_with_anim；repo assets/tables/item_effect.md；repo program_info/known_bugs.md | 改成連結 | 修改道具表時的後果寫在 known_bugs.md |
 
-## L210-229 17:5703b4547f43
+## L209-228 17:5703b4547f43
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -156,7 +164,7 @@ commit：3582bba4d
 | 基礎值 10 一定算出 9 | ghidra 0x1C947-0x1C982 fd2_apply_hp_heal_and_award_xp；ghidra 0x1C850-0x1C891 fd2_apply_damage_and_award_xp；ghidra 0x22B8C fd2_cast_status_cure_spell；ghidra 0x22DD0 fd2_cast_status_inflict_spell | 修改 | 新增 |
 | 亂數產生器 | repo program_info/battle.md | 改成連結 | 正本是 battle.md |
 
-## L233-249 14:4ad4482cdf03
+## L237-253 14:4ad4482cdf03
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -168,7 +176,7 @@ commit：3582bba4d
 | 玩家施法後除以施法者的等級；職業編號大於 8 加 30，沒有上限 | ghidra 0x19029-0x19045 fd2_player_inline_action_menu_dispatch | 修改 | 原寫「若為進階職業」；這裡只比較大於 8，0x19 以上也加 |
 | 電腦施法後清成 0 | ghidra 0x1546A fd2_execute_ai_offensive_spell | 修改 | 新增 |
 
-## L253-262 8:8b59fdf77ab1
+## L266-275 8:8b59fdf77ab1
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -178,14 +186,14 @@ commit：3582bba4d
 | 沒有法術或被封咒時停用 | ghidra 0x18E8A-0x18EC8 fd2_player_inline_action_menu_dispatch | 修改 | 「沉默」改成封咒，舊欄名 combat_aux_block 刪去 |
 | 「攻擊」看武器與射程內的敵人 | ghidra 0x18DB7-0x18E38 fd2_player_inline_action_menu_dispatch | 修改 | 原文只說不受移動影響，補上實際條件 |
 
-## L266-267 2:6c9a474ae52d
+## L232-233 2:6c9a474ae52d
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 設定 `flags` 的 bit 7 | ghidra 0x13512-0x13535 fd2_mark_char_acted_this_turn；src src/battle/btl_turn.c:206-209 fd2_mark_char_acted_this_turn | 保留 | |
 | 敵方階段與新的玩家回合開始時清除全部單位 | src src/battle/btl_turn.c:715 fd2_run_full_turn_cycle；src src/battle/btl_turn.c:742 fd2_run_full_turn_cycle；src src/battle/btl_init.c:440-451 fd2_clear_all_chars_acted_flag | 修改 | 原寫這個函式在 btl_turn.c；它定義在 btl_init.c，由 btl_turn.c 呼叫 |
 
-## L271-276 5:421272c5fb5c
+## L257-262 5:421272c5fb5c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

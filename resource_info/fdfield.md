@@ -120,7 +120,7 @@ chapter_id 31 的回合事件、踩格事件與寶物三張表和第 1 章完全
 第 9、27–30 章共有 11 項的 `turn` 是 0xFF 而 `handler_idx` 有效：這些項目等劇情函式在戰鬥中寫入回合數才會觸發。
 其中第 27 章第 2 項（`handler_idx` 0x41）沒有任何函式寫入它的回合，所以不會觸發。
 
-觸發流程見 [field.md](../program_info/field.md#fdfield-事件派遣機制canonical)。
+觸發流程見 [field.md](../program_info/field.md#劇情事件怎麼觸發)。
 
 ### 踩格事件 `tile_step_event`（2 bytes）
 

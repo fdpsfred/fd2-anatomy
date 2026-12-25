@@ -57,7 +57,7 @@ struct 定義在 `src/include/table.h`，資料在 `src/table/btltab3.c`。緊�
 | `fd2_execute_class_promotion_with_dialog @ 0x31602` | 轉職：以新形態的那一筆讓五項能力各成長一次，不看 `spell_learning_idx` |
 
 升級與轉職的成長都由 `fd2_roll_stat_gain_and_show_message @ 0x1E529` 決定，讀 `max` 的只有這個函式。出場能力與成長的公式見
-[`program_info/battle.md`](../../program_info/battle.md) 的「出場數值 pipeline」與「升級與屬性成長」。
+[`program_info/battle.md`](../../program_info/battle.md) 的「出場數值的計算」與「升級與屬性成長」。
 
 ## 「升級必最大成長」修改版執行檔
 

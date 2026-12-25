@@ -26,13 +26,15 @@ commit：e79c944bf
 | pathfind.md 的程式與內容 | repo program_info/pathfind.md；repo src/util/pathfnd.c | 修改 | 原寫「per-job 移動成本表」；那張表的正本在 assets/tables/movement_cost.md，這份寫的是各函式選用哪一列 |
 | field.md 的程式與內容 | repo program_info/field.md；run 列出 src/field/ 的檔案，與文件開頭的表相同 | 修改 | 原寫「30 章 handler、chapter jump table」等；改列現在的主題，補上過場走位腳本 |
 
-## L26-31 6:80b3ba7e904b
+## L26-31 6:326f159598a5
+
+commit：ea8993bc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | input.md 的程式與內容 | repo program_info/input.md；repo src/input/input.c | 修改 | 補上選擇目標格，用語改成白話 |
-| ui_menu.md 的程式與內容 | repo program_info/ui_menu.md；src src/ui_menu/menu.c:197 fd2_game_main_loop；src src/ui_menu/cursor.c:36 fd2_cursor_move_up；src src/ui_menu/menufld.c:43 fd2_handle_tile_event_interaction；src src/ui_menu/menucfg.c:33 fd2_game_options_menu_loop；src src/ui_menu/status.c:444 fd2_open_party_status_overview_screen | 修改 | 原漏列 `status.c`，也沒有提道具選單、寶箱與俯瞰圖 |
-| town_menu.md 的程式與內容 | repo program_info/town_menu.md；src src/ui_menu/chintro.c:292 fd2_run_town_tavern_menu；src src/ui_menu/shop.c:262 fd2_run_buy_item_menu；src src/ui_menu/promote.c:888 fd2_run_revive_menu_main；src src/ui_menu/status.c:273 fd2_open_char_status_screen；repo src/field/chtrans.c | 修改 | 原漏列 `chtrans.c`，也沒有提酒店、教會、復活、出戰編成與背包 |
+| ui_menu.md 的程式與內容 | repo program_info/ui_menu.md；src src/ui_menu/menu.c:199 fd2_game_main_loop；src src/ui_menu/cursor.c:36 fd2_cursor_move_up；src src/ui_menu/menufld.c:44 fd2_handle_tile_event_interaction；src src/ui_menu/menucfg.c:33 fd2_game_options_menu_loop；src src/ui_menu/status.c:444 fd2_open_party_status_overview_screen | 修改 | 原漏列 `status.c`，也沒有提道具選單、寶箱與俯瞰圖 |
+| town_menu.md 的程式與內容 | repo program_info/town_menu.md；src src/ui_menu/chintro.c:292 fd2_run_town_tavern_menu；src src/ui_menu/shop.c:262 fd2_run_buy_item_menu；src src/ui_menu/promote.c:890 fd2_run_revive_menu_main；src src/ui_menu/status.c:273 fd2_open_char_status_screen；repo src/field/chtrans.c | 修改 | 原漏列 `chtrans.c`，也沒有提酒店、教會、復活、出戰編成與背包 |
 | save.md 的程式與內容 | repo program_info/save.md；src src/save/save.c:34 fd2_save_runtime_char_to_template | 修改 | 原寫「FD2.TMP portrait roundtrip」；FD2.TMP 存的是地圖小圖快取，不是頭像，說明在 rsrc.md。加擾與 checksum 的正本是 resource_info/save_format.md |
 
 ## L35-41 7:d6d2c17a28da

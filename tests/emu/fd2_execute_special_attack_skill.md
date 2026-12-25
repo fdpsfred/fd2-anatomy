@@ -2,7 +2,7 @@
 
 這份規格是 `tools/emu/` 的驗收輸入：確認過場類的計算類函式能以替身在兩邊跑到返回並比對。它不是逐函式改寫時的判斷者紀錄（`rebuild_info/records/emulation/`）：輸入範圍只取到能跑通的最小集合，替身的取捨也沒有逐一依 asm 論證，這個函式自己的單位改寫時要另寫。
 
-輸入：CH02 戰場起點；施法者 0～1 × 必殺技 0x1C、0x1D × 一個目標（單位 11，以 `patch buf3+0` 放進目標陣列）× 種子 0，共 4 次執行，每次約 11 萬步。
+輸入：CH02 戰場起點；施法者 0～1 × 劍技 0x1C、0x1D × 一個目標（單位 11，以 `patch buf3+0` 放進目標陣列）× 種子 0，共 4 次執行，每次約 11 萬步。
 
 替身：`malloc` 由工具配置、`fd2_load_dat_resource` 由工具載入真實的 DAT 資源、`free` 與畫面、調色盤、音效、等待 BIOS tick、讀 FDICON 的 callee 直接返回。計算 HP 的 fd2_apply_damage_and_award_xp、fd2_read_tile_attribute_at_pos、fd2_resolve_terrain_for_aoe_targets、fd2_step_figani_pose_animation 與 `memset` 照常執行。堆積擁有者與指標欄位是函式讀到的堆積指標全域。
 
