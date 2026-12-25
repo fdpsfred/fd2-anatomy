@@ -75,11 +75,11 @@ loader 只讀 `+0xA5` 的 frame_count；frame 幾何 320×200 是全螢幕固定
 
 | idx | frame 數 | 播放場景 | caller |
 |---|---|---|---|
-| 0 | 96 | 第 21 章隱藏關解鎖 cinematic 中段白閃過場；亦作 title-attract credit 捲動的 cinematic 插入 | `fd2_play_chapter_21_hidden_stage_unlock_cinematic`、`fd2_title_attract_and_main_menu` |
-| 1 | 51 | title-attract 序列 Phase 7 的 clear-status 面板 zoom-in reveal；唯一會觸發 FDOTHER[0x4E] chime SFX 的 idx | `fd2_title_attract_and_main_menu` |
+| 0 | 96 | 第 21 章隱藏關解鎖 cinematic 中段白閃過場；亦作 片頭捲動畫面中的插入 | `fd2_play_chapter_21_hidden_stage_unlock_cinematic`、`fd2_title_attract_and_main_menu` |
+| 1 | 51 | 片頭序列最後，標題主選單面板的出現動畫；唯一會觸發 FDOTHER[0x4E] chime SFX 的 idx | `fd2_title_attract_and_main_menu` |
 | 2 | 26 | game-ending cinematic 中段 ANI（title frame 淡入後） | `fd2_play_game_ending_cinematic` |
 | 3 | 28 | title-attract 序列 Phase 3 中段 ANI（配 palette FDOTHER[0x63]） | `fd2_title_attract_and_main_menu` |
-| 4 | 12 | title-attract credit 捲動 cinematic 插入（scroll row 0x14A） | `fd2_title_attract_and_main_menu` → `fd2_load_and_fade_in_cinematic_image` |
+| 4 | 12 | 片頭捲動畫面中的插入（scroll row 0x14A） | `fd2_title_attract_and_main_menu` → `fd2_load_and_fade_in_cinematic_image` |
 | 5 | 35 | 同上（row 0x14A 第二段） | 同上 |
 | 6 | 12 | 同上（row 0xD2） | 同上 |
 | 7 | 17 | 同上（row 0xD2 第二段） | 同上 |
@@ -88,4 +88,4 @@ loader 只讀 `+0xA5` 的 frame_count；frame 幾何 320×200 是全螢幕固定
 全 ANI.DAT 載入皆透過 `fd2_play_ani_file_animation_sequence`。player 對 `anim_idx == 1`
 特別載入 FDOTHER[0x4E]（nested archive 1 sub-entry 的 chime SFX），在 frame 0 播放、
 結束時停播並釋放；其餘 idx 不帶 SFX。idx 4..8 皆走 `fd2_load_and_fade_in_cinematic_image`
-包裝（載入 palette → 播 ANI → 淡出），在 ending credit 捲動計數到特定 row 時插播。
+包裝（載入 palette → 播 ANI → 淡出），在片頭畫面捲動到特定 row 時插播。

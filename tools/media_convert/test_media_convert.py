@@ -362,11 +362,11 @@ class Music(unittest.TestCase):
                           (10, "80 3c 00"), (10, "b2 40 00"), (10, "ff 2f")])
 
     def test_events_the_sequencer_treats_specially_are_refused(self):
-        for c in (0x06, *range(0x6C, 0x70), *range(0x73, 0x78)):
+        for c in (0x06, *range(0x6C, 0x71), *range(0x73, 0x78)):
             with self.assertRaises(ValueError, msg=hex(c)):
                 self.song(f"B0{c:02x}00 FF2F00")
-        self.assertEqual(self.song("B07000 FF2F00"), [(0, "b0 70 00"), (0, "ff 2f")])
-        for ev in ("F00100 FF2F00", "803C00 FF2F00", "D000 FF2F00", "903C4010" * 33 + "FF2F00"):
+        self.assertEqual(self.song("B07100 FF2F00"), [(0, "b0 71 00"), (0, "ff 2f")])
+        for ev in ("F00100 FF2F00", "803C00 FF2F00", "D000 FF2F00", "903C4010" * 33 + "FF2F00", "903C4010"):
             with self.assertRaises(ValueError, msg=ev):
                 self.song(ev)
         self.song("903C4010" * 32 + "FF2F00")

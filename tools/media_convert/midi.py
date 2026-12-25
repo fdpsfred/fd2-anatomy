@@ -13,8 +13,9 @@ NOTE_SLOTS = 32                    # sounding notes a sequence can hold (0x433F0
 NOTE_OFF, NOTE_ON, CONTROLLER, PROGRAM, BEND = 0x80, 0x90, 0xB0, 0xC0, 0xE0
 META, TEXT, PORT, END, SET_TEMPO, TIME_SIGNATURE, KEY_SIGNATURE = 0xFF, 0x01, 0x21, 0x2F, 0x51, 0x58, 0x59
 SUSTAIN = 0x40
-# Controllers the sequencer acts on instead of only passing them on (0x42630); no track has one.
-SEQUENCER_CONTROLLERS = {0x06, *range(0x6C, 0x70), *range(0x73, 0x78)}
+# Controllers the sequencer acts on instead of only passing them on (0x42630), and 0x70, which it resets at
+# the end (0x444F4); no track has one.
+SEQUENCER_CONTROLLERS = {0x06, *range(0x6C, 0x71), *range(0x73, 0x78)}
 
 
 def _number(data: bytes, at: int) -> tuple[int, int]:
@@ -107,8 +108,12 @@ def _play(ev: bytes) -> list[tuple[int, bytes]]:
 
 def from_xmidi(xmi: bytes) -> bytes:
     """A format 0 MIDI file of one pass over an XMIDI file with one song."""
+    try:
+        events = _play(_events(xmi))
+    except IndexError:
+        raise ValueError("XMIDI 的事件沒有結尾") from None
     track, last = [b"\0" + _meta(SET_TEMPO, TEMPO.to_bytes(3, "big"))], 0
-    for time, event in _play(_events(xmi)):
+    for time, event in events:
         track.append(_as_number(time - last) + event)
         last = time
     body = b"".join(track)
