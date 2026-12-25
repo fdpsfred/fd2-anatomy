@@ -97,7 +97,7 @@ K-42	program_info/rsrc.md	kb39_followups.tsv n=42	rsrc.md：「已在快取則�
 K-43	program_info/dialog.md	kb39_followups.tsv n=43	dialog.md「地圖小圖快取（FDICON.B24）」與 rsrc.md 重複，改連結；`pSprite_state[0]` 現名 sprite_slot（+0x02）。	
 K-44	program_info/known_bugs.md	kb39_followups.tsv n=44	known_bugs.md 凱拉斯轉職：0x30 是形態不是頭像；FDICON.B24 中形態 0x30 只有朝下的 3 張，其餘 9 張全透明（仍是合法資料，不能當成當機原因）。	
 K-45	program_info/table.md	kb39_followups.tsv n=45	table.md 63、64 行：「29 實體列 × 7 B（job 0..0x1A 可定址）」「job_id（0..0x1A）」改 0x00..0x1C；兩個存取函式都不檢查範圍（0x4E53E-0x4E554、0x4E555-0x4E56B）；64 行「移動類別（0x13 飛行、0x10 特殊單位）」是龍騎士、鬥士的職業編號。	成立，已改。兩張表的索引都寫成 0x00～0x1C，並寫明不檢查範圍（0x4E53E-0x4E554、0x4E555-0x4E56B）；0x13、0x10 是龍騎士與鬥士的職業編號，改連到 movement_cost.md。
-K-46	program_info/pathfind.md	kb39_followups.tsv n=46	pathfind.md「Per-job 移動成本表選定」：同上；「特殊單位 0x1C」是達克塞；`portrait_id`（+0x07）應為 form_id；AI 換用劍士的函式漏了 fd2_ai_seek_optimal_position（0x14175）；移動力的來源漏了風精之羽（0x20F0A-0x20F57、0x210D8）。換用哪一列的完整敘述也寫在 assets/tables/movement_cost.md，兩份留一份正本，另一份改連結。	
+K-46	program_info/pathfind.md	kb39_followups.tsv n=46	pathfind.md「Per-job 移動成本表選定」：同上；「特殊單位 0x1C」是達克塞；`portrait_id`（+0x07）應為 form_id；AI 換用劍士的函式漏了 fd2_ai_seek_optimal_position（0x14175）；移動力的來源漏了風精之羽（0x20F0A-0x20F57、0x210D8）。換用哪一列的完整敘述也寫在 assets/tables/movement_cost.md，兩份留一份正本，另一份改連結。	成立，已改：0x1C 是達克塞、+0x07 是 form_id（0x188F9、0x116BA），補上 fd2_ai_seek_optimal_position（0x1416C-0x14175）與風精之羽（0x20F0A-0x20F57、0x210D8）。各列數值與呼叫者清單以 assets/tables/movement_cost.md 為正本並改成連結，pathfind.md 只留各函式怎麼判斷換列。
 K-47	program_info/town_menu.md	kb39_followups.tsv n=47	town_menu.md：沒有寫 G 鍵依序換曲（0x2CE4D-0x2CE6D）。audio.md：0x10、0x11 是轉職與復活的樂曲、友軍行動時不換曲（0x1A4C5-0x1A51D）可補。	
 K-47	program_info/audio.md	kb39_followups.tsv n=47	town_menu.md：沒有寫 G 鍵依序換曲（0x2CE4D-0x2CE6D）。audio.md：0x10、0x11 是轉職與復活的樂曲、友軍行動時不換曲（0x1A4C5-0x1A51D）可補。	
 K-48	program_info/dialog.md	kb39_followups.tsv n=48	dialog.md「字模渲染」（約 104 行）：「glyph_idx != 10（空白跳過）」錯；10 是字母 A 的字模，程式遇到它只填背景（0x4EA9B–0x4EA9E）；空白是 0x00B5。	
@@ -130,7 +130,7 @@ C-53a4d	program_info/field.md	第 42 張 Comments：第 60 張第三批	object2_
 C-53a4d	program_info/rsrc.md	第 42 張 Comments：第 60 張第三批	object2_00053a4d：出場紀錄 +0x15 不是 race	成立：+0x15 與出場群組編號比較（0x10BE4～0x10BEA），不是種族；正文已寫成 `spawn_group`。
 C-52539	program_info/table.md	第 42 張 Comments：第 60 張第三批	object2_00052539：每章分類表是「沒有開場選單的章節」	成立，已改。0x526B9 寫成「各章有沒有城鎮」（0x2CBF2-0x2CBFE），劇情章／戰鬥章的說法已刪除。
 C-52539	program_info/town_menu.md	第 42 張 Comments：第 60 張第三批	object2_00052539：每章分類表是「沒有開場選單的章節」	
-C-60000	program_info/pathfind.md	第 42 張 Comments：第 60 張第四批	object3_00060000：0x60060 是圖塊屬性表，讀 terrain_class 當成本列索引（0x4E170-0x4E188、0x4E204-0x4E207、0x14191）；第 97、210 行	
+C-60000	program_info/pathfind.md	第 42 張 Comments：第 60 張第四批	object3_00060000：0x60060 是圖塊屬性表，讀 terrain_class 當成本列索引（0x4E170-0x4E188、0x4E204-0x4E207、0x14191）；第 97、210 行	成立，已改：0x60060 是圖磚屬性表，讀 terrain_class 當花費列的索引（0x4E170-0x4E188、0x4E33D、0x4E204-0x4E207、0x14191）；正文與狀態全域表都已改正。
 C-digit	program_info/ui_menu.md	第 42 張 Comments：第 60 張第四批	數字繪製的第 4 個參數是數字精靈組的起始索引，不是顏色（0x18862-0x18879）；有這種說法時改正	
 C-digit	program_info/battle.md	第 42 張 Comments：第 60 張第四批	數字繪製的第 4 個參數是數字精靈組的起始索引，不是顏色（0x18862-0x18879）；有這種說法時改正	
 C-digit	program_info/spell.md	第 42 張 Comments：第 60 張第四批	數字繪製的第 4 個參數是數字精靈組的起始索引，不是顏色（0x18862-0x18879）；有這種說法時改正	
@@ -152,7 +152,7 @@ C-keys	program_info/ui_menu.md	第 42 張 Comments：第 60 張第八批	rest_in
 C-aitg	program_info/battle.md	第 42 張 Comments：第 60 張第九批	rest_battle_btl_aitg：battle_tile.flags 0x40 是格上有被標出的角色、0x80 是與這種角色相鄰	
 C-aisc	program_info/battle.md	第 42 張 Comments：第 60 張第九批	rest_battle_btl_aisc：使用效果 0x05／0x0D 是回復 HP、0x80 是優先回復目標（0x158A7-0x15922）；use_smaller_aoe 是目標隊伍篩選值	
 C-blittile	program_info/gfx.md	第 42 張 Comments：第 60 張第九批	rest_gfx_blittile：圖塊屬性 0x80 是蓋在角色上面的前景圖塊；每格 +3 是範圍剩餘步數（0xFF 不在範圍內）	
-C-blittile	program_info/pathfind.md	第 42 張 Comments：第 60 張第九批	rest_gfx_blittile：圖塊屬性 0x80 是蓋在角色上面的前景圖塊；每格 +3 是範圍剩餘步數（0xFF 不在範圍內）	
+C-blittile	program_info/pathfind.md	第 42 張 Comments：第 60 張第九批	rest_gfx_blittile：圖塊屬性 0x80 是蓋在角色上面的前景圖塊；每格 +3 是範圍剩餘步數（0xFF 不在範圍內）	成立，已改：每格 +3 是剩餘步數、0xFF 不在範圍內（0x4E1A0、0x4DC13）；圖磚屬性 flags 的 0x80 與地圖格子 flags 的 0x80 是不同欄位，已寫明並連到 resource_info/fdshap.md。
 C-rsrcbg	program_info/rsrc.md	第 42 張 Comments：第 60 張第九批	rest_rsrc_rsrc：其他章節不載入背景	成立，已改：不在清單中的章節直接返回，兩個指標維持 0（0x1084A～0x10888）；原寫「其餘用 idx 0x10」是把第 18 章的初值看錯。
 C-rndscene	program_info/gfx.md	第 42 張 Comments：第 60 張第九批	rest_gfx_rndscene：戰鬥者面板座標是畫面座標，減 4 是換成戰場視窗座標	
 C-rndscene	program_info/battle.md	第 42 張 Comments：第 60 張第九批	rest_gfx_rndscene：戰鬥者面板座標是畫面座標，減 4 是換成戰場視窗座標	
@@ -163,12 +163,12 @@ C-uispr	program_info/town_menu.md	第 42 張 Comments：第 60 張第十批	cons
 C-uispr	program_info/anim.md	第 42 張 Comments：第 60 張第十批	consts_ui_sprite_index：超過位數畫「???」「??」；三組數字精靈白、綠、黃；對話框外框精靈；章節開場選單捲動箭頭是上下；0x85～0x88 是「章與回合」標題列、勝敗條件面板、三隊存活數列、金錢欄；fd2_animate_combat_speech_bubbles 是戰鬥面板展開動畫	
 C-spellid	program_info/spell.md	第 42 張 Comments：第 60 張第十批	consts_spell_id：0x0A～0x0C 是碎岩術、地震術、裂地術，只有它們先查飛行；提升能力的道具借用法術的演出	
 C-spellid	program_info/battle.md	第 42 張 Comments：第 60 張第十批	consts_spell_id：0x0A～0x0C 是碎岩術、地震術、裂地術，只有它們先查飛行；提升能力的道具借用法術的演出	
-C-pathfnd	program_info/pathfind.md	第 42 張 Comments：第 60 張第十批	rest_util_pathfnd：格旗標 0x40、0x80；tile_word bit 10～15 存路徑方向段數	
+C-pathfnd	program_info/pathfind.md	第 42 張 Comments：第 60 張第十批	rest_util_pathfnd：格旗標 0x40、0x80；tile_word bit 10～15 存路徑方向段數	成立，已改：0x40 是被標出的單位所在格、0x80 是它的鄰格（0x146A1、0x146CD），tile_word bit 10～15 存方向段數（0x4E37A-0x4E382、0x4E3D4-0x4E3FE）。
 C-dpmi	program_info/util.md	第 42 張 Comments：第 60 張第十批	rest_util_dpmi（紀錄檔以 records/data/ 現有的為準）：DOS 記憶體配置回傳 real-mode far pointer	
 C-dpmi	program_info/ail.md	第 42 張 Comments：第 60 張第十批	rest_util_dpmi（紀錄檔以 records/data/ 現有的為準）：DOS 記憶體配置回傳 real-mode far pointer	
 C-itemid	program_info/town_menu.md	第 42 張 Comments：第 60 張第十批	consts_item_id：道具 0x5A 是精靈契印（悠妮轉職召喚師）	
 C-flying	program_info/battle.md	第 42 張 Comments：詞彙補充請求 1	0x1F183 是 fd2_check_char_is_flying，判定飛行單位，不是狀態免疫；依呼叫點表改寫；AI 物理評分的地形加成方向與實際傷害相反（0x143D7、0x14540）	
-C-flying	program_info/pathfind.md	第 42 張 Comments：詞彙補充請求 1	0x1F183 是 fd2_check_char_is_flying，判定飛行單位，不是狀態免疫；依呼叫點表改寫；AI 物理評分的地形加成方向與實際傷害相反（0x143D7、0x14540）	
+C-flying	program_info/pathfind.md	第 42 張 Comments：詞彙補充請求 1	0x1F183 是 fd2_check_char_is_flying，判定飛行單位，不是狀態免疫；依呼叫點表改寫；AI 物理評分的地形加成方向與實際傷害相反（0x143D7、0x14540）	成立，已改：0x1F183 判定飛行單位（0x1F1A3-0x1F1CB），pathfind.md 只寫它對移動花費的影響。AI 物理評分的地形加成方向相反（0x143D7、0x14540）屬於 battle.md，本檔不重複。
 C-flying	program_info/ui_menu.md	第 42 張 Comments：詞彙補充請求 1	0x1F183 是 fd2_check_char_is_flying，判定飛行單位，不是狀態免疫；依呼叫點表改寫；AI 物理評分的地形加成方向與實際傷害相反（0x143D7、0x14540）	
 C-yesno	program_info/dialog.md	第 42 張 Comments：詞彙補充請求 3	fd2_dialog_yes_no_prompt_loop：兩個選項框的確認框，不逐字顯示文字	
 C-glyphbg	program_info/anim.md	第 42 張 Comments：詞彙補充請求 5	0x51F33、0x51F54、0x51F75、0x5202C 是區域陣列初值；0x51F75 是第 0 畫格的音效樣本索引（0x1C647-0x1C65C）	
@@ -204,7 +204,7 @@ Q-52	program_info/anim.md	rebuild_info/records/requests/52-spell_overlay_blink_c
 Q-53	program_info/table.md	rebuild_info/records/requests/53-summon_main_anim_color_local_arrays.md	其中 program_info/ 的項目（改名與說法）是否都已改正	table.md 中的項目已改正：不再引用 0x52460 的表（0x267B2-0x267D7）。其他文件沒有檢查。
 Q-54	program_info/anim.md	rebuild_info/records/requests/54-char_intro_slide_in_names.md	其中 program_info/ 的項目（改名與說法）是否都已改正	
 Q-57	program_info/spell.md	rebuild_info/records/requests/57-warp_light_names.md	其中 program_info/ 的項目（改名與說法）是否都已改正	
-Q-2	program_info/pathfind.md	rebuild_info/records/requests/2-floodfill_step_frame.md	其中 program_info/ 的項目（改名與說法）是否都已改正	
+Q-2	program_info/pathfind.md	rebuild_info/records/requests/2-floodfill_step_frame.md	其中 program_info/ 的項目（改名與說法）是否都已改正	本檔已改正：7 bytes 的框架寫成 floodfill_step_frame，欄位依 0x4E0DC-0x4E0E5 核對；沒有舊名稱留下。
 Q-26	program_info/field.md	rebuild_info/records/requests/26-fd2_spawn_group_1_and_show_dialog_page_1.md	其中 program_info/ 的項目（改名與說法）是否都已改正	
 Q-28	program_info/field.md	rebuild_info/records/requests/28-fd2_chapter_event_handler_3d__ch26_ward_recruit.md	其中 program_info/ 的項目（改名與說法）是否都已改正	
 Q-31	program_info/field.md	rebuild_info/records/requests/31-fd2_chapter_event_handler_04__ch1_hawat_berserk.md	其中 program_info/ 的項目（改名與說法）是否都已改正	

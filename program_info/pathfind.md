@@ -1,232 +1,195 @@
-# Pathfind：移動範圍 flood fill 與目的地尋路
+# 移動範圍與尋路 (pathfind)
 
-戰鬥地圖上「這個單位能走到哪些格」與「從 A 走到 B 的最短路徑」由 `util/pathfnd.c`
-一組 register-passing 遞迴常式負責。整組程式分成兩個對稱的子系統，共用同一批狀態全域
-（`.object3` 0x60060 起）：
+`src/util/pathfnd.c` 在戰場地圖上回答兩個問題，用的是兩組手寫組語的遞迴函式：
 
-- **移動範圍 flood fill**：把每一格能到達的「剩餘移動預算」塗進 tile map 的 marker
-  byte，供玩家行動選單畫移動範圍、AI 評分時列舉可達格。
-- **目的地尋路**：帶方向紀錄的 DFS，找出到指定目的地的最短步數並回填方向序列，供 AI
-  走位與玩家移動實際照著走。
+- **範圍填充**：從一格出發，標出步數以內走得到的每一格。用於移動範圍，也用於攻擊、法術與道具的距離。
+- **尋路**：找出走到指定格的路，輸出每一步的方向。
 
-兩者都吃同一份「per-job 移動成本表」當地形通行成本，移動步數預算則來自行動單位的
-runtime_char +0x3B（MV 移動力）。
+兩者用同一份移動花費表扣步數，也共用同一批全域變數與同一塊堆疊。
 
-## 驗證對象
-
-**src**
-
-- `src/util/pathfnd.c` — 本檔主體（flood fill 與尋路的 orchestrator、遞迴體、鄰格 step、
-  路徑紀錄，以及全部狀態全域的定義與註解）。
-- `src/table/table.c` — `fd2_get_movement_cost_table_for_job`（per-job 成本表 accessor）。
-- 呼叫端 movement-class 選定邏輯：`src/battle/btl_aisc.c`、`src/battle/btl_aitg.c`、
-  `src/ui_menu/menu.c`、`src/input/input.c`。
-
-**Ghidra 對象（名稱＠位址即時核對）**
-
-| 函數 | 位址 | 角色 |
+| 函式 | 位址 | 角色 |
 |---|---|---|
-| `fd2_init_movement_range_floodfill` | 0x4E040 | flood fill orchestrator（6 個 __cdecl 引數） |
-| `fd2_flood_fill_movement_range_recursive` | 0x4E0DC | 四鄰格遞迴體 |
-| `fd2_flood_fill_neighbor_step` | 0x4E16E | flood fill 鄰格 step（葉節點） |
-| `fd2_pathfind_to_destination` | 0x4E1A6 | 尋路 orchestrator（10 個 __cdecl 引數，回傳 u8） |
-| `fd2_pathfind_recursive_with_direction` | 0x4E27C | 帶方向紀錄的遞迴體 |
-| `fd2_pathfind_neighbor_step_with_tiebreak` | 0x4E330 | 尋路鄰格 step（含 tiebreak） |
-| `fd2_pathfind_count_unique_directions` | 0x4E3CF | 方向轉折 tiebreak 權重 |
-| `fd2_pathfind_record_destination_xy` | 0x4E3B3 | mode 2 目的地即時快照 |
-| `fd2_pathfind_check_destination_save_path` | 0x4E401 | 抵達判定＋回填方向序列 |
-| `fd2_get_movement_cost_table_for_job` | 0x4E555 | per-job 移動成本表 accessor |
+| `fd2_init_movement_range_floodfill` | 0x4E040 | 範圍填充的入口，6 個參數，沒有回傳值 |
+| `fd2_flood_fill_movement_range_recursive` | 0x4E0DC | 範圍填充的遞迴，依序試四個鄰格 |
+| `fd2_flood_fill_neighbor_step` | 0x4E16E | 範圍填充判斷能不能走進一個鄰格 |
+| `fd2_pathfind_to_destination` | 0x4E1A6 | 尋路的入口，10 個參數，回傳步數 |
+| `fd2_pathfind_recursive_with_direction` | 0x4E27C | 尋路的遞迴，另外記錄方向 |
+| `fd2_pathfind_neighbor_step_with_tiebreak` | 0x4E330 | 尋路判斷能不能走進一個鄰格 |
+| `fd2_pathfind_record_destination_xy` | 0x4E3B3 | 尋找單位的模式中，記下找到的座標 |
+| `fd2_pathfind_count_unique_directions` | 0x4E3CF | 計算目前這條路的方向段數 |
+| `fd2_pathfind_check_destination_save_path` | 0x4E401 | 判斷是否到達目的地，並存下路徑 |
 
-狀態全域佔用 0x60060..0x6017A（見下方「狀態全域」）；per-job 成本表本體
-`data_fd2_battle_movement_cost_table` @ 0x61646。
+移動花費表的一列由 `src/table/table.c` 的 `fd2_get_movement_cost_table_for_job`（0x4E555）取得。
 
-**相關資源**
+## 地圖格子上的標記
 
-戰鬥 tile map 與地形屬性 buffer 於開戰時由章節戰鬥資料（FDFIELD.DAT）建成，pathfind 只讀
-取這兩個 runtime buffer，不直接碰檔案格式（見 resource_info/fdfield.md、program_info/field.md）。
+地圖格子的格式見 [fdfield.md](../resource_info/fdfield.md#地圖格子chapter_id--3)。搜尋使用格子中只在執行時有意義的位元：
 
-## 移動步數預算來源（runtime_char +0x3B，MV）
+| 位置 | 意義 |
+|---|---|
+| `tile_word` 的 bit 10～15 | 尋路時走到這一格的路徑有幾個方向段，只有尋路會寫 |
+| `flags` 的 0x40（`BATTLE_TILE_FLAG_UNIT`） | 格上有被標出的單位 |
+| `flags` 的 0x80（`BATTLE_TILE_FLAG_UNIT_ADJACENT`） | 上、下、左、右有被標出的單位 |
+| `range_mark` | 走到這一格後剩下的步數，0xFF 表示不在範圍內 |
 
-行動單位一次移動能花的步數預算 = runtime_char +0x3B（= combat_aux_block[0x14]，MV 移動力）。
-玩家角色的此欄來自 character_base、敵方單位來自 enemy_data、升職時再加 promotion 加成
-（欄位定義與來源見 program_info/overview.md）。各 pathfind 呼叫端一律直接讀 pCaster[0x3B]
-當 orchestrator 的步數預算引數：`fd2_init_movement_range_floodfill` 的 `max_steps`、
-`fd2_pathfind_to_destination` 的 `ms`。orchestrator 把它塞進 origin 格的 marker 當「最高
-剩餘成本」，遞迴每踩一格就扣掉該格的地形成本，扣到不足以再走即停止擴張，因此 +0x3B 直接
-決定移動範圍半徑。
+這裡的 `flags` 是地圖格子的欄位。圖磚屬性表也有一個 `flags`，它的 0x40 與 0x80 是別的意思，見
+[fdshap.md](../resource_info/fdshap.md#flags0)。
 
-## Per-job 移動成本表選定
+搜尋本身不看單位的位置，只看這些標記，由呼叫者準備：
 
-`fd2_get_movement_cost_table_for_job(job_id)` @ 0x4E555 是純算術 accessor：回傳
-`data_fd2_battle_movement_cost_table + job_id * 0x14`（base 0x61646、stride 0x14）。每個
-job class 對應一列 20 bytes，每 byte 是某個地形類別的通行成本；回傳的指標直接當 flood
-fill／尋路的 secondary 成本表引數。
+- `fd2_mark_opposing_unit_tiles`（0x145CD）替對方每個活著的單位設 0x40，並替它的四個鄰格設 0x80。參數是 0 時標出
+  不屬於敵方隊伍的單位，否則標出敵方隊伍的單位。
+- `fd2_mark_char_occupant_tiles_for_team`（0x146D1）在範圍填充之後執行，把己方其他單位所在的格子改回 0xFF。所以可以穿過
+  己方單位，但不能停在那一格。
+- `fd2_battle_reset_tile_transient_state`（0x4DBFC）清掉整張地圖的上述標記，用完一次搜尋的結果後由呼叫者執行。
 
-要查哪一列的 movement class **由呼叫端決定，不在 pathfnd.c 內**，慣例為：
+## 步數從哪裡來
 
-- 預設 = 該單位的 `job_id`（runtime_char +0x20）。
-- 飛行單位（`fd2_check_char_is_flying` 非 0，見 program_info/battle.md）強制改用
-  class 0x13（飛行類成本列）。
-- 特定特殊單位（id 0x1C）改用專屬 class（0x10 特殊單位列）。
+移動時的步數是單位的移動力，`runtime_char` +0x3B 的 `move_range`。它來自：
 
-覆寫的欄位與優先序依呼叫端略有差異：AI 走位 `fd2_ai_walk_to_target_tile` 查 char_id
-（+0x08）判 0x1C 後採 class 1、且此判斷排在飛行判定之後（0x1C 蓋過飛行）；玩家行動選單
-`fd2_player_action_menu_loop` 查 portrait_id（+0x07）判 0x1C 後採 class 0x10、且以 else-if
-排在飛行判定之後（飛行優先）；target-input 檢查 `fd2_wait_for_action_target_input` 查
-portrait_id 採 class 1 但飛行最後判（飛行優先）。物理攻擊評分
-`fd2_ai_score_physical_attack` 只有飛行→0x13、否則 job_id 兩路，沒有 0x1C 分支。
+- 角色與敵方單位建立時的資料表，見 [character_base.md](../assets/tables/character_base.md) 與
+  [enemy_data.md](../assets/tables/enemy_data.md)，兩張表的最大值都是 9。
+- 轉職時加上轉職表的移動力加成（0x3175E），最多 2，見 [class_promotion.md](../assets/tables/class_promotion.md)。
+- 風精之羽每次永久加 1，沒有上限（`fd2_apply_use_effect_dispatch`，0x20F0A；
+  `fd2_apply_item_stat_modifier_with_anim`，0x210D8）。
 
-（此 accessor 另有非 pathfind 用途：`fd2_wait_for_action_target_input` 用它取回單一格的
-通行成本判斷該格能否落腳。）
+計算攻擊、法術與道具的距離時，步數是該項資料的距離或範圍值。AI 找遠處的目標時固定用 28 步
+（`AI_PATHFIND_EXTENDED_STEPS`）。
 
-## 移動範圍 flood fill
+## 用哪一列移動花費
 
-進入點 `fd2_init_movement_range_floodfill(move_cost_row, x, y, max_steps, tile_map, tile_attributes)` @ 0x4E040。
+移動花費表每個職業一列。各列的數值、完整的呼叫者清單與各自用到的列見
+[movement_cost.md](../assets/tables/movement_cost.md)。選哪一列由呼叫者決定，搜尋只收到那一列的位址：
 
-**呼叫端（5 個）**：`fd2_player_action_menu_loop`（玩家行動選單畫移動範圍）、AI 的
-`fd2_ai_score_physical_attack`、`fd2_compute_aoe_targets`、`fd2_ai_walk_to_target_tile`、
-`fd2_ai_score_offensive_spell`。
+- 移動時預設用單位的 `job_id`（+0x20）。
+- 飛行單位改用龍騎士（0x13）。`fd2_check_char_is_flying`（0x1F183）對職業是龍騎士、種族是龍人或魔族的單位成立，
+  達克塞例外。
+- 達克塞（編號 0x1C）改用劍士（0x01）或鬥士（0x10），兩列的內容相同。
+- 計算距離時固定用第 0 列（龍），這一列每種地形都花 1，所以不受地形影響。
 
-**引數與狀態灌入**（orchestrator 進場先把六個引數 spill 進狀態全域）：
+各函式判斷達克塞的寫法不同：
 
-- `move_cost_row` → 0x6006A：per-job secondary 成本表 base（即 `fd2_get_movement_cost_table_for_job`
-  的回傳值）。
-- `x` / `y` → 0x6006E / 0x6006F：origin 格座標（seed_x / seed_y，各取低 byte）。
-- `max_steps` → 0x60070：移動步數預算（max_steps，取低 byte，來自 +0x3B）。
-- `tile_map` → 0x60064：戰鬥 tile map base；map_width = tile_map[0]、map_height = tile_map[2]。
-- `tile_attributes` → 0x60060：primary「地形屬性→成本索引」查表 base。
+| 函式 | 看哪個欄位 | 達克塞改用 | 位址 |
+|---|---|---|---|
+| `fd2_player_action_menu_loop` | `form_id`（+0x07） | 鬥士 | 0x188F9～0x18902 |
+| `fd2_wait_for_action_target_input` | `form_id`（+0x07） | 劍士 | 0x116BA～0x116C4 |
+| `fd2_ai_walk_to_target_tile` | `char_id`（+0x08） | 劍士 | 0x14BCC～0x14BD5 |
+| `fd2_ai_seek_optimal_position` | `char_id`（+0x08） | 劍士 | 0x1416C～0x14175 |
+| `fd2_ai_score_physical_attack` | 不判斷 | 不改，用他自己的 0x1C 列 | 0x142DD～0x142E8 |
 
-**tile map 佈局**：header 4 bytes（width＠+0、height＠+2），其後每格 4 bytes。格內
-byte 佈局為 `[0..1]` 屬性 word（16-bit）、`[1]` 高 byte 兼放方向 nibble、`[2]` flags、
-`[3]` marker（剩餘成本）。origin 格 marker 位址 =
-`tile_map + ((uint16)(map_width * seed_y) + seed_x) * 4 + 7`（乘積以 8×8→16-bit 形成，兩運算元
-皆 ≤255 不溢位）。orchestrator 把 max_steps 寫進 origin marker 後，交 seed_x/seed_y/
-max_steps/origin_ptr 給遞迴體 `fd2_flood_fill_movement_range_recursive` @ 0x4E0DC 展開。
+達克塞不能轉職，`form_id` 與 `char_id` 都是 0x1C，飛行判定又把他排除，所以看哪個欄位、先判斷哪一項都不影響結果。
+只有最後一個函式沒有替他換列，結果才不同：0x1C 列在地形類別 0～5 之中只能走進類別 4。
 
-**遞迴展開**：對四方向依二進位順序 right / left / down / up 逐一嘗試，鄰格指標以 ±4
-（左右）或 ±(map_width×4)（上下）位移；每個方向的 origin `cost`／座標在方向間與遞迴呼叫
-後都不變（每個方向從同一剩餘量出發）。邊界檢查：right/down 用無號 `(coord+1) < extent`、
-left/up 只要 `coord != 0`。
+## 範圍填充
 
-**鄰格 step**（`fd2_flood_fill_neighbor_step` @ 0x4E16E，兩級查表算地形成本）：
+`fd2_init_movement_range_floodfill(move_cost_row, x, y, max_steps, tile_map, tile_attributes)`
 
-1. `attr_word = *(u16*)(btm-3)`；`cost_idx = primary[((attr_word & 0x3FF) << 2) + 1]`
-   （屬性 word 低 10 bits ×4 索引 primary 表、取該 entry 的 +1 byte 當 secondary 索引）。
-2. `tile_cost = secondary[cost_idx]`（secondary = per-job 成本表 base）。
-3. `new_cost = remaining_cost - tile_cost`。
-4. 只有同時滿足「成本負擔得起（`tile_cost <= remaining_cost`）」、「嚴格改善既有 marker
-   （**有號** 比較 `(int8)marker < (int8)new_cost`）」、「未被標為不可通行（`flags & 0x40 == 0`）」
-   三條件才改寫 marker 並回傳非零（要求遞迴）。`flags & 0x80` 的「移動 sink」格會被標為可達但
-   剩餘量強制歸 0，遞迴到此即停、不再往外擴張。
+起點的 `range_mark` 設成 `max_steps`，再從起點往外遞迴。每一格依右、左、下、上的順序試四個鄰格，超出地圖的不試。
+座標、步數與地圖的寬高都只用低 8 位元；起點是否在地圖內沒有檢查。
 
-## 目的地尋路
+走進一個鄰格的判斷（`fd2_flood_fill_neighbor_step`）：
 
-進入點 `fd2_pathfind_to_destination(ct, sx, sy, ms, db, f1, f2, md, tm, af)` @ 0x4E1A6，
-回傳最短步數（0xFF = 走不到、0 = origin 即目的地、否則 N 步）。
+1. 以 `tile_word` 低 10 位元的圖磚編號查圖磚屬性表，取得 `terrain_class`。
+2. 以 `terrain_class` 查移動花費，花費大於剩餘步數就不能走進。
+3. 扣掉花費後的步數必須大於這一格現有的 `range_mark`，否則不走進。這裡是有號比較，所以 0xFF 是 -1，比 0 步還小。
+4. 有 0x40 的格子不能走進。
+5. 有 0x80 的格子可以走進，但剩餘步數變成 0，移動到此為止。
+6. 把剩餘步數寫進 `range_mark`，再從這一格繼續。
 
-**呼叫端（3 個）**：`fd2_ai_seek_optimal_position`、`fd2_ai_walk_to_target_tile`、
-`fd2_player_action_menu_loop`。
+呼叫者有五個：
 
-它是 flood fill 的「帶方向」孿生：除了 flood fill 那批狀態外，額外灌入目的地座標
-`f1/f2` → 0x60071/0x60072（dst_x/dst_y）、路徑輸出 buffer `db` → 0x60073、鄰格 step 模式
-`md` → 0x6017A、遞迴深度 0x60077 歸 0、best-path-length 0x60078 設哨兵 0xFF。origin marker
-的種入與 tile map 佈局同 flood fill。orchestrator 先跑一次抵達檢查處理「origin 即目的地」
-短路，再啟動方向 DFS `fd2_pathfind_recursive_with_direction` @ 0x4E27C。
-
-**方向 DFS 與 step stack**：遞迴體每進一層就在 step stack（0x60079，每 frame 8 bytes
-`{x, y, cost, dir}`）寫入本層 frame 並把深度 0x60077 +1、離開時 -1。四方向順序同 flood
-fill（right/left/down/up），對應方向碼 `3=right / 1=left / 0=down / 2=up` 寫入 frame[+3]。
-與 flood fill 不同的是這裡的框架會被遞迴體以外的常式讀回：方向碼要被 tiebreak 權重與
-路徑回填讀取；flood fill 的框架只由推入它的那一層讀回。
-
-**鄰格 step 與模式**（`fd2_pathfind_neighbor_step_with_tiebreak` @ 0x4E330）：地形成本兩級
-查表同 flood fill；改善判定同樣是有號比較。模式旗標 0x6017A：
-
-- **0 標準**：嚴格較優才 commit，平手不算贏。
-- **1 標準＋tiebreak**：平手時再比「方向轉折權重」——
-  `fd2_pathfind_count_unique_directions`（走 step stack 數方向轉折次數 ×4，轉折越多權重越高，
-  偏好自然的折線路徑而非直線斜切捷徑）嚴格勝過 marker `[-2]` byte 已存的權重才 commit。
-- **2 忽略障礙＋記錄目的地**：跳過通行性 gate，每次 commit 都呼叫
-  `fd2_pathfind_record_destination_xy` 記下目的地。
-
-任何 commit 都把方向碼（count×4）OR 進 marker 的 `[-2]` byte（保留其低 2 bits ＝屬性高
-2 bits，成本查表仍需用到）；marker 本體 `[0]` 存的是剩餘成本 CL（sink 為 0），方向碼另存
-`[-2]`，兩者分離。模式 0/1 下 `flags & 0x40` 不可通行格會擋掉 marker 寫入與遞迴訊號（但方向
-byte 已先寫），`flags & 0x80` sink 格則標為可達但剩餘量 0。
-
-**抵達與路徑回填**（`fd2_pathfind_check_destination_save_path` @ 0x4E401）：當前格 == 目的地
-且抵達深度不劣於目前最佳（無號比較）時，把當前深度記為新最佳，並把 step stack 各層 frame[+3]
-方向 byte 依序 copy 進輸出 buffer。深度為 0 的抵達也會把最佳降到 0。orchestrator 最後回傳
-best_path_length（0x60078）。
-
-## Step stack（0x60079，256 bytes）：純暫存與深度上限
-
-原版的兩個遞迴體都用 EDI 在 step stack 上手刻遞迴框架：
-
-- flood fill（0x4E0DC）每層 7 bytes（`floodfill_step_frame`）：`[EDI]=DX`（x、y）、`[EDI+2]=CL`（剩餘成本）、
-  `[EDI+3]=EBX`（marker 指標），`ADD EDI,7`；每個方向前從 `[EDI-7..-1]` 讀回本層，結束時
-  `SUB DI,7` 彈出後再從同一個框架讀回一次（沒有呼叫者使用）。
-- 方向 DFS（0x4E27C）每層 8 bytes：`[EDI]=DX`、`[EDI+2]=CX`（CL 與方向碼 CH）、
-  `[EDI+4]=EBX`，`ADD EDI,8`；`[EDI-5]` 依序改寫成方向碼 1／0／2，結束時 `SUB DI,8`。
-
-只有 4 個函式取它的位址（`LEA` @ 0x4E0CC、0x4E252、0x4E3DA、0x4E42B），其餘存取都經由這些
-暫存器。每次讀取的都是同一次頂層呼叫中先前已寫入的框架：遞迴體只讀回自己與上層的框架；
-`fd2_pathfind_count_unique_directions` 與 `fd2_pathfind_check_destination_save_path` 只走
-深度 0x60077 以內的框架，而這些框架都在本次尋路中寫入。因此呼叫前的內容不會被讀到，返回後
-的內容也沒有任何讀者，整塊是純暫存。
-
-**深度上限**：每一層都要扣掉至少 1 點地形成本（CL 為無號 byte，不夠扣就 `JC` 停止；sink
-格把 CL 歸 0 後也無法再前進），所以框架數 ≤ 步數預算 + 1。各呼叫點的預算上限：
-
-| 預算來源 | 上限 | 依據 |
+| 函式 | 用途 | 是否先標出對方單位 |
 |---|---|---|
-| runtime_char +0x3B（MV） | 11 | 以 `+0x3B` 位移寫入的指令只有 4 條（存讀檔是整塊複製，還原的也是這些指令產生的值）：敵人表 +8 與角色基本表 +7（兩表最大值都是 9），以及轉職時 `ADD [ESI+0x3B],AL`（0x3175E，轉職表 byte 1 最大 2）。轉職選單把 +0x07 改成 ≥ 0x20 的目標值（0x3157A），而候選條件要求 +0x07 < 0x12（0x317EB），所以每個角色最多轉職一次 |
-| 常數 0x1C | 28 | `fd2_ai_walk_to_target_tile` 0x14C72、`fd2_ai_seek_optimal_position` 0x141A8 |
-| 法術表 +3（射程） | 20 | `fd2_ai_score_offensive_spell` 0x15A4F；36 筆中最大 0x14 |
-| AoE 範圍 | 15 | `fd2_compute_aoe_targets` 先以有號 `CMP EBX,0x10; JGE`（0x14834）擋掉 ≥ 16；它的 17 個呼叫點傳的都是 `MOVZX` byte、常數或法術表 +4（0x1D37C 的 `[0x51A83]-2` 只在射程為 0 時走到，此時 `[0x51A83]` 剛由 0x1D188 設成法術表 +4 加 2），不會是負值 |
+| `fd2_player_action_menu_loop`（0x18890） | 玩家單位的移動範圍 | 是 |
+| `fd2_ai_walk_to_target_tile`（0x14B78） | 選出移動範圍內離目標最近的格子 | 是 |
+| `fd2_ai_score_physical_attack`（0x14237） | 列出能移動過去攻擊的格子 | 是 |
+| `fd2_compute_aoe_targets`（0x14818） | 找出距離內的單位 | 否 |
+| `fd2_ai_score_offensive_spell`（0x1598A） | 列出法術能瞄準的格子 | 否 |
 
-每步成本 ≥ 1 的依據：消耗表 29 列（job 0..0x1C）的每一格都 ≥ 1；職業列索引的來源（敵人表
-+1、角色基本表 +1 最大都是 0x1C，轉職表 byte 0 最大 0x18，固定值 0x13／0x10／1／0）都在 29
-列之內；消耗列索引取自主表 byte 1，真實 `FDSHAP.DAT` 中所有會被載入成主表的資源（33 個地圖
-欄位與第 23 章結束的特例）最大是 5，地圖用到的屬性索引也全在主表範圍內。在直接引用 tile map 指標
-（0x53A51）的 33 個函式與本子系統的常式中，會改動屬性 word 的寫入只有兩處：鄰格 step 改寫
-`[-2]` 時保留低 2 bits（屬性索引不變）；`fd2_tick_tile_event_animations` 對
-`(flags & 0x60) == 0x20` 的格做 `INC word` 並把 flags 清 0（0x122CD）。同一範圍內寫 flags（格 +2）的
-只有 `OR 0x40`（0x146A1）／`OR 0x80`（0x146CD），其餘寫入落在 marker（格 +3，例如 0x14733、
-0x148C2）或呼叫端的輸出緩衝，沒有把 flags 設回 0x20 的，所以每格每次載入地圖最多 +1 一次，而每張地圖的
-最大屬性索引 +1 仍在主表內。
+後兩個用第 0 列，又沒有標出單位，所以範圍就是橫向加縱向距離不超過步數的菱形。`fd2_compute_aoe_targets` 只在範圍值小於
+0x10 時用範圍填充，0x10 以上改成十字形（0x14834）。
 
-所以最深 29 層：尋路最多寫到第 232 byte、flood fill 最多到第 203 byte，不會越過 256 bytes
-寫到後面的 0x6017A（mode_flags）。`SUB DI,n` 只動低 16 bits，但 0x0079 + 232 不會跨過
-0x10000，結果與 32-bit 減法相同。
+## 尋路
 
-## 狀態全域（.object3, 0x60060 起）
+`fd2_pathfind_to_destination(move_cost_row, x, y, max_steps, path_out, dest_x, dest_y, mode, tile_map, tile_attributes)`
 
-flood fill 與尋路共用，每個欄位都由兩個 orchestrator 在任何讀取者跑之前寫入，故載入時值為 0
-（BSS）。
+回傳值是路徑的步數；0 表示起點就是目的地，0xFF（`PATHFIND_UNREACHABLE`）表示走不到。`path_out` 收到每一步的方向，
+值與單位的面向相同：下 0、左 1、上 2、右 3。
+
+起點、四個方向的順序與移動花費的查法都和範圍填充相同，差別在 `mode`：
+
+| `mode` | 名稱 | 規則 | 使用者 |
+|---|---|---|---|
+| 0 | `PATHFIND_MODE_PATH` | 走進鄰格的條件與範圍填充相同 | `fd2_player_action_menu_loop`、`fd2_ai_walk_to_target_tile` 的第一次與最後一次搜尋 |
+| 1 | `PATHFIND_MODE_PATH_TIEBREAK` | 剩餘步數與 `range_mark` 相同時，方向段數比格上記錄的多也可以走進 | `fd2_ai_walk_to_target_tile` 的 28 步搜尋 |
+| 2 | `PATHFIND_MODE_LOCATE` | 不理會 0x40 與 0x80，也不輸出路徑；走進有 0x40 的格子就記下座標 | `fd2_ai_seek_optimal_position` |
+
+**方向段數**是把路徑中連續的相同方向算成一段的段數，例如右、右、下是 2 段。通過步數比較的格子都會寫入段數；
+模式 0、1 遇到有 0x40 的格子時仍然不能走進，但段數已經寫入。模式 1 在步數相同時偏好轉彎較多的路。
+
+**存下路徑**（`fd2_pathfind_check_destination_save_path`）：走進目的地時，只要格數不多於目前存下的路徑就取代它，
+格數相同時留下後找到的。這裡比的是格數，能不能再次走進目的地看的卻是剩餘步數，所以地形花費不一致時，
+結果取決於搜尋順序，不一定是格數最少的路，也不一定是花費最少的路。
+
+**模式 2** 找到單位後仍繼續搜尋，後找到的座標蓋掉先找到的，所以留下的是搜尋順序上的最後一個，不一定最近。
+找到時回傳值固定是 1，不是步數。這個模式沒有目的地，呼叫者傳 (0, 0)，但起點仍會與它比較：單位站在 (0, 0) 時，
+即使什麼都沒找到也回傳 0，呼叫者會當成找到，讀取沒有寫入過的座標（0x4E268、0x141B8～0x141E7）。這個情形未能以
+runtime 確認；原版 bug 見 [known_bugs.md](known_bugs.md)。
+
+### AI 怎麼走向遠處的目標
+
+`fd2_ai_walk_to_target_tile` 依序做：
+
+1. 以移動力搜尋到目標的路（模式 0）。
+2. 走不到時清掉單位標記，改用 28 步、模式 1 再找一次。這次沒有重新標出對方單位（0x14C53～0x14C7D），所以會穿過他們。
+   找到時，把這條路上最後一個在移動範圍內的格子當成新目標。
+3. 在移動範圍內、沒有己方單位的格子中，選出離目標最近的一格。
+4. 以移動力搜尋到那一格的路（模式 0），照著走過去。
+
+第 2 步的長路只用來決定方向，實際走的路仍受移動力與對方單位限制。玩家命令全體移動時也用這個函式（0x17113）。
+AI 什麼時候呼叫它見 [battle.md](battle.md)；玩家移動之後能不能施法見 [spell.md](spell.md)。
+
+## 堆疊與深度上限
+
+兩種遞迴都把每一層的資料放在 `data_fd2_battle_pathfind_step_stack`（0x60079，256 bytes），以 EDI 當堆疊指標：
+
+- 範圍填充每層 7 bytes（`floodfill_step_frame`）：x、y、剩餘步數、這一格 `range_mark` 的位址。
+- 尋路每層 8 bytes（`pathfind_step_frame`）：x、y、剩餘步數、目前嘗試的方向、`range_mark` 的位址。計算方向段數與
+  存下路徑時，就是從第一層起依序讀這些方向。
+
+讀取的都是同一次搜尋中寫入的內容，搜尋結束後也沒有程式再讀，所以它只是暫存區。
+
+程式不檢查深度。移動花費表的每一格都至少是 1，所以層數最多是步數加 1，而 256 bytes 夠尋路用 32 層、範圍填充用 36 層：
+
+| 步數 | 上限 | 使用者 |
+|---|---|---|
+| `move_range`，不計風精之羽 | 11 | 移動 |
+| 固定值 | 28 | AI 找遠處的目標，只用尋路 |
+| 法術距離 | 20 | `fd2_ai_score_offensive_spell`，只用範圍填充 |
+| 距離或範圍值 | 15 | `fd2_compute_aoe_targets`，只用範圍填充 |
+
+因此通常最深是尋路的 29 層，232 bytes，不會越界。例外是用很多風精之羽把移動力加到 32 以上的單位：尋路到第 33 層時，
+這一層的 y 會寫進堆疊後面的 `data_fd2_battle_pathfind_mode`（0x6017A），改掉搜尋模式。這是依 asm 的推論
+（0x4E27E、0x4E288），未能以 runtime 確認；原版 bug 見 [known_bugs.md](known_bugs.md)。
+
+## 狀態全域
+
+都在 `.object3`，載入時是 0。除了堆疊，用到的欄位都由入口函式在搜尋前寫入。
 
 | 位址 | 全域 | 意義 |
 |---|---|---|
-| 0x60060 | `data_fd2_battle_pathfind_tile_attribute_table_ptr` | tile 屬性表 base（`af`） |
-| 0x60064 | `data_fd2_battle_pathfind_battle_tile_map_ptr` | 戰鬥 tile map base（`tm`） |
-| 0x60068 | `data_fd2_battle_pathfind_map_width` | 每列格數（tm[0]） |
-| 0x60069 | `data_fd2_battle_pathfind_map_height` | 列數（tm[2]） |
-| 0x6006A | `data_fd2_battle_pathfind_move_cost_table_ptr` | per-job secondary 成本表 base（`ct`） |
-| 0x6006E | `data_fd2_battle_pathfind_floodfill_seed_x` | origin 格 X |
-| 0x6006F | `data_fd2_battle_pathfind_floodfill_seed_y` | origin 格 Y |
-| 0x60070 | `data_fd2_battle_pathfind_floodfill_max_steps` | 移動步數預算（來自 +0x3B） |
-| 0x60071 | `data_fd2_battle_pathfind_dst_x` | 目的地 X（僅尋路寫入） |
-| 0x60072 | `data_fd2_battle_pathfind_dst_y` | 目的地 Y（僅尋路寫入） |
-| 0x60073 | `data_fd2_battle_pathfind_path_output_buffer_ptr` | 路徑輸出 buffer base（僅尋路寫入） |
-| 0x60077 | `data_fd2_battle_pathfind_current_depth` | 目前 DFS 遞迴深度（兼候選步數） |
-| 0x60078 | `data_fd2_battle_pathfind_best_path_length` | 目前最佳步數，初值哨兵 0xFF，兼回傳值 |
-| 0x60079 | `data_fd2_battle_pathfind_step_stack` | 兩個遞迴體共用的純暫存 step stack（flood fill 每 frame 7 bytes、方向 DFS 每 frame 8 bytes；見上一節） |
-| 0x6017A | `data_fd2_battle_pathfind_mode` | 尋路鄰格 step 模式（0/1/2；僅尋路寫入） |
-
-## 交叉引用
-
-- runtime_char +0x3B（MV）與 +0x20（job_id）等欄位定義：program_info/overview.md。
-- `fd2_check_char_is_flying` 與 AI 評分／走位如何呼叫本子系統：program_info/battle.md。
-- 法師「移動後不能施法」的機制（施法者須原地）：program_info/spell.md。
-- tile map／地形屬性 buffer 的來源（章節戰鬥資料）：program_info/field.md、resource_info/fdfield.md。
-- per-job 成本表在資料表模組級索引中的位置：program_info/table.md。
+| 0x60060 | `data_fd2_battle_pathfind_tile_attribute_table_ptr` | 圖磚屬性表 |
+| 0x60064 | `data_fd2_battle_pathfind_battle_tile_map_ptr` | 地圖 |
+| 0x60068 | `data_fd2_battle_pathfind_map_width` | 地圖寬度，格數 |
+| 0x60069 | `data_fd2_battle_pathfind_map_height` | 地圖高度，格數 |
+| 0x6006A | `data_fd2_battle_pathfind_move_cost_table_ptr` | 移動花費的那一列；只寫入，沒有程式讀取，搜尋改從 ESI 取得同一個位址 |
+| 0x6006E | `data_fd2_battle_pathfind_floodfill_seed_x` | 起點 x，尋路也用 |
+| 0x6006F | `data_fd2_battle_pathfind_floodfill_seed_y` | 起點 y，尋路也用 |
+| 0x60070 | `data_fd2_battle_pathfind_floodfill_max_steps` | 步數，尋路也用 |
+| 0x60071 | `data_fd2_battle_pathfind_dst_x` | 目的地 x，只有尋路使用 |
+| 0x60072 | `data_fd2_battle_pathfind_dst_y` | 目的地 y，只有尋路使用 |
+| 0x60073 | `data_fd2_battle_pathfind_path_output_buffer_ptr` | 輸出路徑或座標的緩衝區，只有尋路使用 |
+| 0x60077 | `data_fd2_battle_pathfind_current_depth` | 目前的層數，也就是走了幾步，只有尋路使用 |
+| 0x60078 | `data_fd2_battle_pathfind_best_path_length` | 存下的路徑步數，也是回傳值，初值 0xFF，只有尋路使用 |
+| 0x60079 | `data_fd2_battle_pathfind_step_stack` | 遞迴用的堆疊 |
+| 0x6017A | `data_fd2_battle_pathfind_mode` | 搜尋模式，只有尋路使用 |
