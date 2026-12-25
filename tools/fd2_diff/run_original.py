@@ -17,6 +17,7 @@ Outputs (workspace/fd2_diff/run/<out>/):
 Usage:
   python tools/fd2_diff/run_original.py --sav tests/saves/battle/ch01.sav --out ch01 \
       --sched FILE [--cycles "fixed 20000"] [--no-turbo] [--keep]
+Exit code: 0 the schedule ran, 2 no snapshot, 3 the run hit the timeout.
 """
 import argparse
 import json
@@ -57,13 +58,16 @@ def main():
     ap.add_argument("--no-turbo", action="store_true", help="run at normal speed")
     ap.add_argument("--timeout", type=int, help="wall seconds before the run is killed")
     ap.add_argument("--keep", action="store_true",
-                    help="stay at the DOS prompt if FD2.EXE exits (diagnosis)")
+                    help="leave DOSBox-X open after FD2.EXE exits, until the timeout (diagnosis)")
     args = ap.parse_args()
     meta = run(args.sav, args.out, args.sched.read_text(encoding="utf-8"), args.cycles,
                not args.no_turbo, args.keep, args.timeout)
     print(json.dumps({"ended": meta["ended"], "snapshots": len(meta["snapshots"]),
                       "run_dir": meta["run_dir"]}))
-    return 0 if meta["snapshots"] else 2
+    if not meta["snapshots"]:
+        return 2
+    # the keys were never all read: the game hung, or the schedule needs a longer --timeout
+    return 3 if meta["ended"] == "timeout" and not args.keep else 0
 
 
 if __name__ == "__main__":

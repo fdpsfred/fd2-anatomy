@@ -287,6 +287,21 @@ class Settle(unittest.TestCase):
             self.assertEqual(a[f], b[f], f)
 
 
+class RunConf(unittest.TestCase):
+    def autoexec(self, keep):
+        run_dir = TEST / "conf"
+        run_dir.mkdir(parents=True, exist_ok=True)
+        text = dosrun.write_conf(run_dir, "fixed 20000", True, 1, keep).read_text(encoding="latin-1")
+        return text.split("[autoexec]\n")[1].split()
+
+    def test_keep_holds_the_guest(self):
+        # with -silent, DOSBox-X closes when the autoexec ends, so keeping it open needs a wait
+        # that leftover scheduled keys cannot end
+        after = self.autoexec(True)[self.autoexec(True).index("FD2.EXE") + 1:]
+        self.assertEqual(after, [":keep", "pause", "goto", "keep"])
+        self.assertEqual(self.autoexec(False)[-1], "exit")
+
+
 class LEAndSymbols(unittest.TestCase):
     def test_objects_against_independent_parser(self):
         for exe in (dosrun.ORIGINAL_EXE, shared_cache.game_dir() / "FD2.LE", BUILD_OUT / "FD2.EXE"):
@@ -498,7 +513,10 @@ class LiveRun(unittest.TestCase):
         self.assertEqual(snaps[-1]["keys_read"], 10)
         for s in snaps:
             png = Path(meta["run_dir"]) / "snap" / s["snap"]
-            self.assertTrue(png.exists() and png.with_suffix(".png").exists(), s["snap"])
+            self.assertTrue(png.exists(), s["snap"])
+            # before the game sets mode 13h (no key read yet) there is no picture to write
+            before = "screen_error" in s and s["keys_read"] == 0
+            self.assertTrue(before or png.with_suffix(".png").exists(), s["snap"])
         self.assertEqual(json.loads((Path(meta["run_dir"]) / "run.json").read_text(encoding="utf-8"))
                          ["keys"], 10)
         last = Path(meta["run_dir"]) / "snap" / snaps[-1]["snap"]

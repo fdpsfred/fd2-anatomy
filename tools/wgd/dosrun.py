@@ -57,7 +57,7 @@ def write_conf(run_dir: Path, cycles: str, turbo: bool, interval: int, keep: boo
         # turbo: emulated time no longer waits for the host clock; keys go by BIOS ticks
         "turbo=%s" % ("true" if turbo else "false"), "stop turbo on key=false", "",
         "[autoexec]", "mount c \"%s\"" % (run_dir / "game"), "c:", "KEYINJ.COM", "FD2.EXE",
-        "" if keep else "exit", ""]), encoding="latin-1")
+        ":keep\npause\ngoto keep" if keep else "exit", ""]), encoding="latin-1")
     return conf
 
 

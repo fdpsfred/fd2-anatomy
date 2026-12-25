@@ -13,7 +13,8 @@ from a different sub-region of the per-chapter tile_event_data_table blob
   P3 turn_event  (fd2_fire_chapter_turn_events_for_phase @0x1A85A):
        +0x03 3-byte (turn, handler_idx, phase) hooks; fires when
        turn==turn_counter && phase==arg -> table[handler_idx](0). An entry
-       whose turn is 0xFF waits until a handler writes the turn into it.
+       whose turn is 0xFF waits until a handler writes the turn into it (on turn 255 it
+       fires, but the empty entries match too and hang the game: known_bugs.md).
   P4 tile_step   (fd2_check_tile_event_post_action -> latch @0x51A8F):
        +0x33 2-byte (handler_idx, trigger) hooks; when
        handler_idx!=0xFF the value is latched and dispatched next AI loop. Hook i
@@ -123,7 +124,7 @@ def enum_chapter(blob: bytes, offsets: list[int], chapter_n: int) -> list[Ref]:
             continue  # all-zero sentinel
         raw = f"turn={turn} handler_idx=0x{code:02X} phase={phase}"
         if turn == 0xFF:
-            # does not fire by itself (turn_counter never reaches 0xFF)
+            # fires by itself only on turn 255, where the game hangs on the empty (0xFF, 0xFF) entries
             armed = code != 0xFF and (chapter_n, i) not in NEVER_ARMED
             refs.append(Ref(chapter_n, "P3_turn_event", i, code, raw,
                             "ARMED_by_handler" if armed else "DEAD_turn0xFF"))
