@@ -1,16 +1,18 @@
 # cut_content — 刪減與未用的線索
 
-`GLOSSARY.md`「刪減與未用」條目的線索工具。目前有資料面的調查：遊戲檔與執行檔資料表中，沒有任何遊戲路徑會用到的內容。工具只產生線索，不判斷線索成不成立、屬於哪一類。
+`GLOSSARY.md`「刪減與未用」條目的線索工具，有兩部分：資料面的調查（`survey.py`，遊戲檔與執行檔資料表中沒有任何遊戲路徑會用到的內容），以及合併各種來源的線索清單（`clue_list.py`）。工具只產生線索與核對有沒有漏，不判斷線索成不成立、屬於哪一類。
 
 | 檔案 | 內容 |
 | --- | --- |
+| `clue_list.py` | 命令列：收集各來源的線索、分桶、產生判斷用的工作單、核對初判與候選條目 |
 | `survey.py` | 命令列：線索清單、各種資源的統計、逐項的引用 |
 | [`reference_rules.md`](reference_rules.md) | 每種資源怎樣才算「被引用」，與它的 asm 依據 |
 | `rules_graphics.py`、`rules_text.py`、`rules_units.py`、`rules_sound.py` | 各種資源的規則 |
 | `story.py`、`units.py` | 每張地圖會放置的出場組與會觸發的事件；會上場的形態與它們的道具、法術 |
 | `program.py`、`game_data.py` | FD2.LE 的指令、呼叫引數、可到達的函式與資料表；遊戲檔的解析 |
 | `kinds.py` | 項目、引用與狀態的記帳 |
-| `test_cut_content.py` | 測試，讀真實的遊戲檔 |
+| `test_cut_content.py` | 資料面調查的測試，讀真實的遊戲檔 |
+| `test_clue_list.py` | 線索清單的測試 |
 
 ## 用法
 
@@ -24,7 +26,7 @@ python tools/cut_content/test_cut_content.py
 
 `clues` 寫 `.scratch/src-ghidra-refine-run/cut_content_clues.tsv`（進版控）與 `workspace/cut_content/totals.tsv`；`refs` 寫 `workspace/cut_content/references.tsv`。
 
-## 線索清單的格式
+## 資料面線索的格式
 
 UTF-8、以 tab 分隔、第一列是欄名，可用 `csv.DictReader(f, delimiter="\t")` 讀。一列是一則線索；同一組、同一狀態的項目合併成一列。
 
@@ -48,3 +50,26 @@ UTF-8、以 tab 分隔、第一列是欄名，可用 `csv.DictReader(f, delimite
 | 內容是空的 | 沒有引用，也沒有內容 |
 | 有引用但內容是空的 | 程式會讀到它，但內容是空的 |
 | 判斷不出來 | 從 FD2.LE 與遊戲檔無法決定 |
+
+## 合併的線索清單
+
+```
+python tools/cut_content/clue_list.py clues        # 每一則線索與它的桶，寫 workspace/cut_content/clues.tsv，印各來源的則數
+python tools/cut_content/clue_list.py passed-over  # 設計紀錄「交出的事項」中字面上不像線索的，要由人讀過
+python tools/cut_content/clue_list.py batches      # 還沒有初判的線索分批寫成工作單
+python tools/cut_content/clue_list.py check        # 每則線索都有初判、候選條目與初判一致
+python tools/cut_content/clue_list.py entries      # 通過 check 後，填候選條目的「來源」與「初判者」欄
+python tools/cut_content/test_clue_list.py
+```
+
+來源都在執行時讀取：函式層級判斷的「痕跡候選」、`phase1_followups.tsv` 分給第 43 張的事項、設計紀錄的「交出的事項」、第 68 張 Comments 的交接、`cut_content_clues.tsv`、`cut_content_added_clues.tsv`（判斷時另外發現的線索），以及從程式進入點走不到的 `fd2_` 函式。
+
+- **桶**：每則線索依它的主題（第一個指名的函式、資料物件或位址）歸一桶。內文順帶提到的其他函式不併桶，因為一路併下去大半的線索會連成同一桶；改在工作單中列成「相關線索」。編號相同的道具、法術、單位與它們的名稱頁、頭像也互列為相關線索。
+- **線索編號**由來源、位置與原文算出。來源改了，編號就跟著變，`check` 會列出要重判的線索。
+
+以下檔案在 `.scratch/src-ghidra-refine-run/`，都是 UTF-8、tab 分隔、第一列欄名：
+
+| 檔案 | 一列 | 欄 |
+| --- | --- | --- |
+| `cut_content_judged/*.tsv` | 一則線索的初判；排除的桶與理由也在這裡 | 線索、結論（候選或排除）、條目、初步分類、說明、依據、判斷者 |
+| `cut_content_candidates.tsv` | 一條候選條目 | 編號、初步分類、描述、起點、線索（以「、」分隔）、來源、初判者 |
