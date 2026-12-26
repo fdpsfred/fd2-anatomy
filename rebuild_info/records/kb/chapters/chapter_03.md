@@ -84,13 +84,15 @@ commit：bb18ecae1
 | 敵人被鐵諾打倒時，道具與金錢會消失 | ghidra 0x1AB95-0x1AB9C, 0x1AC7B-0x1AC82 fd2_process_battle_drop_entries；src src/battle/btl_ai.c:249-254 fd2_execute_ai_physical_attack；repo program_info/known_bugs.md | 修改 | 原文沒有寫，補上；鐵諾會主動攻擊，這一章帶道具或金錢的士兵有 6 名 |
 | 哈諾不在隊伍中時，第 3、7 頁他的台詞顯示索爾的頭像 | data FDTXT.DAT[3]；ghidra 0x12C77 fd2_find_char_by_id_or_template；ghidra 0x161A7 fd2_display_dialog_scene；repo program_info/known_bugs.md | 修改 | 原文沒有寫，補上 |
 
-## L78-83 5:7d17fc092ae8
+## L78-83 5:46cd2e87cecd
+
+commit：7410ba7aa
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 開場函式的位址與大小 294 bytes | ghidra 0x32E8C-0x32FB1 fd2_chapter_03_init；ghidra 0x51D79 data_fd2_chapter_init_handler_table | 修改 | 原寫 324 B，多算了跳過去共用的 30 bytes |
 | 結尾函式的位址與大小 202 bytes | ghidra 0x230F2-0x231BB fd2_chapter_03_end；ghidra 0x51DF1 data_fd2_chapter_end_handler_table | 修改 | 原寫 214 B，多算了跳過去共用的 12 bytes |
-| 最後幾個步驟跳進第 5 章的函式 | ghidra 0x32FAD fd2_chapter_03_init；ghidra 0x3312D-0x3314A fd2_chapter_05_init；ghidra 0x23160, 0x231B7 fd2_chapter_03_end；ghidra 0x2328A-0x23295 fd2_chapter_05_end | 修改 | 原文沒有寫，補上以說明大小 |
+| 開場從顯示第 3 頁對話起的幾步、結尾改成下一章的一步，借用第 5 章函式中的程式碼 | ghidra 0x32FAD fd2_chapter_03_init；ghidra 0x3312D-0x3314A fd2_chapter_05_init；ghidra 0x23160, 0x231B7 fd2_chapter_03_end；ghidra 0x2328A-0x23295 fd2_chapter_05_end | 修改 | 原文沒有寫，補上以說明大小 |
 
 ## L87-95 9:c57060e3e760
 
@@ -124,7 +126,9 @@ commit：bb18ecae1
 | 第 6、7 頁依鐵諾的生死由結尾顯示 | ghidra 0x23150-0x23158, 0x2319D-0x231A5 fd2_chapter_03_end | 保留 |  |
 | 第 8 頁不會顯示 | ghidra 0x32E8C-0x32FB1 fd2_chapter_03_init；ghidra 0x230F2-0x231BB fd2_chapter_03_end；ghidra 0x344C2-0x3453D fd2_chapter_event_handler_09__ch3_char_cond；data FDFIELD.DAT[7]+0x83-0x492；repo cut_content/story.md | 修改 | 原寫成戰鬥中的對白；三個函式與 40 筆掉落都沒有指到第 8 頁 |
 
-## L124-132 7:b4ab7b86b359
+## L124-133 8:4c5d769c5451
+
+commit：7410ba7aa
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -134,8 +138,9 @@ commit：bb18ecae1
 | 事件的內容：放群組 2，視窗先後到北端與南端，顯示第 4 頁 | src src/field/chevt1.c:521-534 fd2_chapter_event_handler_09__ch3_char_cond；ghidra 0x344CC-0x34535 fd2_chapter_event_handler_09__ch3_char_cond | 修改 | 原只寫 char_conditional，沒有內容 |
 | 援軍從北端與南端兩路出現 | data FDFIELD.DAT[8]+0x38-0x7F | 修改 | 原文沒有寫，補上；紀錄 9～14 在 y 0～2，紀錄 15～20 在 y 23～25 |
 | 鐵諾已陣亡時整個事件都跳過 | ghidra 0x344CC-0x344D8 fd2_chapter_event_handler_09__ch3_char_cond | 修改 | 原文沒有寫，補上 |
+| 在第 2 回合結束前打倒八名士兵就直接過關，看不到援軍與第 4、5 頁 | ghidra 0x205C9 fd2_check_battle_end_condition；ghidra 0x20698-0x206A6；ghidra 0x1A4D9-0x1A4E0, 0x1A4F5-0x1A4FC, 0x1A566-0x1A56D, 0x1A599-0x1A5A0, 0x1A78B-0x1A78D fd2_run_full_turn_cycle；data FDFIELD.DAT[7]+0x3-0x32 | 修改 | 原文沒有寫，補上。最後一個能行動的單位打倒最後一名敵人時也一樣：這一章沒有友軍或敵方行動前的事件會放出敵人，回合循環在結束碼的檢查就返回，走不到第 3 回合我方行動前的事件 |
 
-## L136-415 261:512f7879b9de
+## L137-416 261:512f7879b9de
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
