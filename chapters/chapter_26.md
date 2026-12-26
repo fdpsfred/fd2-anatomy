@@ -1,153 +1,210 @@
 # 第 26 章 — 未知的迴廊
 
-通過古代人禁地通道，遭遇大批機甲兵；途中悠妮喚醒一具廢棄機甲兵渥德為己方作戰，並在通道盡頭從 5 個寶箱中選 1 件最強武器。
+索爾一行走進古代人建造的通道，歷代惡魔族之王都禁止族人進入這裡。守衛遺跡的機甲兵把他們當成入侵者，展開攻擊。
+通道角落有一具頭部打開的機甲兵渥德，裝回控制中樞就會成為同伴。戰後亞齊梅吉逼問悠妮的來歷，眾人繼續前往黃金城。
 
 ## 加入角色
 
-| char_id | 角色 | 加入時機 | 條件 |
-|---|---|---|---|
-| (機甲兵) | 渥德 | 通道內 tile event | 悠妮輸入啟動碼 (FDFIELD event)，見對話 page 4 |
+| 角色 | 時機 | 條件 |
+|---|---|---|
+| 渥德 (0x1F) | 戰鬥中，在 (1,45) 出場並立刻加入隊伍，由玩家操作（0x357E6、0x357F0） | 持有控制中樞 (0xD0) 的隊員在 (1,46) 完成行動，不限哪一位隊員；控制中樞會用掉 |
+
+- 控制中樞在[第 17 章](chapter_17.md#寶物)的寶箱裡。
+- 他出場時是 50 級，裝備衝擊手臂 (0x4B) 與特殊裝甲 (0xB5)。過關後戰場上的狀態會寫回隊伍名單，所以等級與裝備都會保留；陣亡時仍是隊員，但要到教會復活。
 
 ## 敵人配置
 
-本章 FDFIELD entry 76 共 69 個會生成的 spawn 記錄（另有 1 筆 race_id 0xFF 保留記錄不生成）。含初始佈署與各回合援軍波次（波次時序見 §FDFIELD event script）。
+出場紀錄在 FDFIELD.DAT 第 76 筆，共 70 筆。各出場群組的時機：
 
-| enemy_data | 敵人 | 等級 | 數量 | AI |
-|---|---|---|---|---|
-| 48 | 機甲隊長 | LV28 | ×1 | aggressive_physical |
-| 47 | 機甲守衛 | LV22 | ×2 | aggressive_physical |
-| 16 | 地獄騎士 | LV19 | ×2 | defensive_kiter |
-| 39 | 龍人法師 | LV24 | ×5 | aggressive_physical |
-| 18 | 龍騎士 | LV28 | ×17 | defensive_kiter / default_attacker |
-| 43 | 機甲兵 | LV21 | ×18 | aggressive_physical / hardcoded_attack |
-| 38 | 龍人戰士 | LV29 | ×8 | default_attacker |
-| 44 | 機甲射手 | LV21 | ×1 | hardcoded_attack |
-| 46 | 機甲突擊兵 | LV21 | ×2 | hardcoded_attack |
-| 42 | 大惡魔 | LV14 | ×6 | default_attacker |
-| 41 | 惡魔 | LV14 | ×6 | default_attacker |
+- 群組 0：載入戰場時。
+- 群組 1：渥德，由事件 0x3D 放置（0x357E6）。
+- 群組 2、4、6、8、10、12、15、16、17：編號相同的回合，敵方行動前，由事件 0x39 放置（0x354ED）。每批三名，出現在地圖最北端的 (15,2)、(14,1)、(16,1)，
+  那一格有單位時改到最近的空格，當回合就會行動。
+
+紀錄 69 是盜賊 (0x60)，群組是 0xFF，沒有任何函式放置，只是填滿名單的空位，見 [cut_content 的排除清單](../cut_content/_index.md#排除清單)。
+
+表中的 AI 類別 0 會主動找對手攻擊；1 只追 28 步以內走得到的對手；2 移動後打得到對手才出擊，否則留在原地；10 打不到對手時走向指定的格子；
+加 0x80 的會優先得到回復道具，見 [battle.md](../program_info/battle.md#ai-類別)。事件會在戰鬥中改變類別，見[事件](#事件)。
+單位的數值見 [enemies.md](../assets/enemies.md)。
+
+敵方：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 |
+|---|---|---|---|---|---|
+| 0 | 0 | 機甲隊長 (0x74) | 28 | 1 | 2 + 0x80 |
+| 0 | 1～2 | 機甲守衛 (0x73) | 22 | 2 | 2 |
+| 0 | 3～4 | 地獄騎士 (0x54) | 19 | 2 | 1 |
+| 0 | 5～9 | 龍人法師 (0x6B) | 24 | 5 | 2 |
+| 0 | 10～17 | 龍騎士 (0x56) | 28 | 8 | 1 |
+| 0 | 18～28、37～40 | 機甲兵 (0x6F) | 21 | 15 | 2 |
+| 0 | 29～36 | 龍人戰士 (0x6A) | 29 | 8 | 0 |
+| 2 | 41～43 | 機甲兵 (0x6F) | 21 | 3 | 10，走向 (15,12)、(14,11)、(16,11) |
+| 4 | 44 | 機甲突擊兵 (0x70) | 21 | 1 | 10，走向 (15,7) |
+| 4 | 45～46 | 機甲射手 (0x72) | 21 | 2 | 10，走向 (14,7)、(16,7) |
+| 6 | 47 | 大惡魔 (0x6E) | 14 | 1 | 0 |
+| 6 | 48～49 | 惡魔 (0x6D) | 14 | 2 | 0 |
+| 8 | 50～52 | 龍騎士 (0x56) | 28 | 3 | 0 |
+| 10 | 53 | 大惡魔 (0x6E) | 14 | 1 | 0 |
+| 10 | 54～55 | 惡魔 (0x6D) | 14 | 2 | 0 |
+| 12 | 56～58 | 龍騎士 (0x56) | 28 | 3 | 0 |
+| 15 | 59 | 大惡魔 (0x6E) | 14 | 1 | 0 |
+| 15 | 60～61 | 惡魔 (0x6D) | 14 | 2 | 0 |
+| 16 | 62～64 | 龍騎士 (0x56) | 28 | 3 | 0 |
+| 17 | 65～67 | 大惡魔 (0x6E) | 14 | 3 | 0 |
+
+我方（由玩家操作）：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 |
+|---|---|---|---|---|---|
+| 1 | 68 | 渥德 (0x1F) | 50 | 1 | 0 |
+
+戰場上的單位編號：0～0xF 是我方隊員，其中 0 是索爾，1 是亞齊梅吉，2 是悠妮；0x10～0x38 是紀錄 0～40。之後的單位依出場的先後接著編號。
 
 ## 寶物
 
-地圖寶物（走上寶物 tile 拾取，來源 FDFIELD tile_pickup 表）：
+| 寶物 | 位置 | 種類 | 內容 |
+|---|---|---|---|
+| 0 | (14,3) | 寶箱 | 事件 0x3A：戰神戟 (0x1D) |
+| 1 | (16,3) | 寶箱 | 事件 0x3A：魔神斧 (0x2B) |
+| 2 | (15,4) | 寶箱 | 事件 0x3A：風神弓 (0x33) |
+| 3 | (14,5) | 寶箱 | 事件 0x3A：光之杖 (0x3D) |
+| 4 | (16,5) | 寶箱 | 事件 0x3A：魔龍爪 (0x47) |
+| 5 | (30,33) | 寶箱 | 水晶粒 (0xCF) |
+| 6 | (10,14) | 寶箱 | 神聖之水 (0xC3) |
+| 7 | (20,14) | 寶箱 | 50000 元 |
+| 8 | (0,19) | 寶箱 | 50000 元 |
+| 9 | (30,19) | 寶箱 | 力量藥水 (0xC6) |
+| 10 | (15,28) | 寶箱 | 速度藥水 (0xC8) |
+| 11 | (0,33) | 寶箱 | 魔力水晶 (0x5F) |
 
-- 道具：水晶粒 (0xCF)、神聖之水 (0xC3)、力量藥水 (0xC6)、速度藥水 (0xC8)、魔力水晶 (0x5F)
-- 金錢：50000、50000
+- **寶物 0～4 只能選一件**：取得其中一把武器後，五個寶箱都變成已打開。道具欄滿了時不能像一般寶箱那樣交換，只會顯示道具欄已滿，寶箱保持關閉，可以空出一格再來。
+- **寶物 8、9** 在左右兩側的浮島上，四周是虛空，要會飛才走得過去，或用[傳送術](../assets/spells.md)送過去。
 
-畫面最上方 5 個最強武器寶箱是 tile_pickup 表的 5 筆 kind≥2 事件 tile（tile[0..4]，皆 consequence 0x3A → handler `@ 0x354FE`）：五格各對應一件 AP 400 武器（戰神戟 0x1D／魔神斧 0x2B／風神弓 0x33／光之杖 0x3D／魔龍爪 0x47；item-id 表 @ 0x5274E），依踩上的 tile 屬性決定拿哪一件。**踩任一格即取得該武器，並把 `chapter_event_state[0..4]` 一次全設 1**（其餘四格同時鎖定）；全程只顯示單一「取得道具」對話（`_all_game_text` page 0x1A6）——不會有五種對話。（注意：end handler 的對話分支由**另一個** flag `chapter_event_state[0xC]`（渥德招募旗標）驅動，與這 5 寶箱選擇完全無關，見 §特殊機制。）
+擊倒單位：
 
-敵人掉落（擊殺帶有掉落的敵人可得）：
+| 紀錄 | 單位 | 出場群組 | 掉落 |
+|---|---|---|---|
+| 0 | 機甲隊長 (0x74) | 0 | 對話第 1 頁 |
+| 8 | 龍人法師 (0x6B) | 0 | 50000 元 |
+| 13 | 龍騎士 (0x56) | 0 | 50000 元 |
+| 18 | 機甲兵 (0x6F) | 0 | 生命之實 (0x5E) |
+| 25 | 機甲兵 (0x6F) | 0 | 神聖之水 (0xC3) |
+| 31 | 龍人戰士 (0x6A) | 0 | 神聖之水 (0xC3) |
 
-- 道具：生命之實 (0x5E)、神聖之水 (0xC3)
-- 金錢：50000
+### 渥德的殘骸也是寶物格
+
+寶物表的第 12 項填的是道具 0，也就是短劍 (0x00)，地圖上 (1,44) 與 (1,45) 兩格都指到它。這兩格合起來畫的是渥德的殘骸，不是寶箱。
+這一項與「渥德已加入」共用事件狀態第 0xC 項：
+
+- **渥德加入後**：事件 0x3D 把第 0xC 項設成 1（0x357DB），接著在 0x357DF 呼叫 `fd2_tick_tile_event_animations`。這個函式把已取走的寶箱換成下一張圖，
+  這兩格的下一張圖正好是殘骸移開後的地面，所以殘骸消失，渥德站在原處。換圖後這兩格不再是寶物格，也變成可以走的地面，沒有人拿得到短劍。
+  推論：這就是設計上的用途，借用寶箱打開的做法讓殘骸消失，短劍只是沒有填的空項。
+- **渥德加入前**：殘骸是地形類別 5，每個職業走進去都要花 20 點移動力，見 [movement_cost.md](../assets/tables/movement_cost.md)，也不能傳送過去，所以平常走不到。
+- **唯一的例外**：第 25 章以前拿得到的風精之羽共 11 個，全部給同一位移動力 9 的隊員（莎拉，或轉職成龍騎士的亞雷斯、洛娜），移動力剛好是 20，
+  可以從相鄰的格子走進殘骸，並當成寶箱打開。取走短劍會把第 0xC 項設成 1（0x1924B），殘骸消失，事件 0x3D 不再發生（0x356CD），渥德就無法加入；
+  結尾卻當成他已經加入，顯示第 6 與第 9 頁，他的台詞配上索爾的頭像。這是由程式與資料得出的，沒有實測。
 
 ## 商店
 
-story 章，城鎮主選單提供武器店 / 道具店，另有以隱藏熱鍵（Ctrl+F6）開啟的神秘商店。品項（chapter_town_metadata entry 25）：
+出戰前的城鎮（`data_fd2_chapter_town_metadata_table` 第 24 筆）：
 
-- **武器店**：龍神劍 (0x0A)、巨神戟 (0x1F)、大地之鎚 (0x2A)、火神弓 (0x68)、龍之杖 (0x3C)、鬥神指環 (0x69)、雷神服 (0x8F)、惡魔鱗甲 (0x9A)、大地鎧甲 (0xA2)、天之袍 (0xAB)、武神鬥服 (0xB1)
-- **道具店**：神聖之水 (0xC3)、水晶粒 (0xCF)
-- **神秘商店（Ctrl+F6）**：神聖之水 (0xC3)、水晶粒 (0xCF)
+- **武器店**：大地之劍 (0x09)、破魔槍 (0x1C)、力量之斧 (0x29)、封魔弓 (0x32)、龍之杖 (0x3C)、巨神指環 (0x46)、惡魔皮甲 (0x8E)、力量鎖甲 (0x99)、聖鎧甲 (0xA1)、天之袍 (0xAB)、武神護甲 (0xB1)
+- **道具店**：再生藥 (0xC2)、神聖之水 (0xC3)、解毒劑 (0xC4)、退麻劑 (0xC5)
+- **神秘商店**（游標停在教會時按 Shift+F5）：神聖之水 (0xC3)、水晶粒 (0xCF)、光之斧 (0x28)
 
 ## 特殊機制
 
-- **渥德招募 + 動態 dialog**：`chapter_event_state[0xC]` 是 binary 渥德招募旗標（0=未招募、1=已招募）——由 tile-step handler `fd2_chapter_event_handler_3d__ch26_ward_recruit @ 0x356B7`（step_events[2]，即 tile event 3，consequence 0x3D、trigger 1 = 在該格完成行動）在攜帶 key item 0xD0 的單位於該格完成行動時，消耗 0xD0 + 播 FDOTHER.DAT[0x2D] cinematic + `fd2_init_runtime_char_from_base_growth(0x1F)` spawn 渥德後設為 1（未帶 0xD0 則顯示 page 2 不消耗、可重試）。`fd2_chapter_26_end` 據此決定兩段 dialog page：Dynamic #1 = flag[0xC]+5 → page 5（未招募渥德）或 6（已招募）；Dynamic #2 = flag[0xC]+8 → page 8 或 9。（此旗標為 binary 0/1，非「5 寶箱 0-4 選擇器」；5 寶箱另由 consequence 0x3A 處理。）
-- **悠妮喚醒機甲兵渥德**：通道內 tile event，悠妮輸入啟動碼 `01E0C244-FE2C5-1932`，機甲兵渥德 (`01279943渥德`) 加入隊伍替己方作戰。此加入由 FDFIELD tile-step / dialog event 處理，非 init/end handler 直接載入（見對話 page 4）。
-- **勝負條件**：標準 default（全敵死 = 勝、索爾死 = 負）外，`fd2_chapter_26_post_action` 另判 chars[1]（亞齊梅吉）或 chars[2]（悠妮）死即負。runtime index 由編成畫面 per-chapter pin 決定（見 Post-action handler）。
-- **援軍密集 turn**：第 2、4、6、8、10、12、15、16、17 回合敵方 turn intro 各觸發一次援軍出場（event_code 0x39、handler `fd2_chapter_event_handler_39__ch26_cinematic @ 0x354DD`：以當前回合數為 spawn group 呼叫 `fd2_place_spawn_group_and_dump_tmp`，讓 spawn_group 等於該回合數的 FDFIELD spawn records 出場，再 pan (9,0) + 400ms），共 9 個 turn-event hook（見 FDFIELD event script）。
+- **勝敗條件**：敵人全滅就過關；索爾、亞齊梅吉或悠妮陣亡就戰敗，見 [field.md](../program_info/field.md#各章的條件)。
+- **必須出場**：亞齊梅吉與悠妮都要編進出戰名單，見 [util.md](../program_info/util.md#出戰編成畫面的工具)。
+- **可以提早過關**：還沒到來的援軍不影響判定。在下一批援軍出場之前打倒場上全部的敵人，就立刻過關。援軍身上都沒有道具與金錢。
+- **虛空**：通道以外的黑色部分是地形類別 1，隊員中會飛的人才能走進去。後方會波動的背景見 [gfx.md](../program_info/gfx.md)。
+- **敵人的法術與道具**：龍人法師會咒殺術、裂地術、毒擊術與麻庳術，MP 有 720；地獄騎士會神恩術，MP 只夠施放一次。大惡魔的神雷術只夠一次，
+  惡魔的轟雷術夠兩次。機甲守衛各帶六個修理套件 (0x66)，會優先用來恢復機甲隊長。
+- **原版 bug**：踩格事件由當回合最後一個能行動的隊員觸發時會遺失，渥德這時不會加入，下一回合要在同一格再行動一次，見
+  [known_bugs.md](../program_info/known_bugs.md#17-當回合最後一個單位踩到的事件會遺失)。
+- **原版 bug**：敵人死於中毒時，身上的道具與金錢拿不到，機甲隊長也不會說第 1 頁的台詞，見
+  [known_bugs.md](../program_info/known_bugs.md#5-敵人死於中毒時不處理掉落)。
+- **原版 bug**：龍人法師可能整回合站著不動，見 [known_bugs.md](../program_info/known_bugs.md#25-電腦的三種行動同分時什麼都不做)。
+- **原版 bug**：第 9 頁渥德查詢資料庫的那段話，捲動後會留下殘影，見 [known_bugs.md](../program_info/known_bugs.md#49-對話捲動後留下殘影)。
 
-## Handler 流程
+## 程式流程
 
-### Function 位址
+### 函式
 
-| 角色 | 位址 | 大小 |
+| 用途 | 函式 | 大小 |
 |---|---|---|
-| Init | `fd2_chapter_26_init @ 0x00033AAE` | 67 B |
-| End | `fd2_chapter_26_end @ 0x00024E80` | 466 B |
-| Post-action | `fd2_chapter_26_post_action @ 0x00020B3C` | default + lose if char[1] OR char[2] dead |
-| BGM (player turn) | `data_fd2_audio_per_chapter_player_turn_bgm_track[25]` |  |
-| BGM (enemy turn) | `data_fd2_audio_per_chapter_enemy_turn_bgm_track[25]` |  |
+| 開場 | `fd2_chapter_26_init` @ 0x33AAE | 67 bytes |
+| 結尾 | `fd2_chapter_26_end` @ 0x24E80 | 466 bytes |
 
-### Init handler
+編譯器把各函式末段相同的指令合併，所以開場函式最後跳進第 5 章的開場函式（0x3312D），第 0 頁與之後的步驟都在那裡執行；共用的部分不算在上面的大小內。
 
-1. `fd2_init_battle_state_for_chapter`
-2. `fd2_pan_cursor_and_window(9, 0x27)` + `fd2_cutscene_event_trigger(0x4C)`
-3. `fd2_display_dialog_scene(page=0)` + `fd2_pan_cursor_to_char(0)`
+### 開場函式
 
-### Dialog page 引用
+1. `fd2_init_battle_state_for_chapter` 載入戰場，放好我方隊員與群組 0。隊員都疊在地圖最南端的 (15,46)。
+2. `fd2_pan_cursor_and_window(9, 0x27)` 把視窗左上角移到 (9,39)。
+3. `fd2_cutscene_event_trigger(0x4C)`：隊員從 (15,46) 往上、左、右三個方向散開，最多走 4 格；單位 0xF 留在原地。最後除了單位 4、6、7、0xB、0xC，
+   其餘的人都面向上方停一下。
+4. 顯示第 0 頁：眾人談論這條通道，機甲隊長下令消滅入侵者。
+5. `fd2_clear_all_chars_facing` 讓所有單位面向下方，`fd2_pan_cursor_to_char(0)` 把游標移到索爾身上。
 
-| 來源 | FDTXT entry | Pages 順序 |
+### 結尾函式
+
+1. 單位 0x10 以後如果有渥德，把他的位置改到 (16,6)。
+2. `fd2_setup_chars_and_camera_for_intro` 讓畫面變暗，把單位 0～0xF 排到指定的位置與面向，視窗左上角移到 (9,5)，再恢復亮度。
+   索爾在 (14,6)、悠妮在 (15,6)，兩人面向下方；亞齊梅吉在 (15,9)，與其他人都面向上方。x、y 與面向取自
+   `data_fd2_chapter_ch26_end_scene_char_pos_x_table` @ 0x522D6、`data_fd2_chapter_ch26_end_scene_char_pos_y_table` @ 0x522E6 與
+   `data_fd2_chapter_ch26_end_scene_char_facing_table` @ 0x522F6，各 16 bytes。
+3. 顯示第「事件狀態第 0xC 項 + 5」頁：亞齊梅吉追問悠妮的來歷。渥德沒有加入是第 5 頁，已加入是第 6 頁。
+4. 過場 0x4D：亞齊梅吉往上走 1 格。
+5. 顯示第 7 頁：亞齊梅吉逼悠妮說清楚。
+6. 過場 0x4E：悠妮往上、往左各走 1 格，再轉身面向下方，停一下。
+7. 顯示第「事件狀態第 0xC 項 + 8」頁：沒有渥德是第 8 頁，約拿勸大家不要再逼問；有渥德是第 9 頁，改由約拿詢問渥德，得知機甲兵來自第一空中要塞。
+   這時不檢查渥德是否還活著。
+8. 過場 0x4F：索爾轉向上方，停一下。
+9. 顯示第 10 頁：索爾安慰悠妮。
+10. 過場 0x50：索爾往右、往上各走 1 格，再與悠妮一起往上走 5 格。
+11. 顯示第 11 頁：留下的人決定跟上去。
+12. `fd2_save_runtime_char_to_template` 把戰場上的狀態寫回隊伍名單。
+13. `data_fd2_chapter_current_chapter_id` 加 1，進入第 27 章。
+
+### 對話頁的來源
+
+本章的對話是 FDTXT.DAT 第 26 筆，共 12 頁：
+
+| 頁 | 顯示的時機 | 位址 |
 |---|---|---|
-| Init | 26 | 0 |
-| End (dynamic page #1) | 26 | flag[0xC] + 5 → page 5（無渥德）/ 6（有渥德） |
-| End (固定) | 26 | 7 |
-| End (dynamic page #2) | 26 | flag[0xC] + 8 → page 8 / 9 |
-| End (固定) | 26 | 10, 11 |
+| 0 | 開場函式 | 0x33133 |
+| 1 | 打倒機甲隊長 | 0x1AC49 |
+| 2 | 事件 0x3D，在 (1,46) 完成行動的人沒有控制中樞 | 0x35729 |
+| 3 | 事件 0x3D，在 (1,46) 完成行動的人有控制中樞 | 0x35779 |
+| 4 | 事件 0x3D，渥德出場之後 | 0x35817 |
+| 5 | 結尾函式，渥德沒有加入 | 0x24F43 |
+| 6 | 結尾函式，渥德已加入 | 0x24F43 |
+| 7 | 結尾函式 | 0x24F7E |
+| 8 | 結尾函式，渥德沒有加入 | 0x24FC4 |
+| 9 | 結尾函式，渥德已加入 | 0x24FC4 |
+| 10、11 | 結尾函式 | 0x24FFF、0x2503A |
 
-### char_id 初始化序列
+- 第 2、3 頁沒有指定說話者，顯示的是在 (1,46) 行動的那個單位的頭像（0x356EC）。第 4 頁固定由悠妮回答渥德，與誰帶著控制中樞無關。
+- 第 8 頁最後一句「‥‥‥」配的是索爾的頭像，第 9 頁的同一句則是悠妮。推論：原版的第 8 頁填錯了人，因為接著的第 10 頁是索爾問悠妮怎麼了。
+- 對話中有時把亞齊梅吉寫成「亞奇梅吉」，見 [names.md](../assets/names.md)。
 
-無 `fd2_init_runtime_char_from_base_growth` 呼叫；本章不在 init 或 end 直接加入新角色。
-機甲兵渥德加入由 FDFIELD tile-step / dialog event 處理（見對話 page 4）。
+## 事件
 
-### Cutscene events
+戰場設定是 FDFIELD.DAT 第 76 筆。觸發的方式見 [field.md](../program_info/field.md#劇情事件怎麼觸發)。沒有由擊倒單位觸發的事件函式，機甲隊長倒下時只顯示第 1 頁對話。
 
-- Init: `0x4C`
-- End: `0x4D, 0x4E, 0x4F, 0x50` (4 events)
+| 編號 | 觸發時機 | 函式 | 做的事 |
+|---|---|---|---|
+| 0x39 | 第 2、4、6、8、10、12、15、16、17 回合，敵方行動前 | `fd2_chapter_event_handler_39__ch26_cinematic` @ 0x354DD | 放置編號等於目前回合數的出場群組，視窗左上角移到 (9,0)，停 400 毫秒。沒有對話 |
+| 0x3A | 調查寶物 0～4 | `fd2_chapter_event_handler_3a__ch26_pickup` @ 0x354FE | 依寶物編號給予一把武器，把事件狀態第 0～4 項都設成 1，五個寶箱一起打開 |
+| 0x3B | 我方單位走到第 36 列 (y = 36) 的任何一格 | `fd2_chapter_event_handler_3b__ch26_ai_ctrl` @ 0x35641 | 紀錄 23～28 的六名機甲兵（0x27～0x2C）改成 AI 類別 0，開始主動進攻 |
+| 0x3C | 我方單位走到第 22 列 (y = 22) 的任何一格 | `fd2_chapter_event_handler_3c__ch26_ai_ctrl` @ 0x35675 | 兩側浮島上的龍人法師（0x17～0x18）與紀錄 37～40 的機甲兵（0x35～0x38）改成 AI 類別 0 |
+| 0x3D | 在 (1,46) 完成行動 | `fd2_chapter_event_handler_3d__ch26_ward_recruit` @ 0x356B7 | 渥德已加入就不做事。行動的單位沒有控制中樞時只顯示第 2 頁，之後可以再試；有的話用掉它，顯示第 3 頁，播放 FDOTHER.DAT 第 0x2D 筆的 59 格啟動動畫，事件狀態第 0xC 項設成 1，讓渥德出場並加入隊伍，再顯示第 4 頁 |
 
-### Post-action handler
-
-`fd2_chapter_26_post_action @ 0x00020B3C`：
-- 標準 default 判定（全敵死 = 勝、索爾死 = 負）
-- **額外 lose 條件**：if chars[1] (亞齊梅吉) OR chars[2] (悠妮) 死 → `game_event_flag = 1`
-
-runtime char index 隨章節而變，由編成畫面 per-chapter pin 決定：ch26 先 pin 悠妮 (9) 再 pin 亞齊梅吉 (0x1D)，最終 chars[1] = 亞齊梅吉、chars[2] = 悠妮。此 slot-1/2 檢查結構與 ch22/23（chars[1] = 希爾法）、ch27/28（chars[1] = 悠妮）共用，但各章 pin 的角色不同。
-
-### End handler events
-
-`fd2_chapter_26_end @ 0x00024E80` (466 B) — `chapter_event_state[0xC]` 動態 dialog page selection：
-
-1. 從 `data_fd2_chapter_ch26_end_scene_char_pos_x_table` / `_char_pos_y_table` / `_char_facing_table`（各 byte[16] @ 0x522D6/0x522E6/0x522F6）讀位置
-2. **Reposition NPCs**：迴圈 chars[0x10..party_member_count]，若 `bPortrait_id == 0x1F` → 設 bPos = (0x10, 6)
-3. `fd2_setup_chars_and_camera_for_intro(...,0, 0xF, 0, 0, 0, 0, 9, 5)`（3 表指標後 tail 為 0,0xF,0,0,0,0,9,5）
-4. **Dynamic page #1**：`page = flag[0xC] + 5` → `fd2_display_dialog_scene(page = 5 無渥德 / 6 有渥德)`
-5. `fd2_cutscene_event_trigger(0x4D)`
-6. `fd2_display_dialog_scene(page=7)` (固定)
-7. `fd2_cutscene_event_trigger(0x4E)`
-8. **Dynamic page #2**：`page = flag[0xC] + 8` → `fd2_display_dialog_scene(page = 8 / 9)`
-9. `fd2_cutscene_event_trigger(0x4F)`
-10. `fd2_display_dialog_scene(page=10)` + `fd2_cutscene_event_trigger(0x50)`
-11. `fd2_display_dialog_scene(page=11)`
-12. `fd2_save_runtime_char_to_template` + `current_chapter_id += 1`
-
-flag[0xC] 為 binary 渥德招募旗標（唯一 writer 為 tile-step handler `fd2_chapter_event_handler_3d__ch26_ward_recruit @ 0x356B7`，攜鑰匙道具 0xD0 的單位在 tile event 3 完成行動時設常數 1；本章 pickups[12] 是空項），故只有 0 / 1 兩種取值：
-
-| `chapter_event_state[0xC]` | Dynamic #1 (page) | Dynamic #2 (page) |
-|---|---|---|
-| 0（未招募渥德） | 5 | 8 |
-| 1（已招募渥德） | 6 | 9 |
-
-畫面上「5 個寶箱選 1」與此 flag 無關（寶箱是獨立的 tile_pickup consequence 0x3A，見上文 §敵人/寶物配置）。
-
-## FDFIELD event script
-
-FDFIELD entry idx **76**（= chapter_id × 3 + 1，chapter_id = 25），entry size 1951 bytes；party_member_count = 16、char_spawn_count = 70。header layout 見 resource_info/fdfield.md。
-
-9 / 16 active turn-event hooks（其餘 7 為 sentinel）：
-
-| turn | phase | event_code | handler 位址 | 語意 |
-|---|---|---|---|---|
-| 2 | 0 (enemy_turn_intro) | 0x39 | `0x000354DD` | 援軍出場（spawn group = 回合數）+ pan (9,0) + 400ms |
-| 4 | 0 (enemy_turn_intro) | 0x39 | `0x000354DD` | 援軍出場（spawn group = 回合數）+ pan (9,0) + 400ms |
-| 6 | 0 (enemy_turn_intro) | 0x39 | `0x000354DD` | 援軍出場（spawn group = 回合數）+ pan (9,0) + 400ms |
-| 8 | 0 (enemy_turn_intro) | 0x39 | `0x000354DD` | 援軍出場（spawn group = 回合數）+ pan (9,0) + 400ms |
-| 10 | 0 (enemy_turn_intro) | 0x39 | `0x000354DD` | 援軍出場（spawn group = 回合數）+ pan (9,0) + 400ms |
-| 12 | 0 (enemy_turn_intro) | 0x39 | `0x000354DD` | 援軍出場（spawn group = 回合數）+ pan (9,0) + 400ms |
-| 15 | 0 (enemy_turn_intro) | 0x39 | `0x000354DD` | 援軍出場（spawn group = 回合數）+ pan (9,0) + 400ms |
-| 16 | 0 (enemy_turn_intro) | 0x39 | `0x000354DD` | 援軍出場（spawn group = 回合數）+ pan (9,0) + 400ms |
-| 17 | 0 (enemy_turn_intro) | 0x39 | `0x000354DD` | 援軍出場（spawn group = 回合數）+ pan (9,0) + 400ms |
+- 第 36 與第 22 列橫貫整張地圖，從南端往北走一定會經過。這兩個事件每次經過都會執行，但敵方單位經過時不做事。
+- 事件 0x3D 不檢查陣營。敵人在 (1,46) 完成行動時，會由那個敵人說出第 2 頁的台詞（0x1D95C、0x1D9EC）。這是由程式得出的，沒有實測。
 
 ## 對話
-
-對話文字 12 pages 來自 FDTXT.DAT entry 26。Init handler 引用 page 0；End handler 依 `chapter_event_state[0xC]`（渥德招募旗標 0/1）動態引用 page 5或6（Dynamic #1）與 page 8或9（Dynamic #2），另加固定 page 7、10、11。Page 1-4 由 FDFIELD tile-step / dialog event 引用（handler 0x356B7：page 2 = 未攜 key item 0xD0、page 3 = 交出 0xD0、page 4 = 渥德加入後）。roster 與機制描述用正名「亞齊梅吉」，對話 transcript 內維持「亞奇梅吉」係遊戲內部變體，不改。
 
 ### Page 0
 
