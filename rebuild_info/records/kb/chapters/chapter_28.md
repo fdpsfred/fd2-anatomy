@@ -78,7 +78,7 @@ commit：803f4e096
 | 結尾函式的位址與大小 | ghidra 0x25464-0x2548B fd2_chapter_28_end | 保留 |  |
 | 兩個函式最後跳進別章的函式 | ghidra 0x33DB5 fd2_chapter_28_init；ghidra 0x33594 fd2_chapter_15_init；ghidra 0x25487 fd2_chapter_28_end；ghidra 0x231DF fd2_chapter_04_end | 修改 | 原文沒有寫 |
 
-## L113-121 9:1a7aade5d523
+## L113-121 9:9d615da2e408
 
 commit：803f4e096
 

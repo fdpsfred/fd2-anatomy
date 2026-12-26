@@ -55,10 +55,9 @@ def classify_pickup(kind: int, param: int) -> dict | None:
 
 # A spawn record only ever spawns when a chapter handler calls
 # fd2_place_spawn_group_and_dump_tmp with a group equal to
-# record.spawn_group (record +0x15). No handler ever passes 0xFF (verified: 68 call
-# sites in src, none with a 0xFF arg), and that function is the sole caller of
-# fd2_init_runtime_char_for_battle, so spawn_group == 0xFF records never spawn — they
-# are reserved/padding slots and MUST be excluded from the enemy roster.
+# record.spawn_group (record +0x15). No caller in src/ passes 0xFF, and that function is the
+# sole caller of fd2_init_runtime_char_for_battle, so spawn_group == 0xFF records never spawn:
+# they are reserved slots and MUST be excluded from the enemy roster.
 RESERVED_SPAWN_GROUP = 0xFF
 CHEST = live.battle_h_constant("TILE_ATTR_PICKUP_CHEST")   # without it the tile is buried treasure
 

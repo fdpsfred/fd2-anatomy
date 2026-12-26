@@ -83,7 +83,7 @@ commit：6f5b37f99
 | 結尾函式的位址與大小 | ghidra 0x24754-0x24B13 fd2_chapter_23_end；ghidra 0x51E41 data_fd2_chapter_end_handler_table | 保留 |  |
 | 開場函式最後跳進第 15 章的開場函式 | ghidra 0x338BF fd2_chapter_23_init；ghidra 0x33594 fd2_chapter_15_init | 修改 | 原文沒有寫 |
 
-## L124-135 12:937605f1ed92
+## L124-135 12:1f93a6f36233
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -92,7 +92,7 @@ commit：6f5b37f99
 | 光柱之後畫面全白 | src src/spell/spellcin.c:879-930 fd2_cast_screen_wide_spell_with_fade | 修改 | 原只稱螢幕級特效 |
 | 過場腳本 0x44～0x46 的動作 | ghidra 0x63132-0x63150；src src/field/chtrans.c:50-173 fd2_cutscene_event_trigger | 修改 | 原只列編號 |
 
-## L139-158 20:762c6234fd41
+## L139-158 20:2dc216735408
 
 commit：e2bc24fa6
 

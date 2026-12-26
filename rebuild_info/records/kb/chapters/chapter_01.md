@@ -101,7 +101,7 @@ commit：e2bc24fa6
 | 三張地圖依序載入，換地圖時先改章節編號再初始化 | ghidra 0x32326-0x32330, 0x3252E-0x32538, 0x327EB-0x3281D fd2_chapter_01_init；src src/battle/btl_init.c:25-44 fd2_init_battle_state_for_chapter | 修改 | 原以 Phase A～D 稱呼；改成地圖與場景的名稱 |
 | 鏡頭、過場、對話三個函式的意義 | src src/field/chinit.c:52-188 fd2_chapter_01_init；src src/field/chtrans.c:50-110 fd2_cutscene_event_trigger；repo program_info/field.md | 改成連結 | 原在「Cutscene events」一節解釋腳本格式，正本在 field.md |
 
-## L103-118 12:b4edd1183c57
+## L103-118 12:cc57832f18e2
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -111,7 +111,7 @@ commit：e2bc24fa6
 | 地點是戶外 | data FDFIELD.DAT[96]；data FDSHAP.DAT[64]；run 以自己的腳本拼出第 96 筆地圖第 43～50 列，是草地與山崖 | 修改 | 原稱 Phase B，沒有寫地點 |
 | 步驟 5～9：過場 0x65～0x69 與第 2～5 頁 | ghidra 0x32424-0x32524 fd2_chapter_01_init；ghidra 0x6349D-0x634D1；data FDTXT.DAT[33]+0x650-0xBCB | 修改 | 頁與過場的配對原來就正確，補上每一步在做什麼 |
 
-## L120-131 10:fa7ea425fc6b
+## L120-131 10:defd0d5fd3c4
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -119,10 +119,10 @@ commit：e2bc24fa6
 | 步驟 10～12：群組 1 是索爾與亞雷斯，過場 0x5A～0x5C 與第 0～2 頁 | ghidra 0x32547-0x32604 fd2_chapter_01_init；data FDFIELD.DAT[94]+0x83-0xB6；data FDFIELD.DAT[95]+0x2-0xD；ghidra 0x633A0-0x633D2；data FDTXT.DAT[32]+0x16-0x1A7 | 修改 | 原只列編號，補上人物與動作 |
 | 步驟 13、14：群組 3 是倒地的人與蓋亞，第 3 頁、過場 0x5D、第 4 頁 | ghidra 0x3260E-0x32683 fd2_chapter_01_init；data FDFIELD.DAT[94]+0xB7-0xEA；ghidra 0x633D3-0x63407；data FDTXT.DAT[32]+0x1A8-0x23B | 修改 | 同上 |
 | 步驟 15：單位 2 離場，群組 5 在同一格放悠妮，第 5 頁 | ghidra 0x32690-0x326C3 fd2_chapter_01_init；data FDFIELD.DAT[94]+0xEB-0x104；data FDFIELD.DAT[95]+0xE-0x1F；data FDTXT.DAT[32]+0x23C-0x27B | 修改 | 原寫「移除 cutscene 角色」，補上是誰 |
-| 推論：單位 0x4B 是昏倒的悠妮 | infer 兩張地圖小圖的髮色與服裝相同，一躺一站，而且在同一格 (5,0x2C) 直接換成悠妮；data FDICON.B24+0x596CF-0x59875；data FDICON.B24+0xCB73-0xCD10；data FDFIELD.DAT[95]+0xE-0x1F；run 以自己的腳本解出 FDICON.B24 第 900～902 與 108 張圖 | 修改 | 原文沒有寫，補上並標明是推論；遊戲文字沒有寫明 |
+| 推論：倒地的人（0x4B）是昏倒的悠妮 | infer 兩張地圖小圖的髮色與服裝相同，一躺一站，而且在同一格 (5,0x2C) 直接換成悠妮；data FDICON.B24+0x596CF-0x59875；data FDICON.B24+0xCB73-0xCD10；data FDFIELD.DAT[95]+0xE-0x1F；run 以自己的腳本解出 FDICON.B24 第 900～902 與 108 張圖 | 修改 | 原文沒有寫，補上並標明是推論；遊戲文字沒有寫明 |
 | 步驟 16、17：過場 0x5E～0x61 與第 6～9 頁，音樂淡出，過場 0x62 變暗 | ghidra 0x326D5-0x327E1 fd2_chapter_01_init；ghidra 0x63408-0x63492；data FDTXT.DAT[32]+0x27C-0x7E7 | 修改 | 同步驟 10 |
 
-## L133-141 8:f055f31d8e52
+## L133-141 8:f2df68ea231f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

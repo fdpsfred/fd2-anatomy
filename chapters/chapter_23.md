@@ -124,7 +124,7 @@
 1. `fd2_init_battle_state_for_chapter` 載入戰場，放好我方隊員與群組 0。
 2. `fd2_mark_char_as_dead` 把單位 0～0xF 都標記為陣亡，讓隊員暫時從畫面上消失；這不會改變 HP。
 3. `fd2_pan_cursor_and_window(0xE, 0x20)` 把視窗左上角移到 (14,32)，`fd2_cast_screen_wide_spell_with_fade` 播放傳送的光柱，最後畫面全白。
-4. HP 不是 0 的隊員取消陣亡標記並面向上方，畫面恢復正常，等 500 ms。之前陣亡而沒有復活的隊員 HP 是 0，所以不會出現。
+4. HP 不是 0 的隊員取消陣亡標記並面向上方，畫面恢復正常，等 500 毫秒。之前陣亡而沒有復活的隊員 HP 是 0，所以不會出現。
 5. 顯示第 0 頁：眾人發現傳送受到干擾，落在別的地方。
 6. 視窗移到 (14,29)，`fd2_cutscene_event_trigger(0x44)`：卡里斯與羅德曼面向上方，卡里斯跳一下，轉身朝下。
 7. 顯示第 1 頁，`fd2_cutscene_event_trigger(0x45)`：羅德曼跳一下，轉身朝下。
@@ -148,10 +148,10 @@
    - 沒有，回合數是 15 以上：顯示第 12 頁，羅德曼同樣走開並移除。
    - 沒有，回合數小於 15：顯示第 13 頁，`fd2_init_runtime_char_from_base_growth(0x13)` 讓羅德曼加入隊伍名單。
 4. `fd2_save_runtime_char_to_template` 把戰場上的狀態寫回隊伍名單，包括剛加入的人；`data_fd2_chapter_current_chapter_id` 加 1，進入第 24 章。
-5. 顯示第 14 頁，等 400 ms，`fd2_play_rising_pre_cast_effect(1, 0xF, 10)` 以希爾法（單位 1）為中心播放逐漸擴大的光，
+5. 顯示第 14 頁，等 400 毫秒，`fd2_play_rising_pre_cast_effect(1, 0xF, 10)` 以希爾法（單位 1）為中心播放逐漸擴大的光，
    `fd2_animate_screen_shake(0x1E)` 讓畫面震動 30 個影格。
 6. 顯示第 15 頁，再重複一次同樣的光與震動。
-7. 顯示第 16 頁，等 400 ms，播放更大的光 `fd2_play_rising_pre_cast_effect(1, 0x1E, 0x10)`，接著整個畫面逐漸變白。
+7. 顯示第 16 頁，等 400 毫秒，播放更大的光 `fd2_play_rising_pre_cast_effect(1, 0x1E, 0x10)`，接著整個畫面逐漸變白。
 8. 換成第 24 章的地圖：載入 FDFIELD.DAT 第 69 筆，以及 FDSHAP.DAT 第 46、47 筆的圖磚與圖磚屬性，`fd2_load_chapter_background_layers` 載入背景。
    人物都留在原來的座標；這裡只是演出，沒有戰鬥。
 9. 視窗移到 (14,29)，畫面恢復正常；再移到 (14,14)，讓眾人回到畫面中。前後共播放三次 `fd2_cutscene_event_trigger(0x49)`，每次停住 15 個 tick。
