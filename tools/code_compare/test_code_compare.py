@@ -528,7 +528,9 @@ class Head(unittest.TestCase):
 
     def test_coverage_game_functions_only_fill(self):
         """Every uncovered non-zero run inside a game function is alignment fill right after an
-        instruction that ends a path (the fill encodings Watcom emits)."""
+        instruction that ends a path (the fill encodings Watcom emits), or bytes the build's
+        assembly gate has on record as reached by no path (tests/asm_align/flow_exceptions.tsv:
+        the epilogue behind an inline body that returns by itself)."""
         B = self.B
         fill = {b"\x8b\xc0", b"\x90", b"\x8d\x40\x00", b"\x8d\x76\x00", b"\x8d\x80\x00\x00\x00\x00"}
         runs = C.coverage(B)
@@ -546,8 +548,13 @@ class Head(unittest.TestCase):
                 self.assertEqual(lo, B.code_lo, w)
                 continue
             self.assertIn(".LIB(", B.module_of[sym], w)
+        recorded = {(f, offset): bytes.fromhex(detail)
+                    for f, kind, side, offset, length, detail in C.AA.read_records(C.AA.RECORDS)
+                    if (kind, side) == ("unreached", "rebuild")}
         for lo, hi, w, b in game:
-            self.assertIn(b, fill, w)
+            f, offset = w.rsplit("+", 1)
+            if recorded.get((f, "+" + offset)) != b:
+                self.assertIn(b, fill, w)
             prev = None
             for a in range(lo - 1, lo - C.MAX_INSN, -1):
                 d = B.decode(a)
