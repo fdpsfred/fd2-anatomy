@@ -16,6 +16,7 @@ import ast
 import json
 import os
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -38,6 +39,14 @@ def git(repo: Path, *args: str) -> str:
                           text=True).stdout.strip()
 
 
+def rmtree(d: Path) -> None:
+    """Removes d, including the read-only object files of a git repository (Windows)."""
+    def onexc(func, path, _exc):
+        os.chmod(path, stat.S_IWRITE)
+        func(path)
+    shutil.rmtree(d, onexc=onexc)
+
+
 def clean_env(**extra: str) -> dict:
     env = {k: v for k, v in os.environ.items() if k not in ("FD2_CACHE", "FD2_GAME_DIR")}
     env.update(extra)
@@ -53,7 +62,7 @@ class TempCache(unittest.TestCase):
         patcher = mock.patch.dict(os.environ, {"FD2_CACHE": str(self.cache)})
         patcher.start()
         self.addCleanup(patcher.stop)
-        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.addCleanup(rmtree, self.tmp)
 
 
 class UnitLocation(TempCache):
