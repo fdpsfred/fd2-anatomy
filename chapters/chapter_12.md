@@ -1,135 +1,163 @@
 # 第 12 章 — 北山道
 
-於通往北森林的山道，遇上被獸人追殺的米亞斯多德並出手相救；戰後從他口中得知獸人大軍即將進攻精靈城鎮哈斯米爾。
+索爾一行走在通往北森林的山道上，遇見被一大群獸人追趕的米亞斯多德。他答應獲救後說出獸人追殺他的原因和一個大祕密，眾人便出手相助。
+戰後他說出偷聽到的消息：獸人部隊即將進攻精靈城鎮哈斯米爾。那裡是貝克威與珊的故鄉，一行人立刻趕去。
 
 ## 加入角色
 
-| char_id | 角色 | 加入時機 | 條件 |
-|---|---|---|---|
-| 17 (0x11) | 米亞斯多德 | 章末 | End handler 加入 |
+| 角色 | 時機 | 條件 |
+|---|---|---|
+| 米亞斯多德 (0x11) | 結尾加入隊伍（0x23892） | 無條件；他在戰鬥中陣亡就戰敗，所以過關時一定還活著 |
+
+加入的是依角色基礎值新建的資料：等級 21，裝備黑暗劍 (0x04) 與盜賊之衣 (0x88)，沒有其他道具。他在戰場上是另一份資料（等級 18，多帶四瓶再生藥 (0xC2)），
+那裡的等級、經驗值與道具都不會帶過來。
 
 ## 敵人配置
 
-本章 FDFIELD entry 34 共 31 個會生成的 spawn 記錄（另有 29 筆 race_id 0xFF 保留記錄不生成）。含初始佈署與各回合援軍波次（波次時序見 §FDFIELD event script）。
+出場紀錄在 FDFIELD.DAT 第 34 筆，共 60 筆。沒有群組 0，各出場群組的時機：
 
-| enemy_data | 敵人 | 等級 | 數量 | AI |
-|---|---|---|---|---|
-| 35 | 獸人隊長 | LV16 | ×1 | default_attacker |
-| 34 | 獸人 | LV15 | ×21 | default_attacker |
-| 20 | 黑暗射手 | LV6 | ×4 | default_attacker |
-| 23 | 黑暗法師 | LV6 | ×4 | default_attacker |
+- 群組 1：開場函式放置（0x33419），在地圖上方。
+- 群組 2：第 1 回合敵方行動前，由事件 0x23 放置（0x34C95），出現在 (20,9) 附近。
+- 群組 3、4：打倒獸人隊長時，由事件 0x25 接連放置（0x34D12、0x34D45），出現在 (25,38) 與 (1,30) 附近。
 
-友軍 NPC（team 1，戰場自走）：
+紀錄 31～59 是盜賊 (0x60)，群組是 0xFF，沒有任何函式放置，只是填滿名單的空位，見 [cut_content 的排除清單](../cut_content/_index.md#排除清單)。
 
-| enemy_data | 單位 | 等級 | 數量 |
-|---|---|---|---|
-| char 0x11 | 米亞斯多德 | LV18 | ×1 |
+表中的 AI 類別 0 會主動找對手攻擊；4 走向指定的格子，不攻擊，見 [battle.md](../program_info/battle.md#ai-類別)。單位的數值見
+[enemies.md](../assets/enemies.md)。
 
-米亞斯多德（char 0x11）為戰場需保護的 NPC，其陣亡即判敗（見 §特殊機制），戰後加入隊伍。
+敵方：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 |
+|---|---|---|---|---|---|
+| 1 | 1 | 獸人隊長 (0x67) | 16 | 1 | 0 |
+| 1 | 2～10 | 獸人 (0x66) | 15 | 9 | 0 |
+| 2 | 11～16 | 獸人 (0x66) | 15 | 6 | 0 |
+| 2 | 17～18 | 黑暗射手 (0x58) | 6 | 2 | 0 |
+| 3 | 19～20 | 黑暗法師 (0x5B) | 6 | 2 | 0 |
+| 3 | 21～23 | 獸人 (0x66) | 15 | 3 | 0 |
+| 3 | 24 | 黑暗射手 (0x58) | 6 | 1 | 0 |
+| 4 | 25～26 | 黑暗法師 (0x5B) | 6 | 2 | 0 |
+| 4 | 27～29 | 獸人 (0x66) | 15 | 3 | 0 |
+| 4 | 30 | 黑暗射手 (0x58) | 6 | 1 | 0 |
+
+友軍（由電腦操作）：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 |
+|---|---|---|---|---|---|
+| 1 | 0 | 米亞斯多德 (0x11) | 18 | 1 | 4，目的地 (13,30) |
+
+戰場上的單位編號：0～0xD 是我方隊員（鐵諾不在隊伍中時單位 6 空著，0x10AE1），0xE 是米亞斯多德，0xF 是獸人隊長，0x10～0x18 是群組 1 的獸人，
+0x19～0x20 是群組 2，0x21～0x26 是群組 3，0x27～0x2C 是群組 4。
 
 ## 寶物
 
-地圖寶物（走上寶物 tile 拾取，來源 FDFIELD tile_pickup 表）：
+| 寶物 | 位置 | 種類 | 內容 |
+|---|---|---|---|
+| 0 | (16,15) | 埋藏 | 魔法杖 (0x38) |
 
-- 道具：魔法杖 (0x38)
+擊倒單位：
 
-敵人掉落（擊殺帶有掉落的敵人可得）：
-
-- 道具：魔力水晶 (0x5F)、風精之羽 (0x60)、回復劑 (0xC1)、再生藥 (0xC2)、解毒劑 (0xC4)、耐力藥水 (0xC7)、紅寶石 (0xCA)、魔法水 (0xCE)
-- 金錢：5000
+| 紀錄 | 單位 | 出場群組 | 掉落 |
+|---|---|---|---|
+| 0 | 米亞斯多德 (0x11) | 1 | 對話第 2 頁 |
+| 1 | 獸人隊長 (0x67) | 1 | 事件 0x25 |
+| 2 | 獸人 (0x66) | 1 | 5000 元 |
+| 5 | 獸人 (0x66) | 1 | 紅寶石 (0xCA) |
+| 9 | 獸人 (0x66) | 1 | 回復劑 (0xC1) |
+| 13 | 獸人 (0x66) | 2 | 再生藥 (0xC2) |
+| 14 | 獸人 (0x66) | 2 | 風精之羽 (0x60) |
+| 15 | 獸人 (0x66) | 2 | 再生藥 (0xC2) |
+| 19 | 黑暗法師 (0x5B) | 3 | 回復劑 (0xC1) |
+| 20 | 黑暗法師 (0x5B) | 3 | 魔力水晶 (0x5F) |
+| 22 | 獸人 (0x66) | 3 | 解毒劑 (0xC4) |
+| 25 | 黑暗法師 (0x5B) | 4 | 魔法水 (0xCE) |
+| 29 | 獸人 (0x66) | 4 | 耐力藥水 (0xC7) |
+| 30 | 黑暗射手 (0x58) | 4 | 5000 元 |
 
 ## 商店
 
-story 章，城鎮主選單提供武器店 / 道具店，另有以隱藏熱鍵（Alt+F2）開啟的神秘商店。品項（chapter_town_metadata entry 11）：
+出戰前的城鎮（`data_fd2_chapter_town_metadata_table` 第 10 筆）：
 
-- **武器店**：戰士劍 (0x05)、斬馬刀 (0x18)、巨斧 (0x24)、巨弓 (0x2F)、盜賊之衣 (0x88)、連環鋼甲 (0x93)、聖者袍 (0xA8)、武鬥裝 (0xAD)
-- **道具店**：回復劑 (0xC1)、再生藥 (0xC2)、解毒劑 (0xC4)、退麻藥 (0xC5)
-- **神秘商店（Alt+F2）**：斬鐵劍 (0x07)、聖之槍 (0x1E)
+- **武器店**：黑暗劍 (0x04)、斬馬刀 (0x18)、巨斧 (0x24)、槤枷 (0x37)、皇帝指環 (0x40)、盜賊之衣 (0x88)、連環鋼甲 (0x93)、武鬥裝 (0xAD)
+- **道具店**：藥草 (0xC0)、回復劑 (0xC1)
+- **神秘商店**（游標停在酒店時按 Ctrl+F1）：再生藥 (0xC2)、魔法水 (0xCE)
 
 ## 特殊機制
 
-- **失敗條件**：索爾死亡，或需保護的 NPC 米亞斯多德（戰場 runtime index char[0xE = 14]）死亡，皆由 `fd2_chapter_12_post_action` 判定為 lose。
-- **第一回合敵方援軍過場**：玩家第一回合結束、敵方回合開場（FDFIELD turn = 1 / phase = 0 enemy_turn_intro）觸發 `event_code 0x23` cinematic_no_dialog 援軍過場（handler `0x00034C76`）。第 5 回合玩家回合結束另有一個 ai_setup hook（見 FDFIELD event script）。
-- **米亞斯多德 NPC follow**：戰場中米亞斯多德以 NPC AI follow 行為跟隨隊伍（攻略描述其跟隨貝克威 / 珊），屬 NPC 陣營自動移動。
-- **Init cutscene 順序倒置**：本章 Init handler 先觸發 cutscene events 0x28、0x29，最後才播 dialog page 0 — 與多數章節「dialog 先、cutscene 後」的順序相反（見 Init handler）。
+- **勝敗條件**：敵人全滅就過關；索爾或米亞斯多德（單位 0xE）陣亡就戰敗，見 [field.md](../program_info/field.md#各章的條件)。
+- **米亞斯多德先逃跑，再跟著貝克威**：第 1～4 回合他只往 (13,30) 走，不主動攻擊。第 5 回合起他會攻擊打得到的敵人，打不到就走向貝克威；
+  貝克威陣亡時改為自己找敵人攻擊（0x12CAA）。
+- **打倒獸人隊長會引來援軍**：群組 3、4 共 12 名敵人立刻從兩側出現，魔力水晶、耐力藥水等掉落物也在他們身上。
+  先消滅其他敵人、最後才打倒獸人隊長時，援軍一樣會來。
+- **原版 bug**：獸人隊長死於中毒時，援軍與第 1 頁對話都不出現，見
+  [known_bugs.md](../program_info/known_bugs.md#5-敵人死於中毒時不處理掉落)。米亞斯多德的黑暗劍也會讓他中毒。
+- **原版 bug**：米亞斯多德打倒的敵人，身上的道具與金錢拿不到，見
+  [known_bugs.md](../program_info/known_bugs.md#7-友軍打倒敵人時道具與金錢消失)。
+- **原版 bug**：群組 3、4 進場時，可能與停在那裡的單位疊在同一格，見
+  [known_bugs.md](../program_info/known_bugs.md#23-援軍出場時與別的單位疊在同一格)。
+- **原版 bug**：哈諾沒有加入隊伍時，他在第 0 頁的台詞會顯示索爾的頭像，見
+  [known_bugs.md](../program_info/known_bugs.md#33-說話者不在隊伍中時頭像變成索爾)；鐵諾也不在時，結尾跳一下的不是貝克威，見
+  [known_bugs.md](../program_info/known_bugs.md#36-哈諾沒有加入時過場走錯人)。
 
-## Handler 流程
+## 程式流程
 
-### Function 位址
+### 函式
 
-| 角色 | 位址 | 大小 |
+| 用途 | 函式 | 大小 |
 |---|---|---|
-| Init | `fd2_chapter_12_init @ 0x000333F5` | 118 B |
-| End | `fd2_chapter_12_end @ 0x000237D5` | 214 B |
-| Post-action | `fd2_chapter_12_post_action @ 0x0002073D` | (custom) |
-| BGM (player turn) | `data_fd2_audio_per_chapter_player_turn_bgm_track[11]` |  |
-| BGM (enemy turn) | `data_fd2_audio_per_chapter_enemy_turn_bgm_track[11]` |  |
+| 開場 | `fd2_chapter_12_init` @ 0x333F5 | 118 bytes |
+| 結尾 | `fd2_chapter_12_end` @ 0x237D5 | 202 bytes |
 
-### Init handler
+編譯器把各函式末段相同的指令合併，所以兩個函式都在最後跳進別章的函式：開場在 0x33466 跳到第 7 章的開場函式（0x33206），
+結尾在 0x2389A 跳到第 14 章的結尾函式（0x239B1）。這些共用的部分不算在上面的大小內。
 
-1. `fd2_init_battle_state_for_chapter`
-2. `fd2_pan_cursor_and_window(4, 4)`
-3. `data_fd2_chapter_spawn_exact_position_flag = 1`；`fd2_place_spawn_group_and_dump_tmp(1)`；flag = 0
-4. `fd2_cutscene_event_trigger(0x28)`
-5. `fd2_pan_cursor_and_window(0xB, 0x28)` + `fd2_cutscene_event_trigger(0x29)`
-6. `fd2_clear_all_chars_facing` + `fd2_display_dialog_scene(page=0)`
-7. `fd2_pan_cursor_to_char(0)`
+### 開場函式
 
-Cutscene（步驟 4、5）先於 dialog page 0（步驟 6）觸發，即上述「Init cutscene 順序倒置」。
+1. `fd2_init_battle_state_for_chapter` 載入戰場。我方隊員全部放在地圖下緣的 (16,49)。
+2. `fd2_pan_cursor_and_window(4, 4)` 把視窗左上角移到 (4,4)。
+3. `fd2_place_spawn_group_and_dump_tmp(1)` 放置群組 1，直接放在指定的格子上，不找空格。
+4. `fd2_cutscene_event_trigger(0x28)`：米亞斯多德往下跑 4 格，左右張望，再轉身朝上跳一下；獸人追上來 3 格，他再往下逃 1 格。
+5. `fd2_pan_cursor_and_window(0xB, 0x28)` 把視窗左上角移到 (11,40)，靠近地圖下緣。
+6. `fd2_cutscene_event_trigger(0x29)`：我方隊員從畫面下方陸續往上走進來，再左右散開。
+7. `fd2_clear_all_chars_facing` 讓所有單位面向下方。
+8. 顯示第 0 頁：米亞斯多德求救，眾人決定幫他。
+9. `fd2_pan_cursor_to_char(0)` 把游標移到索爾身上。
 
-### Dialog page 引用
+### 結尾函式
 
-| 來源 | FDTXT entry | Pages |
+1. `fd2_setup_chars_and_camera_for_intro` 讓畫面變暗，把單位 0～0xD 排到指定的位置與面向，米亞斯多德（單位 0xE）放在 (10,2) 面向下方，
+   視窗左上角移到 (4,0)，再恢復亮度。單位 0～0xD 的 x、y 與面向取自 `data_fd2_chapter_ch12_end_scene_char_pos_x_table` @ 0x52129、
+   `data_fd2_chapter_ch12_end_scene_char_pos_y_table` @ 0x52137 與 `data_fd2_chapter_ch12_end_scene_char_facing_table` @ 0x52145，各 14 bytes。
+2. 顯示第 3 頁：米亞斯多德說出獸人要進攻哈斯米爾。
+3. `fd2_cutscene_event_trigger(0x2D)`：單位 8（貝克威）跳一下。
+4. 顯示第 4 頁：貝克威與珊大驚，眾人決定趕往哈斯米爾。
+5. `fd2_save_runtime_char_to_template` 把戰場上的狀態寫回隊伍名單。
+6. `fd2_init_runtime_char_from_base_growth(0x11)` 把米亞斯多德加入隊伍名單。
+7. `data_fd2_chapter_current_chapter_id` 加 1，進入第 13 章。
+
+### 對話頁的來源
+
+本章的對話是 FDTXT.DAT 第 12 筆，共 5 頁。「位址」是傳入頁碼的指令：
+
+| 頁 | 顯示的時機 | 位址 |
 |---|---|---|
-| Init | 12 | 0 |
-| End | 12 | 3, 4 |
+| 0 | 開場函式 | 0x33464 |
+| 1 | 打倒獸人隊長，事件 0x25 | 0x34CED |
+| 2 | 米亞斯多德被打倒，之後戰敗。由掉落物直接顯示，不經過事件函式；他死於中毒時不顯示（0x1A941） | 0x1AC42 |
+| 3、4 | 結尾函式 | 0x2384A、0x2387B |
 
-### char_id 初始化序列
+## 事件
 
-Init handler 內無 `fd2_init_runtime_char_from_base_growth` 呼叫。
+戰場設定是 FDFIELD.DAT 第 34 筆，有兩個回合事件與一個擊倒事件，沒有踩格與調查寶物格的事件。觸發的方式見
+[field.md](../program_info/field.md#劇情事件怎麼觸發)。
 
-End handler 中：
-- `fd2_init_runtime_char_from_base_growth(0x11 = 17)` — 米亞斯多德
-
-### Cutscene events
-
-`0x28, 0x29`（init），`0x2D`（end）。
-
-### Post-action handler
-
-`fd2_chapter_12_post_action @ 0x2073D`：
-
-- default 判定：全敵死 = win，索爾死 = lose。
-- 額外 lose 條件：戰場 runtime index char[0xE = 14]（需保護的 NPC 米亞斯多德）死亡。
-- 第一回合敵方援軍過場由 FDFIELD turn-event hook 處理（見 FDFIELD event script）。
-
-### End handler events
-
-`fd2_chapter_12_end @ 0x237D5`：
-
-1. 從 scene tables（`data_fd2_chapter_ch12_end_scene_char_pos_x_table` / `_char_pos_y_table` / `_char_facing_table`，各 byte[14] @ 0x52129/0x52137/0x52145）讀 14 chars（char 0..0xD）位置，另佈署 1 名（char 0xE 米亞斯多德）
-2. `fd2_setup_chars_and_camera_for_intro(...,0,0xD,0xE,10,2,0,4,0)`（char_start=0、char_end=0xD）— 佈署 char 0..0xD（14 名）+ 額外 char 0xE（米亞斯多德）
-3. `fd2_display_dialog_scene(page=3)`
-4. `fd2_cutscene_event_trigger(0x2D)`
-5. `fd2_display_dialog_scene(page=4)`
-6. `fd2_save_runtime_char_to_template`
-7. `fd2_init_runtime_char_from_base_growth(0x11 = 17)` — 米亞斯多德加入
-8. `current_chapter_id += 1`
-
-## FDFIELD event script
-
-FDFIELD entry idx **34**（= chapter_id × 3 + 1, chapter_id = 11），entry size 1691 bytes；party_member_count = 14、char_spawn_count = 60。header layout 見 `resource_info/fdfield.md`。
-
-2 / 16 active turn-event hooks（其餘 14 為 sentinel）：
-
-| turn | phase | event_code | handler 位址 | 語意 |
-|---|---|---|---|---|
-| 1 | 0 (enemy_turn_intro) | 0x23 | `0x00034C76` | cinematic_no_dialog |
-| 5 | 1 (end_of_player_turn) | 0x24 | `0x00034CB3` | ai_setup |
+| 編號 | 觸發時機 | 函式 | 做的事 |
+|---|---|---|---|
+| 0x23 | 第 1 回合敵方行動前 | `fd2_chapter_event_handler_23__ch12_cinematic` @ 0x34C76 | 視窗左上角移到 (12,5)，在 (20,9) 放置群組 2，以過場腳本 0x2A 讓他們散開。沒有對話。援軍當回合就會行動 |
+| 0x24 | 第 5 回合友軍行動前 | `fd2_chapter_event_handler_24__ch12_ai_ctrl` @ 0x34CB3 | 米亞斯多德（0xE）改成 AI 類別 3 + 0x80：攻擊，打不到就走向指定的角色，並優先得到回復道具。指定的角色是出場紀錄中的 13，也就是貝克威 (0x0D)；同一個欄位在類別 4 時是目的地的 x 座標 |
+| 0x25 | 打倒獸人隊長 | `fd2_chapter_event_handler_25__ch12_orc_captain_defeat` @ 0x34CCC | 顯示第 1 頁。視窗左上角移到 (15,34)，在 (25,38) 放置群組 3，以過場腳本 0x2B 散開；再移到 (0,26)，在 (1,30) 放置群組 4，以過場腳本 0x2C 散開 |
 
 ## 對話
-
-對話文字 5 pages 來自 FDTXT.DAT entry 12（= chapter_id + 1）。Init handler 引用 page 0；End handler 引用 page 3 與 page 4；page 1、2 為戰鬥中敵人(boss)擊殺觸發的 scripted dialog（FDFIELD spawn 記錄 drop-entry type 3，由 `fd2_process_battle_drop_entries @0x1AA1D` 顯示，text 取自當前章節 FDTXT）；FDFIELD turn-event handler 本身不顯示對白。
 
 ### Page 0
 
