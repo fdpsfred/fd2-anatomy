@@ -52,16 +52,19 @@ commit：bbd79f372
 | --- | --- | --- | --- |
 | 第 16 筆是第 18 章出戰前的城鎮，三家店的內容與熱鍵 | ghidra 0x6257D-0x6259B data_fd2_chapter_town_metadata_table；ghidra 0x4E4B9 fd2_get_chapter_town_metadata_entry；ghidra 0x526CA data_fd2_chapter_no_town_flag_table；run `python tools/kb_overhaul/gen_ch_shops.py --chapter 18` | 修改 | 原列的是第 17 筆，也就是第 19 章的商店；熱鍵原寫 Alt+F8 |
 
-## L98-112 15:342e9e462c05
+## L98-112 15:e6c46d551064
+
+commit：08ec1d688
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 勝敗條件 | repo program_info/field.md；ghidra 0x208D9-0x20925 fd2_chapter_18_post_action | 改成連結 | 原在「特殊機制」與「Post-action handler」各寫一次 |
 | 其他敵人全滅也不會過關 | ghidra 0x208D9-0x20925 fd2_chapter_18_post_action | 修改 | 原只稱「不走通用的全滅判定」 |
 | 第一個以打倒指定敵人為勝利條件的章節 | src src/field/chpost.c:1-301；ghidra 0x51B19-0x51B5D data_fd2_chapter_post_action_handler_table | 保留 |  |
-| 第 8 回合敵方行動前還沒打倒首領才有援軍，援軍帶兩瓶神聖之水與 5000 元 | ghidra 0x1A4F5-0x1A554 fd2_run_full_turn_cycle；data FDFIELD.DAT[52]+0x06-0x08；data FDFIELD.DAT[52]+0x445-0x680 | 修改 | 原只寫援軍登場的時機 |
+| 援軍出現之前打倒首領就遇不到，援軍帶兩瓶神聖之水與 5000 元 | ghidra 0x1A4F5-0x1A554 fd2_run_full_turn_cycle；data FDFIELD.DAT[52]+0x06-0x08；data FDFIELD.DAT[52]+0x445-0x680 | 修改 | 原只寫援軍登場的時機；時機寫在敵人配置與事件表，這裡不重複 |
 | 隊伍超過 16 人時悠妮必須出場，並排到單位 1 | src src/field/chtrans.c:597-605；ghidra 0x31C5E-0x31CCA, 0x31CDD-0x31D34 fd2_run_recruitment_or_branch_screen；repo program_info/util.md | 修改 | 原文沒有寫 |
-| 約拿前三回合只跟著索爾，第 4 回合起會攻擊 | ghidra 0x35091-0x3509F fd2_chapter_event_handler_2b__ch18_ai_ctrl；ghidra 0x34F37-0x34F39；ghidra 0x13B66-0x13BD7, 0x13DA0-0x13DE0 fd2_enemy_turn_action_dispatcher；data FDFIELD.DAT[52]+0x03-0x05 | 修改 | 原只寫 ai_setup，沒有寫對誰、改成什麼 |
+| 約拿前三回合只跟著索爾，第 4 回合起會攻擊與施法，沒有可做的行動才走向索爾 | ghidra 0x35091-0x3509F fd2_chapter_event_handler_2b__ch18_ai_ctrl；ghidra 0x34F37-0x34F39；ghidra 0x13B66-0x13BD7, 0x13DA0-0x13DE0 fd2_enemy_turn_action_dispatcher；data FDFIELD.DAT[52]+0x03-0x05 | 修改 | 原只寫 ai_setup，沒有寫對誰、改成什麼 |
+| 他會封咒會法術的敵人，也會替我方恢復 HP、解毒、解除麻痺、施放魔鎧術與風行術 | data FDFIELD.DAT[52]+0x90-0x93；ghidra 0x61A5F-0x61A9D data_fd2_battle_spell_effect_table；ghidra 0x15C21-0x15D6F fd2_score_spell_candidate；src src/battle/btl_aisc.c:268-362 fd2_ai_score_offensive_spell；src src/battle/btl_ai.c:551-607 fd2_attack_action_dispatch | 修改 | 原文沒有寫；AI 替全部會的法術評分，達到 6 分就施放 |
 | 約拿會聖光彈，射程 8、消耗 24 MP，裝備封咒杖 | data FDFIELD.DAT[52]+0x88-0x93；ghidra 0x61A35-0x61A3B data_fd2_battle_spell_effect_table | 修改 | 原文沒有寫 |
 | 蘭斯洛特整場只跟著約拿 | data FDFIELD.DAT[52]+0x9D-0xB6；ghidra 0x13DA0-0x13DE0 fd2_enemy_turn_action_dispatcher | 修改 | 原文沒有寫；沒有事件改他的 AI 類別 |
 | 友軍打倒敵人時道具與金錢消失 | repo program_info/known_bugs.md；ghidra 0x1564C fd2_execute_ai_physical_attack；ghidra 0x15433 fd2_execute_ai_offensive_spell；ghidra 0x1AB95-0x1AB9C, 0x1AC7B-0x1AC82 fd2_process_battle_drop_entries | 改成連結 | 原文沒有寫 |
@@ -85,7 +88,9 @@ commit：bbd79f372
 | 約拿與蘭斯洛特站在 (22,7)、(22,8) | data FDFIELD.DAT[53]+0x02-0x0D | 修改 | 原文沒有寫 |
 | 過場腳本 0x36、0x37 的動作 | ghidra 0x62F4A-0x62F75；src src/field/chtrans.c:50-190 fd2_cutscene_event_trigger | 修改 | 原只列編號 |
 
-## L138-148 11:aef416a1427c
+## L138-148 11:34a5b3425b0f
+
+commit：08ec1d688
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -93,6 +98,7 @@ commit：bbd79f372
 | 三張表的位址與大小 | ghidra 0x521C3 data_fd2_chapter_ch18_end_scene_char_pos_x_table；ghidra 0x521D4 data_fd2_chapter_ch18_end_scene_char_pos_y_table；ghidra 0x521E5 data_fd2_chapter_ch18_end_scene_char_facing_table | 保留 |  |
 | 過場腳本 0x38～0x3A 的動作 | ghidra 0x62F76-0x62F8C；src src/field/chtrans.c:50-190 fd2_cutscene_event_trigger | 修改 | 原只列編號 |
 | 單位 1 是悠妮 | ghidra 0x31CDD-0x31D34 fd2_run_recruitment_or_branch_screen；ghidra 0x32801 fd2_chapter_01_init；src src/rsrc/rsrc.c:422-452 fd2_load_chapter_battle_data | 修改 | 原文沒有寫；隊伍 16 人以下時依加入順序，她也是第 2 個 |
+| 悠妮陣亡時照常過關，結尾畫面上看不到她 | ghidra 0x208D9-0x20925 fd2_chapter_18_post_action；src src/field/chtrans.c:210-258 fd2_setup_chars_and_camera_for_intro；src src/gfx/rndscene.c:221-235 fd2_composite_all_chars_overlay；ghidra 0x11CF5 fd2_composite_battle_frame | 修改 | 原文沒有寫；排位置時不清除陣亡旗標，畫單位時略過陣亡的 |
 | 對話、兩人加入、章節加 1 | ghidra 0x23D58-0x23E2D fd2_chapter_18_end | 保留 |  |
 
 ## L152-163 10:97b1bd7ad8d1
@@ -104,7 +110,9 @@ commit：bbd79f372
 | 第 6 頁由事件 0x2A 顯示 | ghidra 0x3508A-0x3508C fd2_chapter_event_handler_2a__ch18_dialog | 修改 | 原表漏了這一頁，只寫在導言 |
 | 第 3～5 頁在三人被打倒時由掉落物直接顯示，中毒致死不顯示 | data FDFIELD.DAT[52]+0x99-0x9B；data FDFIELD.DAT[52]+0xB3-0xB5；data FDFIELD.DAT[52]+0x441-0x443；ghidra 0x1AC26-0x1AC49 fd2_process_battle_drop_entries；ghidra 0x1A941 fd2_tick_status_effects_and_show_messages | 修改 | 原表漏了這三頁，也沒有寫由誰顯示 |
 
-## L167-173 6:f0c2eee3a533
+## L167-173 6:922cefed6c40
+
+commit：08ec1d688
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
