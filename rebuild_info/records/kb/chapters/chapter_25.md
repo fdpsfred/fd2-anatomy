@@ -34,12 +34,12 @@ commit：8fa9f9fec
 | 0x80 的作用 | src src/battle/btl_aisc.c:171-224 fd2_score_item_candidate | 修改 | 原文沒有寫 |
 | 單位的數值 | repo assets/enemies.md | 改成連結 | 原以 enemy_data 編號列出 |
 
-## L32-63 26:b4778801a02e
+## L32-63 26:b979dc25bd65
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 三張表各列的群組、紀錄、單位、等級、數量與 AI 類別 | data FDFIELD.DAT[73]+0x83-0x618；run 自寫腳本逐筆解出 70 筆，與表相同 | 修改 | 敵人的等級與總數原本正確；友軍 14 名原寫「龍劍士」，單位名稱是龍人 (0x49)。原漏列由玩家操作的聖寇拉斯 |
-| 單位編號的排列 | src src/rsrc/rsrc.c:422-452 fd2_load_chapter_battle_data；src src/rsrc/rsrc.c:502-514 fd2_place_spawn_group_and_dump_tmp；data FDFIELD.DAT[73]+0x01；ghidra 0x10AF6-0x10B13, 0x1100B | 修改 | 原寫成 chars[0x10] 與 char 0x11，容易與角色編號混淆 |
+| 單位編號的排列 | src src/rsrc/rsrc.c:422-452 fd2_load_chapter_battle_data；src src/rsrc/rsrc.c:502-514 fd2_place_spawn_group_and_dump_tmp；data FDFIELD.DAT[73]+0x01；ghidra 0x1100B | 修改 | 原寫成 chars[0x10] 與 char 0x11，容易與角色編號混淆 |
 
 ## L67-87 18:c1e1cf526c59
 
