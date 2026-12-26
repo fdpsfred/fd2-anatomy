@@ -52,33 +52,38 @@ commit：9ae770b1e
 | --- | --- | --- | --- |
 | 第 12 筆是第 14 章出戰前的城鎮，三家店的內容與熱鍵 | ghidra 0x62501-0x6251F data_fd2_chapter_town_metadata_table；ghidra 0x4E4B9-0x4E4D0 fd2_get_chapter_town_metadata_entry；ghidra 0x526C6 data_fd2_chapter_no_town_flag_table；run `python tools/kb_overhaul/gen_ch_shops.py --chapter 14` | 修改 | 原列的是第 13 筆，也就是第 15 章的商店；熱鍵原寫 Ctrl+F4；退麻劑原寫成退麻藥 |
 
-## L65-74 10:ba0b37475585
+## L65-76 12:b5dd5980c7da
+
+commit：10517380a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 只用一般判定 | repo program_info/field.md；ghidra 0x51B4D data_fd2_chapter_post_action_handler_table | 改成連結 | 原在三處重複說明勝敗判定 |
-| 踩到線之前敵人不移動也不攻擊，只反擊近身攻擊，被攻擊也不會醒 | ghidra 0x13D97-0x13D9A fd2_enemy_turn_action_dispatcher；src src/battle/battle.c:980-1012 fd2_check_can_counter_attack；run 以 grep 查過 src/ 中寫入 ai_class 的全部位置，本章只有事件 0x0A 會改 | 修改 | 原稱是「位置觸發援軍」；沒有援軍，是原來就在場的敵人醒過來 |
+| 踩到線之前敵人不移動也不攻擊，被攻擊也不會醒 | ghidra 0x13D97-0x13D9A fd2_enemy_turn_action_dispatcher；run 以 grep 查過 src/ 中寫入 ai_class 的全部位置，本章只有事件 0x0A 會改 | 修改 | 原稱是「位置觸發援軍」；沒有援軍，是原來就在場的敵人醒過來 |
+| 敵人會反擊近身攻擊，黑暗射手不會 | ghidra 0x1F148-0x1F17D fd2_check_can_counter_attack；ghidra 0x606DA data_fd2_battle_item_effect_table；data FDFIELD.DAT[40]+0x3F7-0x42A；data FDFIELD.DAT[40]+0x4AD-0x548 | 修改 | 原文沒有寫；武器的最短射程要是 1 才能反擊，黑暗弓是 2 |
+| 用傳送術越過線不會叫醒敵人 | ghidra 0x2218A-0x22252 fd2_cast_spell_17_teleport；ghidra 0x13A8F-0x13A95 fd2_check_tile_event_post_action；data FDFIELD.DAT[40]+0x33-0x34；src src/ui_menu/menu.c:465-495 | 修改 | 原文沒有寫；傳送直接改座標，不檢查走上格子的事件，行動完的檢查用觸發方式 1，本章的事件是 0 |
 | 線由 16 格組成，走路的單位一定要踩過，會飛的可以繞過 | data FDFIELD.DAT[39]；data FDFIELD.DAT[41]+0x1A6-0x205；data FDSHAP.DAT[27]；run 自寫腳本從我方出發地搜尋：避開這 16 格時走路的單位到不了任何敵人的位置，會飛的單位到得了全部 51 個 | 修改 | 原只寫「地圖中央一帶」，依據是攻略 |
 | 敵人從當回合的敵方行動起主動進攻 | ghidra 0x34E53-0x34E57 fd2_chapter_event_handler_0a__ch14_first_time；ghidra 0x3419C-0x341DA fd2_set_combat_aux_block_byte_d_low4_for_char_range；src src/battle/btl_ai.c:92-137 fd2_enemy_turn_phase_team0 | 修改 | 原文沒有寫 |
 | 當回合最後一個能行動的單位踩線時事件遺失，再踩上去才發生 | repo program_info/known_bugs.md；data FDFIELD.DAT[40]+0x33-0x34；ghidra 0x13A8F-0x13A95 fd2_check_tile_event_post_action | 改成連結 | 原文沒有寫；觸發方式是 0，所以在原地再行動一次沒有用 |
+| 用「行軍」移動時事件不會遺失 | repo program_info/known_bugs.md；ghidra 0x17104-0x1712D fd2_field_command_menu_loop | 改成連結 | 原文沒有寫；每個單位走完就執行事件 |
 | 帶錢的敵人死於中毒時錢拿不到 | repo program_info/known_bugs.md；data FDFIELD.DAT[40]+0x9D-0xD0 | 改成連結 | 原文沒有寫 |
 | 凱麗在第 0 頁、哈諾在第 3 頁的頭像 | repo program_info/known_bugs.md；data FDTXT.DAT[14]；ghidra 0x12C60-0x12CE9 fd2_find_char_by_id_or_template | 改成連結 | 原文沒有寫；兩處都以角色編號（0x0C、0x01）指定說話者 |
 
-## L80-86 6:fe844a958f9f
+## L82-88 6:fe844a958f9f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 開場與結尾函式的位址與大小 | ghidra 0x3347C-0x33498 fd2_chapter_14_init；ghidra 0x238DC-0x239BC fd2_chapter_14_end；ghidra 0x51DA5 data_fd2_chapter_init_handler_table；ghidra 0x51E1D data_fd2_chapter_end_handler_table | 保留 |  |
 | 開場函式最後跳進別章的函式 | ghidra 0x33497 fd2_chapter_14_init；ghidra 0x3344D-0x33466 fd2_chapter_12_init；ghidra 0x33206-0x33214 fd2_chapter_07_init；ghidra 0x33140-0x3314A fd2_chapter_05_init | 修改 | 原文沒有寫 |
 
-## L90-93 4:25dd1e636c3c
+## L92-95 4:25dd1e636c3c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 開場的四個步驟與參數 | ghidra 0x33486-0x33497 fd2_chapter_14_init；src src/field/chinit.c:728-735 fd2_chapter_14_init | 保留 |  |
 | 我方隊員在地圖的右下方 | data FDFIELD.DAT[41]+0x1A6-0x205 | 修改 | 原文沒有寫 |
 
-## L97-105 9:c0e5f076e0a1
+## L99-107 9:c0e5f076e0a1
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -88,7 +93,7 @@ commit：9ae770b1e
 | 關掉游標，過場腳本 0x2F 讓俘虜往上走 4 格離開畫面 | ghidra 0x23971-0x2397D fd2_chapter_14_end；ghidra 0x62894；ghidra 0x62EE9-0x62EED；src src/field/chtrans.c:130-168 fd2_cutscene_event_trigger | 修改 | 原只列編號；(18,13) 往上 4 格是 y = 9，視窗從 y = 10 開始 |
 | 顯示第 2、3 頁、寫回名單、章節加 1 | ghidra 0x2394A-0x239B1 fd2_chapter_14_end；src src/field/chend1.c:705-734 fd2_chapter_14_end | 保留 |  |
 
-## L109-115 6:1ba395a984b6
+## L111-117 6:1ba395a984b6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -96,7 +101,7 @@ commit：9ae770b1e
 | 第 0 頁由開場、第 2、3 頁由結尾顯示 | ghidra 0x33464 fd2_chapter_12_init；ghidra 0x23961, 0x2399C fd2_chapter_14_end | 保留 |  |
 | 第 1 頁由事件 0x0A 顯示 | ghidra 0x34E76-0x34E7E fd2_chapter_event_handler_0a__ch14_first_time | 修改 | 原只寫由 FDFIELD 的位置觸發引用，沒有寫是哪個函式 |
 
-## L119-124 5:f4babfb1551a
+## L121-126 5:f4babfb1551a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -106,7 +111,7 @@ commit：9ae770b1e
 | 事件 0x0A 改 AI 類別並顯示第 1 頁，只發生一次 | ghidra 0x34E3B-0x34E8F fd2_chapter_event_handler_0a__ch14_first_time；ghidra 0x51BB9 data_fd2_chapter_event_handler_table；src src/field/chevt1.c:1650-1660 fd2_chapter_event_handler_0a__ch14_first_time | 修改 | 原文沒有寫 |
 | 範圍多出 0x43～0x47 五個編號，這時還沒有單位 | ghidra 0x34E53-0x34E55 fd2_chapter_event_handler_0a__ch14_first_time；data FDFIELD.DAT[40]+0x83-0x64C | 修改 | 原文沒有寫；俘虜要到結尾才放 |
 
-## L128-323 189:9a11a40c9ec2
+## L130-325 189:9a11a40c9ec2
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
