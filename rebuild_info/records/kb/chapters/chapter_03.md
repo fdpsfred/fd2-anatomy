@@ -75,16 +75,19 @@ commit：bb18ecae1
 | 武器店、道具店與神秘商店的品項 | ghidra 0x623AC-0x623CA data_fd2_chapter_town_metadata_table；data FDTXT.DAT[0] | 修改 | 原列的是第 4 章的商店，整段換掉 |
 | 神秘商店的熱鍵是 Ctrl+F2，游標要停在武器店 | ghidra 0x623AD-0x623AE data_fd2_chapter_town_metadata_table；src src/field/chtrans.c:483-490 fd2_chapter_transition_menu | 修改 | 原寫 Alt+F3，也沒有寫游標的條件 |
 
-## L68-72 5:cd77a335695a
+## L68-74 7:a8f8358c114c
+
+commit：2fadf9a04
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 只用一般判定 | ghidra 0x51B21 data_fd2_chapter_post_action_handler_table；repo program_info/field.md | 改成連結 | 原在兩處各寫一次勝敗條件 |
 | 鐵諾陣亡不算戰敗 | src src/battle/btl_turn.c:358-378 fd2_check_battle_end_condition | 修改 | 原文沒有寫，補上；只看敵方與單位 0 |
 | 敵人被鐵諾打倒時，道具與金錢會消失 | ghidra 0x1AB95-0x1AB9C, 0x1AC7B-0x1AC82 fd2_process_battle_drop_entries；src src/battle/btl_ai.c:249-254 fd2_execute_ai_physical_attack；repo program_info/known_bugs.md | 修改 | 原文沒有寫，補上；鐵諾會主動攻擊，這一章帶道具或金錢的士兵有 6 名 |
+| 鐵諾攻擊的敵人可能連升數級，起因是我方最後一次行動打傷敵人後被反擊打倒 | ghidra 0x15664-0x1566A fd2_execute_ai_physical_attack；ghidra 0x1E2C9-0x1E2F2, 0x1E30D-0x1E313, 0x1E51A fd2_process_xp_and_level_up_for_char；ghidra 0x118EE fd2_game_main_loop；src src/battle/battle.c:1218-1229 fd2_execute_attack_damage_calculation；data FDFIELD.DAT[7]+0x83-0x9C；repo program_info/known_bugs.md | 修改 | 原文沒有寫，補上；經驗值留到友軍回合，算給被鐵諾攻擊的敵人。正本的另一個起因（滿級 40 級的角色）在這一章不會有，所以只寫被反擊打倒 |
 | 哈諾不在隊伍中時，第 3、7 頁他的台詞顯示索爾的頭像 | data FDTXT.DAT[3]；ghidra 0x12C77 fd2_find_char_by_id_or_template；ghidra 0x161A7 fd2_display_dialog_scene；repo program_info/known_bugs.md | 修改 | 原文沒有寫，補上 |
 
-## L78-83 5:46cd2e87cecd
+## L80-85 5:46cd2e87cecd
 
 commit：7410ba7aa
 
@@ -94,17 +97,20 @@ commit：7410ba7aa
 | 結尾函式的位址與大小 202 bytes | ghidra 0x230F2-0x231BB fd2_chapter_03_end；ghidra 0x51DF1 data_fd2_chapter_end_handler_table | 修改 | 原寫 214 B，多算了跳過去共用的 12 bytes |
 | 開場從顯示第 3 頁對話起的幾步、結尾改成下一章的一步，借用第 5 章函式中的程式碼 | ghidra 0x32FAD fd2_chapter_03_init；ghidra 0x3312D-0x3314A fd2_chapter_05_init；ghidra 0x23160, 0x231B7 fd2_chapter_03_end；ghidra 0x2328A-0x23295 fd2_chapter_05_end | 修改 | 原文沒有寫，補上以說明大小 |
 
-## L87-95 9:c57060e3e760
+## L89-97 9:729080bc7dea
+
+commit：2fadf9a04
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 九個步驟的順序、函式與參數 | src src/field/chinit.c:279-304 fd2_chapter_03_init；ghidra 0x32E96-0x32FAD fd2_chapter_03_init | 修改 | 順序與參數正確；補上每一步在做什麼、停頓時間與最後的轉向 |
 | 視窗 (3,17) 是隊伍所在的南端 | data FDFIELD.DAT[8]+0xF2-0x115；data FDFIELD.DAT[6]+0x0-0x3 | 修改 | 原只寫「場景」；六名隊員在 y 22～24，地圖高 26 格 |
 | 走位腳本 0x12：單位 0～5 轉向上方 | ghidra 0x62B3E-0x62B4C；ghidra 0x1366A fd2_cutscene_event_trigger | 修改 | 原只列編號 |
+| 哈諾沒有加入時只有五名隊員，單位 5 空著 | ghidra 0x10AF6-0x10B13 fd2_load_chapter_battle_data；data FDFIELD.DAT[7]+0x1 | 修改 | 原文沒有寫，補上；我方 6 格，名單用完後剩下的格子清空並標成陣亡。單位 6 是另外放上戰場的鐵諾，不在這 6 格內 |
 | 走位腳本 0x11：鐵諾往下走 6 格，再左右張望 | ghidra 0x62B29-0x62B3D；ghidra 0x1366A fd2_cutscene_event_trigger | 修改 | 原只列編號 |
 | 走位腳本 0x13：單位 7～0xE 往下走 5 格，鐵諾跳一下再轉向上方 | ghidra 0x62B4D-0x62B67；ghidra 0x1366A fd2_cutscene_event_trigger；data FDFIELD.DAT[7]+0x9D-0x16C | 修改 | 原只列編號；單位 7～0xE 是群組 1 的八名士兵 |
 
-## L99-106 8:564eb74a77af
+## L101-108 8:564eb74a77af
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -115,7 +121,7 @@ commit：7410ba7aa
 | 第 7 頁之後加入鐵諾 | ghidra 0x2319D-0x231AF fd2_chapter_03_end | 保留 |  |
 | 目前章節改成第 4 章 | src src/field/chend1.c:166-166 fd2_chapter_03_end；ghidra 0x2328A fd2_chapter_05_end | 保留 |  |
 
-## L110-120 10:a70c777b103b
+## L112-122 10:a70c777b103b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -126,7 +132,7 @@ commit：7410ba7aa
 | 第 6、7 頁依鐵諾的生死由結尾顯示 | ghidra 0x23150-0x23158, 0x2319D-0x231A5 fd2_chapter_03_end | 保留 |  |
 | 第 8 頁不會顯示 | ghidra 0x32E8C-0x32FB1 fd2_chapter_03_init；ghidra 0x230F2-0x231BB fd2_chapter_03_end；ghidra 0x344C2-0x3453D fd2_chapter_event_handler_09__ch3_char_cond；data FDFIELD.DAT[7]+0x83-0x492；repo cut_content/story.md | 修改 | 原寫成戰鬥中的對白；三個函式與 40 筆掉落都沒有指到第 8 頁 |
 
-## L124-133 8:7712aced2456
+## L126-135 8:7712aced2456
 
 commit：7410ba7aa
 
@@ -140,7 +146,7 @@ commit：7410ba7aa
 | 鐵諾已陣亡時整個事件都跳過，援軍與第 4、5 頁都不會出現 | ghidra 0x344CC-0x344D8 fd2_chapter_event_handler_09__ch3_char_cond；data FDFIELD.DAT[8] | 修改 | 原文沒有寫，補上；第 5 頁由打倒南端援軍中的精英戰士（紀錄 20）觸發 |
 | 在第 2 回合結束前打倒八名士兵就直接過關，看不到援軍與第 4、5 頁 | ghidra 0x205C9 fd2_check_battle_end_condition；ghidra 0x20698-0x206A6；ghidra 0x1A4D9-0x1A4E0, 0x1A4F5-0x1A4FC, 0x1A566-0x1A56D, 0x1A599-0x1A5A0, 0x1A78B-0x1A78D fd2_run_full_turn_cycle；data FDFIELD.DAT[7]+0x3-0x32 | 修改 | 原文沒有寫，補上。最後一個能行動的單位打倒最後一名敵人時也一樣：這一章沒有友軍或敵方行動前的事件會放出敵人，回合循環在結束碼的檢查就返回，走不到第 3 回合我方行動前的事件 |
 
-## L137-416 261:512f7879b9de
+## L139-418 261:512f7879b9de
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

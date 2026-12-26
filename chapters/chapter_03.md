@@ -68,6 +68,8 @@
 - **勝敗條件**：只用一般判定，見 [`field.md`](../program_info/field.md#各章的條件)。鐵諾陣亡不算戰敗。
 - **鐵諾搶先打倒敵人就拿不到掉落物**：敵人被鐵諾打倒時，身上的道具與金錢會消失，這是原版的 bug，見
   [`known_bugs.md`](../program_info/known_bugs.md#7-友軍打倒敵人時道具與金錢消失)。
+- **鐵諾的攻擊可能讓敵人升級**：我方在回合的最後一次行動打傷敵人後被反擊打倒，鐵諾接著攻擊的敵人如果沒有倒下，會連升數級。
+  這是原版的 bug，見 [`known_bugs.md`](../program_info/known_bugs.md#13-友軍攻擊使敵人升級)。
 - **哈諾的頭像**：第 1 章沒有讓哈諾加入時，第 3、7 頁中他的台詞會顯示索爾的頭像，這是原版的 bug，見
   [`known_bugs.md`](../program_info/known_bugs.md#33-說話者不在隊伍中時頭像變成索爾)。
 
@@ -86,7 +88,7 @@
 
 1. 初始化戰場：`fd2_init_battle_state_for_chapter`。
 2. 把視窗捲到隊伍所在的南端：`fd2_pan_cursor_and_window(3, 0x11)`，停 200 毫秒，顯示第 0 頁對話。
-3. 隊員（單位 0～5）一起轉向上方：`fd2_cutscene_event_trigger(0x12)`。
+3. 隊員（單位 0～5；哈諾沒有加入時只有五人，單位 5 空著）一起轉向上方：`fd2_cutscene_event_trigger(0x12)`。
 4. 放置出場群組 1，也就是鐵諾與八名士兵：`fd2_place_spawn_group_and_dump_tmp(1)`。
 5. 把視窗捲到橋上：`fd2_pan_cursor_and_window(3, 6)`，停 200 毫秒。
 6. 鐵諾往下走 6 格，再左右張望：`fd2_cutscene_event_trigger(0x11)`，顯示第 1 頁對話。
