@@ -1,123 +1,163 @@
 # 第 19 章 — 黑暗中的狙擊
 
-進入黑森林後遭「死亡骷髏」殘部突襲，龍劍士巴拿羅西亞奉聖寇拉斯王之命前來支援。
+索爾一行穿過大陸北方的黑森林，遭「死亡骷髏」傭兵團攔截；帶頭的狂戰士要替上次折損的弟兄報仇。戰鬥中，凱拉斯的舊識、龍劍士巴拿羅西亞趕到，加入戰局。
+戰後眾人得知聖寇拉斯正趕往西方高塔，也就是精靈族的發源聖地「聖靈之塔」，決定儘快與他會合。
 
 ## 加入角色
 
-| char_id | 角色 | 加入時機 | 條件 |
-|---|---|---|---|
-| 0x1B | 龍劍士巴拿羅西亞 | 章中 (FDFIELD turn 6 reinforcement) | roster char_id 0x1B（戰場 runtime slot 0x40 = party base 0x10 + FDFIELD spawn record #48）。巴拿羅西亞在第 6 回合以援軍登場後，須再消滅完全部敵人才會加入；若在他登場前就打完所有敵人，巴拿羅西亞不會加入。 |
+| 角色 | 時機 | 條件 |
+|---|---|---|
+| 巴拿羅西亞 (0x1B) | 第 6 回合友軍行動前登場，同時加入隊伍（0x35109） | 登場之前戰鬥還沒有結束 |
+
+- 第 1～5 回合就打倒全部敵人時，他不會登場，也不會加入。第 6 回合我方行動中打倒最後一名敵人時，只有動手的是我方最後一個能行動的單位，他才來得及登場。
+  結尾不會補上他，這是原版的 bug，見 [known_bugs.md](../program_info/known_bugs.md#19-太早過關中途登場的隊員不會加入)。
+- 他登場時是等級 5，裝備護手刀 (0x11) 與神祕裝 (0x8B)，由玩家操作。過關時他在戰場上的狀態會寫回隊伍名單，得到的經驗值與道具都會保留。
 
 ## 敵人配置
 
-本章敵軍為死亡骷髏傭兵團殘部。FDFIELD entry 55 共 49 個會生成的 spawn 記錄（另有 21 筆 race_id 0xFF 保留記錄不生成）。含初始佈署與各回合援軍波次（波次時序見 §FDFIELD event script）。
+出場紀錄在 FDFIELD.DAT 第 55 筆，共 70 筆。各出場群組的時機：
 
-| enemy_data | 敵人 | 等級 | 數量 | AI |
+- 群組 0：載入戰場時，共 48 名敵人。
+- 群組 1：第 6 回合友軍行動前，由事件 0x2E 放置（0x350D8），只有巴拿羅西亞一人，出現在地圖左下角的 (3,39)。
+
+紀錄 49～69 是盜賊 (0x60)，群組是 0xFF，沒有任何函式放置，只是填滿名單的空位，見 [cut_content 的排除清單](../cut_content/_index.md#排除清單)。
+
+表中的 AI 類別是出場時的設定，第 4、10 回合會改變（見[事件](#事件)）。2 移動後打得到對手才出擊，否則留在原地；5 不能攻擊時去拿指定的寶物；
+8 完全不行動，見 [battle.md](../program_info/battle.md#ai-類別)。單位的數值見 [enemies.md](../assets/enemies.md)。
+
+敵方：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 |
+|---|---|---|---|---|---|
+| 0 | 0 | 狂戰士 (0x51)，帶頭者 | 11 | 1 | 2 |
+| 0 | 1～4、29～30 | 突擊騎兵 (0x53) | 21 | 6 | 2 |
+| 0 | 5～6、37～38 | 狙擊手 (0x59) | 9 | 4 | 2 |
+| 0 | 7～8、23～28、31～36 | 傭兵 (0x4F) | 11 | 14 | 2 |
+| 0 | 9～10、15～16 | 巫師 (0x5C) | 10 | 4 | 8 |
+| 0 | 11～14 | 大祭師 (0x5F) | 10 | 4 | 8 |
+| 0 | 17～22、39～40 | 武術家 (0x64) | 12 | 8 | 2 |
+| 0 | 41～42 | 巫師 (0x5C) | 10 | 2 | 2 |
+| 0 | 43～44 | 大祭師 (0x5F) | 10 | 2 | 2 |
+| 0 | 45～47 | 影之忍者 (0x62) | 8 | 3 | 5 |
+
+我方（由玩家操作）：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 |
 |---|---|---|---|---|
-| 13 | 狂戰士 | LV11 | ×1 | aggressive_physical |
-| 15 | 突擊騎兵 | LV21 | ×6 | aggressive_physical |
-| 21 | 狙擊手 | LV9 | ×4 | aggressive_physical |
-| 11 | 傭兵 | LV11 | ×14 | aggressive_physical |
-| 24 | 巫師 | LV10 | ×6 | hard_skip / aggressive_physical |
-| 27 | 大祭師 | LV10 | ×6 | hard_skip / aggressive_physical |
-| 32 | 武術家 | LV12 | ×8 | aggressive_physical |
-| 30 | 影之忍者 | LV8 | ×3 | item_pickup |
+| 1 | 48 | 巴拿羅西亞 (0x1B) | 5 | 1 |
+
+戰場上的單位編號：0～0xF 是我方隊員，人數不足時最後面的編號空著（0x10AF6～0x10B13）；0x10～0x3F 是紀錄 0～47 的敵人，0x40 是巴拿羅西亞。
 
 ## 寶物
 
-地圖寶物（走上寶物 tile 拾取，來源 FDFIELD tile_pickup 表）：
+| 寶物 | 位置 | 種類 | 內容 |
+|---|---|---|---|
+| 0 | (10,26) | 寶箱 | 10000 元 |
+| 1 | (0,11) | 寶箱 | 力量藥水 (0xC6) |
+| 2 | (21,23) | 寶箱 | 生命之實 (0x5E) |
+| 3 | (1,28) | 寶箱 | 5000 元 |
+| 4 | (13,1) | 寶箱 | 再生藥 (0xC2) |
+| 5 | (6,30) | 埋藏 | 魔力水晶 (0x5F) |
 
-- 道具：力量藥水 (0xC6)、生命之實 (0x5E)、再生藥 (0xC2)、魔力水晶 (0x5F)
-- 金錢：10000、5000
+寶物 0～2 可能被影之忍者搶走，見[特殊機制](#特殊機制)。
 
-敵人掉落（擊殺帶有掉落的敵人可得）：
+擊倒單位：
 
-- 道具：生命之實 (0x5E)、再生藥 (0xC2)、耐力藥水 (0xC7)、速度藥水 (0xC8)、鑽石 (0xCC)
-- 金錢：10000
+| 紀錄 | 單位 | 出場群組 | 掉落 |
+|---|---|---|---|
+| 0 | 狂戰士 (0x51) | 0 | 對話第 2 頁 |
+| 2 | 突擊騎兵 (0x53) | 0 | 鑽石 (0xCC) |
+| 5～6、37～38 | 狙擊手 (0x59) | 0 | 每個各一瓶再生藥 (0xC2) |
+| 10 | 巫師 (0x5C) | 0 | 生命之實 (0x5E) |
+| 12 | 大祭師 (0x5F) | 0 | 鑽石 (0xCC) |
+| 17 | 武術家 (0x64) | 0 | 10000 元 |
+| 19 | 武術家 (0x64) | 0 | 耐力藥水 (0xC7) |
+| 24 | 傭兵 (0x4F) | 0 | 10000 元 |
+| 31 | 傭兵 (0x4F) | 0 | 速度藥水 (0xC8) |
 
 ## 商店
 
-story 章，城鎮主選單提供武器店 / 道具店，另有以隱藏熱鍵（Shift+F9）開啟的神秘商店。品項（chapter_town_metadata entry 18）：
+出戰前的城鎮（`data_fd2_chapter_town_metadata_table` 第 17 筆）：
 
-- **武器店**：忍者刀 (0x12)、黃金之戟 (0x1A)、閃電鎚 (0x26)、十字弓 (0x61)、封咒杖 (0x39)、碎岩爪 (0x43)、神祕裝 (0x8B)、血環甲 (0x96)、黑暗之袍 (0xAA)、銀鎧甲 (0x9D)、妖魔鬥服 (0xB0)
-- **道具店**：回復劑 (0xC1)、再生藥 (0xC2)、神聖之水 (0xC3)、解毒劑 (0xC4)、退麻藥 (0xC5)
-- **神秘商店（Shift+F9）**：神聖之水 (0xC3)、水晶粒 (0xCF)
+- **武器店**：忍者刀 (0x12)、黃金之戟 (0x1A)、閃電鎚 (0x26)、十字弓 (0x61)、魔法杖 (0x38)、碎岩爪 (0x43)、神祕裝 (0x8B)、血環甲 (0x96)、霧之袍 (0xA9)、銀鎧甲 (0x9D)、武者鎧甲 (0xAF)
+- **道具店**：回復劑 (0xC1)、再生藥 (0xC2)、解毒劑 (0xC4)、退麻劑 (0xC5)
+- **神秘商店**（游標停在出口時按 Alt+F8）：神聖之水 (0xC3)、水晶粒 (0xCF)
 
 ## 特殊機制
 
-- **失敗條件**：索爾死亡；或巴拿羅西亞 (char[0x40]) 在加入後死亡。後者由 `fd2_chapter_19_post_action` 以 `data_fd2_battle_turn_counter > 6` 作時序 gate（代表巴拿羅西亞已登場），在他尚未出現之前，char[0x40] 戰死不算敗。
-- **共用 init handler**：本章 init 走 `fd2_chapter_19_20_21_init_shared`，與第 20、21 章共用，三章開場流程完全相同；這是 30 章中唯一的共用 init 例子。
-- **回合事件**：FDFIELD turn-event hooks 在第 4、6、10 回合觸發。第 4、10 回合為 AI setup，第 6 回合觸發巴拿羅西亞的 reinforcement spawn（見 FDFIELD event script）。
+- **勝敗條件**：敵人全滅就過關；索爾陣亡，或第 7 回合起巴拿羅西亞陣亡，就戰敗，見 [field.md](../program_info/field.md#各章的條件)。
+  他在第 6 回合敵方行動時就倒下的話，第 7 回合開始時的判定會算戰敗。
+- **敵人分批進攻**：除了影之忍者，敵人一開始只攻擊移動後打得到的對手，第 4、10 回合各有一批改成主動進攻；有八名巫師與大祭師在輪到他們之前完全不行動。
+  狂戰士身邊的敵人到第 10 回合才會動身，見[事件](#事件)。
+- **影之忍者會搶寶物**：
+  - 三人分別從 (10,19)、(9,17)、(11,17) 去拿寶物 0、1、2，得手後往地圖右緣的 (24,20)、(24,3)、(24,20) 離場。
+  - 搶到的寶物變成他的掉落物（0x13CE6），打倒他就能拿回來；讓他走到離場格，寶物就跟著消失（0x13D8D）。離場的敵人等同陣亡，不妨礙過關。
+  - 目標已經被別人拿走時，他改成主動找對手攻擊（0x13C4D）。
+- **四成的地圖難以通行**：1000 格中有 400 格是地形類別 3，大多數職業每格要花 2 點移動力，騎士與聖騎士要花 3 點，龍劍士凱拉斯與巴拿羅西亞只花 1 點，見
+  [movement_cost.md](../assets/tables/movement_cost.md)。這種地形只出現在這一章。
+- **凱拉斯必須出場**：隊伍超過 16 人時要選擇出戰的隊員，沒有選凱拉斯就不能出戰（0x31C86）。他不會移到固定的編號，見
+  [util.md](../program_info/util.md#出戰編成畫面的工具)。
+- **原版 bug**：敵人死於中毒時，身上的道具與金錢拿不到，狂戰士的第 2 頁也不顯示，見
+  [known_bugs.md](../program_info/known_bugs.md#5-敵人死於中毒時不處理掉落)。
+- **原版 bug**：巫師的攻擊、法術與道具評分相同時，可能整回合站著不動，見
+  [known_bugs.md](../program_info/known_bugs.md#25-電腦的三種行動同分時什麼都不做)。
+- **原版 bug**：哈諾沒有加入隊伍時，他在第 0 頁的台詞會顯示索爾的頭像；巴拿羅西亞沒有登場就過關時，他在第 3 頁的台詞也一樣，見
+  [known_bugs.md](../program_info/known_bugs.md#33-說話者不在隊伍中時頭像變成索爾)。
 
-## Handler 流程
+## 程式流程
 
-### Function 位址
+### 函式
 
-| 角色 | 位址 | 大小 |
+| 用途 | 函式 | 大小 |
 |---|---|---|
-| Init | `fd2_chapter_19_20_21_init_shared @ 0x00033674` | 10 B (與 ch20/21 共用) |
-| End | `fd2_chapter_19_end @ 0x00023E39` | 59 B (trivial) |
-| Post-action | `fd2_chapter_19_post_action @ 0x00020926` | default + gated lose |
-| BGM (player turn) | `data_fd2_audio_per_chapter_player_turn_bgm_track[18]` |  |
-| BGM (enemy turn) | `data_fd2_audio_per_chapter_enemy_turn_bgm_track[18]` |  |
+| 開場 | `fd2_chapter_19_20_21_init_shared` @ 0x33674 | 10 bytes |
+| 結尾 | `fd2_chapter_19_end` @ 0x23E39 | 59 bytes |
 
-### Init handler
+開場函式由第 19、20、21 章共用，三章的步驟完全相同，差別只在各章的資料；30 章中只有這一個開場函式是共用的。編譯器把各函式末段相同的指令合併，
+所以它只推入堆疊檢查的大小，就跳進第 13 章的開場函式（0x33470）；結尾函式最後也跳進第 4 章的結尾函式（0x231F2）。共用的部分不算在上面的大小內。
 
-Shared minimal init (10 B)：
+### 開場函式
 
-1. `fd2_init_battle_state_for_chapter`
-2. `fd2_display_dialog_scene(page=0)` (取自 ch19 的 FDTXT entry)
-3. `fd2_pan_cursor_to_char(0)`
+1. `fd2_init_battle_state_for_chapter` 載入戰場，放好我方隊員與群組 0。
+2. 顯示第 0 頁：眾人談論這座黑森林，狂戰士帶著傭兵團現身。
+3. `fd2_pan_cursor_to_char(0)` 把游標移到索爾身上。
 
-ch19/20/21 三章共用同一 init handler，三章間沒有 init 時序差異，所有差異都在 post-action handler 與 FDFIELD.DAT entry。
+### 結尾函式
 
-### Dialog page 引用
+1. `fd2_save_runtime_char_to_template` 把戰場上的狀態寫回隊伍名單。
+2. 顯示第 3 頁：巴拿羅西亞說明聖寇拉斯的去向，眾人決定趕去會合。
+3. `data_fd2_chapter_current_chapter_id` 加 1，進入第 20 章。
 
-| 來源 | FDTXT entry | Pages |
+開場與結尾都沒有過場走位。
+
+### 對話頁的來源
+
+本章的對話是 FDTXT.DAT 第 19 筆，共 4 頁，每一頁都有機會顯示。「位址」是傳入頁碼的指令：
+
+| 頁 | 顯示的時機 | 位址 |
 |---|---|---|
-| Init | 19 | 0 |
-| End | 19 | 3 |
+| 0 | 開場函式 | 0x33464 |
+| 1 | 第 6 回合友軍行動前，事件 0x2E | 0x350F7 |
+| 2 | 帶頭的狂戰士（單位 0x10）被打倒，由掉落物直接顯示，不經過事件函式 | 0x1AC42 |
+| 3 | 結尾函式 | 0x23E5F |
 
-### char_id 初始化序列
+第 3 頁有兩句話的頭像與內容不合：「原來你是聖寇拉斯的部下」顯示巴拿羅西亞，接著說明自己奉陛下之命先來查看的那一句顯示凱拉斯。
+推論：後一句應該是巴拿羅西亞說的，因為約拿接著追問聖寇拉斯的去向，回答的就是巴拿羅西亞；前一句也不像他說的，因為第 1 頁中他與凱拉斯早就認識。
 
-無 init handler 內 char init。巴拿羅西亞由 FDFIELD turn 6 reinforcement spawn 加入。
+## 事件
 
-### Cutscene events
+戰場設定是 FDFIELD.DAT 第 55 筆，只有三個回合事件，沒有踩格、調查寶物格與擊倒單位的事件。觸發的方式見
+[field.md](../program_info/field.md#劇情事件怎麼觸發)。
 
-無 init / end cutscene。
+| 編號 | 觸發時機 | 函式 | 做的事 |
+|---|---|---|---|
+| 0x2C | 第 4 回合我方行動前 | `fd2_chapter_event_handler_2c__ch19_ai_ctrl` @ 0x350A4 | 單位 0x1D～0x3B（紀錄 13～43）改成 AI 類別 3：攻擊，打不到就走向索爾。沒有對話 |
+| 0x2E | 第 6 回合友軍行動前 | `fd2_chapter_event_handler_2e__ch19_reinforcement` @ 0x350CC | 放置群組 1 的巴拿羅西亞，顯示第 1 頁：他認出死亡骷髏，與凱拉斯相認並加入戰局；再把他加入隊伍名單 |
+| 0x2D | 第 10 回合我方行動前 | `fd2_chapter_event_handler_2d__ch19_ai_ctrl` @ 0x350B9 | 單位 0x10～0x1F（紀錄 0～15）改成 AI 類別 3。狂戰士走向索爾，紀錄 1～12 走向狂戰士，他已經倒下時改成主動找對手攻擊（0x13B89）。紀錄 13～15 在第 4 回合已經改過。沒有對話 |
 
-### Post-action handler
-
-`fd2_chapter_19_post_action @ 0x20926`：
-
-- default 判定（敵全死 = 勝、索爾死 = 負）。
-- **gated lose**：若 `data_fd2_battle_turn_counter > 6` 且 `char[0x40]` 死亡 → game_event_flag = 1。`data_fd2_battle_turn_counter > 6` 對應「巴拿羅西亞已登場之後」的時序 gate；在他尚未出現之前，char[0x40] 戰死不算敗。
-
-### End handler events
-
-`fd2_chapter_19_end @ 0x23E39` (59 B) — trivial：
-
-1. `fd2_save_runtime_char_to_template`
-2. `fd2_display_dialog_scene(page=3)`
-3. `current_chapter_id += 1`
-
-無 cutscene、無加入。
-
-## FDFIELD event script
-
-FDFIELD entry idx **55**（= chapter_id × 3 + 1，chapter_id = 18），entry size 1951 bytes，party_member_count = 16，char_spawn_count = 70。header layout 見 `resource_info/fdfield.md`。
-
-**3/16 active turn-event hooks**：
-
-| turn | phase | event_code | handler 位址 | 語意 |
-|---|---|---|---|---|
-| 4 | 2 (new_player_turn_intro) | 0x2C | `0x000350A4` | ai_setup |
-| 6 | 1 (end_of_player_turn) | 0x2E | `0x000350CC` | reinforcement_spawner (巴拿羅西亞登場) |
-| 10 | 2 (new_player_turn_intro) | 0x2D | `0x000350B9` | ai_setup |
+紀錄 44 的大祭師（單位 0x3C）不在兩個事件的範圍內，整場都是類別 2。三名影之忍者也不受影響。
 
 ## 對話
-
-對話文字 4 pages 來自 FDTXT.DAT entry 19。page 0 為開場（init handler 引用），page 1、2 為戰鬥中巴拿羅西亞率援軍登場與敵將陣亡的插話，page 3 為戰後對話（end handler 引用）。
 
 ### Page 0
 
