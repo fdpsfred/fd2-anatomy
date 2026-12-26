@@ -29,53 +29,60 @@ commit：c8c84eab3
 | 群組 4 由結尾函式放置，不參加戰鬥 | ghidra 0x235E0-0x235E2 fd2_chapter_09_end | 修改 | 原把這名士兵與其他敵人列在一起 |
 | 紀錄 37～59 的群組是 0xFF，不會出場 | data FDFIELD.DAT[25]+0x445-0x69A；src src/rsrc/rsrc.c:482-523 fd2_place_spawn_group_and_dump_tmp；repo cut_content/_index.md | 改成連結 | 原稱 0xFF 是 race_id；+0x15 是出場群組，紀錄的單位是盜賊 LV5。正本是排除清單的 C023 |
 
-## L21-23 3:0e18d3fe71f3
+## L21-23 3:3855d99c7d6a
+
+commit：2ba2dd6c9
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| AI 類別 0、2 與旗標 0x80 的意義 | repo program_info/battle.md；src src/include/common.h:390-406 | 改成連結 | 原用 aggressive_physical、default_attacker 兩個舊名稱，意義也不對 |
+| AI 類別 0、2 與旗標 0x80 的意義；類別 2 會先走到打得到對手的格子 | repo program_info/battle.md；src src/include/common.h:390-406；src src/battle/btl_aisc.c:634-713 fd2_ai_score_physical_attack；src src/battle/btl_ai.c:187-190 fd2_execute_ai_physical_attack | 改成連結 | 原用 aggressive_physical、default_attacker 兩個舊名稱，意義也不對 |
 | 打倒萊汀會改變類別 | ghidra 0x34A85-0x34AA5, 0x34AE6 fd2_chapter_event_handler_1e__ch9_laiten_defeat | 修改 | 原文沒有寫 |
 | 單位的數值 | repo assets/enemies.md | 改成連結 | 原以 enemy_data 編號列出 |
 
-## L25-40 15:4a352ef5248f
+## L25-41 16:d5024f95fce0
+
+commit：2ba2dd6c9
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 各列的群組、紀錄、單位、等級、數量與 AI 類別 | data FDFIELD.DAT[25]+0x83-0x444；run 自寫腳本逐筆解出 60 筆，與表相同 | 修改 | 原把各群組合成一列，沒有寫群組；改成分群組列出，單位改寫單位編號 |
-| 單位編號的排列 | src src/rsrc/rsrc.c:422-452 fd2_load_chapter_battle_data；src src/rsrc/rsrc.c:499-514 fd2_place_spawn_group_and_dump_tmp；data FDFIELD.DAT[25]+0x01；ghidra 0x10AE1 | 修改 | 原文沒有寫；我方 11 格，其餘依放置的順序接在後面 |
+| 單位編號的排列 | src src/rsrc/rsrc.c:422-452 fd2_load_chapter_battle_data；src src/rsrc/rsrc.c:499-514 fd2_place_spawn_group_and_dump_tmp；data FDFIELD.DAT[25]+0x01 | 修改 | 原文沒有寫；我方 11 格，其餘依放置的順序接在後面 |
+| 單位 6 只留給鐵諾；隊員不足時最後面的編號空著 | ghidra 0x10AE1-0x10B13 fd2_load_chapter_battle_data | 修改 | 原文沒有寫；例如凱麗沒有加入時單位 0xA 空著 |
 
-## L44-62 17:b62f537584d5
+## L45-63 17:b62f537584d5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 六個寶物的位置、種類與內容 | data FDFIELD.DAT[24]；data FDFIELD.DAT[25]+0x53-0x64；data FDSHAP.DAT[17]；run 自寫腳本掃過 25×36 格，有寶物屬性的只有這六格 | 修改 | 原只列內容，並說走上去就拾取；補上位置與種類 |
 | 擊倒單位的掉落 | data FDFIELD.DAT[25]+0x83-0x69A；run 自寫腳本逐筆解出 +0x16 的掉落物，與表相同 | 修改 | 原只列道具與金額，沒有寫是誰掉的；漏了萊汀的事件 0x1E |
 
-## L66-70 4:8957d7be9d79
+## L67-71 4:8957d7be9d79
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 第 7 筆是第 9 章出戰前的城鎮，三家店的內容與熱鍵 | ghidra 0x62466-0x62484 data_fd2_chapter_town_metadata_table；ghidra 0x4E4B9 fd2_get_chapter_town_metadata_entry；ghidra 0x526BD data_fd2_chapter_no_town_flag_table；run `python tools/kb_overhaul/gen_ch_shops.py --chapter 9` | 修改 | 原列的是第 8 筆，也就是第 10 章的商店；熱鍵原寫 Alt+F9。草藥、祭師袍等錯字隨之消失 |
 
-## L74-86 13:bb886bdfe226
+## L75-87 13:08f921294eea
+
+commit：2ba2dd6c9
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 只用一般判定 | repo program_info/field.md；ghidra 0x51B39 data_fd2_chapter_post_action_handler_table | 改成連結 | 原在「特殊機制」與「Post-action handler」各寫一次 |
 | 萊汀成為友軍後陣亡不影響勝敗 | ghidra 0x2067E-0x206B9 | 修改 | 原文沒有寫；一般判定只看敵方單位與單位 0 |
-| 打倒萊汀之前敵人留在原地，之後全部主動進攻 | data FDFIELD.DAT[25]+0x83-0x2D8；ghidra 0x34A85-0x34AA5 fd2_chapter_event_handler_1e__ch9_laiten_defeat | 修改 | 原文沒有寫 |
+| 打倒萊汀之前敵人只在移動後打得到對手時出擊，之後全部主動進攻 | data FDFIELD.DAT[25]+0x83-0x2D8；src src/battle/btl_aisc.c:634-713 fd2_ai_score_physical_attack；ghidra 0x34A85-0x34AA5 fd2_chapter_event_handler_1e__ch9_laiten_defeat | 修改 | 原文沒有寫 |
 | 下一批援軍出場前消滅所有敵人就直接過關 | ghidra 0x1A4C7-0x1A56D fd2_run_full_turn_cycle；ghidra 0x1A94D fd2_tick_status_effects_and_show_messages；data FDFIELD.DAT[25]+0x03-0x08 | 修改 | 原文沒有寫。援軍都在敵方行動前放置，而勝利在更早的 0x1A4D9 與 0x1A4F5 就返回，所以由最後一個能行動的單位打倒最後一名敵人時也一樣過關 |
-| 打倒萊汀沒有經驗值 | ghidra 0x34B48 fd2_chapter_event_handler_1e__ch9_laiten_defeat；src src/ui_menu/menu.c:626-629；src src/battle/btl_ai.c:249-257；src src/battle/btl_turn.c:1133 fd2_process_xp_and_level_up_for_char | 修改 | 原文沒有寫；事件在結算經驗值之前執行 |
-| 原版 bug 第 5、7、35、36 項 | repo program_info/known_bugs.md | 改成連結 | 原文沒有寫。第 7 項適用於本章：紀錄 5、7、18、19、22 帶道具或金錢，改成友軍的萊汀會攻擊他們 |
+| 打倒萊汀的那次行動沒有經驗值，範圍法術打中的其他敵人也不算 | ghidra 0x34B48 fd2_chapter_event_handler_1e__ch9_laiten_defeat；src src/ui_menu/menu.c:626-629；src src/battle/btl_ai.c:249-257；src src/spell/spellsel.c:478-493；src src/battle/battle.c:275-285；src src/battle/btl_turn.c:1133 fd2_process_xp_and_level_up_for_char | 修改 | 原文沒有寫；經驗值在行動中逐個目標累加，事件在結算之前把總數清成 0 |
+| 原版 bug 第 5、7、13、35、36 項 | repo program_info/known_bugs.md | 改成連結 | 原文沒有寫。第 7 項適用於本章：紀錄 5、7、18、19、22 帶道具或金錢，改成友軍的萊汀會攻擊他們。第 13 項適用於有友軍的章節 |
 
-## L92-97 5:65d1f72aa40b
+## L93-98 5:65d1f72aa40b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 開場與結尾函式的位址與大小 | ghidra 0x3327D-0x3332A fd2_chapter_09_init；ghidra 0x235BC-0x235F8 fd2_chapter_09_end；ghidra 0x51D91 data_fd2_chapter_init_handler_table；ghidra 0x51E09 data_fd2_chapter_end_handler_table | 保留 |  |
 | 結尾跳進第 4 章的結尾函式 | ghidra 0x235F4 fd2_chapter_09_end；ghidra 0x231C6-0x231F8 fd2_chapter_04_end | 修改 | 原文沒有寫 |
 
-## L101-107 7:bd572476c02e
+## L102-108 7:bd572476c02e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -84,7 +91,7 @@ commit：c8c84eab3
 | 單位 5 是希莉亞 | repo program_info/known_bugs.md；data FDTXT.DAT[9] | 保留 | 隊員依加入的順序編號，哈諾在隊伍中時第 5 號是希莉亞；例外已寫在「特殊機制」 |
 | 所有單位面向下方 | src src/battle/btl_init.c:410-423 fd2_clear_all_chars_facing | 修改 | 原文沒有寫 |
 
-## L111-117 7:1e9a925c0655
+## L112-118 7:1e9a925c0655
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -93,7 +100,7 @@ commit：c8c84eab3
 | 過場腳本 0x24：單位 0x2F 往下走 5 格 | ghidra 0x62D76-0x62D7A；ghidra 0x62868；ghidra 0x235EA-0x235EC fd2_chapter_09_end | 修改 | 原只列編號 |
 | 顯示第 4 頁、寫回名單、章節加 1 | ghidra 0x231DD-0x231F2 fd2_chapter_04_end；src src/field/chend1.c:439-450 fd2_chapter_09_end | 保留 |  |
 
-## L121-127 6:58a8757a8758
+## L122-128 6:58a8757a8758
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -101,7 +108,7 @@ commit：c8c84eab3
 | 第 0、1 頁由開場、第 4 頁由結尾顯示 | ghidra 0x332D7, 0x33312 fd2_chapter_09_init；ghidra 0x231E5 fd2_chapter_04_end；ghidra 0x235F4 fd2_chapter_09_end | 保留 |  |
 | 第 2、3 頁由事件 0x1E 顯示 | ghidra 0x34B07-0x34B40 fd2_chapter_event_handler_1e__ch9_laiten_defeat | 修改 | 原文沒有寫這兩頁由誰顯示 |
 
-## L131-140 8:d5929c01e0a7
+## L132-141 8:d5929c01e0a7
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -111,7 +118,7 @@ commit：c8c84eab3
 | 事件 0x1F 的內容 | ghidra 0x34B5D-0x34BDD fd2_chapter_event_handler_1f__ch9_reinforcement；src src/field/chevt1.c:1349-1366 fd2_chapter_event_handler_1f__ch9_reinforcement；data FDFIELD.DAT[26]+0xAA-0xD9 | 修改 | 原稱萊汀一被打敗就由它放出騎兵；它在之後兩個回合放鎧甲武士與弓箭手，騎兵由 0x1E 放。漏了視窗的移動 |
 | 兩個項目的回合在檔案中是 0xFF，由事件 0x1E 寫入 | data FDFIELD.DAT[25]+0x03-0x08；ghidra 0x34AB4, 0x34AC5 fd2_chapter_event_handler_1e__ch9_laiten_defeat；repo program_info/field.md | 改成連結 | 原段落冗長，並在同一段先說不會觸發、後說會觸發 |
 
-## L144-392 240:cbeec02a00e7
+## L145-393 240:cbeec02a00e7
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
