@@ -1,143 +1,160 @@
 # 第 16 章 — 冰原之戰
 
-隊伍在冰原與劍聖蜜蒂會合，蜜蒂帶著八名部下以友軍 NPC 自走，協同對抗來犯的冰原敵軍。達成三項嚴苛條件即可說服蜜蒂於章末正式入隊，是全 30 章中條件最複雜的招募。
+塞可邦勒的朋友、劍聖蜜蒂受人之託調查獸人的動向，一行人抵達冰原時，她正帶著八名士兵與敵軍交戰。索爾一行加入戰局。
+戰後查明敵軍正在艾斯島集結；蜜蒂認同隊伍的表現就加入並帶路，否則獨自先走，一行人再自己趕去。
 
 ## 加入角色
 
-| char_id | 角色 | 加入時機 | 條件 |
-|---|---|---|---|
-| 18 (0x12) | 劍聖蜜蒂 | 章末 | 三條件 AND：索爾 HP_max ≥ 320 AND 18 回合內擊敗敵全部 AND 蜜蒂 8 個部下陣亡 ≤ 4 |
+| 角色 | 時機 | 條件 |
+|---|---|---|
+| 蜜蒂 (0x12) | 過關後（0x23B4A） | 下面三項都要成立 |
+
+1. 在第 18 回合結束之前過關（0x23A9A）；這一回合的友軍行動與敵方行動也算在內。
+2. 與她一起出場的八名士兵最多陣亡四名（0x23A8B）。
+3. 索爾的 HP 上限至少 320（0x23AB6）。
+
+加入時依角色基礎值重新建立，是 1 級的劍聖，只帶著斬鐵劍 (0x07) 與潛行服 (0x8A)；戰鬥中的狀態不會保留。她的數值見
+[characters.md](../assets/characters.md)。
+
+她有沒有加入會影響後面的章節：沒有加入時，[第 17 章](chapter_17.md)她會另外登場，陣亡就戰敗；
+[第 23 章](chapter_23.md)的羅德曼只有她不在隊伍中時才可能加入。
 
 ## 敵人配置
 
-本章 FDFIELD entry 46 共 60 個會生成的 spawn 記錄。含初始佈署與各回合援軍波次（波次時序見 §FDFIELD event script）。
+出場紀錄在 FDFIELD.DAT 第 46 筆，共 60 筆，全部是群組 0，載入戰場時就放好，之後沒有援軍。
 
-| enemy_data | 敵人 | 等級 | 數量 | AI |
-|---|---|---|---|---|
-| 35 | 獸人隊長 | LV21 | ×4 | aggressive_physical |
-| 34 | 獸人 | LV21 | ×10 | aggressive_physical / targeted_approach |
-| 13 | 狂戰士 | LV5 | ×18 | aggressive_physical / targeted_approach |
-| 20 | 黑暗射手 | LV9 | ×9 | aggressive_physical / targeted_approach |
-| 23 | 黑暗法師 | LV9 | ×6 | targeted_approach / aggressive_physical |
-| 26 | 黑暗僧侶 | LV9 | ×2 | aggressive_physical |
-| 30 | 影之忍者 | LV3 | ×2 | item_pickup |
+表中的 AI 類別 2 在移動後打得到對手時才出擊，否則留在原地；3 同樣先看能不能攻擊，不能就走向指定的角色，這一章都是蜜蒂；
+5 不能攻擊時去拿指定的寶物；加 0x80 的會優先得到回復道具，見 [battle.md](../program_info/battle.md#ai-類別)。
+單位的數值見 [enemies.md](../assets/enemies.md)。
 
-友軍 NPC（team 1，戰場自走）：
+敵方：
 
-| enemy_data | 單位 | 等級 | 數量 |
-|---|---|---|---|
-| char 0x12 | 蜜蒂 | LV1 | ×1 |
-| 0 | 士兵 | LV24 | ×8 |
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 |
+|---|---|---|---|---|---|
+| 0 | 0～3 | 獸人隊長 (0x67) | 21 | 4 | 2 |
+| 0 | 4、8～9 | 獸人 (0x66) | 21 | 3 | 2 |
+| 0 | 5～7、10～13 | 獸人 (0x66) | 21 | 7 | 3 |
+| 0 | 14～15、23～26、28～31 | 狂戰士 (0x51) | 5 | 10 | 2 |
+| 0 | 16～22、27 | 狂戰士 (0x51) | 5 | 8 | 3 |
+| 0 | 32、37～38、40 | 黑暗射手 (0x58) | 9 | 4 | 2 |
+| 0 | 33～36、39 | 黑暗射手 (0x58) | 9 | 5 | 3 |
+| 0 | 41、44 | 黑暗法師 (0x5B) | 9 | 2 | 3 |
+| 0 | 42～43、45～46 | 黑暗法師 (0x5B) | 9 | 4 | 2 |
+| 0 | 47～48 | 黑暗僧侶 (0x5E) | 9 | 2 | 2 |
+| 0 | 58～59 | 影之忍者 (0x62) | 3 | 2 | 5 |
 
-其中 8 名士兵為蜜蒂的部下（runtime slots chars[0x42..0x49]），與蜜蒂 (char[0x41]) 一同以友軍 NPC 自走協戰。
+友軍（由電腦操作）：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 |
+|---|---|---|---|---|---|
+| 0 | 49 | 蜜蒂 (0x12) | 1 | 1 | 2 + 0x80 |
+| 0 | 50～57 | 士兵 (0x44) | 24 | 8 | 3 + 0x80 |
+
+戰場上的單位編號：0～0xF 是我方隊員，人數不足時最後面的編號空著（0x10AF6～0x10B13）；0x10～0x4B 是紀錄 0～59，
+其中蜜蒂是 0x41，八名士兵是 0x42～0x49。
 
 ## 寶物
 
-地圖寶物（走上寶物 tile 拾取，來源 FDFIELD tile_pickup 表）：
+| 寶物 | 位置 | 種類 | 內容 |
+|---|---|---|---|
+| 0 | (3,6) | 寶箱 | 10000 元 |
+| 1 | (11,26) | 寶箱 | 藍寶石 (0xCB) |
+| 2 | (17,36) | 寶箱 | 暗殺服 (0x8C) |
+| 3 | (30,28) | 寶箱 | 領悟之書 (0x5B) |
+| 4 | (29,19) | 寶箱 | 耐力藥水 (0xC7) |
+| 5 | (19,18) | 寶箱 | 18000 元 |
+| 6 | (27,33) | 埋藏 | 力量藥水 (0xC6) |
 
-- 道具：藍寶石 (0xCB)、暗殺服 (0x8C)、領悟之書 (0x5B)、耐力藥水 (0xC7)、力量藥水 (0xC6)
-- 金錢：10000、18000
+擊倒單位：
 
-敵人掉落（擊殺帶有掉落的敵人可得）：
-
-- 道具：生命之實 (0x5E)、回復劑 (0xC1)、再生藥 (0xC2)、解毒劑 (0xC4)、藍寶石 (0xCB)、水晶粒 (0xCF)
-- 金錢：10000、20000
+| 紀錄 | 單位 | 出場群組 | 掉落 |
+|---|---|---|---|
+| 0 | 獸人隊長 (0x67) | 0 | 10000 元 |
+| 2 | 獸人隊長 (0x67) | 0 | 回復劑 (0xC1) |
+| 6 | 獸人 (0x66) | 0 | 再生藥 (0xC2) |
+| 11 | 獸人 (0x66) | 0 | 藍寶石 (0xCB) |
+| 16 | 狂戰士 (0x51) | 0 | 解毒劑 (0xC4) |
+| 21 | 狂戰士 (0x51) | 0 | 水晶粒 (0xCF) |
+| 28 | 狂戰士 (0x51) | 0 | 藍寶石 (0xCB) |
+| 33 | 黑暗射手 (0x58) | 0 | 20000 元 |
+| 40 | 黑暗射手 (0x58) | 0 | 再生藥 (0xC2) |
+| 46 | 黑暗法師 (0x5B) | 0 | 生命之實 (0x5E) |
+| 49 | 蜜蒂 (0x12) | 0 | 對話第 1 頁 |
 
 ## 商店
 
-story 章，城鎮主選單提供武器店 / 道具店，另有以隱藏熱鍵（Shift+F5）開啟的神秘商店。品項（chapter_town_metadata entry 15）：
+出戰前的城鎮（`data_fd2_chapter_town_metadata_table` 第 14 筆）：
 
-- **武器店**：暗殺刀 (0x10)、惡魔之矛 (0x19)、血之斧 (0x25)、狙擊弓 (0x31)、魔法杖 (0x38)、毒爪 (0x41)、潛行服 (0x8A)、魔法鱗甲 (0x95)、霧之袍 (0xA9)、鎧甲 (0x9C)
-- **道具店**：回復劑 (0xC1)、再生藥 (0xC2)、解毒劑 (0xC4)、退麻藥 (0xC5)
-- **神秘商店（Shift+F5）**：神聖之水 (0xC3)、水晶粒 (0xCF)、十字弓 (0x61)
+- **武器店**：巨魔劍 (0x06)、惡魔之矛 (0x19)、血之斧 (0x25)、精靈弓 (0x30)、忍者裝 (0x89)、合金鎖甲 (0x94)、霧之袍 (0xA9)
+- **道具店**：回復劑 (0xC1)、再生藥 (0xC2)、解毒劑 (0xC4)、退麻劑 (0xC5)
+- **神秘商店**（游標停在教會時按 Alt+F5）：生命之實 (0x5E)、魔力水晶 (0x5F)、力量藥水 (0xC6)、耐力藥水 (0xC7)
 
 ## 特殊機制
 
-- **失敗條件**：索爾死亡，或蜜蒂 (char[0x41] NPC) 戰死。蜜蒂在本章以友軍 NPC 自走，`fd2_chapter_16_post_action` 在 default 判定（敵全滅＝勝、索爾死＝負）之上額外檢查 `char[0x41]` 是否死亡，蜜蒂戰死即設 game_event_flag=1 判負。
-- **蜜蒂招募**：FD2 全 30 章中最複雜的 end-handler 條件式招募，`fd2_chapter_16_end` 需同時達成三項：
-  - 索爾 HP_max ≥ 320（`chars[0].wHP_max > 0x13F`）
-  - 18 回合內擊敗全部敵人（`data_fd2_battle_turn_counter < 0x13`，即 TURN 1..18）
-  - 蜜蒂 8 個部下（chars[0x42..0x49]）陣亡數 ≤ 4
-  三條件全達成才走 page 4 招募分支，載入蜜蒂（char_id 0x12）；否則走 page 2 + cutscene 0x31 + page 3 不招募分支。
+- **勝敗條件**：敵人全滅就過關；索爾或蜜蒂陣亡就戰敗，見 [field.md](../program_info/field.md#各章的條件)。
+- **敵人會圍攻蜜蒂**：51 名敵人中有 22 名（AI 類別 3）打不到對手時會走向她。她自己打不到敵人就留在原地，八名士兵則跟著她。
+- **影之忍者會搶寶物**：兩名影之忍者打不到對手時就去拿寶箱。
+  - 紀錄 58 從 (31,5) 去拿領悟之書，得手後從 (39,39) 離場；紀錄 59 從 (4,23) 去拿暗殺服，得手後從 (34,39) 離場。
+  - 搶到的寶物變成他的掉落物（0x13CE6），由我方打倒他就能拿回來；讓他走到離場格，寶物就跟著消失（0x13D8D）。
+    離場的敵人等同陣亡，不妨礙過關。
+  - 目標已經被別人拿走時，他改成主動找對手攻擊（0x13C4D）。
+- **沒有加入時的台詞只有一種**：不論是哪一項條件不成立，蜜蒂都說這場仗「耗時太久了」。
+- **用不到的解毒劑**：蜜蒂與八名士兵都帶著解毒劑，但電腦不會使用，見
+  [C099a](../cut_content/items.md#c099a-友軍帶著卻不會使用的解毒劑)。
+- **原版 bug**：敵人被蜜蒂或士兵打倒，或死於中毒時，身上的道具與金錢會消失，見 known_bugs.md 的
+  [第 7 項](../program_info/known_bugs.md#7-友軍打倒敵人時道具與金錢消失)與[第 5 項](../program_info/known_bugs.md#5-敵人死於中毒時不處理掉落)。
+- **原版 bug**：蜜蒂或士兵用武器攻擊時，可能讓敵人連升數級，見 [known_bugs.md](../program_info/known_bugs.md#13-友軍攻擊使敵人升級)。
+- **原版 bug**：凱麗不在隊伍中而蜜蒂加入時，第 4 頁凱麗的台詞會顯示索爾的頭像，見
+  [known_bugs.md](../program_info/known_bugs.md#33-說話者不在隊伍中時頭像變成索爾)。
 
-## Handler 流程
+## 程式流程
 
-### Function 位址
+### 函式
 
-| 角色 | 位址 | 大小 |
+| 用途 | 函式 | 大小 |
 |---|---|---|
-| Init | `fd2_chapter_16_init @ 0x000335A0` | 10 B (stub-tier) |
-| End | `fd2_chapter_16_end @ 0x00023A0A` | 341 B |
-| Post-action | `fd2_chapter_16_post_action @ 0x0002084A` | default + 額外 lose if char[0x41] dead |
-| BGM (player turn) | `data_fd2_audio_per_chapter_player_turn_bgm_track[15]` |  |
-| BGM (enemy turn) | `data_fd2_audio_per_chapter_enemy_turn_bgm_track[15]` |  |
+| 開場 | `fd2_chapter_16_init` @ 0x335A0 | 10 bytes |
+| 結尾 | `fd2_chapter_16_end` @ 0x23A0A | 341 bytes |
 
-### Init handler
+開場函式只有兩個指令，隨即跳進第 13 章的開場函式（0x33470），執行同一段程式。
 
-最簡，三步：
+### 開場函式
 
-1. `fd2_init_battle_state_for_chapter`
-2. `fd2_display_dialog_scene(page=0)`
-3. `fd2_pan_cursor_to_char(0)`
+1. `fd2_init_battle_state_for_chapter` 載入戰場，放好我方隊員與群組 0。
+2. 顯示第 0 頁：一行人發現蜜蒂正在戰鬥，決定助陣。
+3. `fd2_pan_cursor_to_char(0)` 把游標移到索爾身上。
 
-無 cutscene、無 portrait load、無 char init。
+### 結尾函式
 
-### Dialog page 引用
+1. `fd2_setup_chars_and_camera_for_intro` 讓畫面變暗，排好位置再恢復亮度：
+   - 單位 0～0xF 全部面向下方，x 與 y 取自 `data_fd2_chapter_ch16_end_scene_char_pos_x_table` @ 0x52183 與
+     `data_fd2_chapter_ch16_end_scene_char_pos_y_table` @ 0x52193，各 16 bytes。索爾在 (28,28)。
+   - 蜜蒂（單位 0x41）在 (28,30)，面向上方。
+   - 視窗左上角與游標移到 (22,25)。
+2. 數單位 0x42～0x49 的士兵陣亡了幾名，超過四名就記下來。
+3. `fd2_save_runtime_char_to_template` 把戰場上的狀態寫回隊伍名單。
+4. 依序檢查回合數、士兵陣亡數與索爾的 HP 上限（條件見[加入角色](#加入角色)）：
+   - 三項都成立：顯示第 4 頁，`fd2_init_runtime_char_from_base_growth(0x12)` 把蜜蒂加入隊伍名單。
+   - 有一項不成立：顯示第 2 頁，`fd2_cutscene_event_trigger(0x31)` 讓蜜蒂往下走 5 格離開畫面，再顯示第 3 頁。
+5. `data_fd2_chapter_current_chapter_id` 加 1，進入第 17 章。
 
-| 來源 | FDTXT entry | Pages |
+### 對話頁的來源
+
+本章的對話是 FDTXT.DAT 第 16 筆，共 5 頁：
+
+| 頁 | 顯示的時機 | 位址 |
 |---|---|---|
-| Init | 16 | 0 |
-| End (recruit success) | 16 | 4 |
-| End (recruit fail) | 16 | 2, 3 |
+| 0 | 開場函式 | 0x3320C |
+| 1 | 蜜蒂被攻擊或法術打倒時；接著判定戰敗。她死於中毒時不顯示 | 0x1AC49 |
+| 2、3 | 結尾函式，蜜蒂沒有加入 | 0x23ADC、0x23B17 |
+| 4 | 結尾函式，蜜蒂加入 | 0x23B40 |
 
-### char_id 初始化序列
+## 事件
 
-無 init handler 內 char init。蜜蒂 (char_id 0x12 = 18) 由 end handler 條件式加入。
-
-### Cutscene events
-
-- Init：無
-- End：`0x31`（僅在招募失敗分支觸發）
-
-### Post-action handler
-
-`fd2_chapter_16_post_action @ 0x2084A`：
-
-- default 判定（敵全死＝勝、索爾死＝負）
-- 額外 lose：if `char[0x41]` 死亡 → game_event_flag = 1
-
-`char[0x41]` = 蜜蒂 NPC slot — 蜜蒂在本章以友軍 NPC 自走，戰死即敗。
-
-### End handler events
-
-`fd2_chapter_16_end @ 0x23A0A` (341 B) — 蜜蒂三條件招募：
-
-1. 從 `data_fd2_chapter_ch16_end_scene_char_pos_x_table` / `_char_pos_y_table`（各 byte[16] @ 0x52183/0x52193）讀位置
-2. `fd2_setup_chars_and_camera_for_intro(0xF, 0x41, 0x1C, 0x1E, 2, 0x16, 0x19)` 配置 chars
-3. **Count dead 部下**：迴圈 `chars[0x42..0x49]`（蜜蒂的 8 個部下），每死一個 `local_14++`
-4. 若 `local_14 > 4` → `local_10 = 1`（招募失敗 flag）
-5. `fd2_save_runtime_char_to_template`
-6. **三條件 AND 招募**：
-   - `data_fd2_battle_turn_counter < 0x13`（即 18 回合內，TURN 1..18）**AND**
-   - `local_10 != 1`（部下死 ≤ 4）**AND**
-   - `chars[0].wHP_max > 0x13F`（索爾 HP_max ≥ 320）
-   → `fd2_display_dialog_scene(page=4)` + `fd2_init_runtime_char_from_base_growth(0x12=18)`（蜜蒂加入）
-7. **Else**（任一條件未達）：
-   → `fd2_display_dialog_scene(page=2)` + `fd2_cutscene_event_trigger(0x31)` + `fd2_display_dialog_scene(page=3)`（no recruit）
-8. `current_chapter_id += 1`
-
-## FDFIELD event script
-
-FDFIELD tile_event entry idx **46**（= chapter_id × 3 + 1，chapter_id=15），entry size 1691 bytes。header layout 見 `resource_info/fdfield.md`。
-
-- party_member_count = 16
-- char_spawn_count = 60
-
-**turn-event hooks：0/16 active** — 全 16 個 slot 為 sentinel `(turn=0xFF, event_code=0xFF, phase=0)`。本章 turn-based events 完全靜態，由 init / post_action / FDFIELD char spawn records 處理，無動態 turn 觸發。
+戰場設定是 FDFIELD.DAT 第 46 筆。這一章沒有任何劇情事件：回合事件與踩格事件都是空的，寶物只有道具與金錢，也沒有擊倒單位觸發的事件；
+蜜蒂陣亡時只顯示一頁對話。
 
 ## 對話
-
-對話文字 5 pages 來自 FDTXT.DAT entry 16。Init handler 播 page 0（隊伍抵達冰原、與劍聖蜜蒂會合的序幕）。End handler 依招募是否成功分歧：三條件全達成走 page 4（蜜蒂折服於索爾的氣魄、正式入隊），否則走 page 2（蜜蒂獨自趕往艾斯島）接 page 3（不招募收場）。page 1 為蜜蒂 NPC (char[0x41]) 戰死時的台詞。
 
 ### Page 0
 
