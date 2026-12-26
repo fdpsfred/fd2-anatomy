@@ -36,13 +36,13 @@ commit：1fb2e6861
 | 單位的數值 | repo assets/enemies.md | 改成連結 | 原以 enemy_data 編號列出 |
 | 巫師與大祭師會的法術 | data FDFIELD.DAT[55]+0x17A-0x17D；data FDFIELD.DAT[55]+0x1AE-0x1B1；run 自寫腳本解出 6 名巫師的位元都是 04 00 02 04、6 名大祭師都是 00 80 44 00；ghidra 0x1C269-0x1C2D5 fd2_build_usable_spell_list | 修改 | 原文沒有寫；位元 2、17、26 與 15、18、22 |
 
-## L29-50 18:ddd250c34417
+## L29-50 18:8bf4e603105a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 敵方各列的紀錄、單位、等級、數量與 AI 類別 | data FDFIELD.DAT[55]+0x83-0x562；run 自寫腳本逐筆解出 70 筆，與表相同 | 修改 | 等級與數量原本正確；原把 AI 類別不同的巫師與大祭師合成一列 |
 | 巴拿羅西亞屬於我方 | data FDFIELD.DAT[55]+0x563-0x57C | 修改 | 原把 49 筆都算成敵軍 |
-| 單位編號的排列 | src src/rsrc/rsrc.c:422-452 fd2_load_chapter_battle_data；data FDFIELD.DAT[55]+0x01；ghidra 0x10AF6-0x10B13 | 修改 | 原只寫巴拿羅西亞的 0x40，並稱為 runtime slot |
+| 單位編號的排列 | src src/rsrc/rsrc.c:422-452 fd2_load_chapter_battle_data；data FDFIELD.DAT[55]+0x01 | 修改 | 原只寫巴拿羅西亞的 0x40，並稱為 runtime slot |
 
 ## L54-77 21:ba3c9690362e
 
