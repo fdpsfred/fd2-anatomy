@@ -98,6 +98,8 @@
   [known_bugs.md](../program_info/known_bugs.md#23-援軍出場時與別的單位疊在同一格)。
 - **原版 bug**：第 8 回合獸人決定逃走時，悠妮會短暫顯示成亞雷斯，見
   [known_bugs.md](../program_info/known_bugs.md#34-第-5-章悠妮變成亞雷斯)。
+- **原版 bug**：哈諾沒有加入隊伍時，他在第 2、9 頁的台詞會顯示索爾的頭像，見
+  [known_bugs.md](../program_info/known_bugs.md#33-說話者不在隊伍中時頭像變成索爾)。
 
 ## 程式流程
 
@@ -116,8 +118,8 @@
 4. `fd2_place_spawn_group_and_dump_tmp(1)` 讓瑪琳在 (9,8) 出場，重畫畫面後再等 200 毫秒。
 5. `fd2_cutscene_event_trigger(0x16)`：瑪琳往下走 1 格，再往右走 2 格。
 6. 顯示第 1 頁：瑪琳斥責卡特那。
-7. `fd2_pan_cursor_and_window(8, 0xE)` 把視窗左上角移到 (8,14)，也就是地圖下緣。
-8. `fd2_cutscene_event_trigger(0x15)`：我方隊員從下緣走進來。單位 0～6 先一起往上走 1 格，接著單位 0～3 再走 1 格，最後索爾再走 1 格。
+7. `fd2_pan_cursor_and_window(8, 0xE)` 把視窗左上角移到 (8,14)，靠近地圖下緣。我方隊員站在最底一列 (y = 22)，這時還在畫面外。
+8. `fd2_cutscene_event_trigger(0x15)`：我方隊員從畫面下方走進來。單位 0～6 先一起往上走 1 格，接著單位 0～3 再走 1 格，最後索爾再走 1 格。
 9. 顯示第 2 頁：瑪琳請索爾一行幫忙。
 10. `fd2_clear_all_chars_facing` 讓所有單位面向下方，`fd2_pan_cursor_to_char(0)` 把游標移到索爾身上。
 

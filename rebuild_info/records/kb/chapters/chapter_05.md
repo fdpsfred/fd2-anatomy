@@ -58,31 +58,37 @@ commit：bb18ecae1
 | --- | --- | --- | --- |
 | 第 3 筆是第 5 章出戰前的城鎮，三家店的內容與熱鍵 | ghidra 0x623EA-0x62408 data_fd2_chapter_town_metadata_table；ghidra 0x4E4B9 fd2_get_chapter_town_metadata_entry；ghidra 0x526BD data_fd2_chapter_no_town_flag_table；run `python tools/kb_overhaul/gen_ch_shops.py --chapter 5` | 修改 | 原列的是第 4 筆，也就是第 6 章的商店；熱鍵原寫 Ctrl+F5 |
 
-## L93-100 8:bb56a9189995
+## L93-102 10:72bc0498cac3
+
+commit：400e9ba2f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 只用一般判定 | repo program_info/field.md；ghidra 0x51B29 data_fd2_chapter_post_action_handler_table | 改成連結 | 原只寫失敗條件，並在「Post-action handler」一節重複 |
 | 逃離戰場的敵人標成陣亡，不留下掉落物 | ghidra 0x13D8D fd2_enemy_turn_action_dispatcher；src src/battle/btl_ai.c:759-768 fd2_enemy_turn_action_dispatcher；src src/battle/btl_turn.c:518-546 fd2_collect_pending_death_drops | 修改 | 原文沒有寫 |
 | 各單位逃往的格子 | data FDFIELD.DAT[13]+0x83-0x38E；data FDFIELD.DAT[13]+0x4AD-0x514；data FDFIELD.DAT[14] | 修改 | 原文沒有寫；取自出場紀錄 +0x12、+0x13，獸人的格子與出場位置相同 |
-| 三項原版 bug | repo program_info/known_bugs.md | 改成連結 | 原文沒有寫 |
+| 原版 bug 第 5、23、34 項 | repo program_info/known_bugs.md | 改成連結 | 原文沒有寫 |
+| 哈諾不在隊伍中時，第 2、9 頁他的台詞顯示索爾的頭像 | repo program_info/known_bugs.md；data FDTXT.DAT[5]；ghidra 0x12C60-0x12CE9 fd2_find_char_by_id_or_template；ghidra 0x33133 fd2_chapter_05_init；ghidra 0x23273 fd2_chapter_05_end | 改成連結 | 原文沒有寫；兩頁都以角色編號 0x01 指定說話者，顯示前不檢查哈諾在不在 |
 
-## L106-109 4:f2a0e20d3354
+## L108-111 4:f2a0e20d3354
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 開場與結尾函式的位址與大小 | ghidra 0x33049-0x3314A fd2_chapter_05_init；ghidra 0x231F9-0x23295 fd2_chapter_05_end；ghidra 0x51D81 data_fd2_chapter_init_handler_table；ghidra 0x51DF9 data_fd2_chapter_end_handler_table | 保留 |  |
 
-## L113-122 10:fdab35d4e49a
+## L115-124 10:c522fd46a300
+
+commit：400e9ba2f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 開場的步驟、順序與參數 | ghidra 0x33049-0x3314A fd2_chapter_05_init；src src/field/chinit.c:376-402 fd2_chapter_05_init | 修改 | 原把幾個呼叫併成一項，漏了等待與轉向 |
 | 瑪琳在 (9,8) 出場 | data FDFIELD.DAT[14]+0xCE-0xD3；ghidra 0x330A4 fd2_chapter_05_init | 修改 | 原文沒有寫 |
 | 過場腳本 0x16、0x15 的動作 | ghidra 0x62B95-0x62BBC；src src/field/chtrans.c:132-168 | 修改 | 原只列編號，並註明順序不是由小到大 |
+| 視窗移到 (8,14) 時看不到最底一列，我方隊員就站在那一列 | data FDFIELD.DAT[12]+0x00-0x03；data FDFIELD.DAT[14]+0x12E-0x157；src src/include/gfx.h:44,66；src src/ui_menu/cursor.c:308-337 fd2_pan_cursor_and_window | 修改 | 原文只寫視窗的參數，補上畫面看得到的範圍：地圖高 23 格，視窗高 8 格 |
 | 所有單位面向下方 | src src/battle/btl_init.c:410-423 fd2_clear_all_chars_facing | 修改 | 原文沒有寫 |
 
-## L126-132 7:5ed9983eeebd
+## L128-134 7:5ed9983eeebd
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -90,7 +96,7 @@ commit：bb18ecae1
 | 三張表的位址與大小 | ghidra 0x520CF data_fd2_chapter_ch05_end_scene_char_pos_x_table；ghidra 0x520D6 data_fd2_chapter_ch05_end_scene_char_pos_y_table；ghidra 0x520DD data_fd2_chapter_ch05_end_scene_char_facing_table | 保留 |  |
 | 顯示第 9 頁、瑪琳加入、寫回名單、章節加 1 | ghidra 0x23254-0x2328A fd2_chapter_05_end；src src/field/chend1.c:222-243 fd2_chapter_05_end | 保留 |  |
 
-## L136-148 12:2c86aa6bc378
+## L138-150 12:2c86aa6bc378
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -99,7 +105,7 @@ commit：bb18ecae1
 | 第 3～8、11 頁由哪個事件顯示 | ghidra 0x34627-0x34629 fd2_chapter_event_handler_0e__ch5_dialog_with_state；ghidra 0x34691 fd2_chapter_event_handler_0f__ch5_dialog_with_state；ghidra 0x34516-0x3453D；ghidra 0x346C1-0x346C3 fd2_chapter_event_handler_10__ch5_dialog；ghidra 0x346F7-0x34711 fd2_chapter_event_handler_11__ch5_dialog_with_state；ghidra 0x343FA-0x34421；ghidra 0x3474D-0x347A4 fd2_chapter_event_handler_13__ch5_boss_defeat | 修改 | 原寫「精確對應未逐頁核實」，現在每一頁都已確定 |
 | 第 10 頁不會顯示 | repo cut_content/story.md | 改成連結 | 原文沒有指出 |
 
-## L152-161 9:e28802bbca5b
+## L154-163 9:e28802bbca5b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -111,7 +117,7 @@ commit：bb18ecae1
 | 事件 0x11 的內容 | ghidra 0x346C8-0x34711 fd2_chapter_event_handler_11__ch5_dialog_with_state；src src/field/chevt1.c:774-784 fd2_chapter_event_handler_11__ch5_dialog_with_state | 修改 | 同上 |
 | 事件 0x13 的內容 | ghidra 0x34716-0x347B0 fd2_chapter_event_handler_13__ch5_boss_defeat；ghidra 0x51BDD data_fd2_chapter_event_handler_table | 修改 | 原表沒有列；原文只猜測「可能由戰鬥事件觸發」 |
 
-## L165-518 331:6c80f7b9a914
+## L167-520 331:6c80f7b9a914
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
