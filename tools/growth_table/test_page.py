@@ -792,6 +792,41 @@ class Layout(Case):
                 with self.subTest(size=size, tab=tab):
                     self.assertEqual(page.evaluate(TIGHT), [])
 
+    def test_every_level_lies_open_on_the_page(self):
+        """No box around a level table cuts rows off or has to be scrolled up and down."""
+        for size in (WIDE, (1000, 800), PHONE):
+            page = self.open(size=size)
+            for name in ("悠妮", "蓋亞"):
+                with self.subTest(size=size, name=name):
+                    show(page, name, promoted=30)
+                    self.assertEqual(page.evaluate("""() => {
+                      const cut = [];
+                      for (const row of document.querySelectorAll("table.levels tr"))
+                        for (let e = row.parentElement; e !== document.body; e = e.parentElement)
+                          if (row.getBoundingClientRect().bottom > e.getBoundingClientRect().bottom + 1) { cut.push(row.cells[0].textContent); break; }
+                      return cut;
+                    }"""), [])
+
+    def test_the_names_of_the_columns_stay_while_reading_down(self):
+        """At the top of the window, over their column, as long as a row of the table is below them."""
+        for size, aside in ((WIDE, 0), ((1000, 800), 60), (PHONE, 0), (PHONE, 120)):
+            page = self.open(size=size)
+            show(page, "悠妮", promoted=30)
+            for heading in ("法師", "轉職為召喚師"):
+                table = level_table(page, heading)
+                table.evaluate("(t, x) => { t.parentElement.scrollLeft = x; }", aside)
+                for row in (15, 38):
+                    with self.subTest(size=size, aside=aside, table=heading, row=row):
+                        table.locator("tbody tr").nth(row).evaluate(
+                            "tr => window.scrollBy(0, tr.getBoundingClientRect().top - (tr.closest('table').tHead.offsetHeight + 40))")
+                        page.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
+                        name, column = (table.locator(s).bounding_box() for s in (
+                            "thead th:nth-child(3)", f"tbody tr:nth-child({row + 1}) td:nth-child(3)"))
+                        self.assertAlmostEqual(name["y"], 0, delta=1.5)
+                        self.assertAlmostEqual(name["x"], column["x"], delta=1)
+                        self.assertEqual(page.evaluate("([x, y]) => document.elementFromPoint(x, y).textContent",
+                                                       [name["x"] + name["width"] / 2, 15]), "MP")
+
     def test_what_a_promotion_gives_is_read_without_scrolling_sideways(self):
         """The table is wider than a phone; the text of its rows on the promotion stays in what can be seen."""
         for size in (WIDE, PHONE):
@@ -803,7 +838,7 @@ class Layout(Case):
             for row in rows.all():
                 with self.subTest(size=size, row=row.text_content()[:20]):
                     outside = row.evaluate("""tr => {
-                      const box = tr.closest(".tbl-scroll");
+                      const box = tr.closest(".tbl-open");
                       const text = document.createRange();
                       text.selectNodeContents(document.createTreeWalker(tr, NodeFilter.SHOW_TEXT).nextNode());
                       return [0, 200].flatMap(x => {
