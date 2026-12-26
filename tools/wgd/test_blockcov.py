@@ -263,11 +263,16 @@ class UnitStarts(unittest.TestCase):
     def test_jump_table_targets_are_starts(self):
         """Read independently from the image: a dword at a fixup position whose own target is a
         fixup position starts a table; every entry of a table some walked instruction refers to
-        is a start of that function."""
+        is a start of that function. The library functions that index a table are walked too: src/
+        need not hold a switch the compiler makes a table of."""
         R, st = BUILT["R"], BUILT["starts"]
         tables = 0
-        for fn, leaders in st["functions"].items():
-            _, order = B.function_blocks(R, fn)
+        library = [fn for fn, (lo, hi) in R.functions.items() if fn not in st["functions"]
+                   and any(R.table_at(R.fix[s]) for s in R.fixups_in(lo, hi) if R.fix[s] != s)]
+        for fn in [*st["functions"], *library]:
+            leaders, order = B.function_blocks(R, fn)
+            if fn in st["functions"]:
+                self.assertEqual(leaders, st["functions"][fn], fn)
             ls = set(leaders)
             for a in order:
                 d = R.decode(a)
@@ -420,14 +425,18 @@ class FlatModule(unittest.TestCase):
             with self.assertRaisesRegex(B.BlockError, "0x%X in the window .* reached by no walk" % t,
                                         msg=why):
                 B.check_unreached(M, st, self.map)
-        # as an entry of a jump table that a game function indexes it is walked: a block start
-        fn, table = next((fn, ts) for fn in sorted(self.st["functions"])
-                         for a in B.function_blocks(R, fn)[1]
-                         for s in R.fixups_in(a, a + R.decode(a).size) if R.fix[s] != s
-                         for ts in R.table_at(R.fix[s])[:1])
+        # as an entry of a jump table that a game function indexes it is walked: a block start. The
+        # table is one of the libraries', cut to one entry, and a game function's instruction that
+        # reads a variable is made to read it
+        table = next(s for s in R.fix_sorted if len(R.table_at(s)) > 1 and any(p != s for p in R.sites.get(s, [])))
+        fn, site = next((fn, a + R.decode(a).mem) for fn in sorted(self.st["functions"])
+                        for a in B.function_blocks(R, fn)[1]
+                        if R.decode(a).mem is not None and a + R.decode(a).mem in R.fix)
 
         def change(M):
             M.fix[table] = t
+            del M.fix[table + 4]
+            M.fix[site] = table
         M, st = self.starts_after(change)
         self.assertIn(fn, st["owners"][t])
         self.assertNotIn(t, [a for a, _, _ in st["unreached"]])
