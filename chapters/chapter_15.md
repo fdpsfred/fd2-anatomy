@@ -1,171 +1,186 @@
 # 第 15 章 — 拉卡湖的激戰
 
-於拉卡湖支援豹人族，迎戰獸人首領薩卡所率的部隊；戰後揭露獸人正在收集的「光之眼」/「魔眼寶石」與獸人族陰謀的關連。Init 與 End 劇情依隊伍是否含凱麗切成兩條互斥對話線。
+獸人大軍在首領薩卡的率領下攻打豹人族，索爾一行趕來支援，遇到凱麗的師兄塞可邦勒。戰鬥中另一隊獸人帶著寶物路過，其中有「光之眼」寶石。
+戰後塞可邦勒說，有人在背後操縱獸人與狂戰士屠戮精靈和豹人，更多敵軍正在北方的冰島集結；他隨眾人一起前往調查。
+開場與結尾的對白依隊伍中有沒有凱麗分成兩套。
 
 ## 加入角色
 
-| char_id | 角色 | 加入時機 | 條件 |
-|---|---|---|---|
-| 15 (0xF) | 塞可邦勒 | 章末 | End handler 加入 |
+| 角色 | 時機 | 條件 |
+|---|---|---|
+| 塞可邦勒 (0x0F) | 結尾加入隊伍（0x23A03） | 無條件；他在戰鬥中陣亡就戰敗，所以過關時一定活著 |
 
-「塞可邦勒」為名表正名，對白 transcript 內作「賽可邦勒」，係遊戲內部變體，指同一角色。
+戰場上的塞可邦勒是電腦操作的友軍。加入隊伍的是依角色基礎值新建的一份，戰場上的狀態不保留：他固定以等級 23、鐵爪 (0x3F) 與鬥士服 (0xAE) 加入，
+戰場上帶著的三個再生藥不會一起過來。
+
+對白中寫成「賽可邦勒」的是同一個人，見 [names.md](../assets/names.md)。
 
 ## 敵人配置
 
-本章 FDFIELD entry 43 共 62 個會生成的 spawn 記錄（另有 18 筆 race_id 0xFF 保留記錄不生成）。含初始佈署與各回合援軍波次（波次時序見 §FDFIELD event script）。
+出場紀錄在 FDFIELD.DAT 第 43 筆，共 80 筆。各出場群組的時機：
 
-| enemy_data | 敵人 | 等級 | 數量 | AI |
-|---|---|---|---|---|
-| 51 | 薩卡 | LV10 | ×1 | hard_skip |
-| 13 | 狂戰士 | LV5 | ×8 | hard_skip / aggressive_physical |
-| 23 | 黑暗法師 | LV9 | ×4 | hard_skip / aggressive_physical |
-| 26 | 黑暗僧侶 | LV9 | ×4 | hard_skip / aggressive_physical |
-| 20 | 黑暗射手 | LV9 | ×4 | hard_skip / aggressive_physical |
-| 34 | 獸人 | LV19 | ×26 | hard_skip / pass_turn / aggressive_physical / charge_dash |
-| 35 | 獸人隊長 | LV20 | ×5 | pass_turn / aggressive_physical |
+- 群組 0：載入戰場時。
+- 群組 1：第 7 回合敵方行動前，由事件 0x26 放置（0x34F4E）。這是本章唯一的援軍。
 
-薩卡（enemy_data[51]）為本章 boss、獸人首領。
+紀錄 62～79 的群組是 0xFF，沒有任何函式放置，只是填滿名單的空位，見 [cut_content 的排除清單](../cut_content/_index.md#排除清單)。
 
-友軍 NPC（team 1，戰場自走）：
+表中的 AI 類別 2 在移動後打得到對手時才出擊，否則留在原地；4 走向指定的格子，不主動攻擊；7 走向指定的格子，到達後離開戰場；8 完全不行動；
+加 0x80 的會優先得到回復道具，見 [battle.md](../program_info/battle.md#ai-類別)。事件會在戰鬥中改變類別，見[特殊機制](#特殊機制)。單位的數值見
+[enemies.md](../assets/enemies.md) 與 [characters.md](../assets/characters.md)。
 
-| enemy_data | 單位 | 等級 | 數量 |
-|---|---|---|---|
-| char 0x0F | 塞可邦勒 | LV23 | ×1 |
-| 3 | 豹人 | LV16 | ×9 |
+敵方：
 
-塞可邦勒（char 0x0F）戰後加入；豹人（enemy_data[3]）9 名為並肩作戰的豹人族援軍（見 §特殊機制）。
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 |
+|---|---|---|---|---|---|
+| 0 | 0 | 薩卡 (0x77) | 10 | 1 | 8 + 0x80 |
+| 0 | 1～6 | 狂戰士 (0x51) | 5 | 6 | 8 |
+| 0 | 7～8 | 黑暗法師 (0x5B) | 9 | 2 | 8 |
+| 0 | 9～10 | 黑暗僧侶 (0x5E) | 9 | 2 | 8 |
+| 0 | 11～12 | 黑暗射手 (0x58) | 9 | 2 | 8 |
+| 0 | 13～18 | 獸人 (0x66) | 19 | 6 | 8 |
+| 0 | 19～21 | 獸人隊長 (0x67) | 20 | 3 | 4 |
+| 0 | 22～33 | 獸人 (0x66) | 19 | 12 | 4 |
+| 0 | 34～35 | 狂戰士 (0x51) | 5 | 2 | 2 |
+| 0 | 36～37 | 黑暗法師 (0x5B) | 9 | 2 | 2 |
+| 0 | 38～39 | 黑暗僧侶 (0x5E) | 9 | 2 | 2 |
+| 0 | 40～41 | 黑暗射手 (0x58) | 9 | 2 | 2 |
+| 0 | 42～43 | 獸人隊長 (0x67) | 20 | 2 | 2 |
+| 0 | 44～47 | 獸人 (0x66) | 19 | 4 | 2 |
+| 1 | 58～61 | 獸人 (0x66) | 19 | 4 | 7 |
+
+友軍（由電腦操作）：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 |
+|---|---|---|---|---|---|
+| 0 | 48 | 塞可邦勒 (0x0F) | 23 | 1 | 4 + 0x80 |
+| 0 | 49～57 | 豹人 (0x47) | 16 | 9 | 4 |
+
+戰場上的單位編號：0～0xF 是我方隊員，隊員不足時最後面的編號空著（0x10AF6）；0x10～0x49 是紀錄 0～57，其中薩卡是 0x10，塞可邦勒是 0x40，
+豹人是 0x41～0x49；0x4A～0x4D 是第 7 回合出場的獸人。
 
 ## 寶物
 
-地圖寶物（走上寶物 tile 拾取，來源 FDFIELD tile_pickup 表）：
+| 寶物 | 位置 | 種類 | 內容 |
+|---|---|---|---|
+| 0 | (6,11) | 埋藏 | 精靈契印 (0x5A) |
+| 1 | (39,11) | 寶箱 | 10000 元 |
+| 2 | (31,9) | 寶箱 | 精靈披風 (0x82) |
+| 3 | (20,23) | 寶箱 | 毒爪 (0x41) |
+| 4 | (33,22) | 寶箱 | 8000 元 |
+| 5 | (43,25) | 寶箱 | 再生藥 (0xC2) |
+| 6 | (22,39) | 寶箱 | 魔力水晶 (0x5F) |
+| 7 | (23,39) | 寶箱 | 霧之袍 (0xA9) |
+| 8 | (22,40) | 寶箱 | 耐力藥水 (0xC7) |
 
-- 道具：精靈契印 (0x5A)、精靈披風 (0x82)、毒爪 (0x41)、再生藥 (0xC2)、魔力水晶 (0x5F)、霧之袍 (0xA9)、耐力藥水 (0xC7)
-- 金錢：10000、8000
+擊倒單位：
 
-敵人掉落（擊殺帶有掉落的敵人可得）：
-
-- 道具：聖者之戒 (0x58)、回復劑 (0xC1)、再生藥 (0xC2)、解毒劑 (0xC4)、退麻藥 (0xC5)、力量藥水 (0xC6)、速度藥水 (0xC8)、飛龍卵 (0xCD)
-
-此外，獸人運送的「光之眼」/「魔眼寶石」可於對話中得知（page 11）。
+| 紀錄 | 單位 | 出場群組 | 掉落 |
+|---|---|---|---|
+| 0 | 薩卡 (0x77) | 0 | 對話第 9 頁 |
+| 10 | 黑暗僧侶 (0x5E) | 0 | 回復劑 (0xC1) |
+| 14 | 獸人 (0x66) | 0 | 再生藥 (0xC2) |
+| 20 | 獸人隊長 (0x67) | 0 | 再生藥 (0xC2) |
+| 25 | 獸人 (0x66) | 0 | 解毒劑 (0xC4) |
+| 30 | 獸人 (0x66) | 0 | 退麻劑 (0xC5) |
+| 33 | 獸人 (0x66) | 0 | 種類填成不存在的 0xCB，得不到東西，見[特殊機制](#特殊機制) |
+| 39 | 黑暗僧侶 (0x5E) | 0 | 速度藥水 (0xC8) |
+| 44 | 獸人 (0x66) | 0 | 再生藥 (0xC2) |
+| 48 | 塞可邦勒 (0x0F) | 0 | 對話第 7 頁 |
+| 58 | 獸人 (0x66) | 1 | 事件 0x27：光之眼 (0xD3) |
+| 59 | 獸人 (0x66) | 1 | 飛龍卵 (0xCD) |
+| 60 | 獸人 (0x66) | 1 | 力量藥水 (0xC6) |
+| 61 | 獸人 (0x66) | 1 | 聖者之戒 (0x58) |
 
 ## 商店
 
-story 章，城鎮主選單提供武器店 / 道具店，另有以隱藏熱鍵（Alt+F5）開啟的神秘商店。品項（chapter_town_metadata entry 14）：
+出戰前的城鎮（`data_fd2_chapter_town_metadata_table` 第 13 筆）：
 
-- **武器店**：巨魔劍 (0x06)、惡魔之矛 (0x19)、血之斧 (0x25)、精靈弓 (0x30)、忍者裝 (0x89)、合金鎖甲 (0x94)、霧之袍 (0xA9)
-- **道具店**：回復劑 (0xC1)、再生藥 (0xC2)、解毒劑 (0xC4)、退麻藥 (0xC5)
-- **神秘商店（Alt+F5）**：生命之實 (0x5E)、魔力水晶 (0x5F)、力量藥水 (0xC6)、耐力藥水 (0xC7)
+- **武器店**：巨魔劍 (0x06)、惡魔之矛 (0x19)、血之斧 (0x25)、精靈弓 (0x30)、忍者裝 (0x89)、合金鎖甲 (0x94)、聖者袍 (0xA8)、鬥士服 (0xAE)
+- **道具店**：回復劑 (0xC1)、再生藥 (0xC2)、解毒劑 (0xC4)、退麻劑 (0xC5)
+- **神秘商店**（游標停在道具店時按 Ctrl+F4）：神聖之水 (0xC3)、水晶粒 (0xCF)
 
 ## 特殊機制
 
-- **Conditional dialog branch**：`fd2_chapter_15_init` 與 `fd2_chapter_15_end` 都呼叫 `fd2_check_party_has_char_id(0xC)`（凱麗，char_id 0xC，ch7 章末雙條件加入的武者，職業武者 job 0x08），依結果切兩組互斥對話：
-  - 含凱麗 → Init pages 0/1/2、End page 12（凱麗認出師兄塞可邦勒的劇情線）
-  - 不含凱麗 → Init pages 3/4/5、End page 13（塞可邦勒不識來者的劇情線）
+- **勝敗條件**：敵人全滅就過關；索爾或塞可邦勒陣亡就戰敗，見 [field.md](../program_info/field.md#各章的條件)。
+- **凱麗決定對白**：開場與結尾檢查隊伍名單中有沒有凱麗（`fd2_check_party_has_char_id(0xC)`，0x334EB、0x239C9），有的話播放師兄妹相認的版本，
+  沒有就播放塞可邦勒不認識眾人的版本。檢查只看名單，不看她是否陣亡。她是否加入在[第 7 章](chapter_07.md)決定。兩套對白只有台詞不同，過場、戰鬥與加入的角色都一樣。
+- **豹人先退後攻**：前三個回合，塞可邦勒與豹人只往左退到 (15,20)～(15,22) 一帶，不主動攻擊；紀錄 19～33 的獸人在後面追，走向 (20,22)，也不主動攻擊。
+  第 4 回合友軍行動前，塞可邦勒決定不再退，雙方從這時起開始攻擊。豹人這時打不到敵人就走向索爾。
+- **薩卡的部隊等到第 9 回合**：紀錄 0～18 的敵人（包括薩卡）在這之前完全不行動，第 9 回合敵方行動前才開始進攻。
+- **運送寶物的獸人**：第 7 回合從地圖上緣 (33,1) 附近出現四名獸人，每人帶著一件寶物，當回合就開始逃往右邊的 (49,9) 與 (49,10)。
+  逃離戰場的敵人等同陣亡，不妨礙過關，但身上的寶物就拿不到了（0x13D8D）。
+  在他們出現之前就打倒全部敵人也會直接過關，同樣拿不到這些寶物；期限是第 7 回合友軍行動結束時（0x1A4F5）。
+- **光之眼**：紀錄 58 的獸人被打倒時，打倒他的隊員得到光之眼。它是第 21 章合成天空之鑰的六件材料之一，見[第 21 章](chapter_21.md)。
+- **原版 bug**：帶光之眼的獸人被塞可邦勒或豹人打倒時，對話照常播放，光之眼卻永久消失；其他敵人被友軍打倒時，道具也一樣拿不到。見
+  [known_bugs.md](../program_info/known_bugs.md#7-友軍打倒敵人時道具與金錢消失)。
+- **原版 bug**：帶光之眼的獸人死於中毒時，光之眼永久消失，也沒有對話，見
+  [known_bugs.md](../program_info/known_bugs.md#5-敵人死於中毒時不處理掉落)。
+- **原版 bug**：塞可邦勒或豹人攻擊敵人時，偶爾會讓那個敵人連升數級，見
+  [known_bugs.md](../program_info/known_bugs.md#13-友軍攻擊使敵人升級)。
+- **原版 bug**：開場時站在 (37,15) 的獸人（紀錄 33）應該帶著藍寶石，打倒他卻什麼都拿不到，見
+  [known_bugs.md](../program_info/known_bugs.md#50-第-15-章獸人身上的藍寶石拿不到)。
 
-  這是 30 章中第一個 conditional dialog branch。
-- **失敗條件**：`fd2_chapter_15_post_action` 在預設判定（全敵陣亡＝勝、索爾陣亡＝敗）之外，追加「char[0x40] = 塞可邦勒 陣亡即敗」的自訂 lose 條件。
-- **豹人 NPC AI**：攻略「前三回合豹人往左退，第四回合起攻擊敵軍」屬 NPC AI behavior；其精確驅動機制（AI class 切換或 turn 觸發）未經 Ghidra 核實。FDFIELD turn-4 end_of_player_turn hook（event_code 0x0D）本身是 dialog_with_state 對白事件，未必即此 AI 行為的觸發點。
+## 程式流程
 
-## Handler 流程
+### 函式
 
-### Function 位址
-
-| 角色 | 位址 | 大小 |
+| 用途 | 函式 | 大小 |
 |---|---|---|
-| Init | `fd2_chapter_15_init @ 0x000334D9` | 199 B（首章帶 conditional dialog branch） |
-| End | `fd2_chapter_15_end @ 0x000239BD` | 77 B |
-| Post-action | `fd2_chapter_15_post_action @ 0x00020822` | (custom) |
-| BGM (player turn) | `data_fd2_audio_per_chapter_player_turn_bgm_track[14]` |  |
-| BGM (enemy turn) | `data_fd2_audio_per_chapter_enemy_turn_bgm_track[14]` |  |
+| 開場 | `fd2_chapter_15_init` @ 0x334D9 | 199 bytes |
+| 結尾 | `fd2_chapter_15_end` @ 0x239BD | 77 bytes |
 
-### Init handler
+結尾函式的最後兩步（加入角色、章節加 1）是跳到別章結尾函式中相同的程式執行的（0x23A05 → 0x237C8 → 0x231F2），不算在大小之內。
 
-dialog page 索引依 `fd2_check_party_has_char_id(0xC)`（凱麗）決定：
+### 開場函式
 
-```c
-uVar3 = fd2_check_party_has_char_id(0xC);  // 隊上是否有 char_id 12 (凱麗)?
-bVar1 = (byte)uVar3 ^ 1;        // 反轉 (有 -> 0、無 -> 1)
-page_idx = (ushort)bVar1 * 3;   // (有 -> 0、無 -> 3)
-fd2_display_dialog_scene(page_idx);             // page 0 OR 3
-fd2_pan_cursor_and_window(0x18, 0x11);
-fd2_display_dialog_scene(page_idx + 1);         // page 1 OR 4
-fd2_cutscene_event_trigger(0x30);
-fd2_display_dialog_scene(page_idx + 2);         // page 2 OR 5
-fd2_pan_cursor_to_char(0);
-```
+1. `fd2_init_battle_state_for_chapter` 載入戰場，放好我方隊員與群組 0。
+2. 檢查隊伍名單中有沒有凱麗，決定使用第 0～2 頁還是第 3～5 頁。
+3. 顯示第 0 或 3 頁：亞雷斯看到獸人軍與豹人的部隊，凱麗或索爾出聲呼喊。
+4. `fd2_pan_cursor_and_window(0x18, 0x11)` 把視窗左上角移到 (24,17)，也就是塞可邦勒所在的地方。
+5. 顯示第 1 或 4 頁：塞可邦勒問是誰。
+6. `fd2_cutscene_event_trigger(0x30)`：塞可邦勒（單位 0x40）左右張望，再朝左跳一下。
+7. 顯示第 2 或 5 頁：塞可邦勒說明敵情，薩卡下令進攻。
+8. `fd2_pan_cursor_to_char(0)` 把游標移到索爾身上。
 
-- 隊伍含凱麗 → dialog pages 0, 1, 2
-- 隊伍不含凱麗 → dialog pages 3, 4, 5
+### 結尾函式
 
-`fd2_check_party_has_char_id` 檢查 `runtime_char[+0x8] = char_id_init`。
+1. 檢查隊伍名單中有沒有凱麗，顯示第 12 頁（有）或第 13 頁（沒有）。
+2. `fd2_save_runtime_char_to_template` 把戰場上的狀態寫回隊伍名單。
+3. `fd2_init_runtime_char_from_base_growth(0xF)` 把塞可邦勒加入隊伍名單。
+4. `data_fd2_chapter_current_chapter_id` 加 1，進入第 16 章。
 
-### Dialog page 引用
+### 對話頁的來源
 
-| 來源 | FDTXT entry | Pages |
+本章的對話是 FDTXT.DAT 第 15 筆，共 14 頁。「位址」是呼叫顯示函式的指令：
+
+| 頁 | 顯示的時機 | 位址 |
 |---|---|---|
-| Init (含凱麗) | 15 | 0, 1, 2 |
-| Init (不含凱麗) | 15 | 3, 4, 5 |
-| End (含凱麗) | 15 | 12 |
-| End (不含凱麗) | 15 | 13 |
+| 0 或 3 | 開場函式；有凱麗是第 0 頁，沒有是第 3 頁 | 0x3351A |
+| 1 或 4 | 開場函式；有凱麗是第 1 頁，沒有是第 4 頁 | 0x3354F |
+| 2 或 5 | 開場函式；有凱麗是第 2 頁，沒有是第 5 頁 | 0x3358C |
+| 6 | 第 4 回合友軍行動前，事件 0x0D | 0x34EBA |
+| 7 | 塞可邦勒被打倒，之後戰敗。由掉落物直接顯示，不經過事件函式；他死於中毒時不顯示（0x1A941） | 0x1AC49 |
+| 8 | 第 9 回合敵方行動前，事件 0x12 | 0x34F2B |
+| 9 | 薩卡被打倒。同樣由掉落物直接顯示，死於中毒時不顯示 | 0x1AC49 |
+| 10 | 第 7 回合敵方行動前，事件 0x26 | 0x34C15 |
+| 11 | 打倒帶光之眼的獸人，事件 0x27 | 0x34FBD |
+| 12 或 13 | 結尾函式；有凱麗是第 12 頁，沒有是第 13 頁 | 0x239F6 |
 
-### char_id 初始化序列
+## 事件
 
-Init handler 內無 `fd2_init_runtime_char_from_base_growth` 呼叫。
+戰場設定是 FDFIELD.DAT 第 43 筆，有三個回合事件與一個擊倒事件，沒有踩格與調查寶物格的事件。觸發的方式見
+[field.md](../program_info/field.md#劇情事件怎麼觸發)。
 
-End handler 中：
-- `fd2_init_runtime_char_from_base_growth(0xF = 15)` — 塞可邦勒
+| 編號 | 觸發時機 | 函式 | 做的事 |
+|---|---|---|---|
+| 0x0D | 第 4 回合友軍行動前 | `fd2_chapter_event_handler_0d__ch15_dialog_with_state` @ 0x34E90 | 顯示第 6 頁。塞可邦勒與九名豹人（單位 0x40～0x49）改成 AI 類別 3，指定的角色是索爾：攻擊，打不到就走向索爾。單位 0x23～0x31（紀錄 19～33）改成類別 0：主動找對手攻擊 |
+| 0x26 | 第 7 回合敵方行動前 | `fd2_chapter_event_handler_26__ch15_dialog` @ 0x34F42 | 放置群組 1，再顯示第 10 頁 |
+| 0x12 | 第 9 回合敵方行動前 | `fd2_chapter_event_handler_12__ch15_dialog_with_state` @ 0x34F02 | 顯示第 8 頁。單位 0x10～0x22（紀錄 0～18，包括薩卡）改成類別 0 |
+| 0x27 | 打倒紀錄 58 的獸人 | `fd2_chapter_event_handler_27__ch15_eye_gem_drop` @ 0x34F74 | 把光之眼交給打倒他的隊員，再顯示第 11 頁 |
 
-### Cutscene events
-
-`0x30`（init）。End 無 cutscene event。
-
-### Post-action handler
-
-`fd2_chapter_15_post_action @ 0x20822`：
-
-- default 判定（全敵死＝win，索爾死＝lose）
-- 額外 lose 條件：char[0x40 = 64] 死亡
-
-對應「失敗條件：索爾死亡 / 塞可邦勒死亡」——char[0x40] = 塞可邦勒。
-
-### End handler events
-
-`fd2_chapter_15_end @ 0x239BD`（第二處 conditional dialog）：
-
-```c
-uVar1 = fd2_check_party_has_char_id(0xC);                 // 隊上有凱麗?
-page_idx = ((byte)uVar1 ^ 1) + 0xC;                   // 0xC if 凱麗 present, 0xD if not
-fd2_display_dialog_scene(page=page_idx);
-fd2_save_runtime_char_to_template;
-fd2_init_runtime_char_from_base_growth(0xF = 15);         // 塞可邦勒加入
-current_chapter_id += 1;
-```
-
-- 隊伍含凱麗 → dialog page 12 (0xC)
-- 隊伍不含凱麗 → dialog page 13 (0xD)
-
-整章 dialog 設計都依「隊伍是否含凱麗 (char 12)」分兩線。
-
-## FDFIELD event script
-
-- entry idx **43**（= chapter_id × 3 + 1, chapter_id = 14）
-- entry size 2211 bytes
-- party_member_count = 16
-- char_spawn_count = 80
-
-header layout 見 `resource_info/fdfield.md`。
-
-turn-event hooks：3 / 16 active（其餘 13 為 sentinel）：
-
-| turn | phase | event_code | handler 位址 | 語意 |
-|---|---|---|---|---|
-| 4 | 1 (end_of_player_turn) | 0x0D | `0x00034E90` | dialog_with_state |
-| 9 | 0 (enemy_turn_intro) | 0x12 | `0x00034F02` | dialog_with_state |
-| 7 | 0 (enemy_turn_intro) | 0x26 | `0x00034F42` | dialog_only |
+改變類別時旗標不變，所以薩卡與塞可邦勒仍會優先得到回復道具。事件 0x12 不檢查薩卡是否還活著，他先被打倒時，第 9 回合仍會出現他下令的對話。
 
 ## 對話
-
-對話文字 14 pages 來自 FDTXT.DAT entry 15。Init 與 End 各依隊伍是否含凱麗引用兩組互斥的 page（含凱麗用 Init 0/1/2 與 End 12、不含用 Init 3/4/5 與 End 13）；其餘 pages 由 FDFIELD turn-event handler 於特定回合引用。對白 transcript 內的「賽可邦勒」與 roster/機制欄的名表正名「塞可邦勒」為同一角色的遊戲內部變體。
 
 ### Page 0 (Init 含凱麗)
 
