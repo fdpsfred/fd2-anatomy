@@ -145,7 +145,7 @@
    - 沒有，回合數小於 15：顯示第 13 頁，`fd2_init_runtime_char_from_base_growth(0x13)` 讓羅德曼加入隊伍名單。
 4. `fd2_save_runtime_char_to_template` 把戰場上的狀態寫回隊伍名單，包括剛加入的人；`data_fd2_chapter_current_chapter_id` 加 1，進入第 24 章。
 5. 顯示第 14 頁，等 400 ms，`fd2_play_rising_pre_cast_effect(1, 0xF, 10)` 以希爾法（單位 1）為中心播放逐漸擴大的光，
-   `fd2_animate_screen_shake(0x1E)` 讓畫面震動 30 格。
+   `fd2_animate_screen_shake(0x1E)` 讓畫面震動 30 個影格。
 6. 顯示第 15 頁，再重複一次同樣的光與震動。
 7. 顯示第 16 頁，等 400 ms，播放更大的光 `fd2_play_rising_pre_cast_effect(1, 0x1E, 0x10)`，接著整個畫面逐漸變白。
 8. 換成第 24 章的地圖：載入 FDFIELD.DAT 第 69 筆，以及 FDSHAP.DAT 第 46、47 筆的圖磚與圖磚屬性，`fd2_load_chapter_background_layers` 載入背景。

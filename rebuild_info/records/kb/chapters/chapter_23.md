@@ -89,7 +89,7 @@ commit：d71262ecb
 | 光柱之後畫面全白 | src src/spell/spellcin.c:879-930 fd2_cast_screen_wide_spell_with_fade | 修改 | 原只稱螢幕級特效 |
 | 過場腳本 0x44～0x46 的動作 | ghidra 0x63132-0x63150；src src/field/chtrans.c:50-173 fd2_cutscene_event_trigger | 修改 | 原只列編號 |
 
-## L135-154 20:9198c20e23ab
+## L135-154 20:c6a4dd92faa2
 
 commit：d71262ecb
 
