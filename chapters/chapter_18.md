@@ -1,145 +1,178 @@
 # 第 18 章 — 遙遠的彼岸
 
-吊橋上與聖者約拿、聖騎士蘭斯洛特會合，聯手擊潰「死亡骷髏」傭兵團的黑暗騎士。本章是 FD2 首個以擊殺指定 boss 為勝利條件的章節。
+索爾一行來到山頂的長吊橋，在橋上遇見賢者約拿與保護他的騎士蘭斯洛特。黑暗傭兵團「死亡骷髏」為了賞金前來暗殺約拿，眾人合力擊退他們。
+戰後約拿替悠妮診斷，說他治不好失憶症，但之後或許能告訴他們悠妮來自何處。一行人決定繼續同行，前往前方的小鎮。
 
 ## 加入角色
 
-| char_id | 角色 | 加入時機 | 條件 |
-|---|---|---|---|
-| 21 (0x15) | 聖者約拿 | 章末 | 無條件 |
-| 7 (0x07) | 聖騎士蘭斯洛特 | 章末 | 無條件 |
+| 角色 | 時機 | 條件 |
+|---|---|---|
+| 約拿 (0x15) | 結尾加入隊伍（0x23E1B） | 無條件；他在戰鬥中陣亡就戰敗，所以過關時一定還活著 |
+| 蘭斯洛特 (0x07) | 結尾加入隊伍（0x23E25） | 同上 |
+
+兩人加入時的資料依角色基礎值新建，不沿用戰場上的那一份：約拿等級 5，裝備封咒杖 (0x39) 與霧之袍 (0xA9)；蘭斯洛特等級 4，裝備聖之槍 (0x1E) 與
+血環甲 (0x96)。等級與裝備和他們出場時相同，戰鬥中的變化不會帶過來。
 
 ## 敵人配置
 
-本章 FDFIELD entry 52 共 59 個會生成的 spawn 記錄（另有 11 筆 race_id 0xFF 保留記錄不生成）。含初始佈署與各回合援軍波次（波次時序見 §FDFIELD event script）。
+出場紀錄在 FDFIELD.DAT 第 52 筆，共 70 筆。各出場群組的時機：
 
-| enemy_data | 敵人 | 等級 | 數量 | AI |
-|---|---|---|---|---|
-| 15 | 突擊騎兵 | LV21 | ×18 | default_attacker / aggressive_physical |
-| 10 | 鎧甲武士 | LV22 | ×12 | default_attacker / aggressive_physical |
-| 21 | 狙擊手 | LV8 | ×10 | default_attacker / aggressive_physical |
-| 24 | 巫師 | LV8 | ×6 | default_attacker / aggressive_physical |
-| 40 | 魔鬼 | LV7 | ×8 | default_attacker |
-| 17 | 黑暗騎士 | LV10 | ×1 | aggressive_physical |
-| 27 | 大祭師 | LV8 | ×2 | default_attacker |
+- 群組 0：載入戰場時。
+- 群組 1：第 8 回合敵方行動前，由事件 0x2A 放置（0x3506B），共 22 名，出現在地圖左側，也就是我方出發的地方。
 
-單隻的 LV10 黑暗騎士 (17) 即死亡骷髏傭兵團 boss（runtime char[0x34]），擊殺即勝（見 §特殊機制）。第 8 回合敵援軍（出場群組 1 的 22 名：突擊騎兵 ×8、鎧甲武士 ×6、狙擊手 ×4、大祭師 ×2、魔鬼 ×2）從地圖後方登場，與橋上部隊左右夾擊。
+紀錄 59～69 是盜賊 (0x60)，群組是 0xFF，沒有任何函式放置，只是填滿名單的空位，見 [cut_content 的排除清單](../cut_content/_index.md#排除清單)。
 
-友軍 NPC（team 1，戰場自走）：
+表中的 AI 類別 0 會主動找對手攻擊；2 移動後打得到對手才出擊，否則留在原地；9 跟著指定的角色走，不攻擊；加 0x80 的會優先得到回復道具，見
+[battle.md](../program_info/battle.md#ai-類別)。單位的數值見 [enemies.md](../assets/enemies.md)。
 
-| enemy_data | 單位 | 等級 | 數量 |
-|---|---|---|---|
-| char 0x15 | 約拿 | LV5 | ×1 |
-| char 0x07 | 蘭斯洛特 | LV4 | ×1 |
+敵方：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 |
+|---|---|---|---|---|---|
+| 0 | 2～6 | 突擊騎兵 (0x53) | 21 | 5 | 0 |
+| 0 | 7～11 | 突擊騎兵 (0x53) | 21 | 5 | 2 |
+| 0 | 12～13 | 鎧甲武士 (0x4E) | 22 | 2 | 0 |
+| 0 | 14～17 | 鎧甲武士 (0x4E) | 22 | 4 | 2 |
+| 0 | 18 | 狙擊手 (0x59) | 8 | 1 | 0 |
+| 0 | 19～23 | 狙擊手 (0x59) | 8 | 5 | 2 |
+| 0 | 24 | 巫師 (0x5C) | 8 | 1 | 0 |
+| 0 | 25～29 | 巫師 (0x5C) | 8 | 5 | 2 |
+| 0 | 30～35 | 魔鬼 (0x6C) | 7 | 6 | 0 |
+| 0 | 36 | 黑暗騎士 (0x55)，首領 | 10 | 1 | 2 |
+| 1 | 37～44 | 突擊騎兵 (0x53) | 21 | 8 | 0 |
+| 1 | 45～50 | 鎧甲武士 (0x4E) | 22 | 6 | 0 |
+| 1 | 51～54 | 狙擊手 (0x59) | 8 | 4 | 0 |
+| 1 | 55～56 | 大祭師 (0x5F) | 8 | 2 | 0 |
+| 1 | 57～58 | 魔鬼 (0x6C) | 7 | 2 | 0 |
+
+友軍（由電腦操作）：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 |
+|---|---|---|---|---|---|
+| 0 | 0 | 約拿 (0x15) | 5 | 1 | 9 + 0x80，跟著索爾 |
+| 0 | 1 | 蘭斯洛特 (0x07) | 4 | 1 | 9 + 0x80，跟著約拿 |
+
+戰場上的單位編號：0～0xF 是我方隊員（隊伍不足 16 人時，最後面的編號空著，0x10AF6），0x10 是約拿，0x11 是蘭斯洛特，0x12～0x34 是群組 0 的敵人，
+其中 0x34 是首領黑暗騎士，0x35～0x4A 是群組 1。
 
 ## 寶物
 
-地圖寶物（走上寶物 tile 拾取，來源 FDFIELD tile_pickup 表）：
+| 寶物 | 位置 | 種類 | 內容 |
+|---|---|---|---|
+| 0 | (39,23) | 寶箱 | 暗殺服 (0x8C) |
+| 1 | (48,0) | 寶箱 | 殭屍爪 (0x42) |
+| 2 | (47,13) | 寶箱 | 10000 元 |
+| 3 | (43,4) | 寶箱 | 鑽石 (0xCC) |
+| 4 | (0,3) | 寶箱 | 退麻劑 (0xC5) |
+| 5 | (1,22) | 寶箱 | 再生藥 (0xC2) |
+| 6 | (48,6) | 埋藏 | 水晶弓 (0x62) |
 
-- 道具：暗殺服 (0x8C)、殭屍爪 (0x42)、鑽石 (0xCC)、退麻藥 (0xC5)、再生藥 (0xC2)、水晶弓 (0x62)
-- 金錢：10000
+擊倒單位：
 
-敵人掉落（擊殺帶有掉落的敵人可得）：
-
-- 道具：再生藥 (0xC2)、神聖之水 (0xC3)、水晶粒 (0xCF)
-- 金錢：5000
+| 紀錄 | 單位 | 出場群組 | 掉落 |
+|---|---|---|---|
+| 0 | 約拿 (0x15) | 0 | 對話第 3 頁 |
+| 1 | 蘭斯洛特 (0x07) | 0 | 對話第 4 頁 |
+| 5、10 | 突擊騎兵 (0x53) | 0 | 每個各一瓶再生藥 (0xC2) |
+| 15 | 鎧甲武士 (0x4E) | 0 | 再生藥 (0xC2) |
+| 19 | 狙擊手 (0x59) | 0 | 再生藥 (0xC2) |
+| 24 | 巫師 (0x5C) | 0 | 再生藥 (0xC2) |
+| 26 | 巫師 (0x5C) | 0 | 水晶粒 (0xCF) |
+| 31 | 魔鬼 (0x6C) | 0 | 水晶粒 (0xCF) |
+| 35 | 魔鬼 (0x6C) | 0 | 神聖之水 (0xC3) |
+| 36 | 黑暗騎士 (0x55) | 0 | 對話第 5 頁 |
+| 40 | 突擊騎兵 (0x53) | 1 | 神聖之水 (0xC3) |
+| 44 | 突擊騎兵 (0x53) | 1 | 5000 元 |
+| 48 | 鎧甲武士 (0x4E) | 1 | 神聖之水 (0xC3) |
 
 ## 商店
 
-story 章，城鎮主選單提供武器店 / 道具店，另有以隱藏熱鍵（Alt+F8）開啟的神秘商店。品項（chapter_town_metadata entry 17）：
+出戰前的城鎮（`data_fd2_chapter_town_metadata_table` 第 16 筆）：
 
-- **武器店**：忍者刀 (0x12)、黃金之戟 (0x1A)、閃電鎚 (0x26)、十字弓 (0x61)、魔法杖 (0x38)、碎岩爪 (0x43)、神祕裝 (0x8B)、血環甲 (0x96)、霧之袍 (0xA9)、銀鎧甲 (0x9D)、武者鎧甲 (0xAF)
-- **道具店**：回復劑 (0xC1)、再生藥 (0xC2)、解毒劑 (0xC4)、退麻藥 (0xC5)
-- **神秘商店（Alt+F8）**：神聖之水 (0xC3)、水晶粒 (0xCF)
+- **武器店**：忍者刀 (0x12)、黃金之戟 (0x1A)、閃電鎚 (0x26)、狙擊弓 (0x31)、魔法杖 (0x38)、毒爪 (0x41)、潛行服 (0x8A)、魔法鱗甲 (0x95)、霧之袍 (0xA9)、鎧甲 (0x9C)、武者鎧甲 (0xAF)
+- **道具店**：回復劑 (0xC1)、再生藥 (0xC2)、解毒劑 (0xC4)、退麻劑 (0xC5)
+- **神秘商店**（游標停在武器店時按 Ctrl+F7）：力之杖 (0x3A)、水晶粒 (0xCF)
 
 ## 特殊機制
 
-- **勝利條件**：擊殺黑暗騎士 boss（runtime slot char[0x34]）。FD2 首個「擊殺指定 boss = win」設計。
-- **失敗條件**：索爾（char[0]）、約拿（char[0x10]）、蘭斯洛特（char[0x11]）任一死亡即敗。
-- 勝負完全由 `fd2_chapter_18_post_action` 自行實作，bypass default post-action handler（不走通用的全滅判定）。
-- **第 8 回合敵援軍**：FDFIELD turn-event hook 於 turn 8 enemy_turn_intro 執行 event 0x2A：放上出場群組 1 的援軍，接著播 page 6 對白，敵軍從後方與橋上部隊左右夾擊。
+- **勝敗條件**：打倒首領黑暗騎士（單位 0x34）就過關，不必消滅其他敵人；反過來說，只要他還在，其他敵人全滅也不會過關。索爾、約拿或蘭斯洛特陣亡就戰敗。
+  這是第一個以打倒指定敵人為勝利條件的章節。見 [field.md](../program_info/field.md#各章的條件)。
+- **提早過關就遇不到援軍**：第 8 回合敵方行動前還沒有打倒首領，援軍才會出現；提早過關也就拿不到他們身上的兩瓶神聖之水與 5000 元。
+- **悠妮必須出場**：隊伍超過 16 人時要選擇出戰的隊員，沒有選悠妮就不能出戰（0x31C79）。她會排在單位 1，結尾的過場走向約拿的就是她，見
+  [util.md](../program_info/util.md#出戰編成畫面的工具)。
+- **約拿第 4 回合起會攻擊**：前三回合他只跟著索爾走。之後他會攻擊打得到的敵人，沒有可做的行動才走向索爾。他會聖光彈（射程 8 格、消耗 24 MP），也可能用封咒杖打人。
+  蘭斯洛特整場只跟著約拿，不主動攻擊。
+- **原版 bug**：敵人被約拿打倒，或是攻擊約拿、蘭斯洛特時被反擊打倒，身上的道具與金錢會消失。首領被他們打倒仍然算過關。見
+  [known_bugs.md](../program_info/known_bugs.md#7-友軍打倒敵人時道具與金錢消失)。
+- **原版 bug**：約拿以封咒杖攻擊敵人時，偶爾會讓那個敵人連升數級，見
+  [known_bugs.md](../program_info/known_bugs.md#13-友軍攻擊使敵人升級)。
+- **原版 bug**：敵人死於中毒時，身上的道具與金錢拿不到；首領死於中毒仍然會過關，只是不顯示第 5 頁。見
+  [known_bugs.md](../program_info/known_bugs.md#5-敵人死於中毒時不處理掉落)。
+- **原版 bug**：哈諾沒有加入隊伍時，他在第 0 頁的台詞會顯示索爾的頭像，見
+  [known_bugs.md](../program_info/known_bugs.md#33-說話者不在隊伍中時頭像變成索爾)。
 
-## Handler 流程
+## 程式流程
 
-### Function 位址
+### 函式
 
-| 角色 | 位址 | 大小 |
+| 用途 | 函式 | 大小 |
 |---|---|---|
-| Init | `fd2_chapter_18_init @ 0x000335DA` | 154 B |
-| End | `fd2_chapter_18_end @ 0x00023CD5` | 356 B |
-| Post-action | `fd2_chapter_18_post_action @ 0x000208CF` | bypass default；自行實作勝負 |
-| BGM (player turn) | `data_fd2_audio_per_chapter_player_turn_bgm_track[17]` |  |
-| BGM (enemy turn) | `data_fd2_audio_per_chapter_enemy_turn_bgm_track[17]` |  |
+| 開場 | `fd2_chapter_18_init` @ 0x335DA | 154 bytes |
+| 結尾 | `fd2_chapter_18_end` @ 0x23CD5 | 356 bytes |
 
-### Init handler
+編譯器把各函式末段相同的指令合併，所以開場函式最後在 0x3366F 跳進第 5 章的開場函式（0x3310C）；共用的部分不算在上面的大小內。
 
-1. `fd2_init_battle_state_for_chapter`
-2. `fd2_display_dialog_scene(page=0)`
-3. `fd2_pan_cursor_and_window(0x10, 4)` + `fd2_cutscene_event_trigger(0x36)`
-4. `fd2_display_dialog_scene(page=1)`
-5. `fd2_pan_cursor_and_window(0x10, 4)` + `fd2_cutscene_event_trigger(0x37)`
-6. `fd2_display_dialog_scene(page=2)` + `fd2_pan_cursor_to_char(0)`
+### 開場函式
 
-### Dialog page 引用
+1. `fd2_init_battle_state_for_chapter` 載入戰場，放好我方隊員與群組 0。
+2. 顯示第 0 頁：眾人看到吊橋，認出橋上的約拿。
+3. `fd2_pan_cursor_and_window(0x10, 4)` 把視窗左上角移到 (16,4)，約拿與蘭斯洛特站在 (22,7) 與 (22,8)。
+4. `fd2_cutscene_event_trigger(0x36)`：兩人一起朝上、下、上、右、左張望，再朝左跳一下。
+5. 顯示第 1 頁：約拿與眾人打招呼，珊警告他背後有人。
+6. 視窗再移到 (16,4)，`fd2_cutscene_event_trigger(0x37)`：兩人轉身朝右。
+7. 顯示第 2 頁：傭兵團現身，約拿與蘭斯洛特準備迎戰。
+8. `fd2_clear_all_chars_facing` 讓所有單位面向下方，`fd2_pan_cursor_to_char(0)` 把游標移到索爾身上。
 
-| 來源 | FDTXT entry | Pages |
+### 結尾函式
+
+1. `fd2_save_runtime_char_to_template` 把戰場上的狀態寫回隊伍名單。
+2. `fd2_setup_chars_and_camera_for_intro` 讓畫面變暗，把單位 0～0x10 排到指定的位置與面向，蘭斯洛特（單位 0x11）放在 (25,8) 面向左方，
+   視窗左上角移到 (18,4)，再恢復亮度。單位 0～0x10 的 x、y 與面向取自 `data_fd2_chapter_ch18_end_scene_char_pos_x_table` @ 0x521C3、
+   `data_fd2_chapter_ch18_end_scene_char_pos_y_table` @ 0x521D4 與 `data_fd2_chapter_ch18_end_scene_char_facing_table` @ 0x521E5，各 17 bytes。
+3. 顯示第 7 頁：索爾說明來意，約拿請悠妮過去。
+4. `fd2_cutscene_event_trigger(0x38)`：悠妮（單位 1）往右、往上各走 1 格，再面向右方的約拿。
+5. 顯示第 8 頁，`fd2_cutscene_event_trigger(0x39)`：約拿轉身朝右，背對眾人。
+6. 顯示第 9 頁，`fd2_cutscene_event_trigger(0x3A)`：約拿轉回來朝左。
+7. 顯示第 10 頁：約拿要之後才能給答案，眾人決定繼續同行。
+8. `fd2_init_runtime_char_from_base_growth` 依序把約拿 (0x15) 與蘭斯洛特 (0x07) 加入隊伍名單。
+9. `data_fd2_chapter_current_chapter_id` 加 1，進入第 19 章。
+
+### 對話頁的來源
+
+本章的對話是 FDTXT.DAT 第 18 筆，共 11 頁，每一頁都有機會顯示。「位址」是傳入頁碼的指令：
+
+| 頁 | 顯示的時機 | 位址 |
 |---|---|---|
-| Init | 18 | 0, 1, 2 |
-| End | 18 | 7, 8, 9, 10 |
+| 0、1、2 | 開場函式 | 0x33600、0x33647、0x3312B |
+| 3 | 約拿被打倒，之後戰敗 | 0x1AC42 |
+| 4 | 蘭斯洛特被打倒，之後戰敗 | 0x1AC42 |
+| 5 | 首領黑暗騎士被打倒，之後過關 | 0x1AC42 |
+| 6 | 第 8 回合敵方行動前，事件 0x2A | 0x3508A |
+| 7、8、9、10 | 結尾函式 | 0x23D58、0x23D93、0x23DCE、0x23E09 |
 
-### char_id 初始化序列
+第 3～5 頁由掉落物直接顯示，不經過事件函式；三人死於中毒時都不顯示（0x1A941）。
 
-無 init handler 內 char init。約拿 (char_id 0x15 = 21) 與蘭斯洛特 (char_id 7) 由 end handler 加入。
+## 事件
 
-### Cutscene events
+戰場設定是 FDFIELD.DAT 第 52 筆，只有兩個回合事件，沒有踩格、調查寶物格與擊倒單位的事件。觸發的方式見
+[field.md](../program_info/field.md#劇情事件怎麼觸發)。
 
-- Init：`0x36`, `0x37`
-- End：`0x38`, `0x39`, `0x3A` (3 events 連鎖)
-
-### Post-action handler
-
-`fd2_chapter_18_post_action @ 0x208CF` (bypass default — 自行實作所有勝負邏輯)：
-
-- if `chars[0]` OR `chars[0x10]` OR `chars[0x11]` 任一死亡 → game_event_flag = 1 (lose)
-- if `char[0x34]` 死亡 → game_event_flag = 2 (win)
-
-| char slot | 角色 | 條件 |
-|---|---|---|
-| char[0] | 索爾 | 死亡 = 敗 |
-| char[0x10] | 約拿 (NPC) | 死亡 = 敗 |
-| char[0x11] | 蘭斯洛特 (NPC) | 死亡 = 敗 |
-| char[0x34] | 黑暗騎士 boss | 死亡 = 勝 |
-
-註：post_action 以 char[0x10]/[0x11] 為 lose 條件，但 end handler 加入時用 char_id 21/7 (base table id)；這是 runtime slot 與 base char_id 兩套 indices。
-
-### End handler events
-
-`fd2_chapter_18_end @ 0x23CD5` (356 B)：
-
-1. 從 scene tables (`data_fd2_chapter_ch18_end_scene_char_pos_x_table` / `_char_pos_y_table` / `_char_facing_table`，各 byte[17] @ 0x521C3/0x521D4/0x521E5) 讀 17 chars（char 0..0x10）位置
-2. `fd2_save_runtime_char_to_template`
-3. `fd2_setup_chars_and_camera_for_intro(0x10, 0x11, 0x19, 8, 1, 0x12, 4)`
-4. `fd2_display_dialog_scene(page=7)` + `fd2_cutscene_event_trigger(0x38)`
-5. `fd2_display_dialog_scene(page=8)` + `fd2_cutscene_event_trigger(0x39)`
-6. `fd2_display_dialog_scene(page=9)` + `fd2_cutscene_event_trigger(0x3A)`
-7. `fd2_display_dialog_scene(page=10)`
-8. `fd2_init_runtime_char_from_base_growth(0x15=21)` (約拿) + `fd2_init_runtime_char_from_base_growth(7)` (蘭斯洛特)
-9. `current_chapter_id += 1`
-
-## FDFIELD event script
-
-FDFIELD tile_event entry idx **52**（= chapter_id × 3 + 1，chapter_id = 17），entry size 1951 bytes。party_member_count = 16、char_spawn_count = 70。header layout 見 `resource_info/fdfield.md`。
-
-**turn-event hooks（2/16 active）**：
-
-| turn | phase | event_code | handler 位址 | 語意 |
-|---|---|---|---|---|
-| 3 | 0 (enemy_turn_intro) | 0x2B | `0x00035091` | ai_setup |
-| 8 | 0 (enemy_turn_intro) | 0x2A | `0x0003505F` | 放上出場群組 1（敵援軍 22 名），播 page 6 |
+| 編號 | 觸發時機 | 函式 | 做的事 |
+|---|---|---|---|
+| 0x2B | 第 3 回合敵方行動前 | `fd2_chapter_event_handler_2b__ch18_ai_ctrl` @ 0x35091 | 約拿（0x10）改成 AI 類別 3，保留 0x80：攻擊，打不到就走向索爾。沒有對話 |
+| 0x2A | 第 8 回合敵方行動前 | `fd2_chapter_event_handler_2a__ch18_dialog` @ 0x3505F | 放置群組 1 的 22 名援軍，顯示第 6 頁：援軍要從後方與橋上的同伴夾擊。援軍當回合就會行動 |
 
 ## 對話
-
-對話文字 11 pages 來自 FDTXT.DAT entry 18。Init handler 播 page 0/1/2（吊橋會合、約拿現身、死亡骷髏傭兵團來襲）；戰鬥中的 event 對白為 page 3（約拿倒下）、page 4（蘭斯洛特倒下）、page 5（骷髏隊長陣亡）、page 6（第 8 回合援軍夾擊）；End handler 播 page 7/8/9/10（約拿為悠妮診斷失憶症、索爾一行決定繼續同行）。
 
 ### Page 0
 
