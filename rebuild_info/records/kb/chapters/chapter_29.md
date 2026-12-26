@@ -129,15 +129,20 @@ commit：bb02fd8e0
 | --- | --- | --- | --- |
 | 五名各帶六個修理套件，各恢復 450～499 | data FDFIELD.DAT[85]+0x2BF-0x2F2；data FDFIELD.DAT[85]+0x42B-0x478；ghidra 0x60BD7-0x60BED data_fd2_battle_item_effect_table；src src/battle/btl_aisc.c:189-200；ghidra 0x1C947-0x1C98D fd2_apply_hp_heal_and_award_xp | 修改 | 原文沒有寫 |
 
-## L98-103 6:1f4967e2c35a
+## L98-107 10:69da4a5491e8
+
+commit：6f5b37f99
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 死於中毒的後果 | repo program_info/known_bugs.md；ghidra 0x1A941 | 改成連結 | 原文沒有寫 |
 | 最後一個行動的單位觸發的事件會遺失 | repo program_info/known_bugs.md；ghidra 0x11985-0x1199C | 改成連結 | 原文沒有寫 |
 | 發射動畫少前幾格、不優先攻擊打得倒的目標 | repo program_info/known_bugs.md | 改成連結 | 原文沒有寫 |
+| 悠妮最後一個行動而被反擊打倒時，第 9 頁顯示兩次 | repo program_info/known_bugs.md；ghidra 0x1197B, 0x11985 fd2_game_main_loop；ghidra 0x135AF-0x135C5 fd2_check_all_player_acted_or_incapacitated；ghidra 0x1A4C7, 0x1A4D1, 0x1A4D9 fd2_run_full_turn_cycle；ghidra 0x1A94D fd2_tick_status_effects_and_show_messages；ghidra 0x20B72-0x20BF4 fd2_chapter_29_post_action；data FDTXT.DAT[29]+0x8A8-0x8D9 | 改成連結 | 原文沒有寫，補上；行動後與友軍階段結算中毒後各判定一次。依 asm，沒有實跑 |
+| 機甲隊長、光束砲座、機甲守衛、三條巨龍、機甲兵的 DP 是 622、580、564、560、550 | data FDFIELD.DAT[85]+0x83-0x7D4；ghidra 0x61AF9 data_fd2_battle_enemy_data_table；ghidra 0x602AD data_fd2_battle_item_effect_table；src src/battle/btl_init.c:173-199 fd2_init_runtime_char_for_battle；run 自寫腳本以等級乘以每級係數，再加裝備的 DP，逐筆算出 | 修改 | 原文沒有寫，補上 |
+| 鐵諾的熾炎刀可能替 DP 高的敵人補血 | repo program_info/known_bugs.md；ghidra 0x27C31-0x27C35 fd2_execute_special_attack_skill；ghidra 0x1C850-0x1C89F fd2_apply_damage_and_award_xp | 改成連結 | 原文沒有寫，補上 |
 
-## L109-114 5:c81f762b97ce
+## L113-118 5:c81f762b97ce
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -145,7 +150,7 @@ commit：bb02fd8e0
 | 結尾函式的位址與大小 | ghidra 0x2548C-0x25756 fd2_chapter_29_end；ghidra 0x51E59 data_fd2_chapter_end_handler_table | 保留 |  |
 | 最後跳進第 5 章的開場函式 | ghidra 0x33E37 fd2_chapter_29_init；ghidra 0x3312D-0x3314A fd2_chapter_05_init | 修改 | 原文沒有寫 |
 
-## L118-124 7:dee487afaf76
+## L122-128 7:dee487afaf76
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -155,7 +160,7 @@ commit：bb02fd8e0
 | 放置群組 8 並閃白 | ghidra 0x35822-0x35893 fd2_cinematic_place_spawn_group_with_white_flash | 修改 | 原稱「char placement helper」，沒有寫是哪個群組 |
 | 各頁的內容 | data FDTXT.DAT[29] | 修改 | 原稱第 0～6 頁保留給別的函式，延續第 28 章結尾；頁碼的來源改寫在對話頁的來源 |
 
-## L128-141 14:194a522aff07
+## L132-145 14:194a522aff07
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -166,7 +171,7 @@ commit：bb02fd8e0
 | 清空畫面時仍是全白，之後才退成全黑 | ghidra 0x256FE-0x25748 fd2_chapter_29_end；src src/gfx/palette.c:145-174 fd2_set_vga_palette_range_with_add；data FDOTHER.DAT[0] | 修改 | 原稱清空後黑屏 800 毫秒；這時每個顏色都加到最亮，畫面是白的 |
 | 各頁的內容 | data FDTXT.DAT[29] | 修改 | 原文沒有寫 |
 
-## L145-157 11:9b2c3695fd2e
+## L149-161 11:9b2c3695fd2e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -178,7 +183,7 @@ commit：bb02fd8e0
 | 第 10～15 頁 | ghidra 0x254AE, 0x254F3, 0x25554, 0x255BD, 0x25626, 0x256CF fd2_chapter_29_end | 保留 |  |
 | 防衛中樞的頭像是火龍 | repo rebuild_info/records/dialog_speakers/entry_29.tsv；data FDTXT.DAT[29] | 修改 | 原文沒有寫 |
 
-## L161-163 3:9c258f955d78
+## L165-167 3:9c258f955d78
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -186,7 +191,7 @@ commit：bb02fd8e0
 | 觸發的方式 | repo program_info/field.md | 改成連結 | 原以 enemy_turn_intro 等名稱說明 |
 | 回合數 0xFF 由事件函式排定 | repo program_info/field.md；data FDFIELD.DAT[85]+0x03-0x0B | 改成連結 | 原稱 0xFF 永遠不會等於回合數，由踩格函式排定；第 255 回合會相等，正本是 field.md |
 
-## L165-174 10:f82572724b12
+## L169-178 10:f82572724b12
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -197,13 +202,13 @@ commit：bb02fd8e0
 | 事件 0x4F | ghidra 0x35EE6-0x35F59 fd2_chapter_event_handler_4f__ch29_dyn_turn_event；data FDFIELD.DAT[85]+0x09-0x0B | 修改 | 原只寫「動態啟動候選」 |
 | 事件 0x49、0x4D、0x4E | ghidra 0x35C23-0x35C2D fd2_chapter_event_handler_49__ch29_dragon_down_1；ghidra 0x35EBE-0x35ED1 fd2_chapter_event_handler_4d__ch29_dragon_down_2；ghidra 0x35ED2-0x35EE5 fd2_chapter_event_handler_4e__ch29_dragon_down_3；ghidra 0x35AAE；data FDFIELD.DAT[85]+0x99-0x9B；data FDFIELD.DAT[85]+0xB3-0xB5；data FDFIELD.DAT[85]+0xCD-0xCF | 修改 | 原稱是踩格事件，並把狀態的位置 0x12～0x14 當成事件編號 |
 
-## L176-176 1:3a04f1fb89ed
+## L180-180 1:3a04f1fb89ed
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 各事件的回合 | ghidra 0x35D38-0x35D5C, 0x35C5B-0x35C71, 0x35D78-0x35D9D；src src/battle/btl_turn.c:611-800 fd2_run_full_turn_cycle | 修改 | 原只稱再過 3 回合 |
 
-## L182-692 481:323111f38a9c
+## L186-696 481:323111f38a9c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

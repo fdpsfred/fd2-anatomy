@@ -58,9 +58,9 @@ commit：8f9a49ba7
 | --- | --- | --- | --- |
 | 第 9 筆是第 11 章出戰前的城鎮，三家店的內容與熱鍵 | ghidra 0x624A4-0x624C2 data_fd2_chapter_town_metadata_table；ghidra 0x4E4B9 fd2_get_chapter_town_metadata_entry；ghidra 0x526BD data_fd2_chapter_no_town_flag_table；run `python tools/kb_overhaul/gen_ch_shops.py --chapter 11` | 修改 | 原列的是第 10 筆，也就是第 12 章的商店；熱鍵原寫 Ctrl+F1，草藥改成藥草 |
 
-## L73-99 25:e5e2cb608758
+## L73-99 25:7a5dcc4efece
 
-commit：8f9a49ba7
+commit：6f5b37f99
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -75,7 +75,7 @@ commit：8f9a49ba7
 | 寶物因珊打倒獸人而消失 | repo program_info/known_bugs.md；ghidra 0x15433 fd2_execute_ai_offensive_spell；ghidra 0x1B68F-0x1B692 fd2_collect_dead_char_drops；ghidra 0x1564C-0x15652 fd2_execute_ai_physical_attack；ghidra 0x1AB95-0x1AB9C, 0x1AC7B-0x1AC82 fd2_process_battle_drop_entries | 改成連結 | 原文沒有寫；法術只收集對話，武器攻擊與反擊的接收者都不是我方 |
 | 寶物因獸人死於中毒而消失；黑暗劍會下毒 | repo program_info/known_bugs.md；ghidra 0x624A8 data_fd2_chapter_town_metadata_table | 改成連結 | 原文沒有寫 |
 | 珊用武器攻擊可能讓敵人升級 | repo program_info/known_bugs.md；ghidra 0x15664-0x1566A fd2_execute_ai_physical_attack | 改成連結 | 原文沒有寫 |
-| 哈諾不在時的頭像與轉身的人 | repo program_info/known_bugs.md；data FDTXT.DAT[11]；ghidra 0x12C77, 0x12CE1 fd2_find_char_by_id_or_template | 改成連結 | 原文沒有寫；第 0 頁有一句哈諾的台詞 |
+| 哈諾不在時的頭像；哈諾與鐵諾只少一人時貝克威站到畫面外，都不在時轉身的不是貝克威 | repo program_info/known_bugs.md；data FDTXT.DAT[11]；ghidra 0x12C77, 0x12CE1 fd2_find_char_by_id_or_template；ghidra 0x10AE1-0x10AF4, 0x10B06-0x10B17 fd2_load_chapter_battle_data | 改成連結 | 原文沒有寫；第 0 頁有一句哈諾的台詞。第 6 號單位留空時出場的位置不跳過，所以貝克威站到前一個位置 |
 
 ## L105-111 6:cdd60f07ace7
 

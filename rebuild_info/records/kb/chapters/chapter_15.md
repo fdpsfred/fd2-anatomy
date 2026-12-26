@@ -60,7 +60,9 @@ commit：4a9afa409
 | --- | --- | --- | --- |
 | 第 13 筆是第 15 章出戰前的城鎮，三家店的內容與熱鍵 | ghidra 0x62520-0x6253E data_fd2_chapter_town_metadata_table；ghidra 0x4E4B9 fd2_get_chapter_town_metadata_entry；ghidra 0x526B9 data_fd2_chapter_no_town_flag_table；run `python tools/kb_overhaul/gen_ch_shops.py --chapter 15` | 修改 | 原列的是第 14 筆，也就是第 16 章的商店，熱鍵寫成 Alt+F5 |
 
-## L104-121 18:e20df3f3daf6
+## L104-123 20:c2ef223f319d
+
+commit：6f5b37f99
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -79,15 +81,16 @@ commit：4a9afa409
 | 帶光之眼的獸人死於中毒 | repo program_info/known_bugs.md；ghidra 0x1A941 fd2_tick_status_effects_and_show_messages | 改成連結 | 原文沒有寫 |
 | 友軍的攻擊使敵人升級 | repo program_info/known_bugs.md | 改成連結 | 原文沒有寫；塞可邦勒與豹人從第 4 回合起會攻擊 |
 | (37,15) 的獸人身上的藍寶石 | repo program_info/known_bugs.md；data FDFIELD.DAT[44] | 改成連結 | 原文沒有寫 |
+| 最後一個單位打倒最後一名敵人之後，塞可邦勒可能在友軍階段死於中毒，過關變成戰敗 | repo program_info/known_bugs.md；ghidra 0x1197B, 0x11985 fd2_game_main_loop；ghidra 0x135AF-0x135C5 fd2_check_all_player_acted_or_incapacitated；ghidra 0x1A4C7, 0x1A4D1, 0x1A4D9 fd2_run_full_turn_cycle；ghidra 0x1A94D fd2_tick_status_effects_and_show_messages；ghidra 0x20822-0x20849 fd2_chapter_15_post_action；data FDFIELD.DAT[43]+0x139-0x1D4 | 改成連結 | 原文沒有寫，補上。敵方有會下毒的單位；依 asm 與出場資料，沒有實跑 |
 
-## L127-132 5:dd13a32dbab4
+## L129-134 5:dd13a32dbab4
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 開場與結尾函式的位址與大小 | ghidra 0x334D9-0x3359F fd2_chapter_15_init；ghidra 0x239BD-0x23A09 fd2_chapter_15_end | 保留 |  |
 | 結尾的最後兩步跳到別章的函式執行 | ghidra 0x23A05 fd2_chapter_15_end；ghidra 0x237C8-0x237D0；ghidra 0x231F2 | 修改 | 原文沒有寫 |
 
-## L136-143 8:023abbd08600
+## L138-145 8:023abbd08600
 
 commit：4a9afa409
 
@@ -98,13 +101,13 @@ commit：4a9afa409
 | 視窗移到塞可邦勒所在的地方 | data FDFIELD.DAT[44]；ghidra 0x33522-0x33526 fd2_chapter_15_init | 修改 | 原只寫參數；他在 (30,21)，在視窗的範圍內 |
 | 過場腳本 0x30 的內容 | ghidra 0x62898-0x6289B；ghidra 0x62EEE-0x62F06；ghidra 0x137E3-0x137E6, 0x1373C-0x1373F, 0x13937-0x13985 fd2_cutscene_event_trigger | 修改 | 原只列編號；六段都是單位 0x40，方向依序是 3、1、2、1、0、0，最後一段是跳一下。0 是下、1 是左、2 是上、3 是右 |
 
-## L147-150 4:add8c9735b62
+## L149-152 4:add8c9735b62
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 結尾的步驟：選頁、寫回名單、塞可邦勒加入、章節加 1 | ghidra 0x239C7-0x23A05 fd2_chapter_15_end；src src/field/chend1.c:759-769 fd2_chapter_15_end | 保留 |  |
 
-## L154-167 13:682c739224ee
+## L156-169 13:682c739224ee
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -113,9 +116,9 @@ commit：4a9afa409
 | 第 6、8、10、11 頁由哪個事件顯示 | ghidra 0x34EBA fd2_chapter_event_handler_0d__ch15_dialog_with_state；ghidra 0x34F2B fd2_chapter_event_handler_12__ch15_dialog_with_state；ghidra 0x34F6D-0x34F6F fd2_chapter_event_handler_26__ch15_dialog；ghidra 0x34C15；ghidra 0x34FBD fd2_chapter_event_handler_27__ch15_eye_gem_drop | 修改 | 原只寫「其餘由回合事件引用」，沒有寫是哪一頁；第 11 頁不是回合事件 |
 | 第 7、9 頁由塞可邦勒與薩卡的掉落物顯示，死於中毒時不顯示 | data FDFIELD.DAT[43]+0x579-0x57B；data FDFIELD.DAT[43]+0x99-0x9B；ghidra 0x1AC26-0x1AC49 fd2_process_battle_drop_entries；ghidra 0x1A941 fd2_tick_status_effects_and_show_messages | 修改 | 原說由回合事件引用 |
 
-## L171-182 10:2852e6af55ca
+## L173-184 10:345c43ac9248
 
-commit：4a9afa409
+commit：6f5b37f99
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -128,9 +131,9 @@ commit：4a9afa409
 | 旗標不變 | ghidra 0x341C8-0x341D0 fd2_set_combat_aux_block_byte_d_low4_for_char_range | 修改 | 原文沒有寫 |
 | 從第 4 回合起，友軍使用再生藥時優先選塞可邦勒 | src src/battle/btl_aisc.c:171-224 fd2_score_item_candidate；data FDFIELD.DAT[43]+0x563-0x666；src src/battle/btl_ai.c:653-805 fd2_enemy_turn_action_dispatcher | 修改 | 原文沒有寫；旗標只在替回復道具評分時使用，前三回合的類別 4 不使用道具 |
 | 薩卡的旗標沒有作用 | data FDFIELD.DAT[43]+0x83-0x562；data FDFIELD.DAT[43]+0x667-0x6CE；ghidra 0x602AD data_fd2_battle_item_effect_table；run 自寫腳本查出紀錄 0～47 攜帶的道具使用效果都是 0 | 修改 | 原文沒有寫；唯一帶著回復道具的敵人是紀錄 58（光之眼），他是類別 7，只會逃走 |
-| 事件 0x12 不檢查薩卡是否還活著 | ghidra 0x34F02-0x34F41 fd2_chapter_event_handler_12__ch15_dialog_with_state；repo rebuild_info/records/dialog_speakers/entry_15.tsv | 修改 | 原文沒有寫；第 8 頁以單位編號 0x10 指定說話者，倒下後資料仍在 |
+| 薩卡先被打倒時，第 9 回合仍出現他下令的對話 | repo program_info/known_bugs.md；ghidra 0x34F02-0x34F41 fd2_chapter_event_handler_12__ch15_dialog_with_state；data FDTXT.DAT[15]+0x63C-0x66B | 改成連結 | 原文沒有寫；第 8 頁以單位編號 0x10 指定說話者，倒下後資料仍在。成因寫在正本 |
 
-## L186-694 482:487c33dea97b
+## L188-696 482:487c33dea97b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

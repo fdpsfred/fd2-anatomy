@@ -102,6 +102,10 @@
   [known_bugs.md](../program_info/known_bugs.md#5-敵人死於中毒時不處理掉落)。
 - **原版 bug**：第 12 頁只在蜜蒂不在隊伍中時顯示，頁中卻有一句她的台詞，所以顯示索爾的頭像。巴拿羅西亞沒有加入隊伍時，他在第 2 與第 17 頁的台詞也一樣。見
   [known_bugs.md](../program_info/known_bugs.md#33-說話者不在隊伍中時頭像變成索爾)。
+- **原版 bug**：機甲隊長的 DP 是 466，機甲守衛 452，第 18 回合的機甲突擊兵也有 450。AP 不夠的鐵諾對牠們施放熾炎刀，反而會替牠們補血，見
+  [known_bugs.md](../program_info/known_bugs.md#10-劍技替敵人補血)。
+- **原版 bug**：看過第 24 章的結尾之後，不離開遊戲又回來玩這一章，結尾乘著岩石起飛的背景會捲動得很快，見
+  [known_bugs.md](../program_info/known_bugs.md#42-第-24-章的背景捲動變快)。
 - **原版 bug**：第 12 頁的文字往上捲動時，第一行右端會留下 4 個點，見 [known_bugs.md](../program_info/known_bugs.md#49-對話捲動後留下殘影)。
 
 ## 程式流程
@@ -137,8 +141,8 @@
    `data_fd2_chapter_ch23_end_scene_char_pos_y_table` @ 0x522B4 與 `data_fd2_chapter_ch23_end_scene_char_facing_table` @ 0x522C5，各 17 bytes。
 2. `fd2_any_char_has_item(0x64)` 檢查天空之鑰：
    - 有：顯示第 8 頁，`fd2_init_runtime_char_from_base_growth(0x16)` 讓卡里斯加入隊伍名單。
-   - 沒有：顯示第 9 頁，`fd2_cutscene_event_trigger(0x47)`，卡里斯往下走 4 格離開，停在 (19,25)。程式沒有把他標記為陣亡（0x24822～0x24833），
-     與下一步的羅德曼不同。
+   - 沒有：顯示第 9 頁，`fd2_cutscene_event_trigger(0x47)`，卡里斯往下走 4 格離開，但第 9 步換成岩石的畫面後，
+     他又獨自站在岩石南端。這是原版的 bug，見 [known_bugs.md](../program_info/known_bugs.md#57-卡里斯告別後又出現在起飛的畫面)。
 3. `fd2_find_template_char_by_id(0x12)` 查隊伍名單中有沒有蜜蒂：
    - 有：顯示第 10 頁，`fd2_cutscene_event_trigger(0x48)`，羅德曼往下走 4 格離開；`fd2_mark_char_as_dead(0x11)` 把他從畫面上移除，再顯示第 11 頁。
    - 沒有，回合數是 15 以上：顯示第 12 頁，羅德曼同樣走開並移除。

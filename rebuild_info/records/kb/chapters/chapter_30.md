@@ -42,9 +42,9 @@ commit：2fa3e8dde
 | --- | --- | --- | --- |
 | 沒有城鎮與商店，只問存檔並選擇隊員 | ghidra 0x526D6 data_fd2_chapter_no_town_flag_table；src src/field/chtrans.c:369-407 fd2_chapter_transition_menu；run `python tools/kb_overhaul/gen_ch_shops.py --chapter 30` | 修改 | 原稱「battle 章，不走 intro 商店選單」 |
 
-## L51-65 15:56a01d5c0f75
+## L51-69 19:c34df804d319
 
-commit：93527c628
+commit：6f5b37f99
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -58,11 +58,14 @@ commit：93527c628
 | 空魔神同一回合可以施法又攻擊 | ghidra 0x13E02-0x13E41 fd2_enemy_turn_action_dispatcher；ghidra 0x36078-0x3607E fd2_chapter_event_handler_52__ch30_major_cinematic | 修改 | 原文沒有寫 |
 | 第 2 頁的治療只是演出，HP 在第 29 章結尾補滿 | ghidra 0x33EFD-0x33F21 fd2_chapter_30_init；ghidra 0x35E5A fd2_animate_palette_flash_pulse_white；ghidra 0x1158E-0x115A7 fd2_save_runtime_char_to_template；src src/field/chend2.c:1059-1125 fd2_chapter_29_end | 修改 | 原文沒有寫 |
 | 連續打倒兩個魔神會少一個階段 | repo program_info/known_bugs.md；ghidra 0x35F7E-0x35F8E fd2_chapter_event_handler_51__ch30_boss_defeat_pump | 改成連結 | 原文沒有寫 |
-| 魔神死於中毒的後果 | repo program_info/known_bugs.md；ghidra 0x1A941-0x1A94D fd2_tick_status_effects_and_show_messages；src src/field/chend2.c:1196-1259 fd2_chapter_30_end | 改成連結 | 原文沒有寫；結尾函式沒有移除敵人 |
+| 魔神死於中毒的後果 | repo program_info/known_bugs.md；ghidra 0x1A941-0x1A94D fd2_tick_status_effects_and_show_messages；src src/field/chend2.c:1196-1259 fd2_chapter_30_end；ghidra 0x35F7E-0x35F8E fd2_chapter_event_handler_51__ch30_boss_defeat_pump | 改成連結 | 原文沒有寫；事件 0x51 不執行，階段少算一個，到不了第四階段，所以空魔神不會傳送。結尾函式沒有移除敵人 |
 | 結局介紹隊員時按鍵會跳過 | repo program_info/known_bugs.md；ghidra 0x2C959 fd2_play_final_chapter_30_ending | 改成連結 | 原文沒有寫 |
 | 第 27 章要有天空之鑰才走得到這一章 | repo assets/items.md；src src/field/chend2.c:900-995 fd2_chapter_27_end | 改成連結 | 原把第 21、23、27 章的兌換鏈再列一次 |
+| 悠妮最後一個行動而被反擊打倒時，第 7 頁顯示兩次 | repo program_info/known_bugs.md；ghidra 0x1197B, 0x11985 fd2_game_main_loop；ghidra 0x135AF-0x135C5 fd2_check_all_player_acted_or_incapacitated；ghidra 0x1A4C7, 0x1A4D1, 0x1A4D9 fd2_run_full_turn_cycle；ghidra 0x1A94D fd2_tick_status_effects_and_show_messages；ghidra 0x20BF5-0x20C6E fd2_chapter_30_post_action；data FDTXT.DAT[30]+0x776-0x7A9 | 改成連結 | 原文沒有寫，補上；行動後與友軍階段結算中毒後各判定一次。依 asm，沒有實跑 |
+| 空、地、水魔神與機甲隊長、火、風魔神的 DP 是 620、600、592、544、520、500 | data FDFIELD.DAT[88]+0x83-0x1D4；ghidra 0x61AF9 data_fd2_battle_enemy_data_table；ghidra 0x602AD data_fd2_battle_item_effect_table；src src/battle/btl_init.c:173-199 fd2_init_runtime_char_for_battle；run 自寫腳本以等級乘以每級係數，再加裝備的 DP，逐筆算出 | 修改 | 原文沒有寫，補上 |
+| 鐵諾的熾炎刀可能替 DP 高的敵人補血 | repo program_info/known_bugs.md；ghidra 0x27C31-0x27C35 fd2_execute_special_attack_skill；ghidra 0x1C850-0x1C89F fd2_apply_damage_and_award_xp | 改成連結 | 原文沒有寫，補上 |
 
-## L71-76 5:ffcd8029f428
+## L75-80 5:ffcd8029f428
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -70,7 +73,7 @@ commit：93527c628
 | 結尾函式的位址與大小 | ghidra 0x25757-0x25976 fd2_chapter_30_end；ghidra 0x51E5D data_fd2_chapter_end_handler_table | 保留 |  |
 | 開場函式最後跳進第 5 章的開場函式 | ghidra 0x33F73 fd2_chapter_30_init；ghidra 0x3313B-0x3314A fd2_chapter_05_init | 修改 | 原文沒有寫 |
 
-## L80-89 9:84474239b85e
+## L84-93 9:84474239b85e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -81,7 +84,7 @@ commit：93527c628
 | 空魔神開場就在 (22,4) | data FDFIELD.DAT[89]+0x02-0x07 | 修改 | 原稱他也傳送進場 |
 | 各頁的內容 | data FDTXT.DAT[30] | 修改 | 原只列頁碼 |
 
-## L93-111 18:a98978ca58ee
+## L97-115 18:a98978ca58ee
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -97,7 +100,7 @@ commit：93527c628
 | 播放結局後停在無窮迴圈 | ghidra 0x25970-0x25975 fd2_chapter_30_end；ghidra 0x2BCE5 fd2_play_game_ending_cinematic；src src/anim/aniend.c:484-687 fd2_play_game_ending_cinematic | 保留 |  |
 | 隊員介紹 | repo program_info/anim.md；ghidra 0x2C405 fd2_play_final_chapter_30_ending | 改成連結 | 原寫「動態 page 機制 … 0x2d fallback」；0x2D 是最後一張介紹後半段的頁碼，不是找不到時的替代 |
 
-## L115-126 10:c4f54cb6780f
+## L119-130 10:c4f54cb6780f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -108,9 +111,9 @@ commit：93527c628
 | 第 8 頁由事件 0x53 顯示 | ghidra 0x360A9-0x360B1 fd2_chapter_event_handler_53__ch30_final_boss_defeat | 修改 | 原表漏了這一頁 |
 | 結局文字的全文與其餘各頁 | repo assets/text/endgame_text.md；ghidra 0x25919, 0x25960 fd2_chapter_30_end | 改成連結 | 原在文末以「chapter 31 entry」另立一節 |
 
-## L130-153 20:bd16ab7e2a92
+## L134-157 20:08a66f0d8a61
 
-commit：93527c628
+commit：6f5b37f99
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -121,10 +124,10 @@ commit：93527c628
 | 事件 0x52 的內容、階段與各階段的單位 | ghidra 0x35F92-0x36083 fd2_chapter_event_handler_52__ch30_major_cinematic；data FDFIELD.DAT[88]+0x03-0x05 | 修改 | 原稱「sentinel-like」與「空魔神傳送援軍」，沒有寫內容 |
 | 來到中央的單位當回合就行動 | ghidra 0x1A554-0x1A58F fd2_run_full_turn_cycle | 修改 | 原文沒有寫 |
 | 事件 0x53 的內容 | ghidra 0x36088-0x360BB fd2_chapter_event_handler_53__ch30_final_boss_defeat；ghidra 0x35BBA fd2_kill_runtime_chars_from_index_to_end | 修改 | 原文沒有寫 |
-| 機甲隊長先放在小房間再傳送，傳送不檢查目的地 | data FDFIELD.DAT[89]+0x20-0x4F；ghidra 0x22355-0x2235F fd2_animate_warp_teleport_char；ghidra 0x36040-0x3606E fd2_chapter_event_handler_52__ch30_major_cinematic；run 自寫腳本確認 (37,22)～(40,22) 四格與外面不相連 | 修改 | 原文沒有寫 |
+| 機甲隊長先放在小房間再傳送，前一批還在時會疊在同一格 | repo program_info/known_bugs.md；data FDFIELD.DAT[89]+0x20-0x4F；ghidra 0x22355-0x2235F fd2_animate_warp_teleport_char；ghidra 0x36040-0x3606E fd2_chapter_event_handler_52__ch30_major_cinematic；run 自寫腳本確認 (37,22)～(40,22) 四格與外面不相連 | 改成連結 | 原文沒有寫；成因寫在正本 |
 | 最後一個單位觸發事件 0x50 時會遺失 | repo program_info/known_bugs.md；ghidra 0x11985-0x1199C fd2_game_main_loop | 改成連結 | 原文沒有寫 |
 
-## L159-702 524:6b70239d00be
+## L163-706 524:6b70239d00be
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

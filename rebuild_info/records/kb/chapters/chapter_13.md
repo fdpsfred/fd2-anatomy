@@ -67,9 +67,9 @@ commit：4a9afa409
 | --- | --- | --- | --- |
 | 第 11 筆是第 13 章出戰前的城鎮，三家店的內容與熱鍵 | ghidra 0x624E2-0x62500 data_fd2_chapter_town_metadata_table；ghidra 0x4E4B9 fd2_get_chapter_town_metadata_entry；ghidra 0x526C5 data_fd2_chapter_no_town_flag_table；run `python tools/kb_overhaul/gen_ch_shops.py --chapter 13` | 修改 | 原列的是第 12 筆，也就是第 14 章的商店；熱鍵原寫 Shift+F3 |
 
-## L105-122 18:20107878d41f
+## L105-124 20:5ed00b90be01
 
-commit：4a9afa409
+commit：6f5b37f99
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -84,15 +84,16 @@ commit：4a9afa409
 | 友軍攻擊使敵人升級、最後一個單位踩到的事件遺失、援軍疊格 | repo program_info/known_bugs.md；ghidra 0x62EB4-0x62EE8 | 改成連結 | 原文沒有寫；自行依過場腳本 0x2E 算出群組 2 停下的 12 格，與該項的表相同 |
 | 哈諾不在時第 1 頁的頭像 | repo program_info/known_bugs.md；data FDTXT.DAT[13]+0x162-0x2DF；src src/battle/btl_turn.c:166-198 fd2_find_char_by_id_or_template | 改成連結 | 原文沒有寫 |
 | 哈瓦特登場之前就過關時，第 9 頁他的頭像 | repo program_info/known_bugs.md；data FDTXT.DAT[13]+0x796-0x799；ghidra 0x238C0-0x238D5 fd2_chapter_13_end；ghidra 0x12C77, 0x12CB2-0x12CE1 fd2_find_char_by_id_or_template；ghidra 0x161A7 fd2_display_dialog_scene | 改成連結 | 原文沒有寫；第 9 頁以角色編號 3 指定說話者，這時他不在戰場，也還沒加入名單 |
+| 最後一個單位打倒最後一名敵人之後，最後一名精靈或哈瓦特（第 6 回合起）可能在友軍階段死於中毒，過關變成戰敗 | repo program_info/known_bugs.md；ghidra 0x1197B, 0x11985 fd2_game_main_loop；ghidra 0x135AF-0x135C5 fd2_check_all_player_acted_or_incapacitated；ghidra 0x1A4C7, 0x1A4D1, 0x1A4D9 fd2_run_full_turn_cycle；ghidra 0x1A94D fd2_tick_status_effects_and_show_messages；ghidra 0x20777-0x207F6 fd2_chapter_13_post_action；data FDFIELD.DAT[37]+0x445-0x4FA | 改成連結 | 原文沒有寫，補上。敵方有會下毒的單位；依 asm 與出場資料，沒有實跑 |
 
-## L128-134 6:5491b8edb3ff
+## L130-136 6:5491b8edb3ff
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 開場與結尾函式的位址與大小 | ghidra 0x3346B-0x3347B fd2_chapter_13_init；ghidra 0x2389F-0x238DB fd2_chapter_13_end | 保留 |  |
 | 兩個函式最後跳進別章的函式 | ghidra 0x3347A fd2_chapter_13_init；ghidra 0x3344D-0x33466 fd2_chapter_12_init；ghidra 0x238D7 fd2_chapter_13_end；ghidra 0x237C8-0x237D0 fd2_chapter_11_end | 修改 | 原文沒有寫 |
 
-## L138-147 8:cf3ed7291527
+## L140-149 8:cf3ed7291527
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -100,7 +101,7 @@ commit：4a9afa409
 | 我方隊員在地圖左側 | data FDFIELD.DAT[38]+0x1A6-0x1FF | 修改 | 原文沒有寫；15 個位置的 x 都在 0～6 |
 | 結尾的步驟與順序，沒有走位演出 | ghidra 0x238A9-0x238D7 fd2_chapter_13_end；ghidra 0x237C8-0x237D0 fd2_chapter_11_end；ghidra 0x231F2 fd2_chapter_04_end | 保留 |  |
 
-## L151-162 11:33d7991d5aed
+## L153-164 11:33d7991d5aed
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -112,7 +113,7 @@ commit：4a9afa409
 | 第 8 頁由事件 0x07 顯示 | ghidra 0x34DC6-0x34DC8 fd2_chapter_event_handler_07__ch13_dialog_with_state | 修改 | 原文沒有寫 |
 | 第 11 頁由事件 0x08 顯示 | ghidra 0x34E21-0x34E29 fd2_chapter_event_handler_08__ch13_first_time | 修改 | 原文沒有寫 |
 
-## L166-173 7:7e4ce589b4c9
+## L168-175 7:7e4ce589b4c9
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -122,7 +123,7 @@ commit：4a9afa409
 | 事件 0x07 的內容 | ghidra 0x34D7C-0x34DC8 fd2_chapter_event_handler_07__ch13_dialog_with_state；ghidra 0x62EB4-0x62EE8；ghidra 0x1A554, 0x1A58F fd2_run_full_turn_cycle；src src/field/chevt1.c:445-457 fd2_chapter_event_handler_07__ch13_dialog_with_state | 修改 | 原只寫 dialog_with_state |
 | 事件 0x08 的位置、條件與內容 | data FDFIELD.DAT[36]；data FDFIELD.DAT[37]+0x33-0x34；ghidra 0x34DD7-0x34E36 fd2_chapter_event_handler_08__ch13_first_time；run 自寫腳本掃描地圖，事件編號 1 只在 (24,5) | 修改 | 原表沒有列 |
 
-## L177-463 264:4c60bff06cdf
+## L179-465 264:4c60bff06cdf
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

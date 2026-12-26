@@ -11,13 +11,15 @@ commit：256334f42
 | 巴拿羅西亞與凱拉斯舊識，途中加入 | data FDTXT.DAT[19]；ghidra 0x350D8-0x35109 fd2_chapter_event_handler_2e__ch19_reinforcement | 修改 | 原稱「奉聖寇拉斯王之命前來支援」；第 3 頁說的是先來查看，而且那句的頭像是凱拉斯，改在對話頁的來源說明 |
 | 戰後決定趕去與聖寇拉斯會合 | data FDTXT.DAT[19] | 修改 | 原文沒有寫 |
 
-## L8-14 6:95a92a0c196b
+## L8-14 6:06bb168fe0e2
+
+commit：6f5b37f99
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 第 6 回合友軍行動前登場，同時加入隊伍 | data FDFIELD.DAT[55]+0x06-0x08；ghidra 0x1A4C5-0x1A4C7 fd2_run_full_turn_cycle；ghidra 0x350D8-0x35109 fd2_chapter_event_handler_2e__ch19_reinforcement | 修改 | 原稱登場後「須再消滅完全部敵人才會加入」；登場的當下就加入隊伍名單，結尾函式沒有加入的動作 |
 | 登場前打倒所有敵人就不會加入 | ghidra 0x23E39-0x23E73 fd2_chapter_19_end；repo program_info/known_bugs.md | 改成連結 | 原文只說不會加入，補上這是原版 bug 與正本的連結 |
-| 第 6 回合由最後一個能行動的單位打倒最後一名敵人時仍來得及登場 | ghidra 0x1197B-0x11985 fd2_game_main_loop；ghidra 0x13565-0x135C5；ghidra 0x1A4C7-0x1A4E0 fd2_run_full_turn_cycle | 修改 | 原文沒有寫；過關判定之後仍會跑完整個回合循環，事件在檢查結束碼之前觸發 |
+| 第 6 回合由最後一個能行動的單位打倒最後一名敵人時仍來得及登場 | repo program_info/known_bugs.md；ghidra 0x1197B, 0x11985 fd2_game_main_loop；ghidra 0x135AF-0x135C5 fd2_check_all_player_acted_or_incapacitated；ghidra 0x1A4C7, 0x1A4D1, 0x1A4D9 fd2_run_full_turn_cycle；ghidra 0x1A94D fd2_tick_status_effects_and_show_messages | 改成連結 | 原文沒有寫；過關判定之後仍會跑完整個回合循環，事件在檢查結束碼之前觸發。成因寫在正本 |
 | 登場時等級 5，裝備護手刀與神祕裝，由玩家操作 | data FDFIELD.DAT[55]+0x563-0x57C；ghidra 0x62029-0x62040 | 修改 | 原文沒有寫；隊伍名單中的那一份等級與裝備相同 |
 | 過關時戰場上的狀態寫回名單 | src src/save/save.c:35-68 fd2_save_runtime_char_to_template；ghidra 0x23E43 fd2_chapter_19_end | 修改 | 原文沒有寫；寫回時名單中已經有他 |
 
@@ -58,9 +60,9 @@ commit：1fb2e6861
 | --- | --- | --- | --- |
 | 第 17 筆是第 19 章出戰前的城鎮，三家店的內容與熱鍵 | ghidra 0x6259C-0x625BA data_fd2_chapter_town_metadata_table；ghidra 0x4E4B9 fd2_get_chapter_town_metadata_entry；ghidra 0x526CB data_fd2_chapter_no_town_flag_table；run `python tools/kb_overhaul/gen_ch_shops.py --chapter 19` | 修改 | 原列的是第 18 筆，也就是第 20 章的商店；熱鍵原寫 Shift+F9 |
 
-## L89-106 18:65c195b1cf21
+## L89-106 18:30fabc5566cf
 
-commit：1fb2e6861
+commit：6f5b37f99
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -73,7 +75,7 @@ commit：1fb2e6861
 | 400 格是地形類別 3 | data FDFIELD.DAT[54]；data FDSHAP.DAT[37]；run 自寫腳本統計 33 張地圖，只有這一張有類別 3，共 400 格 | 修改 | 原文沒有寫 |
 | 各職業的移動花費 | repo assets/tables/movement_cost.md | 改成連結 | 原文沒有寫，正本是移動花費表 |
 | 凱拉斯必須出場，不移到固定編號 | ghidra 0x31C7D-0x31C88, 0x31CDD-0x31D3C；src src/field/chtrans.c:597-605；repo program_info/util.md | 修改 | 原文沒有寫 |
-| 敵人死於中毒時沒有掉落 | repo program_info/known_bugs.md；ghidra 0x1A941 fd2_tick_status_effects_and_show_messages | 改成連結 | 原文沒有寫 |
+| 敵人死於中毒時沒有掉落，影之忍者搶到的寶物也拿不到 | repo program_info/known_bugs.md；ghidra 0x1A941 fd2_tick_status_effects_and_show_messages；ghidra 0x13CE2-0x13CEC fd2_enemy_turn_action_dispatcher | 改成連結 | 原文沒有寫；搶到的寶物記在同一個掉落欄位 |
 | 巫師與大祭師在三種評分相同時不行動 | repo program_info/known_bugs.md；ghidra 0x14F84-0x15041 fd2_attack_action_dispatch；ghidra 0x15C21-0x15CAE fd2_score_spell_candidate；ghidra 0x15929-0x15981 fd2_score_item_candidate；ghidra 0x14586-0x1459A fd2_ai_score_physical_attack；ghidra 0x607B5-0x607CB；ghidra 0x61A66-0x61A6C data_fd2_battle_spell_effect_table；data FDFIELD.DAT[55]+0x16D-0x1D4；data FDFIELD.DAT[55]+0x4FB-0x514 | 改成連結 | 原文沒有寫；兩種單位都裝備魔法杖 (0x38)，對打不倒的目標三種評分都是 8。大祭師的 8 分來自再生術：同伴的 HP 不到上限的 1/3，而且他的 AI 類別是偶數。沒有實跑 |
 | 哈諾與巴拿羅西亞不在隊伍時頭像變成索爾 | repo program_info/known_bugs.md；data FDTXT.DAT[19]；ghidra 0x12C60-0x12CE9 fd2_find_char_by_id_or_template | 改成連結 | 原文沒有寫 |
 

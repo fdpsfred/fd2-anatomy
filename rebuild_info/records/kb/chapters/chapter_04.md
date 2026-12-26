@@ -77,52 +77,52 @@ commit：400e9ba2f
 | 武器店與道具店的清單 | ghidra 0x623CE-0x623E1 data_fd2_chapter_town_metadata_table；repo assets/proper_nouns.md | 修改 | 原列的是第 5 章的清單（長劍、刺矛、騎槍、環狀甲、解毒劑等） |
 | 神秘商店的按鍵與清單 | ghidra 0x623CC-0x623CD, 0x623E2-0x623E9 data_fd2_chapter_town_metadata_table；src src/field/chtrans.c:484-490 fd2_chapter_transition_menu；src src/include/ui_menu.h:23-31 | 修改 | 原寫 Shift+F4 與三種藥水、生命之實，那是第 5 章的；本章的掃描碼是 0x6A，游標要停在 2（出口） |
 
-## L59-64 6:8af7eee274f8
+## L59-65 7:3f2a30065322
 
-commit：400e9ba2f
+commit：6f5b37f99
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 只用一般判定 | ghidra 0x51B25 data_fd2_chapter_post_action_handler_table；src src/battle/btl_turn.c:358-403 fd2_check_battle_end_condition；repo program_info/field.md | 改成連結 | 原列了函式表項目與函式名稱，正本在 field.md；補上勝利條件 |
 | 逃離戰場的獸人視同陣亡 | src src/battle/btl_ai.c:759-768 fd2_enemy_turn_action_dispatcher；src src/battle/btl_turn.c:311-314 fd2_mark_char_as_dead；src src/battle/btl_turn.c:365-373 fd2_check_battle_end_condition | 修改 | 原文沒有寫，補上 |
 | 獸人出場前打倒 17 名敵人就直接過關 | src src/battle/btl_turn.c:363-373 fd2_check_battle_end_condition；ghidra 0x1197B fd2_game_main_loop；data FDFIELD.DAT[10]+0x03-0x05 | 修改 | 原文沒有寫，補上 |
-| 例外：第 4 回合由我方最後一個能行動的單位打倒最後一名敵人時，獸人仍會出場，戰鬥繼續 | ghidra 0x1197B, 0x11985 fd2_game_main_loop；ghidra 0x135AF-0x135C5 fd2_check_all_player_acted_or_incapacitated；ghidra 0x1A4C7, 0x1A4D1, 0x1A4D9 fd2_run_full_turn_cycle；ghidra 0x1A94D fd2_tick_status_effects_and_show_messages；src src/battle/btl_turn.c:222-246 fd2_check_all_player_acted_or_incapacitated | 修改 | 判定勝利之後不看結束碼就跑回合循環，先放出獸人再重新判定，結束碼改回 0；依 asm，沒有實跑 |
+| 例外：第 4 回合由我方最後一個能行動的單位打倒最後一名敵人時，獸人仍會出場，戰鬥繼續 | repo program_info/known_bugs.md；ghidra 0x1197B, 0x11985 fd2_game_main_loop；ghidra 0x135AF-0x135C5 fd2_check_all_player_acted_or_incapacitated；ghidra 0x1A4C7, 0x1A4D1, 0x1A4D9 fd2_run_full_turn_cycle；ghidra 0x1A94D fd2_tick_status_effects_and_show_messages；src src/battle/btl_turn.c:222-246 fd2_check_all_player_acted_or_incapacitated | 改成連結 | 原文沒有寫，補上現象；成因與實測寫在正本 |
 | 死於中毒的敵人不留道具也不觸發劇情 | ghidra 0x1A941 fd2_tick_status_effects_and_show_messages；src src/battle/btl_turn.c:531-534 fd2_collect_pending_death_drops；repo program_info/known_bugs.md | 改成連結 | 原文沒有寫，只寫本章的後果並連到正本 |
 | 哈諾不在時，第 0、4 頁的台詞顯示索爾的頭像 | data FDTXT.DAT[4]+0x0E-0xE1；data FDTXT.DAT[4]+0x25C-0x32B；src src/battle/btl_turn.c:166-195 fd2_find_char_by_id_or_template；repo program_info/known_bugs.md | 改成連結 | 原文沒有寫；兩頁都有以角色編號 1 指定的說話者 |
 
-## L70-73 4:45b609035049
+## L71-74 4:45b609035049
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 開場函式的位址與大小 | ghidra 0x32FB2-0x33048 fd2_chapter_04_init | 修改 | 原寫 181 bytes，函式本體是 151 bytes |
 | 結尾函式的位址與大小 | ghidra 0x231BC-0x231F8 fd2_chapter_04_end | 保留 | |
 
-## L75-75 1:6c3b8a24104d
+## L76-76 1:6c3b8a24104d
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 最後一段與第 5 章的開場共用 | ghidra 0x33044 fd2_chapter_04_init；ghidra 0x3312D-0x3314A fd2_chapter_05_init | 修改 | 原文沒有寫，說明大小為什麼不含最後幾步 |
 
-## L79-86 8:9ad6d9695e60
+## L80-87 8:9ad6d9695e60
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 開場的步驟、順序與參數 | src src/field/chinit.c:331-346 fd2_chapter_04_init；ghidra 0x32FB2-0x33044 fd2_chapter_04_init；ghidra 0x3312D-0x3314A fd2_chapter_05_init | 修改 | 補上隱藏游標、停 200 毫秒與所有單位轉向下方 |
 | 過場 0x14 是隊伍往上走並散開 | ghidra 0x62B68-0x62B94；data FDFIELD.DAT[11]；src src/field/chtrans.c:50-169 fd2_cutscene_event_trigger | 修改 | 原只寫過場編號；腳本第一組讓單位 0～6 一起往上走一格，之後左右分開，起點都是 (10,19) |
 
-## L90-92 3:2dab92bd1fa3
+## L91-93 3:2dab92bd1fa3
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 結尾的三個步驟 | src src/field/chend1.c:192-198 fd2_chapter_04_end；ghidra 0x231BC-0x231F8 fd2_chapter_04_end | 保留 | |
 
-## L96-96 1:0e17a37858ad
+## L97-97 1:0e17a37858ad
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 對話是第 4 筆，共 7 頁 | data FDTXT.DAT[4]+0x00-0x0D；src src/rsrc/rsrc.c:350-352 fd2_load_chapter_battle_data | 保留 | |
 
-## L98-106 9:b02640178abd
+## L99-107 9:b02640178abd
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -131,14 +131,14 @@ commit：400e9ba2f
 | 第 5 頁不會顯示 | src src/field/chinit.c:331-346 fd2_chapter_04_init；src src/field/chend1.c:192-198 fd2_chapter_04_end；src src/field/chevt1.c:557-598；data FDFIELD.DAT[10]+0x03-0x492；run 以 Ghidra 列出 0x53A79 的全部讀取處，其中這一章走得到的只有開場、結尾、事件 0x0B 與 0x0C、掉落物對話；repo cut_content/story.md | 修改 | 原文沒有寫 |
 | 第 6 頁在盜賊頭目被擊倒時顯示 | data FDFIELD.DAT[10]+0x1D1-0x1D3；ghidra 0x1AC26-0x1AC49 fd2_process_battle_drop_entries | 修改 | 原表沒有列 |
 
-## L110-110 1:3e056a884f4c
+## L111-111 1:3e056a884f4c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 觸發的方式 | repo program_info/field.md | 改成連結 | 原寫項數、項目大小等格式資料，正本在 field.md 與 fdfield.md |
 | 沒有踩格事件，寶物都是道具 | data FDFIELD.DAT[10]+0x33-0x64 | 修改 | 原文沒有寫，補上 |
 
-## L112-116 5:5c6c617439d7
+## L113-117 5:5c6c617439d7
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -147,7 +147,7 @@ commit：400e9ba2f
 | 擊倒獸人觸發 0x0C，只有第一次有作用，把單位 0x18～0x1B 改成類別 7 並顯示第 3 頁 | data FDFIELD.DAT[10]+0x253-0x255；data FDFIELD.DAT[10]+0x26D-0x26F；data FDFIELD.DAT[10]+0x287-0x289；data FDFIELD.DAT[10]+0x2A1-0x2A3；ghidra 0x3459E-0x345E9 fd2_chapter_event_handler_0c__ch4_orc_flee；ghidra 0x341C8-0x341D0 fd2_set_combat_aux_block_byte_d_low4_for_char_range | 修改 | 原文漏了這個事件 |
 | 擊倒盜賊頭目直接顯示第 6 頁 | data FDFIELD.DAT[10]+0x1D1-0x1D3；src src/battle/btl_turn.c:1009-1013 fd2_process_battle_drop_entries | 修改 | 原文沒有列 |
 
-## L118-120 3:23b1112f470b
+## L119-121 3:23b1112f470b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -155,7 +155,7 @@ commit：400e9ba2f
 | 以章節事件狀態第 0x10 項記錄 | ghidra 0x345A3, 0x345E5 fd2_chapter_event_handler_0c__ch4_orc_flee | 修改 | 原文沒有寫 |
 | 我方 0～6、群組 1 是 7～0x17、獸人是 0x18～0x1B | data FDFIELD.DAT[10]+0x01；data FDFIELD.DAT[10]+0x83-0x2A4；src src/rsrc/rsrc.c:501-514 fd2_place_spawn_group_and_dump_tmp；src src/battle/btl_init.c:93-255 fd2_init_runtime_char_for_battle | 修改 | 原只寫我方 7 個欄位 |
 
-## L124-247 111:04166aadaa80
+## L125-248 111:04166aadaa80
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

@@ -83,7 +83,9 @@ commit：10517380a
 | 開場的四個步驟與參數 | ghidra 0x33486-0x33497 fd2_chapter_14_init；src src/field/chinit.c:728-735 fd2_chapter_14_init | 保留 |  |
 | 我方隊員在地圖的右下方 | data FDFIELD.DAT[41]+0x1A6-0x205 | 修改 | 原文沒有寫 |
 
-## L99-107 9:c0e5f076e0a1
+## L99-108 10:5ba0a2362460
+
+commit：6f5b37f99
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -92,8 +94,9 @@ commit：10517380a
 | 三張表的名稱與位址 | ghidra 0x52153 data_fd2_chapter_ch14_end_scene_char_pos_x_table；ghidra 0x52163 data_fd2_chapter_ch14_end_scene_char_pos_y_table；ghidra 0x52173 data_fd2_chapter_ch14_end_scene_char_facing_table | 保留 |  |
 | 關掉游標，過場腳本 0x2F 讓俘虜往上走 4 格離開畫面 | ghidra 0x23971-0x2397D fd2_chapter_14_end；ghidra 0x62894；ghidra 0x62EE9-0x62EED；src src/field/chtrans.c:130-168 fd2_cutscene_event_trigger | 修改 | 原只列編號；(18,13) 往上 4 格是 y = 9，視窗從 y = 10 開始 |
 | 顯示第 2、3 頁、寫回名單、章節加 1 | ghidra 0x2394A-0x239B1 fd2_chapter_14_end；src src/field/chend1.c:705-734 fd2_chapter_14_end | 保留 |  |
+| (18,13) 有單位時，俘虜停在畫面最上面一列 | repo program_info/known_bugs.md；ghidra 0x238EB-0x23990 fd2_chapter_14_end；ghidra 0x10CB7-0x10D4C fd2_init_runtime_char_for_battle；data FDFIELD.DAT[41]+0x152-0x157；ghidra 0x62EE9-0x62EED | 改成連結 | 原只寫離開畫面；距離相同的空格取最後找到的一格，也就是下方的 (18,14)，往上 4 格是 y = 10，正是視窗的第一列 |
 
-## L111-117 6:1ba395a984b6
+## L112-118 6:1ba395a984b6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -101,7 +104,9 @@ commit：10517380a
 | 第 0 頁由開場、第 2、3 頁由結尾顯示 | ghidra 0x33464 fd2_chapter_12_init；ghidra 0x23961, 0x2399C fd2_chapter_14_end | 保留 |  |
 | 第 1 頁由事件 0x0A 顯示 | ghidra 0x34E76-0x34E7E fd2_chapter_event_handler_0a__ch14_first_time | 修改 | 原只寫由 FDFIELD 的位置觸發引用，沒有寫是哪個函式 |
 
-## L121-126 5:f4babfb1551a
+## L122-127 5:0d5f2761f252
+
+commit：6f5b37f99
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -110,8 +115,9 @@ commit：10517380a
 | 觸發的 16 格，走上去就算，行動完才執行 | data FDFIELD.DAT[39]；data FDFIELD.DAT[40]+0x33-0x34；src src/ui_menu/menu.c:285-303 | 修改 | 原文沒有寫位置 |
 | 事件 0x0A 改 AI 類別並顯示第 1 頁，只發生一次 | ghidra 0x34E3B-0x34E8F fd2_chapter_event_handler_0a__ch14_first_time；ghidra 0x51BB9 data_fd2_chapter_event_handler_table；src src/field/chevt1.c:1650-1660 fd2_chapter_event_handler_0a__ch14_first_time | 修改 | 原文沒有寫 |
 | 範圍多出 0x43～0x47 五個編號，這時還沒有單位 | ghidra 0x34E53-0x34E55 fd2_chapter_event_handler_0a__ch14_first_time；data FDFIELD.DAT[40]+0x83-0x64C | 修改 | 原文沒有寫；俘虜要到結尾才放 |
+| 獸人隊長已經倒下，第 1 頁仍由他說話 | repo program_info/known_bugs.md；ghidra 0x34E3B-0x34E8F fd2_chapter_event_handler_0a__ch14_first_time；data FDTXT.DAT[14]+0xC0-0x195 | 改成連結 | 原文沒有寫，補上；第 1 頁以單位編號 16～18 指定三名獸人隊長，事件函式不檢查他們是否倒下 |
 
-## L130-325 189:9a11a40c9ec2
+## L131-326 189:9a11a40c9ec2
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

@@ -86,6 +86,8 @@
   [known_bugs.md](../program_info/known_bugs.md#17-當回合最後一個單位踩到的事件會遺失)。
 - **原版 bug**：光束砲座不會優先攻擊打得倒的隊員，見 [known_bugs.md](../program_info/known_bugs.md#28-光束砲座不會優先攻擊打得倒的目標)；
   發射的特寫動畫會少播前幾格，見 [known_bugs.md](../program_info/known_bugs.md#44-光束砲座的發射動畫少了前幾格)。
+- **原版 bug**：機甲隊長的 DP 是 596，機甲守衛 548，機甲兵 518，光束砲座也有 480。AP 不夠的鐵諾對牠們施放熾炎刀，反而會替牠們補血，見
+  [known_bugs.md](../program_info/known_bugs.md#10-劍技替敵人補血)。
 - **原版 bug**：沒有天空之鑰的結局中，索爾最後一段話往上捲動時，第一行左端會留下一條直線，見
   [known_bugs.md](../program_info/known_bugs.md#49-對話捲動後留下殘影)。
 - **原版 bug**：沒有天空之鑰的結局逐一介紹隊員時，按任意鍵會跳過其餘隊員，直接介紹悠妮，見

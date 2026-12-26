@@ -66,7 +66,9 @@ commit：af92ac231
 | --- | --- | --- | --- |
 | 帶掉落物的六名敵人 | data FDFIELD.DAT[76]+0x83-0x784；run 自寫腳本逐筆解出 70 筆出場紀錄，與表相同 | 修改 | 原只列種類，也漏了機甲隊長的對話 |
 
-## L97-106 9:d545d0726c89
+## L97-107 10:a0dedfe1fa7b
+
+commit：6f5b37f99
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -79,19 +81,19 @@ commit：af92ac231
 | 第 25 章以前共 11 個風精之羽 | run 自寫腳本掃 30 章的寶物與掉落物：第 4、8、13、17、21、22、24、25 章寶物各 1 個，第 12、24 章掉落各 1 個；run 相關結果 R-03；ghidra 0x6238D data_fd2_chapter_town_metadata_table | 修改 | 原文沒有寫；另 1 個在第 4 章的神秘商店，錢只夠買一個 |
 | 移動力 9 的隊員 | ghidra 0x61F88, 0x61E08, 0x61E20；ghidra 0x6162A-0x6162D | 修改 | 原文沒有寫；莎拉 9，亞雷斯與洛娜 7，轉職成龍騎士加 2 |
 | 移動力剛好 20 就走得進去 | ghidra 0x4E188-0x4E1A0 fd2_flood_fill_neighbor_step；ghidra 0x4E34A-0x4E3AF fd2_pathfind_neighbor_step_with_tiebreak | 修改 | 原文沒有寫；減完剩 0 仍算走得到 |
-| 取走短劍會設第 0xC 項，渥德不能加入，結尾顯示第 6、9 頁 | ghidra 0x190D8-0x190FC, 0x19246-0x19268 fd2_handle_tile_event_interaction；ghidra 0x356C9-0x356CD fd2_chapter_event_handler_3d__ch26_ward_recruit；ghidra 0x24F30-0x24F39, 0x24FB1-0x24FBA fd2_chapter_26_end | 修改 | 原稱第 0xC 項只有事件 0x3D 會寫；調查寶物格也會寫同一項 |
+| 取走短劍會設第 0xC 項，渥德不能加入，結尾顯示第 6、9 頁 | repo program_info/known_bugs.md；ghidra 0x190D8-0x190FC, 0x19246-0x19268 fd2_handle_tile_event_interaction；ghidra 0x356C9-0x356CD fd2_chapter_event_handler_3d__ch26_ward_recruit；ghidra 0x24F30-0x24F39, 0x24FB1-0x24FBA fd2_chapter_26_end | 改成連結 | 原稱第 0xC 項只有事件 0x3D 會寫；調查寶物格也會寫同一項 |
 | 渥德的台詞配上索爾的頭像 | repo program_info/known_bugs.md；src src/battle/btl_turn.c:166-196 fd2_find_char_by_id_or_template | 修改 | 原文沒有寫；戰場與隊伍中都找不到渥德 |
 
-## L110-114 4:ab2063250449
+## L111-115 4:ab2063250449
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 使用第 24 筆 | repo assets/tables/chapter_town_metadata.md；src src/table/table.c:345-348 fd2_get_chapter_town_metadata_entry | 修改 | 原用第 25 筆，那是第 27 章的 |
 | 三家店的品項與熱鍵 | ghidra 0x62675-0x62693 | 修改 | 原列的是第 27 章的品項；「武神鬥服」的正名是武神護甲 |
 
-## L118-129 12:117bd31661f6
+## L119-132 14:b6c0c7509ff2
 
-commit：af92ac231
+commit：6f5b37f99
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -106,8 +108,10 @@ commit：af92ac231
 | 死於中毒的敵人沒有掉落與對話 | repo program_info/known_bugs.md | 改成連結 | 原文沒有寫 |
 | 龍人法師同分時不行動 | repo program_info/known_bugs.md；data FDFIELD.DAT[76]+0x105-0x186 | 改成連結 | 原文沒有寫；裝備龍之杖，也會攻擊法術 |
 | 第 9 頁的殘影 | repo program_info/known_bugs.md | 改成連結 | 原文沒有寫 |
+| 機甲隊長、機甲守衛、機甲兵的 DP 是 544、532、486 | data FDFIELD.DAT[76]+0x83-0x79E；ghidra 0x61AF9 data_fd2_battle_enemy_data_table；ghidra 0x602AD data_fd2_battle_item_effect_table；src src/battle/btl_init.c:173-199 fd2_init_runtime_char_for_battle；run 自寫腳本以等級乘以每級係數，再加裝備的 DP，逐筆算出 | 修改 | 原文沒有寫，補上 |
+| 鐵諾的熾炎刀可能替 DP 高的敵人補血 | repo program_info/known_bugs.md；ghidra 0x27C31-0x27C35 fd2_execute_special_attack_skill；ghidra 0x1C850-0x1C89F fd2_apply_damage_and_award_xp | 改成連結 | 原文沒有寫，補上 |
 
-## L135-140 5:ade4147f211e
+## L138-143 5:ade4147f211e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -115,7 +119,7 @@ commit：af92ac231
 | 結尾函式的位址與大小 | ghidra 0x24E80-0x25051 fd2_chapter_26_end | 保留 |  |
 | 開場函式跳進第 5 章的開場函式 | ghidra 0x33AEC fd2_chapter_26_init；ghidra 0x3312D-0x3314A fd2_chapter_05_init | 修改 | 原文沒有寫 |
 
-## L144-148 5:9bdf8c6f271a
+## L147-151 5:9bdf8c6f271a
 
 commit：af92ac231
 
@@ -126,7 +130,7 @@ commit：af92ac231
 | 過場 0x4C 的走位，走完後 16 人都面向上方 | ghidra 0x63178-0x631E2 | 修改 | 原寫「除了單位 4、6、7、0xB、0xC 都面向上方」，會讓人以為這五人不面向上方；他們最後一步就是往上走 |
 | 第 0 頁的內容 | data FDTXT.DAT[26] | 修改 | 原文沒有寫 |
 
-## L152-169 18:6e0560942e88
+## L155-172 18:6e0560942e88
 
 commit：af92ac231
 
@@ -140,7 +144,7 @@ commit：af92ac231
 | 各頁的內容 | data FDTXT.DAT[26] | 修改 | 原把第 5、6 頁寫成追問來歷；這兩頁問的是古代人與機甲兵的秘密、機甲兵的啟動碼，問從哪裡來的是第 7 頁 |
 | 寫回隊伍名單，進入第 27 章 | ghidra 0x25042-0x25047 fd2_chapter_26_end | 保留 |  |
 
-## L173-191 17:2054d2f0f5ba
+## L176-194 17:2054d2f0f5ba
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -153,9 +157,9 @@ commit：af92ac231
 | 第 8 頁最後一句的頭像（推論為填錯） | data FDTXT.DAT[26]；repo rebuild_info/records/dialog_speakers/entry_26.tsv | 修改 | 原文沒有寫 |
 | 亞奇梅吉的寫法 | repo assets/names.md | 改成連結 | 原在對話導言 |
 
-## L195-206 10:693d915b23a8
+## L198-209 10:e05deaccb401
 
-commit：af92ac231
+commit：6f5b37f99
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -169,9 +173,9 @@ commit：af92ac231
 | 事件 0x3D | ghidra 0x356C3-0x35819 fd2_chapter_event_handler_3d__ch26_ward_recruit；data FDOTHER.DAT[45] | 保留 |  |
 | 只是經過或用「行軍」走到都不觸發 | data FDFIELD.DAT[76]+0x37-0x38；ghidra 0x13167-0x13175；src src/ui_menu/menu.c:85-130 fd2_field_command_menu_loop | 修改 | 原文沒有寫；行軍走路時只以觸發方式 0 檢查格子，這個事件的觸發方式是 1 |
 | 第 36、22 列橫貫地圖 | data FDFIELD.DAT[75]；run 自寫腳本掃過 31×47 格，列出有寶物屬性或事件編號的格子 | 修改 | 原文沒有寫 |
-| 敵人在 (1,46) 完成行動會說第 2 頁 | ghidra 0x1D94A-0x1D95C, 0x1D9DA-0x1D9EC fd2_enemy_turn_phase_team0；ghidra 0x356C3-0x35729 fd2_chapter_event_handler_3d__ch26_ward_recruit；ghidra 0x13E5A-0x13E94 fd2_enemy_turn_action_dispatcher | 修改 | 原文沒有寫；沒有實測 |
+| 敵人在 (1,46) 完成行動會說第 2 頁 | repo program_info/known_bugs.md；ghidra 0x1D94A-0x1D95C, 0x1D9DA-0x1D9EC fd2_enemy_turn_phase_team0；ghidra 0x356C3-0x35729 fd2_chapter_event_handler_3d__ch26_ward_recruit；ghidra 0x13E5A-0x13E94 fd2_enemy_turn_action_dispatcher | 改成連結 | 原文沒有寫；沒有實測。成因寫在正本 |
 
-## L210-715 483:54066f069527
+## L213-718 483:54066f069527
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

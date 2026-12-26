@@ -95,7 +95,7 @@
   武器店賣的黑暗劍會讓敵人中毒。
 - **原版 bug**：珊用武器攻擊時，可能讓敵人連升數級，見 [known_bugs.md](../program_info/known_bugs.md#13-友軍攻擊使敵人升級)。
 - **原版 bug**：第 1 章沒有讓哈諾加入時，他在第 0 頁的台詞會顯示索爾的頭像，見
-  [known_bugs.md](../program_info/known_bugs.md#33-說話者不在隊伍中時頭像變成索爾)；鐵諾也不在時，開場轉身的不是貝克威，見
+  [known_bugs.md](../program_info/known_bugs.md#33-說話者不在隊伍中時頭像變成索爾)。哈諾與鐵諾只少一人時，貝克威在開場站到畫面外；兩人都不在時，轉身的不是貝克威，見
   [known_bugs.md](../program_info/known_bugs.md#36-哈諾沒有加入時過場走錯人)。
 
 ## 程式流程

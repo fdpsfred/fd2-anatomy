@@ -78,7 +78,9 @@ commit：803f4e096
 | 巴拿羅西亞不在隊伍時，第 2 頁的頭像變成索爾 | repo program_info/known_bugs.md；data FDTXT.DAT[25] | 改成連結 | 原文沒有寫；其他說話的隊員都是無條件加入的 |
 | 龍人援軍出場之前就過關時，亞齊梅吉不會走進場 | repo program_info/known_bugs.md；ghidra 0x63173-0x63177 | 改成連結 | 原文沒有寫；腳本移動的是寫死的單位 0x46 |
 
-## L114-127 12:adc1e8059070
+## L114-127 12:2640b0f9ea75
+
+commit：6f5b37f99
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -89,7 +91,7 @@ commit：803f4e096
 | 火龍攻擊索爾一次、索爾反擊，火龍倒下才得到炎龍劍，否則可以再觸發 | ghidra 0x35403-0x35470 fd2_chapter_event_handler_37__ch25_first_time；ghidra 0x5274B；src src/anim/anicine.c:354-590 fd2_play_full_combat_cinematic | 修改 | 原稱「觸發對 char 0x11 的 scripted 戰鬥」，沒有寫攻擊的一方是火龍，也沒有寫獎勵與可以重複 |
 | 沒有經驗值 | ghidra 0x35478 fd2_chapter_event_handler_37__ch25_first_time | 修改 | 原文沒有寫 |
 | 火龍的 HP、AP、DP | ghidra 0x61C61-0x61C6A；data FDFIELD.DAT[73]+0x9D-0xB6；repo assets/items.md | 修改 | 原文沒有寫。係數 80、20、10 乘以等級 16，再加火燄的 AP 350 與龍鱗的 DP 260 |
-| 火龍已被敵人打倒時事件照樣發生 | ghidra 0x353F3-0x3544E fd2_chapter_event_handler_37__ch25_first_time；src src/field/chevt2.c:383-403 fd2_chapter_event_handler_37__ch25_first_time | 修改 | 原文沒有寫；攻擊之前沒有檢查火龍是否倒下 |
+| 火龍已被敵人打倒時仍會說話並攻擊，然後索爾得到炎龍劍 | repo program_info/known_bugs.md；ghidra 0x353F3-0x3544E fd2_chapter_event_handler_37__ch25_first_time；src src/field/chevt2.c:383-402 fd2_chapter_event_handler_37__ch25_first_time | 改成連結 | 原文沒有寫；攻擊之前沒有檢查火龍是否倒下，成因寫在正本 |
 | 道具欄已滿時選擇不丟，炎龍劍就沒有了 | src src/battle/btl_turn.c:891-1016 fd2_process_battle_drop_entries；ghidra 0x35455-0x35470 fd2_chapter_event_handler_37__ch25_first_time | 修改 | 原文沒有寫；事件在交出道具之前就標記為用過 |
 | 當回合最後一個能行動的單位觸發的事件會遺失 | repo program_info/known_bugs.md | 改成連結 | 原文沒有寫 |
 | 寶物 0 的短劍正常遊玩拿不到 | data FDFIELD.DAT[73]+0x53-0x55；data FDFIELD.DAT[72]+0x2C-0x2F；data FDSHAP.DAT[49]+0xC0-0xC3；ghidra 0x61646-0x61889；ghidra 0x11706-0x11709 fd2_wait_for_action_target_input | 修改 | 原文沒有寫。地形類別 5，每個職業的花費都是 20，傳送也不能選花費 20 的格子 |
@@ -133,9 +135,9 @@ commit：803f4e096
 | 第 1、2、6、7 頁由開場與結尾函式顯示 | ghidra 0x339BC-0x339C4, 0x33A8F-0x33A97 fd2_chapter_25_init；ghidra 0x24E13-0x24E1B, 0x24E5A-0x24E62 fd2_chapter_25_end | 保留 |  |
 | 第 3、4 頁是聖寇拉斯與火魔神的掉落物，死於中毒時不顯示 | data FDFIELD.DAT[73]+0x99-0x9B；data FDFIELD.DAT[73]+0x52B-0x52D；ghidra 0x1AC26-0x1AC49 fd2_process_battle_drop_entries；ghidra 0x1A941 fd2_tick_status_effects_and_show_messages | 修改 | 原稱「不由任何 ch25 handler 或 post-action 引用」，沒有寫出顯示的途徑 |
 
-## L183-192 8:818a22f9d37c
+## L183-191 7:09b7f5c8def5
 
-commit：803f4e096
+commit：6f5b37f99
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -143,9 +145,9 @@ commit：803f4e096
 | 觸發的方式 | repo program_info/field.md | 改成連結 | 原以 end_of_player_turn 稱呼觸發時機 |
 | 事件 0x37 的內容 | data FDFIELD.DAT[73]+0x33-0x34；ghidra 0x353F3-0x35478 fd2_chapter_event_handler_37__ch25_first_time；ghidra 0x51C6D data_fd2_chapter_event_handler_table | 修改 | 原稱第 0 頁是「火魔神被打擾的睡眠對白」；說話的是火龍，單位 0x11 |
 | 事件 0x38 的時機與內容 | data FDFIELD.DAT[73]+0x03-0x05；ghidra 0x35491-0x354D8 fd2_chapter_event_handler_38__ch25_dialog_with_state；ghidra 0x63160-0x63172；ghidra 0x1A4C5-0x1A4C7 fd2_run_full_turn_cycle | 修改 | 原只稱「對話事件」；它還放置 8 名龍人並播放走位 |
-| 龍人放置時找空格，走位不檢查終點；停下的八格，(14,47) 是第 9 名隊員的出場位置 | ghidra 0x10CB7-0x10D4C fd2_init_runtime_char_for_battle；ghidra 0x13930-0x13988 fd2_cutscene_event_trigger；ghidra 0x63160-0x63172；data FDFIELD.DAT[74]+0x116-0x145；data FDFIELD.DAT[74]+0x1D6-0x1DB | 修改 | 原文沒有寫；事件 0x38 沒有設定 0x53AFA，出場的格子加上往上 4 格算出停下的位置 |
+| 龍人停下的格子有人時會疊在同一格 | repo program_info/known_bugs.md；ghidra 0x10CB7-0x10D4C fd2_init_runtime_char_for_battle；ghidra 0x13930-0x13988 fd2_cutscene_event_trigger；ghidra 0x63160-0x63172；data FDFIELD.DAT[74]+0x116-0x145 | 改成連結 | 原把成因與停下的八格都寫在這裡，正本已經有，只留現象與連結 |
 
-## L196-545 335:380625315f4d
+## L195-544 335:380625315f4d
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

@@ -99,6 +99,10 @@
   [known_bugs.md](../program_info/known_bugs.md#5-敵人死於中毒時不處理掉落)。
 - **原版 bug**：悠妮如果是這一回合最後一個能行動的單位，在控制盤上行動不會有反應，下一回合要再行動一次，見
   [known_bugs.md](../program_info/known_bugs.md#17-當回合最後一個單位踩到的事件會遺失)。
+- **原版 bug**：悠妮如果是這一回合最後一個行動的單位，攻擊時被反擊打倒，第 9 頁的遺言會連續顯示兩次，見
+  [known_bugs.md](../program_info/known_bugs.md#56-戰敗的遺言顯示兩次)。
+- **原版 bug**：機甲隊長的 DP 是 622，光束砲座 580，機甲守衛 564，三條巨龍 560，機甲兵也有 550。AP 不夠的鐵諾對牠們施放熾炎刀，反而會替牠們補血，見
+  [known_bugs.md](../program_info/known_bugs.md#10-劍技替敵人補血)。
 - **原版 bug**：光束砲座的發射動畫少了前幾格，見 [known_bugs.md](../program_info/known_bugs.md#44-光束砲座的發射動畫少了前幾格)；
   牠們也不會優先攻擊打得倒的隊員，見 [known_bugs.md](../program_info/known_bugs.md#28-光束砲座不會優先攻擊打得倒的目標)。
 

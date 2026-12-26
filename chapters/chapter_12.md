@@ -95,6 +95,8 @@
   [第 7 項](../program_info/known_bugs.md#7-友軍打倒敵人時道具與金錢消失)與[第 13 項](../program_info/known_bugs.md#13-友軍攻擊使敵人升級)。
 - **原版 bug**：群組 3、4 進場時，可能與停在那裡的單位疊在同一格，見
   [known_bugs.md](../program_info/known_bugs.md#23-援軍出場時與別的單位疊在同一格)。
+- **原版 bug**：我方最後一個能行動的單位打倒最後一名敵人時，友軍的回合仍會開始。米亞斯多德如果剛好在這時死於中毒，過關會變成戰敗，見
+  [known_bugs.md](../program_info/known_bugs.md#55-打倒最後一名敵人時援軍仍出場過關被取消)。
 - **原版 bug**：哈諾沒有加入隊伍時，他在第 0 頁的台詞會顯示索爾的頭像，見
   [known_bugs.md](../program_info/known_bugs.md#33-說話者不在隊伍中時頭像變成索爾)；鐵諾也不在時，結尾跳一下的不是貝克威，見
   [known_bugs.md](../program_info/known_bugs.md#36-哈諾沒有加入時過場走錯人)。

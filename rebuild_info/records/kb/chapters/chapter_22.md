@@ -114,7 +114,9 @@ commit：9496147b3
 | 開場與結尾顯示的頁 | ghidra 0x33464 fd2_chapter_12_init；ghidra 0x24531, 0x24562, 0x2459F fd2_chapter_22_end | 保留 |  |
 | 第 1～3 頁由事件 0x31～0x33 顯示 | ghidra 0x35236-0x3525C fd2_chapter_event_handler_31__ch22_turn_gated；ghidra 0x35295 fd2_chapter_event_handler_32__ch22_sara_recruit；ghidra 0x34808 fd2_chapter_event_handler_15__ch6_char_cond；ghidra 0x352DB fd2_chapter_event_handler_33__ch22_teleport_staff_drop | 修改 | 原表漏了這三頁，只在導言籠統帶過 |
 
-## L169-178 8:dd8ac1fa055c
+## L169-178 8:4818027d0f43
+
+commit：6f5b37f99
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -123,7 +125,7 @@ commit：9496147b3
 | 事件 0x31 的內容 | ghidra 0x351F3-0x3525C fd2_chapter_event_handler_31__ch22_turn_gated；ghidra 0x1A554-0x1A58F fd2_run_full_turn_cycle | 修改 | 原稱「三角魔鬼 spawn」，沒有寫群組、畫面的移動與第 1 頁 |
 | 事件 0x32 的內容 | ghidra 0x3526B-0x35295 fd2_chapter_event_handler_32__ch22_sara_recruit | 保留 |  |
 | 事件 0x33 的內容 | ghidra 0x352A9-0x352DD fd2_chapter_event_handler_33__ch22_teleport_staff_drop；ghidra 0x51C5D data_fd2_chapter_event_handler_table | 修改 | 原文沒有寫 |
-| 風魔神倒下後，第 1、2 頁仍有他的台詞 | ghidra 0x351E9-0x35295；ghidra 0x12C89-0x12CB9 fd2_find_char_by_id_or_template；data FDTXT.DAT[22] | 修改 | 原文沒有寫；找說話者時，倒下的單位也會記下來，所以頭像仍是他 |
+| 風魔神倒下後，第 1、2 頁仍有他的台詞 | repo program_info/known_bugs.md；ghidra 0x351E9-0x35295；ghidra 0x12C89-0x12CB9 fd2_find_char_by_id_or_template；data FDTXT.DAT[22] | 改成連結 | 原文沒有寫；找說話者時，倒下的單位也會記下來，所以頭像仍是他。成因寫在正本 |
 
 ## L182-464 270:c0adf66c0043
 

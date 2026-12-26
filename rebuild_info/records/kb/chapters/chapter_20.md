@@ -59,7 +59,9 @@ commit：e94df8189
 | --- | --- | --- | --- |
 | 第 18 筆是第 20 章出戰前的城鎮，三家店的內容與熱鍵 | ghidra 0x625BB-0x625D9 data_fd2_chapter_town_metadata_table；ghidra 0x4E4B9 fd2_get_chapter_town_metadata_entry；ghidra 0x526CC data_fd2_chapter_no_town_flag_table；run `python tools/kb_overhaul/gen_ch_shops.py --chapter 20` | 修改 | 原列的是第 19 筆，也就是第 21 章的商店；熱鍵原寫 Ctrl+F10 |
 
-## L99-112 14:5f29660bea64
+## L99-112 14:0e6fdf3246ee
+
+commit：6f5b37f99
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -73,7 +75,7 @@ commit：e94df8189
 | 隊伍超過 16 人時悠妮必須出場，並排到單位 1 | src src/field/chtrans.c:597-605；ghidra 0x31C67-0x31C79, 0x31CE6-0x31CED fd2_run_recruitment_or_branch_screen；repo program_info/util.md | 修改 | 原文沒有寫 |
 | 敵人被精靈打倒或死於中毒時掉落消失 | repo program_info/known_bugs.md；ghidra 0x1564C fd2_execute_ai_physical_attack；ghidra 0x1A941 fd2_tick_status_effects_and_show_messages | 改成連結 | 原文沒有寫 |
 | 精靈攻擊使敵人升級 | repo program_info/known_bugs.md；ghidra 0x15664-0x1566A fd2_execute_ai_physical_attack | 改成連結 | 原文沒有寫 |
-| 巫師可能站著不動 | repo program_info/known_bugs.md；data FDFIELD.DAT[58]+0x619-0x64C | 改成連結 | 原文沒有寫；兩名巫師裝備魔法杖，也會攻擊法術 |
+| 巫師與大祭師可能站著不動 | repo program_info/known_bugs.md；ghidra 0x14F84-0x15041 fd2_attack_action_dispatch；data FDFIELD.DAT[58]+0x619-0x680 | 改成連結 | 原文只寫巫師；兩名巫師與兩名大祭師都裝備魔法杖，巫師會攻擊法術，大祭師會再生術 |
 | 哈諾或巴拿羅西亞不在時頭像變成索爾 | repo program_info/known_bugs.md；data FDTXT.DAT[20] | 改成連結 | 原文沒有寫 |
 
 ## L118-123 5:0fdfec097bfe

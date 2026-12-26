@@ -60,9 +60,9 @@ commit：2ba2dd6c9
 | --- | --- | --- | --- |
 | 第 8 筆是第 10 章出戰前的城鎮，三家店的內容與熱鍵 | ghidra 0x62485-0x624A3 data_fd2_chapter_town_metadata_table；ghidra 0x4E4B9 fd2_get_chapter_town_metadata_entry；ghidra 0x526B9 data_fd2_chapter_no_town_flag_table；run `python tools/kb_overhaul/gen_ch_shops.py --chapter 10` | 修改 | 原列的是第 9 筆，也就是第 11 章的商店，熱鍵寫成 Shift+F10 |
 
-## L95-109 15:ad0fbb069e54
+## L95-111 17:5fb91b84d802
 
-commit：2ba2dd6c9
+commit：6f5b37f99
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -77,22 +77,23 @@ commit：2ba2dd6c9
 | 騎兵的攻擊可能讓敵人升級 | repo program_info/known_bugs.md | 改成連結 | 原文沒有寫；騎兵會主動攻擊敵人 |
 | 哈諾不在時結尾走錯人 | repo program_info/known_bugs.md | 改成連結 | 原文沒有寫 |
 | 沒有用到的大火球 | repo cut_content/story.md | 改成連結 | 原文沒有寫 |
+| 最後一個單位打倒最後一名敵人之後，兩名人質可能在友軍階段死於中毒，過關變成戰敗 | repo program_info/known_bugs.md；ghidra 0x1197B, 0x11985 fd2_game_main_loop；ghidra 0x135AF-0x135C5 fd2_check_all_player_acted_or_incapacitated；ghidra 0x1A4C7, 0x1A4D1, 0x1A4D9 fd2_run_full_turn_cycle；ghidra 0x1A94D fd2_tick_status_effects_and_show_messages；ghidra 0x20707-0x2073C fd2_chapter_10_post_action；data FDFIELD.DAT[28]+0x9D-0x3DC | 改成連結 | 原文沒有寫，補上。敵方有會下毒的單位；依 asm 與出場資料，沒有實跑 |
 
-## L115-120 5:e8412c434a90
+## L117-122 5:e8412c434a90
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 開場與結尾函式的位址與大小 | ghidra 0x3332B-0x33366 fd2_chapter_10_init；ghidra 0x235F9-0x2378F fd2_chapter_10_end | 保留 |  |
 | 開場的最後兩步跳到別章的函式執行 | ghidra 0x33362 fd2_chapter_10_init；ghidra 0x3344D-0x33466 fd2_chapter_12_init；ghidra 0x33206-0x33214 fd2_chapter_07_init；ghidra 0x33140-0x33142 fd2_chapter_05_init | 修改 | 原文沒有寫 |
 
-## L124-128 5:a913dc0ef66b
+## L126-130 5:a913dc0ef66b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 開場的步驟、順序與參數 | ghidra 0x3332B-0x33362 fd2_chapter_10_init；src src/field/chinit.c:573-588 fd2_chapter_10_init | 保留 |  |
 | 視窗移到地魔神所在的地方 | data FDFIELD.DAT[29]；src src/include/gfx.h:44,66 | 修改 | 原只寫參數；地魔神在 (15,4)，在視窗的範圍內 |
 
-## L132-143 12:6b70f650b5be
+## L134-145 12:6b70f650b5be
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -102,7 +103,7 @@ commit：2ba2dd6c9
 | 視窗、對話、寫回名單、兩人加入、章節加 1 | ghidra 0x236A6-0x23783 fd2_chapter_10_end | 保留 |  |
 | 過場腳本 0x25：單位 5 往上走 1 格 | ghidra 0x6286C-0x6286F；ghidra 0x62D7B-0x62D7F | 修改 | 原只列編號 |
 
-## L147-157 9:287386838109
+## L149-159 9:287386838109
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -110,7 +111,9 @@ commit：2ba2dd6c9
 | 第 0 頁由開場、第 4、5 頁由結尾顯示 | ghidra 0x33464 fd2_chapter_12_init；ghidra 0x3320C fd2_chapter_07_init；ghidra 0x23727, 0x23762 fd2_chapter_10_end | 保留 |  |
 | 第 1～3 頁由哪個事件顯示 | ghidra 0x34BE2-0x34C15；ghidra 0x34C3F-0x34C47 fd2_chapter_event_handler_21__ch10_dialog_with_state；ghidra 0x34C71 fd2_chapter_event_handler_22__ch10_boss_defeat；ghidra 0x3491D-0x3491F | 修改 | 原把第 2、3 頁都說成地魔神戰敗的對話；第 2 頁是第 20 回合下令殺國王，只有第 3 頁是戰敗 |
 
-## L161-171 9:fcc0ec56c3ae
+## L163-173 9:3f14e5d9597d
+
+commit：6f5b37f99
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -119,9 +122,9 @@ commit：2ba2dd6c9
 | 事件 0x20 的內容，騎兵當回合就行動 | ghidra 0x34BE2-0x34C1D；data FDFIELD.DAT[29]；ghidra 0x1A4C7-0x1A4EB fd2_run_full_turn_cycle；src src/battle/btl_ai.c:37-63 fd2_npc_turn_phase_team1 | 修改 | 原語意欄只寫 dialog_only，其實先放出騎兵 |
 | 事件 0x21 的內容 | ghidra 0x34C1E-0x34C6B fd2_chapter_event_handler_21__ch10_dialog_with_state；src src/field/chevt1.c:1483-1492 fd2_chapter_event_handler_21__ch10_dialog_with_state | 修改 | 原語意欄只寫 dialog_with_state |
 | 事件 0x22 的內容 | ghidra 0x34C6C-0x34C71 fd2_chapter_event_handler_22__ch10_boss_defeat；ghidra 0x51C19 data_fd2_chapter_event_handler_table | 修改 | 原表沒有列 |
-| 不檢查說話的人是否還活著 | ghidra 0x34BE2-0x34C6B；src src/dialog/dialog.c:233-247 fd2_display_dialog_scene；src src/battle/btl_turn.c:166-200 fd2_find_char_by_id_or_template | 修改 | 原文沒有寫；地魔神以單位編號 0xB 指定，萊汀以角色編號指定，倒下後資料仍在 |
+| 地魔神、萊汀倒下後，第 2、1 頁仍由他們說話 | repo program_info/known_bugs.md；ghidra 0x34BE2-0x34C6B；src src/dialog/dialog.c:233-247 fd2_display_dialog_scene；src src/battle/btl_turn.c:166-196 fd2_find_char_by_id_or_template | 改成連結 | 原文沒有寫；地魔神以單位編號 0xB 指定，萊汀以角色編號指定，倒下後資料仍在。成因寫在正本 |
 
-## L175-607 422:d9c95a369410
+## L177-609 422:d9c95a369410
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

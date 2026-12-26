@@ -52,9 +52,9 @@ commit：2fa3e8dde
 | 神秘商店停在酒店按 Ctrl+F6 | ghidra 0x62696 data_fd2_chapter_town_metadata_table；repo assets/tables/chapter_town_metadata.md | 修改 | 原文沒有寫；掃描碼 0x63 |
 | 第 28～30 章都沒有城鎮 | repo assets/tables/chapter_no_town_flag.md；ghidra 0x526B9-0x526D6 data_fd2_chapter_no_town_flag_table | 改成連結 | 索引 27～29 都是 1 |
 
-## L72-92 21:c7f417623c9a
+## L72-94 23:5ac9b8755d78
 
-commit：af92ac231
+commit：6f5b37f99
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -72,8 +72,10 @@ commit：af92ac231
 | 光束砲座不優先攻擊打得倒的隊員，發射動畫少播前幾格 | repo program_info/known_bugs.md | 改成連結 | 原文沒有寫 |
 | 沒有天空之鑰的結局，第 23 頁捲動後留下直線 | repo program_info/known_bugs.md；ghidra 0x2C0A1-0x2C0B7 fd2_play_game_ending_cinematic | 改成連結 | 原文沒有寫 |
 | 介紹隊員時按鍵會跳到悠妮 | repo program_info/known_bugs.md；ghidra 0x2C0B7-0x2C18F fd2_play_game_ending_cinematic；ghidra 0x2C950-0x2C961 fd2_play_final_chapter_30_ending；src src/anim/aniend.c:737-929 fd2_play_final_chapter_30_ending | 改成連結 | 原文沒有寫；本章的結局沒有分支地接到同一個函式，按鍵把隊員編號設成 1 |
+| 機甲隊長、機甲守衛、機甲兵、光束砲座的 DP 是 596、548、518、480 | data FDFIELD.DAT[79]+0x83-0x8A2；ghidra 0x61AF9 data_fd2_battle_enemy_data_table；ghidra 0x602AD data_fd2_battle_item_effect_table；src src/battle/btl_init.c:173-199 fd2_init_runtime_char_for_battle；run 自寫腳本以等級乘以每級係數，再加裝備的 DP，逐筆算出 | 修改 | 原文沒有寫，補上 |
+| 鐵諾的熾炎刀可能替 DP 高的敵人補血 | repo program_info/known_bugs.md；ghidra 0x27C31-0x27C35 fd2_execute_special_attack_skill；ghidra 0x1C850-0x1C89F fd2_apply_damage_and_award_xp | 改成連結 | 原文沒有寫，補上 |
 
-## L98-104 6:28302059b75c
+## L100-106 6:28302059b75c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -81,7 +83,7 @@ commit：af92ac231
 | 結尾函式的位址與大小 | ghidra 0x250CC-0x25463 fd2_chapter_27_end；ghidra 0x51E51 data_fd2_chapter_end_handler_table | 保留 |  |
 | 兩個函式的末段與別的函式共用 | ghidra 0x33C98 fd2_chapter_27_init；ghidra 0x25343 fd2_chapter_27_end；ghidra 0x3312D fd2_chapter_05_init；ghidra 0x1B5EA fd2_render_party_status_overview_content | 修改 | 原稱大型 init 並排名；改寫末段的去向 |
 
-## L108-118 11:941ff2aa681c
+## L110-120 11:941ff2aa681c
 
 commit：af92ac231
 
@@ -93,7 +95,7 @@ commit：af92ac231
 | 索爾轉向右邊停 15 個 tick | ghidra 0x33C24 fd2_chapter_27_init；run 自寫腳本解出過場 0x51 | 修改 | 原只寫過場編號 |
 | 最後全部面向下方，游標移到索爾 | ghidra 0x3312D-0x33142 fd2_chapter_05_init；src src/field/chinit.c:1192-1227 fd2_chapter_27_init | 修改 | 原文漏寫清除面向 |
 
-## L122-152 27:643080f76630
+## L124-154 27:643080f76630
 
 commit：af92ac231
 
@@ -105,7 +107,7 @@ commit：af92ac231
 | 沒有天空之鑰的七個步驟 | ghidra 0x2535F-0x25463 fd2_chapter_27_end；src src/field/chend2.c:900-992 fd2_chapter_27_end；src src/anim/anicombt.c:42-129 fd2_animate_status_effect_overlay_flicker；src src/spell/spellcin.c:559-641 fd2_animate_warp_teleport_char | 修改 | 原以呼叫列出 |
 | 結局的內容 | repo assets/text/endgame_text.md | 改成連結 | 原只寫函式名 |
 
-## L156-180 22:fbcf501f0340
+## L158-182 22:fbcf501f0340
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -115,7 +117,7 @@ commit：af92ac231
 | 第 8～16 頁由結尾函式顯示 | ghidra 0x25160, 0x251AE, 0x251E9, 0x25230, 0x25263, 0x2535F, 0x2539A, 0x253D5, 0x2543E fd2_chapter_27_end | 保留 |  |
 | 第 17～23 頁在結局中顯示，頭像由程式指定 | ghidra 0x2BE44-0x2BE87, 0x2BF1C-0x2BF47, 0x2C080-0x2C0B7 fd2_play_game_ending_cinematic；src src/anim/aniend.c:540-541, 568-571, 601-604 fd2_play_game_ending_cinematic；data FDTXT.DAT[27] | 修改 | 原稱由回合事件或踩格事件引用 |
 
-## L184-196 11:2b4418137be6
+## L186-198 11:2b4418137be6
 
 commit：af92ac231
 
@@ -130,7 +132,7 @@ commit：af92ac231
 | 用「行軍」走到不會觸發事件 0x54 | ghidra 0x13167-0x13175 fd2_walk_step_left；ghidra 0x18AEF, 0x18B0C, 0x18B66 fd2_player_action_menu_loop；ghidra 0x13E77 fd2_enemy_turn_action_dispatcher；ghidra 0x170C1-0x17145 fd2_field_command_menu_loop | 修改 | 原文沒有寫；行軍只經過走路函式，傳入的觸發方式是 0，這個事件要求 1 |
 | 事件 0x41 沒有函式寫入回合 | repo program_info/field.md；data FDFIELD.DAT[79]+0x06-0x08 | 改成連結 | 原在三處重複說明 |
 
-## L200-771 525:93d7cd5cd94f
+## L202-773 525:93d7cd5cd94f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

@@ -108,6 +108,8 @@
   [known_bugs.md](../program_info/known_bugs.md#13-友軍攻擊使敵人升級)。
 - **原版 bug**：敵人死於中毒時，身上的道具與金錢拿不到；首領死於中毒仍然會過關，只是不顯示第 5 頁。見
   [known_bugs.md](../program_info/known_bugs.md#5-敵人死於中毒時不處理掉落)。
+- **原版 bug**：巫師與大祭師的攻擊、法術與道具評分相同時，可能整回合站著不動，見
+  [known_bugs.md](../program_info/known_bugs.md#25-電腦的三種行動同分時什麼都不做)。
 - **原版 bug**：哈諾沒有加入隊伍時，他在第 0 頁的台詞會顯示索爾的頭像，見
   [known_bugs.md](../program_info/known_bugs.md#33-說話者不在隊伍中時頭像變成索爾)。
 

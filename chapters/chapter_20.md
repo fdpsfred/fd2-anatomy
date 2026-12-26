@@ -107,7 +107,7 @@
 - **原版 bug**：敵人被精靈打倒，或死於中毒時，身上的道具與金錢拿不到，見 known_bugs.md 的
   [第 7 項](../program_info/known_bugs.md#7-友軍打倒敵人時道具與金錢消失)與[第 5 項](../program_info/known_bugs.md#5-敵人死於中毒時不處理掉落)。
 - **原版 bug**：精靈攻擊敵人時，偶爾會讓那個敵人連升數級，見 [known_bugs.md](../program_info/known_bugs.md#13-友軍攻擊使敵人升級)。
-- **原版 bug**：巫師可能整回合站著不動，見 [known_bugs.md](../program_info/known_bugs.md#25-電腦的三種行動同分時什麼都不做)。
+- **原版 bug**：巫師與大祭師可能整回合站著不動，見 [known_bugs.md](../program_info/known_bugs.md#25-電腦的三種行動同分時什麼都不做)。
 - **原版 bug**：哈諾或巴拿羅西亞沒有加入隊伍時，他們的台詞（哈諾在第 0 頁，巴拿羅西亞在第 11、14、16 頁）會顯示索爾的頭像，見
   [known_bugs.md](../program_info/known_bugs.md#33-說話者不在隊伍中時頭像變成索爾)。
 

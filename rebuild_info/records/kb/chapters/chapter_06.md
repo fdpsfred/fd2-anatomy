@@ -113,14 +113,16 @@ commit：400e9ba2f
 | 第 1～5 頁由四個事件顯示，各自的條件與傳入頁碼的位置 | ghidra 0x347D2-0x347D4 fd2_chapter_event_handler_14__ch6_dialog；ghidra 0x347EF-0x347F1, 0x34808 fd2_chapter_event_handler_15__ch6_char_cond；ghidra 0x3482F-0x3483F fd2_chapter_event_handler_16__ch6_char_cond；ghidra 0x34873, 0x34883-0x3488A, 0x348C7 fd2_chapter_event_handler_17__ch6_captain_defeat；ghidra 0x3491D fd2_show_dialog_page_3 | 修改 | 原表只列第 0、6 頁 |
 | 第 7 頁沒有任何地方顯示 | data FDFIELD.DAT[16]+0x3-0x492；ghidra 0x33164 fd2_chapter_06_init；ghidra 0x232E1 fd2_chapter_06_end；ghidra 0x3484E-0x348F7 fd2_chapter_event_handler_17__ch6_captain_defeat；repo cut_content/story.md | 改成連結 | 原文沒有寫；本章的出場紀錄沒有對話類的掉落，開場、結尾與四個事件都不顯示它 |
 
-## L135-143 8:80888762f370
+## L135-143 8:86c72b3a3a35
+
+commit：6f5b37f99
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 三個回合事件、一個擊倒事件，沒有踩格事件，寶物不是事件 | data FDFIELD.DAT[16]+0x3-0x82；data FDFIELD.DAT[16]+0x99-0x9B | 修改 | 原漏了擊倒小隊長的事件 0x17 |
 | 回合 5、10、15，都在我方行動前 | data FDFIELD.DAT[16]+0x3-0xB | 保留 | |
 | 編號與函式的對應 | ghidra 0x51BE1-0x51BF0 data_fd2_chapter_event_handler_table；src src/table/btltab.c:96-99 data_fd2_chapter_event_handler_table | 修改 | 原表只寫位址，沒有函式名稱與 0x17 |
-| 事件 0x14 只顯示第 1 頁，不檢查小隊長 | ghidra 0x347BB-0x347D4 fd2_chapter_event_handler_14__ch6_dialog；ghidra 0x3452F fd2_chapter_event_handler_09__ch3_char_cond | 修改 | 原寫 dialog_only，沒有說明內容；第 1 頁由單位 0x08 說話 |
+| 事件 0x14 只顯示第 1 頁，小隊長已經倒下也照樣說話 | repo program_info/known_bugs.md；ghidra 0x347BB-0x347D4 fd2_chapter_event_handler_14__ch6_dialog；ghidra 0x3452F fd2_chapter_event_handler_09__ch3_char_cond；data FDTXT.DAT[6]+0x40E-0x4BD | 改成連結 | 原寫 dialog_only，沒有說明內容；第 1 頁由單位 0x08 說話，成因寫在正本 |
 | 事件 0x15、0x16 只在小隊長活著時執行 | ghidra 0x347E3-0x34818 fd2_chapter_event_handler_15__ch6_char_cond；ghidra 0x34823-0x3483F fd2_chapter_event_handler_16__ch6_char_cond；ghidra 0x3455B-0x34561 fd2_check_char_is_dead | 修改 | 原只寫 char_conditional |
 | 群組 1 從 (11,23) 附近的空格出場，是我方開場的一帶 | data FDFIELD.DAT[17]+0x98-0xE5；data FDFIELD.DAT[17]+0xF2-0x121；ghidra 0x10CB7-0x10D4C fd2_init_runtime_char_for_battle | 修改 | 原文沒有寫 |
 | 觸發的機制 | repo program_info/field.md | 改成連結 | 原在這一節解釋各欄位 |

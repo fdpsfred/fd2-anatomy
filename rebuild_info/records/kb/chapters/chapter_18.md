@@ -52,9 +52,9 @@ commit：bbd79f372
 | --- | --- | --- | --- |
 | 第 16 筆是第 18 章出戰前的城鎮，三家店的內容與熱鍵 | ghidra 0x6257D-0x6259B data_fd2_chapter_town_metadata_table；ghidra 0x4E4B9 fd2_get_chapter_town_metadata_entry；ghidra 0x526CA data_fd2_chapter_no_town_flag_table；run `python tools/kb_overhaul/gen_ch_shops.py --chapter 18` | 修改 | 原列的是第 17 筆，也就是第 19 章的商店；熱鍵原寫 Alt+F8 |
 
-## L98-112 15:2a16b0b1eb81
+## L98-114 17:81022a470e6b
 
-commit：224c9c790
+commit：6f5b37f99
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -72,8 +72,9 @@ commit：224c9c790
 | 友軍攻擊使敵人升級 | repo program_info/known_bugs.md；ghidra 0x15664-0x1566A fd2_execute_ai_physical_attack；ghidra 0x1546A fd2_execute_ai_offensive_spell | 改成連結 | 原文沒有寫；法術不結算經驗值，所以只限封咒杖的攻擊 |
 | 敵人死於中毒時掉落與第 5 頁都沒有，首領死於中毒仍過關 | repo program_info/known_bugs.md；ghidra 0x1A941-0x1A94D fd2_tick_status_effects_and_show_messages | 改成連結 | 原文沒有寫；標記陣亡之後會呼叫勝敗判定 |
 | 哈諾不在時頭像變成索爾 | repo program_info/known_bugs.md；data FDTXT.DAT[18] | 改成連結 | 原文沒有寫；哈諾在第 0 頁有一句台詞 |
+| 巫師與大祭師在三種評分相同時不行動 | repo program_info/known_bugs.md；ghidra 0x14F84-0x15041 fd2_attack_action_dispatch；data FDFIELD.DAT[52]+0x2F3-0x38E；data FDFIELD.DAT[52]+0x619-0x64C | 改成連結 | 原文沒有寫，補上；兩種單位都裝備魔法杖 (0x38)，巫師會炎龍術與毒擊術，大祭師會再生術。沒有實跑 |
 
-## L118-123 5:01cc459a4bd1
+## L120-125 5:01cc459a4bd1
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -81,7 +82,7 @@ commit：224c9c790
 | 結尾函式的位址與大小 | ghidra 0x23CD5-0x23E38 fd2_chapter_18_end；ghidra 0x51E2D data_fd2_chapter_end_handler_table | 保留 |  |
 | 開場函式最後跳進第 5 章的開場函式 | ghidra 0x3366F fd2_chapter_18_init；ghidra 0x3310C-0x3314A fd2_chapter_05_init | 修改 | 原文沒有寫 |
 
-## L127-134 8:0bcee9f69b49
+## L129-136 8:0bcee9f69b49
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -89,7 +90,7 @@ commit：224c9c790
 | 約拿與蘭斯洛特站在 (22,7)、(22,8) | data FDFIELD.DAT[53]+0x02-0x0D | 修改 | 原文沒有寫 |
 | 過場腳本 0x36、0x37 的動作 | ghidra 0x62F4A-0x62F75；src src/field/chtrans.c:50-190 fd2_cutscene_event_trigger | 修改 | 原只列編號 |
 
-## L138-148 11:34a5b3425b0f
+## L140-150 11:34a5b3425b0f
 
 commit：08ec1d688
 
@@ -102,7 +103,7 @@ commit：08ec1d688
 | 悠妮陣亡時照常過關，結尾畫面上看不到她 | ghidra 0x208D9-0x20925 fd2_chapter_18_post_action；src src/field/chtrans.c:210-258 fd2_setup_chars_and_camera_for_intro；src src/gfx/rndscene.c:221-235 fd2_composite_all_chars_overlay；ghidra 0x11CF5 fd2_composite_battle_frame | 修改 | 原文沒有寫；排位置時不清除陣亡旗標，畫單位時略過陣亡的 |
 | 對話、兩人加入、章節加 1 | ghidra 0x23D58-0x23E2D fd2_chapter_18_end | 保留 |  |
 
-## L152-163 10:97b1bd7ad8d1
+## L154-165 10:97b1bd7ad8d1
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -111,7 +112,7 @@ commit：08ec1d688
 | 第 6 頁由事件 0x2A 顯示 | ghidra 0x3508A-0x3508C fd2_chapter_event_handler_2a__ch18_dialog | 修改 | 原表漏了這一頁，只寫在導言 |
 | 第 3～5 頁在三人被打倒時由掉落物直接顯示，中毒致死不顯示 | data FDFIELD.DAT[52]+0x99-0x9B；data FDFIELD.DAT[52]+0xB3-0xB5；data FDFIELD.DAT[52]+0x441-0x443；ghidra 0x1AC26-0x1AC49 fd2_process_battle_drop_entries；ghidra 0x1A941 fd2_tick_status_effects_and_show_messages | 修改 | 原表漏了這三頁，也沒有寫由誰顯示 |
 
-## L167-173 6:922cefed6c40
+## L169-175 6:922cefed6c40
 
 commit：08ec1d688
 
@@ -122,7 +123,7 @@ commit：08ec1d688
 | 事件 0x2B 的內容 | ghidra 0x35091-0x3509F fd2_chapter_event_handler_2b__ch18_ai_ctrl；ghidra 0x3419C-0x341DA fd2_set_combat_aux_block_byte_d_low4_for_char_range；data FDFIELD.DAT[52]+0x95 | 修改 | 原只寫 ai_setup |
 | 事件 0x2A 的內容，援軍當回合就行動 | ghidra 0x3505F-0x3508C fd2_chapter_event_handler_2a__ch18_dialog；ghidra 0x1A554-0x1A58F fd2_run_full_turn_cycle | 保留 |  |
 
-## L177-598 401:961f1a088977
+## L179-600 401:961f1a088977
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

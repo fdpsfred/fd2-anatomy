@@ -55,9 +55,9 @@ commit：8f9a49ba7
 | --- | --- | --- | --- |
 | 第 10 筆是第 12 章出戰前的城鎮，三家店的內容與熱鍵 | ghidra 0x624C3-0x624E1 data_fd2_chapter_town_metadata_table；ghidra 0x4E4B9 fd2_get_chapter_town_metadata_entry；ghidra 0x526BD data_fd2_chapter_no_town_flag_table；run `python tools/kb_overhaul/gen_ch_shops.py --chapter 12` | 修改 | 原列的是第 11 筆，也就是第 13 章的商店；熱鍵原寫 Alt+F2 |
 
-## L87-100 14:acc88c8885d8
+## L87-102 16:5df052da183f
 
-commit：8f9a49ba7
+commit：6f5b37f99
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -69,8 +69,9 @@ commit：8f9a49ba7
 | 米亞斯多德的黑暗劍會下毒 | data FDFIELD.DAT[34]+0x88；run 查 `assets/items.md` 的道具 0x04，特效是中毒 10%；src src/battle/btl_ai.c:178-257 fd2_execute_ai_physical_attack | 修改 | 原文沒有寫 |
 | 米亞斯多德的攻擊可能讓敵人升級 | repo program_info/known_bugs.md；ghidra 0x15664-0x1566A fd2_execute_ai_physical_attack；ghidra 0x34CC7 fd2_chapter_event_handler_24__ch12_ai_ctrl | 改成連結 | 原文沒有寫；他是友軍，第 5 回合起會主動攻擊，而經驗值結算給被攻擊的敵人 |
 | 友軍打倒敵人時掉落消失、援軍疊格、哈諾的頭像、結尾跳起的人不對 | repo program_info/known_bugs.md；data FDTXT.DAT[12]+0x0A；ghidra 0x62EAB-0x62EB3 | 改成連結 | 原文沒有寫；第 0 頁以角色編號 0x01 指定哈諾說話 |
+| 最後一個單位打倒最後一名敵人之後，米亞斯多德可能在友軍階段死於中毒，過關變成戰敗 | repo program_info/known_bugs.md；ghidra 0x1197B, 0x11985 fd2_game_main_loop；ghidra 0x135AF-0x135C5 fd2_check_all_player_acted_or_incapacitated；ghidra 0x1A4C7, 0x1A4D1, 0x1A4D9 fd2_run_full_turn_cycle；ghidra 0x1A94D fd2_tick_status_effects_and_show_messages；ghidra 0x20747-0x2075A fd2_chapter_12_post_action；data FDFIELD.DAT[34]+0x23D-0x3A8 | 改成連結 | 原文沒有寫，補上。敵方有會下毒的單位；依 asm 與出場資料，沒有實跑 |
 
-## L106-112 6:15277947a018
+## L108-114 6:15277947a018
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -78,7 +79,7 @@ commit：8f9a49ba7
 | 結尾函式的位址與大小 | ghidra 0x237D5-0x2389E fd2_chapter_12_end；ghidra 0x51E15 data_fd2_chapter_end_handler_table | 修改 | 大小原寫 214 bytes，函式本體是 202 bytes |
 | 兩個函式最後跳進別章的函式 | ghidra 0x33466 fd2_chapter_12_init；ghidra 0x33206-0x33214 fd2_chapter_07_init；ghidra 0x2389A fd2_chapter_12_end；ghidra 0x239B1-0x239BC fd2_chapter_14_end | 修改 | 原文沒有寫 |
 
-## L116-124 9:e721e0e9dd3e
+## L118-126 9:e721e0e9dd3e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -86,7 +87,7 @@ commit：8f9a49ba7
 | 我方隊員都放在 (16,49) | data FDFIELD.DAT[35]+0x16A-0x1BD；src src/rsrc/rsrc.c:422-452 fd2_load_chapter_battle_data | 修改 | 原文沒有寫 |
 | 過場腳本 0x28、0x29 的動作 | ghidra 0x62D9A-0x62E69；src src/field/chtrans.c:68-190 fd2_cutscene_event_trigger | 修改 | 原只列編號 |
 
-## L128-136 9:16d14d1e2721
+## L130-138 9:16d14d1e2721
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -96,7 +97,7 @@ commit：8f9a49ba7
 | 單位 8 是貝克威 | src src/rsrc/rsrc.c:422-452 fd2_load_chapter_battle_data；src src/field/chend1.c:241,270；src src/field/chevt1.c:175 | 修改 | 原文沒有寫；依加入順序，瑪琳是 7，貝克威是 8 |
 | 對話、寫回名單、米亞斯多德加入、章節加 1 | ghidra 0x2384A-0x2389A fd2_chapter_12_end；ghidra 0x239B1 fd2_chapter_14_end | 保留 |  |
 
-## L140-147 7:9fe5522b7529
+## L142-149 7:9fe5522b7529
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -105,7 +106,7 @@ commit：8f9a49ba7
 | 第 1 頁由事件 0x25 顯示 | ghidra 0x34CED-0x34CF5 fd2_chapter_event_handler_25__ch12_orc_captain_defeat；data FDFIELD.DAT[34]+0xB3-0xB5 | 修改 | 原稱是掉落種類 3 直接顯示；獸人隊長的掉落是種類 2（事件） |
 | 第 2 頁在米亞斯多德被打倒時由掉落物直接顯示，中毒致死不顯示 | data FDFIELD.DAT[34]+0x99-0x9B；ghidra 0x1AC42-0x1AC49 fd2_process_battle_drop_entries；ghidra 0x1A941 fd2_tick_status_effects_and_show_messages | 修改 | 原稱是擊殺敵人觸發；米亞斯多德是友軍 |
 
-## L151-158 7:9696cf2732ea
+## L153-160 7:9696cf2732ea
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -115,7 +116,7 @@ commit：8f9a49ba7
 | 事件 0x24 的內容，指定的角色是貝克威 | ghidra 0x34CB3-0x34CC7 fd2_chapter_event_handler_24__ch12_ai_ctrl；data FDFIELD.DAT[34]+0x95；src src/battle/btl_init.c:241-242；src src/include/common.h:426 | 修改 | 原只寫 ai_setup；目的地 x 座標 13 與貝克威的角色編號相同，事件沒有另外寫入 |
 | 事件 0x25 的內容 | ghidra 0x34CCC-0x34D63 fd2_chapter_event_handler_25__ch12_orc_captain_defeat；ghidra 0x62E85-0x62EAA；src src/field/chevt1.c:1606-1631 fd2_chapter_event_handler_25__ch12_orc_captain_defeat | 修改 | 原表沒有列 |
 
-## L162-338 168:f211ef3efce4
+## L164-340 168:f211ef3efce4
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
