@@ -78,11 +78,11 @@ commit：bb02fd8e0
 | 勝敗條件 | repo program_info/field.md；ghidra 0x20B72-0x20BF4 fd2_chapter_29_post_action | 改成連結 | 原稱踩格子的旗標、哈諾陣亡戰敗、悠妮不上戰場；旗標由三條龍的掉落物事件設定，單位 1 是悠妮 |
 | 敵人全滅不算勝利，要先操作控制盤 | ghidra 0x20B7C-0x20B93 fd2_chapter_29_post_action；ghidra 0x35D60-0x35E59 fd2_chapter_event_handler_4c__ch29_major_cinematic | 修改 | 原文沒有寫 |
 
-## L83-84 2:726db171f988
+## L83-84 2:f6c8fe3db2d3
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 最多選 19 名，沒有悠妮不能出戰 | repo program_info/util.md；src src/ui_menu/promote.c:658-664,795-798,820-823；src src/include/ui_menu.h:131 | 改成連結 | 原文沒有寫，還稱悠妮不上戰場 |
+| 要選滿 19 名，沒有悠妮不能出戰 | repo program_info/util.md；ghidra 0x31A60-0x31A6C；src src/ui_menu/promote.c:658-664,795-798,820-823；src src/include/ui_menu.h:131 | 改成連結 | 原文沒有寫，還稱悠妮不上戰場 |
 
 ## L85-86 2:1f2770ccdf1f
 
@@ -123,11 +123,11 @@ commit：bb02fd8e0
 | 四周的地形與打得到中央通道 | data FDFIELD.DAT[84]；data FDSHAP.DAT[57]；run 自寫腳本搜尋地面隊員走得到的格子，四座都不在內，各自的橫列 15 格內都含 x = 14～16 的通道 | 修改 | 原文沒有寫 |
 | 誰能走進去 | repo assets/tables/movement_cost.md | 改成連結 | 原文沒有寫 |
 
-## L97-97 1:aa2cc9480a92
+## L97-97 1:0b2a727809af
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 五名各帶六個修理套件，效果 | data FDFIELD.DAT[85]+0x2BF-0x2F2；data FDFIELD.DAT[85]+0x42B-0x478；ghidra 0x60BD7-0x60BED data_fd2_battle_item_effect_table；src src/battle/btl_aisc.c:189-200 | 修改 | 原文沒有寫 |
+| 五名各帶六個修理套件，各恢復 450～499 | data FDFIELD.DAT[85]+0x2BF-0x2F2；data FDFIELD.DAT[85]+0x42B-0x478；ghidra 0x60BD7-0x60BED data_fd2_battle_item_effect_table；src src/battle/btl_aisc.c:189-200；ghidra 0x1C947-0x1C98D fd2_apply_hp_heal_and_award_xp | 修改 | 原文沒有寫 |
 
 ## L98-103 6:1f4967e2c35a
 
@@ -155,7 +155,7 @@ commit：bb02fd8e0
 | 放置群組 8 並閃白 | ghidra 0x35822-0x35893 fd2_cinematic_place_spawn_group_with_white_flash | 修改 | 原稱「char placement helper」，沒有寫是哪個群組 |
 | 各頁的內容 | data FDTXT.DAT[29] | 修改 | 原稱第 0～6 頁保留給別的函式，延續第 28 章結尾；頁碼的來源改寫在對話頁的來源 |
 
-## L128-141 14:ba59a24aa6de
+## L128-141 14:194a522aff07
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
