@@ -104,7 +104,6 @@
   各職業的移動成本見 [movement_cost.md](../assets/tables/movement_cost.md)。
 - **悠妮必須出場**：隊伍超過 16 人時要選擇出戰的隊員，沒有選悠妮就不能出戰（0x31C79）。她會排在單位 1，結尾走向達克塞的就是她，見
   [util.md](../program_info/util.md#出戰編成畫面的工具)。
-- **原版 bug**：沼澤怪物的毒爪沒有打中時，也可能讓對方中毒，見 [known_bugs.md](../program_info/known_bugs.md#8-沒有打中也會中毒)。
 - **原版 bug**：敵人被精靈打倒，或死於中毒時，身上的道具與金錢拿不到，見 known_bugs.md 的
   [第 7 項](../program_info/known_bugs.md#7-友軍打倒敵人時道具與金錢消失)與[第 5 項](../program_info/known_bugs.md#5-敵人死於中毒時不處理掉落)。
 - **原版 bug**：精靈攻擊敵人時，偶爾會讓那個敵人連升數級，見 [known_bugs.md](../program_info/known_bugs.md#13-友軍攻擊使敵人升級)。

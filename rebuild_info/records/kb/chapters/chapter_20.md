@@ -59,7 +59,7 @@ commit：e94df8189
 | --- | --- | --- | --- |
 | 第 18 筆是第 20 章出戰前的城鎮，三家店的內容與熱鍵 | ghidra 0x625BB-0x625D9 data_fd2_chapter_town_metadata_table；ghidra 0x4E4B9 fd2_get_chapter_town_metadata_entry；ghidra 0x526CC data_fd2_chapter_no_town_flag_table；run `python tools/kb_overhaul/gen_ch_shops.py --chapter 20` | 修改 | 原列的是第 19 筆，也就是第 21 章的商店；熱鍵原寫 Ctrl+F10 |
 
-## L99-113 15:4070080398a9
+## L99-112 14:5f29660bea64
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -71,13 +71,12 @@ commit：e94df8189
 | 沼澤怪物只能走沼澤，移動力 4 | ghidra 0x61876-0x6187B data_fd2_battle_movement_cost_table；ghidra 0x61D0B-0x61D14 data_fd2_battle_enemy_data_table；repo assets/tables/movement_cost.md；run 自寫腳本查過 33 張地圖，地形類別 4 只在第 20 章，20 隻都站在上面 | 修改 | 原文沒有寫 |
 | 毒爪只打得到相鄰的格子 | ghidra 0x60884-0x6089A data_fd2_battle_item_effect_table；data FDFIELD.DAT[58]+0x88 | 修改 | 原文沒有寫；最小與最大距離都是 1 |
 | 隊伍超過 16 人時悠妮必須出場，並排到單位 1 | src src/field/chtrans.c:597-605；ghidra 0x31C67-0x31C79, 0x31CE6-0x31CED fd2_run_recruitment_or_branch_screen；repo program_info/util.md | 修改 | 原文沒有寫 |
-| 毒爪沒有打中也會中毒 | repo program_info/known_bugs.md；ghidra 0x2A104 fd2_calculate_combat_hit_outcome | 改成連結 | 原文沒有寫 |
 | 敵人被精靈打倒或死於中毒時掉落消失 | repo program_info/known_bugs.md；ghidra 0x1564C fd2_execute_ai_physical_attack；ghidra 0x1A941 fd2_tick_status_effects_and_show_messages | 改成連結 | 原文沒有寫 |
 | 精靈攻擊使敵人升級 | repo program_info/known_bugs.md；ghidra 0x15664-0x1566A fd2_execute_ai_physical_attack | 改成連結 | 原文沒有寫 |
 | 巫師可能站著不動 | repo program_info/known_bugs.md；data FDFIELD.DAT[58]+0x619-0x64C | 改成連結 | 原文沒有寫；兩名巫師裝備魔法杖，也會攻擊法術 |
 | 哈諾或巴拿羅西亞不在時頭像變成索爾 | repo program_info/known_bugs.md；data FDTXT.DAT[20] | 改成連結 | 原文沒有寫 |
 
-## L119-124 5:0fdfec097bfe
+## L118-123 5:0fdfec097bfe
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -85,13 +84,13 @@ commit：e94df8189
 | 結尾函式的位址與大小 | ghidra 0x23E74-0x240F9 fd2_chapter_20_end；ghidra 0x51E35 data_fd2_chapter_end_handler_table | 保留 | |
 | 開場函式只有兩個指令，跳進第 13 章的開場函式 | ghidra 0x33674-0x33679 fd2_chapter_19_20_21_init_shared；ghidra 0x33470 fd2_chapter_13_init | 修改 | 原只稱共用同一支 |
 
-## L128-130 3:68e514ed5b6f
+## L127-129 3:68e514ed5b6f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 開場的步驟、順序與參數 | src src/field/chinit.c:906-912 fd2_chapter_19_20_21_init_shared；ghidra 0x33470-0x3347A fd2_chapter_13_init；ghidra 0x3344D-0x33466 fd2_chapter_12_init；ghidra 0x33140-0x3314A fd2_chapter_05_init | 保留 | |
 
-## L134-149 16:9d4c0e705fb0
+## L133-148 16:9d4c0e705fb0
 
 commit：e94df8189
 
@@ -106,7 +105,7 @@ commit：e94df8189
 | 單位 1 是悠妮 | ghidra 0x31CE6-0x31D34 fd2_run_recruitment_or_branch_screen；ghidra 0x32801 fd2_chapter_01_init；src src/rsrc/rsrc.c:422-452 fd2_load_chapter_battle_data | 修改 | 原文沒有寫；隊伍 16 人以下時依加入順序，她也是第 2 個 |
 | 對話、兩人加入、第 13 頁一定顯示、章節加 1 | ghidra 0x23F9A-0x240ED fd2_chapter_20_end | 保留 | |
 
-## L153-165 11:f74c7a2e5599
+## L152-164 11:f74c7a2e5599
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -115,14 +114,14 @@ commit：e94df8189
 | 第 10 頁只顯示一次就戰敗 | src src/battle/btl_ai.c:37-65 fd2_npc_turn_phase_team1；src src/battle/btl_ai.c:92-147 fd2_enemy_turn_phase_team0 | 保留 | |
 | 第 1～9 頁在謝多與精靈被打倒時由掉落物直接顯示，中毒致死不顯示 | data FDFIELD.DAT[58]+0x42B-0x514；ghidra 0x1AC26-0x1AC49 fd2_process_battle_drop_entries；ghidra 0x1A941 fd2_tick_status_effects_and_show_messages | 修改 | 原表漏了這 9 頁，導言稱「陣亡／敗退時」；沒有敗退的情形 |
 
-## L169-170 2:dadf888b80b0
+## L168-169 2:dadf888b80b0
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 四種事件都沒有 | data FDFIELD.DAT[58]+0x03-0x82；run 自寫腳本解出 16 項回合、16 項踩格、16 項寶物與 70 筆掉落物，沒有事件 | 修改 | 原只寫沒有回合事件 |
 | 觸發的方式 | repo program_info/field.md | 改成連結 | 原以 turn-event hooks 稱呼 |
 
-## L174-613 407:d7e9e4dd825c
+## L173-612 407:d7e9e4dd825c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
