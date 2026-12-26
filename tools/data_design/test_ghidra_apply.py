@@ -93,7 +93,9 @@ class Shared:
 def setUpModule() -> None:
     shutil.rmtree(TEST, ignore_errors=True)
     TEST.mkdir(parents=True)
-    Shared.done = U.committed()
+    # without the units whose record a later commit deleted together with their data object
+    Shared.done = {u: c for u, c in U.committed().items()
+                   if U.git("ls-tree", "HEAD", f"{U.RECORDS_REL.as_posix()}/data/{u}.md").stdout}
     log = U.git("log", "--reverse", "--format=%h%x01%B%x00", "HEAD").stdout
     Shared.history = [(u, e.split("\x01", 1)[0].strip()) for e in log.split("\x00") if "\x01" in e
                       for u in U.TRAILER_LINE.findall(e.split("\x01", 1)[1])]
@@ -122,10 +124,25 @@ def enum_unit():
     return Shared.unit_with(pred)
 
 
-def ref_unit():
-    """A unit whose record keeps a reference and names a label."""
-    return Shared.unit_with(lambda u, text, c: any(r[2] == "保留引用" for r in tag_rows(text))
-                            and any(r[2] == "同名" for r in tag_rows(text)))
+def ref_unit() -> tuple[str, str]:
+    """(unit, record text): one label that src/ declares as a byte array and the kept references into
+    it, taken from HEAD's records and written as a record of their own. HEAD's, not those of the
+    unit's commit: the tests compare the rows with src/ and Ghidra of today, and a later commit may
+    have changed or removed the object."""
+    st = Shared.tree("")[0].types
+    for u in Shared.done:
+        rows = tag_rows(committed_record(u, "HEAD"))
+        for named in (r for r in rows if r[2] == "同名"):
+            m = re.fullmatch(r"arr\(u1,(\d+)\)", G.global_desc(st, named[1]) or "")
+            if not m:
+                continue
+            lo = int(named[0], 16)
+            kept = [r for r in rows if r[2] == "保留引用" and lo <= int(r[0], 16) < lo + int(m.group(1))]
+            if kept:
+                lines = [f"# {u}", "", "## 套用", "", f"## {dr.TABLE_HEAD}", "",
+                         "| " + " | ".join(dr.TABLE_COLS) + " |", "| --- | --- | --- | --- | --- |"]
+                return u, "\n".join(lines + [f"| {' | '.join(r)} |" for r in [named] + kept]) + "\n\n## 決定\n"
+    raise AssertionError("no committed record names a byte array and keeps a reference into it: the test cannot run")
 
 
 class Pure(unittest.TestCase):
@@ -259,6 +276,10 @@ class Pure(unittest.TestCase):
             G.ghidra_desc("arr(ptr(fn(ptr(void);u4)),2)")
         self.assertIn("function", str(cm.exception))
         self.assertIn(G.MANUAL_HEAD, str(cm.exception))
+        # the same when a type inside the function type is not one of src/ (size_t, a library type)
+        with self.assertRaises(G.Inexpressible) as cm:
+            G.ctype_desc(Shared.tree("")[0].types, "void *(*)(size_t)")
+        self.assertIn(G.MANUAL_HEAD, str(cm.exception))
 
     def test_descriptor_mapping(self):
         self.assertEqual(G.ghidra_desc("u1{team}"), "enum:team:1")
@@ -318,7 +339,7 @@ class Pure(unittest.TestCase):
         self.assertTrue(seen["none"], "no committed record without a label operation")
 
     def test_record_rows_become_operations(self):
-        u, c, text = ref_unit()
+        u, text = ref_unit()
         work, _ = Shared.tree("")
         st = work.types
         rows = tag_rows(text)
@@ -346,21 +367,19 @@ class Pure(unittest.TestCase):
                  f"| {addr} | {label} | TYPE | {named[4]} |\n")
         dat = f"| {addr} | DAT_{addr} | 取名 | `{label}_alias` | {named[4]} |\n"
         head = f"## {dr.TABLE_HEAD}\n\n| 位址 | 標籤 | 處置 | src/ 寫法 | 依據 |\n| --- | --- | --- | --- | --- |\n"
-        ctype = "const uint8[8]" if desc == "arr(u1,8)" else None
-        if ctype is None:
-            self.skipTest(f"{label} is {desc}: this test writes its C type as const uint8[8]")
+        ctype = re.sub(r"arr\(u1,(\d+)\)", r"const uint8[\1]", desc)
         plan = ops_of(head + dat + f"| {addr} | DAT_{addr} | 刪除引用 | | {named[4]} |\n"
                       + f"| {addr} | {label} | 拆開 | {label} | {named[4]} |\n" + extra.replace("TYPE", ctype))
         self.assertEqual(plan.problems, [])
         self.assertEqual([o["op"] for o in plan.ops], ["label_create", "refs_delete_to", "data"])
         self.assertEqual(plan.ops[0]["name"], f"{label}_alias")
         self.assertEqual(plan.ops[2], {"op": "data", "source": plan.ops[2]["source"], "addr": addr, "name": label,
-                                       "type": "arr(u1,8)", "split": True})
+                                       "type": desc, "split": True})
         # 拆開 without a row of the global table: the type of the src/ declaration, no name
         plan = ops_of(head + f"| {addr} | {label} | 拆開 | {label} | {named[4]} |\n")
         self.assertEqual(plan.problems, [])
         self.assertEqual([(o["op"], o["type"], o["split"], "name" in o) for o in plan.ops],
-                         [("data", "arr(u1,8)", True, False)])
+                         [("data", desc, True, False)])
 
         # what cannot be expressed is a problem, never an operation
         bad = {
@@ -457,7 +476,7 @@ class Pure(unittest.TestCase):
             G.run_unit = real
 
     def test_unknown_disposition_is_a_problem_not_a_split(self):
-        _, _, text = ref_unit()
+        _, text = ref_unit()
         work, _ = Shared.tree("")
         named = next(r for r in tag_rows(text) if r[2] == "同名")
         head = f"## {dr.TABLE_HEAD}\n\n| 位址 | 標籤 | 處置 | src/ 寫法 | 依據 |\n| --- | --- | --- | --- | --- |\n"
@@ -562,7 +581,7 @@ class Live(unittest.TestCase):
         enum["members"].append({"name": "GHIDRA_APPLY_TEST_MEMBER", "value": 0x7e})
         struct["fields"][0]["name"] += "_test"
         ops += [enum, struct]
-        _, _, text = ref_unit()
+        _, text = ref_unit()
         rows = tag_rows(text)
         named = next(r for r in rows if r[2] == "同名")
         kept = next(r for r in rows if r[2] == "保留引用")
@@ -652,7 +671,7 @@ class Live(unittest.TestCase):
     def test_4_problems_are_all_listed_before_anything_is_done(self):
         ops = self.changing_ops()
         work, wroot = Shared.tree("")
-        _, _, text = ref_unit()
+        _, text = ref_unit()
         named = next(r for r in tag_rows(text) if r[2] == "同名")
         addr = named[0]
         other = f"{int(addr, 16) + 1:08x}"
@@ -702,7 +721,7 @@ class Live(unittest.TestCase):
         self.unchanged("after_problems")
 
     def test_5_record_problem_stops_before_ghidra(self):
-        u, c, text = ref_unit()
+        u, text = ref_unit()
         rec = TEST / "bad_record" / f"{u}.md"
         rec.parent.mkdir(parents=True, exist_ok=True)
         named = next(r for r in tag_rows(text) if r[2] == "同名")
@@ -721,7 +740,7 @@ class Live(unittest.TestCase):
         self.unchanged("after_bad_record")
 
     def test_7_hand_done_skips_what_the_record_lists_as_manual(self):
-        u, c, text = ref_unit()
+        u, text = ref_unit()
         named = next(r for r in tag_rows(text) if r[2] == "同名")
         kept = [r for r in tag_rows(text) if r[2] == "保留引用"]
         line = next(l for l in text.split("\n") if l.startswith(f"| {named[0]} | {named[1]} |"))

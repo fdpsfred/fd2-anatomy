@@ -196,6 +196,14 @@ def minimal_enum_size(values: list[int]) -> int:
     return 4
 
 
+def function_type(desc: str) -> Inexpressible:
+    """GhidraApply.java builds no function types (tools/data_design/_index.md, what the script does
+    not do): a descriptor that holds one is reported before any Ghidra call, so that --hand-done
+    counts it."""
+    return Inexpressible(f"a function type in {desc}: this tool builds no function (pointer) types; "
+                         f"type the global and set its name by hand ('### {MANUAL_HEAD}')")
+
+
 def ghidra_desc(desc: str) -> str:
     """A src/ descriptor as the target descriptor GhidraApply.java takes: an integer annotated
     with an enum becomes enum:<name>:<size>. Raises Inexpressible for what has no Ghidra type."""
@@ -214,11 +222,7 @@ def ghidra_desc(desc: str) -> str:
                 raise Inexpressible(f"array without an element count in {desc}")
             return f"arr({text(t[1])},{t[2]})"
         if t[0] == "fn":
-            # GhidraApply.java builds no function types (tools/data_design/_index.md, what the script does
-            # not do): a descriptor that holds one is reported here, before any Ghidra call, so that
-            # --hand-done counts it
-            raise Inexpressible(f"a function type in {desc}: this tool builds no function (pointer) types; "
-                                f"type the global and set its name by hand ('### {MANUAL_HEAD}')")
+            raise function_type(desc)
         if t[0] != "leaf":
             raise Inexpressible(f"{t[0]} in {desc}")
         m = ANNOTATED.fullmatch(t[1])
@@ -348,6 +352,8 @@ def ctype_desc(st: ga.SrcTypes, text: str) -> str:
     if enums:
         desc = ga.annotate(desc, enums[0])
     if "unparsed:" in desc:
+        if "fn(" in desc:       # done by hand whatever its parameter types are (size_t of a library function)
+            raise function_type(desc)
         raise Inexpressible(f"{text!r}: {desc}")
     return desc
 
