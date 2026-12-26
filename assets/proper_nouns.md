@@ -14,7 +14,7 @@
 
 | id | 中文名 | 識別字 | src／知識庫既有寫法 | 備註 |
 |---|---|---|---|---|
-| 0x00 | 索爾 | `SOL` | KB: Lan (chapters/chapter_01.md) | 自訂拼寫 |
+| 0x00 | 索爾 | `SOL` |  | 自訂拼寫 |
 | 0x01 | 哈諾 | `HANNO` |  | 自訂拼寫 |
 | 0x02 | 鐵諾 | `TINO` |  | 自訂拼寫 |
 | 0x03 | 哈瓦特 | `HAWAT` |  | 自訂拼寫；對白與結局另作哈瓦那 |
@@ -54,11 +54,11 @@
 | id | 中文名 | 識別字 | src／知識庫既有寫法 | 備註 |
 |---|---|---|---|---|
 | 0x44 | 士兵 | `SOLDIER_ALLY` |  | 第 1～30 章只以友軍出場（ch1,5,16,17），序章第一個場景以敵方出場；與 4C 同名 |
-| 0x45 | 騎兵 | `CAVALRY_ALLY` | KB: 王國正規軍 (chapters/chapter_05.md、chapter_10.md) | 遊戲名稱為騎兵；第 1～30 章只以友軍出場（ch5,10），序章第一個場景以敵方出場；與 52 同名 |
+| 0x45 | 騎兵 | `CAVALRY_ALLY` |  | 遊戲名稱為騎兵；第 1～30 章只以友軍出場（ch5,10），序章第一個場景以敵方出場；與 52 同名 |
 | 0x46 | 傭兵 | `MERCENARY_ALLY` |  | 只以友軍出場（ch6）；與 4F 同名 |
 | 0x47 | 豹人 | `LEOPARDFOLK_ALLY` |  | 只以友軍出場（ch15） |
 | 0x48 | 精靈 | `ELF_ALLY` |  | 只以友軍出場（ch13,20,21） |
-| 0x49 | 龍人 | `DRAGONKIN_ALLY` | KB: 龍劍士 (chapters/chapter_25.md) | 遊戲名稱為龍人；只以友軍出場（ch25） |
+| 0x49 | 龍人 | `DRAGONKIN_ALLY` |  | 遊戲名稱為龍人；只以友軍出場（ch25） |
 | 0x4A | 惡魔 | `DEMON_UNUSED` |  | 沒有任何出場紀錄；與 6D 同名 |
 | 0x4B | （空白） | `SYSTEM_SPEAKER` |  | 名稱頁空白；只在序章第二個場景出場一筆；頭像是系統對話（結束回合、存檔、讀檔、離開戰場、出擊、錯誤訊息）的說話者 |
 | 0x4C | 士兵 | `SOLDIER` |  |  |
@@ -97,9 +97,9 @@
 | 0x6D | 惡魔 | `DEMON` |  |  |
 | 0x6E | 大惡魔 | `ARCHDEMON` |  |  |
 | 0x6F | 機甲兵 | `MECH_SOLDIER` |  |  |
-| 0x70 | 機甲突擊兵 | `MECH_ASSAULT_TROOPER` | KB: 機甲射手 (chapters/chapter_23.md 等) | 章節文件與 72 名稱互換 |
-| 0x71 | 光束砲座 | `BEAM_TURRET` | KB: 光束炮座 (chapters/chapter_27.md 等) | 遊戲字模為砲 |
-| 0x72 | 機甲射手 | `MECH_GUNNER` | KB: 機甲突擊兵 (chapters/chapter_23.md 等) | 章節文件與 70 名稱互換 |
+| 0x70 | 機甲突擊兵 | `MECH_ASSAULT_TROOPER` |  |  |
+| 0x71 | 光束砲座 | `BEAM_TURRET` |  | 遊戲字模為砲 |
+| 0x72 | 機甲射手 | `MECH_GUNNER` |  |  |
 | 0x73 | 機甲守衛 | `MECH_GUARD` |  |  |
 | 0x74 | 機甲隊長 | `MECH_CAPTAIN` |  |  |
 | 0x75 | 卡特那 | `KATNA` |  | 自訂拼寫；只以敵方出場（序章第二個場景、ch5） |
@@ -118,8 +118,8 @@
 | 0x82 | （空白） | `ITEM_SHOP_SPEAKER` |  | 名稱頁空白；未出場；頭像是道具店的說話者 |
 | 0x83 | （空白） | `CHURCH_SPEAKER` |  | 名稱頁空白；未出場；頭像是教會的說話者 |
 | 0x84 | （空白） | `MYSTERY_SHOP_SPEAKER` |  | 名稱頁空白；未出場；頭像是神秘商店的說話者 |
-| 0x85 | 女村民 | `VILLAGER_FEMALE` | KB: 男村民 (chapters/chapter_02.md) | 章節文件與 86 名稱互換 |
-| 0x86 | 男村民 | `VILLAGER_MALE` | KB: 女村民 (chapters/chapter_02.md) | 章節文件與 85 名稱互換 |
+| 0x85 | 女村民 | `VILLAGER_FEMALE` |  |  |
+| 0x86 | 男村民 | `VILLAGER_MALE` |  |  |
 | 0x87 | 卡納恩三世 | `CANAAN_III` |  | 西方原名 + 羅馬數字世代；以 NPC 陣營出場（ch10，被俘的國王） |
 
 ## 種族（race_id）
@@ -348,7 +348,7 @@
 | 0xA4 | 長袍 | `ROBE` |  |  |
 | 0xA5 | 法師袍 | `MAGE_ROBE` |  |  |
 | 0xA6 | 僧侶袍 | `CLERIC_ROBE` |  |  |
-| 0xA7 | 祭司袍 | `PRIEST_ROBE` | KB: 祭師袍 (chapters/chapter_09.md、chapter_10.md) | 遊戲字模為祭司袍 |
+| 0xA7 | 祭司袍 | `PRIEST_ROBE` |  | 遊戲字模為祭司袍 |
 | 0xA8 | 聖者袍 | `SAINT_ROBE` |  |  |
 | 0xA9 | 霧之袍 | `MIST_ROBE` |  |  |
 | 0xAA | 黑暗之袍 | `DARK_ROBE` |  |  |
@@ -358,7 +358,7 @@
 | 0xAE | 鬥士服 | `GLADIATOR_GARB` |  |  |
 | 0xAF | 武者鎧甲 | `FIGHTER_ARMOR` |  | 武者 與職業 FIGHTER 同譯 |
 | 0xB0 | 妖魔鬥服 | `DEMONIC_BATTLE_GARB` |  |  |
-| 0xB1 | 武神護甲 | `MARTIAL_GOD_ARMOR` | KB: 武神鬥服 (chapters/chapter_26.md) | 遊戲名稱為武神護甲；武神 譯 martial god，與 戰神 WAR_GOD 區隔 |
+| 0xB1 | 武神護甲 | `MARTIAL_GOD_ARMOR` |  | 遊戲名稱為武神護甲；武神 譯 martial god，與 戰神 WAR_GOD 區隔 |
 | 0xB2 | 戰鬥裝甲 | `COMBAT_ARMOR` |  |  |
 | 0xB3 | 突擊裝甲 | `ASSAULT_ARMOR` |  |  |
 | 0xB4 | 重裝甲 | `HEAVY_ARMOR` |  |  |
@@ -373,12 +373,12 @@
 | 0xBD | 地之袍 | `EARTH_ROBE` |  |  |
 | 0xBE | 水之袍 | `WATER_ROBE` |  |  |
 | 0xBF | 大地裝甲 | `EARTH_ARMOR` |  |  |
-| 0xC0 | 藥草 | `HERB` | KB: 草藥 (chapters/) | 遊戲名稱為藥草 |
+| 0xC0 | 藥草 | `HERB` |  | 遊戲名稱為藥草 |
 | 0xC1 | 回復劑 | `RESTORATIVE` |  |  |
 | 0xC2 | 再生藥 | `REGEN_MEDICINE` |  |  |
 | 0xC3 | 神聖之水 | `HOLY_WATER` |  |  |
 | 0xC4 | 解毒劑 | `ANTIDOTE` |  |  |
-| 0xC5 | 退麻劑 | `ANTI_PARALYTIC` | KB: 退麻藥 (chapters/) | 遊戲名稱為退麻劑 |
+| 0xC5 | 退麻劑 | `ANTI_PARALYTIC` |  | 遊戲名稱為退麻劑 |
 | 0xC6 | 力量藥水 | `POWER_POTION` |  |  |
 | 0xC7 | 耐力藥水 | `STAMINA_POTION` |  |  |
 | 0xC8 | 速度藥水 | `SPEED_POTION` |  |  |
@@ -490,7 +490,7 @@
 | 塞拉村 | `SERA_VILLAGE` |  | 自訂拼寫；ch3–5 副標；ch3,4 的對白另作賽拉村 |
 | 普里茲港 | `PRITZ_PORT` |  | 自訂拼寫；ch6 副標；ch5–7,9 對白 |
 | 維克勒城 | `VICKLE_CASTLE` |  | 自訂拼寫；ch6 |
-| 哈斯米爾 | `HASMIR` | KB: 哈斯米爾鎮 (chapters/chapter_13.md) | 自訂拼寫；精靈族的都城；ch13 副標；ch12–15,20 對白、結局 |
+| 哈斯米爾 | `HASMIR` |  | 自訂拼寫；精靈族的都城；ch13 副標；ch12–15,20 對白、結局 |
 | 拉卡湖 | `LAKA_LAKE` |  | 自訂拼寫；ch15 副標；ch14 對白 |
 | 蘭迪平原 | `LANDI_PLAIN` |  | 自訂拼寫；ch13,15 |
 | 史威特平原 | `SWITT_PLAIN` |  | 自訂拼寫；ch17,18 |

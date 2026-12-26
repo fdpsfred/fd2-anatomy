@@ -1,5 +1,5 @@
 kind	id	ident	existing	note
-character	00	SOL	KB: Lan (chapters/chapter_01.md)	自訂拼寫
+character	00	SOL		自訂拼寫
 character	01	HANNO		自訂拼寫
 character	02	TINO		自訂拼寫
 character	03	HAWAT		自訂拼寫；對白與結局另作哈瓦那
@@ -32,11 +32,11 @@ character	1D	AZIMEGI		自訂拼寫；對白與結局另作亞奇梅吉
 character	1E	GAIA		西方原名
 character	1F	WARD		西方原名
 unit	44	SOLDIER_ALLY		第 1～30 章只以友軍出場（ch1,5,16,17），序章第一個場景以敵方出場；與 4C 同名
-unit	45	CAVALRY_ALLY	KB: 王國正規軍 (chapters/chapter_05.md、chapter_10.md)	遊戲名稱為騎兵；第 1～30 章只以友軍出場（ch5,10），序章第一個場景以敵方出場；與 52 同名
+unit	45	CAVALRY_ALLY		遊戲名稱為騎兵；第 1～30 章只以友軍出場（ch5,10），序章第一個場景以敵方出場；與 52 同名
 unit	46	MERCENARY_ALLY		只以友軍出場（ch6）；與 4F 同名
 unit	47	LEOPARDFOLK_ALLY		只以友軍出場（ch15）
 unit	48	ELF_ALLY		只以友軍出場（ch13,20,21）
-unit	49	DRAGONKIN_ALLY	KB: 龍劍士 (chapters/chapter_25.md)	遊戲名稱為龍人；只以友軍出場（ch25）
+unit	49	DRAGONKIN_ALLY		遊戲名稱為龍人；只以友軍出場（ch25）
 unit	4A	DEMON_UNUSED		沒有任何出場紀錄；與 6D 同名
 unit	4B	SYSTEM_SPEAKER		名稱頁空白；只在序章第二個場景出場一筆；頭像是系統對話（結束回合、存檔、讀檔、離開戰場、出擊、錯誤訊息）的說話者
 unit	4C	SOLDIER
@@ -75,9 +75,9 @@ unit	6C	DEVIL
 unit	6D	DEMON
 unit	6E	ARCHDEMON
 unit	6F	MECH_SOLDIER
-unit	70	MECH_ASSAULT_TROOPER	KB: 機甲射手 (chapters/chapter_23.md 等)	章節文件與 72 名稱互換
-unit	71	BEAM_TURRET	KB: 光束炮座 (chapters/chapter_27.md 等)	遊戲字模為砲
-unit	72	MECH_GUNNER	KB: 機甲突擊兵 (chapters/chapter_23.md 等)	章節文件與 70 名稱互換
+unit	70	MECH_ASSAULT_TROOPER		
+unit	71	BEAM_TURRET		遊戲字模為砲
+unit	72	MECH_GUNNER		
 unit	73	MECH_GUARD
 unit	74	MECH_CAPTAIN
 unit	75	KATNA		自訂拼寫；只以敵方出場（序章第二個場景、ch5）
@@ -96,8 +96,8 @@ unit	81	TAVERN_SPEAKER		名稱頁空白；未出場；頭像是酒店的說話�
 unit	82	ITEM_SHOP_SPEAKER		名稱頁空白；未出場；頭像是道具店的說話者
 unit	83	CHURCH_SPEAKER		名稱頁空白；未出場；頭像是教會的說話者
 unit	84	MYSTERY_SHOP_SPEAKER		名稱頁空白；未出場；頭像是神秘商店的說話者
-unit	85	VILLAGER_FEMALE	KB: 男村民 (chapters/chapter_02.md)	章節文件與 86 名稱互換
-unit	86	VILLAGER_MALE	KB: 女村民 (chapters/chapter_02.md)	章節文件與 85 名稱互換
+unit	85	VILLAGER_FEMALE		
+unit	86	VILLAGER_MALE		
 unit	87	CANAAN_III		西方原名 + 羅馬數字世代；以 NPC 陣營出場（ch10，被俘的國王）
 race	01	HUMAN
 race	02	ELF		精靈 作種族譯 ELF
@@ -305,7 +305,7 @@ item	A3	DRAGON_GOD_PLATE
 item	A4	ROBE
 item	A5	MAGE_ROBE
 item	A6	CLERIC_ROBE
-item	A7	PRIEST_ROBE	KB: 祭師袍 (chapters/chapter_09.md、chapter_10.md)	遊戲字模為祭司袍
+item	A7	PRIEST_ROBE		遊戲字模為祭司袍
 item	A8	SAINT_ROBE
 item	A9	MIST_ROBE
 item	AA	DARK_ROBE
@@ -315,7 +315,7 @@ item	AD	FIGHTING_GARB
 item	AE	GLADIATOR_GARB
 item	AF	FIGHTER_ARMOR		武者 與職業 FIGHTER 同譯
 item	B0	DEMONIC_BATTLE_GARB
-item	B1	MARTIAL_GOD_ARMOR	KB: 武神鬥服 (chapters/chapter_26.md)	遊戲名稱為武神護甲；武神 譯 martial god，與 戰神 WAR_GOD 區隔
+item	B1	MARTIAL_GOD_ARMOR		遊戲名稱為武神護甲；武神 譯 martial god，與 戰神 WAR_GOD 區隔
 item	B2	COMBAT_ARMOR
 item	B3	ASSAULT_ARMOR
 item	B4	HEAVY_ARMOR
@@ -330,12 +330,12 @@ item	BC	GLADIATOR_ARMOR
 item	BD	EARTH_ROBE
 item	BE	WATER_ROBE
 item	BF	EARTH_ARMOR
-item	C0	HERB	KB: 草藥 (chapters/)	遊戲名稱為藥草
+item	C0	HERB		遊戲名稱為藥草
 item	C1	RESTORATIVE
 item	C2	REGEN_MEDICINE
 item	C3	HOLY_WATER
 item	C4	ANTIDOTE
-item	C5	ANTI_PARALYTIC	KB: 退麻藥 (chapters/)	遊戲名稱為退麻劑
+item	C5	ANTI_PARALYTIC		遊戲名稱為退麻劑
 item	C6	POWER_POTION
 item	C7	STAMINA_POTION
 item	C8	SPEED_POTION
@@ -426,7 +426,7 @@ place	羅德鎮	RHODE_TOWN		自訂拼寫；ch2 副標與對白
 place	塞拉村	SERA_VILLAGE		自訂拼寫；ch3–5 副標；ch3,4 的對白另作賽拉村
 place	普里茲港	PRITZ_PORT		自訂拼寫；ch6 副標；ch5–7,9 對白
 place	維克勒城	VICKLE_CASTLE		自訂拼寫；ch6
-place	哈斯米爾	HASMIR	KB: 哈斯米爾鎮 (chapters/chapter_13.md)	自訂拼寫；精靈族的都城；ch13 副標；ch12–15,20 對白、結局
+place	哈斯米爾	HASMIR		自訂拼寫；精靈族的都城；ch13 副標；ch12–15,20 對白、結局
 place	拉卡湖	LAKA_LAKE		自訂拼寫；ch15 副標；ch14 對白
 place	蘭迪平原	LANDI_PLAIN		自訂拼寫；ch13,15
 place	史威特平原	SWITT_PLAIN		自訂拼寫；ch17,18
