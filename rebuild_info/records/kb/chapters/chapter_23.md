@@ -56,7 +56,7 @@ commit：78549b37d
 | --- | --- | --- | --- |
 | 沒有城鎮與商店，只問存檔並選擇隊員 | ghidra 0x526CF data_fd2_chapter_no_town_flag_table；ghidra 0x62618-0x62636 data_fd2_chapter_town_metadata_table；src src/field/chtrans.c:347-385 fd2_chapter_transition_menu；run `python tools/kb_overhaul/gen_ch_shops.py --chapter 23` | 修改 | 原稱「battle 章，不走 intro 商店選單」 |
 
-## L93-105 13:2ad72cf06007
+## L93-105 13:d87d93fdb249
 
 commit：d71262ecb
 
@@ -65,7 +65,7 @@ commit：d71262ecb
 | 勝敗條件 | repo program_info/field.md；ghidra 0x20AB9-0x20B13 fd2_chapter_23_post_action | 改成連結 | 原在「特殊機制」與「Post-action handler」各寫一次 |
 | 希爾法必須出場，排在單位 1 | ghidra 0x31CA0-0x31CCA, 0x31D12-0x31D34 fd2_run_recruitment_or_branch_screen；repo program_info/util.md | 修改 | 原只寫 chars[1] 是希爾法 |
 | 首領倒下時全體倒下 | ghidra 0x35352-0x35354 fd2_chapter_event_handler_35__ch23_mech_boss_defeat | 修改 | 原文完全沒有提到事件 0x35 |
-| 機甲守衛帶六個修理套件，範圍內一名剩三分之一以下或兩名以上剩一半以下時可能使用，各恢復 500 | data FDFIELD.DAT[67]+0xD1-0x104；data FDFIELD.DAT[68]+0x14-0x1F；ghidra 0x60BE4-0x60BE9；ghidra 0x1589F-0x15927 fd2_score_item_candidate；ghidra 0x14EF0 fd2_attack_action_dispatch；src src/battle/btl_aisc.c:407-505 fd2_ai_score_item_use；src src/include/battle.h:198-209 | 修改 | 舊文件沒有寫。每名目標剩三分之一以下得 8 分、剩一半以下得 3 分，相加達到 6 分就可能使用 |
+| 機甲守衛帶六個修理套件，範圍內一名剩三分之一以下或兩名以上剩一半以下時可能使用，各恢復 450～499 | data FDFIELD.DAT[67]+0xD1-0x104；ghidra 0x1C947-0x1C98D fd2_apply_hp_heal_and_award_xp；data FDFIELD.DAT[68]+0x14-0x1F；ghidra 0x60BE4-0x60BE9；ghidra 0x1589F-0x15927 fd2_score_item_candidate；ghidra 0x14EF0 fd2_attack_action_dispatch；src src/battle/btl_aisc.c:407-505 fd2_ai_score_item_use；src src/include/battle.h:198-209 | 修改 | 舊文件沒有寫。每名目標剩三分之一以下得 8 分、剩一半以下得 3 分，相加達到 6 分就可能使用 |
 | 援軍事件四次中有兩次落空 | repo program_info/known_bugs.md；ghidra 0x352EC-0x35316 fd2_chapter_event_handler_34__ch23_spawn_cutscene | 改成連結 | 原在三處重複說明成因；各回合的結果只留在「事件」 |
 | 首領死於中毒時過關但沒有第 5 頁 | repo program_info/known_bugs.md；ghidra 0x1A941-0x1A94D fd2_tick_status_effects_and_show_messages | 改成連結 | 原文沒有寫 |
 | 結尾函式不移除還活著的敵人 | ghidra 0x24754-0x24B13 fd2_chapter_23_end | 修改 | 舊文件沒有寫；整個函式只對單位 0x11 標記陣亡（0x24881、0x248FB） |
