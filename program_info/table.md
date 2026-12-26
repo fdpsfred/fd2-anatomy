@@ -87,6 +87,4 @@
 ### 沒有用到的存取函式
 
 `fd2_get_password_answer_entry` @ 0x4DB84 回傳 `data_fd2_ui_password_answer_table`（0x60181～0x602AC）的第 `idx` 筆，每筆
-3 bytes，共 100 筆。原版沒有任何程式呼叫這個函式，執行檔的資料中也沒有它的位址，所以也不會被間接呼叫。沒有其他程式引用這張表。
-每個 byte 都不超過 0x3F。推論這張表是密碼輸入畫面 100 題的答案，每筆是三個小人物的圖塊編號（`FDOTHER.DAT` 第 0x60 筆），
-見 [fdother.md](../resource_info/fdother.md#沒有使用的內容)。
+3 bytes，共 100 筆。沒有任何程式呼叫這個函式，這張表也只有它引用；兩者屬於沒有使用的密碼輸入畫面，見 [cut_content/code.md 的 C001a](../cut_content/code.md#c001a-沒有使用的密碼輸入畫面)。

@@ -57,14 +57,16 @@ commit：cfad94b41
 | 平常的地圖直接從壓縮資料逐格畫 | ghidra 0x121EC-0x12225 fd2_composite_battle_tile_map | 修改 | 原寫由 `fd2_convert_battle_tiles_to_24px` 消費圖磚圖；平常畫地圖不經過它，它只供縮放繪製使用 |
 | 兩個以縮放方式畫地圖的函式先把整張圖磚圖解開，每個圖磚 576 bytes | ghidra 0x2004B fd2_open_tactical_overview_zoom；ghidra 0x21586 fd2_cast_earthquake_spell_with_screen_shake；ghidra 0x1399C-0x13A3F fd2_convert_battle_tiles_to_24px；src src/ui_menu/menufld.c:490,517 fd2_open_tactical_overview_zoom；src src/spell/spellcin.c:89,117-123 fd2_cast_earthquake_spell_with_screen_shake | 修改 | 同上；全程式只有這兩處呼叫它 |
 
-## L90-100 9:da4bb880b6ef
+## L90-100 9:c4bf54b7a513
+
+commit：84e714f53
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 沒有檔頭，每個圖磚 4 bytes，以圖磚編號為索引 | ghidra 0x12E7D-0x12E8E fd2_read_tile_attribute_at_pos；src src/include/battle.h:51-67 | 保留 | |
+| 沒有檔頭，每個圖磚 4 bytes，以圖磚編號為索引 | ghidra 0x12E7D-0x12E8E fd2_read_tile_attribute_at_pos；src src/include/battle.h:53-68 | 保留 | |
 | terrain_class 的值是 0–5，cinematic_terrain 是 0–0x37，reserved_03 都是 0 | run 讀 33 張屬性表共 9366 筆，+1 出現 0–5，+2 出現 0–0x37 之間的 40 種值，+3 全部是 0 | 修改 | 數值範圍沒有錯；欄位改用 src/ 的名稱，並拿掉「恰落在」「純結構補齊」之類的說法 |
-| reserved_03 沒有程式使用 | src src/battle/battle.c:811-830 fd2_read_tile_attribute_at_pos；src src/include/battle.h:60；ghidra 0x12247 fd2_composite_battle_tile_map；ghidra 0x12B52 fd2_blit_animated_tile_at_pos；ghidra 0x4E17B-0x4E182 fd2_flood_fill_neighbor_step；ghidra 0x4E33D-0x4E344 fd2_pathfind_neighbor_step_with_tiebreak | 保留 | |
-| 依座標查一格的函式填 8 bytes：圖磚編號、事件編號、屬性 4 bytes | ghidra 0x12E46-0x12EA2 fd2_read_tile_attribute_at_pos；src src/include/battle.h:138-152 | 修改 | 原寫 +2 是「5-bit terrain_class」；它是地圖格子上的事件編號，與地形類別無關 |
+| reserved_03 沒有程式使用，見 C029 | repo cut_content/story.md；src src/battle/battle.c:815-834 fd2_read_tile_attribute_at_pos；src src/include/battle.h:61；ghidra 0x12247 fd2_composite_battle_tile_map；ghidra 0x12B52 fd2_blit_animated_tile_at_pos；ghidra 0x4E17B-0x4E182 fd2_flood_fill_neighbor_step；ghidra 0x4E33D-0x4E344 fd2_pathfind_neighbor_step_with_tiebreak | 改成連結 | 補上連結；查詢函式會抄出這一格，但沒有呼叫者讀它，細節在 C029 |
+| 依座標查一格的函式填 8 bytes：圖磚編號、事件編號、屬性 4 bytes | ghidra 0x12E46-0x12EA2 fd2_read_tile_attribute_at_pos；src src/include/battle.h:139-153 | 修改 | 原寫 +2 是「5-bit terrain_class」；它是地圖格子上的事件編號，與地形類別無關 |
 
 ## L104-111 8:f18d613cfd8e
 

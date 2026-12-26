@@ -1,15 +1,15 @@
 """Independently re-verify (against the C source, the strongest oracle) that the
-12 FDOTHER outer idx classified as dead in resource_info/fdother.md truly have no
+3 FDOTHER outer idx listed as unused in resource_info/fdother.md truly have no
 loader reference: enumerate EVERY fd2_load_dat_resource(...) call that loads
 FDOTHER and every idx-dispatch table that feeds an FDOTHER index, then check the
-12 candidates appear in none (as literal, computed expr, or table value)."""
+candidates appear in none (as literal, computed expr, or table value)."""
 from __future__ import annotations
 import glob
 import re
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-DEAD = {0x25, 0x26, 0x2B, 0x2C, 0x52, 0x53, 0x55, 0x56, 0x57, 0x60, 0x61, 0x62}
+DEAD = {0x60, 0x61, 0x62}
 FN = "filename_fdother_dat"
 CALL = "fd2_load_dat_resource("
 

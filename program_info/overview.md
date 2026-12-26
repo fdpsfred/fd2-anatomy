@@ -80,11 +80,11 @@
 | +0x02 | `sprite_slot` | 地圖小圖在快取中的編號，見 [rsrc.md](rsrc.md#地圖小圖快取) |
 | +0x03 | `facing` | 面向：0 下、1 左、2 上、3 右 |
 | +0x04 | `walk_phase` | 走向下一格時的畫格，從 1 起算；0 是站著 |
-| +0x05 | `flags` | 0x01 陣亡、0x04 不能行動、0x80 本回合已行動。沒有程式設定 0x04，只有檢查 |
+| +0x05 | `flags` | 0x01 陣亡、0x04 不能行動、0x80 本回合已行動。沒有程式設定 0x04，只有檢查，見 [cut_content/units.md 的 C055](../cut_content/units.md#c055-從來不會出現的不能行動狀態) |
 | +0x06 | `team` | 0 敵方、1 友軍、2 我方 |
 | +0x07 | `form_id` | 目前形態的編號，轉職時改變。用來選頭像、地圖小圖、成長資料與等級上限 |
 | +0x08 | `char_id` | 角色或單位的編號，轉職時不變。用來顯示名稱與尋找角色 |
-| +0x09 | `reserved_09` | 出場時寫 0，沒有自己的用途。單位沒有裝備武器時，這個 byte 可能被當成武器的道具編號讀出，見 [battle.md](battle.md#沒有武器的單位) |
+| +0x09 | `reserved_09` | 出場時寫 0，沒有自己的用途，見 [cut_content/units.md 的 C093](../cut_content/units.md#c093-角色資料裡一個永遠是-0-的欄位)。單位沒有裝備武器時，這個 byte 可能被當成武器的道具編號讀出，見 [battle.md](battle.md#沒有武器的單位) |
 | +0x0A | `inventory[8]` | 道具欄 8 格，每格是旗標與道具編號各 1 byte。旗標 0x40 是裝備中，0x80 是空格 |
 | +0x1A | `spells_known_bitmap[5]` | 會的法術，每個法術 1 位元：第（編號 ÷ 8）個 byte 的第（編號 mod 8）位元 |
 | +0x1F | `race_id` | 種族編號，見 [races.md](../assets/races.md) |

@@ -67,12 +67,14 @@ commit：d43c3ca74
 | 10 個種族的編號、中文名與識別字 | compare 種族；src src/include/common.h:584-595 race_id | 保留 | |
 | 精靈作種族時譯 ELF | src src/include/common.h:586 | 保留 | |
 
-## L144-176 32:19fe9ea89a93
+## L144-176 32:756765df7d27
+
+commit：84e714f53
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 29 個職業的編號、中文名與識別字 | compare 職業；src src/include/common.h:534-564 job_id | 保留 | |
-| 職業 0x00 沒有單位使用 | ghidra 0x61AF9-0x61DA0 data_fd2_battle_enemy_data_table；run 讀出 32 個角色、68 個單位與 36 筆轉職資料的 `job_id`，沒有 0 | 保留 | |
+| 29 個職業的編號、中文名與識別字 | compare 職業；src src/include/common.h:534-564 job_id | 修改 | 0x00 的識別字改正為 `NONE`，原為 `DRAGON`；其餘不變 |
+| 0x00 不是職業，沒有單位使用；這一頁是種族 0x0A 的名稱 | ghidra 0x61AF9-0x61DA0 data_fd2_battle_enemy_data_table；run 讀出 32 個角色、68 個單位與 36 筆轉職資料的 `job_id`，沒有 0；src src/include/common.h:535,583,594；data FDTXT.DAT[0] | 修改 | 改正：原本只寫無單位使用，把「龍」當成職業名稱；種族名稱頁是 `race_id` + 0x8C，種族 0x0A 與職業 0x00 是同一頁 0x96 |
 | 職業 0x08～0x18 沒有要改的既有寫法 | run 在 src/ 搜尋 monk、SwordMaster、Paladin、HolyKnight、ArchMage、DragonKnightL、RuneWarrior、martial-saint、Magician 等，都是 0 處 | 修改 | 刪去既有寫法與「沿用 src」「易混淆」「與名稱表不符」等備註：src/ 的註解都已改掉 |
 | 職業 0x1A 由火龍、雷龍、暗黑龍、魔鬼、惡魔（0x6D）、大惡魔與五個魔神使用，沒有名稱的單位 0x80～0x83 也是 | ghidra 0x61AF9-0x61DA0 data_fd2_battle_enemy_data_table；data FDTXT.DAT[0] | 修改 | 原寫「龍、魔神、魔族 boss 共用」；魔鬼、惡魔、大惡魔是一般的敵人，不是 boss |
 | 職業 0x1B 的名稱頁是兩個全形空白，女村民、男村民、卡納恩三世使用 | data FDTXT.DAT[0]；ghidra 0x61AF9-0x61DA0 data_fd2_battle_enemy_data_table | 保留 | |

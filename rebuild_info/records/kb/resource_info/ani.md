@@ -30,7 +30,9 @@ commit：647bd3fbc
 | +0xA7、+0xA9 是 320、200 | data ANI.DAT[0]+0xA7-0xAA；infer 數值等於畫面寬高，程式沒有讀取這兩欄 | 修改 | 原來直接當成事實，改標明是推論 |
 | +0xAB 是 u16 64000 | data ANI.DAT[0]+0xAB-0xAC；infer 等於 320 × 200，程式沒有讀取這一欄 | 修改 | 原來寫 +0xAC 有一個 u8 0xFA「格式常數」；其實是 +0xAB 起的 u16 0xFA00，也就是 64000 |
 
-## L37-52 15:f40af6bd95b7
+## L37-52 15:cee27f282623
+
+commit：84e714f53
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -45,6 +47,7 @@ commit：647bd3fbc
 | 類型 7 | ghidra 0x36C13-0x36C2B fd2_ani_decoder_chunk_sparse_set_byte | 修改 | 同上 |
 | 類型 8 | ghidra 0x36C2C-0x36C55 fd2_ani_decoder_chunk_sparse_set_run_byte | 修改 | 同上 |
 | 類型 9 | ghidra 0x36C56-0x36C7C fd2_ani_decoder_chunk_sparse_copy_literal | 修改 | 同上 |
+| 9 段動畫沒有用到的四種類型見 C008 | repo cut_content/code.md；run 用 python 依各類型的格式走完 9 段共 289 格，區塊數是類型 1 有 9、4 有 1、6 有 63、7 有 155、8 有 162、9 有 176，沒有 0、2、3、5 | 改成連結 | 補充；原文沒有說明哪些類型沒有用到，細節在 C008 |
 
 ## L54-61 7:9f0eef874477
 

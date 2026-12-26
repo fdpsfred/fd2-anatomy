@@ -19,9 +19,11 @@ commit：cc4d0df30
 
 ## L13-13 1:cf44a678d557
 
+commit：84e714f53
+
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 13 個存取函式；引用它的有 8 個資料夾 | src src/table/table.c:40 fd2_get_item_effect_entry；src src/table/table.c:739 fd2_get_password_answer_entry；src src/anim/anicombt.c:971 fd2_animate_attack_hit_sequence；src src/battle/battle.c:536 fd2_calculate_combat_hit_outcome；src src/field/chtrans.c:68 fd2_cutscene_event_trigger；src src/gfx/rndmenu.c:301 fd2_render_shop_item_grid；src src/input/input.c:948 fd2_wait_for_action_target_input；src src/save/save.c:575 fd2_load_state_from_selected_slot；src src/spell/spelleff.c:54 fd2_apply_use_effect_dispatch；src src/ui_menu/shop.c:324 fd2_run_buy_item_menu；ghidra 0x4E56C fd2_get_item_effect_entry | 修改 | 原寫「各子系統」，改成逐一列出 |
+| 13 個存取函式；引用它的有 8 個資料夾 | src src/table/table.c:40 fd2_get_item_effect_entry；src src/table/table.c:742 fd2_get_password_answer_entry；src src/anim/anicombt.c:972 fd2_animate_attack_hit_sequence；src src/battle/battle.c:540 fd2_calculate_combat_hit_outcome；src src/field/chtrans.c:68 fd2_cutscene_event_trigger；src src/gfx/rndmenu.c:301 fd2_render_shop_item_grid；src src/input/input.c:949 fd2_wait_for_action_target_input；src src/save/save.c:575 fd2_load_state_from_selected_slot；src src/spell/spelleff.c:54 fd2_apply_use_effect_dispatch；src src/ui_menu/shop.c:325 fd2_run_buy_item_menu；ghidra 0x4E56C fd2_get_item_effect_entry | 修改 | 原寫「各子系統」，改成逐一列出 |
 
 ## L14-14 1:989df763d54c
 
@@ -107,11 +109,13 @@ commit：cc4d0df30
 | 內容是復活費用、第二種轉職所需的道具、城鎮設施選單的選項位置 | src src/table/uitab.c:40 data_fd2_ui_per_job_revive_cost_table；src src/table/uitab.c:59 data_fd2_ui_per_basic_form_class_change_key_item_id_table；src src/table/uitab.c:72 data_fd2_ui_town_menu_option_x_offset_table_a | 修改 | 原寫「選單模板」「intro 對話角落偏移」；選單模板在 src/ 是各選單函式的區域陣列初值，偏移表是城鎮設施選單的四個選項 |
 | 代表是 0x5266B 的復活費用表；引用它的資料夾 | ghidra 0x5266B data_fd2_ui_per_job_revive_cost_table；ghidra 0x16F65-0x16F81 fd2_field_command_menu_loop；src src/anim/aniui.c:360 fd2_animate_town_menu_options_spread；src src/gfx/rndmenu.c:804 fd2_render_revive_members_grid；src src/input/input.c:347 fd2_wait_input_with_town_menu_blink；src src/ui_menu/promote.c:931 fd2_run_revive_menu_main | 修改 | 原本的代表是 0x51E9F；那 16 bytes 是戰場指令選單函式的區域陣列初值，src/ 已沒有這個全域 |
 
-## L26-26 1:dbea04cac1e3
+## L26-26 1:553a35728fe5
+
+commit：84e714f53
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 沒有程式使用的表，只有 `table` 的存取函式引用 | src src/table/orphan.c:17 data_fd2_ui_password_answer_table；ghidra 0x60181 data_fd2_ui_password_answer_table；src src/table/table.c:741 fd2_get_password_answer_entry | 保留 |  |
+| 沒有程式使用的表，只有 `table` 的存取函式引用 | src src/table/orphan.c:19 data_fd2_ui_password_answer_table；ghidra 0x60181 data_fd2_ui_password_answer_table；src src/table/table.c:744 fd2_get_password_answer_entry；run 0x60181 的交叉參考只有 0x4DB92 | 修改 | 表的名稱改正：原為看不出用途的 packed3 表，它是密碼輸入畫面的答案表 |
 
 ## L28-29 2:2655297e5c0e
 
@@ -250,13 +254,15 @@ commit：ea8993bc5
 | 攻擊動畫腳本共 6 段、連續放在 0x619A9，好幾種武器共用；先是步數，每步是圖號與音效編號，0xFF 不播 | ghidra 0x619A9 data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b；src src/table/btltab3.c:459-504；src src/anim/anicombt.c:970-990 fd2_animate_attack_hit_sequence | 修改 | 原文沒有寫，知識庫其他地方也沒有，補上 |
 | 過場腳本從 0x62980 連續放到 0x634D1 | ghidra 0x62980-0x634D1；src src/table/chtab3.c:101 cutscene_event_script_data | 修改 | 原文沒有寫，補上 |
 
-## L89-91 3:668ca57be4aa
+## L89-90 2:9cdd221edf25
+
+commit：84e714f53
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 回傳 0x60181～0x602AC 的第 `idx` 筆，每筆 3 bytes，共 100 筆 | ghidra 0x4DB84-0x4DB9B fd2_get_password_answer_entry；src src/table/orphan.c:17 data_fd2_ui_password_answer_table | 保留 |  |
-| 沒有任何程式呼叫，資料中也沒有它的位址，所以不會被間接呼叫 | run 以 Ghidra 查對 0x4DB84 的引用是 0 筆，並在全部記憶體區塊搜尋 84 DB 04 00，找到 0 處 | 修改 | 原寫「可能經章節腳本的間接呼叫觸及」；搜尋不到它的位址，這個可能不成立 |
-| 用途不明，每個 byte 都不超過 0x3F | data FD2.EXE+0x53F81-0x540AC | 修改 | 原文沒有寫，補上 |
+| 回傳 0x60181～0x602AC 的第 `idx` 筆，每筆 3 bytes，共 100 筆 | ghidra 0x4DB84-0x4DB9B fd2_get_password_answer_entry；src src/table/orphan.c:19 data_fd2_ui_password_answer_table；src src/table/table.c:742-745 fd2_get_password_answer_entry | 修改 | 函式與表的名稱改正：原為看不出用途的 packed3 表 |
+| 沒有任何程式呼叫這個函式，這張表也只有它引用 | run 以 Ghidra 查對 0x4DB84 的引用是 0 筆，並在全部記憶體區塊搜尋 84 DB 04 00，找到 0 處；run 0x60181 的交叉參考只有 0x4DB92 | 修改 | 原寫「可能經章節腳本的間接呼叫觸及」；搜尋不到它的位址，這個可能不成立 |
+| 屬於沒有使用的密碼輸入畫面，見 C001a | repo cut_content/code.md；src src/table/orphan.c:12-18；data FD2.EXE+0x53F81-0x540AC | 改成連結 | 改正：原寫用途不明、每個 byte 不超過 0x3F；C001a 推論它是 100 題各三個小人物編號（0～0x3F）的答案表，說明的正本在條目 |
 
 ## 刪除
 

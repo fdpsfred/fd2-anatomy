@@ -20,7 +20,7 @@
 ## 除錯輸出
 
 `fd2_debug_print_ans_and_length(value)` 把整數轉成十進位文字，以 `printf` 印出 ` Ans = <文字>,   Length = <字數>`，
-再以 `getch` 等一個按鍵。原版沒有任何呼叫者，遊戲中不會執行。
+再以 `getch` 等一個按鍵。原版沒有任何呼叫者，見 [cut_content/code.md 的 C054](../cut_content/code.md#c054-印出數字與字數的除錯功能)。
 
 ## 隊伍名單與戰場陣列
 

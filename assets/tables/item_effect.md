@@ -27,7 +27,7 @@ Ghidra 型別 `item_effect[215]`，struct `item_effect` 定義在 `src/include/t
 | +18 | 1 | area | K6 | 以選定的格為中心的影響範圍，範圍代碼 |
 | +19 | 2 | price | MM | 買價（uint16）；賣價是買價 × 3 / 4，捨去小數 |
 | +21 | 1 | player_target_side | — | 使用對象的隊伍篩選值，只有玩家的道具指令讀；每一筆都與 target_side 相同 |
-| +22 | 1 | unknown_16 | — | 沒有程式讀取，每一筆都是 0 |
+| +22 | 1 | unknown_16 | — | 沒有程式讀取，每一筆都是 0，見 [cut_content/items.md 的 C094](../../cut_content/items.md#c094-道具資料最後一個全部是-0-的欄位) |
 
 ### 道具類型
 

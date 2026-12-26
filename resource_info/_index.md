@@ -47,5 +47,5 @@
 
 `img/` 是上面文件引用的圖片：
 
-- `img/fdother_dead_*.png`：3 張，FDOTHER.DAT 中的殘留內容，由 `fdother.md` 引用。
+- `img/fdother_dead_*.png`：3 張，FDOTHER.DAT 中沒有使用的圖，由 `fdother.md` 引用。
 - `img/verdiff_figani_*.png`：4 張，索爾與哈諾姿勢圖的兩版對照，由 `version_diff.md` 引用。

@@ -13,7 +13,9 @@ commit：fcd1267f2
 | 檔案 offset 的換算見 `_index.md` | repo assets/tables/_index.md；data FD2.EXE+0x540AD-0x553FD | 保留 | |
 | 只經由存取函式讀，回傳 `&table[編號]`，不檢查範圍 | ghidra 0x4E56C-0x4E582 fd2_get_item_effect_entry；src src/table/table.c:40-43 fd2_get_item_effect_entry | 修改 | 補上不檢查編號範圍；整個程式對 0x602AD 的引用只有 0x4E579 |
 
-## L12-30 19:1362fe8f7c04
+## L12-30 19:0d9f6a3f8730
+
+commit：84e714f53
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -31,6 +33,7 @@ commit：fcd1267f2
 | `price` 是買價，賣價是 × 3 / 4 並捨去小數 | ghidra 0x2F22A-0x2F22E fd2_run_buy_item_menu；ghidra 0x2F7BE-0x2F7D6 fd2_run_sell_item_menu | 保留 | |
 | `player_target_side` 只有玩家的道具指令讀，每一筆都與 `target_side` 相同 | ghidra 0x1BD24, 0x1BD4F, 0x1BD76 fd2_item_command_menu_dispatch；ghidra 0x602AD-0x615FD data_fd2_battle_item_effect_table | 保留 | |
 | `unknown_16` 沒有程式讀取，每一筆都是 0 | ghidra 0x602AD-0x615FD data_fd2_battle_item_effect_table；src src/include/table.h:48 | 保留 | |
+| `unknown_16` 的條目見 C094 | repo cut_content/items.md | 改成連結 | 新增的連結 |
 
 ## L34-68 35:3c881f91f1ce
 

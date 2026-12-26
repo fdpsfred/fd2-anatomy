@@ -39,15 +39,19 @@ commit：c530ae994
 | --- | --- | --- | --- |
 | 各道具對應的轉職見 `assets/jobs.md` | repo assets/jobs.md；ghidra 0x526A7-0x526B8 data_fd2_ui_per_basic_form_class_change_key_item_id_table | 改成連結 | 道具與轉職的對照在 `assets/jobs.md`「轉職物品」 |
 
-## L32-37 5:559d5a6ec302
+## L32-37 5:13a1eff58578
+
+commit：84e714f53
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 第 7 與第 25 筆是蘭斯洛特的位置，他不會成為候選人 | ghidra 0x317F0-0x317F3 fd2_build_promotion_candidates_with_targets | 修改 | 原文沒有指出這兩筆用不到 |
 | 第 34 與第 35 筆是凱拉斯與米亞斯多德持有道具時的位置，兩人在道具表中的值是 0xFF | ghidra 0x526B7-0x526B8 data_fd2_ui_per_basic_form_class_change_key_item_id_table；src src/table/uitab.c:59-62 data_fd2_ui_per_basic_form_class_change_key_item_id_table | 修改 | 原寫「最後兩筆是 alt-path 專用的轉職」，會讓人以為拿得到；這兩人沒有對應的轉職道具 |
 | 程式仍會拿 0xFF 去比對道具欄 | ghidra 0x3180A-0x31821 fd2_build_promotion_candidates_with_targets | 修改 | 原文沒有寫，補上 |
-| 比對只看前面有道具的格子，所以用不到這兩筆（推論） | ghidra 0x31876-0x3189A fd2_find_inventory_slot_with_item；ghidra 0x1B8A6-0x1B8E6 fd2_count_occupied_inventory_slots；ghidra 0x1B8E7-0x1B92C fd2_remove_inventory_slot_at；src src/battle/btl_init.c:318-333 fd2_init_runtime_char_from_base_growth；src src/ui_menu/status.c:166-180 fd2_add_item_to_inventory | 修改 | 補上理由：加入時道具從前面排起、移除時後面的往前補、取得時放進第一個空格；沒有逐一追蹤所有改寫道具欄的地方，所以正文標明是推論 |
+| 比對只看前面有道具的格子，而沒有編號 0xFF 的道具，所以不會相符 | ghidra 0x31876-0x3189A fd2_find_inventory_slot_with_item；ghidra 0x1B8A6-0x1B8E6 fd2_count_occupied_inventory_slots；ghidra 0x1B8E7-0x1B92C fd2_remove_inventory_slot_at；src src/battle/btl_init.c:318-333 fd2_init_runtime_char_from_base_growth；src src/ui_menu/status.c:166-180 fd2_add_item_to_inventory；ghidra 0x61DA1-0x620A0 data_fd2_battle_character_base_table；run 逐筆列出玩家取得道具的全部來源，編號都不超過 0xD6 | 修改 | 加入時道具從前面排起、移除時後面的往前補、取得時放進第一個空格。原本標明是推論，因為沒有追蹤全部來源；C059 的驗證查完了初始道具、出場紀錄、商店、寶物、掉落與事件，改寫成結論 |
 | 用不到的四筆是形態 0x27、0x39、0x42、0x43 | ghidra 0x31565-0x31569 fd2_run_class_promotion_menu_main | 修改 | 補上；第 7、25、34、35 筆各加 0x20 |
+| 蘭斯洛特的兩種轉職形態見 C090 | repo cut_content/units.md | 改成連結 | 新增的連結 |
+| 凱拉斯與米亞斯多德的第二種轉職見 C059 | repo cut_content/units.md | 改成連結 | 新增的連結 |
 
 ## L39-41 3:02738ac2446f
 

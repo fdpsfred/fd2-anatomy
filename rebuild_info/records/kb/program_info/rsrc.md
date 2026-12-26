@@ -172,14 +172,17 @@ commit：ea8993bc5
 | 載入頭像，左右翻轉後畫上去，再滑入對話框 | ghidra 0x1966A-0x196C7 fd2_dialog_open_speaker_portrait | 修改 | 補上左右翻轉 |
 | 0x80～0x84 是城鎮設施的說話者，位置固定在上半部，其他編號畫在下方對話框 | ghidra 0x195FC-0x19660 fd2_dialog_open_speaker_portrait；src src/include/common.h:515-519；repo resource_info/dato.md | 改成連結 | 原寫「五個固定座標的劇情角色特例」，其實是城鎮設施的說話者 |
 
-## L162-167 5:7d27181918f0
+## L162-167 5:f70e47db5aa9
+
+commit：84e714f53
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 只有 `fd2_title_attract_and_main_menu` 呼叫，用在片頭 | ghidra 0x1FAE8, 0x1FB49, 0x1FB6C fd2_title_attract_and_main_menu；run 0x1F81E 的交叉參考只有這三處 | 修改 | 原寫「用於結局過場」 |
-| `palette_idx` 不是 −1 時清畫面並載入調色盤；沒有呼叫者傳 −1 | ghidra 0x1F828-0x1F85A fd2_load_and_fade_in_cinematic_image；src src/anim/aniend.c:153-182 fd2_title_attract_and_main_menu | 修改 | 補上沒有呼叫者傳 −1 |
+| `palette_idx` 不是 −1 時清畫面並載入調色盤；沒有呼叫者傳 −1 | ghidra 0x1F828-0x1F85A fd2_load_and_fade_in_cinematic_image；ghidra 0x1FAE2, 0x1FB43, 0x1FB51, 0x1FB66, 0x1FB74, 0x1FB89 fd2_title_attract_and_main_menu；src src/anim/aniend.c:153-182 fd2_title_attract_and_main_menu | 修改 | 補上沒有呼叫者傳 −1 |
 | 套用調色盤、播放動畫，再淡出到全黑 | ghidra 0x1F85F-0x1F87F fd2_load_and_fade_in_cinematic_image | 保留 | |
 | 結尾沒有 `RET`，直接接著執行 `fd2_play_palette_fade_to_black`，`src/` 寫成呼叫 | ghidra 0x1F87F fd2_load_and_fade_in_cinematic_image；ghidra 0x1F882 fd2_play_palette_fade_to_black；src src/rsrc/rsrc.c:634 fd2_load_and_fade_in_cinematic_image | 保留 | |
+| 沒有用到的 −1 設定見 C061 | repo cut_content/code.md | 改成連結 | 新增的連結 |
 
 ## L171-176 5:188205b97a8a
 

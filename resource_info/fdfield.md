@@ -101,10 +101,12 @@ chapter_id 0–29 是第 1–30 章，比章號小 1。另外三個 chapter_id �
 | +0x53 | 16 × 3 | `pickups` | 寶物 |
 | +0x83 | N × 0x1A | `spawn_records` | 出場紀錄 |
 
-程式只讀前 `spawn_record_count` 筆出場紀錄（0x10BCC）。有兩份檔案在後面還有多的紀錄，永遠不會出場：
+程式只讀前 `spawn_record_count` 筆出場紀錄（0x10BCC）。有三份檔案在後面還有多的紀錄，永遠不會出場：
 
 - 第 1 章與 chapter_id 31 各多 1 筆，兩筆的內容完全相同（char_id 0x4C，出場群組 10）。
 - chapter_id 32 多 10 筆，內容都是盜賊（char_id 0x60，出場群組 255）。
+
+第 1 章與 chapter_id 31 另有列在筆數之內、卻不會出場的單位，見 [cut_content/story.md 的 C073](../cut_content/story.md#c073-第-1-章名單中沒有出場的獸人隊長與敵方士兵) 與 [C035](../cut_content/story.md#c035-序章草地場景名單中沒有出場的五名夥伴與十三個單位)。
 
 chapter_id 31 的回合事件、踩格事件與寶物三張表和第 1 章完全相同，但它不進入戰鬥，這些資料沒有作用。
 
@@ -160,17 +162,17 @@ AI 類別 5 的單位走到寶物格時由 `fd2_enemy_turn_action_dispatcher` @ 
 | +0x00 | 1 | `team` | 0 敵方、1 友軍、2 我方 |
 | +0x01 | 1 | `char_id` | 小於 0x44 是角色，能力值由角色基礎值與成長表算出；0x44 以上是 `enemy_data[char_id − 0x44]` |
 | +0x02 | 1 | `ai_tile_event` | AI 類別 5 要去取的寶物編號 |
-| +0x03 | 1 | `reserved_03` | 沒有程式讀取；檔案裡多半是 1，也有 2、11、255 |
+| +0x03 | 1 | `reserved_03` | 沒有程式讀取，見 [cut_content/units.md 的 C015](../cut_content/units.md#c015-出場單位資料裡沒有作用的一項設定) |
 | +0x04 | 1 | `level` | 等級 |
 | +0x05 | 8 | `item_ids` | 8 格道具，0xFF 表示空格 |
 | +0x0D | 4 | `spells_known_bitmap` | 會用的法術，每個位元一個法術 |
 | +0x11 | 1 | `ai_class` | 低 4 位元是 AI 類別（`src/include/common.h` 的 `enum ai_class`），0x40 與 0x80 是旗標 |
 | +0x12 | 1 | `ai_param1` | AI 類別的參數，見下 |
 | +0x13 | 1 | `ai_param2` | AI 類別的參數，見下 |
-| +0x14 | 1 | `reserved_14` | 沒有程式讀取，都是 0 |
+| +0x14 | 1 | `reserved_14` | 沒有程式讀取，都是 0，見 [cut_content/units.md 的 C016](../cut_content/units.md#c016-單位出場設定裡兩個一直空著的欄位) |
 | +0x15 | 1 | `spawn_group` | 出場群組，見下 |
 | +0x16 | 3 | `drop` | 被擊倒時的掉落物，格式同寶物的 `drop_record` |
-| +0x19 | 1 | `reserved_19` | 沒有程式讀取，都是 0 |
+| +0x19 | 1 | `reserved_19` | 同 +0x14 |
 
 **道具**：前兩格視為已裝備。`item_ids[0]` 是 0xFF 時，`item_ids[1]` 改放到第 1 格，第 2 格留空（0x10F06–0x10F31）。
 這時第 2 格只寫空格旗標 0x80，道具編號不寫，保留記憶體原來的值，所以判斷空格要看旗標，不能看編號是不是 0xFF。

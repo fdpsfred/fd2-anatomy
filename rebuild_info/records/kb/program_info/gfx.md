@@ -176,22 +176,25 @@ commit：ea8993bc5
 | --- | --- | --- | --- |
 | 0x51A83 決定畫什麼 | ghidra 0x122DC-0x12337 fd2_paint_cursor_overlay_pattern | 修改 | 原本只有「游標高亮／範圍指示」一句 |
 
-## L127-133 7:7b534e8e490c
+## L127-134 8:b30e55b5840d
+
+commit：84e714f53
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 各個值的畫法 | src src/gfx/rndscene.c:148-205 fd2_paint_cursor_overlay_pattern；ghidra 0x122DC-0x126F1 fd2_paint_cursor_overlay_pattern；data FDOTHER.DAT[1] | 修改 | 原本沒有寫，補上 |
 | 值是效果範圍加 2 | ghidra 0x15139-0x15140 fd2_execute_ai_item_use | 修改 | 同上 |
 | 6 只改 `range_mark` | ghidra 0x126D0-0x126F1 fd2_paint_cursor_overlay_pattern | 修改 | 同上 |
+| 7、9、11 不畫，電腦施放範圍 5、7、9 的法術時出現 | ghidra 0x153AA-0x153B1 fd2_execute_ai_offensive_spell；ghidra 0x122E6-0x126F6 fd2_paint_cursor_overlay_pattern；ghidra 0x61A43-0x61A57 data_fd2_battle_spell_effect_table；src src/include/battle.h:32-45 | 修改 | 補上，原本只列到 6；範圍大於 3 的只有法術 0x0A～0x0C，道具的範圍最大是 4，得到 6 |
 
-## L135-135 1:29ea80f2f471
+## L136-136 1:29ea80f2f471
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 視窗外不畫 | ghidra 0x126F7 | 修改 | 原本沒有寫，補上 |
 | 游標圖是 FDOTHER.DAT[1] | ghidra 0x25C7D-0x25C92 main | 保留 | |
 
-## L139-139 1:131d2bfbc869
+## L140-140 1:131d2bfbc869
 
 commit：ea8993bc5
 
@@ -199,7 +202,7 @@ commit：ea8993bc5
 | --- | --- | --- | --- |
 | 依陣列順序畫活著的單位 | ghidra 0x127A9-0x127DF fd2_composite_all_chars_overlay | 保留 | |
 
-## L141-143 3:b28e5b1487cf
+## L142-144 3:b28e5b1487cf
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -207,7 +210,7 @@ commit：ea8993bc5
 | 麻痺的單位固定第 0 格並抖動 | ghidra 0x127F9-0x12810, 0x128E7-0x128EF, 0x12914-0x1291C fd2_paint_char_sprite_at_world_pos | 修改 | 同上 |
 | 已行動的單位變灰暗 | ghidra 0x12945-0x12970 fd2_paint_char_sprite_at_world_pos | 修改 | 同上 |
 
-## L145-146 2:e178efc41069
+## L146-147 2:e178efc41069
 
 commit：ea8993bc5
 
@@ -216,26 +219,26 @@ commit：ea8993bc5
 | 重畫所在格、上面一格與正要走進的格子 | ghidra 0x129EC-0x12C20 fd2_redraw_terrain_tiles_under_chars；src src/gfx/rndscene.c:379-420 fd2_redraw_terrain_tiles_under_chars | 修改 | 原本只說重畫蓋住角色的圖塊，補上是哪些格子 |
 | 飛行與死亡的單位略過，但可能被別的單位帶到 | ghidra 0x127D9 fd2_composite_all_chars_overlay；src src/gfx/rndscene.c:379-420 fd2_redraw_terrain_tiles_under_chars | 修改 | 同上；重畫在所有單位都畫完之後，而且不分格子上是哪個單位的圖 |
 
-## L150-151 2:fd16bb68a672
+## L151-152 2:fd16bb68a672
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 面板的內容 | src src/gfx/rndstat.c:711-800 fd2_render_terrain_info_hud_panel | 修改 | 原本只有名稱，補上內容 |
 | 沼澤怪物與友軍的龍不顯示 | repo assets/races.md | 改成連結 | 原本沒有寫，補上結論；完整的例外清單在 races.md |
 
-## L153-153 1:44b39e436283
+## L154-154 1:44b39e436283
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 面板避開游標的條件 | ghidra 0x1AD2A-0x1AD5A fd2_render_terrain_info_hud_panel | 修改 | 原本沒有寫，補上 |
 
-## L155-155 1:d009bf4d13de
+## L156-156 1:d009bf4d13de
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 兩個旗標都不是 0 才畫 | ghidra 0x1AD0C-0x1AD24 fd2_render_terrain_info_hud_panel | 修改 | 同上 |
 
-## L157-160 4:6d736d2676b6
+## L158-161 4:6d736d2676b6
 
 commit：ea8993bc5
 
@@ -244,13 +247,13 @@ commit：ea8993bc5
 | 0x51AAB 是玩家的選項 | ghidra 0x17306, 0x173BA fd2_game_options_menu_loop | 修改 | 同上 |
 | 0x51AAC 只有這裡讀，以及設成 0 的場合 | run 列出 0x51AAC 的交叉參考，1 個讀取、14 個寫入；ghidra 0x25DDE-0x25E5E main；ghidra 0x25F04-0x25F2E, 0x260DE-0x26112 fd2_main_menu_dispatcher；ghidra 0x135B4-0x135D4 fd2_check_all_player_acted_or_incapacitated；ghidra 0x170BA-0x17163, 0x1726B-0x17277 fd2_field_command_menu_loop | 修改 | 同上 |
 
-## L164-164 1:fc8d6510f0b7
+## L165-165 1:fc8d6510f0b7
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 以基本調色盤計算後寫入 0x3C8、0x3C9，不改動它 | src src/gfx/palette.c:75-90 fd2_set_vga_palette_range；ghidra 0x286BD-0x28783 fd2_interpolate_palette_range_toward_color | 修改 | 原本只對 0x11D40 寫了埠號 |
 
-## L166-176 10:a5a1c139ebc6
+## L167-177 10:a5a1c139ebc6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -261,27 +264,27 @@ commit：ea8993bc5
 | 淡入 65 步，每步 2 毫秒 | ghidra 0x1F530-0x1F554 fd2_play_palette_fade_in | 修改 | 原表沒有列 |
 | 0x25052 由亮還原，只用在第 27 章結束 | ghidra 0x2505E-0x25088 fd2_palette_overbright_settle_step_loop；run 列出 0x25052 的交叉參考，6 個都在 fd2_chapter_27_end | 修改 | 原表沒有列 |
 
-## L178-179 2:0d633bfac29e
+## L179-180 2:0d633bfac29e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 0x203BD 把 256 色設成同一色 | src src/gfx/palette.c:117-135 fd2_set_full_vga_palette_to_color | 修改 | 原表沒有列 |
 | 0x4DB9C 改的是緩衝區的像素 | ghidra 0x4DB9C-0x4DBB8 fd2_apply_palette_remap_run | 修改 | 同上 |
 
-## L183-184 2:246beafd5a20
+## L184-185 2:246beafd5a20
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 至少 2 tick 一步，16 步，改寫 0xE0～0xEF | ghidra 0x4DFCC-0x4E030 fd2_update_palette_cycle_anim | 修改 | 原本只寫「16-color top-range 循環」，補上範圍與速度 |
 
-## L186-186 1:6748f2427ebd
+## L187-187 1:6748f2427ebd
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 31 色都是相近的藍色 | ghidra 0x60003 | 修改 | 原寫用於水、熔岩與火；表裡沒有紅色或黃色 |
 | 主要用在水面與第 29、30 章的背景 | data FDOTHER.DAT[55]；run 自寫腳本掃描每張地圖實際擺放的圖磚與各張背景用到的顏色（FDSHAP.DAT、FDFIELD.DAT、FDOTHER.DAT），並畫出第 1、3、6、15、17、28 章的地圖檢視 | 修改 | 同上 |
 
-## L188-188 1:9ba4791b5661
+## L189-189 1:9ba4791b5661
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

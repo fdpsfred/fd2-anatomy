@@ -25,11 +25,13 @@ commit：c530ae994
 | 名稱是第 `job_id` + 0x96 頁 | ghidra 0x1822C-0x1823C fd2_render_full_char_stat_panel；src src/include/dialog.h:17；data FDTXT.DAT[0] | 保留 | |
 | 顯示在狀態畫面、復活名單與轉職選單等處 | ghidra 0x1822C-0x1823C fd2_render_full_char_stat_panel；ghidra 0x30B07-0x30B17 fd2_render_revive_members_grid；ghidra 0x31128-0x31137 fd2_render_promote_candidates_grid；ghidra 0x2C8D3 fd2_play_final_chapter_30_ending | 修改 | 原文沒有寫，補上；「等處」包含轉職完成的對話與結局的角色卡 |
 
-## L17-47 31:a6fc6a0d62bf
+## L17-47 31:ebd597e64a69
+
+commit：84e714f53
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 29 個職業的名稱、識別字、魔法抗性、暴擊率、復活單價、角色與單位 | compare 職業 | 修改 | 原本的名稱表與數值表合成一張，補上 0x1B、0x1C、識別字、復活單價與使用的角色和單位。0x1B 原寫「村民」、0x1C 原寫「達克塞」，那是使用者而不是職業名稱，而且 0x1B 漏了卡納恩三世；沒有抗性的職業原本有「—」與「0%」兩種寫法，統一成 0%。原有的抗性與暴擊率數字全部正確 |
+| 29 個職業的名稱、識別字、魔法抗性、暴擊率、復活單價、角色與單位 | compare 職業 | 修改 | 原本的名稱表與數值表合成一張，補上 0x1B、0x1C、識別字、復活單價與使用的角色和單位。0x1B 原寫「村民」、0x1C 原寫「達克塞」，那是使用者而不是職業名稱，而且 0x1B 漏了卡納恩三世；沒有抗性的職業原本有「—」與「0%」兩種寫法，統一成 0%。原有的抗性與暴擊率數字全部正確。0x00 的識別字改正為 `JOB_NONE`：原為 `JOB_DRAGON`，但它不是職業，「龍」是種族 0x0A 的名稱 |
 
 ## L49-55 7:825bf932b922
 
@@ -41,11 +43,15 @@ commit：c530ae994
 | 復活的流程見 `town_menu.md` | repo program_info/town_menu.md | 改成連結 | 新增的指引，正本是「教會復活」 |
 | 「角色」與「其他單位」兩欄的意義 | ghidra 0x61DA1 data_fd2_battle_character_base_table；ghidra 0x61AF9 data_fd2_battle_enemy_data_table；src src/include/common.h:453-523 | 修改 | 新增的欄位說明 |
 
-## L57-61 4:d0852ca8898b
+## L57-62 5:35ad1d37aea1
+
+commit：84e714f53
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 0x00 沒有任何單位使用，火龍、雷龍、暗黑龍的職業是 0x1A | ghidra 0x61AF9-0x61DA0 data_fd2_battle_enemy_data_table；ghidra 0x61DA1-0x620A0 data_fd2_battle_character_base_table；ghidra 0x615FE-0x61645 data_fd2_battle_class_promotion_data_table；data FDTXT.DAT[0] | 保留 | |
+| 0x00 不是職業，沒有任何單位使用；火龍、雷龍、暗黑龍的職業是 0x1A | ghidra 0x61AF9-0x61DA0 data_fd2_battle_enemy_data_table；ghidra 0x61DA1-0x620A0 data_fd2_battle_character_base_table；ghidra 0x615FE-0x61645 data_fd2_battle_class_promotion_data_table；data FDTXT.DAT[0]；src src/include/common.h:535 | 修改 | 改正：原寫 0x00「龍」，把它當成沒有人用的職業；三張資料表都沒有 0，名稱其實屬於種族 |
+| 名稱頁 0x96 就是種族 0x0A「龍」的名稱頁 | src src/include/common.h:535,583,594；src src/gfx/rndstat.c:235-236 fd2_render_full_char_stat_panel；data FDTXT.DAT[0] | 修改 | 新增；種族名稱頁是 `race_id` + 0x8C，0x0A 正好是 0x96 |
+| 移動消耗表第 0 列全部是 1，攻擊、法術與道具計算距離時用這一列 | ghidra 0x61646-0x61659 data_fd2_battle_movement_cost_table；ghidra 0x14852-0x1485D fd2_compute_aoe_targets；ghidra 0x159A5-0x159AF fd2_ai_score_offensive_spell；src src/ui_menu/menu.c:575,611；src src/spell/spellsel.c:396；src src/ui_menu/status.c:698 | 修改 | 新增；初稿只寫法術與道具，漏了攻擊 |
 | 魔法抗性、暴擊率、復活單價以 `job_id` − 1 查表，沒有 0x00 的資料 | ghidra 0x1C7AB fd2_calc_magic_damage；ghidra 0x1ED38-0x1ED3D fd2_execute_attack_damage_calculation；ghidra 0x2A00F-0x2A014 fd2_calculate_combat_hit_outcome；ghidra 0x30EDD-0x30EE1 fd2_run_revive_menu_main | 修改 | 內容相同，補上復活單價 |
 | 0x1B 的名稱頁是兩個全形空白 | data FDTXT.DAT[0]；src src/include/common.h:562 | 保留 | |
 | 0x1C 的名稱與 0x1A 相同，都是「？？？」 | data FDTXT.DAT[0]；src src/include/common.h:561-563 | 修改 | 原文說 0x1C 超出名稱表的範圍，又說它的名稱頁是「？？？」，前後矛盾；它有自己的名稱頁 |

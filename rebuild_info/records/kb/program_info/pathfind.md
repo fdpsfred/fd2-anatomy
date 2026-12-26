@@ -51,7 +51,9 @@ commit：4f5d16f7f
 | 距離計算的步數是該項資料的距離或範圍值 | ghidra 0x15A4F fd2_ai_score_offensive_spell；ghidra 0x14829-0x14849 fd2_compute_aoe_targets；src src/spell/spellsel.c:396-457 | 修改 | 新增；原文把步數一律說成移動力 |
 | AI 找遠處目標固定用 28 步 | ghidra 0x141A8 fd2_ai_seek_optimal_position；ghidra 0x14C72 fd2_ai_walk_to_target_tile；src src/include/battle.h:235 | 保留 | |
 
-## L61-67 6:1b48447c9cb1
+## L61-67 6:9bb0ce6f5bca
+
+commit：84e714f53
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -60,7 +62,7 @@ commit：4f5d16f7f
 | 飛行單位改用龍騎士 | ghidra 0x14BBB-0x14BC7 fd2_ai_walk_to_target_tile；src src/include/common.h:554 | 修改 | 原寫「class 0x13（飛行類成本列）」；0x13 是職業編號，龍騎士 |
 | 哪些單位會飛 | repo program_info/battle.md | 改成連結 | 正本是 battle.md；原本在這裡重述判定的條件 |
 | 達克塞改用劍士或鬥士，兩列內容相同 | ghidra 0x18902 fd2_player_action_menu_loop；ghidra 0x14BD5 fd2_ai_walk_to_target_tile；src src/include/common.h:441,536,551；run 比較 0x61646 起第 1 列與第 0x10 列的 20 bytes，相同 | 修改 | 原寫「特定特殊單位（id 0x1C）」與「0x10 特殊單位列」；是達克塞與鬥士 |
-| 計算距離時固定用第 0 列，每種地形都花 1 | ghidra 0x14852-0x14854 fd2_compute_aoe_targets；ghidra 0x159A5-0x159A7 fd2_ai_score_offensive_spell；ghidra 0x61646-0x61659 data_fd2_battle_movement_cost_table | 修改 | 新增；原文沒有寫 |
+| 計算距離時固定用第 0 列，每種地形都花 1 | ghidra 0x14852-0x14854 fd2_compute_aoe_targets；ghidra 0x159A5-0x159A7 fd2_ai_score_offensive_spell；ghidra 0x61646-0x61659 data_fd2_battle_movement_cost_table；src src/include/common.h:535 | 修改 | 改正：原寫第 0 列（龍）；0x00 不是職業，識別字是 `JOB_NONE` |
 
 ## L69-80 10:047249aea208
 

@@ -63,20 +63,23 @@ commit：842d66e55
 | tile_set_id 是圖磚組編號，33 份都等於自己的 chapter_id | ghidra 0x10937-0x1096F fd2_load_chapter_battle_data；run 逐張讀第 chapter_id × 3 + 1 筆的第一個 byte，33 筆依序是 0–32 | 修改 | 原名 shap_id |
 | party_slot_count 是我方欄位數、spawn_record_count 是出場紀錄數 | ghidra 0x10987-0x1099A fd2_load_chapter_battle_data；src src/rsrc/rsrc.c:381-386 fd2_load_chapter_battle_data | 修改 | 原寫「玩家方角色數」；隊員不足時欄位會空著，所以是欄位數 |
 
-## L104-107 3:506742d6d1ca
+## L104-109 4:dc915f7cc2a8
+
+commit：84e714f53
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 程式只讀前 spawn_record_count 筆 | ghidra 0x10BCC-0x10BF6 fd2_place_spawn_group_and_dump_tmp；src src/rsrc/rsrc.c:502-514 fd2_place_spawn_group_and_dump_tmp | 保留 | 原文附一段迴圈程式碼，改成一句話 |
-| 第 1 章與 chapter_id 31 各多 1 筆且內容相同，chapter_id 32 多 10 筆盜賊 | data FDFIELD.DAT[1]+0x38F-0x3A8；data FDFIELD.DAT[94]+0x38F-0x3A8；data FDFIELD.DAT[97]+0x38F-0x492；repo assets/proper_nouns.md | 保留 | |
+| 第 1 章與 chapter_id 31 各多 1 筆且內容相同，chapter_id 32 多 10 筆盜賊 | data FDFIELD.DAT[1]+0x38F-0x3A8；data FDFIELD.DAT[94]+0x38F-0x3A8；data FDFIELD.DAT[97]+0x38F-0x492；repo assets/proper_nouns.md | 修改 | 改正：原寫「有兩份檔案」，實際有三份（chapter_id 0、31、32）；逐份比較筆數欄與資料長度，其他 30 份沒有多的紀錄 |
+| 第 1 章與 chapter_id 31 另有列在筆數之內、卻不會出場的單位 | repo cut_content/story.md；ghidra 0x10BCC-0x10BF6 fd2_place_spawn_group_and_dump_tmp | 改成連結 | 補充；名單與出場組在 C073、C035 |
 
-## L109-109 1:74e49031843c
+## L111-111 1:74e49031843c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | chapter_id 31 的三張表與第 1 章相同，但不進入戰鬥所以沒有作用 | data FDFIELD.DAT[1]+0x3-0x82；data FDFIELD.DAT[94]+0x3-0x82；ghidra 0x3252E-0x32538 fd2_chapter_01_init；ghidra 0x1A4C5, 0x1A552, 0x1A78B fd2_run_full_turn_cycle | 修改 | 原把這 4 項算進使用中的回合事件而沒有說明，補上 |
 
-## L113-121 8:208fec671b88
+## L115-123 8:208fec671b88
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -87,7 +90,7 @@ commit：842d66e55
 | 第 9、27–30 章共 11 項的 turn 是 0xFF 而 handler_idx 有效，等劇情函式寫入回合數 | run 列出 turn 為 0xFF 而 handler_idx 不為 0xFF 的項目：第 9 章 2、第 27 章 2、第 28 章 3、第 29 章 3、第 30 章 1；ghidra 0x34AA7-0x34AC5 fd2_chapter_event_handler_1e__ch9_laiten_defeat；ghidra 0x358AD-0x358BA fd2_chapter_event_handler_3e__ch27_dyn_turn_event；ghidra 0x359B0-0x359BB fd2_chapter_event_handler_41__ch28_dyn_turn_event；ghidra 0x35A39-0x35A44 fd2_chapter_event_handler_43__ch28_arm_turn_event；ghidra 0x35AED-0x35AF8 fd2_chapter_event_handler_45__ch28_dyn_turn_event；ghidra 0x35D38-0x35D5C fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger；ghidra 0x35D90-0x35D9D, 0x35DE6-0x35DF1 fd2_chapter_event_handler_4c__ch29_major_cinematic；ghidra 0x35F81-0x35F8E fd2_chapter_event_handler_51__ch30_boss_defeat_pump | 修改 | 原只說是「動態啟動候選」，逐項找到啟動它的函式 |
 | 第 27 章第 2 項沒有函式寫入回合，不會觸發 | data FDFIELD.DAT[79]+0x6-0x8；src src/field/chevt2.c:687-696；run 在 src/ 列出所有寫入 turn_events 的地方，第 27 章只寫第 1 項 | 修改 | 原文沒有寫，補上 |
 
-## L123-123 1:19c2e493ba60
+## L125-125 1:19c2e493ba60
 
 commit：ea8993bc5
 
@@ -95,7 +98,7 @@ commit：ea8993bc5
 | --- | --- | --- | --- |
 | 觸發流程的說明在 field.md | repo program_info/field.md | 改成連結 | 原文在兩張事件表各寫一次觸發流程與動態啟動的說明，正本在 field.md，只留連結 |
 
-## L127-133 6:f6c7c266af06
+## L129-135 6:f6c7c266af06
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -104,7 +107,7 @@ commit：ea8993bc5
 | 528 項只有 13 項有內容 | run 數 33 份 step_events 中 handler_idx 不等於 0xFF 的項目，得 13 | 修改 | 原寫每章 16 項全部使用，是錯的 |
 | 檢查函式只記下 handler_idx，由行動迴圈之後呼叫 | ghidra 0x13A87-0x13A95 fd2_check_tile_event_post_action；src src/battle/btl_turn.c:287-294 fd2_check_tile_event_post_action；repo program_info/field.md | 保留 | |
 
-## L137-148 11:12c775bbaeaa
+## L139-150 11:12c775bbaeaa
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -112,7 +115,7 @@ commit：ea8993bc5
 | 五個種類的名稱與 param 意義 | src src/include/common.h:379-385；ghidra 0x1AC73-0x1ACCC, 0x1AB90-0x1ABFD, 0x1AC05-0x1AC1A, 0x1AC26-0x1AC49 fd2_process_battle_drop_entries | 修改 | 原文沒有列種類，補上 |
 | 3 與 0xFF 只用在出場紀錄的掉落物 | run 統計 33 份 pickups 的 kind，只有 0（484 項）、1（36 項）、2（8 項） | 修改 | 補上 |
 
-## L150-152 3:6ffeb7f76b6b
+## L152-154 3:6ffeb7f76b6b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -120,23 +123,25 @@ commit：ea8993bc5
 | AI 類別 5 走到寶物格時讀取 | ghidra 0x13CBF-0x13CD6 fd2_enemy_turn_action_dispatcher；src src/battle/btl_ai.c:738-755 fd2_enemy_turn_action_dispatcher | 修改 | 補上 |
 | 沒用到的項目多半填 0，要看地圖有沒有格子指到它 | run 對照 33 張地圖有寶物位元的格子與 pickups，沒有格子指到的項目，除第 1、2 章的第 12–15 項與 chapter_id 31（照抄第 1 章、地圖上沒有寶物）外都是 0 | 修改 | 原寫每章 16 項全部使用，是把 0 當成有內容 |
 
-## L156-173 17:c588748357a7
+## L158-175 17:02beda2436f4
+
+commit：84e714f53
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 由 fd2_init_runtime_char_for_battle 讀取，各欄位的位移與大小 | ghidra 0x10D6C-0x10FCE fd2_init_runtime_char_for_battle；src src/include/field.h:77-107 | 修改 | 位移都對，欄位名稱全部改用 src/ 的，C 結構改成表格 |
 | team 0 敵方、1 友軍、2 我方 | ghidra 0x10D92 fd2_init_runtime_char_for_battle；src src/battle/btl_init.c:173-173 fd2_init_runtime_char_for_battle | 保留 | |
 | char_id 小於 0x44 用角色基礎值與成長表，0x44 以上用 enemy_data | ghidra 0x10D99-0x10DA8, 0x10E28-0x10EB9 fd2_init_runtime_char_for_battle；src src/battle/btl_init.c:175-200 fd2_init_runtime_char_for_battle | 保留 | |
-| +0x02 是 AI 類別 5 要去取的寶物編號 | ghidra 0x10FC8 fd2_init_runtime_char_for_battle；ghidra 0x13AEB, 0x13C42-0x13C59 fd2_enemy_turn_action_dispatcher；src src/battle/btl_ai.c:722-756 fd2_enemy_turn_action_dispatcher | 修改 | 原寫「初始 AI 目標的角色編號」，是錯的 |
-| +0x03 沒有程式讀取，多半是 1，也有 2、11、255 | ghidra 0x10D6C-0x10FCE fd2_init_runtime_char_for_battle；run 統計 1887 筆：1 有 1872 筆、2 有 8 筆、11 有 6 筆、255 有 1 筆 | 修改 | 原漏了 255 |
+| +0x02 是 AI 類別 5 要去取的寶物編號 | ghidra 0x10FC8 fd2_init_runtime_char_for_battle；ghidra 0x13AEB, 0x13C42-0x13C59 fd2_enemy_turn_action_dispatcher；src src/battle/btl_ai.c:683,726-759 fd2_enemy_turn_action_dispatcher | 修改 | 原寫「初始 AI 目標的角色編號」，是錯的 |
+| +0x03 沒有程式讀取，見 C015 | repo cut_content/units.md；ghidra 0x10D6C-0x10FCE fd2_init_runtime_char_for_battle；ghidra 0x10BE4 fd2_place_spawn_group_and_dump_tmp | 改成連結 | 原列出檔案中的值「多半是 1，也有 2、11、255」；值的統計搬到 C015 |
 | level、item_ids、spells_known_bitmap | ghidra 0x10D8A, 0x10F06-0x10F69, 0x10F7F-0x10F99 fd2_init_runtime_char_for_battle；src src/battle/btl_init.c:213-237 fd2_init_runtime_char_for_battle | 修改 | 原把 8 格道具拆成 8 個欄位，合併成一個陣列 |
 | ai_class 低 4 位元是類別，0x40 與 0x80 是旗標 | ghidra 0x10FB6 fd2_init_runtime_char_for_battle；ghidra 0x13AD4-0x13AD9 fd2_enemy_turn_action_dispatcher；src src/include/common.h:390-406 | 修改 | 原寫「高 4 位元是旗標」，只有兩個位元有意義 |
 | +0x12、+0x13 是 AI 類別的參數 | ghidra 0x10FBC, 0x10FC2 fd2_init_runtime_char_for_battle；src src/battle/btl_init.c:242-243 fd2_init_runtime_char_for_battle | 修改 | 原寫 +0x12 是類別 1、9、11 的目標，+0x13 是類別 7 的目的格；類別對不上，見下一段 |
-| +0x14、+0x19 沒有程式讀取，都是 0 | ghidra 0x10D6C-0x10FCE fd2_init_runtime_char_for_battle；run 統計 1887 筆，兩個欄位全部是 0 | 保留 | |
+| +0x14、+0x19 沒有程式讀取，都是 0 | ghidra 0x10D6C-0x10FCE fd2_init_runtime_char_for_battle；repo cut_content/units.md；run 統計全部 1899 筆（含筆數欄之外的 12 筆），兩個欄位全部是 0 | 改成連結 | 補上連結，細節在 C016；+0x19 改寫成「同 +0x14」 |
 | +0x15 是出場群組 | ghidra 0x10BE4-0x10BEA fd2_place_spawn_group_and_dump_tmp | 保留 | |
 | +0x16 起 3 bytes 是掉落物，格式同 drop_record | ghidra 0x10FA8-0x10FB2 fd2_init_runtime_char_for_battle；src src/battle/btl_init.c:239-240 fd2_init_runtime_char_for_battle；src src/include/field.h:90-90 | 修改 | 原拆成三個 pickup 欄位，並對到舊的結構名稱 |
 
-## L175-180 5:00fe10b2762e
+## L177-182 5:00fe10b2762e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -144,7 +149,7 @@ commit：ea8993bc5
 | 第 2 格只寫旗標 0x80、編號不寫；會出場的只有第 2 章六名村民與第 10 章卡納恩三世 | ghidra 0x10F27-0x10F31 fd2_init_runtime_char_for_battle；run 掃過 1887 筆出場紀錄：第一個道具是 0xFF 的 26 筆中，只有這 7 筆會出場，第 3～8 格都是空的 | 保留 |  |
 | 序章第一個場景第 0、1 筆的 char_id 是 0x30、0x42，超出 32 筆的角色基礎表 | ghidra 0x10E2C fd2_init_runtime_char_for_battle；ghidra 0x4E4E8；data FDFIELD.DAT[97] | 保留 |  |
 
-## L182-187 5:e44b0d72a66a
+## L184-189 5:e44b0d72a66a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -152,7 +157,7 @@ commit：ea8993bc5
 | 類別 4、7、10 的兩個參數是目的格 x、y | ghidra 0x13BF6-0x13BFA, 0x13D43-0x13D47, 0x13DFD fd2_enemy_turn_action_dispatcher；src src/battle/btl_ai.c:713-721 fd2_enemy_turn_action_dispatcher；src src/battle/btl_ai.c:756-766 fd2_enemy_turn_action_dispatcher | 修改 | 原只寫 +0x13 是類別 7 的目的格 |
 | 其他類別不使用 | src src/battle/btl_ai.c:675-795 fd2_enemy_turn_action_dispatcher | 修改 | 補上；類別 5 的分支把這兩個區域變數拿去放寶物的種類與參數，不讀紀錄的值 |
 
-## L189-190 2:e8a6bb4ae387
+## L191-192 2:e8a6bb4ae387
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -160,7 +165,7 @@ commit：ea8993bc5
 | 劇情函式會換掉類別，例如第 4 章的四個獸人 | ghidra 0x345AB-0x345B1 fd2_chapter_event_handler_0c__ch4_orc_flee；data FDFIELD.DAT[10]+0x23D-0x2A4；repo assets/proper_nouns.md | 修改 | 補上 |
 | 其他類別的紀錄也可能填了這兩個參數 | run 統計各類別中參數不為 0 的紀錄：類別 0 有 77 筆、類別 2 有 82 筆、類別 8 有 48 筆 | 修改 | 補上 |
 
-## L192-195 4:046fffdf1957
+## L194-197 4:046fffdf1957
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -168,27 +173,27 @@ commit：ea8993bc5
 | 群組 0 在載入戰場資料時放置，其他由各章的函式放置 | ghidra 0x10B3C-0x10B3E fd2_load_chapter_battle_data；src src/field/chevt1.c:171-192 | 修改 | 補上群組 0 由誰放置 |
 | 第 1 章第 3 回合放置群組 3，讓哈諾登場 | ghidra 0x341F0-0x341F2 fd2_chapter_event_handler_00__ch1_dialog_with_state；data FDFIELD.DAT[1]+0x3-0x5；data FDFIELD.DAT[1]+0x16D-0x186；repo assets/proper_nouns.md | 保留 | |
 
-## L197-198 2:284f08ca0195
+## L199-200 2:284f08ca0195
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 第 15 章第 33 筆的掉落種類是 0xCB，擊倒後什麼都不會得到 | data FDFIELD.DAT[43]+0x3F3-0x3F5；ghidra 0x1AC29 fd2_process_battle_drop_entries | 修改 | 原文沒有寫，補上 |
 | 推論是原本要填道具 0xCB（藍寶石）而填錯一格 | infer 0xCB 正好是藍寶石的道具編號，其他 1886 筆的種類都在 0–3 與 0xFF 之內，檔案本身無法證明原意 | 修改 | 補上，標明是推論 |
 
-## L202-211 8:67460882f4c0
+## L204-213 8:67460882f4c0
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 開頭 uint16 筆數，每筆 6 bytes：x、y、char_id，x 與 y 只讀低 byte，char_id 與筆數沒有程式讀取 | ghidra 0x10C85-0x10C9B fd2_init_runtime_char_for_battle；ghidra 0x10A83-0x10A97 fd2_load_chapter_battle_data；src src/include/rsrc.h:183-207；run 33 份的長度都是 2 + 6 × 筆數，前 spawn_record_count 筆的 char_id 都等於出場紀錄的 | 修改 | 原寫「每筆 +0 是圖像參照、+2 是 x、+4 是 y」，是漏看開頭的筆數而錯開 2 bytes |
 | 前面依序對應出場紀錄，後面是我方隊員的位置，筆數等於兩者相加 | ghidra 0x10A5B-0x10A6A fd2_load_chapter_battle_data；src src/rsrc/rsrc.c:414-434 fd2_load_chapter_battle_data；run 33 份的筆數都等於 party_slot_count + spawn_record_count | 修改 | 補上 |
 
-## L213-214 2:f01bc92f3073
+## L215-216 2:f01bc92f3073
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 通常放在離指定位置最近、沒有其他單位的格子；旗標不是 0 時直接放在指定位置 | ghidra 0x10CB7-0x10D5A fd2_init_runtime_char_for_battle；src src/battle/btl_init.c:136-157 fd2_init_runtime_char_for_battle | 修改 | 補上，原文與其他文件都沒有寫 |
 
-## L218-220 3:2e21cdbf376a
+## L220-222 3:2e21cdbf376a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

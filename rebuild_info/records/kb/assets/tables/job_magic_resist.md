@@ -11,17 +11,20 @@ commit：63eef8ec2
 | src/ 沒有這個全域，是 `fd2_calc_magic_damage` 的區域陣列 `job_damage_tenths` 的初值 | src src/battle/battle.c:324-332 fd2_calc_magic_damage；ghidra 0x1C76E-0x1C77A fd2_calc_magic_damage | 保留 | |
 | 檔案 offset 的換算見 `_index.md` | repo assets/tables/_index.md；data FD2.EXE+0x51D96-0x51E05 | 保留 | |
 
-## L9-17 7:c55adc7c9cf8
+## L9-17 7:f10ee5d14b84
+
+commit：84e714f53
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 每個值是該職業承受魔法傷害的十分之幾，10 是全額，值越低抗性越高 | ghidra 0x1C7A8-0x1C7BC fd2_calc_magic_damage；src src/battle/battle.c:340 fd2_calc_magic_damage | 保留 | |
+| 每個值是該職業承受魔法傷害的十分之幾，10 是全額，值越低抗性越高 | ghidra 0x1C7A8-0x1C7BC fd2_calc_magic_damage；src src/battle/battle.c:343 fd2_calc_magic_damage | 保留 | |
 | 魔法抗性是 (10 − 值) × 10%；法師 7 是 30%，大法師 5 是 50%，職業 0x1A 的 4 是 60% | ghidra 0x51FA6, 0x51FC6, 0x51FFA data_fd2_battle_job_magic_resist_table；src src/include/common.h:540,548,561 | 保留 | |
 | 索引是 job_id − 1，28 筆對應 0x01..0x1C，全部是真的資料 | ghidra 0x1C792, 0x1C7AB fd2_calc_magic_damage；ghidra 0x51F96-0x52005 data_fd2_battle_job_magic_resist_table | 保留 | |
 | index 0..25 是 job 0x01（劍士）到 0x1A（？？？） | src src/include/common.h:536-561；ghidra 0x51F96-0x51FFD data_fd2_battle_job_magic_resist_table | 修改 | 原寫「26 個標準職業」；沒有「標準職業」這種分類，改寫首尾兩個職業的名稱 |
 | 使用職業 0x1B 的是女村民、男村民、卡納恩三世，值 10，沒有抗性 | ghidra 0x61D84, 0x61D8E, 0x61D98 data_fd2_battle_enemy_data_table；ghidra 0x51FFE data_fd2_battle_job_magic_resist_table；src src/include/common.h:520-522 | 修改 | 原寫「村民類敵人」；卡納恩三世也用這個職業，改成列出三個單位 |
 | 使用職業 0x1C 的是達克塞與沼澤怪物，值 7，抗性 30% | ghidra 0x62042 data_fd2_battle_character_base_table；ghidra 0x61D0C data_fd2_battle_enemy_data_table；ghidra 0x52002 data_fd2_battle_job_magic_resist_table；src src/include/common.h:508 | 保留 | |
-| 職業 0x00 在表中沒有資料，也不會用來查表 | ghidra 0x10DDB-0x10DDE, 0x10E81-0x10E84, 0x113B4-0x113B7, 0x31571-0x31573；ghidra 0x61DA1-0x620A0 data_fd2_battle_character_base_table；ghidra 0x61AF9-0x61DA0 data_fd2_battle_enemy_data_table；ghidra 0x615FE-0x61645 data_fd2_battle_class_promotion_data_table；src src/battle/btl_init.c:181,195,338；src src/ui_menu/promote.c:560 | 修改 | 原本只寫「沒有任何單位使用，也永不查此表」，補上理由：寫入單位職業的四處都取自角色、敵人、轉職三張表，三張表的每一筆都不是 0 |
+| 0x00 不是職業，在表中沒有資料，也不會用來查表 | ghidra 0x10DDB-0x10DDE, 0x10E81-0x10E84, 0x113B4-0x113B7, 0x31571-0x31573；ghidra 0x61DA1-0x620A0 data_fd2_battle_character_base_table；ghidra 0x61AF9-0x61DA0 data_fd2_battle_enemy_data_table；ghidra 0x615FE-0x61645 data_fd2_battle_class_promotion_data_table；src src/battle/btl_init.c:181,195,338；src src/ui_menu/promote.c:562；src src/include/common.h:535 | 修改 | 改正：原寫 job 0x00（龍），「龍」是種族的名稱。原本只寫「沒有任何單位使用，也永不查此表」，補上理由：寫入單位職業的四處都取自角色、敵人、轉職三張表，三張表的每一筆都不是 0 |
+| 0x00 為什麼不是職業見 `assets/jobs.md` | repo assets/jobs.md | 改成連結 | 新增的連結 |
 
 ## L19-19 1:0a08553e2860
 

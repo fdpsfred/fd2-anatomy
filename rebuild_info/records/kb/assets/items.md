@@ -56,7 +56,9 @@ commit：44294ceb7
 | 光束炮的距離是 0，選不到攻擊目標，只能以使用效果攻擊 | ghidra 0x609C6-0x609DC data_fd2_battle_item_effect_table；ghidra 0x142B2-0x142BE fd2_ai_score_physical_attack；ghidra 0x1489A-0x148C2 fd2_compute_aoe_targets | 修改 | 新增；距離 0 只涵蓋自己所在的格 |
 | 傳送法杖只有希爾法能使用 | ghidra 0x1BDAD-0x1BDDE fd2_item_command_menu_dispatch；repo assets/tables/item_effect.md | 改成連結 | 原寫「希爾法專用」；完整條件連到正本 |
 
-## L52-154 102:cd3aebf4e499
+## L52-154 102:fe86652204cf
+
+commit：84e714f53
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -64,7 +66,8 @@ commit：44294ceb7
 | 附加屬性的中毒、暴擊率、連續攻擊 | ghidra 0x1EE17-0x1EE5D fd2_execute_attack_damage_calculation；ghidra 0x1E8AD-0x1E8B6 fd2_animate_combat_hit_with_hp_drain | 保留 | |
 | 使用效果的說明文字 | ghidra 0x20CC3-0x2103E fd2_apply_use_effect_dispatch | 保留 | |
 | 0x7D、0x7E 的名稱是「11」「22」，0x6C..0x7A 沒有名稱、數值與短劍相同 | data FDTXT.DAT[0]；ghidra 0x60C61-0x60DB9, 0x602AD-0x602C3 data_fd2_battle_item_effect_table | 修改 | 原文沒有列這 17 個編號 |
-| 這 17 個編號沒有單位攜帶，也沒有來源 | data FDFIELD.DAT+0x0-0x3B5E0；ghidra 0x6238D-0x626B2 data_fd2_chapter_town_metadata_table；ghidra 0x61DA1 data_fd2_battle_character_base_table | 修改 | 新增 |
+| 這 17 個編號沒有單位攜帶，也沒有來源 | data FDFIELD.DAT+0x0-0x3B5E0；ghidra 0x6238D-0x626B2 data_fd2_chapter_town_metadata_table；ghidra 0x61DA1-0x620A0 data_fd2_battle_character_base_table；run 逐筆讀角色表、33 份戰場設定的出場紀錄、寶物與掉落、城鎮資料與事件給予的道具，沒有這 17 個編號 | 修改 | 新增 |
+| 兩種編號的條目見 `cut_content/items.md` 的 C025 與 C026 | repo cut_content/items.md | 改成連結 | 新增的連結；原本只寫沒有單位攜帶也沒有來源，看不出是什麼，說明的正本在條目 |
 
 ## L158-228 70:1d32e4c62aa6
 
@@ -115,12 +118,17 @@ commit：44294ceb7
 | 天空之鑰影響第 23 章與第 27 章的結尾 | ghidra 0x247BE fd2_chapter_23_end；ghidra 0x25186 fd2_chapter_27_end | 保留 | |
 | 流程見 `chapters/_index.md` | repo chapters/_index.md | 改成連結 | 原連結沒有寫成 Markdown，並同時指到 `program_info/field.md`，那份沒有這項內容 |
 
-## L304-308 4:a75c3e121745
+## L304-310 5:21981872adc9
+
+commit：84e714f53
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 這些道具沒有任何來源 | ghidra 0x6238D-0x626B2 data_fd2_chapter_town_metadata_table；ghidra 0x61DA1 data_fd2_battle_character_base_table；data FDFIELD.DAT+0x0-0x3B5E0；data FDSHAP.DAT+0x0-0x3649A1；ghidra 0x1BB8C fd2_add_item_to_inventory | 修改 | 原文只說龍神鎧甲拿不到；逐一查過商店清單、有地圖格指到的寶物、出場紀錄的掉落物、角色自帶的道具，以及放入背包的 13 處呼叫 |
-| 哪些有敵方或友軍單位帶著、哪些沒有 | data FDFIELD.DAT+0x0-0x3B5E0 | 修改 | 新增；統計 33 份戰場設定的全部出場紀錄，帶著的都不是會加入的角色 |
+| 哪些有敵方或友軍單位帶著、哪些沒有 | data FDFIELD.DAT+0x0-0x3B5E0 | 修改 | 新增；統計 33 份戰場設定的全部出場紀錄，帶著的 29 件都在編號 0x44 以上的單位身上，另外 4 件沒有單位帶著 |
+| 沒有任何單位帶著的四件見 C048 | repo cut_content/items.md | 改成連結 | 新增的連結；原本只列名稱 |
+| 只有敵方帶著、我方職業有裝備資格的見 C019a | repo cut_content/items.md；ghidra 0x6188A-0x61954 data_fd2_battle_job_allowed_items_table | 改成連結 | 新增的連結；光束劍、狙擊槍、光束槍、光束炮、拳頭的類型 0x09..0x0D 都在職業的清單中 |
+| 只有敵方帶著、價格與同類道具排得上卻沒有商店販賣的見 C019b | repo cut_content/items.md；ghidra 0x603EB, 0x60419, 0x60BEA, 0x613D2 data_fd2_battle_item_effect_table；ghidra 0x6238D-0x626B2 data_fd2_chapter_town_metadata_table | 改成連結 | 新增的連結；初稿寫「標了價格」不夠精確，雷神鞭等九件也有 2 或 50 的價格而沒有商店販賣，改成與同類道具排得上 |
 
 ## 刪除
 

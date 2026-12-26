@@ -50,7 +50,9 @@ commit：02d8ecaf5
 | 每個職業在類別 0～5 的花費 | compare 移動花費 | 修改 | 原本只列第 0、1 列的範例，標題寫「全 29 rows」卻只有一個連到 `assets/jobs.md` 的說明，而那裡沒有這些數值；補上全表 |
 | 職業 0x1B 的名稱頁是空白 | data FDTXT.DAT[0]；compare 移動花費 | 修改 | 新增的欄位；名稱頁是兩個全形空白，表中寫「（空白）」 |
 
-## L53-57 5:421ab6a303a5
+## L53-57 5:61e24a9bec87
+
+commit：84e714f53
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -58,7 +60,7 @@ commit：02d8ecaf5
 | 騎士與聖騎士在類別 2、3、4 多花 1 | ghidra 0x61682-0x61687, 0x61722-0x61727 data_fd2_battle_movement_cost_table | 修改 | 原文沒有寫 |
 | 龍劍士與龍騎士只有類別 5 不能走 | ghidra 0x61772-0x61777, 0x617C2-0x617C7 data_fd2_battle_movement_cost_table | 修改 | 原文只把 0x13 稱為「飛行類（固定 cost）」；它就是龍騎士的列，類別 5 仍是 20 |
 | 0x1C 是沼澤怪物與達克塞的職業，類別 0～5 中只有類別 4 不是 20 | ghidra 0x61876-0x6187B data_fd2_battle_movement_cost_table；ghidra 0x61D0C data_fd2_battle_enemy_data_table；ghidra 0x62042 data_fd2_battle_character_base_table | 修改 | 原寫這一列是保留列 |
-| 0x00 每一欄都是 1，沒有單位使用，借來計算不受地形影響的距離 | ghidra 0x61646-0x61659 data_fd2_battle_movement_cost_table；ghidra 0x14852-0x1485D fd2_compute_aoe_targets；ghidra 0x159A5-0x159AF fd2_ai_score_offensive_spell；ghidra 0x61DA1-0x620A0 data_fd2_battle_character_base_table；ghidra 0x61AF9-0x61DA0 data_fd2_battle_enemy_data_table；ghidra 0x615FE-0x61645 data_fd2_battle_class_promotion_data_table | 修改 | 原寫「龍飛行」；沒有單位是職業 0x00，全 1 的列是用來量距離的 |
+| 0x00 不是職業，沒有單位使用；每一欄都是 1，借來計算不受地形影響的距離 | ghidra 0x61646-0x61659 data_fd2_battle_movement_cost_table；ghidra 0x14852-0x1485D fd2_compute_aoe_targets；ghidra 0x159A5-0x159AF fd2_ai_score_offensive_spell；ghidra 0x61DA1-0x620A0 data_fd2_battle_character_base_table；ghidra 0x61AF9-0x61DA0 data_fd2_battle_enemy_data_table；ghidra 0x615FE-0x61645 data_fd2_battle_class_promotion_data_table；src src/include/common.h:535 | 修改 | 改正：原寫「龍飛行」，後來寫成 0x00（龍），都把它當成職業；沒有單位是職業 0x00，全 1 的列是用來量距離的 |
 
 ## L59-59 1:21422ecd9b6e
 

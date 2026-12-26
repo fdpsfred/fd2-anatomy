@@ -14,12 +14,15 @@ commit：3489a5f25
 | 檔案 offset 的換算見 `_index.md` | repo assets/tables/_index.md；data FD2.EXE+0x5568A-0x55754 | 保留 | |
 | 索引是 `job_id`，0x00..0x1C 都是有效的職業，不必減 1；暴擊率與魔法抗性的表要減 1 | ghidra 0x1C1E2-0x1C1E8 fd2_check_job_can_equip_item；ghidra 0x4E541-0x4E551 fd2_get_job_allowed_items_table_entry；src src/include/common.h:534-564；ghidra 0x1C792, 0x1C7AB fd2_calc_magic_damage；src src/table/btltab.c:232-240 | 修改 | 原寫職業只有 0..0x1A，最後兩筆是保留；0x1B（村民、卡納恩三世）與 0x1C（達克塞、沼澤怪物）都有單位使用 |
 
-## L11-14 4:ff5a565519aa
+## L11-14 4:7afe21be10db
+
+commit：84e714f53
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | +0 是 6 個道具類型，0xFF 是沒用到的格 | ghidra /fd2/table/job_allowed_items_entry；ghidra 0x1C201-0x1C211 fd2_check_job_can_equip_item；ghidra 0x6188A-0x61954 data_fd2_battle_job_allowed_items_table | 保留 | |
 | +6 每一筆都是 0x01，沒有程式讀 | ghidra 0x6188A-0x61954 data_fd2_battle_job_allowed_items_table；ghidra 0x1C206-0x1C209 fd2_check_job_can_equip_item | 修改 | 原稱「row marker」；沒有程式讀它，看不出是標記，只寫值與沒有讀取端 |
+| `reserved_06` 的條目見 C088 | repo cut_content/items.md | 改成連結 | 新增的連結 |
 
 ## L18-18 1:6ccb0e664283
 
@@ -35,7 +38,9 @@ commit：3489a5f25
 | 類型的中文種類名稱，與 `item_effect.md` 用的相同 | ghidra 0x602AD-0x615FD data_fd2_battle_item_effect_table；data FDTXT.DAT[0]；src src/include/table.h:76-94 | 修改 | 原文只列代碼；依每個類型的道具名稱寫出種類，只有一件道具的類型直接用那件道具的名稱 |
 | 0x14 以下列在武器，0x15 以上列在防具 | src src/include/table.h:97-100；ghidra 0x602AD-0x615FD data_fd2_battle_item_effect_table | 修改 | 原文沒有區分，新增 |
 
-## L52-55 4:3b39f1ec51a2
+## L52-55 4:7248e5c9403d
+
+commit：84e714f53
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -43,6 +48,8 @@ commit：3489a5f25
 | 沒有角色是盜賊，也沒有角色會轉職成盜賊 | ghidra 0x61DA1-0x620A0 data_fd2_battle_character_base_table；ghidra 0x615FE-0x61645 data_fd2_battle_class_promotion_data_table | 修改 | 新增；角色表 32 筆與轉職表 36 筆的職業都沒有 0x07 |
 | 0x0E..0x14 與 0x1C..0x1F 不在任何職業的清單中 | ghidra 0x6188A-0x61954 data_fd2_battle_job_allowed_items_table；ghidra 0x602AD-0x615FD data_fd2_battle_item_effect_table；data FDTXT.DAT[0] | 修改 | 新增 |
 | 達克塞的職業是 0x1C | ghidra 0x62042 data_fd2_battle_character_base_table；src src/include/common.h:563 | 修改 | 原寫這一筆是保留的位置；它是達克塞實際使用的資料 |
+| 沒有道具的武器類型見 C068b | repo cut_content/items.md | 改成連結 | 新增的連結 |
+| 盜賊的裝備規定用不到，見 C068a | repo cut_content/units.md | 改成連結 | 新增的連結 |
 
 ## L59-61 3:5fcb96dc29f6
 

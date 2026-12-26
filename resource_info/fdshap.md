@@ -94,7 +94,7 @@ FDSHAP[tile_set_id × 2 + 1]   屬性表，載入到 data_fd2_tile_attribute_tab
 | +0 | `flags` | 動畫、寶物與遮蓋角色的位元，見下 |
 | +1 | `terrain_class` | 地形類別，值 0–5 |
 | +2 | `cinematic_terrain` | 戰鬥演出的地形編號，值 0–0x37 |
-| +3 | `reserved_03` | 每一筆都是 0，沒有程式使用 |
+| +3 | `reserved_03` | 每一筆都是 0，沒有程式使用，見 [cut_content/story.md 的 C029](../cut_content/story.md#c029-地圖圖磚設定裡一個一直空著的欄位) |
 
 `fd2_read_tile_attribute_at_pos` @ 0x12E38 依座標查出一格的資料，填進 8 bytes 的 `tile_info`：
 +0 是圖磚編號，+2 是格子的事件編號（0–31，來自 FDFIELD.DAT 的地圖，不是屬性表），+4–+7 是屬性表的 4 bytes。

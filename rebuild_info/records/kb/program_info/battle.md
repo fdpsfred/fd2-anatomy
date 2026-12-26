@@ -173,20 +173,21 @@ commit：ea8993bc5
 | 類別 6、8 | ghidra 0x13D97 fd2_enemy_turn_action_dispatcher；src src/battle/btl_ai.c:650-803 fd2_enemy_turn_action_dispatcher | 修改 | 類別 8 原寫「stunned」；麻痺的單位在更早就略過，與它無關 |
 | 類別 11 | ghidra 0x13E09-0x13E52 fd2_enemy_turn_action_dispatcher | 保留 | |
 
-## L211-219 8:a5f54a9800ea
+## L211-219 8:5b351cf8ce19
 
-commit：ea8993bc5
+commit：84e714f53
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 類別與參數的來源 | repo resource_info/fdfield.md | 改成連結 | 正本是 fdfield.md 的出場紀錄 |
 | 章節事件用 `fd2_set_combat_aux_block_byte_d_low4_for_char_range` 換類別 | src src/battle/btl_turn.c:335-345 fd2_set_combat_aux_block_byte_d_low4_for_char_range；ghidra 0x3419C fd2_set_combat_aux_block_byte_d_low4_for_char_range | 保留 | |
-| 類別 6、12～15 沒有使用，11 只由第 30 章指定 | run 讀 FDFIELD.DAT 33 張地圖的全部出場紀錄，低 4 位元只有 0～5、7～10；src src/field/chevt2.c:1410,1506；run 搜尋 src/field 中全部呼叫，類別只有 0、3、7、11 | 修改 | 新增 |
+| 類別 6、12～15 沒有使用，11 只由第 30 章指定 | run 讀 FDFIELD.DAT 33 張地圖的全部出場紀錄，低 4 位元只有 0～5、7～10；src src/field/chevt2.c:1414 fd2_chapter_event_handler_50__ch30_ai_ctrl；src src/field/chevt2.c:1510；run 搜尋 src/field 中全部呼叫，類別只有 0、3、7、11 | 修改 | 新增 |
 | 類別 5 拿到的東西變成掉落物，道具也放進背包，再改成類別 7 | ghidra 0x13CDD-0x13CF8 fd2_enemy_turn_action_dispatcher；ghidra 0x13D20 fd2_enemy_turn_action_dispatcher | 修改 | 補上東西的去處 |
 | 類別 7 離場標記為陣亡，不留掉落物 | ghidra 0x13D8D fd2_enemy_turn_action_dispatcher；src src/battle/btl_turn.c:518-535 fd2_collect_pending_death_drops | 修改 | 補上不留掉落物；收集時會略過已標記陣亡的單位 |
 | 類別 2 的重複評分沒有作用 | ghidra 0x13B5F fd2_enemy_turn_action_dispatcher；ghidra 0x145C3 fd2_ai_score_physical_attack | 修改 | 原文沒有說它沒有作用 |
 | 行動後檢查踩格事件並標記已行動 | ghidra 0x13E5A-0x13E94 fd2_enemy_turn_action_dispatcher | 保留 | |
-| 兩個旗標 | src src/include/common.h:404-405；ghidra 0x14F4C-0x14F4F fd2_attack_action_dispatch；src src/battle/btl_aisc.c:207-209 fd2_score_item_candidate | 修改 | 原本散在各表中 |
+| 兩個旗標 | src src/include/common.h:404-405；ghidra 0x14F4C-0x14F4F fd2_attack_action_dispatch；src src/battle/btl_aisc.c:201-203 fd2_score_item_candidate | 修改 | 原本散在各表中 |
+| 沒有內容的類別 6 見 C058a | repo cut_content/units.md | 改成連結 | 新增的連結 |
 
 ## L223-228 6:ed8ae26fa456
 

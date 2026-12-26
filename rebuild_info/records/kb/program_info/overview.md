@@ -102,9 +102,9 @@ commit：ea8993bc5
 | 結果依 char_id 寫回名單 | src src/save/save.c:41-69 fd2_save_runtime_char_to_template；ghidra 0x11506 fd2_save_runtime_char_to_template | 修改 | 原本沒寫 |
 | 城鎮設施與出戰編成時指標指向名單，離開後設成 0 | src src/field/chtrans.c:399-402 fd2_chapter_transition_menu；src src/field/chtrans.c:603-606,620-621,669 fd2_enter_town_facility；ghidra 0x2CCCC-0x2CCDB fd2_chapter_transition_menu；ghidra 0x2D161-0x2D170, 0x2D190-0x2D195, 0x2D30A fd2_enter_town_facility | 修改 | 離開後設成 0 原本寫在 town_menu.md 與 util.md，收到這裡 |
 
-## L76-112 37:4abc5c1c8046
+## L76-112 37:0e52c9ff7c1b
 
-commit：ea8993bc5
+commit：84e714f53
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -112,26 +112,28 @@ commit：ea8993bc5
 | 座標、快取編號 | src src/battle/btl_init.c:202-204 fd2_init_runtime_char_for_battle；src src/gfx/rndscene.c:288-342 fd2_paint_char_sprite_at_world_pos | 保留 |  |
 | 面向 0～3 是下、左、上、右 | src src/include/common.h:44-50；src src/gfx/rndscene.c:305-313 fd2_paint_char_sprite_at_world_pos | 修改 | 原本只寫 0 是下 |
 | walk_phase 從 1 起算，0 是站著 | src src/anim/aniwalk.c:107-142 fd2_walk_step_down；src src/gfx/rndscene.c:317-327 fd2_paint_char_sprite_at_world_pos | 保留 |  |
-| flags 三個位元；0x04 只有檢查 | src src/include/common.h:72-76；src src/battle/btl_ai.c:673 fd2_enemy_turn_action_dispatcher；src src/battle/btl_turn.c:208 fd2_mark_char_acted_this_turn；run 搜尋 src/ 對 runtime_char.flags 的寫入，沒有一處設 0x04 | 修改 | 補上沒有程式設定 0x04 |
+| flags 三個位元；0x04 只有檢查 | src src/include/common.h:72-76；src src/battle/btl_ai.c:676 fd2_enemy_turn_action_dispatcher；src src/battle/btl_turn.c:208 fd2_mark_char_acted_this_turn；ghidra 0x11832, 0x170E4, 0x13ACA；run 搜尋 src/ 對 runtime_char.flags 的寫入，沒有一處設 0x04 | 修改 | 補上沒有程式設定 0x04 |
 | team 三種值 | src src/include/common.h:79-83；src src/rsrc/rsrc.c:439 fd2_load_chapter_battle_data | 保留 |  |
 | form_id 是目前形態，用來選頭像、小圖、成長資料與等級上限 | src src/battle/btl_turn.c:1127-1150 fd2_process_xp_and_level_up_for_char；src src/rsrc/rsrc.c:435-436 fd2_load_chapter_battle_data；ghidra 0x3157A | 修改 | 原寫只是頭像的編號；它是轉職時會改變的形態編號 |
 | char_id 轉職時不變，用來顯示名稱與找角色 | src src/gfx/rndstat.c:232-234 fd2_render_full_char_stat_panel；src src/battle/btl_turn.c:179-186 fd2_find_char_by_id_or_template；ghidra 0x31573-0x3157A | 修改 | 原寫的編號範圍與「值 0 觸發夾擊加成」等用途已刪 |
 | +0x09 出場時寫 0，找不到武器時會被當成道具編號讀出 | src src/battle/battle.c:788-799 fd2_get_inventory_slot_item_id；src src/battle/battle.c:1250-1271 fd2_find_equipped_item_by_kind；ghidra 0x10F02, 0x11349；repo program_info/battle.md | 修改 | 原寫完全沒有讀取；以 −1 當格號時會讀到它 |
-| 背包 8 格與兩個旗標 | src src/include/common.h:645-648；src src/battle/btl_init.c:213-232 fd2_init_runtime_char_for_battle；ghidra 0x1B7A7-0x1B7B9 fd2_recalculate_combat_stats | 保留 |  |
+| 背包 8 格與兩個旗標 | src src/include/common.h:646-649；src src/battle/btl_init.c:213-232 fd2_init_runtime_char_for_battle；ghidra 0x1B7A7-0x1B7B9 fd2_recalculate_combat_stats | 保留 |  |
 | 法術的位元排列 | src src/spell/spellsel.c:86-99 fd2_grant_spell_to_char | 修改 | 補上位元的順序 |
 | +0x1F 是種族 | src src/battle/btl_init.c:180,194 fd2_init_runtime_char_for_battle；src src/gfx/rndstat.c:235-236 fd2_render_full_char_stat_panel；ghidra 0x10DD8, 0x10E7E | 修改 | 原寫是 boss／NPC 種類的旗標；它是種族編號 |
 | job_id、level；轉職後等級是 1 | src src/battle/btl_init.c:181,195,238 fd2_init_runtime_char_for_battle；src src/ui_menu/promote.c:362 fd2_execute_class_promotion_with_dialog | 保留 |  |
 | 六種狀態的剩餘回合數與順序 | src src/include/common.h:359-367；src src/battle/btl_turn.c:83-103 fd2_tick_status_effects_and_show_messages；ghidra 0x1A97A-0x1A9A8 fd2_tick_status_effects_and_show_messages；ghidra 0x10F6B-0x10F77 fd2_init_runtime_char_for_battle | 修改 | 原本分成三段，寫成增益旗標、「狀態 A」與麻痹、沉默；它是一個 6 格的回合數陣列，名稱是麻痺與封咒 |
 | +0x28 九個 byte 沒有用到 | src src/include/common.h:681；run 搜尋 src/ 中的 reserved_28，只有定義 | 保留 |  |
 | drop 的組成與種類 | src src/include/common.h:379-385,655-658；src src/battle/btl_turn.c:904-990 fd2_process_battle_drop_entries；ghidra 0x10FA8-0x10FB2 fd2_init_runtime_char_for_battle；repo program_info/battle.md | 修改 | 原名 bPickup_kind，沒寫種類的意義；它是陣亡時留下的東西 |
-| ai_class 的低 4 位元與兩個旗標 | src src/include/common.h:390-408；src src/battle/btl_ai.c:677 fd2_enemy_turn_action_dispatcher；src src/battle/btl_aisc.c:93 fd2_score_spell_candidate；repo program_info/battle.md | 修改 | 原寫位元 0 是回復加倍的旗標；它是類別編號的一部分。0x80 也不是「高價值目標」，只影響回復道具的評分 |
-| ai_param1、ai_param2 的用途 | src src/battle/btl_ai.c:678-782 fd2_enemy_turn_action_dispatcher | 修改 | 原寫「移動參數」與「AI 目標位置」；依類別是角色編號或目的地 |
-| base_ap、base_dp、base_dx 不含裝備與狀態，有正負號 | ghidra 0x1B776-0x1B786 fd2_recalculate_combat_stats；src src/battle/battle.c:919-922 fd2_recalculate_combat_stats | 保留 |  |
+| ai_class 的低 4 位元與兩個旗標 | src src/include/common.h:387-406；src src/battle/btl_ai.c:680 fd2_enemy_turn_action_dispatcher；src src/battle/btl_aisc.c:93 fd2_score_spell_candidate；repo program_info/battle.md | 修改 | 原寫位元 0 是回復加倍的旗標；它是類別編號的一部分。0x80 也不是「高價值目標」，只影響回復道具的評分 |
+| ai_param1、ai_param2 的用途 | src src/battle/btl_ai.c:681-803 fd2_enemy_turn_action_dispatcher | 修改 | 原寫「移動參數」與「AI 目標位置」；依類別是角色編號或目的地 |
+| base_ap、base_dp、base_dx 不含裝備與狀態，有正負號 | ghidra 0x1B776-0x1B786 fd2_recalculate_combat_stats；src src/battle/battle.c:924-926 fd2_recalculate_combat_stats | 保留 |  |
 | 移動力，有些職業轉職時增加 | src src/battle/btl_init.c:185,198 fd2_init_runtime_char_for_battle；src src/ui_menu/promote.c:348-358 fd2_execute_class_promotion_with_dialog | 保留 |  |
 | 經驗值滿 100 升一級，剩下的留到之後；我方新加入時 0、其他 0xFF | src src/battle/btl_init.c:245-249 fd2_init_runtime_char_for_battle；src src/battle/btl_init.c:345 fd2_init_runtime_char_from_base_growth；src src/rsrc/rsrc.c:429 fd2_load_chapter_battle_data；src src/battle/btl_turn.c:1156-1211 fd2_process_xp_and_level_up_for_char；ghidra 0x10FD2-0x10FDD fd2_init_runtime_char_for_battle | 修改 | 原寫我方初值是 0；隊伍名單中的角色進入戰場時整筆複製，會保留上一場剩下的經驗值 |
-| +0x3D 是類別 5 的寶物編號 | src src/battle/btl_ai.c:680,723-755 fd2_enemy_turn_action_dispatcher；src src/battle/btl_init.c:244 fd2_init_runtime_char_for_battle | 修改 | 原寫 AI 的目標角色編號；它是要去拿的寶物的格事件編號 |
+| +0x3D 是類別 5 的寶物編號 | src src/battle/btl_ai.c:683,734-746 fd2_enemy_turn_action_dispatcher；src src/battle/btl_init.c:244 fd2_init_runtime_char_for_battle | 修改 | 原寫 AI 的目標角色編號；它是要去拿的寶物的格事件編號 |
 | HP、MP 四欄 | src src/battle/btl_init.c:251-254 fd2_init_runtime_char_for_battle | 保留 |  |
-| ap、dp、hit、evade 的組成 | src src/battle/battle.c:919-953 fd2_recalculate_combat_stats；ghidra 0x1B78E-0x1B838 fd2_recalculate_combat_stats | 修改 | 原本把 +0x4C 叫做 DX；它是命中，另外補上速度提升加 15 |
+| ap、dp、hit、evade 的組成 | src src/battle/battle.c:924-957 fd2_recalculate_combat_stats；ghidra 0x1B78E-0x1B838 fd2_recalculate_combat_stats | 修改 | 原本把 +0x4C 叫做 DX；它是命中，另外補上速度提升加 15 |
+| 0x04 不能行動的旗標見 C055 | repo cut_content/units.md | 改成連結 | 新增的連結 |
+| `reserved_09` 沒有自己的用途，見 C093 | repo cut_content/units.md | 改成連結 | 新增的連結 |
 
 ## L114-115 2:1bcd5036dc93
 

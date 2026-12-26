@@ -25,7 +25,9 @@ commit：a8e3b5b55
 | 不檢查開頭的 6 個字元，也不檢查編號 | ghidra 0x111D8-0x11232 fd2_load_dat_resource | 修改 | 原來沒有寫；程式開檔後直接跳到 編號 × 4 + 6 讀兩個位移 |
 | 流程見 rsrc.md | repo program_info/rsrc.md | 改成連結 | 原來是純文字路徑；改成 Markdown 連結 |
 
-## L28-47 18:0454e83263a5
+## L28-47 18:d8e1a8f12568
+
+commit：84e714f53
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -38,17 +40,17 @@ commit：a8e3b5b55
 | DATO.DAT 是 80×80 頭像，每筆 4 個畫格，編號是 form_id | run 136 筆都是 4 個位移加 4 張 80×80 的圖；src src/gfx/rndstat.c:125-127；src src/dialog/dialog.c:189-193 | 修改 | 原來寫「4 表情」；4 個畫格是說話時的嘴形與閉眼，不是表情 |
 | 畫格 1、2 是嘴形，畫格 3 是閉眼 | ghidra 0x164E8 fd2_portrait_blink_animation_step；ghidra 0x16559 fd2_paint_portrait_to_dialog_area；data DATO.DAT[0] | 修改 | 同上 |
 | FDMUS.DAT 是 XMIDI 音樂，編號就是曲號 | src src/audio/audio.c:58-70 fd2_set_bgm_track_with_fade；data FDMUS.DAT[1]+0x0-0x20 | 保留 | |
-| FIGANI.DAT 是單位的全身姿勢動畫，用於戰鬥、法術、轉職與結局演出 | src src/anim/anicine.c:443-452；src src/anim/anispell.c:336-342 fd2_play_class_promotion_cinematic；src src/anim/anispell.c:714-731 fd2_play_spell_cast_sequence；src src/anim/aniend.c:818-823；run 解出第 0、1、54、300 筆的第一張圖，都是單位的全身像 | 修改 | 原來寫「必殺技／召喚動畫」；一般戰鬥、法術、轉職與結局都用它 |
+| FIGANI.DAT 是單位的全身姿勢動畫，用於戰鬥、法術、轉職與結局演出 | src src/anim/anicine.c:443-452；src src/anim/anispell.c:338-344 fd2_play_class_promotion_cinematic；src src/anim/anispell.c:714-734 fd2_play_spell_cast_sequence；src src/anim/aniend.c:818-823；run 解出第 0、1、54、300 筆的第一張圖，都是單位的全身像 | 修改 | 原來寫「必殺技／召喚動畫」；一般戰鬥、法術、轉職與結局都用它 |
 | FIGANI.DAT 的編號是 form_id × 3 加待機、攻擊、施法 | src src/include/anim.h:37-42 | 修改 | 原來沒有寫編號的意義；補上 |
-| BG.DAT 是全螢幕戰鬥演出與轉職演出的背景圖 | src src/anim/anicine.c:456-498；src src/anim/anispell.c:326-333 fd2_play_class_promotion_cinematic；src src/anim/anispell.c:697-698 fd2_play_spell_cast_sequence；run 解出第 3、4、14 筆，是山、村外與岩地的風景 | 修改 | 原來寫「320×100 cinematic / battle BG」；有 3 張尺寸不同、10 張是空白圖，尺寸改由 bg.md 說明 |
-| BG.DAT 的 0–2 是移動用的橫條紋，其餘是地形編號 | src src/include/rsrc.h:143；src src/spell/spellcin.c:1058-1089 fd2_execute_special_attack_skill；data BG.DAT[0] | 修改 | 原來沒有寫；補上 |
-| TAI.DAT 是右側單位腳下的地形底座，與 BG.DAT 共用地形編號 | src src/anim/anicine.c:640-657；src src/spell/spellcin.c:1073-1078 fd2_execute_special_attack_skill；run 解出第 4、14、17、18 筆，都是橢圓形的地面平台 | 修改 | 原來寫「cinematic 前景 sprite 覆蓋層」；程式先畫底座、再把單位畫在上面，不是覆蓋在前景 |
+| BG.DAT 是全螢幕戰鬥演出與轉職演出的背景圖 | src src/anim/anicine.c:456-498；src src/anim/anispell.c:328-335 fd2_play_class_promotion_cinematic；src src/anim/anispell.c:699-700 fd2_play_spell_cast_sequence；run 解出第 3、4、14 筆，是山、村外與岩地的風景 | 修改 | 原來寫「320×100 cinematic / battle BG」；有 3 張尺寸不同、10 張是空白圖，尺寸改由 bg.md 說明 |
+| BG.DAT 的 0–2 是移動用的橫條紋，其餘是地形編號 | src src/include/rsrc.h:143；src src/spell/spellcin.c:1076-1093 fd2_execute_special_attack_skill；data BG.DAT[0] | 修改 | 原來沒有寫；補上 |
+| TAI.DAT 是右側單位腳下的地形底座，與 BG.DAT 共用地形編號 | src src/anim/anicine.c:640-657；src src/spell/spellcin.c:1078-1079 fd2_execute_special_attack_skill；run 解出第 4、14、17、18 筆，都是橢圓形的地面平台 | 修改 | 原來寫「cinematic 前景 sprite 覆蓋層」；程式先畫底座、再把單位畫在上面，不是覆蓋在前景 |
 | TITLE.DAT 與 FDOTHER.DAT 第 0x07 筆逐 byte 相同 | data FDOTHER.DAT[7]；data TITLE.DAT+0x0-0x5B50；run 整檔逐 byte 比較，相同 | 修改 | 原來沒有寫；補上 |
 | ANI.DAT 是 320×200 全螢幕動畫 | ghidra 0x2047F-0x2048A fd2_play_ani_file_animation_sequence；data ANI.DAT[0]+0xA7-0xAC | 修改 | 原來寫「多 frame RLE delta 動畫序列」，改成白話的用途 |
 | chapter_id 比章號小 1；tile_set_id 是戰場設定的第一個 byte | ghidra 0x10AE1 fd2_load_chapter_battle_data；src src/include/field.h:111 | 修改 | 原來沒有解釋欄中的名稱；補上 |
 | ANI.DAT 自己開檔，一個畫格一個畫格邊讀邊播 | ghidra 0x20492-0x20571 fd2_play_ani_file_animation_sequence | 修改 | 補上邊讀邊播 |
 | 其他 9 個檔都經由 `fd2_load_dat_resource` 載入 | ghidra 0x51A43；ghidra 0x51A4D；ghidra 0x51A59；ghidra 0x51A65；ghidra 0x51A70；ghidra 0x51A79；ghidra 0x52381；ghidra 0x52388；ghidra 0x52393；run 搜尋 src/ 的全部呼叫，檔名參數都是這 9 個字串之一 | 保留 | |
-| TITLE.DAT 是殘留內容，執行檔裡沒有這個檔名，標題畫面用 FDOTHER.DAT 的那一份 | run 不分大小寫搜尋 FD2.EXE 與 FD2.LE 的「title」，都是 0 處；src src/anim/aniend.c:233-238 | 修改 | 原來稱 dead resource；改用 GLOSSARY.md 的「殘留內容」，並補上標題畫面用哪一份 |
+| TITLE.DAT 是沒有用到的複本，執行檔裡沒有這個檔名，標題畫面用 FDOTHER.DAT 的那一份 | run 不分大小寫搜尋 FD2.EXE 與 FD2.LE 的「title」，都是 0 處；src src/anim/aniend.c:233-238 | 修改 | 改正：原稱「殘留內容」；它與遊戲使用的 FDOTHER.DAT 第 0x07 筆逐 byte 相同，沒有玩家看不到的內容，所以改稱複本（C056） |
 | 圖像的編碼見 codecs.md | repo resource_info/codecs.md | 改成連結 | 原來在表中各列零散寫 RLE、dialog-pixel；編碼的正本是 codecs.md |
 
 ## L51-55 5:068903f1ae78

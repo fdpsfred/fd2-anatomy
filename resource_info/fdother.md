@@ -191,7 +191,7 @@
 | 0x17 起 | 交易或服務完成時的動畫：武器店 5 張、道具店 1 張、教會 9 張、神秘商店 7 張 |
 
 酒店的 0x0D 也有第 0x17..0x1B 項，畫的是武器店老闆的眼睛，像素與 0x0C 的同編號各項相同。
-播放這段動畫的 `fd2_animate_shop_transaction_feedback @ 0x2F4C6` 不處理酒店，所以這 5 張圖不會出現，屬於殘留內容。
+播放這段動畫的 `fd2_animate_shop_transaction_feedback @ 0x2F4C6` 不處理酒店，所以這 5 張圖在酒店不會出現；玩家在武器店看得到同樣的圖。
 
 ## 戰場背景
 
@@ -252,7 +252,7 @@ FIGANI.DAT 姿勢動畫的音效庫由 `fd2_load_figani_sfx_bank @ 0x2BC9A` 載�
 ## 沒有使用的內容
 
 程式中引用 `FDOTHER.DAT` 檔名字串（0x51A4D）的 57 處全都是呼叫 `fd2_load_dat_resource @ 0x111BA`，
-把每一處可能的編號列出來，只有 0x60、0x61、0x62 沒有任何地方載入，屬於殘留內容。
+把每一處可能的編號列出來，只有 0x60、0x61、0x62 沒有任何地方載入。
 `tools/rsrc_unresolved/verify_dead.py` 可以從 `src/` 重新檢查這三筆。
 
 **0x61**：英文標題「FLAME DRAGON II」，下面有「NO.」欄位、三個空格與一條長方形的面板，最下面是 1994、1995 年的版權字樣：
@@ -267,13 +267,7 @@ FIGANI.DAT 姿勢動畫的音效庫由 `fd2_load_figani_sfx_bank @ 0x2BC9A` 載�
 
 ![0x62 密碼輸入錯誤](img/fdother_dead_0x62_password_error.png)
 
-推論：三筆屬於同一個沒有使用的密碼輸入畫面。0x62 是 155×30，和 0x61 下方的長方形面板一樣大；0x61 的三個空格放得下 24×24 的小人物，
-數字則可以填在「NO.」欄位。
-
-畫這個畫面的是 `fd2_render_password_screen @ 0x34010`，沒有任何程式呼叫它。它在一張底圖上畫兩位數的題號（圖塊 0x40 加數字）、
-六個可選的小人物、已經選好的小人物與游標。六個選項由 `fd2_build_password_options @ 0x33FC1` 從答案所在的 8 個一組中產生；
-答案推論是 `data_fd2_ui_password_answer_table`（0x60181）的 100 筆，每筆三個小人物。
-載入這三筆圖、讀按鍵與比對答案的程式在執行檔中找不到。
+三筆都屬於一個沒有使用的密碼輸入畫面，見 [cut_content/code.md 的 C001a](../cut_content/code.md#c001a-沒有使用的密碼輸入畫面)。
 
 上面三張圖用 0x00 的調色盤上色，是推論；0x61 用到的顏色在 0x00、0x63、0x66 裡都相同。
 

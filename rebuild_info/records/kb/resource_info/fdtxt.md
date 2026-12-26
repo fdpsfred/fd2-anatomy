@@ -115,23 +115,17 @@ commit：c530ae994
 | 三處全文的位置 | repo assets/text/global_text.md；repo assets/text/endgame_text.md；repo chapters/chapter_01.md；repo tools/decoders/fdtxt_dialog_decoder.py | 保留 | |
 | 說話者寫成人名，其他控制碼寫成上表的名稱 | run `python tools/decoders/fdtxt_dialog_decoder.py --check --all`，相同；repo tools/decoders/fdtxt_dialog_decoder.py | 修改 | 原寫「中文已 substitute」，沒有提到說話者現在是人名 |
 
-## L126-137 11:f6ff555130f0
+## L126-132 6:e13c0b6e29c2
+
+commit：84e714f53
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 第 1 到 6 筆各有一頁不會顯示，頁碼與台詞如表 | data FDTXT.DAT[1]；data FDTXT.DAT[2]；data FDTXT.DAT[3]；data FDTXT.DAT[4]；data FDTXT.DAT[5]；data FDTXT.DAT[6]；run 逐章列出 init、end、post action 與 FDFIELD.DAT 指定的事件處理函式、DROP_DIALOG 會顯示的頁，與每筆的頁碼相減 | 保留 | |
-| 第 28 筆第 1 頁不會顯示 | data FDTXT.DAT[28]；data FDFIELD.DAT[82]；ghidra 0x33C9D-0x33DB5 fd2_chapter_28_init；src src/field/chevt2.c:810-1045；run 同上：第 28 章只用到第 0、2 到 7 頁 | 修改 | 原來只列前 6 章，漏了這一頁；內容是戰鬥開始前的警告對話 |
-| 第 32 筆第 10 頁不會顯示 | data FDTXT.DAT[32]；ghidra 0x32538-0x327EB fd2_chapter_01_init；src src/field/chinit.c:102-155 fd2_chapter_01_init | 修改 | 原來漏了這一頁；序章第二幕只顯示第 0 到 9 頁就切到第 1 章 |
+| 第 1 到 6 筆各有一頁不會顯示，頁碼依序是 10、5、8、5、10、7，內容見 C017 | repo cut_content/story.md；data FDTXT.DAT[1]；data FDTXT.DAT[2]；data FDTXT.DAT[3]；data FDTXT.DAT[4]；data FDTXT.DAT[5]；data FDTXT.DAT[6]；run 逐章列出 init、end、post action 與 FDFIELD.DAT 指定的事件處理函式、DROP_DIALOG 會顯示的頁，與每筆的頁碼相減 | 改成連結 | 原在表中逐列寫出台詞；台詞搬到 C017，頁碼不變 |
+| 第 28 筆第 1 頁不會顯示，內容見 C081 | repo cut_content/story.md；data FDTXT.DAT[28]；data FDFIELD.DAT[82]；ghidra 0x33C9D-0x33DB5 fd2_chapter_28_init；src src/field/chevt2.c:812-1047；run 同上：第 28 章只用到第 0、2 到 7 頁 | 改成連結 | 原在表中寫內容摘要；搬到 C081 |
+| 第 32 筆第 10 頁不會顯示，內容見 C036 | repo cut_content/story.md；data FDTXT.DAT[32]；ghidra 0x32538-0x327EB fd2_chapter_01_init；src src/field/chinit.c:102-155 fd2_chapter_01_init | 改成連結 | 原在表中寫內容摘要；搬到 C036 |
 
-## L139-139 1:466a4c2c0dd1
-
-| 說法 | 證據 | 結論 | 說明 |
-| --- | --- | --- | --- |
-| 前 6 頁只有索爾一句台語口語，與劇情無關 | data FDTXT.DAT[1]；run 列出這 6 筆的每一頁，讀過這 6 頁的全文與其他頁的開頭 | 保留 | |
-| 推論是測試或佔位台詞 | infer 只有內容可以判斷：同樣兩句話輪流出現在六章，都與劇情無關 | 修改 | 原來把「測渲染路徑後留下的佔位字串」寫成結論；沒有證據，改成推論 |
-| 後 2 頁接得上前一頁，程式顯示前一頁之後就往下進行 | data FDTXT.DAT[28]；data FDTXT.DAT[32]；ghidra 0x33D7D-0x33DB5 fd2_chapter_28_init；ghidra 0x327AF-0x327EB fd2_chapter_01_init | 修改 | 原文沒有提到這兩頁，這是補充 |
-
-## L141-147 5:beb91f8743d0
+## L134-140 5:beb91f8743d0
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -141,7 +135,7 @@ commit：c530ae994
 | 第 1 到 6 章用到 DROP_DIALOG 的頁 | data FDFIELD.DAT[1]；data FDFIELD.DAT[4]；data FDFIELD.DAT[7]；data FDFIELD.DAT[10]；data FDFIELD.DAT[13]；data FDFIELD.DAT[16]；run 解開各章出場紀錄的死亡掉落 | 修改 | 原來多寫了第 5 章第 8 頁；那一頁是死亡掉落指定的事件處理函式（編號 0x13）顯示的，不是 DROP_DIALOG |
 | 其他來源的頁碼多數固定，少數由隊伍成員、事件進度或角色編號算出 | src src/field/chinit.c:762-782 fd2_chapter_15_init；src src/field/chend1.c:743-753 fd2_chapter_15_end；src src/field/chend2.c:810-825 fd2_chapter_26_end；src src/field/chevt2.c:1486-1489 fd2_chapter_event_handler_52__ch30_major_cinematic；src src/anim/aniend.c:902 fd2_play_final_chapter_30_ending | 修改 | 原寫「唯一以執行期資料當頁碼的是 DIALOG 掉落」；還有這幾處也是執行時才算出頁碼 |
 
-## L151-152 2:dc09fe5bfa8c
+## L144-145 2:dc09fe5bfa8c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -154,6 +148,7 @@ commit：c530ae994
 | --- | --- | --- | --- |
 | 唯一的隱藏熱鍵 Shift+F1 只開神秘商店，不顯示對話 | ghidra 0x6238D data_fd2_chapter_town_metadata_table；src src/table/chtab3.c:52-60；src src/field/chtrans.c:483-489 fd2_chapter_transition_menu | 刪除 | 原在「未使用頁」一節；熱鍵每章不同（第 1 章後的城鎮是 Shift+F1，第 4 章後是 Shift+F4），也與這個檔無關 |
 | 頁碼各章不同，排除湊頁數的可能 | infer 頁碼不同只是事實，不能證明製作者的用意 | 刪除 | 原在「未使用頁」一節的最後 |
+| 前 6 頁與該章劇情無關，推論是製作時留下的測試或佔位台詞；後 2 頁接得上同一筆的前一頁 | repo cut_content/story.md；data FDTXT.DAT[1]；data FDTXT.DAT[28]；data FDTXT.DAT[32] | 刪除 | 原在「不會顯示的頁」的表格之後；內容與用意的推論搬到 C017、C081、C036 |
 
 ## 比對 各筆
 

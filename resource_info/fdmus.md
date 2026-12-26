@@ -52,7 +52,7 @@
 
 除了復活之後的 0x0B，以及 0x10、0x11 只播一次，其餘都循環播放。
 
-城鎮選單另有沒有提示的 G 鍵（`fd2_chapter_transition_menu`，0x2CE4D）：每按一次換下一首，從 0x01 到 0x09，再回到 0x00，循環播放。其中包含 5 筆沒有樂曲的內容；換到它們時，`AIL_init_sequence` 找不到曲子而失敗，`fd2_set_bgm_track_with_fade`（0x25977）不檢查結果，仍然開始播放，讀的是上一首樂曲已經釋放的緩衝區；實際會播出什麼沒有測試過。
+城鎮選單另有沒有提示的 G 鍵（`fd2_chapter_transition_menu`，0x2CE4D）：每按一次換下一首，從 0x01 到 0x09，再回到 0x00，循環播放。其中包含 5 筆沒有樂曲的內容；換到它們時，`AIL_init_sequence` 找不到曲子而失敗，`fd2_set_bgm_track_with_fade`（0x25977）不檢查結果，仍然開始播放，讀的是上一首樂曲已經釋放的緩衝區。實際聽到的是上一首從頭重播，見 [cut_content/code.md 的 C044](../cut_content/code.md#c044-樂曲檔裡沒有曲子的五個編號)。
 
 ## 各章的回合音樂
 

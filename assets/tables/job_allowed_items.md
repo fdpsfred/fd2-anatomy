@@ -11,7 +11,7 @@ struct 定義在 `src/include/table.h`，資料在 `src/table/btltab3.c`。最�
 | 位移 | 大小 | 欄名 | 意義 |
 |---|---|---|---|
 | +0 | 6 | `item_types[6]` | 可以裝備的道具類型，最多 6 種；0xFF 是沒有用到的格 |
-| +6 | 1 | `reserved_06` | 每一筆都是 0x01，沒有程式讀取 |
+| +6 | 1 | `reserved_06` | 每一筆都是 0x01，沒有程式讀取，見 [cut_content/items.md 的 C088](../../cut_content/items.md#c088-職業裝備限制表裡一個固定填-1-的欄位) |
 
 ## 各職業可以裝備的類型
 
@@ -50,7 +50,7 @@ struct 定義在 `src/include/table.h`，資料在 `src/table/btltab3.c`。最�
 | 0x1C | ？？？ | 爪與指環 0x07 | 布衣類 0x15、武道服類 0x1A |
 
 - 盜賊的武器類型 0x02 沒有任何道具使用，所以依這張表盜賊不能裝備任何武器；小刀、盜賊匕首等刀類都是 0x01。沒有角色是盜賊，
-  也沒有角色會轉職成盜賊。
+  也沒有角色會轉職成盜賊，見 [cut_content/items.md 的 C068b](../../cut_content/items.md#c068b-盜賊專用卻沒有任何道具的武器種類) 與 [cut_content/units.md 的 C068a](../../cut_content/units.md#c068a-盜賊能裝備什麼的規定)。
 - 類型 0x0E..0x14（利爪、觸手等怪物的武器）與 0x1C..0x1F（硬皮、龍鱗、勒皮、虛無護甲）不在任何職業的清單中。
 - 0x1C 的那一筆供達克塞使用。
 

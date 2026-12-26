@@ -40,7 +40,9 @@ commit：c530ae994
 | 轉職只載入 0、1、2，沒有場景圖 | ghidra 0x2A30D-0x2A348 fd2_play_class_promotion_cinematic | 保留 | |
 | 地形取自格子的地形屬性 +2 byte，直接當編號 | ghidra 0x12E67-0x12E9C fd2_read_tile_attribute_at_pos；src src/include/battle.h:59 | 修改 | 原來寫由 `tile_attribute_flags_buffer` 查表得到；程式沒有這個名稱，讀出的 byte 就是編號，不必再查表 |
 
-## L39-49 9:94b1c99f458c
+## L39-49 9:c8e1fd828fb1
+
+commit：84e714f53
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -53,6 +55,7 @@ commit：c530ae994
 | 片尾 20 組對打的編號 | ghidra 0x525DC-0x52617；ghidra 0x2C2A0 fd2_play_game_ending_cinematic；ghidra 0x28C15-0x28C23 fd2_play_full_combat_cinematic；src src/anim/aniend.c:501-504,666-667 fd2_play_game_ending_cinematic | 修改 | 原來沒有寫；補上 |
 | 屬性表都沒有用到 10 筆空白圖與場景圖 3、24、38、45 | data FDSHAP.DAT[1]；run 列出 33 組屬性表每一筆的 +2 byte：出現的值沒有 1、2、3、11–13、15、20、23、24、26、38、39、45、46、54 | 修改 | 原來稱 43 筆都是由地形選用；其中 3、24、38、45 不是 |
 | 3 由飛行單位與片尾使用，24 只在片尾，38、45 沒有地方載入 | ghidra 0x52363 data_fd2_chapter_combat_cinematic_default_terrain_table；ghidra 0x525DC-0x52617；run 編號的來源只有固定的 0–2、屬性表、預設值表與片尾清單四種，逐一比對 | 修改 | 同上 |
+| 空白圖見 C005，38 與 45 見 C004 | repo cut_content/battle_assets.md；run 逐筆比對 BG.DAT 的 56 筆，10 筆是同一張 7 bytes 的透明圖：11、12、13、15、20、23、26、39、46、54 | 改成連結 | 補充；沒有用到的場景收在 cut_content/battle_assets.md |
 
 ## L53-64 10:89873b79ad5c
 

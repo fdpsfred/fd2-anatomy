@@ -88,7 +88,9 @@ commit：d895fdc2b
 | 飄動數字在 0x05 | ghidra 0x1DF58 fd2_animate_floating_damage_queue；src src/anim/anicombt.c:640-650；src src/table/btltab2.c:51-57 | 修改 | 原寫在 0x06 |
 | 0x1F 的 13 個取樣見 enum common_sfx | src src/include/audio.h:58-72；data FDOTHER.DAT[31] | 修改 | 補充 |
 
-## L175-194 17:a711f416873e
+## L175-194 17:f3087afee92b
+
+commit：84e714f53
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -96,7 +98,7 @@ commit：d895fdc2b
 | 五個設施的圖集前 0x17 項編排與尺寸相同 | run 比較五筆前 0x17 項的尺寸，全部相同，其中第 0x01、0x02、0x0B 到 0x16 項連內容都相同 | 修改 | 原寫 0x0C 與 0x3F「近乎重複」，沒有提到其他三個；五個其實是同一種編排 |
 | 各項的用途 | src src/include/ui_menu.h:207-214；src src/ui_menu/chintro.c:139-166 fd2_run_town_shop_menu；src src/gfx/blitspr.c:341-357 fd2_blit_money_digit_sprite；src src/anim/aniui.c:160-211 fd2_animate_money_increment；src src/gfx/rndmenu.c:107,367,578-615；src src/save/save.c:653-654；src src/input/input.c:362-370；run 看過五筆的全部圖 | 修改 | 補充 |
 | 交易動畫的張數 | src src/anim/aniui.c:559-608 fd2_animate_shop_transaction_feedback；run 看過第 0x17 項以後的圖 | 修改 | 補充 |
-| 酒店的 5 張交易動畫不會出現 | src src/anim/aniui.c:559-608 fd2_animate_shop_transaction_feedback；run 比較 0x0C 與 0x0D 第 0x17 到 0x1B 項，像素相同；run 在 src/ 找圖集指標的全部使用處，其餘都只取 0x17 以前的項 | 修改 | 原文沒有提到，這是補充 |
+| 酒店的 5 張交易動畫在酒店不會出現，玩家在武器店看得到同樣的圖 | src src/anim/aniui.c:559-608 fd2_animate_shop_transaction_feedback；run 比較 0x0C 與 0x0D 第 0x17 到 0x1B 項，像素相同；run 在 src/ 找圖集指標的全部使用處，其餘都只取 0x17 以前的項；ghidra 0x2F4D1-0x2F508 fd2_animate_shop_transaction_feedback | 修改 | 改正：原寫這 5 張圖「不會出現，屬於殘留內容」；武器店的 0x0C 有像素相同的圖而且會播放，所以不算殘留內容 |
 
 ## L198-210 11:a539fa708b26
 
@@ -131,18 +133,20 @@ commit：d895fdc2b
 | 兩個函式各用一個播放槽 | src src/audio/audio.c:193-206 fd2_play_sfx_with_handle；src src/audio/audio.c:252-268 fd2_play_sfx_sample_from_bank | 修改 | 補充 |
 | sfx_bank_id 1 到 6 對應 0x30 到 0x35 | ghidra 0x525D6-0x525DB；src src/audio/audio.c:298-316 fd2_load_figani_sfx_bank | 保留 |  |
 
-## L254-273 12:5f63517c18a7
+## L254-272 11:64ca2099af9a
+
+commit：84e714f53
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 57 處引用全都呼叫 fd2_load_dat_resource，只有三筆沒有載入處 | run 以 Ghidra 列出字串 0x51A4D 的全部引用，逐處讀到下一個 CALL：57 處都是 PUSH 編號、舊緩衝區、檔名後呼叫 0x111BA，再加上查表與計算編號的各處能產生的值，缺的恰好是 0x60、0x61、0x62；run `python tools/rsrc_unresolved/verify_dead.py`，三筆都判定沒有載入 | 修改 | 結論不變；原寫「dead」，改用詞彙表的「殘留內容」，並補上原版執行檔的引用檢查 |
+| 57 處引用全都呼叫 fd2_load_dat_resource，只有三筆沒有載入處 | run 以 Ghidra 列出字串 0x51A4D 的全部引用，逐處讀到下一個 CALL：57 處都是 PUSH 編號、舊緩衝區、檔名後呼叫 0x111BA，再加上查表與計算編號的各處能產生的值，缺的恰好是 0x60、0x61、0x62；run `python tools/rsrc_unresolved/verify_dead.py`，三筆都判定沒有載入 | 修改 | 結論不變；拿掉「屬於殘留內容」，分類寫在 C001a |
 | 0x61 的內容 | data FDOTHER.DAT[97]；run 解出的圖與文件附圖像素相同 | 修改 | 補上三個空格與面板的描述 |
 | 0x60 是 64 個小人物、10 個數字、10 個空白 | data FDOTHER.DAT[96]；run 看過 84 個圖塊 | 修改 | 原寫「約 64 個」，並漏了最後 10 個空白 |
 | 0x62 的內容 | data FDOTHER.DAT[98]；run 看過這張圖 | 保留 |  |
-| 三筆屬於同一個密碼輸入畫面 | infer 0x62 的 155×30 與 0x61 面板的外框相同（欄 82 到 236、列 129 到 158），三個空格內部各 28×28，放得下 24×24 的小人物，但沒有程式可以證明 | 修改 | 原文當成事實，寫「早期英文前端」「存檔／角色選擇畫面」；沒有證據指出先後或存檔用途，改成推論 |
+| 三筆都屬於一個沒有使用的密碼輸入畫面 | repo cut_content/code.md；ghidra 0x34010 fd2_render_password_screen；ghidra 0x33FC1 fd2_build_password_options；ghidra 0x4DB84 fd2_get_password_answer_entry | 改成連結 | 原列出尺寸的推論、畫面函式、選項函式與答案表，搬到 C001a；原標為推論，C001 以原版機器碼畫出整個畫面，0x60 的圖塊落在 0x61 的欄位與面板中 |
 | 用 0x00 上色是推論，0x61 的顏色在三張調色盤中相同 | infer 沒有程式使用這三筆；run 比較 0x61 用到的 18 種顏色在 0x00、0x63、0x66 都相同 | 修改 | 原文把 0x00 當成已證明的正確調色盤 |
 
-## L282-284 3:28af405cf89c
+## L276-278 3:28af405cf89c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

@@ -64,11 +64,13 @@ commit：a8e3b5b55
 | 兩版只有 FDTXT、FDOTHER、FIGANI 三個資源檔不同 | repo resource_info/version_diff.md；run 逐檔比較 95 初版與 fd2_game_files/ 的 11 個 .DAT 與 FDICON.B24，只有這三個不同 | 保留 | |
 | 差異是法術改名、字模編號、索爾與哈諾的姿勢圖 | repo resource_info/version_diff.md；run 逐筆比較：FDOTHER.DAT 只有第 4 筆不同，FIGANI.DAT 只有第 0x96–0x99 筆不同，第 0x99 筆是哈諾 | 修改 | 原來漏了哈諾；「字模逐字對照全表」改成文件現有的「新舊字模編號對照」 |
 
-## L48-51 3:661c9d2f9f43
+## L48-51 3:a592d74a1d96
+
+commit：84e714f53
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| fdother_dead 3 張是殘留內容，由 fdother.md 引用 | run 逐張看圖：小人物與數字、英文標題、密碼輸入錯誤；repo resource_info/fdother.md；run `python tools/rsrc_unresolved/verify_dead.py`，這三筆沒有任何地方載入 | 修改 | 原稱「cut-content dead idx」，改用 GLOSSARY.md 的「殘留內容」 |
+| fdother_dead 3 張是 FDOTHER.DAT 中沒有使用的圖，由 fdother.md 引用 | run 逐張看圖：小人物與數字、英文標題、密碼輸入錯誤；repo resource_info/fdother.md；run `python tools/rsrc_unresolved/verify_dead.py`，這三筆沒有任何地方載入 | 修改 | 原稱「殘留內容」；這裡只說明圖的來源，分類寫在 cut_content/code.md 的 C001a |
 | verdiff_figani 4 張是兩版對照，由 version_diff.md 引用 | run 逐張看圖：索爾 3 張、哈諾 1 張，上排 95 版、下排 98 版；repo resource_info/version_diff.md | 保留 | |
 
 ## 刪除

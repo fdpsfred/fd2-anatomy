@@ -24,12 +24,15 @@ commit：9f4ee1f41
 | 0x353CC 固定等待 400 毫秒 | ghidra 0x353CC-0x353D9 fd2_delay_400ms | 保留 | |
 | 0x4E915 只有一條 RET | ghidra 0x4E915 fd2_noop_ret_pad | 保留 | |
 
-## L22-23 2:86fa14338665
+## L22-23 2:57729108ed02
+
+commit：84e714f53
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 印出 ` Ans = …,   Length = …` 後等一個按鍵 | src src/util/misc.c:26-28 fd2_debug_print_ans_and_length；ghidra 0x16F18-0x16F4C fd2_debug_print_ans_and_length；ghidra 0x5014F-0x5016C | 修改 | 補上實際印出的文字（字串在 0x5014F 與 0x50152） |
 | 沒有呼叫者 | ghidra 0x16F0B fd2_debug_print_ans_and_length | 保留 | |
+| 這個功能的條目見 C054 | repo cut_content/code.md | 改成連結 | 原寫「遊戲中不會執行」，改成連到條目 |
 
 ## L27-32 5:35dd7fa21d89
 

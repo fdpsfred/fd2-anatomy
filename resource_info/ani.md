@@ -36,7 +36,7 @@ struct 是 `src/include/anim.h` 的 `ani_stream_header`。程式把整個檔頭�
 
 每個 chunk 以一個 byte 的類型開頭，後面是該類型的內容。`fd2_ani_decoder_decode_frame_bytes @ 0x36C9E`
 依類型查 `data_fd2_animation_ani_decoder_frame_dispatch_table @ 0x5276A` 呼叫處理函式，
-沒有檢查類型是否超過 9。函式都在 `src/anim/anidec.c`。
+沒有檢查類型是否超過 9。函式都在 `src/anim/anidec.c`。9 段動畫沒有用到的四種類型見 [cut_content/code.md 的 C008](../cut_content/code.md#c008-全螢幕動畫沒有用到的四種資料處理方式)。
 
 | 類型 | 處理函式 | 內容 | 作用 |
 |---|---|---|---|

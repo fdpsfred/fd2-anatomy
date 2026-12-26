@@ -160,7 +160,7 @@ FD2.TMP 讀回全部內容。這段期間上表的三個全域保持不變，所
 ### 片頭插播的動畫 `fd2_load_and_fade_in_cinematic_image` @ 0x1F81E
 
 只有 `fd2_title_attract_and_main_menu` 呼叫它，用來在片頭的捲動畫面中插播 ANI.DAT 的動畫。`palette_idx` 不是 −1 時，先清除畫面，
-再從 FDOTHER.DAT 載入這一筆調色盤；−1 則沿用目前的畫面與調色盤，但沒有呼叫者這樣傳。接著以原亮度套用調色盤、播放動畫，最後
+再從 FDOTHER.DAT 載入這一筆調色盤；−1 則沿用目前的畫面與調色盤，但沒有呼叫者這樣傳，見 [cut_content/code.md 的 C061](../cut_content/code.md#c061-片頭插播動畫時沿用目前顏色與畫面的設定)。接著以原亮度套用調色盤、播放動畫，最後
 淡出到全黑。
 
 名稱雖然有 fade in，實際上只有淡出。原版的函式結尾沒有 `RET`，直接接著執行後面的 `fd2_play_palette_fade_to_black`

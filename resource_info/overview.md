@@ -42,7 +42,7 @@
 - `chapter_id` 比章號小 1；`form_id` 是單位的形態編號；`tile_set_id` 是戰場設定的第一個 byte。
 - ANI.DAT 不經過 `fd2_load_dat_resource`，由 `fd2_play_ani_file_animation_sequence @ 0x20421` 自己開檔，
   一個畫格一個畫格邊讀邊播。TITLE.DAT 以外的其他 9 個檔都經由 `fd2_load_dat_resource` 載入。
-- TITLE.DAT 是殘留內容：執行檔裡沒有這個檔名，標題畫面用的是 FDOTHER.DAT 的那一份。
+- TITLE.DAT 是沒有用到的複本：執行檔裡沒有這個檔名，標題畫面用的是 FDOTHER.DAT 的那一份。
 
 圖像的編碼見 [codecs.md](codecs.md)。
 
