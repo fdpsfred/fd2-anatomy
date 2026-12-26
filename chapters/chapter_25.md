@@ -1,153 +1,193 @@
 # 第 25 章 — 火焰的審判
 
-著陸火焰之谷熔岩洞窟，與龍人族王聖寇拉斯會師對抗火魔神；戰後惡魔族王家魔法師亞齊梅吉自願加入。
+飛行岩著陸在「惡魔之山」的熔岩洞窟。龍人族之王聖寇拉斯正在這裡與火魔神對峙，指責他利用惡魔族，索爾一行於是與聖寇拉斯會合。
+打倒火魔神之後，聖寇拉斯說出這裡有通道通往古代人的遺跡；惡魔族的王家魔法師亞齊梅吉也前來投靠，替眾人帶路。
 
 ## 加入角色
 
-| char_id | 角色 | 加入時機 | 條件 |
-|---|---|---|---|
-| 26 (0x1A) | 龍劍士聖寇拉斯 | end handler | 無條件 (在 `fd2_save_runtime_char_to_template` 之前 init) |
-| 29 (0x1D) | 大法師亞齊梅吉 | end handler | 無條件 (在 save 之後 init — 不被 template 保留) |
+| 角色 | 時機 | 條件 |
+|---|---|---|
+| 聖寇拉斯 (0x1A) | 開戰時就在場，由玩家操作；結尾函式讓他加入隊伍名單（0x24E6C） | 無條件。他陣亡就戰敗，所以過關時一定活著 |
+| 亞齊梅吉 (0x1D) | 結尾函式，顯示第 7 頁對話之後（0x24E79） | 無條件 |
+
+- 聖寇拉斯先加入名單，戰場上的紀錄才寫回去（0x24E74），所以他在這一章得到的等級、經驗值與道具都會保留。
+- 亞齊梅吉在寫回之後才加入，用的是角色基礎表的數值與裝備，與結尾演出時站在場上的那個單位無關。他從此就在隊伍名單中。
+
+兩人的數值見 [characters.md](../assets/characters.md)。
 
 ## 敵人配置
 
-本章 FDFIELD entry 73 共 55 個會生成的 spawn 記錄（另有 15 筆 race_id 0xFF 保留記錄不生成）。含初始佈署與各回合援軍波次（波次時序見 §FDFIELD event script）。
+出場紀錄在 FDFIELD.DAT 第 73 筆，共 70 筆。各出場群組的時機：
 
-| enemy_data | 敵人 | 等級 | 數量 | AI |
+- 群組 0：載入戰場時放置。
+- 群組 1：第 6 回合友軍行動前，由事件 0x38 放置（0x3549F）。
+- 群組 2：只有亞齊梅吉，由結尾函式放置（0x24E31）。紀錄把他列為敵方，不過戰鬥已經結束，他只是出來說話。
+
+紀錄 55～69 的盜賊 (0x60)，群組是 0xFF，沒有任何函式放置，只是填滿名單的空位，見
+[cut_content 的排除清單](../cut_content/_index.md#排除清單)。
+
+AI 類別 0 會主動找對手；1 也會，但附近找不到對手就休息；2 是移動後打得到對手才出擊，否則留在原地；3 沒有對手可打時走向指定的角色，這一章都是聖寇拉斯；
+8 完全不行動。0x80 讓電腦優先用道具恢復這個單位的 HP。見 [battle.md](../program_info/battle.md#ai-類別)。單位的數值見 [enemies.md](../assets/enemies.md)。
+
+敵方：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 |
+|---|---|---|---|---|---|
+| 0 | 2～5 | 龍人法師 (0x6B) | 24 | 4 | 2 |
+| 0 | 6～17 | 龍人戰士 (0x6A) | 25 | 12 | 2 |
+| 0 | 24、28 | 龍騎士 (0x56) | 24 | 2 | 0 |
+| 0 | 25～27、29～32 | 惡魔 (0x6D) | 14 | 7 | 0 |
+| 0 | 33、37 | 大惡魔 (0x6E) | 13 | 2 | 1 |
+| 0 | 34、38 | 惡魔 (0x6D) | 14 | 2 | 1 |
+| 0 | 35、39～40 | 龍人戰士 (0x6A) | 25 | 3 | 1 |
+| 0 | 36 | 龍人戰士 (0x6A) | 26 | 1 | 1 |
+| 0 | 41～44 | 地獄騎士 (0x54) | 17 | 4 | 2 |
+| 0 | 45 | 火魔神 (0x7D) | 19 | 1 | 2 |
+| 2 | 54 | 亞齊梅吉 (0x1D) | 21 | 1 | 0 |
+
+友軍（由電腦操作）：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 |
+|---|---|---|---|---|---|
+| 0 | 1 | 火龍 (0x68) | 16 | 1 | 8 |
+| 0 | 18～23 | 龍人 (0x49) | 16 | 6 | 3 + 0x80 |
+| 1 | 46～53 | 龍人 (0x49) | 16 | 8 | 3 + 0x80 |
+
+我方（由玩家操作）：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 |
 |---|---|---|---|---|
-| 39 | 龍人法師 | LV24 | ×4 | aggressive_physical |
-| 38 | 龍人戰士 | LV25 | ×15 | aggressive_physical / defensive_kiter |
-| 18 | 龍騎士 | LV24 | ×2 | default_attacker |
-| 41 | 惡魔 | LV14 | ×9 | default_attacker / defensive_kiter |
-| 42 | 大惡魔 | LV13 | ×2 | defensive_kiter |
-| 38 | 龍人戰士 | LV26 | ×1 | defensive_kiter |
-| 16 | 地獄騎士 | LV17 | ×4 | aggressive_physical |
-| 57 | 火魔神 | LV19 | ×1 | aggressive_physical |
-| char 0x1D | 亞齊梅吉（玩家職模板） | LV21 | ×1 | default_attacker |
+| 0 | 0 | 聖寇拉斯 (0x1A) | 18 | 1 |
 
-火魔神 (enemy_data 57) 為 boss。表末 char 0x1D 為以亞齊梅吉角色模板生成的敵方單位；亞齊梅吉本人於戰後自願加入我方（見 §加入角色）。
-
-友軍 NPC（team 1，戰場自走）：
-
-| enemy_data | 單位 | 等級 | 數量 |
-|---|---|---|---|
-| 36 | 火龍 | LV16 | ×1 |
-| 5 | 龍劍士 | LV16 | ×14 |
-
-友軍為龍人族生力軍（火龍 ×1、龍劍士 ×14），與龍人族王聖寇拉斯會師後投入戰場自走。
+戰場上的單位編號：0～0xF 是我方隊員，人數不足時最後面的編號空著（0x10AF6～0x10B13）。群組 0 依紀錄的順序接在後面，所以 0x10 是聖寇拉斯，
+0x11 是火龍，0x3D 是火魔神；之後放置的群組再接著編號，群組 1 的龍人是 0x3E～0x45。
 
 ## 寶物
 
-地圖寶物（走上寶物 tile 拾取，來源 FDFIELD tile_pickup 表）：
+| 寶物 | 位置 | 種類 | 內容 |
+|---|---|---|---|
+| 1 | (2,6) | 寶箱 | 大地裝甲 (0xBF) |
+| 2 | (5,25) | 寶箱 | 風精之羽 (0x60) |
+| 3 | (17,30) | 寶箱 | 20000 元 |
+| 4 | (2,34) | 寶箱 | 魔力水晶 (0x5F) |
+| 5 | (18,35) | 寶箱 | 衝擊手臂 (0x4B) |
+| 6 | (18,16) | 寶箱 | 神聖之水 (0xC3) |
 
-- 道具：大地裝甲 (0xBF)、風精之羽 (0x60)、魔力水晶 (0x5F)、衝擊手臂 (0x4B)、神聖之水 (0xC3)
-- 金錢：20000
+這六個寶箱都走得到。寶物 0 在 (10,0)，不是真正的寶箱，而是火龍守著的那把插在地上的劍，見[火龍與炎龍劍](#火龍與炎龍劍)。
 
-敵人掉落（擊殺帶有掉落的敵人可得）：
+擊倒單位：
 
-- 道具：再生藥 (0xC2)、神聖之水 (0xC3)
-- 金錢：10000、15000
+| 紀錄 | 單位 | 掉落 |
+|---|---|---|
+| 0 | 聖寇拉斯 (0x1A)，我方 | 對話第 3 頁 |
+| 4 | 龍人法師 (0x6B) | 再生藥 (0xC2) |
+| 10 | 龍人戰士 (0x6A) | 神聖之水 (0xC3) |
+| 17 | 龍人戰士 (0x6A) | 10000 元 |
+| 21 | 龍人 (0x49)，友軍 | 15000 元，玩家拿不到，見[特殊機制](#特殊機制) |
+| 45 | 火魔神 (0x7D) | 對話第 4 頁 |
 
 ## 商店
 
-無章內商店（battle 章，不走 intro 商店選單）。
+本章出戰前沒有城鎮，沒有商店，只詢問要不要記錄戰況。這一章的城鎮資料是空白的，見
+[cut_content](../cut_content/story.md#c078-第-2325-章空白的城鎮資料)。
 
 ## 特殊機制
 
-- **Init 開場 4 連震 cutscene**：本章是 FD2 唯一在 init 階段自製程式化 cutscene + sfx 的章節。init 用 `fd2_load_dat_resource` 載入 FDOTHER[0x58] 地震音效 wave，接著 `fd2_play_sfx_with_handle` + `fd2_animate_screen_shake` × 4 連震：前 3 次強度 0x14，第 4 次強度 0x3C（三倍長度的 climax 大地震），每次之間等待約 600ms。
-- **Init 從 page 1 開始**：`fd2_display_dialog_scene` 直接由 page 1 起，跳過 page 0。page 0 由 tile-step handler `fd2_chapter_event_handler_37__ch25_first_time @0x353DA` 引用（領主首次踩上 gated tile → page 0 對白 → 觸發對 char 0x11 的 scripted 戰鬥）；page 0 transcript 為火魔神被打擾的睡眠對白。
-- **Save-split 加入（聖寇拉斯進 template、亞齊梅吉不進）**：end handler 內聖寇拉斯 (char 0x1A) 在 `fd2_save_runtime_char_to_template` 之前 init，因此進入 saved template；亞齊梅吉 (char 0x1D) 在 save 之後才 init，屬 runtime-only，不被 saved template 保留（下章 init 時可能重新加入）。
-- **勝負條件**：`fd2_chapter_25_post_action` 走標準 default 判定（全敵死 = 勝、索爾死 = 負），並加一條額外 lose：聖寇拉斯 (chars[0x10]) 死 → `game_event_flag = 1`（負）。
-- **Turn 6 dialog event**：FDFIELD tile_event 在第 6 回合玩家 turn 結束時（phase 1 end_of_player_turn）觸發 `dialog_with_state` 對話事件，handler @ 0x00035487。
+- **勝敗條件**：敵人全滅就過關，索爾或聖寇拉斯陣亡就戰敗，見 [field.md](../program_info/field.md#各章的條件)。只打倒火魔神不會過關。
+- **敵人的法術**：龍人法師會咒殺術，距離 3 以內的一名隊員有一半的機率受到約 900～1000 點傷害；他們也會裂地術、毒擊術與麻庳術，MP 720 足夠一直施放。
+  火魔神會天火術，MP 夠施放 11 次。惡魔與大惡魔會轟雷術，各能施放 2 次。地獄騎士會神恩術，能替同伴恢復 HP 一次。
+- **友軍**：龍人只會一般攻擊，各帶一瓶神聖之水，自己或相鄰的龍人 HP 剩一半以下時可能會使用。
+- **開場的地震**：開場就有地震演出的只有這一章，步驟見[開場函式](#開場函式)。
+- **原版 bug**：敵人死於中毒時沒有掉落物，火魔神也不會說第 4 頁的話，見 [known_bugs.md](../program_info/known_bugs.md#5-敵人死於中毒時不處理掉落)。
+- **原版 bug**：敵人被友軍打倒時，身上的道具與金錢拿不到，見 [known_bugs.md](../program_info/known_bugs.md#7-友軍打倒敵人時道具與金錢消失)。
+- **原版 bug**：友軍的攻擊偶爾會使敵人連升數級，見 [known_bugs.md](../program_info/known_bugs.md#13-友軍攻擊使敵人升級)。
+- **原版 bug**：紀錄 21 的友軍龍人身上的 15000 元怎麼打都拿不到，見 [known_bugs.md](../program_info/known_bugs.md#51-第-25-章友軍身上的-15000-元拿不到)。
+- **原版 bug**：龍人法師可能整回合站著不動，見 [known_bugs.md](../program_info/known_bugs.md#25-電腦的三種行動同分時什麼都不做)。
+- **原版 bug**：巴拿羅西亞沒有加入隊伍時，他在第 2 頁的台詞會顯示索爾的頭像，見
+  [known_bugs.md](../program_info/known_bugs.md#33-說話者不在隊伍中時頭像變成索爾)。
+- **原版 bug**：群組 1 的龍人出場之前就過關時，結尾的亞齊梅吉不會走進場，見
+  [known_bugs.md](../program_info/known_bugs.md#35-結尾新登場的人沒有走進場)。
 
-## Handler 流程
+### 火龍與炎龍劍
 
-### Function 位址
+地圖最上方的 (10,0) 插著一把劍，友軍火龍 (0x68) 站在上面，整場不移動也不主動攻擊。要得到炎龍劍 (0x0B)，索爾必須在他正下方的 (10,1) 完成一次行動：
 
-| 角色 | 位址 | 大小 |
+- **怎麼過去**：(10,1) 四周都是索爾走不進去的地形，要靠別人傳送：用[瑪琳或悠妮學會](../assets/characters.md#升級習得的法術)的[傳送術](../assets/spells.md#4-輔助法術)，
+  或[希爾法的傳送法杖](../assets/items.md)。只被傳送過去還不算，索爾要在那一格再做一次行動，例如待機。別的隊員站上去沒有反應。
+- **發生什麼事**：事件 0x37 顯示第 0 頁，火龍攻擊索爾一次，索爾照一般規則反擊；索爾在這一戰倒下也算戰敗。火龍倒下，索爾就得到炎龍劍，地上的劍也消失；
+  火龍沒有倒下，索爾就留在原處，之後每在這一格行動一次就再打一次。這場戰鬥沒有經驗值（0x35478）。
+- **火龍的強度**：HP 1280、AP 670、DP 420，通常要反擊很多次。火龍是友軍，玩家不能直接攻擊他，敵人則可以。
+- **火龍先被敵人打倒時**：事件照樣發生。已經倒下的火龍仍會說話並攻擊一次，然後索爾直接得到炎龍劍，因為程式只在攻擊之後檢查火龍是否倒下（0x35444）。
+- **道具欄已滿時**：可以丟掉一件來換；選擇不丟的話，炎龍劍就沒有了，事件也不再發生。
+- **原版 bug**：索爾如果是當回合最後一個能行動的單位，事件不會發生，要再行動一次，見
+  [known_bugs.md](../program_info/known_bugs.md#17-當回合最後一個單位踩到的事件會遺失)。
+
+那把劍在資料中是寶物 0，內容寫著短劍 (0x00)，但正常遊玩拿不到。(10,0) 是地形類別 5，所有職業都要花 20 點移動力才能走進去，傳送也不能選這一格；
+移動力最高的隊員也要用很多風精之羽才到得了 20，而且火龍還活著時他就佔著這一格。炎龍劍的事件把寶物 0 標記為已取走，`fd2_tick_tile_event_animations` @ 0x12263 就把這一格換成劍已經拔走的圖。
+
+## 程式流程
+
+### 函式
+
+| 用途 | 函式 | 大小 |
 |---|---|---|
-| Init | `fd2_chapter_25_init @ 0x0003396A` | 324 B |
-| End | `fd2_chapter_25_end @ 0x00024DF2` | 142 B |
-| Post-action | `fd2_chapter_25_post_action @ 0x00020B14` | default + lose if char[0x10] dead |
-| BGM (player turn) | `data_fd2_audio_per_chapter_player_turn_bgm_track[24]` |  |
-| BGM (enemy turn) | `data_fd2_audio_per_chapter_enemy_turn_bgm_track[24]` |  |
+| 開場 | `fd2_chapter_25_init` @ 0x3396A | 324 bytes |
+| 結尾 | `fd2_chapter_25_end` @ 0x24DF2 | 142 bytes |
 
-### Init handler
+編譯器把各函式末段相同的指令合併，所以結尾函式最後跳進第 11 章的結尾函式（0x237C8），再跳進第 4 章的結尾函式（0x231F2），
+亞齊梅吉的加入與章號加 1 在那裡執行；共用的部分不算在上面的大小內。
 
-開場 4 連震 cutscene + game state buffer 清空：
+### 開場函式
 
-1. `fd2_init_battle_state_for_chapter`
-2. `data_fd2_audio_spell_sfx_bank_buf_ptr = NULL` 清空
-3. `data_fd2_audio_spell_sfx_bank_buf_ptr = fd2_load_dat_resource("FDOTHER.DAT", idx=0x58)` — 載入地震 sfx wave
-4. `fd2_pan_cursor_and_window(5, 0)`
-5. `fd2_display_dialog_scene(page=1)`（從 page 1 起，非 page 0）
-6. `memset(data_fd2_graphics_work_area_ptr, 0, 0x25680)` — 清畫面工作區（0x25680 bytes ≈ 150 KiB）
-7. **4× 連續地震**：`fd2_play_sfx_with_handle(data_fd2_audio_spell_sfx_bank_buf_ptr)` + `fd2_animate_screen_shake(strength)` + 約 600ms 等待
-   - 第 1、2、3 次：strength = 0x14
-   - 第 4 次：strength = 0x3C（三倍長度 climax）
-8. `fd2_display_dialog_scene(page=2)`
-9. `fd2_pan_cursor_to_char(0)` + `fd2_stop_and_free_spell_sfx_bank`
+1. `fd2_init_battle_state_for_chapter` 載入戰場，放好我方隊員與群組 0。
+2. 載入地震的音效庫，也就是 FDOTHER.DAT 第 0x58 筆。
+3. `fd2_pan_cursor_and_window(5, 0)` 把視窗左上角移到 (5,0)，畫面中是火魔神與地獄騎士。
+4. 顯示第 1 頁：聖寇拉斯與火魔神對峙，說援軍馬上就到。
+5. 用 `memset` 清空戰場的繪圖區。
+6. 連續四次地震，每次播放一次音效，再由 `fd2_animate_screen_shake` 讓畫面上下抖動，每 20 毫秒一格。前三次各 20 格，之後停 600 毫秒；第四次 60 格，之後不停頓。
+7. 顯示第 2 頁：地震其實是飛行岩著陸。索爾一行與聖寇拉斯會合，向火魔神宣戰。
+8. `fd2_pan_cursor_to_char(0)` 把游標移到索爾身上，`fd2_stop_and_free_spell_sfx_bank` 釋放音效庫。
 
-Page 0 在此 init 路徑未被引用，實際由 tile-step handler `fd2_chapter_event_handler_37__ch25_first_time @0x353DA` 引用（領主首次踩 gated tile 觸發）；page 0 transcript 為火魔神被打擾的睡眠對白。
+這一章的開場沒有過場走位。
 
-### Dialog page 引用
+### 結尾函式
 
-| 來源 | FDTXT entry | Pages 順序 |
+1. 顯示第 6 頁：聖寇拉斯說明熔岩洞窟中有通道通往古代人的遺跡，從那裡可以到達黃金的城堡。
+2. `fd2_pan_cursor_and_window(4, 0x10)` 把視窗左上角移到 (4,16)。
+3. `fd2_place_spawn_group_and_dump_tmp(2)` 把亞齊梅吉放在 (10,24)，剛好在視窗的下緣之外。
+4. `fd2_cutscene_event_trigger(0x4B)`：單位 0x46 往上走 4 格，走進畫面。群組 1 出場過，亞齊梅吉才是 0x46。
+5. 顯示第 7 頁：亞齊梅吉說明惡魔族受人控制，自願加入並帶路。
+6. `fd2_init_runtime_char_from_base_growth(0x1A)` 讓聖寇拉斯加入隊伍名單。
+7. `fd2_save_runtime_char_to_template` 把戰場上的狀態寫回隊伍名單。
+8. `fd2_init_runtime_char_from_base_growth(0x1D)` 讓亞齊梅吉加入隊伍名單。
+9. `data_fd2_chapter_current_chapter_id` 加 1，進入第 26 章。
+
+### 對話頁的來源
+
+本章的對話是 FDTXT.DAT 第 25 筆，共 8 頁，每一頁都有顯示的時機。「位址」是呼叫顯示函式的指令：
+
+| 頁 | 顯示的時機 | 位址 |
 |---|---|---|
-| Init | 25 | 1, 2 |
-| End | 25 | 6, 7 |
+| 0 | 事件 0x37，每次發生時 | 0x35427 |
+| 1 | 開場函式，地震之前 | 0x339C4 |
+| 2 | 開場函式，地震之後 | 0x33A97 |
+| 3 | 聖寇拉斯被打倒時；死於中毒則不顯示 | 0x1AC49 |
+| 4 | 火魔神被打倒時；死於中毒則不顯示 | 0x1AC49 |
+| 5 | 事件 0x38，第 6 回合 | 0x354D0 |
+| 6 | 結尾函式，一開始 | 0x24E1B |
+| 7 | 結尾函式，亞齊梅吉走進場之後 | 0x24E62 |
 
-### char_id 初始化序列
+## 事件
 
-End handler 內：
-- char_id 26 (0x1A) → 龍劍士聖寇拉斯（在 `fd2_save_runtime_char_to_template` 之前 init）
-- char_id 29 (0x1D) → 大法師亞齊梅吉（在 `fd2_save_runtime_char_to_template` 之後 init — 不被 saved template 包含）
+戰場設定是 FDFIELD.DAT 第 73 筆，有一個回合事件與一個踩格事件。寶物都是道具或金錢，擊倒單位的掉落物也只有道具、金錢與對話，都不觸發事件。
+觸發的方式見 [field.md](../program_info/field.md#劇情事件怎麼觸發)。
 
-### Cutscene events
-
-- Init：無 `fd2_cutscene_event_trigger`（用 `fd2_play_sfx_with_handle` + `fd2_animate_screen_shake` × 4 自製 cutscene）
-- End：`fd2_cutscene_event_trigger(0x4B)`
-
-### Post-action handler
-
-`fd2_chapter_25_post_action @ 0x00020B14`：
-- 標準 default 判定（全敵死 = 勝、索爾死 = 負）
-- **額外 lose 條件**：if chars[0x10]（聖寇拉斯）死 → `game_event_flag = 1`
-
-### End handler events
-
-`fd2_chapter_25_end @ 0x00024DF2` (142 B) — 2 chars 加入（其中 1 在 save 後）：
-
-1. `fd2_display_dialog_scene(page=6)`
-2. `fd2_pan_cursor_and_window(4, 0x10)` + `fd2_place_spawn_group_and_dump_tmp(2)`
-3. `fd2_cutscene_event_trigger(0x4B)`
-4. `fd2_display_dialog_scene(page=7)`
-5. `fd2_init_runtime_char_from_base_growth(0x1A)` — 聖寇拉斯加入 (char 26)
-6. `fd2_save_runtime_char_to_template`  ← save 在此
-7. `fd2_init_runtime_char_from_base_growth(0x1D)` — 亞齊梅吉加入 (char 29)，**在 save 之後，不被 template 保留**
-8. `current_chapter_id += 1`
-
-亞齊梅吉每次進入 ch26 時可能由 ch26 init 重新初始化，屬有意設計的「runtime-only」加入。
-
-### DAT resources loaded (init)
-
-| File | idx | 用途 |
-|---|---|---|
-| FDOTHER.DAT | 0x58 | 地震 sfx wave（chapter 25 開場 4 連震） |
-
-## FDFIELD event script
-
-FDFIELD tile_event entry idx **73**（= chapter_id × 3 + 1，chapter_id=24），entry size 1951 bytes，party_member_count = 16，char_spawn_count = 70。header layout 見 `resource_info/fdfield.md`。
-
-turn-event hook：1 / 16 active（其餘 15 為 sentinel）：
-
-| turn | phase | event_code | handler 位址 | 語意 |
-|---|---|---|---|---|
-| 6 | 1 (end_of_player_turn) | 0x38 | `0x00035487` | dialog_with_state (ch25 對話事件) |
+| 時機 | 編號 | 函式 | 做的事 |
+|---|---|---|---|
+| 索爾（單位 0）在 (10,1) 完成行動，而且還沒有得到炎龍劍 | 0x37 | `fd2_chapter_event_handler_37__ch25_first_time` @ 0x353DA | 顯示第 0 頁，播放火龍攻擊索爾的戰鬥。之後火龍如果已經倒下，就把寶物 0 標記為已取走，更新地圖上的圖，再把炎龍劍交給索爾 |
+| 第 6 回合，友軍行動前 | 0x38 | `fd2_chapter_event_handler_38__ch25_dialog_with_state` @ 0x35487 | 視窗左上角移到 (6,40)，放置群組 1 的 8 名龍人，`fd2_cutscene_event_trigger(0x4A)` 讓他們一起往上走 4 格，顯示第 5 頁，最後讓所有單位面向下方 |
 
 ## 對話
-
-對話文字 8 pages 來自 FDTXT.DAT entry 25。Init 引用 page 1、2，End 引用 page 6、7；page 0 由 tile-step handler @0x353DA 引用（火魔神被打擾的睡眠對白）；page 5 由 turn-event handler @0x35487 引用；page 3/4 不由任何 ch25 handler 或 post-action 引用。roster／機制欄的名表正名「亞齊梅吉」與對白 transcript 內的「亞奇梅吉」為同一角色的遊戲內部變體。
 
 ### Page 0
 
