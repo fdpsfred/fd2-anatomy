@@ -16,14 +16,17 @@ commit：8fa9f9fec
 | --- | --- | --- | --- |
 | 沒有角色加入 | ghidra 0x33C9D-0x33DB5 fd2_chapter_28_init；ghidra 0x25464-0x25487 fd2_chapter_28_end；data FDFIELD.DAT[82]+0x83-0x69A | 保留 |  |
 
-## L12-22 8:627613d8d45d
+## L12-22 8:05b385c5b55c
+
+commit：803f4e096
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 第 82 筆，共 60 筆，全部是敵方，沒有群組 0 | data FDFIELD.DAT[82]+0x02；data FDFIELD.DAT[82]+0x83-0x69A；run 自寫腳本逐筆解出 60 筆 | 修改 | 原只寫 44 個會生成，沒有分群組 |
+| 援軍沒有固定的回合，達成條件才會來 | data FDFIELD.DAT[82]+0x03-0x0B；ghidra 0x359A5-0x359C3 fd2_chapter_event_handler_41__ch28_dyn_turn_event | 修改 | 不寫成玩家做的事：事件 0x41 不檢查陣營，敵人踩到也算 |
 | 群組 6、7 由開場函式放置，共 14 名 | ghidra 0x33D8F-0x33DA3 fd2_chapter_28_init；data FDFIELD.DAT[82]+0x83-0x152；data FDFIELD.DAT[82]+0x45F-0x4FA | 修改 | 原文沒有寫各群組的人數 |
 | 群組 1、2 與 3～5 由事件 0x42、0x44、0x46 放置，人數 6、6、18 | ghidra 0x359F9-0x359FF fd2_chapter_event_handler_42__ch28_dialog_only；ghidra 0x35A79-0x35A7F fd2_chapter_event_handler_44__ch28_dialog_with_state；ghidra 0x35B44-0x35B66 fd2_chapter_event_handler_46__ch28_dialog_with_state；data FDFIELD.DAT[82]+0x153-0x45E | 修改 | 原只稱「各回合援軍波次」 |
-| 紀錄 44～59 是不會出場的盜賊，群組 0xFF | data FDFIELD.DAT[82]+0x4FB-0x69A；ghidra 0x10BE4-0x10BEA fd2_place_spawn_group_and_dump_tmp | 修改 | 原寫「16 筆 race_id 0xFF 保留記錄」；0xFF 是出場群組，單位是盜賊 |
+| 紀錄 44～59 是不會出場的盜賊，本章沒有函式放群組 0xFF | data FDFIELD.DAT[82]+0x4FB-0x69A；ghidra 0x10BE4-0x10BEA fd2_place_spawn_group_and_dump_tmp | 修改 | 原寫「16 筆 race_id 0xFF 保留記錄」；0xFF 是出場群組，單位是盜賊 |
 | AI 類別 0、2、3 與 0x80 的意義；類別 3 跟隨的是機甲隊長 | repo program_info/battle.md；src src/battle/btl_ai.c:653-725 fd2_enemy_turn_action_dispatcher；ghidra 0x158D1-0x158DC fd2_score_item_candidate；data FDFIELD.DAT[82]+0xC8-0xC9 | 改成連結 | 原寫成 aggressive_physical、targeted_approach 等舊名稱 |
 | 單位的數值 | repo assets/enemies.md | 改成連結 | 原以 enemy_data 編號列出 |
 
@@ -49,19 +52,23 @@ commit：8fa9f9fec
 | --- | --- | --- | --- |
 | 沒有城鎮與商店，只問存檔並選擇隊員 | ghidra 0x526D4 data_fd2_chapter_no_town_flag_table；src src/field/chtrans.c:370-409 fd2_chapter_transition_menu；run `python tools/kb_overhaul/gen_ch_shops.py --chapter 28` | 修改 | 原稱「battle 章，不走 intro 商店選單」 |
 
-## L82-97 16:7129297973f5
+## L82-97 16:31b5b46ec54d
+
+commit：803f4e096
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 勝敗條件 | repo program_info/field.md；ghidra 0x20A91-0x20AA4 fd2_chapter_22_27_28_post_action_shared | 改成連結 | 原在「特殊機制」與「Post-action handler」各寫一次 |
 | 打倒兩名機甲隊長就過關 | ghidra 0x35B7A-0x35BB6 fd2_chapter_event_handler_47__ch28_mech_defeat_seq；ghidra 0x35BC5-0x35BEB fd2_kill_runtime_chars_from_index_to_end；ghidra 0x1197B fd2_game_main_loop；ghidra 0x1D96C fd2_enemy_turn_phase_team0 | 修改 | 舊文件完全沒有提到 |
-| 出戰 20 人，悠妮必須出場並排在單位 1 | ghidra 0x318BE, 0x318D7-0x318E0, 0x31C70-0x31CCA, 0x31CEF-0x31D34 fd2_run_recruitment_or_branch_screen；repo program_info/util.md | 修改 | 原只寫 chars[1] 是悠妮（編成畫面固定） |
+| 索爾之外要選滿 19 人（前面各章 15 人），悠妮必須出場並排在單位 1 | ghidra 0x2CCD6-0x2CCE7 fd2_chapter_transition_menu；ghidra 0x318BE, 0x318D7-0x318E0, 0x31A5D-0x31A6C, 0x31C70-0x31CCA, 0x31CEF-0x31D34 fd2_run_recruitment_or_branch_screen；repo program_info/util.md | 修改 | 原只寫 chars[1] 是悠妮（編成畫面固定） |
+| 修理套件的恢復量 450～499 | ghidra 0x60BE4-0x60BEA；ghidra 0x1C947-0x1C98D | 修改 | 舊文件沒有寫。基礎值 500 的 90%，加上 0～9.9% 的亂數，不超過 HP 上限 |
 | 機甲守衛的修理套件與使用條件 | data FDFIELD.DAT[82]+0xB7-0xEA；data FDFIELD.DAT[83]+0x0E-0x19；ghidra 0x60BE4-0x60BEA；ghidra 0x1589F-0x15927 fd2_score_item_candidate；src src/battle/btl_aisc.c:407-505 fd2_ai_score_item_use；ghidra 0x14EF0 fd2_attack_action_dispatch | 修改 | 舊文件沒有寫。隊長有 0x80 旗標，分數乘以 3：剩一半以下得 9 分，超過使用的門檻 6 分；其他敵人剩三分之一以下得 8 分、一半以下得 3 分 |
 | 敵方行動時才達成條件，援軍就不來 | repo program_info/known_bugs.md；ghidra 0x1A554 fd2_run_full_turn_cycle；ghidra 0x359B5-0x359BB fd2_chapter_event_handler_41__ch28_dyn_turn_event；ghidra 0x35A3E-0x35A44 fd2_chapter_event_handler_43__ch28_arm_turn_event | 改成連結 | 舊文件沒有寫 |
 | 機甲隊長與機甲突擊兵死於中毒的後果 | repo program_info/known_bugs.md；ghidra 0x1A941 fd2_tick_status_effects_and_show_messages；ghidra 0x1B6ED fd2_collect_pending_death_drops | 改成連結 | 舊文件沒有寫 |
 | 最後一個能行動的單位踩到的事件會遺失 | repo program_info/known_bugs.md；ghidra 0x11985-0x1199C fd2_game_main_loop；ghidra 0x1D8F8 fd2_enemy_turn_phase_team0 | 改成連結 | 舊文件沒有寫 |
+| 機甲隊長、機甲守衛、光束砲座、機甲兵的 DP 是 609、548、540、518 | ghidra 0x61CA7-0x61CE2；ghidra 0x612D9-0x61306；src src/battle/btl_init.c:183 fd2_init_runtime_char_for_battle；data FDFIELD.DAT[82]+0x83-0x152 | 修改 | 舊文件沒有寫。DP 是等級乘以每級係數，加上防具的 DP |
 | 光束砲座的兩項 bug | repo program_info/known_bugs.md；ghidra 0x15941-0x15946 fd2_score_item_candidate | 改成連結 | 舊文件沒有寫 |
-| 鐵諾的熾炎刀可能替機甲隊長與光束砲座補血 | repo program_info/known_bugs.md | 改成連結 | 舊文件沒有寫 |
+| 鐵諾的熾炎刀可能替 DP 高的敵人補血 | repo program_info/known_bugs.md | 改成連結 | 舊文件沒有寫 |
 
 ## L103-109 6:152d95d1d5c4
 
@@ -71,14 +78,16 @@ commit：8fa9f9fec
 | 結尾函式的位址與大小 | ghidra 0x25464-0x2548B fd2_chapter_28_end | 保留 |  |
 | 兩個函式最後跳進別章的函式 | ghidra 0x33DB5 fd2_chapter_28_init；ghidra 0x33594 fd2_chapter_15_init；ghidra 0x25487 fd2_chapter_28_end；ghidra 0x231DF fd2_chapter_04_end | 修改 | 原文沒有寫 |
 
-## L113-121 9:3e7f29b74257
+## L113-121 9:1a7aade5d523
+
+commit：803f4e096
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 開場的步驟、順序與參數 | ghidra 0x33CA8-0x33DB5 fd2_chapter_28_init；src src/field/chinit.c:1262-1297 fd2_chapter_28_init | 保留 |  |
 | 標記陣亡不改變 HP，出戰的 20 人都會出現 | ghidra 0x33CAD-0x33CBE, 0x33CEA-0x33D11 fd2_chapter_28_init；ghidra 0x25098-0x250C8 fd2_restore_all_chars_full_hp_mp；ghidra 0x31A68-0x31A6C fd2_run_recruitment_or_branch_screen | 修改 | 原寫「HP=0 者不上場」；第 27 章結尾已經補滿 HP，編成畫面又一定要選滿，所以不會有 HP 是 0 的 |
 | 光柱之後畫面全白 | src src/spell/spellcin.c:879-930 fd2_cast_screen_wide_spell_with_fade | 修改 | 原只列函式與參數 |
-| 腳本 0x55 播三次，除悠妮外各自轉向左、上、右，每次停 8 個 tick | ghidra 0x33D3B-0x33D51 fd2_chapter_28_init；ghidra 0x63225-0x6329D；src src/field/chtrans.c:50-173 fd2_cutscene_event_trigger | 修改 | 原稱「3 個並行 group」「多支隊伍同時出場」；三次是依序播放，內容是原地轉身，沒有走動 |
+| 腳本 0x55 播三次，除悠妮外每人依各自排定的順序轉向左、上、右各一次，每次停 8 個 tick | ghidra 0x33D3B-0x33D51 fd2_chapter_28_init；ghidra 0x63225-0x6329D；src src/field/chtrans.c:50-173 fd2_cutscene_event_trigger | 修改 | 原稱「3 個並行 group」「多支隊伍同時出場」；三次是依序播放，內容是原地轉身，沒有走動 |
 | 放置群組 6、7 的視窗位置 | ghidra 0x33D8F-0x33DA3 fd2_chapter_28_init；ghidra 0x3582C-0x35893 fd2_cinematic_place_spawn_group_with_white_flash | 保留 |  |
 
 ## L125-127 3:01f3061fbb92
