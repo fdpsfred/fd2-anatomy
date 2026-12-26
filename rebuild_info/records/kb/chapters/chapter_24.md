@@ -30,12 +30,12 @@ commit：1fb2e6861
 | AI 類別 0 的意義 | repo program_info/battle.md | 改成連結 | 原寫 default_attacker，不是現行的類別名稱 |
 | 單位的數值 | repo assets/enemies.md | 改成連結 | 原以 enemy_data 編號列出 |
 
-## L23-38 14:ef7b8a468e45
+## L23-38 14:8dcc221b7240
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 各列的群組、紀錄、單位、等級、數量與 AI 類別 | data FDFIELD.DAT[70]+0x83-0x69A；run 自寫腳本逐筆解出 70 筆，與表相同 | 修改 | 各單位的等級與總數原本正確；原把各群組合成一列，看不出哪一批有誰 |
-| 單位編號的排列 | src src/rsrc/rsrc.c:422-452 fd2_load_chapter_battle_data；src src/rsrc/rsrc.c:502-514 fd2_place_spawn_group_and_dump_tmp；data FDFIELD.DAT[70]+0x01；ghidra 0x10AF6-0x10B13, 0x1100B | 修改 | 原文沒有寫 |
+| 單位編號的排列 | src src/rsrc/rsrc.c:422-452 fd2_load_chapter_battle_data；src src/rsrc/rsrc.c:502-514 fd2_place_spawn_group_and_dump_tmp；data FDFIELD.DAT[70]+0x01；ghidra 0x1100B | 修改 | 原文沒有寫 |
 
 ## L42-95 51:5803dcb70e0e
 
