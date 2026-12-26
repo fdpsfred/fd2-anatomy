@@ -864,8 +864,9 @@ class Layout(Case):
 
     def test_the_level_tables_fit_beside_the_menu(self):
         """Where the menu stands beside them, all their columns are in sight."""
-        for width in (901, 1000, 1220, 1221, 1512):
+        for width in (901, 1000, 1220, 1221, 1250, 1251, 1512):
             page = self.open(size=(width, 800))
+            page.add_style_tag(content="html { padding-right: 15px }")             # the scroll bar, which is hidden here
             for name in ("悠妮", "蓋亞", "哈瓦特"):
                 with self.subTest(width=width, name=name):
                     show(page, name)
