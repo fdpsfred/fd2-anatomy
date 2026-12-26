@@ -76,9 +76,9 @@ commit：c8c84eab3
 | --- | --- | --- | --- |
 | 第 1 章沒有城鎮與商店，新遊戲直接進入開場 | src src/life/main.c:232-242 fd2_main_menu_dispatcher；src src/life/main.c:151-164 main；src src/field/chend1.c:21-27 fd2_chapter_01_end | 修改 | 原列的三家商店是打完第 1 章之後、第 2 章出戰之前的城鎮，屬於第 2 章 |
 
-## L81-86 6:e85cbdd1a0fa
+## L81-86 6:b7410b045861
 
-commit：6f5b37f99
+commit：e2bc24fa6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -91,7 +91,7 @@ commit：6f5b37f99
 | 友軍攻擊敵人時偶爾讓敵人連升數級；這一章的起因是我方最後一次行動打傷敵人後被反擊打倒 | ghidra 0x15664-0x1566A fd2_execute_ai_physical_attack；ghidra 0x1E2D6-0x1E2F2 fd2_process_xp_and_level_up_for_char；ghidra 0x10FDD fd2_init_runtime_char_for_battle；repo program_info/known_bugs.md | 改成連結 | 原文沒有寫，補上。這一章的友軍是海防隊士兵與失控的哈瓦特，AI 類別都是 0，會攻擊。推論：正本的另一個起因是等級已滿，隊員在第 1 章練不到上限，所以沒有寫 |
 | 章名「孤島」在遊戲中看不到 | data FDTXT.DAT+0x1878-0x187D；ghidra 0x30545 fd2_render_save_slot_grid；src src/gfx/rndmenu.c:657-692 fd2_render_save_slot_grid；src src/field/chend1.c:21-27 fd2_chapter_01_end；repo cut_content/story.md | 改成連結 | 原文沒有寫，補上 |
 | 第 3 回合由最後一個能行動的單位打倒最後一名敵人時，哈諾仍會登場並加入 | repo program_info/known_bugs.md；ghidra 0x1197B, 0x11985 fd2_game_main_loop；ghidra 0x135AF-0x135C5 fd2_check_all_player_acted_or_incapacitated；ghidra 0x1A4C7, 0x1A4D1, 0x1A4D9 fd2_run_full_turn_cycle；ghidra 0x1A94D fd2_tick_status_effects_and_show_messages；data FDFIELD.DAT[1]+0x3-0x5 | 改成連結 | 原文沒有寫，補上；登場的事件在檢查結束碼之前執行。依 asm，沒有實跑 |
-| 哈瓦特先倒下時，哈諾倒下仍出現兩人的對話 | repo program_info/known_bugs.md；ghidra 0x343E2-0x34421 fd2_chapter_event_handler_04__ch1_hawat_berserk；ghidra 0x12C99-0x12CA0 fd2_find_char_by_id_or_template；data FDTXT.DAT[1]+0xC32-0xCEF | 改成連結 | 原文沒有寫，補上；事件函式不檢查哈瓦特是否倒下 |
+| 哈瓦特先倒下時，哈諾倒下時他仍會說這裡有他擋著 | repo program_info/known_bugs.md；ghidra 0x343E2-0x34421 fd2_chapter_event_handler_04__ch1_hawat_berserk；ghidra 0x12C99-0x12CA0 fd2_find_char_by_id_or_template；data FDTXT.DAT[1]+0xC32-0xCEF | 改成連結 | 原文沒有寫，補上；事件函式不檢查哈瓦特是否倒下 |
 
 ## L92-101 7:72d9f3351b41
 

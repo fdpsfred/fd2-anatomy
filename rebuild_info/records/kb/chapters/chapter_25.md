@@ -135,9 +135,9 @@ commit：803f4e096
 | 第 1、2、6、7 頁由開場與結尾函式顯示 | ghidra 0x339BC-0x339C4, 0x33A8F-0x33A97 fd2_chapter_25_init；ghidra 0x24E13-0x24E1B, 0x24E5A-0x24E62 fd2_chapter_25_end | 保留 |  |
 | 第 3、4 頁是聖寇拉斯與火魔神的掉落物，死於中毒時不顯示 | data FDFIELD.DAT[73]+0x99-0x9B；data FDFIELD.DAT[73]+0x52B-0x52D；ghidra 0x1AC26-0x1AC49 fd2_process_battle_drop_entries；ghidra 0x1A941 fd2_tick_status_effects_and_show_messages | 修改 | 原稱「不由任何 ch25 handler 或 post-action 引用」，沒有寫出顯示的途徑 |
 
-## L183-191 7:09b7f5c8def5
+## L183-191 7:b415f11e70b7
 
-commit：6f5b37f99
+commit：e2bc24fa6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -146,6 +146,7 @@ commit：6f5b37f99
 | 事件 0x37 的內容 | data FDFIELD.DAT[73]+0x33-0x34；ghidra 0x353F3-0x35478 fd2_chapter_event_handler_37__ch25_first_time；ghidra 0x51C6D data_fd2_chapter_event_handler_table | 修改 | 原稱第 0 頁是「火魔神被打擾的睡眠對白」；說話的是火龍，單位 0x11 |
 | 事件 0x38 的時機與內容 | data FDFIELD.DAT[73]+0x03-0x05；ghidra 0x35491-0x354D8 fd2_chapter_event_handler_38__ch25_dialog_with_state；ghidra 0x63160-0x63172；ghidra 0x1A4C5-0x1A4C7 fd2_run_full_turn_cycle | 修改 | 原只稱「對話事件」；它還放置 8 名龍人並播放走位 |
 | 龍人停下的格子有人時會疊在同一格 | repo program_info/known_bugs.md；ghidra 0x10CB7-0x10D4C fd2_init_runtime_char_for_battle；ghidra 0x13930-0x13988 fd2_cutscene_event_trigger；ghidra 0x63160-0x63172；data FDFIELD.DAT[74]+0x116-0x145 | 改成連結 | 原把成因與停下的八格都寫在這裡，正本已經有，只留現象與連結 |
+| (14,47) 是第 9 名隊員的出場位置 | data FDFIELD.DAT[74]+0x1D6-0x1DB；data FDFIELD.DAT[73] | 修改 | 原文沒有寫，補上 |
 
 ## L195-544 335:380625315f4d
 

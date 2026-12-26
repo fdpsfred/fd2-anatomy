@@ -128,7 +128,16 @@ commit：4e64bace0
 | 事件 0x11 的內容 | ghidra 0x346C8-0x34711 fd2_chapter_event_handler_11__ch5_dialog_with_state；src src/field/chevt1.c:774-784 fd2_chapter_event_handler_11__ch5_dialog_with_state | 修改 | 同上 |
 | 事件 0x13 的內容 | ghidra 0x34716-0x347B0 fd2_chapter_event_handler_13__ch5_boss_defeat；ghidra 0x51BDD data_fd2_chapter_event_handler_table | 修改 | 原表沒有列；原文只猜測「可能由戰鬥事件觸發」 |
 
-## L173-526 331:6c80f7b9a914
+## L170-173 3:0a6471dabaf2
+
+commit：e2bc24fa6
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 卡特那正常遊玩來不及在事件 0x0E、0x0F 之前打倒 | repo program_info/known_bugs.md；data FDFIELD.DAT[12]；data FDFIELD.DAT[14]；infer 沒有實測：亞雷斯到她兩格內要走 32 點，前四回合只走 28 點 | 修改 | 原文沒有寫，補上 |
+| 四個獸人都已經倒下時，第 6、7 頁仍由獸人說話 | repo program_info/known_bugs.md；ghidra 0x346C8-0x34711 fd2_chapter_event_handler_11__ch5_dialog_with_state；ghidra 0x12C6D-0x12CB9 fd2_find_char_by_id_or_template；data FDTXT.DAT[5] | 改成連結 | 原文沒有寫，補上 |
+
+## L177-530 331:6c80f7b9a914
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

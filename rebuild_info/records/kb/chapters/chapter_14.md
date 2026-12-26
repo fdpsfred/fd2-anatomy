@@ -104,9 +104,9 @@ commit：6f5b37f99
 | 第 0 頁由開場、第 2、3 頁由結尾顯示 | ghidra 0x33464 fd2_chapter_12_init；ghidra 0x23961, 0x2399C fd2_chapter_14_end | 保留 |  |
 | 第 1 頁由事件 0x0A 顯示 | ghidra 0x34E76-0x34E7E fd2_chapter_event_handler_0a__ch14_first_time | 修改 | 原只寫由 FDFIELD 的位置觸發引用，沒有寫是哪個函式 |
 
-## L122-127 5:0d5f2761f252
+## L122-127 5:0a3a55a4a6d7
 
-commit：6f5b37f99
+commit：e2bc24fa6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -115,7 +115,7 @@ commit：6f5b37f99
 | 觸發的 16 格，走上去就算，行動完才執行 | data FDFIELD.DAT[39]；data FDFIELD.DAT[40]+0x33-0x34；src src/ui_menu/menu.c:285-303 | 修改 | 原文沒有寫位置 |
 | 事件 0x0A 改 AI 類別並顯示第 1 頁，只發生一次 | ghidra 0x34E3B-0x34E8F fd2_chapter_event_handler_0a__ch14_first_time；ghidra 0x51BB9 data_fd2_chapter_event_handler_table；src src/field/chevt1.c:1650-1660 fd2_chapter_event_handler_0a__ch14_first_time | 修改 | 原文沒有寫 |
 | 範圍多出 0x43～0x47 五個編號，這時還沒有單位 | ghidra 0x34E53-0x34E55 fd2_chapter_event_handler_0a__ch14_first_time；data FDFIELD.DAT[40]+0x83-0x64C | 修改 | 原文沒有寫；俘虜要到結尾才放 |
-| 獸人隊長已經倒下，第 1 頁仍由他說話 | repo program_info/known_bugs.md；ghidra 0x34E3B-0x34E8F fd2_chapter_event_handler_0a__ch14_first_time；data FDTXT.DAT[14]+0xC0-0x195 | 改成連結 | 原文沒有寫，補上；第 1 頁以單位編號 16～18 指定三名獸人隊長，事件函式不檢查他們是否倒下 |
+| 獸人（單位 0x20）與獸人隊長已經倒下，第 1 頁仍由他們說話 | repo program_info/known_bugs.md；ghidra 0x34E3B-0x34E8F fd2_chapter_event_handler_0a__ch14_first_time；data FDTXT.DAT[14]+0xC0-0x195 | 改成連結 | 原文沒有寫，補上；第 1 頁以單位編號 16～18 指定三名獸人隊長，事件函式不檢查他們是否倒下 |
 
 ## L131-326 189:9a11a40c9ec2
 

@@ -141,7 +141,7 @@
    `data_fd2_chapter_ch23_end_scene_char_pos_y_table` @ 0x522B4 與 `data_fd2_chapter_ch23_end_scene_char_facing_table` @ 0x522C5，各 17 bytes。
 2. `fd2_any_char_has_item(0x64)` 檢查天空之鑰：
    - 有：顯示第 8 頁，`fd2_init_runtime_char_from_base_growth(0x16)` 讓卡里斯加入隊伍名單。
-   - 沒有：顯示第 9 頁，`fd2_cutscene_event_trigger(0x47)`，卡里斯往下走 4 格離開，但第 9 步換成岩石的畫面後，
+   - 沒有：顯示第 9 頁，`fd2_cutscene_event_trigger(0x47)`，卡里斯往下走 4 格離開，但第 8、9 步換成岩石的畫面後，
      他又獨自站在岩石南端。這是原版的 bug，見 [known_bugs.md](../program_info/known_bugs.md#57-卡里斯告別後又出現在起飛的畫面)。
 3. `fd2_find_template_char_by_id(0x12)` 查隊伍名單中有沒有蜜蒂：
    - 有：顯示第 10 頁，`fd2_cutscene_event_trigger(0x48)`，羅德曼往下走 4 格離開；`fd2_mark_char_as_dead(0x11)` 把他從畫面上移除，再顯示第 11 頁。

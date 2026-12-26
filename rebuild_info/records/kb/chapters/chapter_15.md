@@ -116,9 +116,9 @@ commit：4a9afa409
 | 第 6、8、10、11 頁由哪個事件顯示 | ghidra 0x34EBA fd2_chapter_event_handler_0d__ch15_dialog_with_state；ghidra 0x34F2B fd2_chapter_event_handler_12__ch15_dialog_with_state；ghidra 0x34F6D-0x34F6F fd2_chapter_event_handler_26__ch15_dialog；ghidra 0x34C15；ghidra 0x34FBD fd2_chapter_event_handler_27__ch15_eye_gem_drop | 修改 | 原只寫「其餘由回合事件引用」，沒有寫是哪一頁；第 11 頁不是回合事件 |
 | 第 7、9 頁由塞可邦勒與薩卡的掉落物顯示，死於中毒時不顯示 | data FDFIELD.DAT[43]+0x579-0x57B；data FDFIELD.DAT[43]+0x99-0x9B；ghidra 0x1AC26-0x1AC49 fd2_process_battle_drop_entries；ghidra 0x1A941 fd2_tick_status_effects_and_show_messages | 修改 | 原說由回合事件引用 |
 
-## L173-184 10:345c43ac9248
+## L173-184 10:6f7fc02a5a53
 
-commit：6f5b37f99
+commit：e2bc24fa6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -132,6 +132,8 @@ commit：6f5b37f99
 | 從第 4 回合起，友軍使用再生藥時優先選塞可邦勒 | src src/battle/btl_aisc.c:171-224 fd2_score_item_candidate；data FDFIELD.DAT[43]+0x563-0x666；src src/battle/btl_ai.c:653-805 fd2_enemy_turn_action_dispatcher | 修改 | 原文沒有寫；旗標只在替回復道具評分時使用，前三回合的類別 4 不使用道具 |
 | 薩卡的旗標沒有作用 | data FDFIELD.DAT[43]+0x83-0x562；data FDFIELD.DAT[43]+0x667-0x6CE；ghidra 0x602AD data_fd2_battle_item_effect_table；run 自寫腳本查出紀錄 0～47 攜帶的道具使用效果都是 0 | 修改 | 原文沒有寫；唯一帶著回復道具的敵人是紀錄 58（光之眼），他是類別 7，只會逃走 |
 | 薩卡先被打倒時，第 9 回合仍出現他下令的對話 | repo program_info/known_bugs.md；ghidra 0x34F02-0x34F41 fd2_chapter_event_handler_12__ch15_dialog_with_state；data FDTXT.DAT[15]+0x63C-0x66B | 改成連結 | 原文沒有寫；第 8 頁以單位編號 0x10 指定說話者，倒下後資料仍在。成因寫在正本 |
+| 時間界線是第 9 回合敵方行動前 | data FDFIELD.DAT[43]+0x03-0x32；ghidra 0x1A4C5-0x1A4C7 fd2_run_full_turn_cycle | 修改 | 原只寫第 9 回合之前 |
+| 單位 0x1E 先倒下時，第 10 頁仍由他說話 | repo program_info/known_bugs.md；ghidra 0x34F42-0x34F6F fd2_chapter_event_handler_26__ch15_dialog；data FDTXT.DAT[15] | 改成連結 | 原文沒有寫，補上 |
 
 ## L188-696 482:487c33dea97b
 

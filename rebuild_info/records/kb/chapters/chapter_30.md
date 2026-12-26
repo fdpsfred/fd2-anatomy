@@ -42,9 +42,9 @@ commit：2fa3e8dde
 | --- | --- | --- | --- |
 | 沒有城鎮與商店，只問存檔並選擇隊員 | ghidra 0x526D6 data_fd2_chapter_no_town_flag_table；src src/field/chtrans.c:369-407 fd2_chapter_transition_menu；run `python tools/kb_overhaul/gen_ch_shops.py --chapter 30` | 修改 | 原稱「battle 章，不走 intro 商店選單」 |
 
-## L51-69 19:c34df804d319
+## L51-69 19:006804d9974c
 
-commit：6f5b37f99
+commit：e2bc24fa6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -64,6 +64,7 @@ commit：6f5b37f99
 | 悠妮最後一個行動而被反擊打倒時，第 7 頁顯示兩次 | repo program_info/known_bugs.md；ghidra 0x1197B, 0x11985 fd2_game_main_loop；ghidra 0x135AF-0x135C5 fd2_check_all_player_acted_or_incapacitated；ghidra 0x1A4C7, 0x1A4D1, 0x1A4D9 fd2_run_full_turn_cycle；ghidra 0x1A94D fd2_tick_status_effects_and_show_messages；ghidra 0x20BF5-0x20C6E fd2_chapter_30_post_action；data FDTXT.DAT[30]+0x776-0x7A9 | 改成連結 | 原文沒有寫，補上；行動後與友軍階段結算中毒後各判定一次。依 asm，沒有實跑 |
 | 空、地、水魔神與機甲隊長、火、風魔神的 DP 是 620、600、592、544、520、500 | data FDFIELD.DAT[88]+0x83-0x1D4；ghidra 0x61AF9 data_fd2_battle_enemy_data_table；ghidra 0x602AD data_fd2_battle_item_effect_table；src src/battle/btl_init.c:173-199 fd2_init_runtime_char_for_battle；run 自寫腳本以等級乘以每級係數，再加裝備的 DP，逐筆算出 | 修改 | 原文沒有寫，補上 |
 | 鐵諾的熾炎刀可能替 DP 高的敵人補血 | repo program_info/known_bugs.md；ghidra 0x27C31-0x27C35 fd2_execute_special_attack_skill；ghidra 0x1C850-0x1C89F fd2_apply_damage_and_award_xp | 改成連結 | 原文沒有寫，補上 |
+| 魔神死於中毒時少一段對話；還沒來的魔神都留在上方 | repo program_info/known_bugs.md；ghidra 0x35F79-0x35F8E fd2_chapter_event_handler_51__ch30_boss_defeat_pump；ghidra 0x35FF0-0x36083 fd2_chapter_event_handler_52__ch30_major_cinematic | 修改 | 原寫少一段對話與兩名機甲隊長；階段 4 不放機甲隊長，機甲隊長不會少 |
 
 ## L75-80 5:ffcd8029f428
 

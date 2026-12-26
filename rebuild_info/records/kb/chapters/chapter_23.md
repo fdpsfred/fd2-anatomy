@@ -92,9 +92,9 @@ commit：6f5b37f99
 | 光柱之後畫面全白 | src src/spell/spellcin.c:879-930 fd2_cast_screen_wide_spell_with_fade | 修改 | 原只稱螢幕級特效 |
 | 過場腳本 0x44～0x46 的動作 | ghidra 0x63132-0x63150；src src/field/chtrans.c:50-173 fd2_cutscene_event_trigger | 修改 | 原只列編號 |
 
-## L139-158 20:cd05e49b8ef5
+## L139-158 20:762c6234fd41
 
-commit：6f5b37f99
+commit：e2bc24fa6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -107,6 +107,7 @@ commit：6f5b37f99
 | 起飛的光、震動與變白 | ghidra 0x2495D-0x24A3C fd2_chapter_23_end | 修改 | 光以單位 1 為中心，第三次之後沒有震動；原沒有寫中心 |
 | 換成第 24 章的地圖，人物位置不變 | ghidra 0x24A3E-0x24A9A fd2_chapter_23_end；data FDFIELD.DAT[70]+0x00；data FDSHAP.DAT[46] | 修改 | 原稱「進入第二戰場」「兩段戰鬥」；這裡只是演出。變數名 `tile_attribute_flags_buffer` 也不對，0x24A87 寫的是 `data_fd2_tile_attribute_table_ptr` |
 | 視窗移動、三次停頓與第 17 頁 | ghidra 0x24A9F-0x24B05 fd2_chapter_23_end；src src/ui_menu/cursor.c:308-336 fd2_pan_cursor_and_window | 保留 |  |
+| 換成岩石畫面的是同一節的第 8、9 步 | ghidra 0x24A3E-0x24B05 fd2_chapter_23_end | 修改 | 原寫第 9 步；地圖在第 8 步就換了，第 9 步移動視窗並恢復畫面 |
 
 ## L162-177 14:fe6a31914b2e
 

@@ -139,7 +139,9 @@ commit：7410ba7aa
 | 第 11～16 頁是六名村民的陣亡台詞 | data FDFIELD.DAT[4]+0x83-0x11E；ghidra 0x1AC26-0x1AC49 fd2_process_battle_drop_entries | 修改 | 原文沒有寫這六頁由誰顯示；出場紀錄 0～5 的掉落種類是 3，參數 0x0B～0x10 |
 | 第 5 頁沒有顯示 | data FDTXT.DAT[2]；repo cut_content/story.md | 改成連結 | 原文沒有寫；開場、結尾、事件與掉落都沒有指到這一頁 |
 
-## L140-145 5:019f93e02fc9
+## L140-145 5:995def7c15c0
+
+commit：e2bc24fa6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -148,6 +150,7 @@ commit：7410ba7aa
 | 沒有會觸發事件的寶物或掉落 | data FDFIELD.DAT[4]+0x53-0x492；data FDFIELD.DAT[3] | 修改 | 原把寶物表第 12 項寫成事件觸發點，但沒有格子指到它 |
 | 事件 0x06 在第 3 回合友軍行動前觸發 | data FDFIELD.DAT[4]+0x03-0x05；ghidra 0x1A4C5-0x1A4C7 fd2_run_full_turn_cycle；ghidra 0x1A840-0x1A85A fd2_fire_chapter_turn_events_for_phase | 修改 | 原寫「第 3 回合結束」「end_of_player_turn」；phase 1 是友軍行動前 |
 | 事件 0x06 做的事 | ghidra 0x3442D-0x344BE fd2_chapter_event_handler_06__ch2_reinforcement；ghidra 0x62AD1-0x62AFD；data FDFIELD.DAT[5]+0x62-0x85 | 修改 | 原寫「reinforcement_spawner」；補上視窗、過場、對話與改村民的目的地 |
+| 第 4 頁說話的村民是單位 7、8，已經倒下也照樣說話 | repo program_info/known_bugs.md；ghidra 0x3442D-0x344BE fd2_chapter_event_handler_06__ch2_reinforcement；data FDTXT.DAT[2] | 改成連結 | 原文沒有寫，補上 |
 
 ## L149-585 404:7a9a37cbd9cd
 
