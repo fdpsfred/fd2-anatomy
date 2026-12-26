@@ -17,3 +17,6 @@ Blocked by: 43, 44
 依據：[spec](../spec.md)。
 
 ## Comments
+
+- 第 43 張交接：每條的「素材」一項寫明資源檔、第幾筆、第幾格，格式說明在 `cut_content/_index.md`「條目的寫法」。標「供對照」的是別處看得到的圖，不是該條的內容；沒有「素材」一項的條目不需要素材。
+- 第 43 張交接：C001a 的三張圖已由 `resource_info/fdother.md` 引用（`resource_info/img/fdother_dead_*.png`），不必再產生一份。

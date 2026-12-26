@@ -125,6 +125,7 @@ workspace/fd2_build/exe/out/FD2.EXE
 | [`tests/`](tests) | src/ 的決定論 playthrough 整合測試（注入鍵盤事件驅動遊戲、擷取 framebuffer + state 比對 golden）；詳見 [`tests/_index.md`](tests/_index.md) |
 | [`chapters/`](chapters) | 30 章唯一文件，每章一檔。劇情概要、加入角色、敵人/寶物/商店、特殊機制、init/end/post/event handler 流程、FDFIELD hook、FDTXT 對白全文；跨章機制 (天空之鑰、招募矩陣、結局分歧) 與 30 章 handler 總表在 [`_index.md`](chapters/_index.md) |
 | [`assets/`](assets) | 從程式和資源檔解析出的遊戲數值內容。32 角色、215 道具、36 法術、68 敵人、27 職業、數值表、結局文字、字模對應表 |
+| [`cut_content/`](cut_content/_index.md) | 刪減與未用：遊戲裡做了卻用不到、留了位置卻沒有內容，以及被原版 bug 擋住的東西，80 條，附白話說明的總表 |
 | [`tools/`](tools) | 重複利用的 Python script。各資源檔的 parser/decoder、glyph lookup table 建表工具、CRT FidDb pipeline |
 | [`ghidra_snapshot/`](ghidra_snapshot/_index.md) | Ghidra 分析狀態（function、簽章、註解、型別、標籤、defined data、bookmark）的文字快照。Ghidra 專案本身不進版控，改過 Ghidra 的 commit 一律帶重新匯出的快照，快照同時是 Ghidra 內容的備份（[ADR 0004](docs/adr/0004-ghidra-state-as-versioned-text.md)）|
 
@@ -144,6 +145,7 @@ workspace/fd2_build/exe/out/FD2.EXE
 - 想讀重建的遊戲原始碼 / 編譯 FD2.EXE：[`src/`](src)（依子系統分目錄） + [`rebuild_info/build_test/_index.md`](rebuild_info/build_test/_index.md)
 - 想實作存檔修改：[`resource_info/save_format.md`](resource_info/save_format.md) + [`assets/items.md`](assets/items.md)
 - 想看遊戲劇情：[`chapters/_index.md`](chapters/_index.md) 然後依章閱讀
+- 想看遊戲裡沒有用到的東西：[`cut_content/_index.md`](cut_content/_index.md) 的總表
 - 想寫資源檔解碼器：[`resource_info/overview.md`](resource_info/overview.md) + 對應檔案的 `.md`
 - 想理解戰鬥 AI：[`program_info/battle.md`](program_info/battle.md)
 - 想知道 FD2 用哪個編譯器和 CRT lib：[`rebuild_info/original_compiler.md`](rebuild_info/original_compiler.md) + [`rebuild_info/crt/fid_match.md`](rebuild_info/crt/fid_match.md)
