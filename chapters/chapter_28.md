@@ -1,120 +1,167 @@
 # 第 28 章 — 探索者
 
-由轉送站進入黃金城（第一空中要塞）內部，遭遇要塞防衛機甲部隊；由悠妮帶路前往黃金城核心區域，奪回中樞系統控制權以解除要塞大部份防衛部隊的戰鬥狀態。
+索爾一行由傳送機甲兵團用的轉送站進入黃金城，悠妮擔心敵人會啟動最終兵器「黑暗之焰」，要眾人趕快找到他。
+眾人在這裡遭到機甲防衛隊圍攻，擊敗牠們之後，悠妮帶路前往核心區域，打算奪回中樞系統的控制權，解除大部份防衛部隊的戰鬥狀態。
 
 ## 加入角色
 
-無新加入角色。
+沒有。
 
 ## 敵人配置
 
-本章 FDFIELD entry 82 共 44 個會生成的 spawn 記錄（另有 16 筆 race_id 0xFF 保留記錄不生成）。含初始佈署與各回合援軍波次（波次時序見 §FDFIELD event script）。
+出場紀錄在 FDFIELD.DAT 第 82 筆，共 60 筆，全部是敵方，沒有載入時就在場上的群組 0。各出場群組的時機：
 
-| enemy_data | 敵人 | 等級 | 數量 | AI |
-|---|---|---|---|---|
-| 48 | 機甲隊長 | LV33 | ×2 | aggressive_physical |
-| 47 | 機甲守衛 | LV23 | ×2 | targeted_approach |
-| 43 | 機甲兵 | LV23 | ×18 | aggressive_physical / default_attacker |
-| 45 | 光束炮座 | LV18 | ×4 | aggressive_physical / default_attacker |
-| 44 | 機甲射手 | LV23 | ×8 | default_attacker / aggressive_physical |
-| 46 | 機甲突擊兵 | LV23 | ×10 | default_attacker / aggressive_physical |
+- 群組 6、7：開場的第 0 頁對話之後，由開場函式先後放置（0x33D95、0x33DA3），共 14 名。
+- 群組 1：第一波援軍，由事件 0x42 放置，共 6 名。
+- 群組 2：第二波援軍，由事件 0x44 放置，共 6 名。
+- 群組 3、4、5：第三波援軍，由事件 0x46 放置，共 18 名。
+
+三波援軍沒有固定的回合，要玩家做了特定的事才會來，條件見「事件」。紀錄 44～59 是 16 名盜賊 (0x60)，出場群組是 0xFF，沒有任何函式放這個群組，所以不會出場。
+
+表中的 AI 類別 0 會主動找對手攻擊；2 移動後打得到對手才出擊，否則留在原地；3 打不到對手時走向指定的角色，這裡是機甲隊長。
+0x80 表示電腦會優先對牠使用恢復道具。見 [battle.md](../program_info/battle.md#ai-類別)。單位的數值見 [enemies.md](../assets/enemies.md)。
+
+敵方：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 |
+|---|---|---|---|---|---|
+| 6 | 0～1 | 機甲隊長 (0x74) | 33 | 2 | 2 + 0x80 |
+| 6 | 2～3 | 機甲守衛 (0x73) | 23 | 2 | 3 |
+| 6 | 4～5 | 機甲兵 (0x6F) | 23 | 2 | 2 |
+| 6 | 6 | 光束砲座 (0x71) | 18 | 1 | 2 |
+| 6 | 7 | 光束砲座 (0x71) | 18 | 1 | 0 |
+| 7 | 38～41 | 機甲兵 (0x6F) | 23 | 4 | 2 |
+| 7 | 42～43 | 機甲射手 (0x72) | 23 | 2 | 2 |
+| 1 | 8 | 機甲突擊兵 (0x70)，倒下時引來第二波援軍 | 23 | 1 | 0 |
+| 1 | 9～10 | 機甲射手 (0x72) | 23 | 2 | 0 |
+| 1 | 11～13 | 機甲兵 (0x6F) | 23 | 3 | 0 |
+| 2 | 14 | 光束砲座 (0x71) | 18 | 1 | 2 |
+| 2 | 15～16 | 機甲突擊兵 (0x70) | 23 | 2 | 2 |
+| 2 | 17～19 | 機甲兵 (0x6F) | 23 | 3 | 2 |
+| 3 | 20～22 | 機甲射手 (0x72) | 23 | 3 | 0 |
+| 3 | 23～25 | 機甲兵 (0x6F) | 23 | 3 | 0 |
+| 4 | 26 | 光束砲座 (0x71) | 18 | 1 | 0 |
+| 4 | 27～28 | 機甲突擊兵 (0x70) | 23 | 2 | 0 |
+| 4 | 29～31 | 機甲兵 (0x6F) | 23 | 3 | 0 |
+| 5 | 32～34 | 機甲突擊兵 (0x70) | 23 | 3 | 0 |
+| 5 | 35～37 | 機甲射手 (0x72) | 23 | 3 | 0 |
+
+光束砲座的移動力是 0，不論 AI 類別都留在原地。
+
+戰場上的單位編號：0～0x13 是出戰編成選出的隊員，其中 0 是索爾、1 是悠妮；0x14、0x15 是兩名機甲隊長，0x16～0x1B 是群組 6 的其他敵人，
+0x1C～0x21 是群組 7，0x22～0x27 是第一波援軍，0x28～0x2D 是第二波，0x2E～0x3F 是第三波。
 
 ## 寶物
 
-地圖寶物（走上寶物 tile 拾取，來源 FDFIELD tile_pickup 表）：
+| 寶物 | 位置 | 種類 | 內容 |
+|---|---|---|---|
+| 0 | (40,9) | 寶箱 | 衝擊手臂 (0x4B) |
+| 1 | (28,12) | 寶箱 | 神聖之水 (0xC3) |
+| 2 | (26,14) | 寶箱 | 神聖之水 (0xC3) |
+| 3 | (20,15) | 寶箱 | 神聖之水 (0xC3) |
+| 4 | (17,22) | 寶箱 | 水晶粒 (0xCF) |
+| 5 | (16,20) | 寶箱 | 神聖之水 (0xC3) |
+| 6 | (8,15) | 寶箱 | 神聖之水 (0xC3) |
+| 7 | (10,21) | 寶箱 | 神聖之水 (0xC3) |
 
-- 道具：衝擊手臂 (0x4B)、神聖之水 (0xC3)、神聖之水 (0xC3)、神聖之水 (0xC3)、水晶粒 (0xCF)、神聖之水 (0xC3)、神聖之水 (0xC3)、神聖之水 (0xC3)
+衝擊手臂的寶箱在要塞外圍的岩地上，與其他地方不相連，步行到不了，會飛的隊員可以直接飛過去拿。
+
+敵人身上沒有道具或金錢可以拿。擊倒時有反應的只有三個單位：
+
+| 紀錄 | 單位 | 出場群組 | 掉落 |
+|---|---|---|---|
+| 0、1 | 機甲隊長 (0x74) | 6 | 事件 0x47 |
+| 8 | 機甲突擊兵 (0x70) | 1 | 事件 0x43 |
 
 ## 商店
 
-無章內商店（battle 章，不走 intro 商店選單）。
+本章出戰前沒有城鎮，沒有商店；只問要不要存檔，接著就選擇出戰的隊員。
 
 ## 特殊機制
 
-- **Init 全清隊 20 chars + revive HP>0**：與 ch23 同設計但範圍更大（20 chars vs 16 chars）。init 先 `for i in [0, 0x14): fd2_mark_char_as_dead(i)` 把 20 個 slot 全標 dead，再 `for i in [0, 0x14): if chars[i].wHP_current != 0: chars[i].bFlags = 0` 復活實際在隊角色，HP=0 者不上場。與 ch23 不同：ch28 此處不設 sprite facing。
-- **3× 重複 cutscene event 0x55**：init 對同一 `fd2_cutscene_event_trigger(0x55)` 呼叫三次，3 個並行 group 各執行一次同一 walk-animation script，模擬多支隊伍同時出場的 cinematic。
-- **最小 end handler（40 B）**：30 章中最小的 end，僅 `fd2_display_dialog_scene(page=7)` + `fd2_save_runtime_char_to_template` + `current_chapter_id += 1`，無 cutscene、無加入。
-- **勝負條件**：標準 default（全敵死 = 勝、索爾死 = 負）＋ 額外 lose 條件 chars[1]（悠妮）死亡；判定在共用 post-action handler `fd2_chapter_22_27_28_post_action_shared`。
-- **藍色平台左側火焰 tile-step 援軍**：踩到藍色平台左側火焰 tile 時，FDFIELD tile-step-event handler 動態 rewrite 該章 turn-event hook table 的 turn byte（0xFF → 下一回合），把原本 sentinel 的 entry 啟動，使下回合敵方 turn 觸發援軍 spawn。屬 tile-step → turn-event 連鎖。
+- **勝敗條件**：敵人全滅就過關，索爾或悠妮（單位 1）陣亡就戰敗。見 [field.md](../program_info/field.md#各章的條件)。
+- **打倒兩名機甲隊長就能過關**：第二名倒下時，場上其他敵人一起倒下，還沒來的援軍也不會再來。由事件 0x47 執行，見「事件」。
+- **出戰 20 人**：從這一章起，索爾之外可以再選 19 人（0x318D7～0x318E0），前面各章最多選 15 人。沒有選悠妮就不能出戰（0x31C70～0x31CCA），
+  選了會排在單位 1，見 [util.md](../program_info/util.md#出戰編成畫面的工具)。
+- **機甲守衛會替隊長修理**：兩名機甲守衛站在隊長後面，各帶六個修理套件 (0x66)，可以選 4 步內的一格，替那一格 2 步內的所有同伴各恢復 500 HP。
+  隊長的 HP 剩一半以下時，牠們就可能使用；其他敵人要有一名剩三分之一以下，或兩名以上剩一半以下。
+- **原版 bug**：第一波或第二波援軍的條件如果在敵方行動時才達成，那一波就不會來，後面的也跟著沒有。見
+  [known_bugs.md](../program_info/known_bugs.md#21-第-28-章的敵方援軍整波不來)。
+- **原版 bug**：機甲隊長死於中毒時不計數，另一名倒下時其他敵人不會跟著倒下，要全部打倒才能過關；第一波的機甲突擊兵死於中毒時，第二、三波援軍都不會來。見
+  [known_bugs.md](../program_info/known_bugs.md#5-敵人死於中毒時不處理掉落)。
+- **原版 bug**：我方這一回合最後一個能行動的單位踩到事件的格子時，事件不會發生，要再踩一次。見
+  [known_bugs.md](../program_info/known_bugs.md#17-當回合最後一個單位踩到的事件會遺失)。
+- **原版 bug**：光束砲座選方向時幾乎只看人數，見 [known_bugs.md](../program_info/known_bugs.md#28-光束砲座不會優先攻擊打得倒的目標)；
+  發射動畫也少了前幾格，見 [known_bugs.md](../program_info/known_bugs.md#44-光束砲座的發射動畫少了前幾格)。
+- **原版 bug**：機甲隊長與光束砲座的 DP 很高，AP 不夠的鐵諾對牠們施放熾炎刀反而會替牠們補血，見
+  [known_bugs.md](../program_info/known_bugs.md#10-劍技替敵人補血)。
 
-## Handler 流程
+## 程式流程
 
-### Function 位址
+### 函式
 
-| 角色 | 位址 | 大小 |
+| 用途 | 函式 | 大小 |
 |---|---|---|
-| Init | `fd2_chapter_28_init @ 0x00033C9D` | 285 B |
-| End | `fd2_chapter_28_end @ 0x00025464` | 40 B (最小 end) |
-| Post-action | `fd2_chapter_22_27_28_post_action_shared @ 0x00020A87` | default + lose if char[1] dead (與 ch22/27 共用) |
-| BGM (player turn) | `data_fd2_audio_per_chapter_player_turn_bgm_track[27]` | |
-| BGM (enemy turn) | `data_fd2_audio_per_chapter_enemy_turn_bgm_track[27]` | |
+| 開場 | `fd2_chapter_28_init` @ 0x33C9D | 285 bytes |
+| 結尾 | `fd2_chapter_28_end` @ 0x25464 | 40 bytes |
 
-### Init handler
+編譯器把各函式末段相同的指令合併：開場函式最後在 0x33DB5 跳進第 15 章的開場函式（0x33594），結尾函式在 0x25487 跳進第 4 章的結尾函式（0x231DF）。
+共用的部分不算在上面的大小內。
 
-與 ch23 init 結構類似（清隊 + spell visual）但範圍更大（20 chars vs 16 chars）：
+### 開場函式
 
-1. `fd2_init_battle_state_for_chapter`
-2. **大規模清隊**：`for i in [0, 0x14): fd2_mark_char_as_dead(i)`（20 chars 全標 dead）
-3. `fd2_pan_cursor_and_window(0x1D, 0xF)` + `fd2_cast_screen_wide_spell_with_fade(cursor+6, +5, 10, 8)`
-4. **revive 過濾**：`for i in [0, 0x14): if chars[i].wHP_current != 0: chars[i].bFlags = 0`（與 ch23 不同：ch28 此處不設 sprite facing）
-5. `fd2_composite_battle_frame` + `fd2_set_vga_palette_range_with_add(0, 0xFF, 0)` palette restore
-6. 500ms wait
-7. **3× `fd2_cutscene_event_trigger(0x55)`**：同一 event 觸發三次（3 個並行 group 各執行一次同 walk script）
-8. `fd2_clear_all_chars_facing` + `fd2_display_dialog_scene(page=0)`
-9. `fd2_cinematic_place_spawn_group_with_white_flash(0, 0x10, 6)` + `fd2_cinematic_place_spawn_group_with_white_flash(7, 0x10, 7)`：pan + 出場群組進場 + palette flash + composite_battle_frame 過場 helper
-10. `fd2_pan_cursor_to_char(0)`
+1. `fd2_init_battle_state_for_chapter` 載入戰場，放好我方隊員。
+2. `fd2_mark_char_as_dead` 把單位 0～0x13 都標記為陣亡，讓隊員暫時從畫面上消失；這不會改變 HP。
+3. `fd2_pan_cursor_and_window(0x1D, 0xF)` 把視窗左上角移到 (29,15)，`fd2_cast_screen_wide_spell_with_fade` 播放傳送的光柱，最後畫面全白。
+4. HP 不是 0 的單位取消陣亡標記，畫面恢復正常，等 500 ms，隊員就出現在場上。第 27 章結尾已經讓全隊的 HP 全滿（0x25089），
+   所以出戰的 20 人都會出現。
+5. 連續播放三次 `fd2_cutscene_event_trigger(0x55)`：除了悠妮，每個人各自依不同的順序轉向左、上、右，每個方向停 8 個 tick，看起來是在四處張望。
+6. `fd2_clear_all_chars_facing` 讓所有單位面向下方，顯示第 0 頁：眾人談論黃金城，悠妮說明這裡是轉送站。
+7. `fd2_cinematic_place_spawn_group_with_white_flash(0, 0x10, 6)` 把視窗移到 (0,16)，放置群組 6 並閃白；再以 `(7, 0x10, 7)` 移到 (7,16)，放置群組 7。
+8. `fd2_pan_cursor_to_char(0)` 把游標移到索爾身上。
 
-### Dialog page 引用
+### 結尾函式
 
-| 來源 | FDTXT entry | Pages 順序 |
+1. 顯示第 7 頁：悠妮要大家離開這裡，帶路前往核心區域。
+2. `fd2_save_runtime_char_to_template` 把戰場上的狀態寫回隊伍名單。
+3. `data_fd2_chapter_current_chapter_id` 加 1，進入第 29 章。
+
+### 對話頁的來源
+
+本章的對話是 FDTXT.DAT 第 28 筆，共 8 頁。「位址」是傳入頁碼的指令：
+
+| 頁 | 顯示的時機 | 位址 |
 |---|---|---|
-| Init | 28 | 0 |
-| End | 28 | 7 |
+| 0 | 開場函式 | 0x33D75 |
+| 2 | 第二名機甲隊長被打倒，事件 0x47 | 0x35B97 |
+| 3 | 第一波援軍出場前，事件 0x42 | 0x359E9 |
+| 4 | 第二波援軍出場前，事件 0x44 | 0x35A69 |
+| 5 | 第三波援軍出場前，事件 0x46 | 0x35B34 |
+| 6 | 每一波援軍出場後，事件 0x42、0x44、0x46 | 0x35A1E、0x35A9E |
+| 7 | 結尾函式 | 0x25485 |
 
-### char_id 初始化序列
+第 1 頁是機甲隊長發現入侵者的警報，沒有任何地方顯示，見 [cut_content/story.md](../cut_content/story.md#c081-第-28-章開場沒有顯示的警報對話)。
 
-無 `fd2_init_runtime_char_from_base_growth` 呼叫；本章不在 init 或 end 加入新角色。
+## 事件
 
-### Cutscene events
+戰場設定是 FDFIELD.DAT 第 82 筆，有三個回合事件、兩個踩格事件與兩種擊倒單位的事件，沒有調查寶物格的事件。觸發的方式見
+[field.md](../program_info/field.md#劇情事件怎麼觸發)。三個回合事件的回合數在檔案中都是 0xFF，由其他事件改成目前這一回合才會觸發，見
+[field.md](../program_info/field.md#執行中排定的回合事件)。
 
-- Init：`0x55`（1 unique event，呼叫 3 次）
+| 編號 | 觸發時機 | 函式 | 做的事 |
+|---|---|---|---|
+| 0x41 | 有單位走上 (30,23)、(29,24)、(28,25) 其中一格 | `fd2_chapter_event_handler_41__ch28_dyn_turn_event` @ 0x3599B | 只有第一次有效：把事件 0x42 排在這一回合。不檢查陣營，敵人踩到也算 |
+| 0x42 | 事件 0x41 排定的回合，敵方行動前 | `fd2_chapter_event_handler_42__ch28_dialog_only` @ 0x359C8 | 顯示第 3 頁，視窗移到 (17,18)，放置群組 1 並閃白，再顯示第 6 頁 |
+| 0x43 | 第一波的機甲突擊兵（紀錄 8）被打倒 | `fd2_chapter_event_handler_43__ch28_arm_turn_event` @ 0x35A2F | 把事件 0x44 排在這一回合 |
+| 0x44 | 事件 0x43 排定的回合，敵方行動前 | `fd2_chapter_event_handler_44__ch28_dialog_with_state` @ 0x35A48 | 顯示第 4 頁，視窗移到 (14,7)，放置群組 2 並閃白，再顯示第 6 頁，記下第二波已經來過 |
+| 0x45 | 有單位走上 (21,19)、(20,20)、(19,21)、(18,22)、(17,23)、(16,24)、(15,25) 其中一格 | `fd2_chapter_event_handler_45__ch28_dyn_turn_event` @ 0x35AB8 | 第二波來過之後，第一次由敵方以外的單位踩到才有效：把事件 0x46 排在這一回合 |
+| 0x46 | 事件 0x45 排定的回合，敵方行動前 | `fd2_chapter_event_handler_46__ch28_dialog_with_state` @ 0x35B05 | 第二波中光束砲座以外的五名（單位 0x29～0x2D）改成 AI 類別 0，開始主動進攻；顯示第 5 頁，視窗依序移到 (8,7)、(4,7)、(0,7)，放置群組 3、4、5 並各閃白一次，再顯示第 6 頁 |
+| 0x47 | 機甲隊長（紀錄 0、1）被打倒 | `fd2_chapter_event_handler_47__ch28_mech_defeat_seq` @ 0x35B6B | 第一名只計數；第二名倒下時顯示第 2 頁，再由 `fd2_kill_runtime_chars_from_index_to_end(0x14)` 讓單位 0x14 以後的所有敵人倒下 |
 
-### Post-action handler
-
-`fd2_chapter_22_27_28_post_action_shared @ 0x00020A87`（與 ch22/27 共用）：
-
-- 標準 default 判定（全敵死 = 勝、索爾死 = 負）
-- **額外 lose 條件**：if chars[1] dead → `game_event_flag = 1`
-
-本章 chars[1] = 悠妮（編成畫面 pin 表：chapter_id > 0x19 → char 9）。與 ch22/ch27 共用的是 post-action handler 的 slot-1 檢查結構，非同一角色。
-
-### End handler events
-
-`fd2_chapter_28_end @ 0x00025464`（40 B）— 30 章中最小 end：
-
-1. `fd2_display_dialog_scene(page=7)`
-2. `fd2_save_runtime_char_to_template`
-3. `current_chapter_id += 1`
-
-無 cutscene、無加入。
-
-## FDFIELD event script
-
-FDFIELD entry idx **82**（= chapter_id × 3 + 1，chapter_id=27），entry size 1691 bytes；party_member_count = 20、char_spawn_count = 60。header layout 見 `resource_info/fdfield.md`。
-
-3 / 16 turn-event hooks 為動態啟動候選（其餘 13 為 sentinel）：
-
-| turn | phase | event_code | handler 位址 | 語意 |
-|---|---|---|---|---|
-| 0xFF | 0 (enemy_turn_intro) | 0x42 | `0x000359C8` | sentinel-like，待 tile-step 啟動 |
-| 0xFF | 0 (enemy_turn_intro) | 0x44 | `0x00035A48` | sentinel-like，待 tile-step 啟動 |
-| 0xFF | 0 (enemy_turn_intro) | 0x46 | `0x00035B05` | sentinel-like，待 tile-step 啟動 |
-
-`turn=0xFF` 不會等於回合計數，初始 hook table 不會 fire。實際觸發機制：tile-step-event handler 在某些劇本 tile 被踩到時，會動態 rewrite 該章 turn-event-hook table 的 turn byte（0xFF → data_fd2_battle_turn_counter / +1），把原本 sentinel 的 entry 啟動為下一回合 fire 的 event。「越過藍色平台左側火焰則己方結束時敵援軍」即屬此類 tile-step → turn-event 連鎖。
+- 援軍在條件達成的同一回合、敵方行動前出現，當回合就會行動。
+- 事件 0x41 的三格在起點藍色平台左側的火焰旁，是步行往西的唯一通道。事件 0x45 的七格斜著橫過通往西半部的唯一通道；第二波來之前就走過去的隊員不會觸發，要再有人踩上去。
 
 ## 對話
-
-對話文字 8 pages（page 0-7）來自 FDTXT.DAT entry 28。Init handler 引用 page 0（黃金城入口對白），End handler 引用 page 7（奪回中樞系統後撤離對白）；page 1-6 為戰場防衛部隊廣播與系統回報，由 FDFIELD turn-event / tile-step handler 於對應 turn 引用。
 
 ### Page 0
 
