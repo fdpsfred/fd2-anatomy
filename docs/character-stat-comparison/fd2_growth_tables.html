@@ -142,6 +142,9 @@ button,h3{white-space:nowrap}
 /* ============================ detail view ============================ */
 /* selection sidebar on the LEFT (3 category columns), detail content on the right */
 .detail-grid{display:grid; grid-template-columns:450px minmax(0,1fr); gap:18px; align-items:start}
+/* a single narrow column of names leaves the level tables room for all their columns. Here and below the narrower
+   window comes second and takes it back: two ranges that meet at 900px would both hold, or neither, on scaled displays */
+@media(max-width:1250px){.detail-grid{grid-template-columns:164px minmax(0,1fr)}}
 @media(max-width:900px){.detail-grid{grid-template-columns:minmax(0,1fr)}}
 .roster{
   background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:6px 8px 10px;
@@ -149,6 +152,8 @@ button,h3{white-space:nowrap}
 }
 /* the three roster categories laid out as three side-by-side columns */
 .rostercols{display:grid; grid-template-columns:repeat(3,1fr); gap:2px 8px; align-items:start}
+@media(max-width:1250px){.rostercols{grid-template-columns:1fr}}
+@media(max-width:900px){.rostercols{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:560px){.rostercols{grid-template-columns:1fr}}
 .rostercol{min-width:0}
 .roster h3{font-size:14px; color:var(--ink-3); padding:8px 6px 5px}
@@ -195,7 +200,13 @@ button,h3{white-space:nowrap}
 .job + .job{margin-top:18px}
 .job h4{margin:0 0 6px; font-size:15px}
 
-.tbl-scroll{container-type:inline-size; max-height:420px; overflow:auto; border:1px solid var(--line); border-radius:10px}
+.tbl-open{border:1px solid var(--line); border-radius:10px; overflow:auto; container-type:inline-size}
+/* without a scroll box of its own the head of the table sticks to the window */
+.tbl-open.fits{overflow:visible}
+.tbl-open th:first-child{border-top-left-radius:9px}
+.tbl-open th:last-child{border-top-right-radius:9px}
+.tbl-open tr:last-child td:first-child{border-bottom-left-radius:9px}
+.tbl-open tr:last-child td:last-child{border-bottom-right-radius:9px}
 table.grow{border-collapse:collapse; width:100%; font-size:14px}
 table.grow th,table.grow td{padding:6px 10px; text-align:right; white-space:nowrap}
 table.grow thead th{
@@ -203,6 +214,7 @@ table.grow thead th{
   font-weight:700; border-bottom:1px solid var(--line-2);
 }
 table.grow th.lv,table.grow td.lv{text-align:left; color:var(--ink-2); position:sticky; left:0; background:var(--surface)}
+.tbl-open thead{position:relative; z-index:3}
 table.grow thead th.lv{background:var(--surface-2); z-index:2}
 table.grow tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--surface-2) 55%,transparent)}
 table.grow tbody tr:nth-child(even) td.lv{background:var(--surface-2)}
@@ -211,6 +223,8 @@ table.grow td .mn{color:var(--min); font-weight:700}
 table.grow td .sep{color:var(--ink-3); margin:0 2px}
 table.grow td .mx{color:var(--max); font-weight:700}
 table.grow .sp{text-align:left; white-space:normal; min-width:11em}
+@media(max-width:1250px){table.grow.levels .sp{min-width:7em}}
+@media(max-width:900px){table.grow.levels .sp{min-width:11em}}
 table.grow tr.promo td{text-align:left; white-space:normal; padding:10px 12px; background:var(--accent-soft) !important;
   color:var(--ink); border-top:2px solid var(--accent); border-bottom:2px solid var(--accent)}
 /* as wide as what is seen of a table that scrolls sideways */
@@ -421,7 +435,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:14px; text-align:cente
             <div class="empty">請於左方勾選至少一個職業組合。</div>
           </div>
           <div class="legend" id="legend"></div>
-          <div class="tbl-scroll" id="cmpTableView" hidden></div>
+          <div class="tbl-open" id="cmpTableView" hidden></div>
         </div>
         <!-- 推導依據 (method) is relocated here on the compare tab so the right
              column is tall enough for the left picker to stay sticky -->
@@ -3733,6 +3747,9 @@ let sparkStat="all";
 function renderDetail(){
   const c=CH_BY_ID[curId];
   const segs=COMPUTED[curId];
+  // tables drawn anew for the same character stay as far to the side as they were
+  const aside=dpanel.dataset.id===String(curId) ? [...dpanel.querySelectorAll(".tbl-open")].map(box=>box.scrollLeft) : [];
+  dpanel.dataset.id=curId;
   let html="";
   // id card
   const heroChip = '<span class="chip'+(beyondCap(c)?" hero":"")+'">等級上限 <b>LV'+c.cap+'</b></span>';
@@ -3766,11 +3783,30 @@ function renderDetail(){
 
   // every level of every job
   html+='<div class="card seg-block"><div class="seg-head"><h3>逐級數值</h3></div>'+segs.map(({seg},si)=>
-    '<div class="job"><h4>'+(si?'轉職為':'')+seg.job_name+'</h4><div class="tbl-scroll">'+levelTable(c,si)+'</div></div>').join("")+'</div>';
+    '<div class="job"><h4>'+(si?'轉職為':'')+seg.job_name+'</h4><div class="tbl-open">'+levelTable(c,si)+'</div></div>').join("")+'</div>';
   dpanel.innerHTML=html;
   dpanel.querySelectorAll("#sparkSeg button").forEach(b=>b.onclick=()=>{sparkStat=b.dataset.s; redraw(dpanel,renderDetail);});
   drawSpark(c,sparkStat);
+  layTables([...dpanel.querySelectorAll(".tbl-open")],aside);
 }
+
+/* To call when the tables in these boxes are new: marks the ones that need no scrolling sideways, scrolls the
+   others to where they were (`aside`, for each box), and puts the heads in place once all of them are marked. */
+function layTables(boxes,aside){
+  boxes.forEach((box,i)=>{
+    box.classList.toggle("fits", box.scrollWidth<=box.clientWidth);
+    box.scrollLeft=aside[i]||0;
+  });
+  holdHeads();
+}
+/* A table that scrolls sideways can not stick its head to the window by itself: move the head along. */
+function holdHeads(){
+  document.querySelectorAll(".tbl-open:not(.fits):has(thead)").forEach(box=>{
+    const head=box.querySelector("thead"), hidden=-box.getBoundingClientRect().top;
+    head.style.transform="translateY("+Math.max(0,Math.min(hidden,box.clientHeight-head.offsetHeight))+"px)";
+  });
+}
+window.addEventListener("scroll",holdHeads,{passive:true});
 
 /* ---------- the curves of one character, a line for each promotion, of one stat or "all" ---------- */
 function drawSpark(c,stat){
@@ -3879,7 +3915,11 @@ function drawCompare(){
   const opt={title:STAT_FULL[cmpStat]+" 成長曲線", mode:cmpVer, marks, labels:true};
   drawChart(box, series, opt);
   renderLegend(legend, series, opt);
-  if(cmpShowTable) cmpTableView.innerHTML=compareTable(series,marks.length>0);
+  if(cmpShowTable){
+    const aside=[cmpTableView.scrollLeft];
+    cmpTableView.innerHTML=compareTable(series,marks.length>0);
+    layTables([cmpTableView],aside);
+  }
 }
 /* series colours and what the line styles mean */
 function renderLegend(el, series, opt){
@@ -4079,7 +4119,8 @@ document.getElementById("cmpClear").onclick=()=>{selected.clear(); buildPicker()
 /* init */
 buildRoster(); buildPicker(); buildRanking();
 openHash();
-window.addEventListener("resize",()=>{ clearTimeout(window._rz); window._rz=setTimeout(redrawCharts,180); });
+let drawnWidth=innerWidth;             // nothing depends on the height, which changes while a phone is being read
+window.addEventListener("resize",()=>{ if(innerWidth===drawnWidth) return; drawnWidth=innerWidth; clearTimeout(window._rz); window._rz=setTimeout(redrawCharts,180); });
 </script>
 </body>
 </html>
