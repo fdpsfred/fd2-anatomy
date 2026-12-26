@@ -25,10 +25,10 @@ WIDE, PHONE = (1512, 900), (390, 844)
 STATS = gen_growth.PAGE_STATS
 
 
-def launch(playwright):
+def launch(chromium, *args: str):
     for channel in ("chrome", "msedge"):
         try:
-            return playwright.chromium.launch(channel=channel)
+            return chromium.launch(channel=channel, args=args)
         except Error as e:
             missing = e
     raise missing
@@ -44,7 +44,7 @@ def setUpModule():
     CHARS = {c.name: c for c in gen_growth.load().characters}
     playwright = sync_playwright().start()
     unittest.addModuleCleanup(playwright.stop)
-    BROWSER = launch(playwright)
+    BROWSER = launch(playwright.chromium)
     unittest.addModuleCleanup(BROWSER.close)
 
 
@@ -777,8 +777,25 @@ CUT = """rows => {
   return cut;
 }"""
 
+# The first cell of each head that is neither at the top of its table nor, when that is above the window, at the top
+# of the window or at the end of the table
+ASTRAY = """boxes => boxes.map(box => {
+  const {top, bottom} = box.getBoundingClientRect(), name = box.querySelector("thead th"), own = name.getBoundingClientRect();
+  return [name.textContent, own.top, top > 0 ? top : Math.min(0, bottom - own.height)];
+}).filter(([, is, due]) => Math.abs(is - due) > 1.5)"""
+
 # As many builds as can be compared, with the two characters that go up to level 99
 EIGHT = ("蓋亞 機兵", "渥德 機兵", "索爾 英雄", "悠妮 召喚師", "洛娜 聖騎士", "米亞斯多德 龍劍士", "巴拿羅西亞 龍劍士", "聖寇拉斯 龍劍士")
+
+# After this the page has answered what was done to it before
+PAINTED = "() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))"
+
+
+def read_down(table, row: int):
+    """Scroll the page until this row of the table is just below where the head should be."""
+    table.locator("tbody tr").nth(row).evaluate(
+        "tr => window.scrollBy(0, tr.getBoundingClientRect().top - (tr.closest('table').tHead.offsetHeight + 40))")
+    table.page.evaluate(PAINTED)
 
 
 class Layout(Case):
@@ -823,9 +840,7 @@ class Layout(Case):
                 table.evaluate("(t, x) => { t.parentElement.scrollLeft = x; }", aside)
                 for row in (15, 38):
                     with self.subTest(size=size, aside=aside, table=heading, row=row):
-                        table.locator("tbody tr").nth(row).evaluate(
-                            "tr => window.scrollBy(0, tr.getBoundingClientRect().top - (tr.closest('table').tHead.offsetHeight + 40))")
-                        page.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
+                        read_down(table, row)
                         name, column = (table.locator(s).bounding_box() for s in (
                             "thead th:nth-child(3)", f"tbody tr:nth-child({row + 1}) td:nth-child(3)"))
                         self.assertAlmostEqual(name["y"], 0, delta=1.5)
@@ -845,8 +860,35 @@ class Layout(Case):
         expect(level_table(page, "轉職為大法師")).to_contain_text("在 LV25 轉職為大法師")
         self.assertAlmostEqual(table.locator("thead").bounding_box()["y"], 0, delta=1.5)
         level_table(page, "轉職為大法師").evaluate("t => scrollBy(0, t.getBoundingClientRect().top + 300)")
-        page.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
+        page.evaluate(PAINTED)
         self.assertEqual(table.evaluate("t => t.parentElement.scrollHeight - t.parentElement.clientHeight"), 0)
+
+    def test_the_names_of_the_columns_are_in_place_after_a_redraw(self):
+        """Wherever the page is scrolled to, and without scrolling on."""
+        for size in (WIDE, (1000, 800), PHONE):
+            page = self.open(size=size)
+            show(page, "悠妮", promoted=30)
+            boxes = page.locator("#dpanel .tbl-open")
+            for table in range(4):
+                for name in ("索爾", "悠妮"):
+                    with self.subTest(size=size, table=table, name=name):
+                        boxes.nth(min(table, boxes.count() - 1)).evaluate("e => scrollBy(0, e.getBoundingClientRect().top + 200)")
+                        page.locator("#roster button", has_text=name).evaluate("e => e.click()")     # click() may scroll
+                        expect(page.locator("#dpanel h2")).to_contain_text(name)
+                        self.assertEqual(boxes.evaluate_all(ASTRAY), [])
+
+    def test_the_names_of_the_builds_are_in_place_after_a_redraw(self):
+        for size in (WIDE, (1000, 800), PHONE):
+            page, table = self.compare_table(size)
+            box = page.locator("#cmpTableView")
+            for build in (*EIGHT[:0:-1], *EIGHT[1:]):                  # down to one build, and up to eight again
+                with self.subTest(size=size, build=build):
+                    read_down(table, 8)
+                    before = table.locator("thead th").count()
+                    choice(page, build).evaluate("e => e.click()")     # click() may scroll
+                    expect(table.locator("thead th")).not_to_have_count(before)
+                    self.assertLess(box.bounding_box()["y"], -20)
+                    self.assertEqual(box.evaluate_all(ASTRAY), [])
 
     def test_a_table_moved_aside_stays_there(self):
         page = self.open(size=PHONE)
@@ -883,7 +925,7 @@ class Layout(Case):
                 self.assertEqual(table.locator("tr").evaluate_all(CUT), [])
 
     def test_the_names_of_the_builds_stay_while_reading_down(self):
-        """As with the level tables; also when few builds are compared, and none longer than the table."""
+        """As with the level tables, for eight builds, and for one, which needs no scrolling sideways."""
         for size, aside in ((WIDE, 0), (WIDE, 200), ((1000, 800), 60), (PHONE, 0), (PHONE, 300)):
             page, table = self.compare_table(size)
             for count in (len(EIGHT), 1):
@@ -892,9 +934,7 @@ class Layout(Case):
                 table.evaluate("(t, x) => { t.parentElement.scrollLeft = x; }", aside)
                 for row in (8, 18):
                     with self.subTest(size=size, aside=aside, builds=count, row=row):
-                        table.locator("tbody tr").nth(row).evaluate(
-                            "tr => window.scrollBy(0, tr.getBoundingClientRect().top - (tr.closest('table').tHead.offsetHeight + 40))")
-                        page.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
+                        read_down(table, row)
                         for k in range(2, count + 2):
                             name, column = (table.locator(s).bounding_box() for s in (
                                 f"thead th:nth-child({k})", f"tbody tr:nth-child({row + 1}) td:nth-child({k})"))
@@ -949,6 +989,30 @@ class Layout(Case):
                     show(page, name)
                     self.assertEqual(page.locator("#dpanel .tbl-open").evaluate_all(
                         "es => es.map(e => e.querySelector('table').offsetWidth - e.clientWidth).filter(x => x > 0)"), [])
+
+    def test_the_menu_is_above_or_beside_at_every_width(self):
+        """A scaled display has widths between 900 and 901, and others that are 900 but for the last digits.
+        The menu is three columns above the details, or one column beside them, which leaves the spells less room."""
+        for scale in (1.333, 1.75):
+            browser = launch(BROWSER.browser_type, f"--force-device-scale-factor={scale}")
+            self.addCleanup(browser.close)
+            page = browser.new_context(no_viewport=True).new_page()
+            page.goto(URL + "#detail")
+            page.locator("#roster button", has_text="悠妮").click()
+            cdp = page.context.new_cdp_session(page)
+            window = cdp.send("Browser.getWindowForTarget")["windowId"]
+            seen = set()
+            for width in range(905, 926):                              # of the window with its frame
+                cdp.send("Browser.setWindowBounds", {"windowId": window, "bounds": {"width": width, "height": 800}})
+                page.wait_for_timeout(100)
+                inner, *layout = page.evaluate("""() => {
+                  const style = s => getComputedStyle(document.querySelector(s)), columns = s => style(s).gridTemplateColumns.split(" ").length;
+                  return [innerWidth, columns(".detail-grid"), columns(".rostercols"), style("table.levels td.sp").minWidth];
+                }""")
+                seen.add(inner)
+                with self.subTest(scale=scale, window=width, inner=inner):
+                    self.assertEqual(layout, [1, 3, "154px"] if layout[0] == 1 else [2, 1, "98px"])
+            self.assertLessEqual({899, 900, 902}, seen)
 
     def test_what_a_promotion_gives_is_read_without_scrolling_sideways(self):
         """The table is wider than a phone; the text of its rows on the promotion stays in what can be seen."""

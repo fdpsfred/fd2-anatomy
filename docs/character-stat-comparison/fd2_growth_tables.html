@@ -142,8 +142,9 @@ button,h3{white-space:nowrap}
 /* ============================ detail view ============================ */
 /* selection sidebar on the LEFT (3 category columns), detail content on the right */
 .detail-grid{display:grid; grid-template-columns:450px minmax(0,1fr); gap:18px; align-items:start}
-/* a single narrow column of names leaves the level tables room for all their columns */
-@media (900px < width <= 1250px){.detail-grid{grid-template-columns:164px minmax(0,1fr)}}
+/* a single narrow column of names leaves the level tables room for all their columns. Here and below the narrower
+   window comes second and takes it back: two ranges that meet at 900px would both hold, or neither, on scaled displays */
+@media(max-width:1250px){.detail-grid{grid-template-columns:164px minmax(0,1fr)}}
 @media(max-width:900px){.detail-grid{grid-template-columns:minmax(0,1fr)}}
 .roster{
   background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:6px 8px 10px;
@@ -151,7 +152,9 @@ button,h3{white-space:nowrap}
 }
 /* the three roster categories laid out as three side-by-side columns */
 .rostercols{display:grid; grid-template-columns:repeat(3,1fr); gap:2px 8px; align-items:start}
-@media (900px < width <= 1250px),(max-width:560px){.rostercols{grid-template-columns:1fr}}
+@media(max-width:1250px){.rostercols{grid-template-columns:1fr}}
+@media(max-width:900px){.rostercols{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:560px){.rostercols{grid-template-columns:1fr}}
 .rostercol{min-width:0}
 .roster h3{font-size:14px; color:var(--ink-3); padding:8px 6px 5px}
 .rbtn{
@@ -220,7 +223,8 @@ table.grow td .mn{color:var(--min); font-weight:700}
 table.grow td .sep{color:var(--ink-3); margin:0 2px}
 table.grow td .mx{color:var(--max); font-weight:700}
 table.grow .sp{text-align:left; white-space:normal; min-width:11em}
-@media (900px < width <= 1250px){table.grow.levels .sp{min-width:7em}}
+@media(max-width:1250px){table.grow.levels .sp{min-width:7em}}
+@media(max-width:900px){table.grow.levels .sp{min-width:11em}}
 table.grow tr.promo td{text-align:left; white-space:normal; padding:10px 12px; background:var(--accent-soft) !important;
   color:var(--ink); border-top:2px solid var(--accent); border-bottom:2px solid var(--accent)}
 /* as wide as what is seen of a table that scrolls sideways */
@@ -3783,14 +3787,16 @@ function renderDetail(){
   dpanel.innerHTML=html;
   dpanel.querySelectorAll("#sparkSeg button").forEach(b=>b.onclick=()=>{sparkStat=b.dataset.s; redraw(dpanel,renderDetail);});
   drawSpark(c,sparkStat);
-  dpanel.querySelectorAll(".tbl-open").forEach((box,i)=>layTable(box,aside[i]));
+  layTables([...dpanel.querySelectorAll(".tbl-open")],aside);
 }
 
-/* After a table is written into its box: at the place `aside` it was moved to, its head in sight. */
-function layTable(box,aside){
-  box.classList.remove("fits");
-  box.classList.toggle("fits", box.scrollWidth<=box.clientWidth);
-  box.scrollLeft=aside||0;
+/* To call when the tables in these boxes are new: marks the ones that need no scrolling sideways, scrolls the
+   others to where they were (`aside`, for each box), and puts the heads in place once all of them are marked. */
+function layTables(boxes,aside){
+  boxes.forEach((box,i)=>{
+    box.classList.toggle("fits", box.scrollWidth<=box.clientWidth);
+    box.scrollLeft=aside[i]||0;
+  });
   holdHeads();
 }
 /* A table that scrolls sideways can not stick its head to the window by itself: move the head along. */
@@ -3910,9 +3916,9 @@ function drawCompare(){
   drawChart(box, series, opt);
   renderLegend(legend, series, opt);
   if(cmpShowTable){
-    const aside=cmpTableView.scrollLeft;
+    const aside=[cmpTableView.scrollLeft];
     cmpTableView.innerHTML=compareTable(series,marks.length>0);
-    layTable(cmpTableView,aside);
+    layTables([cmpTableView],aside);
   }
 }
 /* series colours and what the line styles mean */
