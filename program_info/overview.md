@@ -91,7 +91,7 @@
 | +0x20 | `job_id` | 職業編號，見 [jobs.md](../assets/jobs.md) |
 | +0x21 | `level` | 等級，轉職後從 1 重新開始 |
 | +0x22 | `status_turns[6]` | 六種狀態剩餘的回合數，0 是沒有該狀態。依序是攻擊力提升、防禦力提升、速度提升、中毒、麻痺、封咒 |
-| +0x28 | `reserved_28[9]` | 沒有用到，只隨整筆資料一起複製 |
+| +0x28 | `reserved_28[9]` | 沒有用到，只隨整筆資料一起複製，見 [cut_content/units.md 的 C104](../cut_content/units.md#c104-角色資料中間一段沒有使用的空位) |
 | +0x31 | `drop` | 陣亡時的掉落物，種類 1 byte、參數 2 bytes。種類是 0 道具、1 金錢、2 事件、3 對話、0xFF 沒有，見 [battle.md](battle.md#掉落物) |
 | +0x34 | `ai_class` | 低 4 位元是 AI 類別，0x40 與 0x80 是旗標，見 [battle.md](battle.md#ai-類別) |
 | +0x35 | `ai_param1` | AI 類別 3、9 要接近的角色編號，或類別 4、7、10 的目的地 x |

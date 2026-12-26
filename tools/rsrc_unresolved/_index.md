@@ -18,9 +18,7 @@
   LLLLLL 容器解析與 RLE 4-op 解碼重用 `tools/decoders/`（`rle_decode_sized`）；
   所有位址／計數皆由 binary 現場解出，不從 KB 硬編。
 
-- `verify_dead.py` — 對 `src/` 窮舉每一個 `fd2_load_dat_resource(FDOTHER, …)` 載入點
-  與每一張餵 FDOTHER index 的表（`fd2_load_figani_sfx_bank` 的區域陣列 `fdother_index`、召喚函式的區域陣列 `sfx_bank_index`、城鎮選單函式的區域陣列
-  `town_picture_resource`（`fdother_index` 與 `town_picture_resource` 的初值是 `enum fdother_resource` 的常數，經 `src/include/rsrc.h` 換成數值）+ 施法 cinematic 的 3 張 function-local `const` 表），確認 `resource_info/fdother.md` 列為沒有使用的
+- `verify_dead.py` — 從 `src/` 找出每一個載入 FDOTHER.DAT 的地方，確認 `resource_info/fdother.md` 列為沒有使用的
   0x60、0x61、0x62 沒有任何載入點。
 
 ## 資料儲放

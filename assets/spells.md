@@ -1,6 +1,6 @@
 # 法術
 
-法術編號（spell_id）是 0x00..0x23，共 36 個；0x1F 是空槽，沒有名稱，也沒有單位會。
+法術編號（spell_id）是 0x00..0x23，共 36 個；0x1F 是空槽，沒有名稱，也沒有單位會，見 [cut_content/units.md 的 C051](../cut_content/units.md#c051-沒有名字的法術空位)。
 
 角色會的法術記在 `runtime_char.spells_known_bitmap`：5 bytes、40 個位元，第 n 個位元（從最低位元起算）是 1 就表示會編號 n 的法術。
 

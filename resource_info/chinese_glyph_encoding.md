@@ -35,7 +35,7 @@ FDTXT.DAT 的文字是一串 u16，控制碼以外的值就是字模編號，也
 
 由 `fd2_blit_glyph_1bpp_with_outline @ 0x4EA2A` 畫到每像素 1 byte 的畫面上：先視需要填背景色，再畫筆畫與陰影，步驟見 [`program_info/dialog.md`](../program_info/dialog.md)。
 
-編號 `0x000A` 是例外：函式遇到它只填背景，不畫字（0x4EA9B–0x4EA9E）。字模檔的這一格是完整的 A，不是空白。FDTXT.DAT 只有第 0 筆第 0 頁用到這個編號，那一頁是 0–9 與 A–Z 依序排列的字模清單。
+編號 `0x000A` 是例外：函式遇到它只填背景，不畫字（0x4EA9B–0x4EA9E）。字模檔的這一格是完整的 A，不是空白。FDTXT.DAT 只有第 0 筆第 0 頁用到這個編號，那一頁是 0–9 與 A–Z 依序排列的字模清單。見 [cut_content/battle_assets.md 的 C012](../cut_content/battle_assets.md#c012-遊戲跳過不畫的英文字母a)。
 
 ## 對照表的由來
 

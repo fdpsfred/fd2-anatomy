@@ -34,7 +34,7 @@ commit：84e714f53
 | 停住時結果還沒有寫入，選「否」沒有問題 | ghidra 0x31551-0x31569 fd2_run_class_promotion_menu_main；run 相關結果 R-15 | 修改 | 新增；原文沒有 |
 | 第 17 章結尾加入 | repo assets/characters.md；run 相關結果 R-15 | 修改 | 新增；原文沒有 |
 
-## L84-88 3:4e5dd2104e6a
+## L86-90 3:4e5dd2104e6a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -44,7 +44,7 @@ commit：84e714f53
 | 處理函式表只有 90 項，第 255 項是別的資料 | ghidra 0x1A852-0x1A85A fd2_fire_chapter_turn_events_for_phase；run 讀 Ghidra 0x51F8D 的 4 bytes 是 00 05 03 02 | 修改 | 新增；原文沒有 |
 | 在第 255 回合存檔也沒有用 | run 相關結果 R-14 (b)；ghidra 0x1A840-0x1A85A fd2_fire_chapter_turn_events_for_phase | 修改 | 新增；原文沒有 |
 
-## L92-103 8:7d9c7a7c6c35
+## L94-105 8:7d9c7a7c6c35
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -57,7 +57,7 @@ commit：84e714f53
 | 走的 255 步取自沒有初始化的記憶體 | ghidra 0x14BE9 fd2_ai_walk_to_target_tile；ghidra 0x134AF-0x134E2 fd2_walk_path_animation_loop；repo rebuild_info/records/exceptions/off-map-walk-heap-residue.md | 修改 | 新增；原文沒有 |
 | 終點隨 DOS 環境變數改變，重建版可能與原版不同 | run 未修改的原版：預設停在 (237,16)，`set PROMPT=` 後停在 (235,4)，重建版預設停在 (235,4)，`set AA=123456789` 後停在 (237,16) | 修改 | 新增；原文沒有 |
 
-## L107-115 6:66e93e035e41
+## L109-117 6:66e93e035e41
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -68,7 +68,7 @@ commit：84e714f53
 | 配置失敗後印訊息並結束 | ghidra 0x1125A-0x11273 fd2_load_dat_resource；run 相關結果 R-02：算出 16,777,977 bytes | 修改 | 新增；原文沒有 |
 | 在戰場存過就正常，城鎮存檔不受影響 | run 相關結果 R-02 | 修改 | 新增；原文沒有 |
 
-## L119-148 24:4a4b51c36a5f
+## L121-150 24:4a4b51c36a5f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -81,7 +81,7 @@ commit：84e714f53
 | 缺光之眼或冰之眼就換不到天空之鑰 | ghidra 0x241D6-0x24224 fd2_chapter_21_end | 修改 | 新增；原文沒有 |
 | 第 6 章：貝克威結尾不走進場；第 9 章：萊汀結尾重新出現、士兵不走進場 | ghidra 0x34823-0x34835 fd2_chapter_event_handler_16__ch6_char_cond；ghidra 0x235C6-0x235D0 fd2_chapter_09_end；run 相關結果 R-18 (a)：第 9 章以未修改的原版確認，第 6 章死於中毒的情形只有推導 | 修改 | 新增；原文沒有 |
 
-## L154-158 3:a351592178f0
+## L156-160 3:a351592178f0
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -92,7 +92,7 @@ commit：84e714f53
 | 加入時填基礎值 | ghidra 0x112CC-0x1144C fd2_init_runtime_char_from_base_growth | 修改 | 新增；原文沒有 |
 | 瑪琳與洛娜先加入再寫回 | ghidra 0x2327B-0x23285 fd2_chapter_05_end；ghidra 0x235B5-0x235B7 fd2_chapter_08_end | 修改 | 新增；原文沒有 |
 
-## L162-168 4:1dc438af43e6
+## L164-170 4:1dc438af43e6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -102,14 +102,14 @@ commit：84e714f53
 | 原版配置不會遇到友軍法術的情形 | run 讀 30 章的出場紀錄：會用攻擊法術的友軍只有第 11 章的珊（同章敵人都沒有掉落）與第 18 章的約拿（類別 9，跟隨索爾）；run 相關結果 R-04、P1-353 | 修改 | 新增；原文沒有 |
 | 第 15、17 章有友軍；未能以 runtime 確認 | run 相關結果 R-04 | 修改 | 新增；原文沒有 |
 
-## L172-176 3:8908f4528633
+## L174-178 3:8908f4528633
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 落空也中毒，兩種模式相同 | ghidra 0x2A0FF-0x2A162 fd2_calculate_combat_hit_outcome；ghidra 0x1EE29-0x1EED7 fd2_execute_attack_damage_calculation；run 相關結果 R-05 (1)：未修改的原版 | 修改 | 新增；原文沒有 |
 | 會下毒的武器 | repo assets/tables/item_effect.md | 修改 | 新增；原文沒有 |
 
-## L180-184 3:ee9271ef350a
+## L182-186 3:ee9271ef350a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -118,7 +118,7 @@ commit：84e714f53
 | 打倒時給完整的擊倒經驗值 | ghidra 0x2A25B-0x2A275 fd2_calculate_combat_hit_outcome；run 相關結果 R-05 (2) | 修改 | 新增；原文沒有 |
 | 一般武器 3%，魔龍爪必定連打 | ghidra 0x2946A-0x29480 fd2_execute_combat_hit_cinematic；ghidra 0x294DA-0x294E9 fd2_execute_combat_hit_cinematic；ghidra 0x1E8B1-0x1E8D4 fd2_animate_combat_hit_with_hp_drain | 修改 | 新增；原文沒有 |
 
-## L188-202 10:f1320b0c182e
+## L190-204 10:f1320b0c182e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -129,7 +129,7 @@ commit：84e714f53
 | 差 2 以上才會增加、倍率 | repo assets/spells.md；run 相關結果 R-06：實際傷害是基礎傷害的 90%～99.9%，差 1 時捨去成 0 | 修改 | 新增；原文沒有 |
 | 各角色遇不遇得到、第 26～30 章的 DP | run 相關結果 R-06：以出場資料與角色成長的最低值計算 | 修改 | 新增；原文沒有 |
 
-## L206-210 3:6256aeaf156f
+## L208-212 3:6256aeaf156f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -138,7 +138,7 @@ commit：84e714f53
 | 只發生一次，之後仍能升到上限 | ghidra 0x1E2E0-0x1E2F2 fd2_process_xp_and_level_up_for_char；run 相關結果 R-07 (1) | 保留 |  |
 | 一次最多損失 98 點 | ghidra 0x11959-0x11962 fd2_game_main_loop；ghidra 0x1E3EE fd2_process_xp_and_level_up_for_char | 修改 | 原寫「最多可接近甚至超過一整級」；玩家行動時一次最多 99 點，加上原有的 99 點再扣 100，最多剩 98 |
 
-## L214-218 3:9e11d6a1cfd3
+## L216-220 3:9e11d6a1cfd3
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -146,7 +146,7 @@ commit：84e714f53
 | 主迴圈限制 99 點，反擊沒有 | ghidra 0x11959-0x11962 fd2_game_main_loop；ghidra 0x1566A fd2_execute_ai_physical_attack | 修改 | 新增；原文沒有 |
 | 需要合計 200 點；已轉職的要龍或魔神 | ghidra 0x1E3EE-0x1E419 fd2_process_xp_and_level_up_for_char；run 相關結果 R-07 (2)：依經驗值公式逐章計算 | 修改 | 新增；原文沒有 |
 
-## L222-231 7:e985f4b7dded
+## L224-233 7:e985f4b7dded
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -157,7 +157,7 @@ commit：84e714f53
 | 成長表 68 筆，敵人的編號超出範圍 | ghidra 0x4E4D1 fd2_get_char_growth_entry；repo src/table/table.c | 保留 |  |
 | 只有 HP 上限增加 | run 相關結果 R-07 (3) | 修改 | 新增；原文沒有 |
 
-## L235-243 6:3cc07cd85148
+## L237-245 6:3cc07cd85148
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -166,7 +166,7 @@ commit：84e714f53
 | 給予只重算給予者 | ghidra 0x1BF7E-0x1BFB2 fd2_item_command_menu_dispatch | 修改 | 新增；原文沒有 |
 | 什麼時候會重算；選「丟棄」再取消可以更正 | run 相關結果 R-09：列出 fd2_recalculate_combat_stats 的 12 個呼叫點 | 修改 | 新增；原文沒有 |
 
-## L247-251 3:2d6ee287bad7
+## L249-253 3:2d6ee287bad7
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -174,7 +174,7 @@ commit：84e714f53
 | 找第一個有空格的單位，全滿時直接返回 | ghidra 0x1C220-0x1C268 fd2_give_item_to_first_player_char；ghidra 0x22F9A-0x22F9F fd2_chapter_02_end | 修改 | 新增；原文沒有 |
 | 第 21 章先收走六件道具，天空之鑰不會消失 | ghidra 0x241D6-0x24224 fd2_chapter_21_end；run 相關結果 R-09 (c) | 修改 | 新增；原文沒有 |
 
-## L255-259 3:a12ee5b5fe2e
+## L257-261 3:a12ee5b5fe2e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -183,7 +183,7 @@ commit：84e714f53
 | 扣除時不檢查；法術選單以無號數比較 | ghidra 0x1CAB7-0x1CAC1 fd2_deduct_caster_mp；ghidra 0x221A5-0x221AB fd2_cast_spell_17_teleport；ghidra 0x1D68A-0x1D6A6 | 修改 | 新增；原文沒有 |
 | 持續到戰鬥結束或使用恢復 MP 的道具 | run 相關結果 P1-542 | 修改 | 新增；原文沒有 |
 
-## L263-267 3:603cccb4c87a
+## L265-269 3:603cccb4c87a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -192,7 +192,7 @@ commit：84e714f53
 | 可以補踩；有踩格事件的章節；第 7 章的期限 | run 相關結果 R-17 (a)：逐章核對踩格事件 | 修改 | 新增；原文沒有 |
 | 行軍不會遺失 | ghidra 0x1711B-0x1712D fd2_field_command_menu_loop | 修改 | 新增；原文沒有 |
 
-## L271-275 3:96ddd7d6e68f
+## L273-277 3:96ddd7d6e68f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -201,7 +201,7 @@ commit：84e714f53
 | 其他地方會檢查麻痺 | ghidra 0x1191D fd2_game_main_loop；ghidra 0x1D910 | 修改 | 新增；原文沒有 |
 | 行軍之後回合結束 | run 相關結果 R-17 (c) | 修改 | 新增；原文沒有 |
 
-## L279-289 8:4025d7b25964
+## L281-291 8:4025d7b25964
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -211,7 +211,7 @@ commit：84e714f53
 | 第 22 章結尾固定擺第 0x48 號單位 | ghidra 0x244F3-0x24512 fd2_chapter_22_end；ghidra 0x2342B-0x23458 | 修改 | 新增；原文沒有 |
 | 第 22 章要先打倒五十名左右的敵人 | run 相關結果 R-14 (e)：開場 50 名，第 3 回合後 56 名 | 修改 | 新增；原文沒有 |
 
-## L293-299 4:0dc7020ec16d
+## L295-301 4:0dc7020ec16d
 
 commit：2b8caa88b
 
@@ -223,7 +223,7 @@ commit：2b8caa88b
 | 第 13 與第 22 回合都有實測 | run 相關結果 R-11 (c)；run 條目 C077 的第一、二次實跑：未修改的原版，第 13 與第 22 回合單位數都維持 42 名，第 22 回合鏡頭移到兩座魔法陣，陣上沒有人；repo rebuild_info/records/cut_content/C077.md | 修改 | 原寫「第 22 回合只有 asm 依據」 |
 | 對應的刪減內容在 story.md | repo rebuild_info/records/cut_content/C077.md | 修改 | 新增連結 |
 
-## L303-307 3:55ffed0a158b
+## L305-309 3:55ffed0a158b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -232,7 +232,7 @@ commit：2b8caa88b
 | 三格是步行往西的唯一通道 | run 相關結果 R-17 (b)：以地圖與移動花費逐格計算 | 修改 | 新增；原文沒有 |
 | 第二波由反擊觸發只有 asm 依據 | ghidra 0x35A39-0x35A44；ghidra 0x1A552-0x1A554 | 修改 | 新增；原文沒有 |
 
-## L311-318 5:4bf887d4b5d4
+## L313-320 5:4bf887d4b5d4
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -241,7 +241,7 @@ commit：2b8caa88b
 | 只用階段數推算單位編號 | ghidra 0x35FF4-0x3606E fd2_chapter_event_handler_52__ch30_major_cinematic | 修改 | 新增；原文沒有 |
 | 過關只看空魔神；等待的地方只有飛行單位過得去 | run 相關結果 R-11 (e) | 修改 | 新增；原文沒有 |
 
-## L322-337 12:b801a999c461
+## L324-339 12:b801a999c461
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -249,7 +249,7 @@ commit：2b8caa88b
 | 旗標不是 0 就不找空格 | ghidra 0x10CB7-0x10CC0 fd2_init_runtime_char_for_battle；ghidra 0x10D4E-0x10D5A fd2_init_runtime_char_for_battle | 修改 | 新增；原文沒有 |
 | 各章的出場時間與終點格 | run 相關結果 R-11 (g)：由出場紀錄與走位腳本算出 | 修改 | 新增；原文沒有 |
 
-## L341-345 3:c0d348d654b5
+## L343-347 3:c0d348d654b5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -257,35 +257,35 @@ commit：2b8caa88b
 | 不檢查死亡旗標；距離 0 時仍選到它 | ghidra 0x13EFA-0x13F2A fd2_ai_advance_to_nearest_team_target；ghidra 0x13F72-0x13F84 fd2_ai_advance_to_nearest_team_target | 修改 | 新增；原文沒有 |
 | 先以 28 步搜尋，失敗才走這裡 | ghidra 0x141A8 fd2_ai_seek_optimal_position；run 相關結果 R-10 (a) | 修改 | 新增；原文沒有 |
 
-## L349-353 3:60033e8861fd
+## L351-355 3:60033e8861fd
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 同分時站著不動 | ghidra 0x14F84-0x15041 fd2_attack_action_dispatch；run 相關結果 R-10 (b)：未修改的原版 | 修改 | 新增；原文沒有 |
 | 打不倒的目標都給 8 分；哪些敵人與章節 | ghidra 0x15978 fd2_score_item_candidate；run 相關結果 R-10 (b)：讀出場資料 | 修改 | 新增；原文沒有 |
 
-## L357-361 3:786c08966f91
+## L359-363 3:786c08966f91
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 道具看 0x80，法術看位元 0 | ghidra 0x158D1 fd2_score_item_candidate；ghidra 0x15C53 fd2_score_spell_candidate；run 相關結果 R-10 (c)：未修改的原版 | 修改 | 新增；原文沒有 |
 | 兩者本來應該相同 | infer 由道具的寫法與出場資料中 0x80 標在頭目身上推得 | 修改 | 新增；原文沒有 |
 
-## L365-369 3:6b81607612e9
+## L367-371 3:6b81607612e9
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 地形只套用在會飛的單位，與實際公式相反 | ghidra 0x143D7 fd2_ai_score_physical_attack；ghidra 0x14540 fd2_ai_score_physical_attack；ghidra 0x1ED8C fd2_execute_attack_damage_calculation；ghidra 0x1EDD1 fd2_execute_attack_damage_calculation；run 相關結果 R-10 (d)：未修改的原版 | 修改 | 新增；原文沒有 |
 | 修正最多 10% | run 相關結果 R-10 (d)：讀 0x51A12 與 0x51A2A 的兩個表 | 修改 | 新增；原文沒有 |
 
-## L373-377 3:5da9955d92a8
+## L375-379 3:5da9955d92a8
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 依人數選，同數依上、左、右、下 | run 相關結果 P1-50：第 27 章，未修改的原版 | 修改 | 新增；原文沒有 |
 | 評分時拿編號 3 當威力 | ghidra 0x15941-0x15946 fd2_score_item_candidate；ghidra 0x15978 fd2_score_item_candidate；run 讀 Ghidra 的道具 0x4F 與法術 3：參數是 3，威力是 0x01F4 = 500 | 修改 | 新增；原文沒有 |
 
-## L381-390 6:8a34c0a3a0da
+## L383-392 6:8a34c0a3a0da
 
 commit：2b8caa88b
 
@@ -298,7 +298,7 @@ commit：2b8caa88b
 | 推論是把編號填到種類那一格；沒有實跑 | infer 0xCB 是有效的道具編號而參數是空的，別章同類敵人填的是種類 0、參數 0xCB | 修改 | 新增；原文沒有 |
 | 第 13、16、17 章共有四名敵人填寫正確 | repo rebuild_info/records/cut_content/C076.md；data FDFIELD.DAT+0x10DB5-0x10DCE；data FDFIELD.DAT+0x184E0-0x184F9；data FDFIELD.DAT+0x1869A-0x186B3；data FDFIELD.DAT+0x1AFDD-0x1AFF6 | 修改 | 新增；原文沒有 |
 
-## L394-405 8:f93df0a28ed3
+## L396-407 8:f93df0a28ed3
 
 commit：2b8caa88b
 
@@ -311,7 +311,7 @@ commit：2b8caa88b
 | 接收者不是我方就結束 | ghidra 0x1AB95-0x1AB9C fd2_process_battle_drop_entries | 修改 | 新增；原文沒有 |
 | 法術只收集對話，中毒不收集 | ghidra 0x15433 fd2_execute_ai_offensive_spell；ghidra 0x1B68B-0x1B692 fd2_collect_dead_char_drops；ghidra 0x1A941 fd2_tick_status_effects_and_show_messages | 修改 | 新增；原文沒有 |
 
-## L411-418 5:bfa6897d0a9a
+## L413-420 5:bfa6897d0a9a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -319,20 +319,20 @@ commit：2b8caa88b
 | 先寫入再檢查是不是空的 | ghidra 0x2604A-0x260A9 fd2_main_menu_dispatcher | 修改 | 新增；原文沒有 |
 | 以 XOR 1 切換；音樂與音效以是不是 0 切換 | ghidra 0x173A5 fd2_game_options_menu_loop；ghidra 0x173BA fd2_game_options_menu_loop；ghidra 0x17364-0x173DB fd2_game_options_menu_loop | 修改 | 新增；原文沒有 |
 
-## L422-426 3:e0970471c7ed
+## L424-428 3:e0970471c7ed
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 顯示放棄讀取後照樣載入 | ghidra 0x100AD-0x1010A fd2_load_save_and_init_engine；run 相關結果 R-14 (a)：未修改的原版 | 修改 | 新增；原文沒有 |
 | 標題畫面不提供繼續遊戲；存檔會重算檢查碼 | run 相關結果 R-14 (a)；repo program_info/save.md | 修改 | 新增；原文沒有 |
 
-## L430-434 3:b7c732c29cc5
+## L432-436 3:b7c732c29cc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 已轉職的隊員沒有名字 | ghidra 0x2F385 fd2_run_buy_item_menu；ghidra 0x2F6A2 fd2_run_sell_item_menu；run 相關結果 R-08 (a)：未修改的原版 | 修改 | 新增；原文沒有 |
 
-## L438-445 5:c7fbbf13828e
+## L440-447 5:c7fbbf13828e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -341,7 +341,7 @@ commit：2b8caa88b
 | 購買：改成人數，只有選過人才改回 | ghidra 0x2F23E-0x2F244 fd2_run_buy_item_menu；ghidra 0x2F2B3-0x2F342 fd2_run_buy_item_menu | 修改 | 新增；原文沒有 |
 | 給予：改成道具數而沒有改回 | ghidra 0x2FA52 fd2_run_give_item_menu；ghidra 0x2FAD4 fd2_run_give_item_menu | 修改 | 新增；原文沒有 |
 
-## L451-465 11:ede3705f3d19
+## L453-467 11:ede3705f3d19
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -350,7 +350,7 @@ commit：2b8caa88b
 | 沒有判斷角色在不在；第 15 章有 | ghidra 0x3347C；ghidra 0x23B40；ghidra 0x248BC；ghidra 0x334F3-0x33510；run 相關結果 R-16、R-17 (d) | 修改 | 新增；原文沒有 |
 | 各人不在時頭像不對的台詞 | data FDTXT.DAT[1]；repo src/field/chinit.c；repo src/field/chend1.c；repo src/field/chend2.c；repo src/field/chevt1.c；run 逐頁列出 FDTXT.DAT 第 1～30 筆以角色編號指定的說話者，對照顯示該頁的呼叫有沒有條件 | 修改 | 新增；原文沒有 |
 
-## L469-473 3:6824c3da478f
+## L471-475 3:6824c3da478f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -358,7 +358,7 @@ commit：2b8caa88b
 | 腳本寫 5 個只有 4 個，讀到下一段開頭 | run 讀 Ghidra 0x62BD0 起 13 bytes：01 80 05 30 00 31 00 32 00 33 00 01 05 | 修改 | 新增；原文沒有 |
 | 兩個函式都不檢查方向 | ghidra 0x1373C-0x1373F fd2_cutscene_event_trigger；ghidra 0x1291E-0x12935 fd2_paint_char_sprite_at_world_pos | 修改 | 新增；原文沒有 |
 
-## L477-493 13:13993aaf061b
+## L479-495 13:13993aaf061b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -370,7 +370,7 @@ commit：2b8caa88b
 | 播放時不檢查編號 | ghidra 0x137CE-0x137E6 fd2_cutscene_event_trigger；ghidra 0x13882-0x138A2 fd2_cutscene_event_trigger | 修改 | 新增；原文沒有 |
 | 不影響對話、加入與資料 | run 相關結果 R-18 (a) | 修改 | 新增；原文沒有 |
 
-## L497-508 9:39f1fc27956d
+## L499-510 9:39f1fc27956d
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -378,14 +378,14 @@ commit：2b8caa88b
 | 各段過場移動的編號 | src src/table/chtab3.c:97；ghidra 0x23537-0x23539 fd2_chapter_08_end；ghidra 0x2357C-0x2357E fd2_chapter_08_end；ghidra 0x23698-0x236A2 fd2_chapter_10_end；ghidra 0x23739-0x2373B fd2_chapter_10_end；run 讀腳本 0x21、0x22、0x23、0x25 都以第 5 號為希莉亞，0x27、0x2D 移動第 8 號 | 修改 | 新增；原文沒有 |
 | 隊員依加入順序編號，第 6 號保留給鐵諾 | ghidra 0x10A6D-0x10B00 fd2_load_chapter_battle_data；ghidra 0x10AE1-0x10AF4 fd2_load_chapter_battle_data | 修改 | 新增；原文沒有 |
 
-## L512-516 3:387b43406fe9
+## L514-518 3:387b43406fe9
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 一顆雷球高 13 列 | run 相關結果 P1-248：未修改的原版 | 修改 | 新增；原文沒有 |
 | 垂直位置寫成半徑 42 而不是 55 | ghidra 0x26F13-0x26F3A fd2_tick_cast_anim_thunderclap | 修改 | 新增；原文沒有 |
 
-## L520-527 5:1049ffaa992b
+## L522-529 5:1049ffaa992b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -393,27 +393,27 @@ commit：2b8caa88b
 | 只滑 12 格，窄條要第 13 格 | ghidra 0x1B2E9 fd2_open_party_status_overview_screen；ghidra 0x1B17B-0x1B18A fd2_slide_panel_step_bottom_small | 修改 | 新增；原文沒有 |
 | 減法寫反 | ghidra 0x1B102 fd2_slide_panel_step_bottom_main；ghidra 0x1B19E fd2_slide_panel_step_bottom_small | 修改 | 新增；原文沒有 |
 
-## L531-535 3:9c43a4375560
+## L533-537 3:9c43a4375560
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 滑出時跳回剛開啟的樣子 | run 相關結果 R-08 (f)：讀原版記憶體中的面板影像 | 修改 | 新增；原文沒有 |
 | 移動時只重畫螢幕 | ghidra 0x306BD-0x306CF fd2_save_slot_selector_ui；ghidra 0x306F9-0x30705 fd2_save_slot_selector_ui；ghidra 0x2DFD4-0x2DFE7 fd2_shop_menu_input_loop；ghidra 0x2E7EA-0x2E7F5 fd2_party_roster_single_select_loop | 修改 | 新增；原文沒有 |
 
-## L539-543 3:3a66da43b14a
+## L541-545 3:3a66da43b14a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 看完隊員後神父變成酒店老闆 | ghidra 0x2FFE9 fd2_run_status_screen_member_menu；run 相關結果 R-08 (d)：未修改的原版 | 修改 | 新增；原文沒有 |
 
-## L547-551 3:695e376b94f7
+## L549-553 3:695e376b94f7
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 播放次數給 1，其他地方給 0 | ghidra 0x31002-0x31006 fd2_run_revive_menu_main；ghidra 0x2D2B6；ghidra 0x31559-0x3155D fd2_run_class_promotion_menu_main | 修改 | 新增；原文沒有 |
 | 約兩分鐘；未能以 runtime 確認 | run 相關結果 R-08 (e)：FDMUS.DAT 第 0x0B 筆約 114 秒，測試環境沒有音樂驅動程式 | 修改 | 新增；原文沒有 |
 
-## L555-559 3:dc88cf486e9d
+## L557-561 3:dc88cf486e9d
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -421,28 +421,28 @@ commit：2b8caa88b
 | 列數不改回 1 | ghidra 0x24D39 fd2_scroll_map_bg_down_by_rows；ghidra 0x24C82 fd2_chapter_24_end；ghidra 0x24CF3 fd2_chapter_24_end；ghidra 0x120B1 | 修改 | 新增；原文沒有 |
 | 第 23 章之後也會 | run 相關結果 R-14 (c)：第 23 章的結尾也用第 24 章的場景 | 修改 | 新增；原文沒有 |
 
-## L563-567 3:d8aefadd1f92
+## L565-569 3:d8aefadd1f92
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 低 16 位元當有號數，差 2 以上才更新 | ghidra 0x16D05-0x16D18 fd2_wait_for_input_dialog_with_blink；ghidra 0x16D9A-0x16DA2 fd2_wait_for_input_dialog_with_blink | 修改 | 新增；原文沒有 |
 | 其他等待迴圈有處理；約每小時一次；未能以 runtime 確認 | run 相關結果 R-14 (d)：逐一看其他等待迴圈，0x8000 個 tick 約 1800 秒，每 3600 秒經過一次 | 修改 | 新增；原文沒有 |
 
-## L571-575 3:65d22bf47586
+## L573-577 3:65d22bf47586
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 少播目標人數的格數 | run 相關結果 R-10 (e)：未修改的原版 | 修改 | 新增；原文沒有 |
 | 沒有設定初值 | ghidra 0x288FB-0x28960 fd2_play_figani_char_intro_animation；ghidra 0x1511C fd2_execute_ai_item_use | 修改 | 新增；原文沒有 |
 
-## L579-583 3:75662d3c20ec
+## L583-587 3:75662d3c20ec
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 跳過其餘隊員，最後一位重播 | run 相關結果 P1-275：未修改的原版 | 修改 | 新增；原文沒有 |
 | 按鍵把編號設成 1，播完減 1 | ghidra 0x2C959 fd2_play_final_chapter_30_ending；ghidra 0x2C5E8 fd2_play_final_chapter_30_ending | 修改 | 新增；原文沒有 |
 
-## L587-591 3:0dd4e40e29e3
+## L591-595 3:0dd4e40e29e3
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -462,14 +462,14 @@ commit：84e714f53
 | 各處指定顏色的位址；休息回復的列寬也是 0x1C8 | ghidra 0x1C34B fd2_animate_status_effect_overlay_flicker；ghidra 0x14045-0x14050 fd2_ai_pass_turn_with_heal；ghidra 0x1A37B-0x1A383 fd2_run_full_turn_cycle；ghidra 0x1EA47-0x1EA4F fd2_animate_attack_hit_sequence | 修改 | 原只列 0x1C34B 與 0x1EA47 |
 | 對應的刪減內容在 battle_assets.md | repo rebuild_info/records/cut_content/C027.md | 修改 | 新增連結 |
 
-## L609-613 3:bb8835621fda
+## L613-617 3:bb8835621fda
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 打倒時血條剩一小段 | run 相關結果 R-13 (b)：第 5 章，未修改的原版 | 修改 | 新增；原文沒有 |
 | 終點加 1；平常的函式先排除 0 | ghidra 0x1E930-0x1E93E fd2_animate_combat_hit_with_hp_drain；ghidra 0x1E823-0x1E831 fd2_render_combatant_hp_bar_proportional | 修改 | 新增；原文沒有 |
 
-## L617-627 8:fd6a558113a4
+## L621-631 8:fd6a558113a4
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -477,7 +477,7 @@ commit：84e714f53
 | 搬 208 點，起點偏左 1 點 | ghidra 0x16E60-0x16EE3 fd2_scroll_portrait_dialog_text_up_one_line | 修改 | 新增；原文沒有 |
 | 結局的對話從第 84 欄開始，捲動從第 94 欄開始 | ghidra 0x2C3CE fd2_show_portrait_dialog_with_input；ghidra 0x16E60 fd2_scroll_portrait_dialog_text_up_one_line；run 0xA9514 是第 119 列第 84 欄，0xA951F 減 1 是第 119 列第 94 欄 | 修改 | 新增；原文沒有 |
 
-## L631-640 6:fea9c802a1f0
+## L635-644 6:fea9c802a1f0
 
 commit：2b8caa88b
 
@@ -489,7 +489,7 @@ commit：2b8caa88b
 | 輪到空的編號時重播上一首，第 8 號連播兩次；緩衝區當時沒有被蓋掉 | run 條目 C044 的實跑：未修改的原版執行檔，MDI.INI 改用 MPU401.MDI，曲號 2、5、7、9、0 時播放的是第 1、4、6、8、8 號；repo rebuild_info/records/cut_content/C044.md | 修改 | 新增；原文沒有 |
 | 沒有驗證內容被蓋掉時會怎樣 | repo rebuild_info/records/cut_content/C044.md | 修改 | 新增；原文沒有 |
 
-## L644-650 4:bb1b4c56c04f
+## L648-654 4:bb1b4c56c04f
 
 commit：2b8caa88b
 
@@ -502,7 +502,7 @@ commit：2b8caa88b
 | 推論是編號差了一號 | infer 第 45 號的畫面與這座橋相符，編號又相鄰 | 修改 | 新增；原文沒有 |
 | 快速模式中只有玩家自己的攻擊播放戰鬥動畫 | ghidra 0x154F5-0x154FE, 0x15618-0x1561F fd2_execute_ai_physical_attack；ghidra 0x18FBC-0x18FC6 fd2_player_inline_action_menu_dispatch | 修改 | 新增；原文沒有 |
 
-## L654-658 3:7353b68f6190
+## L658-662 3:7353b68f6190
 
 commit：84e714f53
 
@@ -513,7 +513,7 @@ commit：84e714f53
 | 有填滿的部分時畫 71 欄 | ghidra 0x1E759-0x1E7C0, 0x1E7DF-0x1E7E9 fd2_render_combat_hp_bar_segments | 修改 | 新增；原文沒有 |
 | 只在快速模式中電腦單位攻擊時出現 | ghidra 0x154F5-0x15569 fd2_execute_ai_physical_attack；repo rebuild_info/records/cut_content/C010.md | 修改 | 新增；原文沒有 |
 
-## L664-678 13:e6ab73c92052
+## L668-682 13:e6ab73c92052
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -529,7 +529,7 @@ commit：84e714f53
 | 合計的推論與沒有重現過 | infer 依各項的頻率估計；run 相關結果 R-16 | 修改 | 新增；原文沒有 |
 | 不足時印出訊息並結束 | ghidra 0x1125A-0x11273 fd2_load_dat_resource | 修改 | 新增；原文沒有 |
 
-## L682-702 21:290db8e4f305
+## L686-706 21:290db8e4f305
 
 commit：2b8caa88b
 

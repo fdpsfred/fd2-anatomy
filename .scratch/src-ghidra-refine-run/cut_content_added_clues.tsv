@@ -23,3 +23,4 @@ fdps 對照 C16h	data_fd2_chapter_event_state_ptr	0x34e4a	每章開始時清零�
 初判批 02 發現	FDFIELD.DAT 的出場位置表	FDFIELD.DAT+0x34de1	地圖 28 的位置表第 76～79 筆的角色編號是 0x60，但這張地圖的出場紀錄只有 76 筆（0～75），多出來的 4 筆座標都是 (15, 63)。
 初判批 03 發現	fd2_score_spell_candidate	0x15c53	治療法術評分的加倍條件測的是 runtime_char +0x34（ai_class）的位元 0（0x15C53），治療道具的評分測的是 0x80（0x158D1），所以 0x80 這個旗標對治療法術沒有作用。
 初判與複審第 10 批	fd2_run_town_shop_menu	0x2e69e	0x2E69E～0x2E6A7 在城鎮游標為 0 時回傳 1，但城鎮游標 0 一定進酒館（0x2D28C～0x2D2A2），這條分支走不到。
+第 43 張審查	runtime_char	0x10bcc	單位資料 runtime_char 的 +0x28～+0x30（reserved_28，9 byte）沒有程式單獨讀寫，只隨整筆資料一起複製。

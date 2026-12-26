@@ -116,7 +116,7 @@
 `data_fd2_graphics_range_mark_remap_table_idx_lookup`（0x51A97）的 20 項：0、1、…、10、9、…、1。第 0 張最亮，所以範圍由亮漸暗，再由暗漸亮，
 一輪至少 60 個 tick，約 3.3 秒。重畫蓋住單位的圖磚時用同一張換色表。
 
-`data_fd2_graphics_forced_tile_anim_frame`（0x51A93）可以固定 0x53C1F 的值，但它的初值是 −1（不固定），全程式沒有寫入它，所以沒有作用。
+`data_fd2_graphics_forced_tile_anim_frame`（0x51A93）可以固定 0x53C1F 的值，但它的初值是 −1（不固定），全程式沒有寫入它，所以沒有作用，見 [cut_content/code.md 的 C006](../cut_content/code.md#c006-讓範圍標示停止明暗變化的設定)。
 電腦使用直線範圍的道具時，`fd2_execute_ai_item_use` 直接改寫 0x53C1F：先設成 0，把道具經過的格子標成範圍內，再從 1 加到 8，
 讓這條線由亮變暗（0x15271～0x152BE）。
 

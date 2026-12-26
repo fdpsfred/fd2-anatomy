@@ -699,7 +699,7 @@
 
 索爾與亞雷斯談到比劍時，發現昏倒的悠妮與她身旁的蓋亞，索爾決定送她回馬拉大陸。
 
-`fd2_chapter_01_init`（0x3231B）在第二張序章地圖（chapter_id 0x1F）依序顯示第 0–9 頁，過程見 [`chapters/chapter_01.md`](../../chapters/chapter_01.md)。第 10 頁接得上第 9 頁，但沒有任何程式會顯示它。
+`fd2_chapter_01_init`（0x3231B）在第二張序章地圖（chapter_id 0x1F）依序顯示第 0–9 頁，過程見 [`chapters/chapter_01.md`](../../chapters/chapter_01.md)。第 10 頁不會顯示，見 [cut_content/story.md 的 C036](../../cut_content/story.md#c036-序章結尾沒有播出的三句對話)。
 
 ### Page 0  (offset 0x16, span 356 bytes)
 

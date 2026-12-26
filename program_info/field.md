@@ -361,7 +361,7 @@
 | 0x59 | `fd2_chapter_event_handler_59__unref_sentinel` @ 0x360F8 | 無 | 無 |
 
 - 編號 0x00 在第 1、2 章的寶物表第 12 項也各出現一次，但兩章的地圖都沒有寶物格指到那一項，不會觸發，所以沒有列入。
-- 編號 0x55～0x59 沒有任何一章使用。它們只有堆疊檢查，沒有其他動作。
+- 編號 0x55～0x59 沒有任何一章使用，見 [cut_content/story.md 的 C057](../cut_content/story.md#c057-最後五個沒有內容的戰場事件)。
 - 編號 0x05 只推入堆疊檢查的大小，就跳到 `fd2_spawn_group_1_and_show_dialog_page_1` @ 0x34BE7；編號 0x20 的函式則直接落入同一段程式。
   這一段放置出場群組 1，再顯示第 1 頁對話。
 - 事件函式顯示的對話都是目前這一章的文字（`data_fd2_current_chapter_text_ptr`）；只有編號 0x3A 自己顯示共用文字
