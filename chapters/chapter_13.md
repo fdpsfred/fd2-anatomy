@@ -1,133 +1,178 @@
 # 第 13 章 — 哈斯米爾之戰
 
-精靈都城哈斯米爾遭獸人大軍襲擊；玩家保護倖存的精靈戰士並擊退獸人，戰後老戰士哈瓦特加入隊伍。
+索爾一行趕到精靈都城哈斯米爾時，獸人大軍已經攻了進來。居民都已撤走，只剩一些精靈戰士還在抵擋，眾人便上前助戰。
+途中哈諾的老爹哈瓦特也趕來幫忙。戰後精靈說出獸人大軍還駐紮在蘭迪平原，揚言要殺光精靈族，索爾決定主動出擊，哈瓦特也加入隊伍。
 
 ## 加入角色
 
-| char_id | 角色 | 加入時機 | 條件 |
-|---|---|---|---|
-| 3 | 哈瓦特 | 章末 | End handler 加入；無條件加入（不檢查戰場出場 trigger） |
+| 角色 | 時機 | 條件 |
+|---|---|---|
+| 哈瓦特 (0x03) | 結尾加入隊伍（0x238D5） | 無條件，不檢查他有沒有登場、是否還活著 |
+
+加入的是依角色基礎值新建的資料：等級 23，裝備巨斧 (0x24) 與連環鋼甲 (0x93)，沒有其他道具。他在戰場上是另一份資料，
+那裡得到的等級、經驗值與道具都不會帶過來。
+
+第 1、9 頁的對白稱他「哈瓦那老爹」，是同一個人；名稱以[名稱表](../assets/proper_nouns.md)的哈瓦特為準。
 
 ## 敵人配置
 
-本章 FDFIELD entry 37 共 57 個會生成的 spawn 記錄（另有 13 筆 race_id 0xFF 保留記錄不生成）。含初始佈署與各回合援軍波次（波次時序見 §FDFIELD event script）。
+出場紀錄在 FDFIELD.DAT 第 37 筆，共 70 筆。各出場群組的時機：
 
-| enemy_data | 敵人 | 等級 | 數量 | AI |
-|---|---|---|---|---|
-| 34 | 獸人 | LV16 | ×29 | item_pickup / default_attacker |
-| 23 | 黑暗法師 | LV7 | ×5 | default_attacker |
-| 20 | 黑暗射手 | LV7 | ×9 | default_attacker |
-| 35 | 獸人隊長 | LV18 | ×1 | default_attacker |
+- 群組 0：載入戰場時。
+- 群組 1：第 4 回合友軍行動前，由事件 0x05 放置（0x34BEE），出現在地圖下緣的 (23,24)。
+- 群組 2：第 9 回合敵方行動前，由事件 0x07 放置（0x34D91），從地圖右緣的 (39,9) 進場。
 
-友軍 NPC（team 1，戰場自走）：
+紀錄 57～69 是盜賊 (0x60)，群組是 0xFF，沒有任何函式放置，只是填滿名單的空位，見 [cut_content 的排除清單](../cut_content/_index.md#排除清單)。
 
-| enemy_data | 單位 | 等級 | 數量 |
-|---|---|---|---|
-| 4 | 精靈 | LV5 | ×12 |
-| char 0x03 | 哈瓦特 | LV23 | ×1 |
+表中的 AI 類別 0 會主動找對手攻擊；5 打得到對手就攻擊，否則去拿指定的寶物；加 0x80 的會優先得到回復道具，見
+[battle.md](../program_info/battle.md#ai-類別)。單位的數值見 [enemies.md](../assets/enemies.md)。
 
-精靈（enemy_data[4]）12 名即需保護的精靈族倖存戰士（對應 post-action chars[0xF..0x1A]）；哈瓦特（char 0x03）為第 4 回合登場的條件援軍，戰後無條件加入（見 §特殊機制）。
+敵方：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 |
+|---|---|---|---|---|---|
+| 0 | 12～21 | 獸人 (0x66) | 16 | 10 | 5 |
+| 0 | 22～31 | 獸人 (0x66) | 16 | 10 | 0 |
+| 0 | 32～36 | 黑暗法師 (0x5B) | 7 | 5 | 0 |
+| 0 | 37～43 | 黑暗射手 (0x58) | 7 | 7 | 0 |
+| 2 | 45 | 獸人隊長 (0x67) | 18 | 1 | 0 |
+| 2 | 46～47 | 黑暗射手 (0x58) | 7 | 2 | 0 |
+| 2 | 48～56 | 獸人 (0x66) | 16 | 9 | 0 |
+
+友軍（由電腦操作）：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 |
+|---|---|---|---|---|---|
+| 0 | 0～11 | 精靈 (0x48) | 5 | 12 | 0 + 0x80 |
+| 1 | 44 | 哈瓦特 (0x03) | 23 | 1 | 0 + 0x80 |
+
+戰場上的單位編號：0～0xE 是我方隊員，0xF～0x1A 是精靈，0x1B～0x3A 是群組 0 的敵人，0x3B 是哈瓦特，0x3C 是獸人隊長，0x3D～0x47 是群組 2 的其他敵人。
+單位 6 保留給鐵諾，輪到這一格的隊員不是他就空著；隊員人數不足時，最後面的編號空著（0x10AE1～0x10B13）。
 
 ## 寶物
 
-地圖寶物（走上寶物 tile 拾取，來源 FDFIELD tile_pickup 表）：
+十個寶箱各有一名獸人（紀錄 12～21）去拿，拿到後走向「離場」欄的格子，詳見[特殊機制](#特殊機制)：
 
-- 道具：心眼之書 (0x5C)、金鋼手臂 (0x49)、回復劑 (0xC1)、飛龍卵 (0xCD)、突擊裝甲 (0xB3)、精靈弓 (0x30)、火之眼 (0xD6)、風精之羽 (0x60)
-- 金錢：30000、20000
+| 寶物 | 位置 | 種類 | 內容 | 來拿的獸人 | 離場 |
+|---|---|---|---|---|---|
+| 0 | (5,3) | 寶箱 | 心眼之書 (0x5C) | 紀錄 12 | (19,0) |
+| 1 | (15,14) | 寶箱 | 30000 元 | 紀錄 13 | (39,8) |
+| 2 | (16,24) | 寶箱 | 金鋼手臂 (0x49) | 紀錄 14 | (39,8) |
+| 3 | (19,2) | 寶箱 | 20000 元 | 紀錄 15 | (39,8) |
+| 4 | (22,13) | 寶箱 | 回復劑 (0xC1) | 紀錄 16 | (39,8) |
+| 5 | (29,5) | 寶箱 | 飛龍卵 (0xCD) | 紀錄 17 | (39,8) |
+| 6 | (32,11) | 寶箱 | 突擊裝甲 (0xB3) | 紀錄 18 | (39,8) |
+| 7 | (32,24) | 寶箱 | 精靈弓 (0x30) | 紀錄 19 | (39,8) |
+| 8 | (38,18) | 寶箱 | 火之眼 (0xD6) | 紀錄 20 | (23,24) |
+| 9 | (21,15) | 寶箱 | 風精之羽 (0x60) | 紀錄 21 | (39,8) |
 
-敵人掉落（擊殺帶有掉落的敵人可得）：
+火之眼是換取[天空之鑰](../assets/items.md#天空之鑰)的六件道具之一。第 0 頁米亞斯多德提到的「火焰之眼」，推論就是它：
+遊戲的道具名稱中沒有「火焰之眼」，而他說的正是村裡的寶箱。
 
-- 道具：回復劑 (0xC1)、速度藥水 (0xC8)、藍寶石 (0xCB)
-- 金錢：10000
+擊倒單位：
 
-此外，對白線索（page 0）提及哈斯米爾鎮藏有「火焰之眼」寶石。
+| 紀錄 | 單位 | 出場群組 | 掉落 |
+|---|---|---|---|
+| 0 | 精靈 (0x48) | 0 | 對話第 3 頁 |
+| 2 | 精靈 (0x48) | 0 | 對話第 4 頁 |
+| 4 | 精靈 (0x48) | 0 | 對話第 5 頁 |
+| 6 | 精靈 (0x48) | 0 | 對話第 6 頁 |
+| 8 | 精靈 (0x48) | 0 | 對話第 7 頁 |
+| 12 | 獸人 (0x66) | 0 | 藍寶石 (0xCB) |
+| 17 | 獸人 (0x66) | 0 | 速度藥水 (0xC8) |
+| 18 | 獸人 (0x66) | 0 | 回復劑 (0xC1) |
+| 22 | 獸人 (0x66) | 0 | 回復劑 (0xC1) |
+| 26 | 獸人 (0x66) | 0 | 10000 元 |
+| 27 | 獸人 (0x66) | 0 | 速度藥水 (0xC8) |
+| 30 | 獸人 (0x66) | 0 | 10000 元 |
+| 34 | 黑暗法師 (0x5B) | 0 | 10000 元 |
+| 38 | 黑暗射手 (0x58) | 0 | 10000 元 |
+| 41 | 黑暗射手 (0x58) | 0 | 回復劑 (0xC1) |
+| 46 | 黑暗射手 (0x58) | 2 | 回復劑 (0xC1) |
+
+另外，索爾可以從一位老人手中得到勇者徽章 (0x59)，見[事件 0x08](#事件)；它讓索爾[轉職成英雄](../assets/jobs.md)。
 
 ## 商店
 
-story 章，城鎮主選單提供武器店 / 道具店，另有以隱藏熱鍵（Shift+F3）開啟的神秘商店。品項（chapter_town_metadata entry 12）：
+出戰前的城鎮（`data_fd2_chapter_town_metadata_table` 第 11 筆）：
 
-- **武器店**：戰士劍 (0x05)、惡魔之矛 (0x19)、巨斧 (0x24)、巨弓 (0x2F)、忍者裝 (0x89)、合金鎖甲 (0x94)、聖者袍 (0xA8)、鬥士服 (0xAE)
-- **道具店**：回復劑 (0xC1)、再生藥 (0xC2)、解毒劑 (0xC4)、退麻藥 (0xC5)
-- **神秘商店（Shift+F3）**：再生藥 (0xC2)、飛龍卵 (0xCD)
+- **武器店**：戰士劍 (0x05)、斬馬刀 (0x18)、巨斧 (0x24)、巨弓 (0x2F)、盜賊之衣 (0x88)、連環鋼甲 (0x93)、聖者袍 (0xA8)、武鬥裝 (0xAD)
+- **道具店**：回復劑 (0xC1)、再生藥 (0xC2)、解毒劑 (0xC4)、退麻劑 (0xC5)
+- **神秘商店**（游標停在武器店時按 Alt+F2）：斬鐵劍 (0x07)、聖之槍 (0x1E)
 
 ## 特殊機制
 
-- **失敗條件**：索爾死亡 ／ 精靈族全滅（chars[0xF..0x1A] 12 個 NPC 全死）／ 哈瓦特出場後戰死，皆由 `fd2_chapter_13_post_action` 判定。
-- **哈瓦特 conditional 援軍**：第 4 回合己方回合結束時，哈瓦特在戰場下方登場前來幫忙（FDFIELD turn = 4、phase = 1 的 turn-event hook 觸發，載入 race=1 records 並播 dialog page 1）。唯有「哈瓦特出現後戰死」才會觸發 lose，因 post-action 條件 2 帶 `data_fd2_battle_turn_counter > 5` 閘（第 6 回合起才檢查其死亡）。哈瓦特在戰場出場與否不影響 End handler 加入。
-- **哈瓦特名稱正名**：roster 正名為哈瓦特，對應 End handler `fd2_init_runtime_char_from_base_growth(3)` 的 char_id 3。對白（page 1 / 2 / 9）以暱稱「哈瓦那老爹」稱呼；攻略本作「哈瓦諾」係筆誤。三者為同一人；對白 transcript 維持原文「哈瓦那」不改。
-- **Init／Post-action 工作量倒置**：init 僅 17 B，post_action 達 189 B；戰鬥判定邏輯全部寫在 turn-cycle 的 post-action 處理，而非 init。
+- **勝敗條件**：敵人全滅就過關；索爾陣亡、12 名精靈全部陣亡，或哈瓦特陣亡就戰敗，見 [field.md](../program_info/field.md#各章的條件)。
+  第 9 回合敵方行動之前打倒場上全部敵人就直接過關，獸人隊長那一批不會出現。
+- **哈瓦特陣亡從第 6 回合起才算戰敗**：他在第 4、5 回合倒下時戰鬥照常繼續，到第 6 回合開始時才判定戰敗（0x207D5）。
+  在那之前打倒全部敵人仍然過關，他照樣在結尾加入。
+- **獸人會搶走寶箱**：獸人拿到寶物後不再主動攻擊，只往離場的格子走，走到就帶著寶物消失，也算倒下，寶物從此拿不到（0x13C19～0x13D92）。
+  在他離場之前由我方打倒他，就能得到寶物；不過寶物會蓋掉他原本的掉落，所以紀錄 12、17、18 拿到寶物之後，就不再掉落原本的藍寶石、速度藥水與回復劑。
+  我方先打開寶箱的話，原本要拿它的獸人改為主動找對手攻擊。
+- **原版 bug**：精靈與哈瓦特打倒的敵人，身上的道具與金錢拿不到，搶來的寶物也一樣，見
+  [known_bugs.md](../program_info/known_bugs.md#7-友軍打倒敵人時道具與金錢消失)。敵人死於中毒時也拿不到，見
+  [known_bugs.md](../program_info/known_bugs.md#5-敵人死於中毒時不處理掉落)。帶著火之眼的獸人這樣倒下或離場，之後就換不到天空之鑰。
+- **原版 bug**：精靈與哈瓦特攻擊敵人時，可能讓敵人連升數級，見
+  [known_bugs.md](../program_info/known_bugs.md#13-友軍攻擊使敵人升級)。
+- **原版 bug**：索爾是這一回合最後一個行動的隊員時，走到老人那一格不會發生任何事，可以下一回合再來，見
+  [known_bugs.md](../program_info/known_bugs.md#17-當回合最後一個單位踩到的事件會遺失)。
+- **原版 bug**：群組 2 進場時，可能與停在那裡的單位疊在同一格，見
+  [known_bugs.md](../program_info/known_bugs.md#23-援軍出場時與別的單位疊在同一格)。
+- **原版 bug**：哈諾沒有加入隊伍時，他在第 1 頁的台詞會顯示索爾的頭像，見
+  [known_bugs.md](../program_info/known_bugs.md#33-說話者不在隊伍中時頭像變成索爾)。
 
-## Handler 流程
+## 程式流程
 
-### Function 位址
+### 函式
 
-| 角色 | 位址 | 大小 |
+| 用途 | 函式 | 大小 |
 |---|---|---|
-| Init | `fd2_chapter_13_init @ 0x0003346B` | 17 B（最小 init） |
-| End | `fd2_chapter_13_end @ 0x0002389F` | 61 B |
-| Post-action | `fd2_chapter_13_post_action @ 0x00020765` | 189 B（最複雜 non-default） |
-| BGM (player turn) | `data_fd2_audio_per_chapter_player_turn_bgm_track[12]` |  |
-| BGM (enemy turn) | `data_fd2_audio_per_chapter_enemy_turn_bgm_track[12]` |  |
+| 開場 | `fd2_chapter_13_init` @ 0x3346B | 17 bytes |
+| 結尾 | `fd2_chapter_13_end` @ 0x2389F | 61 bytes |
 
-### Init handler
+編譯器把各函式末段相同的指令合併，所以兩個函式都在最後跳進別章的函式：開場在 0x3347A 跳到第 12 章的開場函式（0x3344D），
+結尾在 0x238D7 跳到第 11 章的結尾函式（0x237C8）。這些共用的部分不算在上面的大小內。
 
-極簡三步：
+### 開場函式
 
-1. `fd2_init_battle_state_for_chapter`
-2. `fd2_display_dialog_scene(page=0)`
-3. `fd2_pan_cursor_to_char(0)`
+1. `fd2_init_battle_state_for_chapter` 載入戰場，放好我方隊員與群組 0。我方隊員在地圖左側。
+2. 顯示第 0 頁：眾人發現只剩一些戰士在抵擋獸人，決定去幫忙。
+3. `fd2_pan_cursor_to_char(0)` 把游標移到索爾身上。
 
-### Dialog page 引用
+### 結尾函式
 
-| 來源 | FDTXT entry | Pages |
+1. 顯示第 9 頁：精靈道謝並說明獸人大軍的動向，眾人決定前往蘭迪平原。沒有另外的走位演出。
+2. `fd2_save_runtime_char_to_template` 把戰場上的狀態寫回隊伍名單。
+3. `fd2_init_runtime_char_from_base_growth(3)` 把哈瓦特加入隊伍名單。
+4. `data_fd2_chapter_current_chapter_id` 加 1，進入第 14 章。
+
+### 對話頁的來源
+
+本章的對話是 FDTXT.DAT 第 13 筆，共 12 頁。「位址」是傳入頁碼的指令：
+
+| 頁 | 顯示的時機 | 位址 |
 |---|---|---|
-| Init | 13 | 0 |
-| Post-action | 13 | 2, 10 |
-| End | 13 | 9 |
+| 0 | 開場函式 | 0x33464 |
+| 1 | 第 4 回合友軍行動前，事件 0x05 | 0x34C0D |
+| 2 | 第 6 回合起，勝敗判定發現哈瓦特已經陣亡，之後戰敗 | 0x2080D |
+| 3～7 | 紀錄 0、2、4、6、8 的精靈各自被打倒時。由掉落物直接顯示，不經過事件函式；死於中毒時不顯示（0x1A941） | 0x1AC42 |
+| 8 | 第 9 回合敵方行動前，事件 0x07 | 0x34DC6 |
+| 9 | 結尾函式 | 0x238C0 |
+| 10 | 勝敗判定發現 12 名精靈全部陣亡，之後戰敗 | 0x207C5 |
+| 11 | 索爾從老人手中得到勇者徽章，事件 0x08 | 0x34E21 |
 
-### char_id 初始化序列
+## 事件
 
-Init handler 內無 `fd2_init_runtime_char_from_base_growth` 呼叫。
+戰場設定是 FDFIELD.DAT 第 37 筆，有兩個回合事件與一個踩格事件；寶箱都是道具或金錢，掉落物也只有道具、金錢與對話，沒有調查與擊倒的事件函式。
+觸發的方式見 [field.md](../program_info/field.md#劇情事件怎麼觸發)。
 
-End handler 中呼叫 `fd2_init_runtime_char_from_base_growth(3)` — 哈瓦特。End handler **無條件**呼叫，不檢查 post-action 是否觸發過 char[0x3B]（哈瓦特戰場出場 trigger）；「有沒有出現都會加入」是因為加入邏輯獨立於戰場出場邏輯。
-
-### Cutscene events
-
-無 init／end cutscene event。
-
-### Post-action handler
-
-`fd2_chapter_13_post_action @ 0x20765`（最複雜 non-default handler）：
-
-1. default 判定（敵全死 = 勝、索爾死 = 負）
-2. 條件 1：if `chars[0xF..0x1A]`（12 個 NPC = 精靈族）全部死亡 → `fd2_display_dialog_scene(page=10)` + `game_event_flag = 1`（lose）
-3. 條件 2：if `data_fd2_battle_turn_counter > 5`（回合計數 > 5）AND `char[0x3B]` 死亡 → `fd2_display_dialog_scene(page=2)` + `game_event_flag = 1`（lose）
-
-對應：chars[0xF..0x1A] 12 個 = 精靈族；條件 2 的 char[0x3B] = 哈瓦特，`data_fd2_battle_turn_counter > 5` = 第 6 回合起，若哈瓦特出場後戰死則播 page 2 dialog 並判負。
-
-### End handler events
-
-`fd2_chapter_13_end @ 0x2389F`：
-
-1. `fd2_display_dialog_scene(page=9)`
-2. `fd2_save_runtime_char_to_template`
-3. `fd2_init_runtime_char_from_base_growth(3)` — 哈瓦特加入
-4. `current_chapter_id += 1`
-
-## FDFIELD event script
-
-FDFIELD entry idx **37**（= chapter_id × 3 + 1, chapter_id = 12），entry size 1951 bytes，party_member_count = 15，char_spawn_count = 70。header layout 見 `resource_info/fdfield.md`。
-
-2 / 16 active turn-event hooks（其餘 14 為 sentinel）：
-
-| turn | phase | event_code | handler 位址 | 語意 |
-|---|---|---|---|---|
-| 4 | 1 (end_of_player_turn) | 0x05 | `0x00034D68` | thunk → `fd2_spawn_group_1_and_show_dialog_page_1` @0x34BE7（出場群組 1 進場 + 對話第 1 頁） |
-| 9 | 0 (enemy_turn_intro) | 0x07 | `0x00034D72` | dialog_with_state |
+| 編號 | 觸發時機 | 函式 | 做的事 |
+|---|---|---|---|
+| 0x05 | 第 4 回合友軍行動前 | `fd2_chapter_event_handler_05__ch13_thunk` @ 0x34D68 | 跳到 `fd2_spawn_group_1_and_show_dialog_page_1` @ 0x34BE7：放置群組 1，哈瓦特登場，再顯示第 1 頁。他當回合就會行動 |
+| 0x07 | 第 9 回合敵方行動前 | `fd2_chapter_event_handler_07__ch13_dialog_with_state` @ 0x34D72 | 視窗左上角移到 (27,5)，在 (39,9) 放置群組 2，以過場腳本 0x2E 讓他們散開，所有單位面向下方，再顯示第 8 頁：獸人隊長下令進攻。援軍當回合就會行動 |
+| 0x08 | 在 (24,5) 完成行動 | `fd2_chapter_event_handler_08__ch13_first_time` @ 0x34DCD | 只對索爾有效：道具欄有空格時得到勇者徽章，顯示第 11 頁，並以事件狀態的第 0x10 項記下已經發生，整場只有一次。道具欄全滿時沒有任何反應，空出一格後可以再來 |
 
 ## 對話
-
-對話文字共 12 pages，取自 FDTXT.DAT entry 13。Init handler 引用 page 0；`fd2_chapter_13_post_action` 引用 page 2（哈瓦特陣亡）與 page 10（精靈族全滅）；End handler 引用 page 9；page 1 由第 4 回合的 FDFIELD turn-event handler 引用。對白內哈瓦特以暱稱「哈瓦那老爹」出現，係遊戲內部變體，transcript 維持原文不改。
 
 ### Page 0
 
