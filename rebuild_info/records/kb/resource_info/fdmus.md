@@ -62,15 +62,15 @@ commit：ea8993bc5
 | --- | --- | --- | --- |
 | 0x10、0x11 與復活之後的 0x0B 只播一次，其餘循環 | src src/ui_menu/promote.c:556-558 fd2_run_class_promotion_menu_main；src src/ui_menu/promote.c:966-968 fd2_run_revive_menu_main；ghidra 0x42F20 AIL_internal_sequence_timer_isr；run 逐處看 0x25977 的 32 處呼叫的第 2 個引數 | 修改 | 補充；原文沒有寫哪些曲子只播一次 |
 
-## L55-55 1:2f6b2f1f95ed
+## L55-55 1:9a8c8935ddce
 
-commit：84e714f53
+commit：df27f573e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 城鎮選單的 G 鍵依序播放 0x01～0x09 再到 0x00，沒有提示 | ghidra 0x2CE4D-0x2CE6D fd2_chapter_transition_menu；src src/field/chtrans.c:463-468 fd2_chapter_transition_menu | 修改 | 補充；原寫 3-byte 的筆「不可作 BGM 播放」，實際上這個鍵會去播放它們 |
-| 沒有樂曲的筆：初始化失敗，沒有檢查結果，仍從已釋放的上一首緩衝區播放 | ghidra 0x440A6-0x440C9 AIL_internal_init_sequence_inner；ghidra 0x44440-0x44472 AIL_internal_start_sequence_inner；ghidra 0x25A24-0x25A32 fd2_set_bgm_track_with_fade；ghidra 0x111C7-0x111D0 fd2_load_dat_resource | 修改 | 補充；失敗時不改 +0x10 的 EVNT 位址，所以沿用上一首的 |
-| 實際聽到的是上一首從頭重播，見 C044 | repo cut_content/code.md；run 原版從第 2 章的城鎮連按 G 鍵 11 次（步驟在 C044 的「實跑」）：曲號 2、5、7、9、0 時，事件區塊的內容與第 1、4、6、8、8 筆相同，從開頭重新播放並淡入 | 改成連結 | 改正：原寫「實際會播出什麼沒有測試過」，已經實跑確認 |
+| 5 筆沒有樂曲；輪到它們時從頭重播上一首，成因見 known_bugs.md 第 52 項 | data FDMUS.DAT[0]；data FDMUS.DAT[2]；data FDMUS.DAT[5]；data FDMUS.DAT[7]；data FDMUS.DAT[9]；repo program_info/known_bugs.md | 改成連結 | 原在這裡重複成因（初始化失敗、不檢查結果、讀已經釋放的緩衝區）；正本是第 52 項 |
+| 內容見 C044 | repo cut_content/code.md；run 原版從第 2 章的城鎮連按 G 鍵 11 次（步驟在 C044 的「實跑」）：曲號 2、5、7、9、0 時從開頭重播第 1、4、6、8、8 筆 | 改成連結 | 改正：原寫「實際會播出什麼沒有測試過」，已經實跑確認 |
 
 ## L59-62 3:0b60b7692462
 

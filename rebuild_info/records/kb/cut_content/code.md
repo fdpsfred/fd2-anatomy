@@ -10,19 +10,22 @@ commit：87b9b4433
 | 本檔收錄的範圍 | repo cut_content/code.md | 保留 | |
 | 類別的定義在 GLOSSARY.md，函式說明在 program_info/，資源格式在 resource_info/ | repo GLOSSARY.md；repo program_info/_index.md；repo resource_info/_index.md | 保留 | |
 
-## L11-35 20:1a7d970a9152
+## L11-35 20:f3b71f61e955
+
+commit：df27f573e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 底圖有標題、「NO.」欄、三個空格與一條長方形面板 | data FDOTHER.DAT[0x61]；repo resource_info/img/fdother_dead_0x61_english_title.png | 保留 | |
-| 畫面函式畫底圖、兩位數題號、六個選項、已選的小人物與游標，再送到螢幕 | ghidra 0x34046, 0x34080, 0x34085, 0x340a4, 0x340cb, 0x340ff, 0x34132, 0x34145 fd2_render_password_screen；src src/gfx/rndmenu.c:1057-1103 fd2_render_password_screen | 保留 | |
+| 畫面函式畫底圖、兩位數題號、六個選項、已選的小人物與游標，再送到螢幕 | ghidra 0x34046, 0x34080, 0x34085, 0x340a4, 0x340cb, 0x340ff, 0x34132, 0x34145 fd2_render_password_screen；src src/gfx/rndmenu.c:1057-1103 fd2_render_password_screen | 修改 | 原寫「完整的」密碼輸入畫面，讀取按鍵與比對答案的程式其實不在，刪去「完整的」 |
+| 玩家以游標選出三個小人物，依序填滿空格 | infer 畫面函式收到已選的個數、小人物與游標位置，但沒有讀取按鍵的程式可以證實，正文標明是推論 | 修改 | 原寫成事實 |
 | 實際畫出時，題號、空格、選項與游標都落在底圖的格子內 | run 以 unicorn 執行 FD2.EXE 的 0x34010，見 rebuild_info/records/cut_content/C001.md「實跑」 | 保留 | |
-| 產生選項的函式由一個編號算出包含它的六個選項，都在同一組 8 個之內 | ghidra 0x33fdb, 0x33ff2, 0x34006 fd2_build_password_options；src src/gfx/palette.c:587-601 fd2_build_password_options | 保留 | |
-| 讀取答案的函式取出答案表的一筆 | ghidra 0x4db84-0x4db92 fd2_get_password_answer_entry | 保留 | |
+| 產生選項的函式由一個編號算出包含它的六個選項，都在同一組 8 個之內；用途標明是推論 | ghidra 0x33fdb, 0x33ff2, 0x34006 fd2_build_password_options；src src/gfx/palette.c:587-601 fd2_build_password_options | 修改 | 沒有呼叫者可以證實用途，補上「推論」 |
+| 讀取答案的函式取出答案表的一筆；用途標明是推論 | ghidra 0x4db84-0x4db9b fd2_get_password_answer_entry | 修改 | 沒有呼叫者可以證實用途，補上「推論」 |
 | 答案表 100 筆，每筆三個互不相同的編號，沒有兩筆相同；64 種編號都出現過，沒有一筆的三個全在同一組 | ghidra 0x60181 data_fd2_ui_password_answer_table；src src/table/orphan.c:19 data_fd2_ui_password_answer_table；run 以 python 讀出 src/table/orphan.c 的 300 個值重數，與 rebuild_info/records/cut_content/C001.md 相同 | 保留 | |
 | 英文錯誤訊息的內容與位置 | ghidra 0x502c5 | 保留 | |
 | 小人物共 64 種，每 8 種一組，同組是兩種造型各四種配色 | data FDOTHER.DAT[0x60] | 保留 | |
-| 答案表是 100 題的答案，題號 00～99 | infer 筆數、每筆的個數與編號的範圍都和畫面吻合，但沒有讀取它的程式可以證實，正文標明是推論 | 保留 | |
+| 答案表是 100 題的答案，題號 00～99；三個小人物不全在同一組，所以途中必須換過選項 | infer 筆數、每筆的個數與編號的範圍都和畫面吻合，但沒有讀取它的程式可以證實，正文標明是推論 | 修改 | 原把「回答一題的途中必須換過選項」放在推論之前，寫成事實；移到推論之後，表中的「答案表」也標明是推論 |
 | 三個函式沒有呼叫，三筆圖沒有載入，英文訊息沒有引用 | ghidra 0x34010, 0x33fc1, 0x4db84, 0x502c5；run 以 tools/cut_content/program.py 列出全部重定位與呼叫，沒有一筆指到這四個位址；repo resource_info/fdother.md；repo tools/rsrc_unresolved/verify_dead.py | 保留 | |
 | 讀取按鍵、換選項、比對答案與顯示錯誤訊息的程式找不到 | run 全部讀取按鍵的地方都屬於別的畫面（見本紀錄「除了城鎮的 G 鍵」一節），答案表與錯誤訊息圖也沒有使用者 | 保留 | |
 | 防拷檢查 | infer 題號 100 個、答案是圖案、畫面沒有其他提示，正文標明是推論，原因寫判斷不出來 | 保留 | |
@@ -32,6 +35,7 @@ commit：87b9b4433
 | 游標是第 0x01 筆第 0x00 格，遊戲中有在用 | ghidra 0x3412a, 0x25c7d, 0x25c92；data FDOTHER.DAT[0x01] | 保留 | |
 | 各部分的位置：(150, 75)、(162, 75)、從 (116, 97) 起每個 32、從 (86, 132) 起每個 25 | src src/gfx/rndmenu.c:1077-1098 fd2_render_password_screen；ghidra 0x34080, 0x340a4, 0x340cb, 0x340ff, 0x34132 fd2_render_password_screen | 保留 | |
 | 推論用第 0x00 筆調色盤 | infer 畫面函式不設定調色盤，以第 0x00 筆上色時畫面自然 | 保留 | |
+| 圖、答案資料與畫面程式都已做好，也能正常畫出，所以歸為殘留內容 | run 以 unicorn 執行 FD2.EXE 的 0x34010，見 rebuild_info/records/cut_content/C001.md「實跑」；repo GLOSSARY.md | 修改 | 補上歸類的理由 |
 
 ## L39-43 4:c4160fb41311
 

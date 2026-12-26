@@ -163,12 +163,15 @@ commit：ea8993bc5
 | 一輪至少 60 tick | ghidra 0x1210F-0x12141 fd2_composite_battle_tile_map | 修改 | 同上；20 項、每項至少 3 個 tick |
 | 重畫蓋住單位的圖磚時也換色 | ghidra 0x12C00 fd2_blit_animated_tile_at_pos；src src/gfx/rndscene.c:379-420 fd2_redraw_terrain_tiles_under_chars | 修改 | 原本沒有寫，補上 |
 
-## L119-121 3:c1b84e781a52
+## L119-121 3:d608d79b4eaa
+
+commit：df27f573e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 0x51A93 沒有作用 | ghidra 0x12106, 0x1215A fd2_composite_battle_tile_map；run 列出 0x51A93 的交叉參考，只有這兩個讀取 | 保留 | |
 | 電腦使用直線範圍的道具時改寫計數 | ghidra 0x151DD-0x152BE fd2_execute_ai_item_use | 修改 | 原本沒有寫，補上 |
+| 固定亮度的設定見 C006 | repo cut_content/code.md | 改成連結 | 新增的連結 |
 
 ## L125-125 1:df2957df855b
 

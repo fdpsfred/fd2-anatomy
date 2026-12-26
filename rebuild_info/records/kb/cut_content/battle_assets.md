@@ -27,9 +27,9 @@ commit：87b9b4433
 | 其他讀這份圖集的程式都不會選到第 0x7D 格：戰鬥框 0x27～0x30、武器動畫腳本的格號最大 0x26、閃光 0x4A 與 0x4B、傳送門 0x72～0x7C、法術命中動畫的起始格加格數不含它 | ghidra 0x1E64D-0x1E672, 0x1E6CA-0x1E6F0, 0x1EB5B-0x1EBB4, 0x1EA63, 0x1CAD3, 0x1CAFA, 0x1CBD4, 0x222D9-0x222DE, 0x22489-0x2253C, 0x1C67B-0x1C688 | 保留 | |
 | 可能是為治療類法術做的，用的圖是第 0x7D 格 | infer 依它在執行檔中的位置，以及唯一沒有壓縮的圖與它只能用沒有壓縮的圖相符，沒有直接證據 | 保留 | |
 
-## L20-25 5:4d56252f2f9e
+## L20-25 5:b8cb07a2090f
 
-commit：2b8caa88b
+commit：df27f573e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -47,11 +47,11 @@ commit：2b8caa88b
 | 屬性表的指標只在載入圖磚組的三處寫入；走路範圍與尋路的函式只讀它的內容 | ghidra 0x1026B fd2_load_save_and_init_engine；ghidra 0x1096F fd2_load_chapter_battle_data；ghidra 0x24A87 fd2_chapter_23_end；ghidra 0x4E17B fd2_flood_fill_neighbor_step；ghidra 0x4E33D fd2_pathfind_neighbor_step_with_tiebreak | 保留 | |
 | 第 8 章的地圖在城門前有一座跨過水面的木橋，7 格寬、12 格長，共 84 格，地形編號全部是 44；這張地圖沒有其他格子用 44 | data FDFIELD.DAT[21]；data FDSHAP.DAT[15]；run 用 python 依 FDFIELD.DAT 第 21 筆與 FDSHAP.DAT 第 14、15 筆拼出地圖並列出每格的地形編號：x 11～17、y 9～20 都是 44，全圖的 44 也是 84 格 | 保留 | |
 | 第 44 號背景是城鎮，另外只有第 5 章的地圖使用 | data BG.DAT[44]；run 同上的屬性表統計，44 只出現在第 5、8 章的圖磚組 | 保留 | |
-| 第 45 號原本是給第 8 章的木橋用的 | infer 畫面內容（木橋、水面、城門）與地圖相符，編號又與實際使用的 44 相鄰，沒有直接證據 | 保留 | |
+| 第 45 號原本是給第 8 章的木橋用的 | infer 畫面內容（木橋、水面、城門）與地圖相符，沒有直接證據，正文標明是推論 | 保留 | |
 | 第 38 號與第 49 號背景有 19357 點相同（全圖 32000 點），最下面 26 列完全相同 | run 用 python 比對兩張轉出的 PNG；data BG.DAT[38]；data BG.DAT[49] | 保留 | |
 | 第 49 號用在第 3、4、7、9、11、12、14、15、19、21 章的地圖 | run 同上的屬性表統計，並以 FDFIELD.DAT 的格子確認這 10 張地圖都有放 | 保留 | |
 | 選用背景的規則寫在 bg.md | repo resource_info/bg.md | 保留 | |
-| 木橋的顯示問題收在 known_bugs.md | repo program_info/known_bugs.md | 保留 | |
+| 橋上顯示的是第 44 號的城鎮，見 known_bugs.md | repo program_info/known_bugs.md | 改成連結 | 原在這裡重複成因（84 格都指定第 44 號、可能差了一號）；正本是 known_bugs.md 第 53 項 |
 
 ## L29-34 5:d31767e83036
 

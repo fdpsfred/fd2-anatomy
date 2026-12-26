@@ -3,7 +3,9 @@
 判斷者：agent
 commit：c530ae994
 
-## L3-7 3:e9500d7d126d
+## L3-7 3:e6a820346b43
+
+commit：df27f573e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -11,7 +13,8 @@ commit：c530ae994
 | 0x1F 是空槽，沒有名稱也沒有單位會 | data FDTXT.DAT[0]；run 以 Python 讀 FD2.EXE 的角色基本資料、習得表與 FDFIELD.DAT 全部出場紀錄的法術位元，沒有任何一筆含 0x1F | 修改 | 原文只在表後寫「0x1F 空缺」；補上沒有名稱也沒有單位會 |
 | 會的法術記在 `spells_known_bitmap`，5 bytes、40 個位元，第 n 個位元代表編號 n | src src/include/common.h:676；src src/spell/spellsel.c:46-58 fd2_build_usable_spell_list；src src/spell/spellsel.c:91-99 fd2_grant_spell_to_char | 修改 | 原寫 `pSpells_known_bitmap` 與「40 spells」；欄位的正確名稱是 `spells_known_bitmap`，法術只有 36 個，多出的位元沒有用到 |
 | struct 與範圍代碼的算法在 `spell_effect.md` | repo assets/tables/spell_effect.md | 改成連結 | 原在「struct layout」一節重複位址與筆數；改成開頭一句連結 |
-| 範圍 0 只影響選定的那一格；距離 0 以施法者為中心、不必選格 | src src/battle/btl_aitg.c:694-730 fd2_compute_aoe_targets；src src/spell/spellsel.c:450-463 fd2_spell_selection_menu_main | 修改 | 原文沒有說明表中兩個 0 的意義 |
+| 範圍 0 只影響選定的那一格；距離 0 以施法者為中心、不必選格 | src src/battle/btl_aitg.c:699-735 fd2_compute_aoe_targets；src src/spell/spellsel.c:450-463 fd2_spell_selection_menu_main | 修改 | 原文沒有說明表中兩個 0 的意義 |
+| 0x1F 的內容見 C051 | repo cut_content/units.md | 改成連結 | 新增的連結 |
 
 ## L11-49 38:08d30ef44c49
 

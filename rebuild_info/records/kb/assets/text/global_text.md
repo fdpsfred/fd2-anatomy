@@ -103,13 +103,15 @@ commit：c530ae994
 | 購買的 506 與賣出的 509 用 `form_id` + 1，已轉職的隊員不會顯示名字 | ghidra 0x2F36D-0x2F38C fd2_run_buy_item_menu；ghidra 0x2F69C-0x2F6A8 fd2_run_sell_item_menu；src src/ui_menu/promote.c:561 fd2_run_class_promotion_menu_main；src src/include/common.h:763-772；data FDTXT.DAT[0]+0x662-0x6A9 | 修改 | 原文沒有寫；這是原版的小錯，由程式與資料得出，沒有實機跑過 |
 | 交付時的 506、511 用 `char_id` | src src/ui_menu/shop.c:753-754,795-797 fd2_run_give_item_menu | 修改 | 原文沒有寫；補上作對照 |
 
-## L109-120 9:8c7e1d552e2c
+## L109-120 9:08b3e21adec2
+
+commit：df27f573e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 89 頁只有 `[END]`，以及各段的範圍 | run 以自己的腳本解開 661 頁並列出只有 0xFFFF 的頁；run 解開第 0 筆，與各頁文字逐頁對照 | 修改 | 原寫「大量只含 `[END]` 的空頁是預留槽，不逐一分類」；改列出範圍，哪些編號因此沒有名稱也寫明 |
-| 對應的 form_id、單位、道具、法術編號 | src src/include/dialog.h:16-18,46；src src/include/common.h:763-772；run 頁碼減去各名稱表的起始頁：33–68 減 1、76 與 129–133 減 1、289–303 減 0xB5、472 減 0x1B9 | 修改 | 原文沒有寫；補上 |
-| 第 0 頁沒有程式指定顯示 | run 讀 0x53A7D 的全部 92 筆參照所在的函式，傳入的頁碼沒有 0；data FDTXT.DAT[0]+0x52A-0x573 | 修改 | 原文沒有寫；補上 |
+| 對應的 form_id、單位、道具、法術編號 | src src/include/dialog.h:16-18,50；src src/include/common.h:763-772；run 頁碼減去各名稱表的起始頁：33–68 減 1、76 與 129–133 減 1、289–303 減 0xB5、472 減 0x1B9 | 修改 | 原文沒有寫；補上 |
+| 第 0 頁不會顯示，見 C060 | run 讀 0x53A7D 的全部 92 筆參照所在的函式，傳入的頁碼沒有 0；data FDTXT.DAT[0]+0x52A-0x573；repo cut_content/story.md | 改成連結 | 原在這裡寫這一頁的內容；正本是 C060 |
 
 ## L126-4759 3313:62a6a6c1ac02
 

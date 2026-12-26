@@ -59,7 +59,9 @@ commit：0702a0b8a
 | 32 bytes，16 列，每列 2 bytes，第一個 byte 在左，最高位元在最左 | ghidra 0x4EAA0, 0x4EAC0-0x4EAE1 fd2_blit_glyph_1bpp_with_outline；src src/gfx/blitspr.c:1865-1890 fd2_blit_glyph_1bpp_with_outline | 修改 | 原文只寫 16×16、32 bytes，補上排列方式 |
 | 最下面一列都是空的 | data FDOTHER.DAT[4]；run 檢查 1,824 格的最後 2 bytes，全部是 0 | 修改 | 原文沒有寫 |
 
-## L36-38 2:a4330ce39c07
+## L36-38 2:64cc7e838561
+
+commit：df27f573e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -67,6 +69,7 @@ commit：0702a0b8a
 | 編號 0x000A 只填背景、不畫字 | ghidra 0x4EA70-0x4EA9E fd2_blit_glyph_1bpp_with_outline；src src/gfx/blitspr.c:1865 fd2_blit_glyph_1bpp_with_outline | 修改 | 原文沒有寫這個例外 |
 | 字模檔的這一格是完整的 A | data FDOTHER.DAT[4]+0x140-0x15F；run 畫出來看過 | 修改 | 原文沒有寫 |
 | 只有第 0 筆第 0 頁用到，那一頁是 0–9 與 A–Z 的清單 | data FDTXT.DAT[0]；run 找出用到編號 10 的頁只有這一頁，內容是 0 到 35 依序排列 | 修改 | 原文沒有寫 |
+| 跳過不畫的 A 見 C012 | repo cut_content/battle_assets.md | 改成連結 | 新增的連結 |
 
 ## L42-42 1:684c59e82a7c
 

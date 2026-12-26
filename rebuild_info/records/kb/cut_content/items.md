@@ -432,21 +432,24 @@ commit：87b9b4433
 | LV19 的獸人，開場在 (37,15) | data FDFIELD.DAT+0x16333-0x1634C；data FDFIELD.DAT[44]；src src/rsrc/rsrc.c:452 | 保留 | |
 | 藍寶石原價 20000，賣出 15000 | ghidra 0x614EA data_fd2_battle_item_effect_table；src src/ui_menu/shop.c:587 fd2_run_sell_item_menu | 保留 | |
 
-## L180-180 1:901ea904e8a2
+## L180-180 1:5d5af46a60df
 
-commit：2b8caa88b
-
-| 說法 | 證據 | 結論 | 說明 |
-| --- | --- | --- | --- |
-| 種類是 0xCB、參數是 0 | data FDFIELD.DAT[43]+0x3F3-0x3F5 | 保留 | |
-| 只認得種類 0～3，其他略過 | ghidra 0x1AC70-0x1AC75, 0x1AB90-0x1AB93, 0x1AC05-0x1AC08, 0x1AC26-0x1AC29 fd2_process_battle_drop_entries；src src/battle/btl_turn.c:914-1012 fd2_process_battle_drop_entries | 保留 | |
-
-## L181-181 1:565f71f653ac
+commit：df27f573e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 原本要填種類 0、參數 0xCB（推論） | infer 0xCB 是有效的道具編號，而且別章的敵人就是這樣填 | 保留 | |
-| 第 13、16、17 章共四名敵人掉落藍寶石 | data FDFIELD.DAT+0x10DB5-0x10DCE；data FDFIELD.DAT+0x184E0-0x184F9；data FDFIELD.DAT+0x1869A-0x186B3；data FDFIELD.DAT+0x1AFDD-0x1AFF6 | 保留 | |
+| 掉落資料寫著藍寶石的道具編號 | data FDFIELD.DAT[43]+0x3F3-0x3F5 | 保留 | |
+| 遊戲看不懂這筆資料，不給道具也沒有訊息 | ghidra 0x1AC70-0x1AC75, 0x1AB90-0x1AB93, 0x1AC05-0x1AC08, 0x1AC26-0x1AC29 fd2_process_battle_drop_entries；src src/battle/btl_turn.c:914-1012 fd2_process_battle_drop_entries | 保留 | |
+| 資料填錯，成因見 known_bugs.md | repo program_info/known_bugs.md | 改成連結 | 原把填錯寫成事實，又在這裡重複成因（種類與參數兩格、0xCB、只認得 0～3）；填錯改標推論，成因的正本是第 50 項 |
+
+## L181-181 1:d000b5e5b25b
+
+commit：df27f573e
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 他原本要掉一顆藍寶石（推論） | infer 0xCB 是有效的道具編號，而且別章的敵人就是這樣掉落藍寶石 | 修改 | 原重複「種類 0、參數 0xCB」的填法，已寫在 known_bugs.md 第 50 項 |
+| 第 13、16、17 章共四名敵人的藍寶石填寫正確 | data FDFIELD.DAT+0x10DB5-0x10DCE；data FDFIELD.DAT+0x184E0-0x184F9；data FDFIELD.DAT+0x1869A-0x186B3；data FDFIELD.DAT+0x1AFDD-0x1AFF6 | 保留 | |
 
 ## L182-182 1:71033669ab15
 
@@ -467,16 +470,17 @@ commit：2b8caa88b
 | 開場有六名友軍龍人，其中一名的掉落物是 15000 元 | data FDFIELD.DAT+0x2BAE5-0x2BAFE；run 用 python 列出這一章的出場紀錄 | 保留 | |
 | 另外 13 筆的其他欄位相同，沒有掉落物 | data FDFIELD.DAT+0x2BA97-0x2BB32；data FDFIELD.DAT+0x2BD6F-0x2BE3E | 保留 | |
 
-## L189-189 1:d89b8e4de1bd
+## L189-189 1:2bddfc973335
 
-commit：2b8caa88b
+commit：df27f573e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 金錢只交給我方單位 | ghidra 0x1AB90-0x1AB9C fd2_process_battle_drop_entries | 保留 | |
-| 玩家的攻擊與傷害只以敵人為目標 | ghidra 0x18F4D-0x18F76 fd2_player_inline_action_menu_dispatch；ghidra 0x1D30D-0x1D35C, 0x1D378-0x1D38E fd2_spell_selection_menu_main；ghidra 0x1BD76-0x1BD93 fd2_item_command_menu_dispatch；repo rebuild_info/records/cut_content/C079.md | 保留 | |
+| 這筆錢等他倒下才掉出來 | data FDFIELD.DAT+0x2BAE5-0x2BAFE；src src/battle/btl_turn.c:535-543 fd2_collect_pending_death_drops | 保留 | |
+| 玩家不能攻擊友軍 | ghidra 0x18F4D-0x18F76 fd2_player_inline_action_menu_dispatch；ghidra 0x1D30D-0x1D35C, 0x1D378-0x1D38E fd2_spell_selection_menu_main；ghidra 0x1BD76-0x1BD93 fd2_item_command_menu_dispatch；repo rebuild_info/records/cut_content/C079.md | 保留 | |
 | 被敵人打倒時接收者不是我方 | ghidra 0x15608-0x1560E, 0x1564C-0x15652 fd2_execute_ai_physical_attack；ghidra 0x15433 fd2_execute_ai_offensive_spell；ghidra 0x152F0 fd2_execute_ai_item_use | 保留 | |
 | 中毒而死不收集掉落物 | ghidra 0x1A941 fd2_tick_status_effects_and_show_messages | 保留 | |
+| 成因見 known_bugs.md | repo program_info/known_bugs.md | 改成連結 | 原在這裡重複成因（金錢只交給打倒他的我方單位、各種目標的限制）；正本是第 51 項 |
 
 ## L190-190 1:af031786d5d7
 

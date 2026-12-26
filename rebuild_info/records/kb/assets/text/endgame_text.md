@@ -58,15 +58,16 @@ commit：6fbbaa611
 | 46 頁的文字、控制碼、offset 與 span 與遊戲檔相同 | compare 結局 | 保留 |  |
 | 說話者 | repo rebuild_info/records/dialog_speakers/entries.tsv；repo rebuild_info/records/dialog_speakers/characters.tsv；run `python tools/decoders/fdtxt_dialog_decoder.py --check assets/text/endgame_text.md`，相同 | 保留 |  |
 
-## L700-702 2:76c565d81dd3
+## L700-702 2:199440794356
+
+commit：df27f573e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 內容摘要 | run 解開第 32 筆並讀完內容 | 保留 |  |
 | 在 chapter_id 0x1F 的地圖依序顯示第 0–9 頁 | ghidra 0x3252E-0x327AF fd2_chapter_01_init；src src/field/chinit.c:101-147 fd2_chapter_01_init | 保留 |  |
 | 顯示的過程 | repo chapters/chapter_01.md | 改成連結 | 原來列出過場編號 0x5A–0x62，正本在 chapter_01.md；而且 0x62 是第 9 頁之後才播，不搭配對話 |
-| 第 10 頁沒有程式會顯示 | ghidra 0x3252E-0x327EB fd2_chapter_01_init；run 查 0x1088D 的全部 3 個呼叫處與設定目前章節的程式，只有 fd2_chapter_01_init 載入這一筆 | 保留 |  |
-| 第 10 頁接得上第 9 頁 | data FDTXT.DAT[32]+0x5D4-0x89B | 修改 | 原文只寫「未使用」；補上內容的關係 |
+| 第 10 頁不會顯示，見 C036 | ghidra 0x3252E-0x327EB fd2_chapter_01_init；repo cut_content/story.md | 改成連結 | 原寫「第 10 頁接得上第 9 頁，但沒有任何程式會顯示它」；內容與查法的正本是 C036 |
 
 ## L706-967 242:10bc128869c8
 

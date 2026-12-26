@@ -308,14 +308,14 @@ commit：ea8993bc5
 | 90 個函式的名稱 | run 讀 src/table/btltab.c 中 data_fd2_chapter_event_handler_table 的 90 個初值，與本表的名稱依序相同；src src/table/btltab.c:75 data_fd2_chapter_event_handler_table | 保留 |  |
 | 90 個函式的編號、位址、使用的章與觸發次數 | compare 事件函式 | 修改 | 原「refs」欄只有總數，改成依觸發方式分開的項數；編號 0x41 補上第 27 章那一項。原有 category 欄，刪掉（見刪除） |
 
-## L363-368 6:8dbc3a5a23ad
+## L363-368 6:b9dd5ddb8d4b
 
-commit：ea8993bc5
+commit：df27f573e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 編號 0x00 在第 1、2 章寶物表第 12 項出現，但沒有格子指到 | data FDFIELD.DAT[1]+0x77-0x79；data FDFIELD.DAT[4]+0x77-0x79；run 掃描第 1、2 章地圖的寶物格，沒有事件編號 12 | 修改 | 原以「地形類別 {0,1,2}」說明；那是格子的事件編號，不是地形類別 |
-| 編號 0x55～0x59 沒有使用，只有堆疊檢查 | ghidra 0x360D8-0x360FE；src src/field/chevt2.c:1591-1685；run 掃描 30 章戰場設定的四種事件資料，沒有一項的編號是 0x55～0x59 | 保留 |  |
+| 編號 0x55～0x59 沒有任何一章使用，見 C057 | ghidra 0x360D8-0x360FE；run 掃描 30 章戰場設定的四種事件資料，沒有一項的編號是 0x55～0x59；repo cut_content/story.md | 改成連結 | 原在這裡寫「只有堆疊檢查，沒有其他動作」；空函式的說明正本是 C057 |
 | 編號 0x05 跳到、0x20 落入 0x34BE7，放群組 1 並顯示第 1 頁 | ghidra 0x34D68-0x34D6D fd2_chapter_event_handler_05__ch13_thunk；ghidra 0x34BE2 fd2_chapter_event_handler_20__ch10_dialog；ghidra 0x34BE7-0x34C1D fd2_spawn_group_1_and_show_dialog_page_1；src src/field/chevt1.c:1439-1444 fd2_spawn_group_1_and_show_dialog_page_1 | 保留 |  |
 | 對話都用目前這一章的文字，只有 0x3A 自己顯示共用文字 | src src/field/chevt2.c:514-529 fd2_chapter_event_handler_3a__ch26_pickup；run 在 chevt1.c、chevt2.c 搜尋 data_fd2_all_game_text_ptr，程式碼中只有 0x3A 的兩處 | 修改 | 原寫「唯一的 pickup handler」與頁碼，改成白話 |
 

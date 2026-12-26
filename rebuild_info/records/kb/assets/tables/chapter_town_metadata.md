@@ -35,7 +35,9 @@ commit：3c8f83beb
 | 第 0 筆是第 1 章之後、第 2 章之前的城鎮 | ghidra 0x22F2C fd2_chapter_01_end；ghidra 0x25E2A main；ghidra 0x4E4BF fd2_get_chapter_town_metadata_entry | 修改 | 原寫「entry0 = 第 1 章起始裝備」 |
 | 新遊戲直接從第 1 章開始，不經過城鎮，所以沒有對應的筆 | ghidra 0x25ED6-0x25F3A fd2_main_menu_dispatcher | 修改 | 原文把第 1 章寫成有城鎮；新遊戲設好第 1 章後直接執行章節初始化 |
 
-## L33-35 3:b5cbd68265b2
+## L33-35 3:4073f7aa9d00
+
+commit：df27f573e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -43,6 +45,7 @@ commit：3c8f83beb
 | 第 23、24、25、28、29、30 章沒有城鎮 | ghidra 0x526B9-0x526D6 data_fd2_chapter_no_town_flag_table | 保留 | |
 | 第 21～23 筆全部是 0，屬於第 23～25 章，不會用到 | ghidra 0x62618-0x62674 data_fd2_chapter_town_metadata_table；ghidra 0x526CF-0x526D1 data_fd2_chapter_no_town_flag_table；ghidra 0x2CBF2-0x2CBFE fd2_chapter_transition_menu；ghidra 0x302BF-0x302C6 fd2_load_state_from_selected_slot | 修改 | 原寫第 22 章的筆全部是 0；其實第 22 章用第 20 筆，有完整的商店，全部是 0 的三筆正好是沒有城鎮的三章 |
 | 第 28～30 章在本表沒有對應的筆 | ghidra 0x4E4BF-0x4E4CD fd2_get_chapter_town_metadata_entry；ghidra 0x6238D-0x626B2 data_fd2_chapter_town_metadata_table | 修改 | 原寫「某些 battle 章反而帶有已填但不會被讀取的 entry」；沒有這種情形 |
+| 第 23～25 章空白的三筆見 C078 | repo cut_content/story.md | 改成連結 | 新增的連結 |
 
 ## L39-49 9:0135ef98a124
 

@@ -254,15 +254,15 @@ commit：ea8993bc5
 | 攻擊動畫腳本共 6 段、連續放在 0x619A9，好幾種武器共用；先是步數，每步是圖號與音效編號，0xFF 不播 | ghidra 0x619A9 data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b；src src/table/btltab3.c:459-504；src src/anim/anicombt.c:970-990 fd2_animate_attack_hit_sequence | 修改 | 原文沒有寫，知識庫其他地方也沒有，補上 |
 | 過場腳本從 0x62980 連續放到 0x634D1 | ghidra 0x62980-0x634D1；src src/table/chtab3.c:101 cutscene_event_script_data | 修改 | 原文沒有寫，補上 |
 
-## L89-90 2:9cdd221edf25
+## L89-90 2:4f85f5d02397
 
-commit：84e714f53
+commit：df27f573e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 回傳 0x60181～0x602AC 的第 `idx` 筆，每筆 3 bytes，共 100 筆 | ghidra 0x4DB84-0x4DB9B fd2_get_password_answer_entry；src src/table/orphan.c:19 data_fd2_ui_password_answer_table；src src/table/table.c:742-745 fd2_get_password_answer_entry | 修改 | 函式與表的名稱改正：原為看不出用途的 packed3 表 |
 | 沒有任何程式呼叫這個函式，這張表也只有它引用 | run 以 Ghidra 查對 0x4DB84 的引用是 0 筆，並在全部記憶體區塊搜尋 84 DB 04 00，找到 0 處；run 0x60181 的交叉參考只有 0x4DB92 | 修改 | 原寫「可能經章節腳本的間接呼叫觸及」；搜尋不到它的位址，這個可能不成立 |
-| 屬於沒有使用的密碼輸入畫面，見 C001a | repo cut_content/code.md；src src/table/orphan.c:12-18；data FD2.EXE+0x53F81-0x540AC | 改成連結 | 改正：原寫用途不明、每個 byte 不超過 0x3F；C001a 推論它是 100 題各三個小人物編號（0～0x3F）的答案表，說明的正本在條目 |
+| 推論屬於沒有使用的密碼輸入畫面，見 C001a | repo cut_content/code.md；src src/table/orphan.c:12-18；data FD2.EXE+0x53F81-0x540AC；infer 值域與筆數和密碼畫面吻合，沒有呼叫者可以證實 | 改成連結 | 改正：原寫用途不明、每個 byte 不超過 0x3F，後來又把關係寫成事實；標明是推論，說明的正本在條目 |
 
 ## 刪除
 

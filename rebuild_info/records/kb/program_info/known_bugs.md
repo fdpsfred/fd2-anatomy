@@ -22,7 +22,9 @@ commit：84e714f53
 | 清單的名稱、後果與實測欄 | run 相關結果 R-01～R-19 與 P1-50、84、132、221、248、275、507、542 的結論，7、41、43 沒有 runtime | 修改 | 原清單只有 3 項、「系統」一欄；改成玩家看得到的後果與有沒有實測，依據見各節 |
 | 第 50～54 項的名稱、後果與實測欄 | repo rebuild_info/records/cut_content/C076.md；repo rebuild_info/records/cut_content/C079.md；repo rebuild_info/records/cut_content/C044.md；run 相關結果 R-13 (b) 的快照；run 第 8 章木橋的實跑，見第 53 項的段落 | 修改 | 新增；第 50、51 項沒有實跑，其餘以未修改的原版執行檔確認 |
 
-## L72-80 6:86501045542d
+## L72-82 7:340ddb6a9612
+
+commit：df27f573e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -33,6 +35,7 @@ commit：84e714f53
 | 不檢查空圖表就畫，+8 讀到別的資料，停在 0x4E63D | ghidra 0x2A3A8-0x2A508 fd2_play_class_promotion_cinematic；ghidra 0x29375-0x29393 fd2_blit_indexed_sprite；ghidra 0x4E63D fd2_rle_blit_sprite；run 相關結果 R-15 | 修改 | 原寫「確切 faulting 點尚未靜態定位」 |
 | 停住時結果還沒有寫入，選「否」沒有問題 | ghidra 0x31551-0x31569 fd2_run_class_promotion_menu_main；run 相關結果 R-15 | 修改 | 新增；原文沒有 |
 | 第 17 章結尾加入 | repo assets/characters.md；run 相關結果 R-15 | 修改 | 新增；原文沒有 |
+| 對應的刪減內容在 units.md 的 C013 | repo cut_content/units.md | 改成連結 | 新增的連結 |
 
 ## L86-90 3:4e5dd2104e6a
 
@@ -428,12 +431,15 @@ commit：2b8caa88b
 | 低 16 位元當有號數，差 2 以上才更新 | ghidra 0x16D05-0x16D18 fd2_wait_for_input_dialog_with_blink；ghidra 0x16D9A-0x16DA2 fd2_wait_for_input_dialog_with_blink | 修改 | 新增；原文沒有 |
 | 其他等待迴圈有處理；約每小時一次；未能以 runtime 確認 | run 相關結果 R-14 (d)：逐一看其他等待迴圈，0x8000 個 tick 約 1800 秒，每 3600 秒經過一次 | 修改 | 新增；原文沒有 |
 
-## L573-577 3:65d22bf47586
+## L573-579 4:0037905d9e8c
+
+commit：df27f573e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 少播目標人數的格數 | run 相關結果 R-10 (e)：未修改的原版 | 修改 | 新增；原文沒有 |
 | 沒有設定初值 | ghidra 0x288FB-0x28960 fd2_play_figani_char_intro_animation；ghidra 0x1511C fd2_execute_ai_item_use | 修改 | 新增；原文沒有 |
+| 對應的刪減內容在 battle_assets.md 的 C069 | repo cut_content/battle_assets.md | 改成連結 | 新增的連結 |
 
 ## L583-587 3:75662d3c20ec
 
@@ -449,9 +455,9 @@ commit：2b8caa88b
 | 先播動畫才判斷 | ghidra 0x18E67-0x18EC8 fd2_player_inline_action_menu_dispatch | 修改 | 新增；原文沒有 |
 | 展開途中畫成可以選，停住後正確 | run 相關結果 R-13 (e)：第 5 章，未修改的原版 | 修改 | 新增；原文沒有 |
 
-## L595-605 7:a331a6820c9f
+## L599-609 7:b4f4d30b82c6
 
-commit：84e714f53
+commit：df27f573e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -460,7 +466,7 @@ commit：84e714f53
 | 四個法術的顏色各不相同 | run 讀 Ghidra 0x51F15 起 30 bytes：0x11～0x13 是 0x92、0x48、0xD8，0x16 是 0x23，其餘是 0xC0 | 修改 | 新增；原文沒有 |
 | 休息回復 HP 的剪影指定白色，實際是淡藍色；原地待機與結束回合都一樣 | ghidra 0x14045-0x14060 fd2_ai_pass_turn_with_heal；ghidra 0x1A37B-0x1A393 fd2_run_full_turn_cycle；ghidra 0x1DB4E-0x1DB58 fd2_paint_char_sprite_at_world_with_mode；run 條目 C028 的錄影：未修改的原版，兩種休息的剪影都是 RGB 203、227、255，即第 0xC8 色 | 修改 | 新增；原文只寫法術與快速模式 |
 | 各處指定顏色的位址；休息回復的列寬也是 0x1C8 | ghidra 0x1C34B fd2_animate_status_effect_overlay_flicker；ghidra 0x14045-0x14050 fd2_ai_pass_turn_with_heal；ghidra 0x1A37B-0x1A383 fd2_run_full_turn_cycle；ghidra 0x1EA47-0x1EA4F fd2_animate_attack_hit_sequence | 修改 | 原只列 0x1C34B 與 0x1EA47 |
-| 對應的刪減內容在 battle_assets.md | repo rebuild_info/records/cut_content/C027.md | 修改 | 新增連結 |
+| 對應的刪減內容在 battle_assets.md 的 C027 | repo cut_content/battle_assets.md | 改成連結 | 新增的連結；原只連到檔案，改成連到條目 |
 
 ## L613-617 3:bb8835621fda
 

@@ -36,7 +36,9 @@ commit：84e714f53
 | 否定性結論的意思；例子「33 張地圖都會載入」 | repo GLOSSARY.md:111-129；repo cut_content/story.md | 保留 | |
 | 排除包括編譯器產物、第三方程式庫、防禦性分支、沒有影響內容的資料填錯，以及有在使用的東西 | repo GLOSSARY.md:111-129；repo rebuild_info/records/cut_content/C091.md；repo rebuild_info/records/cut_content/C020.md | 保留 | |
 
-## L32-44 11:f817a5565c42
+## L32-44 11:f5b26772afb3
+
+commit：df27f573e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -44,7 +46,7 @@ commit：84e714f53
 | 沒有呼叫者的函式：做的事別處沒有是殘留內容，與使用中的相同就排除 | repo rebuild_info/records/cut_content/C053.md；repo rebuild_info/records/cut_content/C054.md；repo rebuild_info/records/cut_content/C052.md | 保留 | |
 | 走不到的分支與沒有人用的參數值：程式完整是殘留內容，只擋不合理的輸入就排除 | repo rebuild_info/records/cut_content/C022.md；repo rebuild_info/records/cut_content/C061.md；repo rebuild_info/records/cut_content/C085.md；repo rebuild_info/records/cut_content/C010.md | 保留 | |
 | 被一個資料值關掉的內容：分不出刻意或填錯是殘留內容，看得出錯了是被封住的內容 | repo rebuild_info/records/cut_content/C047.md；repo rebuild_info/records/cut_content/C075.md；repo rebuild_info/records/cut_content/C076.md；repo rebuild_info/records/cut_content/C077.md | 保留 | |
-| 空的編號：夾在使用中的編號之間或別的表也有一列是空殼，只是沒有填滿就排除 | repo rebuild_info/records/cut_content/C005.md；repo rebuild_info/records/cut_content/C026.md；repo rebuild_info/records/cut_content/C058.md；repo rebuild_info/records/cut_content/C103.md；repo rebuild_info/records/cut_content/C030.md；repo rebuild_info/records/cut_content/C071.md | 保留 | |
+| 空的編號：夾在使用中的編號之間、別的表也有一列，或程式替它各寫了一個空的函式是空殼；只是沒有填滿就排除 | repo rebuild_info/records/cut_content/C005.md；repo rebuild_info/records/cut_content/C026.md；repo rebuild_info/records/cut_content/C058.md；repo rebuild_info/records/cut_content/C103.md；repo rebuild_info/records/cut_content/C057.md；repo rebuild_info/records/cut_content/C030.md；repo rebuild_info/records/cut_content/C071.md | 修改 | 補上空的函式這一種情形，C057 的五個事件排在表尾，原本的寫法涵蓋不到 |
 | 圖集多出來的圖：別處看不到是殘留內容，看得到就排除 | repo rebuild_info/records/cut_content/C024.md；repo rebuild_info/records/cut_content/C067.md；repo rebuild_info/records/cut_content/C031.md | 保留 | |
 | 只有敵人或友軍使用而看得到的排除，只收替玩家另外做好的部分 | repo rebuild_info/records/cut_content/C019.md；repo rebuild_info/records/cut_content/C020.md | 保留 | |
 | 沒有第一代的資料可以對照，看起來像的照規則歸類並寫判斷不出來 | repo GLOSSARY.md:111-129 | 保留 | |
@@ -65,17 +67,21 @@ commit：84e714f53
 | 道具與法術的數值、檔案格式、函式的行為由原本的文件擁有 | repo assets/items.md；repo assets/spells.md；repo resource_info/_index.md；repo program_info/_index.md | 保留 | |
 | bug 的現象與成因由 known_bugs.md 擁有 | repo program_info/known_bugs.md | 保留 | |
 
-## L70-70 1:4df628630259
+## L70-70 1:a98faeef80a0
+
+commit：df27f573e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 總表共 80 條，編號連到完整的內容 | run 以 python 數總表的列：80 列；run `python tools/cut_content/entries.py check` 0 個問題 | 保留 | |
+| 編號連到完整的內容 | run `python tools/cut_content/entries.py check`，0 個問題 | 修改 | 刪去「共 80 條」，數量以總表的列為準 |
 
-## L74-91 18:40e791f77e5e
+## L74-91 18:36b460f20c26
+
+commit：df27f573e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| C001a 沒有使用的密碼畫面：題號、六選三的小人物、100 組答案、圖與畫出畫面的程式都在，沒有呼叫 | repo rebuild_info/records/cut_content/C001.md；repo cut_content/code.md | 保留 | |
+| C001a 沒有使用的密碼畫面：題號、六個小人物、三個空格、100 組資料、圖與畫出畫面的程式都在，沒有呼叫；玩家怎麼操作標明是推論 | repo rebuild_info/records/cut_content/C001.md；repo cut_content/code.md；src src/gfx/rndmenu.c:1057-1103 fd2_render_password_screen | 修改 | 原把「玩家挑選小人物、依序填滿空格」寫成事實；執行檔中沒有讀取按鍵的程式，只能推論 |
 | C001b 第四次在地圖上按確認鍵時檢查一次，檢查沒有內容、直接通過 | repo rebuild_info/records/cut_content/C001.md；repo cut_content/code.md | 保留 | |
 | C006 範圍標示的亮度可以固定在一個程度，設定從來沒有寫入 | repo rebuild_info/records/cut_content/C006.md；repo cut_content/code.md | 保留 | |
 | C008 十種資料處理方式中有四種沒有動畫用到：三種換顏色、一種換整張畫面；九段動畫只用六種 | repo rebuild_info/records/cut_content/C008.md；repo cut_content/code.md | 保留 | |
@@ -92,7 +98,9 @@ commit：84e714f53
 | C085 兩個音效聲道都能只停止聲音，第二聲道的這個用法沒有用到 | repo rebuild_info/records/cut_content/C085.md；repo cut_content/code.md | 保留 | |
 | C101 城鎮游標在酒店時離開商店會結束遊戲；酒店的位置只會開酒店的選單 | repo rebuild_info/records/cut_content/C101.md；repo cut_content/code.md | 保留 | |
 
-## L95-112 18:9a6d7743e4e9
+## L95-112 18:ceb65e87a539
+
+commit：df27f573e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -102,7 +110,7 @@ commit：84e714f53
 | C012 字模「A」完整，寫字時跳過；會顯示的文字沒有用到它 | repo rebuild_info/records/cut_content/C012.md；repo cut_content/battle_assets.md | 保留 | |
 | C021 32 個字（23 個字母、5 格英數字、4 個國字）只出現在十頁不顯示的文字 | repo rebuild_info/records/cut_content/C021.md；repo cut_content/battle_assets.md | 保留 | |
 | C027 剪影的顏色表替四個法術各備一色、其餘米白，實際都是淡藍色；三處白色剪影也看不到 | repo rebuild_info/records/cut_content/C027.md；repo cut_content/battle_assets.md | 保留 | |
-| C042 敵方版的聖光彈動畫完整可播，沒有敵人會這個法術 | repo rebuild_info/records/cut_content/C042.md；repo cut_content/battle_assets.md | 保留 | |
+| C042 敵方版的聖光彈動畫完整可播，光束從左邊飛來，沒有敵人會這個法術 | repo rebuild_info/records/cut_content/C042.md；repo cut_content/battle_assets.md；data FDOTHER.DAT[0x1E] | 修改 | 原寫「光彈」飛來；飛來的是光束，之後才變成光球 |
 | C047 機甲突擊兵的攻擊動畫 20 格，最後一格停留 0 次而不播，只差一點餘燼 | repo rebuild_info/records/cut_content/C047.md；repo cut_content/battle_assets.md | 保留 | |
 | C063a 地圖上的法術閃爍是紅色或淡藍色；另有 10 個法術填了灰綠色，但不會播放 | repo rebuild_info/records/cut_content/C063.md；repo cut_content/battle_assets.md | 保留 | |
 | C063b 另外 15 個法術填同一個值，對應的顏色不成一組；預設值的說法標明是推論 | repo rebuild_info/records/cut_content/C063.md；repo cut_content/battle_assets.md | 保留 | |
@@ -135,7 +143,17 @@ commit：84e714f53
 | C102 龍的種族名與四件裝備名只會出現在狀態畫面，而龍的狀態畫面打不開 | repo rebuild_info/records/cut_content/C102.md；repo cut_content/units.md | 保留 | |
 | C103a 最後一個職業之後有兩個編號，名稱空白、復活費用表有格子，沒有單位使用 | repo rebuild_info/records/cut_content/C103.md；repo cut_content/units.md | 保留 | |
 
-## L138-153 16:58554fba26e8
+## L135-135 1:4aad26538e5a
+
+commit：df27f573e
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| C104 角色資料在狀態與掉落物之間空著一小段，不填也不看，留著記憶體原本的內容 | repo rebuild_info/records/cut_content/C104.md；repo cut_content/units.md；src src/include/common.h:664-700 runtime_char；src src/battle/btl_init.c:234-240 fd2_init_runtime_char_for_battle | 修改 | 新增的條目 |
+
+## L139-154 16:6296e9a27a78
+
+commit：df27f573e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -147,14 +165,14 @@ commit：84e714f53
 | C049 寶物是 0 元時的兩句訊息；地圖上拿得到的寶物沒有 0 元的 | repo rebuild_info/records/cut_content/C049.md；repo cut_content/items.md | 保留 | |
 | C065 武器特效 1 號沒有使用，0 號是沒有特效；攻擊結果的記錄也有一個空格 | repo rebuild_info/records/cut_content/C065.md；repo cut_content/items.md | 保留 | |
 | C068b 刀劍與槍矛之間有一種只准盜賊使用的類型，沒有道具；盜賊匕首歸在刀劍 | repo rebuild_info/records/cut_content/C068.md；repo cut_content/items.md | 保留 | |
-| C076 第 15 章開場的一名獸人掉落資料填錯一格，藍寶石（賣價 15000）拿不到，也沒有訊息 | repo rebuild_info/records/cut_content/C076.md；repo cut_content/items.md | 保留 | |
+| C076 第 15 章開場的一名獸人的掉落資料有一格內容不對，藍寶石（賣價 15000）拿不到，也沒有訊息；填錯位置標明是推論 | repo rebuild_info/records/cut_content/C076.md；repo cut_content/items.md；data FDFIELD.DAT+0x16333-0x1634C | 修改 | 原把「資料填錯了一格」寫成事實 |
 | C079 第 25 章開場六名友軍龍人之一帶 15000 元，玩家不能攻擊友軍，被敵人打倒也不給 | repo rebuild_info/records/cut_content/C079.md；repo cut_content/items.md | 保留 | |
 | C088 職業裝備表每列最後的數字都是 1，沒有程式讀 | repo rebuild_info/records/cut_content/C088.md；repo cut_content/items.md | 保留 | |
 | C094 215 件道具的資料最後一格都是 0，沒有程式讀 | repo rebuild_info/records/cut_content/C094.md；repo cut_content/items.md | 保留 | |
 | C096 第 1、2 章寶物表多出事件、光之杖、光之斧與 0 元金錢，沒有對應的格子；兩把武器正常最早在第 26、21 章取得 | repo rebuild_info/records/cut_content/C096.md；repo cut_content/items.md | 保留 | |
 | C099a 第 16 章的蜜蒂與八名士兵、第 17 章的八名士兵帶解毒劑，電腦不會使用 | repo rebuild_info/records/cut_content/C099.md；repo cut_content/items.md | 保留 | |
 
-## L157-175 19:c96dfcab08be
+## L158-176 19:c96dfcab08be
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -176,7 +194,7 @@ commit：84e714f53
 | C084 第 1 章副標題「孤島」只會在戰況列表顯示，而列表最早是第二章羅德鎮 | repo rebuild_info/records/cut_content/C084.md；repo cut_content/story.md | 保留 | |
 | C089 草地與岩地的魔法陣放在第 1、3、12、13、14、15、18 章的圖磚，沒有地圖使用；石板地版在第 22、23 章 | repo rebuild_info/records/cut_content/C089.md；repo cut_content/story.md | 保留 | |
 
-## L179-190 12:b9030e51d507
+## L180-191 12:b9030e51d507
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -191,7 +209,9 @@ commit：84e714f53
 | 33 張地圖都會載入 | repo cut_content/story.md；repo rebuild_info/records/kb/cut_content/story.md | 保留 | |
 | 106 段過場腳本都會播放 | repo cut_content/story.md；repo rebuild_info/records/kb/cut_content/story.md | 保留 | |
 
-## L194-231 37:255a822c5e90
+## L195-232 37:0c538d86af00
+
+commit：df27f573e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -202,7 +222,7 @@ commit：84e714f53
 | C011 音效在一般攻擊時聽得到；標記的由來標明是推論 | repo rebuild_info/records/cut_content/C011.md | 保留 | |
 | C014 角色編號是出場名單的複本；只有第 29 章的四個我方位置多填了盜賊 | repo rebuild_info/records/cut_content/C014.md | 保留 | |
 | C018 第一次畫的是一般血條，馬上被完全蓋掉 | repo rebuild_info/records/cut_content/C018.md | 保留 | |
-| C019c 十件都由會出場的敵人或友軍使用 | repo rebuild_info/records/cut_content/C019.md | 保留 | |
+| C019c 雷神鞭等十件都由會出場的敵人或友軍使用 | repo rebuild_info/records/cut_content/C019.md | 修改 | 名稱原寫「其餘十件」，單獨看不出是哪些，改成舉出一件 |
 | C020 第 25、26 章的龍人法師與第 29 章的暗黑龍會咒殺術 | repo rebuild_info/records/cut_content/C020.md | 保留 | |
 | C023 364 筆填充大多逐 byte 相同，其餘只差少數欄位 | repo rebuild_info/records/cut_content/C023.md | 保留 | |
 | C024b 1672 格在別處看得到同樣的圖，1296 格是單色或全透明 | repo rebuild_info/records/cut_content/C024.md | 保留 | |
@@ -227,6 +247,6 @@ commit：84e714f53
 | C091 與使用中的表逐 byte 相同；編譯器留下的說法標明是推論 | repo rebuild_info/records/cut_content/C091.md | 保留 | |
 | C092 編號只有 0 與 2，沒有第三種畫法的跡象 | repo rebuild_info/records/cut_content/C092.md | 保留 | |
 | C098 MP 是 0、施法圖是空的、電腦對劍技評 0 分 | repo rebuild_info/records/cut_content/C098.md | 保留 | |
-| C099b 封咒杖、力量藥水與冰之眼玩家都拿得到 | repo rebuild_info/records/cut_content/C099.md | 保留 | |
+| C099b 封咒杖、力量藥水與冰之眼玩家都拿得到；C099a 的解毒劑則是帶著的人不會用，玩家也拿不到 | repo rebuild_info/records/cut_content/C099.md；repo cut_content/items.md | 修改 | 補上與 C099a 的分界 |
 | C100 三種法術的施法距離是 0，目標就是施法者那一格 | repo rebuild_info/records/cut_content/C100.md | 保留 | |
 | C103b 空白頁沒有對應的道具、法術或章節 | repo rebuild_info/records/cut_content/C103.md | 保留 | |

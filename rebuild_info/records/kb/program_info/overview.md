@@ -102,9 +102,9 @@ commit：ea8993bc5
 | 結果依 char_id 寫回名單 | src src/save/save.c:41-69 fd2_save_runtime_char_to_template；ghidra 0x11506 fd2_save_runtime_char_to_template | 修改 | 原本沒寫 |
 | 城鎮設施與出戰編成時指標指向名單，離開後設成 0 | src src/field/chtrans.c:399-402 fd2_chapter_transition_menu；src src/field/chtrans.c:603-606,620-621,669 fd2_enter_town_facility；ghidra 0x2CCCC-0x2CCDB fd2_chapter_transition_menu；ghidra 0x2D161-0x2D170, 0x2D190-0x2D195, 0x2D30A fd2_enter_town_facility | 修改 | 離開後設成 0 原本寫在 town_menu.md 與 util.md，收到這裡 |
 
-## L76-112 37:0e52c9ff7c1b
+## L76-112 37:cb729569a5f6
 
-commit：84e714f53
+commit：df27f573e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -134,6 +134,7 @@ commit：84e714f53
 | ap、dp、hit、evade 的組成 | src src/battle/battle.c:924-957 fd2_recalculate_combat_stats；ghidra 0x1B78E-0x1B838 fd2_recalculate_combat_stats | 修改 | 原本把 +0x4C 叫做 DX；它是命中，另外補上速度提升加 15 |
 | 0x04 不能行動的旗標見 C055 | repo cut_content/units.md | 改成連結 | 新增的連結 |
 | `reserved_09` 沒有自己的用途，見 C093 | repo cut_content/units.md | 改成連結 | 新增的連結 |
+| `reserved_28` 見 C104 | repo cut_content/units.md | 改成連結 | 新增的連結 |
 
 ## L114-115 2:1bcd5036dc93
 

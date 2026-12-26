@@ -180,7 +180,9 @@ commit：87b9b4433
 | 忍者只出現一次，兩列成長與其他形態不同 | run 用 python 讀轉職表 36 筆與成長表 68 列，逐列比較 | 保留 | |
 | 曾經考慮過的路線 | infer 依據是職業只出現一次、成長是專屬的一列，正文標明推論 | 保留 | |
 
-## L133-145 10:441661af34cf
+## L133-145 10:3862d4c7b6b9
+
+commit：df27f573e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -194,7 +196,7 @@ commit：87b9b4433
 | 沒有別的程式讓他變成這兩個形態 | run 出場紀錄統計，形態 0x27 與 0x39 都是 0 筆；ghidra 0x3157A fd2_run_class_promotion_menu_main；ghidra 0x34ADA；ghidra 0x254D4 fd2_chapter_29_end | 保留 | |
 | 結局的對打用聖騎士形態的戰鬥圖 | ghidra 0x525E4；ghidra 0x2C268-0x2C26C, 0x2C295-0x2C299 fd2_play_game_ending_cinematic | 保留 | |
 | 成長上限都比原本低 | ghidra 0x620EE-0x620F8；ghidra 0x6224E-0x62258；ghidra 0x62314-0x6231E | 保留 | |
-| 排除他的理由、是取消的轉職還是填表 | infer 沒有文字或程式說明理由，正文標明推論與判斷不出來 | 保留 | |
+| 不能轉職是刻意的與排除他的理由；是取消的轉職還是填表 | infer 程式單獨排除他，但沒有文字或程式說明理由，正文標明推論與判斷不出來 | 修改 | 原把「不能轉職是刻意的」寫成事實，改成推論 |
 | 素材的檔名與筆號 | data FIGANI.DAT[117]；data FIGANI.DAT[118]；data FIGANI.DAT[21]；data FIGANI.DAT[22]；data DATO.DAT[39]；data DATO.DAT[57]；data FIGANI.DAT[171]；data FIGANI.DAT[173] | 保留 | |
 
 ## L149-153 4:7bd656aab855
@@ -211,7 +213,23 @@ commit：2b8caa88b
 | 不是角色編號的一部分，也不是對齊 | ghidra 0x34ADE；ghidra 0x254D8 fd2_chapter_29_end；ghidra 0x10DF1, 0x10E05 fd2_init_runtime_char_for_battle | 保留 | |
 | 預留或停用的欄位 | infer 特地寫成 0 而沒有讀它的程式，正文標明推論 | 保留 | |
 
-## L157-162 5:4868763c27b6
+## L157-161 4:59e08b52b51e
+
+commit：df27f573e
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 80 byte 的資料中，六種狀態與掉落物之間有連續 9 個 byte 沒有欄位 | src src/include/common.h:664-700 runtime_char | 修改 | 新增的條目；「同一份資料」指的是哪一份寫清楚，連到 C093 |
+| 出場與入隊時不寫這一段，也沒有清成 0 | src src/battle/btl_init.c:202-254 fd2_init_runtime_char_for_battle；src src/battle/btl_init.c:313-350 fd2_init_runtime_char_from_base_growth；ghidra 0x10D6C-0x10FF9 fd2_init_runtime_char_for_battle；ghidra 0x11337-0x1143A fd2_init_runtime_char_from_base_growth | 修改 | 新增 |
+| 裡面是先前的雜物，例如標題畫面圖檔的資料 | data FDOTHER.DAT+0x2cab4-0x2cabc；data FDOTHER.DAT+0x2cb04-0x2cb0c；run 未修改的原版從標題開新遊戲，見 rebuild_info/records/cut_content/C104.md | 修改 | 新增 |
+| 之後只隨整份資料複製、存檔與讀檔 | run 用 capstone 掃過 FD2.LE 全部遊戲函式中位移蓋到這 9 byte 的存取，沒有一處是角色資料，見 rebuild_info/records/cut_content/C104.md；ghidra 0x11572-0x11586 fd2_save_runtime_char_to_template | 修改 | 新增 |
+| 清除與倒數狀態都固定做六格 | ghidra 0x1A97F-0x1A9A2 fd2_tick_status_effects_and_show_messages；src src/battle/btl_init.c:234 fd2_init_runtime_char_for_battle | 修改 | 新增 |
+| 不是為了對齊 | ghidra 0x10DF1, 0x10E05, 0x10FAB fd2_init_runtime_char_for_battle | 修改 | 新增；掉落物與兩個 2 byte 的欄位都從奇數位置開始 |
+| 預留或停用的位置；原本的用途與是否來自一代 | infer 夾在使用中的欄位之間、不是對齊，又沒有讀寫它的程式，正文標明推論與判斷不出來 | 修改 | 新增 |
+
+## L165-170 5:f4ba3a927808
+
+commit：df27f573e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -223,10 +241,10 @@ commit：2b8caa88b
 | 中毒扣 HP 的訊息會用到頭像，看起來沒有頭像 | ghidra 0x1A8F1-0x1A8F6 fd2_tick_status_effects_and_show_messages；ghidra 0x1966A-0x1969A fd2_dialog_open_speaker_portrait；run 未修改的原版，改過的 `tests/saves/battle/ch29.sav`，兩條龍中毒時頭像位置只有底色 | 保留 | |
 | 帶毒的武器對牠們有效 | ghidra 0x1EE29-0x1EE5D fd2_execute_attack_damage_calculation | 保留 | |
 | 沼澤怪物的頭像與火龍相同，0x39 是同一張空白圖 | run 用 python 比對，DATO.DAT 第 0x68 與 0x79 筆相同，第 0x39、0x69、0x7F 筆相同 | 保留 | |
-| 結局悠妮的道別借用雷龍的頭像 | ghidra 0x2BE79 fd2_play_game_ending_cinematic；data FDTXT.DAT[31] | 保留 | |
+| 結局悠妮的道別用的是雷龍的頭像 | ghidra 0x2BE79 fd2_play_game_ending_cinematic；data FDTXT.DAT[31] | 修改 | 原寫「刻意借用」；程式只看得出傳入 0x69，看不出是不是刻意 |
 | 沒有台詞所以沒有畫 | infer 沼澤怪物是反例，正文標明推論與不能確定 | 保留 | |
 
-## L166-171 5:bceaa90e40c6
+## L174-179 5:bceaa90e40c6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -237,7 +255,7 @@ commit：2b8caa88b
 | 暴擊率表後面多出兩個 0 | ghidra 0x5239B-0x523B8 data_fd2_battle_job_crit_rate_table；ghidra 0x523B9 data_fd2_battle_spell_cast_cinematic_phase_handler_table | 保留 | |
 | 編號留到 0x1E | infer 三處都停在同一個編號，沒有說明用意的文字，正文標明推論 | 保留 | |
 
-## L177-181 3:c88978dd58a4
+## L185-189 3:c88978dd58a4
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -246,7 +264,7 @@ commit：2b8caa88b
 | 七名有條件，條件見 `characters.md` | repo assets/characters.md | 保留 | |
 | 蜜蒂在隊伍中時羅德曼不會加入 | src src/field/chend2.c:545-567 fd2_chapter_23_end；ghidra 0x24929 fd2_chapter_23_end | 保留 | |
 
-## L185-189 3:5e7a8df95016
+## L193-197 3:5e7a8df95016
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

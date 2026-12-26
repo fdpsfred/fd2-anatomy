@@ -33,7 +33,9 @@ commit：ea8993bc5
 | --- | --- | --- | --- |
 | 八個單位的位址、名稱、編號、種族、職業與數值 | compare 友軍 | 修改 | 「王國正規軍」改為名稱表的「騎兵」，「龍劍士」改為「龍人」；補上漏列的 0x4A（惡魔）與 0x4B（名稱空白）；加上單位編號欄，種族與職業加上名稱。原有的數值都正確 |
 
-## L26-29 4:d09683fcaf17
+## L26-29 4:be8af49b7d7b
+
+commit：df27f573e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -41,7 +43,8 @@ commit：ea8993bc5
 | 序章第一個場景的士兵與騎兵用 0x44、0x45，隊伍欄是敵方，只演過場 | data FDFIELD.DAT[97]；src src/field/chinit.c:52-99 fd2_chapter_01_init | 修改 | 補上這個例外 |
 | 0x4A 沒有任何出場紀錄 | data FDFIELD.DAT+0x0-0x3B5E0；src src/include/common.h:461 | 修改 | 補上；看過 33 份戰場設定的全部出場紀錄。原文說它是「hidden entry」 |
 | 0x4B 只有序章第二個場景的一筆出場紀錄 | data FDFIELD.DAT[94]；src src/field/chinit.c:119 fd2_chapter_01_init | 修改 | 補上；這一筆屬於出場群組 3，`fd2_chapter_01_init` 會放置它 |
-| 0x4B 的頭像用作系統對話的說話者，見 `dato.md` | repo resource_info/dato.md；src src/ui_menu/menufld.c:277,360,395 | 改成連結 | 補上用途；細節的正本是 `dato.md` |
+| 0x4B 的頭像用作系統對話的說話者，見 `dato.md` | repo resource_info/dato.md；src src/ui_menu/menufld.c:279,362,397 | 改成連結 | 補上用途；細節的正本是 `dato.md` |
+| 0x4A 的內容見 C003 | repo cut_content/units.md | 改成連結 | 新增的連結 |
 
 ## L33-86 54:e7434bc4b6a0
 
@@ -65,13 +68,16 @@ commit：ea8993bc5
 | --- | --- | --- | --- |
 | 八個單位的位址、名稱、編號、種族、職業與數值 | compare 其他 | 修改 | 0x85、0x86 的名稱寫反了：0x61D83 是女村民、0x61D8D 是男村民；補上漏列的 0x80～0x84 與 0x87（卡納恩三世）。原有的數值都正確 |
 
-## L106-108 3:3518123d5f7f
+## L106-108 3:f108e469b2f3
+
+commit：df27f573e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 0x80～0x84 沒有任何出場紀錄 | data FDFIELD.DAT+0x0-0x3B5E0 | 修改 | 補上；看過 33 份戰場設定的全部出場紀錄 |
 | 這五個編號是城鎮設施說話者的頭像編號，見 `dato.md` | repo resource_info/dato.md；src src/table/chtab3.c:15-22 data_fd2_ui_town_menu_speaker_portrait_id_table | 改成連結 | 補上用途；細節的正本是 `dato.md` |
 | 女村民、男村民（第 2 章）與卡納恩三世（第 10 章）的出場紀錄是友軍 | data FDFIELD.DAT[4]；data FDFIELD.DAT[28] | 修改 | 原本列在「敵人」表中，隊伍欄其實是友軍 |
+| 0x80～0x84 用不到的戰鬥能力見 C032 | repo cut_content/units.md | 改成連結 | 新增的連結 |
 
 ## 刪除
 
