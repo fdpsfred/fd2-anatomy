@@ -1,147 +1,162 @@
 # 第 8 章 — 王城前的戰鬥
 
-抵達王城前遭駐軍誤判為亂黨圍攻，希莉亞出示「女神之淚」表明公主身份，駐軍隊長仍奉王命下令進攻；隊長麾下騎士洛娜拒抗王命、倒戈投靠隊伍；「女神之淚」首飾於此章首次登場。
+索爾一行來到亞克斯王國的王城前，守軍卻把他們當成盜匪。希莉亞拿出歷代王后的首飾「女神之淚」，表明自己是公主，
+帶隊的隊長仍堅持奉國王的命令消滅他們；隊長的部下洛娜抗命，站到公主這一邊。戰後洛娜隨行保護公主，大家一起進城。
 
 ## 加入角色
 
-| char_id | 角色 | 加入時機 | 條件 |
-|---|---|---|---|
-| 5 | 洛娜 | End handler 末段 | 章末固定加入 |
+| 角色 | 時機 | 條件 |
+|---|---|---|
+| 洛娜 (0x05) | 開戰時就在場上，由玩家操作；過關後正式加入隊伍（0x235B5） | 無條件。她在戰鬥中得到的等級、經驗值與道具都會保留；陣亡時仍會加入，但要到教會復活 |
+
+她出場時的等級與裝備見 [characters.md](../assets/characters.md#由出場紀錄決定的角色)。
 
 ## 敵人配置
 
-本章 FDFIELD entry 22 共 39 個會生成的 spawn 記錄（另有 21 筆 race_id 0xFF 保留記錄不生成）。含初始佈署與各回合援軍波次（波次時序見 §FDFIELD event script）。城門為主戰場，敵騎兵援軍於 turn 2-7 每回合投入 2 名。
+出場紀錄在 FDFIELD.DAT 第 22 筆，共 60 筆。各出場群組的時機：
 
-| enemy_data | 敵人 | 等級 | 數量 | AI |
-|---|---|---|---|---|
-| 15 | 突擊騎兵 | LV15 | ×1 | aggressive_physical |
-| 10 | 鎧甲武士 | LV8 | ×5 | aggressive_physical |
-| 22 | 魔法師 | LV11 | ×6 | aggressive_physical |
-| 25 | 僧侶 | LV11 | ×4 | aggressive_physical |
-| 19 | 弓箭手 | LV13 | ×2 | aggressive_physical |
-| 14 | 騎兵 | LV12 | ×20 | default_attacker |
+- 群組 0：載入戰場時。
+- 群組 2～7：第 2～7 回合敵方行動前，由事件 0x1B 放置，第幾回合就放第幾組（0x349F9）。
+- 群組 1、8、9、10：騎兵 (0x52) 每組兩名，共八名，沒有任何函式放置，見
+  [cut_content 的 C082a](../cut_content/story.md#c082a-第-8-章沒有派出的四批騎兵增援)。
+
+紀錄 39～59 的群組是 0xFF，單位都是等級 11 的騎兵，只是填滿名單的空位，不會出場，見
+[cut_content 的排除清單](../cut_content/_index.md#排除清單)。
+
+表中的 AI 類別 0 會主動找對手攻擊；2 只攻擊打得到的對手，打不到就留在原地；加 0x80 的會優先得到回復道具，見
+[battle.md](../program_info/battle.md#ai-類別)。單位的數值見 [enemies.md](../assets/enemies.md)。
+
+敵方：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 |
+|---|---|---|---|---|---|
+| 0 | 0 | 突擊騎兵 (0x53) | 15 | 1 | 2 + 0x80 |
+| 0 | 1～5 | 鎧甲武士 (0x4E) | 8 | 5 | 2 |
+| 0 | 6～11 | 魔法師 (0x5A) | 11 | 6 | 2 + 0x80 |
+| 0 | 12～15 | 僧侶 (0x5D) | 11 | 4 | 2 + 0x80 |
+| 0 | 16～17 | 弓箭手 (0x57) | 13 | 2 | 2 |
+| 2～7 | 21～32 | 騎兵 (0x52) | 12 | 每組 2，共 12 | 0 |
+
+我方（由玩家操作）：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 |
+|---|---|---|---|---|---|
+| 0 | 18 | 洛娜 (0x05) | 12 | 1 | 0 |
+
+紀錄 0 的突擊騎兵就是對話中的隊長。
+
+戰場上的單位編號：0～9 是我方隊員（鐵諾不在隊伍中時單位 6 空著，0x10AE1），0x0A 是隊長，0x0B～0x1B 是紀錄 1～17，
+0x1C 是洛娜，0x1D 起依序是各回合的騎兵。
 
 ## 寶物
 
-地圖寶物（走上寶物 tile 拾取，來源 FDFIELD tile_pickup 表）：
+| 寶物 | 位置 | 種類 | 內容 |
+|---|---|---|---|
+| 0 | (0,16) | 寶箱 | 3000 元 |
+| 1 | (23,34) | 寶箱 | 耐力藥水 (0xC7) |
+| 2 | (4,34) | 寶箱 | 2500 元 |
+| 3 | (14,32) | 寶箱 | 再生藥 (0xC2) |
+| 4 | (3,43) | 埋藏 | 風精之羽 (0x60) |
 
-- 道具：耐力藥水 (0xC7)、再生藥 (0xC2)、風精之羽 (0x60)
-- 金錢：3000、2500
+擊倒單位：
 
-敵人掉落（擊殺帶有掉落的敵人可得）：
-
-- 道具：巨劍 (0x03)、回復劑 (0xC1)、紅寶石 (0xCA)、魔法水 (0xCE)
-- 金錢：2200、2800、3000
+| 紀錄 | 單位 | 出場群組 | 掉落 |
+|---|---|---|---|
+| 0 | 突擊騎兵 (0x53) | 0 | 事件 0x1D |
+| 3 | 鎧甲武士 (0x4E) | 0 | 巨劍 (0x03) |
+| 5 | 鎧甲武士 (0x4E) | 0 | 魔法水 (0xCE) |
+| 7 | 魔法師 (0x5A) | 0 | 魔法水 (0xCE) |
+| 10 | 魔法師 (0x5A) | 0 | 回復劑 (0xC1) |
+| 12 | 僧侶 (0x5D) | 0 | 3000 元 |
+| 15 | 僧侶 (0x5D) | 0 | 紅寶石 (0xCA) |
+| 16 | 弓箭手 (0x57) | 0 | 3000 元 |
+| 17 | 弓箭手 (0x57) | 0 | 紅寶石 (0xCA) |
+| 23 | 騎兵 (0x52) | 3 | 2800 元 |
+| 27 | 騎兵 (0x52) | 5 | 2200 元 |
 
 ## 商店
 
-story 章，城鎮主選單提供武器店 / 道具店，另有以隱藏熱鍵（Ctrl+F8）開啟的神秘商店。品項（chapter_town_metadata entry 7）：
+出戰前的城鎮（`data_fd2_chapter_town_metadata_table` 第 6 筆）：
 
-- **武器店**：巨劍 (0x03)、長戟 (0x16)、戰鎚 (0x23)、黑暗弓 (0x2E)、鐵爪 (0x3F)、魔法皮甲 (0x87)、鱗甲 (0x92)、武鬥裝 (0xAD)
-- **道具店**：草藥 (0xC0)、回復劑 (0xC1)
-- **神秘商店（Ctrl+F8）**：再生藥 (0xC2)、魔法水 (0xCE)
+- **武器店**：長劍 (0x02)、巨劍 (0x03)、騎槍 (0x15)、長戟 (0x16)、長弓 (0x2D)、戰斧 (0x22)、巨鎚 (0x36)、夜行裝 (0x86)、鎖子甲 (0x91)、僧侶袍 (0xA6)
+- **道具店**：藥草 (0xC0)、回復劑 (0xC1)
+- **神秘商店**（游標停在武器店時按 Shift+F7）：黑暗劍 (0x04)、先鋒矛 (0x17)、再生藥 (0xC2)、魔法水 (0xCE)
 
 ## 特殊機制
 
-- **失敗條件**：主角索爾陣亡即戰敗，由 `fd2_check_battle_end_default_handler`（default
-  post-action handler）判定；本章無自訂勝負條件。
-- **每回合援軍**：FDFIELD turn-event hook（event_code `0x1B`，handler
-  `fd2_chapter_event_handler_1b__ch8_cinematic @ 0x000349D9`）在 turn 2-7 的 phase 0 各觸發一次：
-  視窗平移到 (8,2)、等 100 ms，以 `data_fd2_battle_turn_counter` 當出場群組呼叫
-  `fd2_place_spawn_group_and_dump_tmp`，放上出場群組等於當回合數的出場紀錄，再等 100 ms。
-  本章出場群組 2..7 各有 2 筆紀錄，所以第 N 回合出現群組 N 的 2 名援軍，共 6 波。
-  此援軍鏈全由 FDFIELD turn-event hooks 驅動，不經 post-action handler。
-- **章末加入洛娜**：End handler 末段呼叫 `fd2_init_runtime_char_from_base_growth(5)`，
-  將洛娜（char_id 5）加入隊伍。
-- **Fade-to-black 轉場**：End handler 收尾以 `fd2_set_vga_palette_range(0, 0xFF, 0x40)`
-  壓暗調色盤，再 `memset(0xA0000, 0, 64000)` 清空整個 framebuffer，構成章末黑屏淡出。
-- **跨章劇情**：希莉亞的亞克斯王國公主身份於本章揭曉；「女神之淚」首飾作為信物道具首次
-  登場，後續章節有相關劇情。
+- **勝敗條件**：只用一般判定，敵人全滅就過關，索爾陣亡就戰敗，見 [field.md](../program_info/field.md#各章的條件)。
+  場上的敵人全部倒下就過關，不必等後面的騎兵出場；還沒出場的騎兵身上的錢也就拿不到。
+- **隊長決定守軍何時進攻**：開戰時在場的敵人不會主動靠近我方。打倒隊長，或到了第 15 回合敵方行動前，他們全部改成主動進攻。
+  從第 2 回合開始出場的騎兵則一出場就主動進攻。
+- **原版 bug**：隊長死於中毒時，不會說遺言，其他敵人也不會提早進攻，見
+  [known_bugs.md](../program_info/known_bugs.md#5-敵人死於中毒時不處理掉落)。
+- **原版 bug**：站在王城前的木橋上戰鬥時，背景是城鎮，見
+  [known_bugs.md](../program_info/known_bugs.md#53-第-8-章在木橋上戰鬥時背景是城鎮)。
+- **原版 bug**：哈諾沒有加入隊伍時，他在第 0 頁的台詞會顯示索爾的頭像，見
+  [known_bugs.md](../program_info/known_bugs.md#33-說話者不在隊伍中時頭像變成索爾)；結尾陪洛娜進城的也不是希莉亞，見
+  [known_bugs.md](../program_info/known_bugs.md#36-哈諾沒有加入時過場走錯人)。
 
-## Handler 流程
+## 程式流程
 
-### Function 位址
+### 函式
 
-| 角色 | 位址 | 大小 |
+| 用途 | 函式 | 大小 |
 |---|---|---|
-| Init | `fd2_chapter_08_init @ 0x00033219` | 100 B |
-| End | `fd2_chapter_08_end @ 0x000234BB` | 257 B |
-| Post-action | `fd2_check_battle_end_default_handler @ 0x000205B4` | (default) |
-| BGM (player turn) | `data_fd2_audio_per_chapter_player_turn_bgm_track[7]` |  |
-| BGM (enemy turn) | `data_fd2_audio_per_chapter_enemy_turn_bgm_track[7]` |  |
+| 開場 | `fd2_chapter_08_init` @ 0x33219 | 100 bytes |
+| 結尾 | `fd2_chapter_08_end` @ 0x234BB | 257 bytes |
 
-### Init handler
+編譯器把各函式末段相同的指令合併，所以兩個函式都在最後跳進別章的函式：開場在 0x33278 跳到 0x33028，再由 0x33044 跳到 0x3312D；
+結尾在 0x235B7 跳到 0x2327D。大小不含這些共用的指令。
 
-`fd2_init_battle_state_for_chapter` 後依序執行，呈對稱結構（兩段 pan + cutscene + dialog）：
+### 開場函式
 
-- `fd2_pan_cursor_and_window(7, 0x20)` + `fd2_cutscene_event_trigger(0x1F)` + `fd2_display_dialog_scene(page=0)`
-- `fd2_pan_cursor_and_window(7, 0x17)` + `fd2_cutscene_event_trigger(0x20)` + `fd2_display_dialog_scene(page=1)`
-- `fd2_clear_all_chars_facing` + `fd2_pan_cursor_to_char(0)`
+1. `fd2_init_battle_state_for_chapter` 載入戰場，放好我方隊員與群組 0。
+2. `fd2_pan_cursor_and_window(7, 0x20)` 把視窗左上角移到 (7,32)。我方隊員在 y = 41～44，這時還在畫面下方外面。
+3. `fd2_cutscene_event_trigger(0x1F)`：單位 0～9 一起往上走 5 格，進入畫面。
+4. 顯示第 0 頁：希莉亞表明身分，隊長仍下令進攻。
+5. `fd2_pan_cursor_and_window(7, 0x17)` 把視窗左上角移到 (7,23)，看得到站在 (14,26) 的洛娜。
+6. `fd2_cutscene_event_trigger(0x20)`：洛娜往下走 4 格，靠近我方。
+7. 顯示第 1 頁：洛娜決定保護公主。
+8. `fd2_clear_all_chars_facing` 讓所有單位面向下方，`fd2_pan_cursor_to_char(0)` 把游標移到索爾身上。
 
-### Dialog page 引用
+### 結尾函式
 
-| 來源 | FDTXT entry | Pages 順序 |
+1. `fd2_setup_chars_and_camera_for_intro` 讓畫面變暗，把單位 0～9 排到指定的位置，全部面向上方，洛娜（單位 0x1C）放在 (14,16)
+   面向下方，視窗左上角移到 (8,14)，再恢復亮度。單位 0～9 的 x 與 y 取自 `data_fd2_chapter_ch08_end_scene_char_pos_x_table` @ 0x520FF
+   與 `data_fd2_chapter_ch08_end_scene_char_pos_y_table` @ 0x52109，各 10 bytes。
+2. 顯示第 3 頁：洛娜請求隨行，希莉亞邀大家一起進城。
+3. `fd2_cutscene_event_trigger(0x21)`：單位 5（希莉亞）往上走 3 格，洛娜先往左讓開，再回到原來那一行；接著兩人一起往上走 5 格，離開畫面。
+4. 顯示第 4 頁：索爾決定跟著希莉亞進城。
+5. `data_fd2_chapter_cutscene_fade_level` 設成 1，`fd2_cutscene_event_trigger(0x22)` 讓其餘的隊員（單位 0～4、6～9）往上走 7 格，畫面隨著走路逐漸變暗，之後設回 0。
+6. `fd2_set_vga_palette_range(0, 0xFF, 0x40)` 把畫面變成全黑，再把整個畫面記憶體清成 0。
+7. `fd2_init_runtime_char_from_base_growth(5)` 把洛娜加入隊伍名單。
+8. `fd2_save_runtime_char_to_template` 把戰場上的狀態寫回隊伍名單。
+9. `data_fd2_chapter_current_chapter_id` 加 1，進入第 9 章。
+
+已經陣亡的單位不會畫出來，所以在這一戰倒下的隊員不會出現在這段演出中。
+
+### 對話頁的來源
+
+本章的對話是 FDTXT.DAT 第 8 筆，共 5 頁。「位置」是把頁碼傳給 `fd2_display_dialog_scene` 的指令。
+
+| 頁 | 顯示的時機 | 位置 |
 |---|---|---|
-| Init | 8 | 0, 1 |
-| End | 8 | 3, 4 |
+| 0、1 | 開場函式 | 0x33255、0x33042 |
+| 2 | 打倒隊長，事件 0x1D | 0x34A5D |
+| 3、4 | 結尾函式 | 0x2351D、0x23558 |
 
-### char_id 初始化序列
+## 事件
 
-Init handler 內無 `fd2_init_runtime_char_from_base_growth` 呼叫。
+戰場設定是 FDFIELD.DAT 第 22 筆，有七個回合事件（其中六個是同一個編號）與一個擊倒事件，沒有踩格與調查寶物格的事件。觸發的方式見
+[field.md](../program_info/field.md#劇情事件怎麼觸發)。
 
-End handler 末段 `fd2_init_runtime_char_from_base_growth(5)` → 洛娜加入。
-
-### Cutscene events
-
-- Init：`0x1F, 0x20`（2 events）
-- End：`0x21, 0x22`（2 events）
-
-### Post-action handler
-
-`data_fd2_chapter_post_action_handler_table[7]` 指向 `fd2_check_battle_end_default_handler`，
-無自訂勝負條件。每回合援軍 6 波由 FDFIELD turn-event hooks 處理，**不是**
-post-action handler。
-
-### End handler events
-
-`fd2_chapter_08_end @ 0x000234BB`（257 B）：
-
-1. 從 `data_fd2_chapter_ch08_end_scene_char_pos_x_table` / `_char_pos_y_table`（@ 0x520FF/0x52109，各 byte[10]）讀 10 chars（char 0..9）位置，另佈署 1 名（char 0x1C）
-2. `fd2_setup_chars_and_camera_for_intro(...)`
-3. `fd2_display_dialog_scene(page=3)`
-4. `fd2_cutscene_event_trigger(0x21)`
-5. `fd2_display_dialog_scene(page=4)`
-6. `cutscene_event_state = 1` + `fd2_cutscene_event_trigger(0x22)` + `cutscene_event_state = 0`
-7. `fd2_set_vga_palette_range(0, 0xFF, 0x40)` — palette darken
-8. `memset(0xA0000, 0, 64000)` — 清空整個 framebuffer（黑屏 fade）
-9. `fd2_init_runtime_char_from_base_growth(5)` — char 5 = 洛娜加入
-10. `fd2_save_runtime_char_to_template` + `current_chapter_id += 1`
-
-末段 framebuffer clear 是 fade-to-black 轉場效果。
-
-## FDFIELD event script
-
-FDFIELD entry idx **22**（= chapter_id × 3 + 1，chapter_id = 7），entry size 1691 bytes，
-party_member_count = 10，char_spawn_count = 60。header layout 見 `resource_info/fdfield.md`。
-
-turn-event hooks 共 7/16 active（其餘 9 為 sentinel）：
-
-| turn | phase | event_code | handler 位址 | 語意 |
-|---|---|---|---|---|
-| 2 | 0 (enemy_turn_intro) | 0x1B | `0x000349D9` | 平移到 (8,2)，放上出場群組 2（出場群組＝當回合數） |
-| 3 | 0 (enemy_turn_intro) | 0x1B | `0x000349D9` | 同上，出場群組 3 |
-| 4 | 0 (enemy_turn_intro) | 0x1B | `0x000349D9` | 同上，出場群組 4 |
-| 5 | 0 (enemy_turn_intro) | 0x1B | `0x000349D9` | 同上，出場群組 5 |
-| 6 | 0 (enemy_turn_intro) | 0x1B | `0x000349D9` | 同上，出場群組 6 |
-| 7 | 0 (enemy_turn_intro) | 0x1B | `0x000349D9` | 同上，出場群組 7 |
-| 15 | 0 (enemy_turn_intro) | 0x1C | `0x00034A0E` | ai_setup; ch8_ai_ctrl |
+| 編號 | 觸發時機 | 函式 | 做的事 |
+|---|---|---|---|
+| 0x1B | 第 2～7 回合，每回合敵方行動前 | `fd2_chapter_event_handler_1b__ch8_cinematic` @ 0x349D9 | 視窗左上角移到 (8,2)，等 100 毫秒，放置編號等於目前回合數的群組，再等 100 毫秒。兩名騎兵出現在 (13,7) 與 (15,7)，那裡有人時改放在最近的空格，當回合就會行動 |
+| 0x1C | 第 15 回合敵方行動前 | `fd2_chapter_event_handler_1c__ch8_ai_ctrl` @ 0x34A0E | 群組 0 的全部敵人（0x0A～0x1B）改成 AI 類別 0，開始主動進攻，0x80 旗標保留 |
+| 0x1D | 打倒隊長 | `fd2_chapter_event_handler_1d__ch8_captain_defeat` @ 0x34A3C | 顯示第 2 頁：隊長的遺言。接著呼叫事件 0x1C 的函式，讓其餘守軍開始進攻 |
 
 ## 對話
-
-對話文字共 5 pages，來自 FDTXT.DAT entry 8。Init handler 播 page 0（王城守軍誤判圍攻、
-希莉亞出示「女神之淚」表明公主身份、隊長仍下令進攻）與 page 1（洛娜宣示效忠公主、隊長
-斥其違命）；End handler 播 page 3（洛娜自陳史卡迪家世代護王、隨希莉亞進城）與 page 4
-（索爾一行議定跟進王城）。page 2（隊長陣亡遺言）不由 init 或 end handler 直接引用。
 
 ### Page 0
 
