@@ -11,16 +11,20 @@ commit：305fd7513
 | 莎拉在戰鬥中加入，她剛逃出塔內的牢房 | data FDTXT.DAT[22]；ghidra 0x3526B-0x3528D fd2_chapter_event_handler_32__ch22_sara_recruit | 修改 | 原來劇情概要沒有寫 |
 | 戰後用傳送法杖啟動魔法陣，前往敵人的根據地 | data FDTXT.DAT[22]；ghidra 0x244F3-0x24613 fd2_chapter_22_end | 保留 |  |
 
-## L8-15 7:37eaad74f9e7
+## L8-15 7:2e821543d4c6
+
+commit：9496147b3
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 莎拉在第 5 回合我方行動前登場，同時加入 | data FDFIELD.DAT[64]+0x06-0x08；ghidra 0x3526B-0x3528D fd2_chapter_event_handler_32__ch22_sara_recruit；ghidra 0x1A78B-0x1A78D fd2_run_full_turn_cycle | 修改 | 原只寫「章中」，沒有寫回合 |
 | 第 4 回合結束之前打倒全部敵人就不會登場，結尾也不補上 | ghidra 0x1A566-0x1A5B9 fd2_run_full_turn_cycle；ghidra 0x244B6-0x24613 fd2_chapter_22_end；repo program_info/known_bugs.md | 改成連結 | 原寫「在莎拉出場前消滅完敵人，莎拉不會加入」，沒有寫期限，也沒有說是原版的 bug |
-| 登場位置、等級、裝備與道具 | data FDFIELD.DAT[64]+0x633-0x64C；data FDFIELD.DAT[65]+0x152-0x157 | 修改 | 原文沒有寫 |
+| 登場位置、等級、裝備與道具 | data FDFIELD.DAT[64]+0x633-0x64C；data FDFIELD.DAT[65]+0x152-0x157；ghidra 0x10CB7-0x10D5A fd2_init_runtime_char_for_battle；ghidra 0x53AFA data_fd2_chapter_spawn_exact_position_flag | 修改 | 原文沒有寫；這一章的函式都不寫入 0x53AFA，所以指定的格子有單位時改放在最近的空格 |
 | 戰場上的狀態會寫回隊伍名單 | ghidra 0x239AC fd2_chapter_14_end；src src/save/save.c:34-69 fd2_save_runtime_char_to_template | 修改 | 原文沒有寫；她在戰鬥中就進了名單，結尾寫回時找得到 |
 
-## L19-31 9:4fd2788546ef
+## L19-31 9:0a5c336f8373
+
+commit：9496147b3
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -28,7 +32,7 @@ commit：305fd7513
 | 群組 0 在載入時放置，共 50 名 | src src/rsrc/rsrc.c:335-453 fd2_load_chapter_battle_data；data FDFIELD.DAT[64]+0x83-0x596 | 修改 | 原文沒有寫各群組的時機與人數 |
 | 群組 1、3 由事件 0x31 在第 3、7 回合放置，各 6 名魔鬼 | ghidra 0x351F3-0x35202 fd2_chapter_event_handler_31__ch22_turn_gated；data FDFIELD.DAT[64]+0x03-0x0B；data FDFIELD.DAT[64]+0x597-0x632；data FDFIELD.DAT[64]+0x64D-0x6E8 | 保留 |  |
 | 群組 2 由事件 0x32 放置，只有莎拉 | ghidra 0x3526B-0x3526D fd2_chapter_event_handler_32__ch22_sara_recruit；data FDFIELD.DAT[64]+0x633-0x64C | 保留 |  |
-| 兩批魔鬼的位置 | data FDFIELD.DAT[65]+0x12E-0x151；data FDFIELD.DAT[65]+0x158-0x17B | 修改 | 原只稱「左下／右下角」，沒有寫座標 |
+| 兩批魔鬼的位置 | data FDFIELD.DAT[65]+0x12E-0x151；data FDFIELD.DAT[65]+0x158-0x17B；ghidra 0x10CB7-0x10D5A fd2_init_runtime_char_for_battle；ghidra 0x53AFA data_fd2_chapter_spawn_exact_position_flag | 修改 | 原只稱「左下／右下角」，沒有寫座標；這一章的函式都不寫入 0x53AFA，所以指定的格子有單位時改放在最近的空格 |
 | 紀錄 63～69 是盜賊，群組 0xFF，不會出場 | data FDFIELD.DAT[64]+0x6E9-0x79E；src src/rsrc/rsrc.c:482-523 fd2_place_spawn_group_and_dump_tmp | 修改 | 原稱 0xFF 是 race_id，並稱「保留記錄」；它是 +0x15 的出場群組 |
 | 只是填滿名單的空位 | repo cut_content/_index.md | 改成連結 | 正本是排除清單的 C023 |
 | AI 類別 0、1、2 的意義 | repo program_info/battle.md | 改成連結 | 原寫成 default_attacker／aggressive_physical／defensive_kiter，名稱與意義都不對 |
