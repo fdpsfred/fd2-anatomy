@@ -1,238 +1,190 @@
 # 第 1 章 — 孤島
 
-索爾、亞雷斯、悠妮一行人在前往馬拉大陸途中於海島小憩，遭遇橫行沿海的海盜襲擊；島上的哈瓦特父子（哈瓦特、哈諾）與亞克斯王國海防隊相助擊退海盜，戰後哈諾加入隊伍。本章是 30 章中唯一含獨家 prologue（FD2 世界觀開場 cutscene）的章節。
+索爾、亞雷斯、悠妮與蓋亞在前往馬拉大陸的途中，到海上的小島休息，等漲潮後船夫來接。橫行馬拉大陸沿海的海盜把他們當成肥羊，住在島上的哈瓦特、哈諾父子與亞克斯王國海防隊先後前來幫忙。打退海盜後，哈瓦特請眾人帶哈諾同行，讓他出去歷練。
+
+開新遊戲時，這一章的開場會先播放序章：羅特帝亞國王要養子索爾繼承王位；索爾找亞雷斯練劍解悶時，發現失去記憶的悠妮與她身旁的蓋亞，決定送她回馬拉大陸。
 
 ## 加入角色
 
-| char_id | 角色 | 加入時機 | 條件 |
-|---|---|---|---|
-| 0 | 索爾 (Lan) | 章首 | 主角，每章必在 |
-| 4 | 亞雷斯 | 章首 | 無條件 |
-| 9 | 悠妮 | 章首預初始化但暫未上場 | ch2+ template 用 |
-| 30 (0x1E) | 蓋亞 | 章首 cutscene | 暫時出場 NPC |
-| 1 | 哈諾 | 第 3 回合 reinforcement | 第 3 回合 FDFIELD turn-event hook 觸發加入；若哈諾還未出現便已消滅完敵人，哈諾不會加入 |
+| 角色 | 時機 | 條件 |
+|---|---|---|
+| 索爾 (0x00)、悠妮 (0x09)、亞雷斯 (0x04)、蓋亞 (0x1E) | 序章結束、第 1 章的地圖載入之前（0x327F7～0x32815） | 無 |
+| 哈諾 (0x01) | 第 3 回合友軍行動前（0x341E8） | 那時還沒有過關，也就是至少還有一名敵人活著 |
+
+- 四人照上面的順序是單位 0～3，一開戰就都能操作。
+- 哈諾登場時就列入隊伍名單，之後在這一章陣亡也仍是隊員，只是帶著陣亡狀態進入下一章。
+- 哈瓦特在這一章只是同場作戰，不列入隊伍名單，到[第 13 章](chapter_13.md)的結尾才加入（0x2389F）。
 
 ## 敵人配置
 
-本章 FDFIELD entry 1 共 30 個會生成的 spawn 記錄。含初始佈署與各回合援軍波次（波次時序見 §FDFIELD event script）。
+出場紀錄在 FDFIELD.DAT 第 1 筆，共 30 筆。這一章沒有載入地圖時就放好的群組 0，所有單位都由開場函式與回合事件放上戰場。
 
-| enemy_data | 敵人 | 等級 | 數量 | AI |
-|---|---|---|---|---|
-| 28 | 盜賊 | LV2 | ×16 | default_attacker |
-| 29 | 盜賊頭目 | LV3 | ×1 | default_attacker |
-| 35 | 獸人隊長 | LV1 | ×3 | default_attacker |
-| 8 | 士兵 | LV1 | ×4 | default_attacker |
+敵方：
 
-友軍 NPC（team 1，戰場自走）——亞克斯王國海防隊士兵：
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 | 出場時機 |
+|---|---|---|---|---|---|---|
+| 1 | 0～3 | 盜賊 (0x60) | 2 | 4 | 0 | 開場，地圖左上角（0x3289B） |
+| 2 | 4～7 | 盜賊 (0x60) | 2 | 4 | 0 | 開場，地圖左下角（0x328BB） |
+| 4 | 10～13 | 盜賊 (0x60) | 2 | 4 | 0 | 第 4 回合敵方行動前，地圖右下角（0x342CE） |
+| 5 | 14 | 盜賊頭目 (0x61) | 3 | 1 | 0 | 第 5 回合敵方行動前，地圖左下角（0x34336） |
+| 5 | 15～18 | 盜賊 (0x60) | 2 | 4 | 0 | 同上 |
 
-| enemy_data | 單位 | 等級 | 數量 |
-|---|---|---|---|
-| 0 | 士兵 | LV2 | ×4 |
+群組 2 的一名盜賊在開場中離開，去向頭目報信，所以開戰時的敵人是 7 名。
 
-哈瓦特（char 0x03）、哈諾（char 0x01）為 team 2 玩家班底 record，不列於上表；哈諾在第 3 回合援軍波次登場，戰後加入隊伍（見 §特殊機制 / §FDFIELD event script）。
+友軍（由電腦操作）：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 | 出場時機 |
+|---|---|---|---|---|---|---|
+| 6 | 19～22 | 士兵 (0x44) | 2 | 4 | 0 | 第 6 回合友軍行動前，從地圖右側進場（0x34397） |
+
+我方（由玩家操作）：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 | 出場時機 |
+|---|---|---|---|---|---|---|
+| 3 | 9 | 哈諾 (0x01) | 1 | 1 | 0 | 第 3 回合友軍行動前（0x341F2） |
+| 7 | 8 | 哈瓦特 (0x03) | 3 | 1 | 0 | 同上，在哈諾之後（0x3425C） |
+
+- AI 類別 0 會主動接近並攻擊對手，見 [`battle.md`](../program_info/battle.md#ai-類別)。由玩家操作的單位不使用這一欄。
+- 紀錄 23～29 的三名獸人隊長與四名敵方士兵屬於群組 11 與 10，沒有任何函式放置，不會出場，見 [C073](../cut_content/story.md#c073-第-1-章名單中沒有出場的獸人隊長與敵方士兵)。
+
+能力數值見 [`enemies.md`](../assets/enemies.md) 與 [`characters.md`](../assets/characters.md)。
 
 ## 寶物
 
-地圖寶物（走上寶物 tile 拾取，來源 FDFIELD tile_pickup 表）：
+| 寶物 | 位置 | 種類 | 內容 |
+|---|---|---|---|
+| 0 | (7,13) | 寶箱 | 藥草 (0xC0) |
+| 1 | (3,12) | 寶箱 | 3000 元 |
+| 2 | (0,10) | 埋藏 | 5000 元 |
 
-- 道具：草藥 (0xC0)、光之杖 (0x3D)、光之斧 (0x28)
-- 金錢：3000、5000
-- 空寶箱（0 金錢誘餌）×1
+寶物表第 12～15 項另有一個劇情事件、光之杖、光之斧與 0 元的金錢，地圖上沒有格子指到它們，拿不到，見 [C096](../cut_content/items.md#c096-第-12-章沒有放進地圖的四件寶物)。
 
-（tile_pickup 另有 1 筆 kind≥2 = 劇情事件觸發點（tile[12]），非寶物，見 §FDFIELD event script。）
+擊倒單位：
 
-敵人掉落（擊殺帶有掉落的敵人可得）：
+| 紀錄 | 單位 | 出場群組 | 掉落 |
+|---|---|---|---|
+| 0 | 盜賊 (0x60) | 1 | 藥草 (0xC0) |
+| 3 | 盜賊 (0x60) | 1 | 藥草 (0xC0) |
+| 11 | 盜賊 (0x60) | 4 | 1000 元 |
+| 13 | 盜賊 (0x60) | 4 | 藥草 (0xC0) |
 
-- 道具：草藥 (0xC0)
-- 金錢：1000
+盜賊頭目與哈諾倒下時觸發的是對話與事件，見[事件](#事件)。
 
 ## 商店
 
-story 章，城鎮主選單提供武器店 / 道具店，另有以隱藏熱鍵（Shift+F1）開啟的神秘商店。品項（chapter_town_metadata entry 0）：
-
-- **武器店**：布衣 (0x80)、旅行裝 (0x81)、皮甲 (0x84)、法師袍 (0xA5)
-- **道具店**：草藥 (0xC0)
-- **神秘商店（Shift+F1）**：闊劍 (0x01)、長戟 (0x16)、釘頭鎚 (0x35)、草藥 (0xC0)、回復劑 (0xC1)、皮甲 (0x84)
+本章出戰前沒有城鎮，沒有商店：新遊戲直接進入第 1 章的開場。
 
 ## 特殊機制
 
-- **獨家 prologue**：本章 init handler 分 Phase A–D 四段（多數章節僅有正式戰鬥段）。
-  prologue cutscene 的 FDTXT 對白跨 entry 33（Phase A+B）→ entry 32（Phase C）→
-  entry 1（Phase D 正式戰鬥）。
+- **勝敗條件**：敵人全滅就勝利，索爾陣亡就戰敗，見 [`field.md`](../program_info/field.md#各章的條件)。
+- **哈瓦特失控**：哈諾被打倒時，負傷的哈諾退回屋裡，哈瓦特則激動地要和海盜拚命。從這時起哈瓦特變成友軍，由電腦操作，以 AI 類別 0 主動追擊敵人，玩家不能再指揮他，直到這一章結束（0x343F6）。
+- **太早過關**：在第 3 回合友軍行動前就打倒所有敵人時，哈諾不會加入，見 [known_bugs.md 第 19 項](../program_info/known_bugs.md#19-太早過關中途登場的隊員不會加入)。之後會有[過場走錯人](../program_info/known_bugs.md#36-哈諾沒有加入時過場走錯人)與[頭像變成索爾](../program_info/known_bugs.md#33-說話者不在隊伍中時頭像變成索爾)的情形；這一章的結尾就是第一次，哈諾與哈瓦特都不在場，對話卻照常播放。
+- **援軍疊格**：第 6 回合的四名海防隊士兵照固定的步數走進場，停下的格子如果有人，兩個單位會疊在一起，見 [known_bugs.md 第 23 項](../program_info/known_bugs.md#23-援軍出場時與別的單位疊在同一格)。
+- **看不到的章名**：「孤島」只存在遊戲檔中，遊戲裡沒有機會顯示，見 [C084](../cut_content/story.md#c084-看不到的第-1-章副標題孤島)。
 
-- **哈瓦特暴走**：哈諾（char_id 1）陣亡為觸發，效果分「顯式 handler ＋ 隱式 AI fall-through」兩層
-  （皆非 turn-triggered）。
-  - **顯式層（kill-drop consequence handler 0x04）**：record[9] 哈諾的 `pickup_kind=2 param=4`
-    是**死亡 kill-drop**（**非** reinforcement 觸發；此欄由 `fd2_init_runtime_char_for_battle` 拷到
-    runtime_char `+0x31/+0x32` 作 drop type/value）。哈諾被擊殺時 `fd2_collect_pending_death_drops`
-    ＋ `fd2_process_battle_drop_entries` 對 type-2 entry 分派
-    `fd2_chapter_event_handler_04__ch1_hawat_berserk @ 0x343E2`，把哈瓦特（runtime slot 0xD）翻為
-    team 1（脫離玩家操控的自走 NPC）並顯示 entry 1 dialog page 7（哈諾負傷撤退／哈瓦特震怒）。
-  - **隱式層（AI fall-through）**：翻成 NPC 後的哈瓦特，其 default attacker AI 因 ai_target 已 dead
-    而失準四處攻擊（機制見下方 protective 行為說明），即「暴走」。
-  - 哈諾的第 3 回合登場是另一條路徑：turn-event handler 0x00（turn 3 / phase 1）以
-    `base_growth(1)` ＋ `load_chapter_portraits(3/7)` 生成哈諾與哈瓦特，與上述 drop 欄位無關。
-  - FDFIELD entry 1 唯二的 `team=2 player_class` record 是 record[8] @+0x153
-    (char_id 0x03 哈瓦特, lv3, race=7) 與 record[9] @+0x16D
-    (char_id 0x01 哈諾, lv1, race=3, pickup_kind=2 param=4 = 上述死亡 kill-drop)；其餘為
-    enemy_class 與 team=1 NPC（友方海防隊士兵 ×4 @ record[19..22]）。
-  - **三 byte AI override**（char_spawn_record `+0x11/+0x12/+0x13` =
-    `ai_class_flags / ai_aux / ai_target_pos`，由 `fd2_init_runtime_char_for_battle @ 0x10C50`
-    拷到 runtime_char `+0x34/+0x35/+0x36` = `pCombat_aux_block[0xD/E/F]`）對哈瓦特與哈諾
-    皆為 `(0, 0, 0)`，無顯式 protective AI 設定。
-  - **protective 行為的實際來源**是哈瓦特 record[8] 的 `+0x02 ai_target_id = 0x01`
-    (= 哈諾 char_id 1)：default attacker AI 透過 ai_target_id 偏好接近哈諾的敵人，形成護子
-    效果。哈諾死後 ai_target_id 指向已 dead 的 runtime_char，fall-through 為純 default
-    attacker = 「暴走」。
-  - 索爾 / 亞雷斯 / 悠妮 / 蓋亞 不在 FDFIELD records 內：這 4 名主角由
-    `fd2_chapter_01_init` 直接 register，不走 FDFIELD char_spawn 機制。
+## 程式流程
 
-- **勝負條件**：default — 全敵死 = 勝、索爾（char_id 0）死 = 負（詳 Post-action handler）。
+### 函式
 
-## Handler 流程
-
-### Function 位址
-
-| 角色 | 位址 | 大小 |
+| 用途 | 函式 | 大小 |
 |---|---|---|
-| Init | `fd2_chapter_01_init @ 0x0003231B` | 最大 init handler |
-| End | `fd2_chapter_01_end @ 0x00022EF6` | 65 B |
-| Post-action | `fd2_check_battle_end_default_handler @ 0x000205B4` | (default — 無自訂勝負) |
-| BGM (player turn) | `data_fd2_audio_per_chapter_player_turn_bgm_track[0] @ 0x51E63` |  |
-| BGM (enemy turn) | `data_fd2_audio_per_chapter_enemy_turn_bgm_track[0] @ 0x51E81` |  |
+| 開場 | `fd2_chapter_01_init` @ 0x3231B | 1626 bytes |
+| 結尾 | `fd2_chapter_01_end` @ 0x22EF6 | 65 bytes |
 
-### Init handler
+### 開場函式
 
-init handler 依 `current_chapter_id` 三次寫入（0x20 / 0x1F / 0）切三個地圖階段；map 0x20 段
-再以 `cutscene_event_state=1` 過場 cutscene 0x64 為界拆成 Phase A、Phase B，故共四段 Phase A–D。
+開場依序使用三張地圖：序章的兩張（chapter_id 0x20 與 0x1F）與第 1 章的戰場。每換一張，就先改 `data_fd2_chapter_current_chapter_id`，再呼叫 `fd2_init_battle_state_for_chapter` 載入地圖、出場資料與文字，放好出場群組 0 並淡入。序章的地圖不進入戰鬥。
 
-#### Phase A — Prologue 地圖 1（`current_chapter_id = 0x20`）
+下面的「鏡頭移到」是 `fd2_pan_cursor_and_window`，括號內是視窗左上角的格子；「過場」是 `fd2_cutscene_event_trigger` 播放的走位腳本，格式見 [`field.md`](../program_info/field.md#過場走位腳本)；「第 N 頁」是 `fd2_display_dialog_scene` 顯示的對話。
 
-`fd2_init_battle_state_for_chapter` 進入 prologue 模式：
+**序章第一幕，王座廳**（chapter_id 0x20，0x32326 起）
 
-- `fd2_pan_cursor_and_window(3, 0x22)`
-- `fd2_cutscene_event_trigger(0x63=99)`
-- `walk_step_up × 0xF` 然後 `fd2_display_dialog_scene(page=0)`
-- `walk_step_up × 0xD` 然後 `fd2_display_dialog_scene(page=1)`
-- `fd2_set_bgm_track_with_fade(-1, 0)` 停 BGM
-- `cutscene_event_state=1`；`fd2_cutscene_event_trigger(0x64=100)` 過場
+群組 0 的 21 個單位在載入時就位：國王（單位 0）、皇后（1）、王座廳的索爾（2）、另一處的索爾（3）與亞雷斯（4），以及 8 名士兵與 8 名騎兵（5～20）。
 
-#### Phase B — 仍在 map 0x20（不重設 chapter_id、不重跑 battle-state init）
+1. 鏡頭移到 (3,0x22)。過場 0x63 讓單位 2 的索爾往上走 6 格，接著 `fd2_walk_step_up` 再走 15 格，顯示第 0 頁：索爾晉見國王與皇后。
+2. 索爾再往上走 13 格到王座前，顯示第 1 頁：國王要他繼承王位。
+3. 音樂淡出，過場 0x64 讓索爾往下離開 10 格，畫面隨著走路變暗。
 
-- `fd2_pan_cursor_and_window(0, 0x2B)`
-- `fd2_set_bgm_track_with_fade(0xB, 0)` 切 BGM track 11
-- `fd2_play_palette_fade_in`
-- 4 段 cutscene + dialog：`0x65→page2`、`0x66→page3`、`0x67→page4`、`0x68→page5`
-- `cutscene_event_state=1`；`fd2_cutscene_event_trigger(0x69)` 過場
-- Phase A+B 共用 6 個 prologue dialog pages（FDTXT entry 33 pages 0..5）
+**序章第一幕，戶外**（同一張地圖的下方，沒有重新載入，0x32407 起）
 
-#### Phase C — Prologue 地圖 2（`current_chapter_id = 0x1F`）
+4. 鏡頭移到 (0,0x2B)，循環播放第 0x0B 號音樂，畫面淡入。
+5. 過場 0x65：亞雷斯（單位 4）從右邊往左走近索爾（單位 3）。第 2 頁：亞雷斯發現索爾在打瞌睡。
+6. 過場 0x66：亞雷斯走到索爾附近。第 3 頁：索爾說出父王要他繼承王位。
+7. 過場 0x67：亞雷斯跳了一下。第 4 頁：亞雷斯大吃一驚。
+8. 過場 0x68：索爾轉向右邊。第 5 頁：索爾說出心事，兩人約好去後山練劍。
+9. 過場 0x69：兩人往右離開，畫面變暗。
 
-`fd2_init_battle_state_for_chapter` 切到第二段 prologue 地圖，FDTXT 切到 entry 32：
+**序章第二幕，草地**（chapter_id 0x1F，0x3252E 起）
 
-- `fd2_pan_cursor_and_window(5, 0x2A)`
-- `fd2_place_spawn_group_and_dump_tmp(1)` 讓出場群組 1 進場
-- cutscene events `0x5A..0x61` 配 dialog pages `0..9`
-- 中段 `fd2_place_spawn_group_and_dump_tmp(3)` 讓出場群組 3 進場、`fd2_pan_cursor_and_window(4, 0x29)`
-- 中段 `fd2_mark_char_as_dead(2)` 移除 cutscene 角色
-- 末段 `fd2_place_spawn_group_and_dump_tmp(5)` 讓出場群組 5 進場
-- `fd2_set_bgm_track_with_fade(-1, 0)` 停 BGM
-- `cutscene_event_state=1`；`fd2_cutscene_event_trigger(0x62)` 結束 intro
+這張地圖沒有群組 0，人物都由開場函式分批放置。名單中另有從不出場的單位，見 [C035](../cut_content/story.md#c035-序章草地場景名單中沒有出場的五名夥伴與十三個單位)。
 
-#### Phase D — 第 1 章正式戰鬥（`current_chapter_id = 0`）
+10. 鏡頭移到 (5,0x2A)，放置群組 1：索爾（單位 0）與亞雷斯（1）。過場 0x5A 讓兩人從地圖右側走進來，第 0 頁：索爾想再比一場劍。
+11. 過場 0x5B：索爾往下、往右各走一格，亞雷斯跳了一下。第 1 頁：亞雷斯看到東西。
+12. 過場 0x5C：索爾往左走一格。第 2 頁：索爾問怎麼了。
+13. 放置群組 3：倒在地上的人（單位 2，0x4B）與蓋亞（單位 3），鏡頭移到 (4,0x29)。第 3 頁：兩人發現有人昏倒。
+14. 過場 0x5D：索爾與亞雷斯走近，蓋亞走上前來。第 4 頁：蓋亞警告兩人不要再接近。
+15. `fd2_mark_char_as_dead(2)` 讓倒地的人離場，放置群組 5，在同一格換成站著的悠妮（單位 4）。第 5 頁：悠妮醒來。推論：單位 0x4B 就是昏倒的悠妮，因為它的地圖小圖是躺著的紅髮人物，髮色與服裝和悠妮的小圖相同，出場位置也同樣是 (5,0x2C)。
+16. 過場 0x5E、0x5F、0x60、0x61 之後依序顯示第 6、7、8、9 頁：索爾問悠妮的來歷，悠妮要蓋亞回答，蓋亞指出馬拉大陸的方向，索爾答應送她回家，亞雷斯決定同行。
+17. 音樂淡出，過場 0x62 讓四人一起往右離開，畫面變暗。
 
-先初始化 4 個 runtime char，**再**呼叫 `fd2_init_battle_state_for_chapter`（進入正式戰鬥模式、
-FDTXT 切到 entry 1）：
+**第 1 章**（chapter_id 0，0x327EB 起）
 
-- `fd2_init_runtime_char_from_base_growth(0)` — 索爾
-- `fd2_init_runtime_char_from_base_growth(9)` — 悠妮（預初始化，稍後 `fd2_mark_char_as_dead(9)` 標未上場）
-- `fd2_init_runtime_char_from_base_growth(4)` — 亞雷斯
-- `fd2_init_runtime_char_from_base_growth(0x1E=30)` — 蓋亞
-- `fd2_init_battle_state_for_chapter`
-- `fd2_pan_cursor_and_window(4, 0xC)`
-- `fd2_cutscene_event_trigger(0)` + `fd2_display_dialog_scene(page=0)`（entry 1）
-- `fd2_animate_party_addition_with_appear_effect(1)` + `fd2_cutscene_event_trigger(1)`
-- `fd2_animate_party_addition_with_appear_effect(2)` + `fd2_cutscene_event_trigger(2)`
-- `fd2_display_dialog_scene(page=1)`
-- `fd2_cutscene_event_trigger(5)` + `fd2_mark_char_as_dead(9)` — 悠妮退場
-- `fd2_composite_battle_frame(0)`；`fd2_display_dialog_scene(page=2)`
-- `fd2_clear_all_chars_facing`；`fd2_pan_cursor_to_char(0)` 鏡頭聚焦索爾
-- `party_total_gold = 0`
+18. `fd2_init_runtime_char_from_base_growth` 依序讓索爾、悠妮、亞雷斯、蓋亞加入隊伍名單，再載入戰場。
+19. 鏡頭移到 (4,0x0C)。過場 0 讓四人一起往上走 6 格，索爾左右張望。第 0 頁：眾人決定在島上休息。
+20. 鏡頭移到 (0,0)，`fd2_animate_party_addition_with_appear_effect` 以閃光放出群組 1（單位 4～7），過場 1 讓他們往下走 1 格。
+21. 鏡頭移到 (0,0x0F)，以閃光放出群組 2（單位 8～11），過場 2 讓他們散開走近。第 1 頁：盜賊發現獵物，單位 9 說要去通報老大。
+22. 過場 5 讓單位 9 往下走 4 格，`fd2_mark_char_as_dead(9)` 讓他離場。
+23. 第 2 頁：盜賊要索爾等人交出錢財，雙方開打。
+24. 所有單位轉回朝下，游標移到索爾身上，隊伍金錢設成 0。
 
-### Dialog page 引用
+### 結尾函式
 
-| 來源 | FDTXT entry | Pages 順序 |
+1. 顯示第 9 頁：哈瓦特請眾人帶哈諾同行。
+2. `fd2_save_runtime_char_to_template` 把戰場上的成長寫回隊伍名單。
+3. `data_fd2_chapter_current_chapter_id` 改成 1，也就是第 2 章。
+
+結尾沒有過場與新加入的角色，也不檢查哈諾有沒有登場。
+
+### 對話頁的來源
+
+第 1 章的對話是 FDTXT.DAT 第 1 筆，共 12 頁：
+
+| 頁 | 顯示的時機 |
+|---|---|
+| 0、1、2 | 開場（0x3286E、0x328EC、0x32952） |
+| 11、3 | 第 3 回合事件 0x00，先第 11 頁再第 3 頁（0x34248、0x342A6） |
+| 4 | 第 4 回合事件 0x01（0x34313） |
+| 5 | 第 5 回合事件 0x02（0x34375 跳到 0x3430D） |
+| 6 | 第 6 回合事件 0x03（0x343DD 跳到 0x3430D） |
+| 7 | 哈諾被打倒時的事件 0x04（0x34419） |
+| 8 | 盜賊頭目被打倒時，由掉落物顯示 |
+| 9 | 結尾（0x22F1F） |
+| 10 | 不會顯示，見 [C017](../cut_content/story.md#c017-前六章不會出現的索爾台語台詞) |
+
+序章的對話全文見 [`endgame_text.md`](../assets/text/endgame_text.md#entry-33序章第一幕)：
+
+| 筆 | 頁 | 顯示的時機 |
 |---|---|---|
-| Phase A+B (prologue) | 33 | 0, 1, 2, 3, 4, 5 |
-| Phase C (prologue 地圖 2) | 32 | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 |
-| Phase D (正式戰鬥) | 1 | 0, 1, 2 |
-| End | 1 | 9 |
+| 33 | 0、1 | 序章第一幕，王座廳（0x32382、0x323CB） |
+| 33 | 2、3、4、5 | 序章第一幕，戶外（0x3244D、0x32488、0x324C3、0x324FE） |
+| 32 | 0～4 | 序章第二幕，悠妮醒來之前（0x32586、0x325C1、0x325FC、0x32643、0x3267E） |
+| 32 | 5～9 | 序章第二幕，悠妮醒來之後（0x326C3、0x326FE、0x32739、0x32774、0x327AF） |
+| 32 | 10 | 不會顯示，見 [C036](../cut_content/story.md#c036-序章結尾沒有播出的三句對話) |
 
-### char_id 初始化序列
+## 事件
 
-`fd2_init_runtime_char_from_base_growth` 呼叫順序：
-- char_id 0 → 索爾 (主角)
-- char_id 9 → 悠妮 (預初始化即標 dead，ch2+ template 用)
-- char_id 4 → 亞雷斯
-- char_id 0x1E (30) → 蓋亞 (cutscene NPC，攻略未直接提)
+FDFIELD.DAT 第 1 筆。觸發的機制見 [`field.md`](../program_info/field.md#劇情事件怎麼觸發)。這一章沒有踩格事件，也沒有放在寶物格上的事件。
 
-哈諾 (char_id 1) 由 FDFIELD turn-event handler 0x00 在 turn 3 觸發加入，
-不在本 init handler 內。
-
-### Cutscene events
-
-該章用到的 `fd2_cutscene_event_trigger` 呼叫：
-`0x00, 0x01, 0x02, 0x05, 0x5A, 0x5B, 0x5C, 0x5D, 0x5E, 0x5F, 0x60, 0x61, 0x62,
- 0x63 (=99), 0x64 (=100), 0x65, 0x66, 0x67, 0x68, 0x69`
-
-- `0x00..0x05` = 普通章節 walk-animation (多章共用)
-- `0x5A..0x69` = ch1 prologue/intro 專用 walk-animation
-- `0x63=99` 與 `0x64=100` 在 binary 顯示為十進位
-
-每 event 對應 `data_fd2_chapter_cutscene_event_script_ptr_table_106[event_id] @ 0x627D8` 的 walk-animation
-script (`[n_groups][group: walk_count|step_count|{char_idx,dir}*N]+`)。
-
-### Post-action handler
-
-`data_fd2_chapter_post_action_handler_table[0]` 指向 `fd2_check_battle_end_default_handler`，
-無自訂勝負條件：所有 team-0 死 → win，索爾 (char_id 0) 死 → lose。
-
-攻略提到的 reinforcement events 由 FDFIELD event script (turn-event hooks) 處理，
-**不是** post_action_handler。
-
-### End handler events
-
-`fd2_chapter_01_end @ 0x22EF6` — 最簡單的 end handler 之一：
-
-1. `fd2_display_dialog_scene(page=9)` — 第 1 章結局對話 (entry 1 page 9)
-2. `fd2_save_runtime_char_to_template` — 把 runtime party 狀態存回 template
-3. `current_chapter_id = 1` — 推進到第 2 章
-
-無 cutscene、無資源 reload、無加入新角色。
-
-## FDFIELD event script
-
-FDFIELD entry idx **1**（= chapter_id × 3 + 1，chapter_id = 0），entry size 937 bytes；
-`party_member_count` = 4，`char_spawn_count` = 30（loader 依此 count 迭代，不靠 race_id sentinel）；
-file 實含 31 個 record slot，末筆（idx 30）是與已載入 record 26–29 相同的重複士兵 record
-（char_id 0x4C = enemy_data[8]、race_id 0x0A），因 count 上限 30 而永不 load。
-header layout 見 `resource_info/fdfield.md`。
-
-4 / 16 active turn-event hooks（其餘 12 為 sentinel）：
-
-| turn | phase | event_code | handler 位址 | 語意 |
-|---|---|---|---|---|
-| 3 | 1 (end_of_player_turn) | 0x00 | `0x000341DB` | 哈諾加入 (`fd2_init_runtime_char_from_base_growth(1)` + cutscene 7/8 + dialog 0xB, 3) |
-| 4 | 0 (enemy_turn_intro) | 0x01 | `0x000342B5` | 出場群組 4（spawn record 10–13，4 名盜賊 LV2）以出場動畫登場 + cutscene 3 + dialog 4 |
-| 5 | 0 (enemy_turn_intro) | 0x02 | `0x0003431D` | 出場群組 5（spawn record 14–18，盜賊頭目 LV3 與 4 名盜賊 LV2）以出場動畫登場 + cutscene 4 + dialog 5 |
-| 6 | 1 (end_of_player_turn) | 0x03 | `0x00034377` | portrait race=6 swap + cutscene 6 + dialog 6 — 場景過場 |
+| 觸發 | 編號 | 函式 | 內容 |
+|---|---|---|---|
+| 第 3 回合友軍行動前 | 0x00 | `fd2_chapter_event_handler_00__ch1_dialog_with_state` @ 0x341DB | 哈諾加入隊伍名單。放置群組 3（哈諾，單位 0x0C），過場 7 讓他往下走 2 格、左右張望，顯示第 11 頁。再放置群組 7（哈瓦特，單位 0x0D），過場 8 讓他走出來，顯示第 3 頁。兩人從第 4 回合起可以操作 |
+| 第 4 回合敵方行動前 | 0x01 | `fd2_chapter_event_handler_01__ch1_dialog_with_state` @ 0x342B5 | 鏡頭移到 (11,16)，以閃光放出群組 4 的 4 名盜賊，過場 3 讓他們前進，顯示第 4 頁 |
+| 第 5 回合敵方行動前 | 0x02 | `fd2_chapter_event_handler_02__ch1_dialog_with_state` @ 0x3431D | 鏡頭移到 (0,16)，以閃光放出群組 5 的盜賊頭目與 4 名盜賊，過場 4 讓他們前進，顯示第 5 頁 |
+| 第 6 回合友軍行動前 | 0x03 | `fd2_chapter_event_handler_03__ch1_dialog_with_state` @ 0x34377 | 鏡頭移到 (11,11)，在 (23,14) 同一格放出群組 6 的 4 名海防隊士兵，過場 6 讓他們往左走進來並散開，顯示第 6 頁 |
+| 哈諾被打倒 | 0x04 | `fd2_chapter_event_handler_04__ch1_hawat_berserk` @ 0x343E2 | 把哈瓦特（單位 0x0D）改成友軍，顯示第 7 頁 |
+| 盜賊頭目被打倒 | — | 沒有函式，掉落物的種類是對話 | 顯示第 8 頁 |
 
 ## 對話
-
-本章正式戰鬥的對話文字 12 pages 來自 FDTXT.DAT entry 1。Init Phase D 引用 page 0/1/2，
-End handler 引用 page 9，其餘 pages 由 FDFIELD turn-event handler 內部
-`fd2_display_dialog_scene` 引用。prologue 階段（Phase A+B / Phase C）另引用 FDTXT entry 33
-與 entry 32 的對白，屬 ch1 prologue / intro 專用內容。下列 transcript 以 entry 1（pages 0–11）為主。
 
 ### Page 0
 
