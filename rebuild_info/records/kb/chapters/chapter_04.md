@@ -33,7 +33,9 @@ commit：bb18ecae1
 | 群組 1 由開場函式在第 0 頁對話之後放 | src src/field/chinit.c:336-339 fd2_chapter_04_init；ghidra 0x32FF6, 0x33008-0x3300A fd2_chapter_04_init | 修改 | 原文沒有寫由誰放 |
 | 群組 2 由事件 0x0B 在第 4 回合友軍行動前放 | data FDFIELD.DAT[10]+0x03-0x05；ghidra 0x3456F-0x34571 fd2_chapter_event_handler_0b__ch4_dialog；ghidra 0x1A4C5-0x1A4C7 fd2_run_full_turn_cycle | 修改 | 原文沒有寫由誰放 |
 
-## L22-24 3:8513c99f22a8
+## L22-24 3:8e6e3a29663a
+
+commit：400e9ba2f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -41,7 +43,7 @@ commit：bb18ecae1
 | 獸人之後可能改成逃走 | src src/field/chevt1.c:592-593 fd2_chapter_event_handler_0c__ch4_orc_flee | 修改 | 原文沒有寫 |
 | 僧侶會治療術，魔法師會火炎術 | data FDFIELD.DAT[10]+0x1E2-0x1E5；data FDFIELD.DAT[10]+0x216-0x219；src src/include/common.h:606-619；src src/spell/spellsel.c:47-47 | 修改 | 原只寫僧侶的治療術，補上魔法師 |
 | 單位數值 | repo assets/enemies.md | 改成連結 | 數值的正本 |
-| 紀錄 21～39 的出場群組是 0xFF，沒有函式會放，是填空位的重複資料 | data FDFIELD.DAT[10]+0x2A5-0x492；src src/rsrc/rsrc.c:501-514 fd2_place_spawn_group_and_dump_tmp；repo cut_content/_index.md | 修改 | 原寫「race_id 0xFF 保留記錄」；+0x15 是出場群組，不是種族 |
+| 紀錄 21～39 的出場群組是 0xFF，沒有函式會放，是填空位的資料，幾乎相同，都是敵方的鐵諾 | data FDFIELD.DAT[10]+0x2A5-0x492；run 用 python 逐筆解出 19 筆，都是 team 0、char_id 0x02，只有紀錄 21 的 +0x13 是 19，其餘是 0；src src/rsrc/rsrc.c:501-514 fd2_place_spawn_group_and_dump_tmp；repo cut_content/_index.md | 修改 | 原寫「race_id 0xFF 保留記錄」；+0x15 是出場群組，不是種族；補上是哪個單位 |
 
 ## L28-35 8:3d45451c8e02
 
@@ -75,13 +77,16 @@ commit：bb18ecae1
 | 武器店與道具店的清單 | ghidra 0x623CE-0x623E1 data_fd2_chapter_town_metadata_table；repo assets/proper_nouns.md | 修改 | 原列的是第 5 章的清單（長劍、刺矛、騎槍、環狀甲、解毒劑等） |
 | 神秘商店的按鍵與清單 | ghidra 0x623CC-0x623CD, 0x623E2-0x623E9 data_fd2_chapter_town_metadata_table；src src/field/chtrans.c:484-490 fd2_chapter_transition_menu；src src/include/ui_menu.h:23-31 | 修改 | 原寫 Shift+F4 與三種藥水、生命之實，那是第 5 章的；本章的掃描碼是 0x6A，游標要停在 2（出口） |
 
-## L59-64 6:f0fa1ef8d556
+## L59-64 6:8af7eee274f8
+
+commit：400e9ba2f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 只用一般判定 | ghidra 0x51B25 data_fd2_chapter_post_action_handler_table；src src/battle/btl_turn.c:358-403 fd2_check_battle_end_condition；repo program_info/field.md | 改成連結 | 原列了函式表項目與函式名稱，正本在 field.md；補上勝利條件 |
 | 逃離戰場的獸人視同陣亡 | src src/battle/btl_ai.c:759-768 fd2_enemy_turn_action_dispatcher；src src/battle/btl_turn.c:311-314 fd2_mark_char_as_dead；src src/battle/btl_turn.c:365-373 fd2_check_battle_end_condition | 修改 | 原文沒有寫，補上 |
-| 第 4 回合我方行動結束前打倒 17 名敵人就直接過關 | src src/battle/btl_turn.c:363-373 fd2_check_battle_end_condition；ghidra 0x1A4C5-0x1A4C7 fd2_run_full_turn_cycle；ghidra 0x1197B fd2_game_main_loop；data FDFIELD.DAT[10]+0x03-0x05 | 修改 | 原文沒有寫，補上 |
+| 獸人出場前打倒 17 名敵人就直接過關 | src src/battle/btl_turn.c:363-373 fd2_check_battle_end_condition；ghidra 0x1197B fd2_game_main_loop；data FDFIELD.DAT[10]+0x03-0x05 | 修改 | 原文沒有寫，補上 |
+| 例外：第 4 回合由我方最後一個能行動的單位打倒最後一名敵人時，獸人仍會出場，戰鬥繼續 | ghidra 0x1197B, 0x11985 fd2_game_main_loop；ghidra 0x135AF-0x135C5 fd2_check_all_player_acted_or_incapacitated；ghidra 0x1A4C7, 0x1A4D1, 0x1A4D9 fd2_run_full_turn_cycle；ghidra 0x1A94D fd2_tick_status_effects_and_show_messages；src src/battle/btl_turn.c:222-246 fd2_check_all_player_acted_or_incapacitated | 修改 | 判定勝利之後不看結束碼就跑回合循環，先放出獸人再重新判定，結束碼改回 0；依 asm，沒有實跑 |
 | 死於中毒的敵人不留道具也不觸發劇情 | ghidra 0x1A941 fd2_tick_status_effects_and_show_messages；src src/battle/btl_turn.c:531-534 fd2_collect_pending_death_drops；repo program_info/known_bugs.md | 改成連結 | 原文沒有寫，只寫本章的後果並連到正本 |
 | 哈諾不在時，第 0、4 頁的台詞顯示索爾的頭像 | data FDTXT.DAT[4]+0x0E-0xE1；data FDTXT.DAT[4]+0x25C-0x32B；src src/battle/btl_turn.c:166-195 fd2_find_char_by_id_or_template；repo program_info/known_bugs.md | 改成連結 | 原文沒有寫；兩頁都有以角色編號 1 指定的說話者 |
 
