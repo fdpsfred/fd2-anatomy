@@ -10,7 +10,9 @@ commit：256334f42
 | 謝多與精靈被「死亡骷髏」與沼澤怪物圍攻，眾人相助；精靈奉命向哈斯米爾求援 | data FDTXT.DAT[20]；src src/field/chinit.c:906-912 fd2_chapter_19_20_21_init_shared | 修改 | 原稱「救援精靈族並招募忍者謝多」，沒有寫精靈為什麼在這裡與之後要去哪裡 |
 | 夠快結束戰鬥時遇到達克塞 | ghidra 0x23FFE-0x24005 fd2_chapter_20_end；data FDTXT.DAT[20] | 保留 | |
 
-## L8-14 6:64a5554c3e62
+## L8-14 6:88e6020c124a
+
+commit：e94df8189
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -18,7 +20,8 @@ commit：256334f42
 | 過關時謝多一定還活著 | ghidra 0x209D8-0x209E6 fd2_chapter_20_post_action | 修改 | 原文沒有寫 |
 | 達克塞要在第 15 回合以內過關才加入 | ghidra 0x23FFE-0x24005, 0x240BC-0x240BE fd2_chapter_20_end | 修改 | 原以程式的比較式寫條件，另一處又寫成「16 回合內」 |
 | 謝多先加入再寫回，戰鬥中的成長與道具會保留 | ghidra 0x23FF1-0x23FF9 fd2_chapter_20_end；src src/save/save.c:34-69 fd2_save_runtime_char_to_template | 修改 | 原文沒有寫 |
-| 達克塞加入時等級 5，裝備毒爪與妖魔鬥服 | ghidra 0x62041-0x62058；src src/battle/btl_init.c:287-354 fd2_init_runtime_char_from_base_growth | 修改 | 原文沒有寫 |
+| 達克塞加入時等級 10，裝備毒爪與妖魔鬥服 | ghidra 0x62041-0x62058；ghidra 0x112EE, 0x113BA-0x113BE fd2_init_runtime_char_from_base_growth；src src/battle/btl_init.c:287-354 fd2_init_runtime_char_from_base_growth | 修改 | 原文沒有寫；等級是基礎表的 +0x02，+0x07 的 5 是移動力 |
+| 出場紀錄的等級 5 只屬於演出用的單位，不帶進隊伍 | data FDFIELD.DAT[58]+0x751-0x76A；ghidra 0x23FF9, 0x240BE-0x240F9 fd2_chapter_20_end | 修改 | 原文沒有寫；寫回名單在他登場之前，之後沒有再寫回 |
 
 ## L18-26 6:f6b4bd898192
 
@@ -88,14 +91,17 @@ commit：256334f42
 | --- | --- | --- | --- |
 | 開場的步驟、順序與參數 | src src/field/chinit.c:906-912 fd2_chapter_19_20_21_init_shared；ghidra 0x33470-0x3347A fd2_chapter_13_init；ghidra 0x3344D-0x33466 fd2_chapter_12_init；ghidra 0x33140-0x3314A fd2_chapter_05_init | 保留 | |
 
-## L134-149 16:87029d11ec36
+## L134-149 16:45d25897e640
+
+commit：e94df8189
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 變暗、清除已行動旗標、排定人物的位置與面向 | ghidra 0x23EBA-0x23F1F fd2_chapter_20_end | 保留 | |
 | 四張表的位址與大小 | ghidra 0x521F6 data_fd2_chapter_ch20_end_scene1_char_pos_x_table；ghidra 0x52206 data_fd2_chapter_ch20_end_scene1_char_pos_y_table；ghidra 0x52216 data_fd2_chapter_ch20_end_scene2_char_pos_x_table；ghidra 0x5221F data_fd2_chapter_ch20_end_scene2_char_pos_y_table | 保留 | |
 | 視窗與游標移到 (26,31)，恢復亮度，停 200 毫秒 | ghidra 0x23F21-0x23F7B fd2_chapter_20_end | 保留 | |
-| 過場腳本 0x3B～0x3E 的動作 | ghidra 0x62F8D-0x62FF7；src src/field/chtrans.c:50-190 fd2_cutscene_event_trigger | 修改 | 原只列編號 |
+| 陣亡的精靈看不到，只有還活著的走出畫面 | ghidra 0x127C2-0x127CF fd2_composite_all_chars_overlay | 修改 | 原文沒有寫；畫單位時略過陣亡的 |
+| 過場腳本 0x3B～0x3E 的動作；0x35 號精靈本來就在最下面一列，只往左走 | ghidra 0x62F8D-0x62FF7；src src/field/chtrans.c:50-190 fd2_cutscene_event_trigger | 修改 | 原只列編號 |
 | 達克塞放在 (25,36) | data FDFIELD.DAT[59]+0x194-0x197；ghidra 0x2400B-0x2400D fd2_chapter_20_end | 修改 | 原文沒有寫 |
 | 單位 1 是悠妮 | ghidra 0x31CE6-0x31D34 fd2_run_recruitment_or_branch_screen；ghidra 0x32801 fd2_chapter_01_init；src src/rsrc/rsrc.c:422-452 fd2_load_chapter_battle_data | 修改 | 原文沒有寫；隊伍 16 人以下時依加入順序，她也是第 2 個 |
 | 對話、兩人加入、第 13 頁一定顯示、章節加 1 | ghidra 0x23F9A-0x240ED fd2_chapter_20_end | 保留 | |
