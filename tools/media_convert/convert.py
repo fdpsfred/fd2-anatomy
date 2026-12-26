@@ -268,7 +268,7 @@ def items(words: list[str]) -> set[tuple[str, tuple[int, ...]]]:
     """The file and numbers of every item from_words puts in what it makes."""
     args = _parser().parse_args(words)
     lists = [(n,) if isinstance(n, int) else n for n in args.number]
-    if args.over is not None:
+    if args.over is not None and lists:
         lists[-1] = (*lists[-1], args.over)
     return {(args.file.upper(), i) for i in product(*lists)}
 

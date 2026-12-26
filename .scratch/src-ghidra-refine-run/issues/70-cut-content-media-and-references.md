@@ -22,4 +22,4 @@ Blocked by: 43, 44
 - 第 43 張交接：C001a 的三張圖已由 `resource_info/fdother.md` 引用（`resource_info/img/fdother_dead_*.png`），不必再產生一份。
 - 結論：69 個素材（65 張 PNG、4 個 WAV）在 `cut_content/media/`，產生與檢查用 `python tools/cut_content/media.py make`、`check`，寫法見 `cut_content/_index.md`「條目的寫法」。沒有條目以樂曲為素材，所以沒有 MIDI。文字寫在條目裡，或連到 `assets/text/` 的全文。
 - C001a 的三張圖沿用 `resource_info/img/`，不在素材清單裡，`check` 不檢查它們。
-- 改了主題檔的「素材」一行，要再跑 `media.py check`。圖與說明是否相符、表格中列的項目、文字的說話者與換行，`check` 不檢查，要由人核對。
+- 改了主題檔的「素材」一行，要再跑 `media.py check`。圖與說明是否相符、表格中列的項目、文字的說話者、換行與頁碼，`check` 不檢查，要由人核對。

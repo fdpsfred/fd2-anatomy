@@ -77,6 +77,8 @@ class Files(Folder):
         self.assertNames("0x999", "素材沒有寫", "0x3a")
         self.write("media/_index.md", LIST.replace("0x05 0x3A", "0x05 --wrong"))
         self.assertNames("c067-arm.png", "0x3a")
+        self.write("media/_index.md", LIST.replace("0x05 0x3A", "--over 3"))
+        self.assertNames("c067-arm.png", "0x3a")
         self.write("media/_index.md", LIST.replace("0x05 0x3A", "0x1F 0"))          # a sound
         self.assertNames(".wav", "素材沒有寫", "0x3a")
 
@@ -208,6 +210,10 @@ class Named(Folder):
         self.assertNames()
         self.point(shown + "TAI.DAT 第 44 張；第0x33筆第2個取樣；TAI.DAT 第 38 及 40 筆；FDMUS.DAT 第 3 首")
         self.assertNames("第 44 張", "第0x33筆", "第2個", "第 38 及", "第 3 首")
+
+    def test_a_range_runs_upwards(self):
+        self.point("FDOTHER.DAT 第 0x05 筆第 0x3A 格（圖）；FDTXT.DAT 第 0 筆第 0x105～0x101 頁")
+        self.assertNames("第 0x105～0x101 頁")
 
     def test_a_number_can_start_with_zeros(self):
         self.point("FDOTHER.DAT 第 0005 筆第 0x3A 格（圖）；第 2 關打第 1 次，第 3 名；第 4 幕")

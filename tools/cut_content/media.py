@@ -83,9 +83,12 @@ def point(lines: list[str]) -> str:
 
 
 def spread(numbers: str) -> list[int]:
+    """Every number of a list with ranges; none when a range runs downwards."""
     out: list[int] = []
     for part in re.split(" *[、與] *", numbers):
         ends = [convert.number(n) for n in re.split(" *～ *", part)]
+        if ends[-1] < ends[0]:
+            return []
         out += range(ends[0], ends[-1] + 1)
     return out
 
@@ -98,7 +101,8 @@ class Item(NamedTuple):
 
 
 def named(point: str) -> tuple[list[Item], list[str]]:
-    """The items the 素材 point of an entry names, and those that do not say which file or entry they are in. What stands
+    """The items the 素材 point of an entry names, and those that do not say which file or entry they are in
+    or whose range runs downwards. What stands
     in brackets only describes."""
     out: list[Item] = []
     stray: list[str] = []
@@ -123,6 +127,9 @@ def named(point: str) -> tuple[list[Item], list[str]]:
             stray.append(m[0])
             continue
         numbers, what = (m[2], m[3]) if m[2] else (m[5], m[4])
+        if not spread(numbers):
+            stray.append(m[0])
+            continue
         if what in GROUPS:
             if used:
                 groups = []
@@ -198,7 +205,7 @@ def entry_problems(root: Path, known: dict[str, str]):
     yield from (f"{f}：條目 {n} 沒有引用它" for f in sorted(known) if f not in told.get(n := owner(f), ()))
     for n, (doc, lines, prose) in entries.items():
         items, stray = named(point(prose))
-        yield from (f"{n}：素材的「{s}」沒有寫是哪個檔的第幾筆" for s in stray)
+        yield from (f"{n}：素材的「{s}」沒有寫是哪個檔的第幾筆，或範圍寫反了" for s in stray)
         if told[n] and not items and not any(l.lstrip().startswith("|") for l in prose):
             yield f"{n}：附了圖或音效，素材沒有寫是哪一項"
         if items:
