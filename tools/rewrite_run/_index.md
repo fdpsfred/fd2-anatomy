@@ -54,7 +54,7 @@ python tools/rewrite_run/test_<名稱>.py [-k 類別]
 | --- | --- |
 | `test_rewrite_wf.py`、`test_problems.py`、`test_run_report.py`、`test_census.py`、`test_static_only.py` | 不需要外部工具 |
 | `test_detached.py` | 會啟動真實的 Windows 行程，約 12 秒 |
-| `test_plan.py` | Ghidra，約 8 分鐘；`test_plan.py RegisterState Families` 只跑不需要 Ghidra 的部分 |
+| `test_plan.py` | Ghidra，約 8 分鐘；`test_plan.py RegisterState Families Renamed` 只跑不需要 Ghidra 的部分 |
 | `test_merge_queue.py` | `-k Unit` 不建置；`-k Queue` 在暫存的主線分支上實際建置與合併，需要 DOSBox-X、Watcom、Ghidra |
 | `test_ghidra_sync.py` | `-k Ops` 不需要 Ghidra；`-k Live` 需要，寫入全部回滾 |
 | `test_rename.py` | `-k Text` 不需要外部工具；`-k Live` 需要 DOSBox-X、Watcom、Ghidra，寫入全部回滾 |

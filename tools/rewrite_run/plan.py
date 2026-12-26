@@ -310,13 +310,15 @@ def collect_occurrences(out: Path) -> Occurrences:
 # ---------------------------------------------------------------------------------------------
 # packages
 
-def assign_followups(rows: list[dict], units: list[dict]) -> dict[str, list[tuple[dict, list[str]]]]:
+def assign_followups(rows: list[dict], units: list[dict],
+                     renames: list[tuple[str, str]]) -> dict[str, list[tuple[dict, list[str]]]]:
     """unit -> [(row, members the row names)]: the unit in the row's unit column, and every unit
-    with a member the text names (fd2_ names, whole identifiers)."""
+    with a member the text names (fd2_ names, whole identifiers; a name from before a logged
+    rename is the function's name of today)."""
     unit_of = {m: u["unit"] for u in units for m in u["members"]}
     out: dict[str, list] = collections.defaultdict(list)
     for r in rows:
-        named = [f for f in dict.fromkeys(FUNC_NAME.findall(r["text"])) if f in unit_of]
+        named = [f for f in dict.fromkeys(C.renamed(x, renames) for x in FUNC_NAME.findall(r["text"])) if f in unit_of]
         targets = collections.OrderedDict()
         if r["unit"] in {u["unit"] for u in units}:
             targets[r["unit"]] = []
@@ -325,6 +327,18 @@ def assign_followups(rows: list[dict], units: list[dict]) -> dict[str, list[tupl
         for u, fs in targets.items():
             out[u].append((r, fs))
     return out
+
+
+def assign_reminders(rows: list[dict], units: list[dict],
+                     renames: list[tuple[str, str]]) -> tuple[dict[str, list[dict]], list[dict]]:
+    """(unit -> its rows, the rows of no unit) by the member in the row's func column, which may be
+    a name from before a logged rename."""
+    unit_of = {m: u["unit"] for u in units for m in u["members"]}
+    out, left = collections.defaultdict(list), []
+    for r in rows:
+        u = unit_of.get(C.renamed(r["func"], renames))
+        (left if u is None else out[u]).append(r)
+    return out, left
 
 
 def build_package(u: dict, total: int, kinds: dict, fups: list, rems: list[dict], occ: Occurrences,
@@ -446,16 +460,10 @@ def plan(out: Path, records: Path = RECORDS, occ: Occurrences | None = None,
     merged_now = set(C.done_units(REPO, C.MERGE_TRAILER))
     occ = occ or collect_occurrences(out)
     fups = followups_36()
-    rems = reminders()
-    by_unit_f = assign_followups(fups, units)
-    unit_of = {m: u["unit"] for u in units for m in u["members"]}
-    by_unit_r = collections.defaultdict(list)
-    unassigned = []
-    for r in rems:
-        if r["func"] in unit_of:
-            by_unit_r[unit_of[r["func"]]].append(r)
-        else:
-            unassigned.append(("reminder", r["n"], f"{r['func']} is no member of any unit"))
+    renames = C.read_renames(REPO)
+    by_unit_f = assign_followups(fups, units, renames)
+    by_unit_r, left = assign_reminders(reminders(), units, renames)
+    unassigned = [("reminder", r["n"], f"{r['func']} is no member of any unit") for r in left]
     covered = {r["n"] for v in by_unit_f.values() for r, _ in v}
     unassigned += [("followup", r["n"], "no unit and no member named") for r in fups if r["n"] not in covered]
     datarec = data_records(records)

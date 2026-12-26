@@ -2,9 +2,10 @@
 
     python tools/rewrite_run/test_plan.py
 
-The classes RegisterState and Families need no Ghidra (python tools/rewrite_run/test_plan.py
-RegisterState Families): the format checks of the register-state record and of the families of the
-ticket 63 units on made-up rows, and the family section of a package.
+The classes RegisterState, Families and Renamed need no Ghidra (python tools/rewrite_run/test_plan.py
+RegisterState Families Renamed): the format checks of the register-state record and of the families of
+the ticket 63 units on made-up rows, the family section of a package, and the follow-ups and reminders
+that name a function by a name it had before a logged rename.
 
 One real plan into workspace/rewrite_run/test/plan/ (about 8 minutes: the roll-call, the worklist
 and tools/proper_noun_occurrences/), then:
@@ -94,6 +95,33 @@ def register_rows_by_group() -> dict[str, list[str]]:
         if r["group"] != "-":
             out.setdefault(r["group"], []).append(r["func"])
     return out
+
+
+def today(name: str) -> str:
+    """The name now of a function some record calls by the name of its time."""
+    for old, new in C.read_renames(REPO):
+        if name == old:
+            name = new
+    return name
+
+
+class Renamed(unittest.TestCase):
+    """Rows written before a rename go to the unit of the function under its name of today (no Ghidra)."""
+    UNITS = [{"unit": "fd2_a", "members": ["fd2_c", "fd2_d"]}, {"unit": "fd2_e", "members": ["fd2_e"]}]
+    LOG = [("fd2_a", "fd2_b"), ("fd2_b", "fd2_c"), ("fd2_gone", "library_function")]
+
+    def test_followups(self):
+        rows = [{"n": "1", "unit": "fd2_none", "text": "fd2_a and fd2_b differ from fd2_e"},
+                {"n": "2", "unit": "fd2_a", "text": "fd2_d"}, {"n": "3", "unit": "fd2_none", "text": "fd2_gone"}]
+        got = P.assign_followups(rows, self.UNITS, self.LOG)
+        self.assertEqual({u: [(r["n"], fs) for r, fs in v] for u, v in got.items()},
+                         {"fd2_a": [("1", ["fd2_c"]), ("2", ["fd2_d"])], "fd2_e": [("1", ["fd2_e"])]})
+
+    def test_reminders(self):
+        rows = [{"n": str(i), "func": f} for i, f in enumerate(["fd2_a", "fd2_b", "fd2_c", "fd2_e", "fd2_gone"], 1)]
+        got, left = P.assign_reminders(rows, self.UNITS, self.LOG)
+        self.assertEqual({u: [r["n"] for r in v] for u, v in got.items()}, {"fd2_a": ["1", "2", "3"], "fd2_e": ["4"]})
+        self.assertEqual([r["n"] for r in left], ["5"])
 
 
 class RegisterState(unittest.TestCase):
@@ -254,12 +282,6 @@ class Plan(unittest.TestCase):
     def test_units_are_stage1_with_register_groups_merged(self):
         # the history has the names of its time; the plan has today's members under the units' first names
         log = C.read_renames(REPO)
-
-        def today(name: str) -> str:
-            for old, new in log:
-                if name == old:
-                    name = new
-            return name
         # a unit of the retired log is no unit any more: its function is library code
         retired = {u for u, _ in C.read_retired(REPO)}
         self.assertLessEqual(retired, set(stage1_history()))
@@ -290,7 +312,7 @@ class Plan(unittest.TestCase):
         self.assertTrue(log)
         for old, new in log:                       # a renamed function's unit is still called what it was
             if old in hist:
-                self.assertIn(new, got[old])
+                self.assertIn(today(old), got[old])
                 self.assertNotIn(new, got)
         # a unit no group touched keeps its stage-1 name
         untouched = {r: ms for r, ms in want.items() if r not in merged_roots}
@@ -373,7 +395,7 @@ class Plan(unittest.TestCase):
         self.assertTrue(rows)
         self.assertEqual(sorted(int(r["n"]) for r in rows), sorted(int(r["n"]) for r in P.followups_36()))
         for r in rows:
-            want = {unit_of[f] for f in re.findall(r"\bfd2_\w+", r["text"]) if f in unit_of}
+            want = {unit_of[f] for f in map(today, re.findall(r"\bfd2_\w+", r["text"])) if f in unit_of}
             if r["unit"] in texts:
                 want.add(r["unit"])
             self.assertTrue(want, r["n"])
@@ -382,7 +404,7 @@ class Plan(unittest.TestCase):
         rems = P.reminders()
         for r in rems:
             have = {u for u, t in texts.items() if re.search(rf"^- 第 {r['n']} 列 ", t, re.M)}
-            self.assertEqual(have, {unit_of[r["func"]]}, r["n"])
+            self.assertEqual(have, {unit_of[today(r["func"])]}, r["n"])
         self.assertEqual((TEST / "unassigned.tsv").read_text(encoding="utf-8"), "source\tn\twhy\n")
         # members without a src/ definition (an independent regex over src/) are named in their package
         defined = set()
