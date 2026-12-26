@@ -1,173 +1,198 @@
 # 第 21 章 — 亞述森林
 
-隊伍趕赴亞述森林，援救遭「死亡骷髏」傭兵集團圍攻的精靈族，與首領瑪爾決戰；章末祭司希爾法與神射手羅蘭無條件加入。若隊伍此時湊齊 6 件指定物品，會觸發隱藏的「天空之鑰」兌換儀式。
+一行人趕到亞述森林時，精靈長老希爾法、神射手羅蘭與族人正被「死亡骷髏」的首領瑪爾率隊包圍；瑪爾的雇主要的是希爾法本人。眾人殺入重圍擊敗瑪爾，
+戰後得知聖靈之塔三天前已經失守。希爾法還說出「天空之鑰」的來歷：它由一個黃金徽章與五顆魔法寶石組成，隊伍這時已經湊齊的話，當場就能合成。
+之後希爾法與羅蘭加入，一起前往巨塔。
 
 ## 加入角色
 
-| char_id | 角色 | 加入時機 | 條件 |
-|---|---|---|---|
-| 24 (0x18) | 祭司希爾法 | 章末 | 無條件 |
-| 23 (0x17) | 神射手羅蘭 | 章末 | 無條件 |
+| 角色 | 時機 | 條件 |
+|---|---|---|
+| 希爾法 (0x18) | 結尾加入隊伍（0x24312） | 無條件；他在戰鬥中陣亡就戰敗，所以過關時一定還活著 |
+| 羅蘭 (0x17) | 結尾加入隊伍（0x2431C） | 同上 |
+
+兩人從開場就由玩家操作。結尾先讓他們加入，再把戰場上的狀態寫回隊伍名單（0x24324），所以在這一章升的級、得到的道具都會保留。
+希爾法出場時等級 8，裝備力之杖 (0x3A) 與霧之袍 (0xA9)；羅蘭等級 7，裝備十字弓 (0x61) 與金鋼鎖甲 (0x97)。
 
 ## 敵人配置
 
-本章 FDFIELD entry 61 共 75 個會生成的 spawn 記錄（另有 5 筆 race_id 0xFF 保留記錄不生成）。含初始佈署與各回合援軍波次（波次時序見 §FDFIELD event script）。
+出場紀錄在 FDFIELD.DAT 第 61 筆，共 80 筆。各出場群組的時機：
 
-| enemy_data | 敵人 | 等級 | 數量 | AI |
+- 群組 0：載入戰場時。
+- 群組 1～4：第 2、4、6、8 回合敵方行動前，由事件 0x2F 依序放置（0x3512B），每次在地圖四個角落各放一隻魔鬼。
+
+紀錄 75～79 是盜賊 (0x60)，群組是 0xFF，沒有任何函式放置，只是填滿名單的空位，見 [cut_content 的排除清單](../cut_content/_index.md#排除清單)。
+
+表中的 AI 類別 0 會主動找對手攻擊；2 移動後打得到對手才出擊，否則留在原地；3 也會攻擊，打不到對手就走向指定的角色，見
+[battle.md](../program_info/battle.md#ai-類別)。單位的數值見 [enemies.md](../assets/enemies.md)。
+
+敵方：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 |
+|---|---|---|---|---|---|
+| 0 | 10 | 瑪爾 (0x78)，首領 | 16 | 1 | 2 |
+| 0 | 11～13 | 武術家 (0x64) | 11 | 3 | 0 |
+| 0 | 14～15 | 大祭師 (0x5F) | 11 | 2 | 0 |
+| 0 | 16～18 | 黑暗殺手 (0x63) | 11 | 3 | 0 |
+| 0 | 19～21 | 武術家 (0x64) | 11 | 3 | 2，第 3 回合改成 3，走向希爾法 |
+| 0 | 22～23 | 巫師 (0x5C) | 11 | 2 | 2，第 3 回合改成 3，走向希爾法 |
+| 0 | 24～26 | 黑暗殺手 (0x63) | 11 | 3 | 2，第 3 回合改成 3，走向希爾法 |
+| 0 | 27～30 | 巫師 (0x5C) | 12 | 4 | 2 |
+| 0 | 31～34 | 狂戰士 (0x51) | 10 | 4 | 2 |
+| 0 | 35～36 | 大祭師 (0x5F) | 12 | 2 | 2 |
+| 0 | 37～38 | 狙擊手 (0x59) | 12 | 2 | 2 |
+| 0 | 39～42 | 黑暗騎士 (0x55) | 12 | 4 | 3，走向索爾 |
+| 0 | 43～44 | 狙擊手 (0x59) | 11 | 2 | 3，走向索爾 |
+| 0 | 45～48 | 黑暗騎士 (0x55) | 12 | 4 | 3，走向約拿 |
+| 0 | 49～50 | 狙擊手 (0x59) | 11 | 2 | 3，走向約拿 |
+| 0 | 51～54 | 黑暗騎士 (0x55) | 12 | 4 | 2，第 3 回合改成 3，走向索爾 |
+| 0 | 55～58 | 黑暗騎士 (0x55) | 12 | 4 | 2，第 3 回合改成 3，走向約拿 |
+| 1 | 59～62 | 魔鬼 (0x6C) | 10 | 4 | 0 |
+| 2 | 63～66 | 魔鬼 (0x6C) | 10 | 4 | 0 |
+| 3 | 67～70 | 魔鬼 (0x6C) | 10 | 4 | 0 |
+| 4 | 71～74 | 魔鬼 (0x6C) | 10 | 4 | 0 |
+
+友軍（由電腦操作）：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 |
+|---|---|---|---|---|---|
+| 0 | 2～5 | 精靈 (0x48) | 13 | 4 | 3，走向希爾法 |
+| 0 | 6～9 | 精靈 (0x48) | 13 | 4 | 3，走向羅蘭 |
+
+我方（由玩家操作）：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 |
 |---|---|---|---|---|
-| 52 | 瑪爾 | LV16 | ×1 | aggressive_physical |
-| 32 | 武術家 | LV11 | ×6 | default_attacker / aggressive_physical |
-| 27 | 大祭師 | LV11 | ×2 | default_attacker |
-| 31 | 黑暗殺手 | LV11 | ×6 | default_attacker / aggressive_physical |
-| 24 | 巫師 | LV11 | ×2 | aggressive_physical |
-| 24 | 巫師 | LV12 | ×4 | aggressive_physical |
-| 13 | 狂戰士 | LV10 | ×4 | aggressive_physical |
-| 27 | 大祭師 | LV12 | ×2 | aggressive_physical |
-| 21 | 狙擊手 | LV12 | ×2 | aggressive_physical |
-| 17 | 黑暗騎士 | LV12 | ×16 | targeted_approach / aggressive_physical |
-| 21 | 狙擊手 | LV11 | ×4 | targeted_approach |
-| 40 | 魔鬼 | LV10 | ×16 | default_attacker |
+| 0 | 0 | 希爾法 (0x18) | 8 | 1 |
+| 0 | 1 | 羅蘭 (0x17) | 7 | 1 |
 
-boss 為「死亡骷髏」集團首領瑪爾 (enemy_data 52)。40 魔鬼 (LV10 ×16) 為第 2、4、6、8 回合地圖四個角落各 spawn 一隻的援軍波次（時序見 §FDFIELD event script）。
-
-友軍 NPC（team 1，戰場自走）：
-
-| enemy_data | 單位 | 等級 | 數量 |
-|---|---|---|---|
-| 4 | 精靈 | LV13 | ×8 |
-
-戰場自走的精靈 (enemy_data 4 ×8) 即受圍困待援的精靈族人。
+戰場上的單位編號：0～0xF 是出戰的隊員，0x10 是希爾法，0x11 是羅蘭，0x12～0x19 是精靈，0x1A 是瑪爾，0x1B～0x4A 是群組 0 其餘的敵人，
+0x4B 起是依序放上的魔鬼。
 
 ## 寶物
 
-地圖寶物（走上寶物 tile 拾取，來源 FDFIELD tile_pickup 表）：
+| 寶物 | 位置 | 種類 | 內容 |
+|---|---|---|---|
+| 0 | (20,5) | 寶箱 | 生命之實 (0x5E) |
+| 1 | (33,19) | 寶箱 | 風精之羽 (0x60) |
+| 2 | (7,19) | 寶箱 | 20000 元 |
+| 3 | (14,35) | 寶箱 | 耐力藥水 (0xC7) |
+| 4 | (33,26) | 寶箱 | 再生藥 (0xC2) |
+| 5 | (20,12) | 埋藏 | 光之斧 (0x28) |
 
-- 道具：生命之實 (0x5E)、風精之羽 (0x60)、耐力藥水 (0xC7)、再生藥 (0xC2)、光之斧 (0x28)
-- 金錢：20000
+開場時寶箱 1、2 上各站著一名巫師（紀錄 27、29）；光之斧埋在希爾法與羅蘭中間的那一格。
 
-敵人掉落（擊殺帶有掉落的敵人可得）：
+擊倒單位：
 
-- 道具：魔力水晶 (0x5F)、重鎧甲 (0x9F)、再生藥 (0xC2)、水晶粒 (0xCF)
-- 金錢：10000
+| 紀錄 | 單位 | 掉落 |
+|---|---|---|
+| 0 | 希爾法 (0x18) | 對話第 1 頁 |
+| 1 | 羅蘭 (0x17) | 對話第 2 頁 |
+| 10 | 瑪爾 (0x78) | 對話第 4 頁 |
+| 17 | 黑暗殺手 (0x63) | 再生藥 (0xC2) |
+| 21 | 武術家 (0x64) | 再生藥 (0xC2) |
+| 27 | 巫師 (0x5C) | 再生藥 (0xC2) |
+| 29 | 巫師 (0x5C) | 水晶粒 (0xCF) |
+| 30 | 巫師 (0x5C) | 魔力水晶 (0x5F) |
+| 32 | 狂戰士 (0x51) | 再生藥 (0xC2) |
+| 34 | 狂戰士 (0x51) | 重鎧甲 (0x9F) |
+| 39 | 黑暗騎士 (0x55) | 再生藥 (0xC2) |
+| 42 | 黑暗騎士 (0x55) | 10000 元 |
+
+這些單位都在群組 0，之後出現的魔鬼沒有掉落。
 
 ## 商店
 
-story 章，城鎮主選單提供武器店 / 道具店，另有以隱藏熱鍵（Alt+F1）開啟的神秘商店。品項（chapter_town_metadata entry 20）：
+出戰前的城鎮（`data_fd2_chapter_town_metadata_table` 第 19 筆）：
 
-- **武器店**：地獄刀 (0x13)、龍之槍 (0x1B)、狂暴之斧 (0x27)、水晶弓 (0x62)、封咒杖 (0x39)、金鋼指環 (0x44)、暗殺服 (0x8C)、金鋼鎖甲 (0x97)、地之袍 (0xBD)、魔法鎧甲 (0x9E)、鬥士護甲 (0xBC)
-- **道具店**：回復劑 (0xC1)、再生藥 (0xC2)、神聖之水 (0xC3)、解毒劑 (0xC4)、退麻藥 (0xC5)
-- **神秘商店（Alt+F1）**：神聖之水 (0xC3)、水晶粒 (0xCF)
+- **武器店**：地獄刀 (0x13)、黃金之戟 (0x1A)、狂暴之斧 (0x27)、十字弓 (0x61)、封咒杖 (0x39)、金鋼指環 (0x44)、暗殺服 (0x8C)、金鋼鎖甲 (0x97)、黑暗之袍 (0xAA)、魔法鎧甲 (0x9E)、妖魔鬥服 (0xB0)
+- **道具店**：回復劑 (0xC1)、再生藥 (0xC2)、神聖之水 (0xC3)、解毒劑 (0xC4)、退麻劑 (0xC5)
+- **神秘商店**（游標停在教會時按 Ctrl+F10）：封魔弓 (0x32)、裂刃爪 (0x45)
 
 ## 特殊機制
 
-### 6 件物品收集鏈與「天空之鑰」
+- **勝敗條件**：打倒所有敵人過關；索爾、希爾法或羅蘭陣亡就戰敗。見 [field.md](../program_info/field.md#各章的條件)。
+- **換取天空之鑰**：過關時，出戰的 16 名隊員（單位 0～0xF）身上合計有黃金徽章 (0xD1)、星之眼 (0xD2)、光之眼 (0xD3)、暗之眼 (0xD4)、
+  冰之眼 (0xD5) 與火之眼 (0xD6)，就會收走這六件，換成天空之鑰 (0x64)，交給第一個道具欄有空格的我方單位。
+  - 六件可以分散在不同的人身上，陣亡的隊員帶著的也算。沒有出戰的隊員，以及希爾法與羅蘭帶著的不算（0x241B1），所以出戰前要先把東西集中到會出戰的人身上，
+    戰鬥中也不要交給他們兩人。
+  - 只有這一章能換。天空之鑰影響第 23 章卡里斯是否加入，以及第 27 章之後的結局，見
+    [跨章節隱藏機制鏈](_index.md#跨章節隱藏機制鏈)；六件道具的來源見 [items.md](../assets/items.md#天空之鑰)。
+- **隊伍分成左右兩路**：單位 0 與 2～8 從地圖右側 (37,17) 一帶出發，單位 1 與 9～15 從左側 (3,18) 一帶出發，希爾法與羅蘭在中央。
+- **約拿必須出場**：隊伍超過 16 人時要選擇出戰的隊員，沒有選約拿就不能出戰（0x31C93）。他會排在單位 1，也就是左路，見
+  [util.md](../program_info/util.md#出戰編成畫面的工具)。
+- **打得快，魔鬼就來得少**：打倒場上所有敵人就過關，還沒出現的魔鬼不會再來。
+- **原版 bug**：敵人被精靈打倒時，身上的道具與金錢會消失，見
+  [known_bugs.md](../program_info/known_bugs.md#7-友軍打倒敵人時道具與金錢消失)。精靈拿的是十字弓，不能反擊（0x1F17A），所以只有精靈主動攻擊時才會發生。
+- **原版 bug**：精靈攻擊敵人時，偶爾會讓那個敵人連升數級，見
+  [known_bugs.md](../program_info/known_bugs.md#13-友軍攻擊使敵人升級)。
+- **原版 bug**：敵人死於中毒時，身上的道具與金錢拿不到；瑪爾死於中毒則不顯示第 4 頁，見
+  [known_bugs.md](../program_info/known_bugs.md#5-敵人死於中毒時不處理掉落)。
 
-End handler (`fd2_chapter_21_end`) 對隊伍雙重迴圈，計算持有 item 0xD1..0xD6 任一物品的 char 數 (`fd2_find_inventory_slot_with_item`)。若 6 件全齊：
+## 程式流程
 
-1. 移除全部 6 件 item (`fd2_remove_inventory_slot_at`)
-2. `fd2_give_item_to_first_player_char(100)` 發放 item 100 = **天空之鑰**
-3. 走 dialog page 7/8/9 + cutscene 0x3F/0x40 + 特殊 cinematic (`fd2_play_chapter_21_hidden_stage_unlock_cinematic`) + dialog page 10
+### 函式
 
-天空之鑰 (item 100) 由本章自動兌換，是 FD2 隱藏機制核心，劇情上由希爾法以法杖將黃金徽章與五顆魔法寶石合而為一。對後續章節的影響：
-
-- **第 23 章**：持有天空之鑰則武聖卡里斯加入 (`fd2_chapter_23_end` 內 `fd2_any_char_has_item(100)` 觸發)。
-- **第 27 章**：init 條件 dialog page 3、end handler GOOD/BAD path 分支均依 `fd2_any_char_has_item(100)` 判定：持有天空之鑰則續進第 28 章以後（GOOD path）；未持有則悠妮獨自回到黃金城、遊戲收在 BAD ending。
-
-未收齊 6 件則走標準 dialog page 6，希爾法與羅蘭仍無條件加入，但不發給天空之鑰。
-
-### 其他
-
-- **失敗條件**：索爾、希爾法 (char[0x10])、羅蘭 (char[0x11]) 任一死亡 (`fd2_chapter_21_post_action`)。
-- **共用 init handler**：本章 init 與第 19、20 章共用 (`fd2_chapter_19_20_21_init_shared`)。
-
-## Handler 流程
-
-### Function 位址
-
-| 角色 | 位址 | 大小 |
+| 用途 | 函式 | 大小 |
 |---|---|---|
-| Init | `fd2_chapter_19_20_21_init_shared @ 0x00033674` | 10 B (與 ch19/20 共用) |
-| End | `fd2_chapter_21_end @ 0x000240FA` | 572 B |
-| Post-action | `fd2_chapter_21_post_action @ 0x00020A51` | default + 額外 lose if char[0x10] OR char[0x11] dead |
-| BGM (player turn) | `data_fd2_audio_per_chapter_player_turn_bgm_track[20]` | |
-| BGM (enemy turn) | `data_fd2_audio_per_chapter_enemy_turn_bgm_track[20]` | |
+| 開場 | `fd2_chapter_19_20_21_init_shared` @ 0x33674（第 19、20、21 章共用） | 10 bytes |
+| 結尾 | `fd2_chapter_21_end` @ 0x240FA | 572 bytes |
 
-### Init handler
+編譯器把各函式末段相同的指令合併，所以開場函式在 0x33679 就跳進第 13 章的開場函式（0x33470），其餘的步驟都在共用的部分，不算在上面的大小內。
 
-Shared minimal init (同 ch19/20)：
+### 開場函式
 
-1. `fd2_init_battle_state_for_chapter`
-2. `fd2_display_dialog_scene(page=0)`
-3. `fd2_pan_cursor_to_char(0)`
+1. `fd2_init_battle_state_for_chapter` 載入戰場，放好我方隊員與群組 0。
+2. 顯示第 0 頁：眾人趕到，希爾法拒絕投降，瑪爾與萊汀認出彼此。
+3. `fd2_pan_cursor_to_char(0)` 把游標移到索爾身上。
 
-### Dialog page 引用
+### 結尾函式
 
-| 來源 | FDTXT entry | Pages |
+1. `fd2_setup_chars_and_camera_for_intro` 讓畫面變暗，把單位 0～0x18 排到指定的位置與面向，最後一名精靈（單位 0x19）放在 (23,14) 面向左方，
+   視窗左上角移到 (14,10)，再恢復亮度。單位 0～0x18 的 x、y 與面向取自 `data_fd2_chapter_ch21_end_scene_char_pos_x_table` @ 0x52228、
+   `data_fd2_chapter_ch21_end_scene_char_pos_y_table` @ 0x52241 與 `data_fd2_chapter_ch21_end_scene_char_facing_table` @ 0x5225A，各 25 bytes。
+2. 顯示第 5 頁：希爾法道謝，說明聖靈之塔失守與天空之鑰的來歷。
+3. 數單位 0～0xF 帶著的六件道具（0x2418A～0x241CB）：每一種道具，每有一個單位帶著就加 1。
+4. 剛好是 6（0x241CD）時換取天空之鑰：
+   1. `fd2_remove_inventory_slot_at` 收走六件道具，`fd2_give_item_to_first_player_char(0x64)` 給出天空之鑰。
+   2. 顯示第 7 頁，`fd2_cutscene_event_trigger(0x3F)`：索爾往上走 1 格，停一下，希爾法朝下跳一下。
+   3. 顯示第 8 頁，`fd2_cutscene_event_trigger(0x40)`：索爾往下走 1 格退回原位，再轉身朝上；希爾法往下、往左各走 1 格，再面向下方。
+   4. 顯示第 9 頁：希爾法念咒文。
+   5. `fd2_play_chapter_21_hidden_stage_unlock_cinematic` @ 0x24336 把視窗移到 (14,8)，播放合成天空之鑰的動畫
+      （FDOTHER.DAT 第 0x22 筆，中間插播 ANI.DAT 編號 0，並閃白一次）。
+   6. 顯示第 10 頁：天空之鑰完成，眾人出發前往巨塔。
+5. 不是 6 時只顯示第 6 頁：眾人出發前往巨塔。
+6. `fd2_init_runtime_char_from_base_growth` 依序把希爾法 (0x18) 與羅蘭 (0x17) 加入隊伍名單，再由 `fd2_save_runtime_char_to_template` 寫回戰場上的狀態。
+7. `data_fd2_chapter_current_chapter_id` 加 1，進入第 22 章。
+
+### 對話頁的來源
+
+本章的對話是 FDTXT.DAT 第 21 筆，共 11 頁，每一頁都有機會顯示。「位址」是傳入頁碼的指令：
+
+| 頁 | 顯示的時機 | 位址 |
 |---|---|---|
-| Init | 21 | 0 |
-| End (未收齊 6 件) | 21 | 5, 6 |
-| End (收齊 6 件) | 21 | 5, 7, 8, 9, 10 |
+| 0 | 開場函式 | 0x33464 |
+| 1 | 希爾法被打倒，之後戰敗 | 0x1AC42 |
+| 2 | 羅蘭被打倒，之後戰敗 | 0x1AC42 |
+| 3 | 第 2 回合敵方行動前，事件 0x2F | 0x351B5 |
+| 4 | 瑪爾被打倒 | 0x1AC42 |
+| 5 | 結尾函式 | 0x2417A |
+| 6 | 結尾函式，沒有湊齊六件道具 | 0x24300 |
+| 7、8、9、10 | 結尾函式，湊齊六件道具 | 0x24243、0x2427E、0x242B9、0x242E5 |
 
-### char_id 初始化序列
+第 1、2、4 頁由掉落物直接顯示，不經過事件函式；死於中毒時不顯示（0x1A941）。
 
-無 init handler 內 char init。希爾法 (char_id 0x18 = 24) 與羅蘭 (char_id 0x17 = 23) 由 end handler 無條件加入。
+## 事件
 
-### Cutscene events
+戰場設定是 FDFIELD.DAT 第 61 筆，只有五個回合事件，沒有踩格、調查寶物格與擊倒單位的事件。觸發的方式見
+[field.md](../program_info/field.md#劇情事件怎麼觸發)。
 
-- Init：無
-- End：`0x3F`、`0x40` (僅在 6-item 收齊路徑)
-
-### Post-action handler
-
-`fd2_chapter_21_post_action @ 0x20A51`：
-
-- default
-- 額外 lose：if `char[0x10]` OR `char[0x11]` 死亡 → game_event_flag = 1
-
-`char[0x10]` = 希爾法 (NPC)，`char[0x11]` = 羅蘭 (NPC)。
-
-### End handler events
-
-`fd2_chapter_21_end @ 0x240FA` (572 B) — 6-item collection 換天空之鑰：
-
-1. 從 scene tables (6 entries inc facing) 讀位置
-2. `fd2_setup_chars_and_camera_for_intro(0x18, 0x19, 0x17, 0xE, 1, 0xE, 0xA)` 配 6 chars
-3. `fd2_display_dialog_scene(page=5)`
-4. 6 件物品 collection check — 雙重迴圈：
-   ```c
-   iVar5 = 0;
-   for item_id in [0xD1..0xD6]:
-     for char_idx in [0..0x10]:
-       if fd2_find_inventory_slot_with_item(char, item_id) != -1:
-         iVar5++;
-   ```
-5. if `iVar5 == 6` (全 6 件物品都被某個 char 持有)：
-   - 內層迴圈移除全部 6 件 item (`fd2_remove_inventory_slot_at`)
-   - `fd2_give_item_to_first_player_char(100)` — 發放 item 100 = 天空之鑰
-   - `fd2_display_dialog_scene(page=7)` + `fd2_cutscene_event_trigger(0x3F)` + `fd2_display_dialog_scene(page=8)` + `fd2_cutscene_event_trigger(0x40)` + `fd2_display_dialog_scene(page=9)` + `fd2_play_chapter_21_hidden_stage_unlock_cinematic(...)`
-   - 後續 dialog 設 typewriter_mode=0x4A、page=10 (與 std page 6 不同的 dialog 渲染)
-6. else (沒收齊 6 件)：`fd2_display_dialog_scene(page=6)` (標準分支)
-7. (兩路徑合流) `fd2_display_dialog_scene` 用條件決定的 page (10 若收齊 / 6 若未收齊)
-8. `fd2_init_runtime_char_from_base_growth(0x18=24)` (希爾法) + `fd2_init_runtime_char_from_base_growth(0x17=23)` (羅蘭)
-9. `fd2_save_runtime_char_to_template` + `current_chapter_id += 1`
-
-## FDFIELD event script
-
-FDFIELD entry idx **61** (= chapter_id × 3 + 1, chapter_id = 20)，entry size 2211 bytes，party_member_count = 16，char_spawn_count = 80。header layout 見 `resource_info/fdfield.md`。
-
-5/16 active turn-event hooks：
-
-| turn | phase | event_code | handler 位址 | 語意 |
-|---|---|---|---|---|
-| 2 | 0 (enemy_turn_intro) | 0x2F | `0x00035112` | 4 角魔鬼 spawn (t2/4/6/8 phase 0 重複 reinforcement) |
-| 3 | 0 (enemy_turn_intro) | 0x30 | `0x000351C6` | ai_setup |
-| 4 | 0 (enemy_turn_intro) | 0x2F | `0x00035112` | 4 角魔鬼 spawn |
-| 6 | 0 (enemy_turn_intro) | 0x2F | `0x00035112` | 4 角魔鬼 spawn |
-| 8 | 0 (enemy_turn_intro) | 0x2F | `0x00035112` | 4 角魔鬼 spawn |
+| 編號 | 觸發時機 | 函式 | 做的事 |
+|---|---|---|---|
+| 0x2F | 第 2、4、6、8 回合敵方行動前 | `fd2_chapter_event_handler_2f__ch21_turn_gated` @ 0x35112 | 放置群組「回合數 ÷ 2」的 4 隻魔鬼，畫面依序移到左上、右上、右下、左下四個角落。只有第 2 回合再顯示第 3 頁，瑪爾說援軍到了；函式不檢查瑪爾是否還活著。魔鬼當回合就會行動 |
+| 0x30 | 第 3 回合敵方行動前 | `fd2_chapter_event_handler_30__ch21_ai_ctrl` @ 0x351C6 | 單位 0x23～0x2A 與 0x43～0x4A（紀錄 19～26 與 51～58）共 16 名敵人改成 AI 類別 3，開始走向各自的目標。沒有對話 |
 
 ## 對話
-
-對話文字共 11 pages (0-10)，來自 FDTXT.DAT entry 21。Init 用 page 0；end handler 未收齊 6 件走 page 5、6，收齊 6 件走 page 5、7、8、9、10 (page 7/8/9/10 僅在 6 件物品收齊路徑播放)。
 
 ### Page 0
 
