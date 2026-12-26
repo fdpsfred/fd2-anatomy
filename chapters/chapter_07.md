@@ -1,138 +1,165 @@
 # 第 7 章 — 往王城的途中
 
-隊伍前往王城途中，再度被王國守備軍誤認為匪徒而遭圍攻。戰場上另有一名少女凱麗遭王國軍追捕，若在戰鬥中觸發指定 tile event 並保住她的性命，章末即可招募她入隊。
+索爾一行走要道前往王城，被王國守備軍當成在普里茲港鬧事的匪徒圍攻。戰鬥中，少女凱麗也被另一批王國軍追到戰場上；
+救下她之後，她會要求加入。
 
 ## 加入角色
 
-| char_id | 角色 | 加入時機 | 條件 |
-|---|---|---|---|
-| 12 (0x0C) | 凱麗 | End handler | 須觸發 tile event 0x11 **且** char[43] (0x2B) 戰鬥中存活 |
+| 角色 | 時機 | 條件 |
+|---|---|---|
+| 凱麗 (0x0C) | 章節結尾（0x23389） | 她在第 10 回合登場（0x34996），而且過關時沒有陣亡（0x2332C） |
 
-凱麗職業為武者（job 0x08）。戰場上她以 NPC runtime slot char[43] (0x2B) 出場，滿足雙重條件後才由 end handler 以 char_id 0x0C 正式加入永久隊伍。
+- 要讓凱麗登場，必須先有單位走過事件格，時限是第 10 回合敵方行動之前，見[事件](#事件)。
+- 她以基礎值加入：等級 10，裝備鐵指套與武道服，沒有道具，見 [`characters.md`](../assets/characters.md#基礎值)。
+  結尾先寫回戰場上的狀態，才讓她加入（0x23319、0x23389），所以她在戰場上帶的三個回復劑不會留下。
 
 ## 敵人配置
 
-本章 FDFIELD entry 19 共 35 個會生成的 spawn 記錄（另有 5 筆 race_id 0xFF 保留記錄不生成）。含初始佈署與各回合援軍波次（波次時序見 §FDFIELD event script）。
+出場紀錄在 FDFIELD.DAT 第 19 筆，共 40 筆。我方固定佔單位 0～8，之後的單位依出場的先後編號。各出場群組的時機：
 
-| enemy_data | 敵人 | 等級 | 數量 | AI |
-|---|---|---|---|---|
-| 8 | 士兵 | LV10 | ×16 | default_attacker / aggressive_physical |
-| 22 | 魔法師 | LV10 | ×4 | default_attacker / aggressive_physical |
-| 25 | 僧侶 | LV10 | ×4 | default_attacker / aggressive_physical |
-| 19 | 弓箭手 | LV10 | ×4 | default_attacker / aggressive_physical |
-| 14 | 騎兵 | LV10 | ×4 | aggressive_physical |
-| 15 | 突擊騎兵 | LV12 | ×1 | aggressive_physical |
-| 15 | 突擊騎兵 | LV10 | ×1 | default_attacker |
+- 群組 1：開場函式放置（0x331B2），是單位 9～0x21。這一章沒有群組 0。
+- 群組 2：第 10 回合敵方行動前，由事件 0x19 放置（0x34945），是單位 0x22～0x2B。沒有人走過事件格時不會出場。
 
-友軍 NPC（team 1，戰場自走）：
+紀錄 35～39 是五名盜賊 (0x60)，群組是 0xFF，沒有任何函式放置，只是填滿名單的空位，見 [cut_content 的排除清單](../cut_content/_index.md#排除清單)。
 
-| enemy_data | 單位 | 等級 | 數量 |
-|---|---|---|---|
-| char 0x0C | 凱麗 | LV10 | ×1 |
+表中的 AI 類別 0 會主動找對手攻擊；2 只攻擊打得到的對手，打不到就留在原地。0x80 與 0x40 是旗標，見
+[`battle.md`](../program_info/battle.md#ai-類別)。單位的數值見 [`enemies.md`](../assets/enemies.md)。
+
+敵方：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 |
+|---|---|---|---|---|---|
+| 1 | 0～3 | 士兵 (0x4C) | 10 | 4 | 0 |
+| 1 | 4～7 | 士兵 (0x4C) | 10 | 4 | 2 |
+| 1 | 8～9 | 魔法師 (0x5A) | 10 | 2 | 0 |
+| 1 | 10～11 | 魔法師 (0x5A) | 10 | 2 | 2 |
+| 1 | 12～13 | 僧侶 (0x5D) | 10 | 2 | 0 |
+| 1 | 14～15 | 僧侶 (0x5D) | 10 | 2 | 2 |
+| 1 | 16～17 | 弓箭手 (0x57) | 10 | 2 | 0 |
+| 1 | 18～19 | 弓箭手 (0x57) | 10 | 2 | 2 |
+| 1 | 20～23 | 騎兵 (0x52) | 10 | 4 | 2 |
+| 1 | 24 | 突擊騎兵 (0x53) | 12 | 1 | 2 + 0xC0 |
+| 2 | 25 | 突擊騎兵 (0x53) | 10 | 1 | 0 + 0xC0 |
+| 2 | 26～33 | 士兵 (0x4C) | 10 | 8 | 0 |
+
+友軍（由電腦操作）：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 |
+|---|---|---|---|---|---|
+| 2 | 34 | 凱麗 (0x0C) | 10 | 1 | 2 + 0x80 |
+
+兩名突擊騎兵分別是守備軍（單位 0x21）與追兵（單位 0x22）的帶隊者，對白中的突擊騎兵就是他們。
 
 ## 寶物
 
-地圖寶物（走上寶物 tile 拾取，來源 FDFIELD tile_pickup 表）：
+| 寶物 | 位置 | 種類 | 內容 |
+|---|---|---|---|
+| 0 | (20,29) | 寶箱 | 白金徽章 (0x5D) |
+| 1 | (2,29) | 寶箱 | 聖者之戒 (0x58) |
+| 2 | (3,1) | 寶箱 | 生命之實 (0x5E) |
+| 3 | (27,5) | 寶箱 | 心眼之書 (0x5C) |
+| 4 | (17,10) | 寶箱 | 5000 元 |
+| 5 | (17,18) | 寶箱 | 魔法皮甲 (0x87) |
+| 6 | (20,24) | 埋藏 | 魔法皮甲 (0x87) |
 
-- 道具：白金徽章 (0x5D)、聖者之戒 (0x58)、生命之實 (0x5E)、心眼之書 (0x5C)、魔法皮甲 (0x87)、魔法皮甲 (0x87)
-- 金錢：5000
+擊倒單位：
 
-敵人掉落（擊殺帶有掉落的敵人可得）：
-
-- 道具：回復劑 (0xC1)、紅寶石 (0xCA)
-- 金錢：3500
+| 紀錄 | 單位 | 出場群組 | 掉落 |
+|---|---|---|---|
+| 0 | 士兵 (0x4C) | 1 | 回復劑 (0xC1) |
+| 6 | 士兵 (0x4C) | 1 | 3500 元 |
+| 14 | 僧侶 (0x5D) | 1 | 回復劑 (0xC1) |
+| 18 | 弓箭手 (0x57) | 1 | 回復劑 (0xC1) |
+| 24 | 突擊騎兵 (0x53) | 1 | 事件 0x18 |
+| 25 | 突擊騎兵 (0x53) | 2 | 紅寶石 (0xCA) |
 
 ## 商店
 
-story 章，城鎮主選單提供武器店 / 道具店，另有以隱藏熱鍵（Shift+F7）開啟的神秘商店。品項（chapter_town_metadata entry 6）：
+出戰前的城鎮（`data_fd2_chapter_town_metadata_table` 第 5 筆）：
 
-- **武器店**：長劍 (0x02)、巨劍 (0x03)、騎槍 (0x15)、長戟 (0x16)、長弓 (0x2D)、戰斧 (0x22)、巨鎚 (0x36)、夜行裝 (0x86)、鎖子甲 (0x91)、僧侶袍 (0xA6)
-- **道具店**：草藥 (0xC0)、回復劑 (0xC1)
-- **神秘商店（Shift+F7）**：黑暗劍 (0x04)、先鋒矛 (0x17)、再生藥 (0xC2)、魔法水 (0xCE)
+- **武器店**：闊劍 (0x01)、長劍 (0x02)、騎槍 (0x15)、長戟 (0x16)、迴旋斧 (0x21)、戰斧 (0x22)、長弓 (0x2D)、釘頭鎚 (0x35)、巨鎚 (0x36)、硬皮甲 (0x85)、夜行裝 (0x86)、鎖子甲 (0x91)
+- **道具店**：藥草 (0xC0)、回復劑 (0xC1)
+- **神秘商店**（游標停在酒店時按 Alt+F6）：聖者之戒 (0x58)、心眼之書 (0x5C)、白金徽章 (0x5D)、飛龍卵 (0xCD)
 
 ## 特殊機制
 
-- **失敗條件**：主角索爾陣亡即戰敗，由 `fd2_check_battle_end_default_handler` 判定（本章無自訂勝負條件）。
-- **雙重條件招募凱麗**（char_id 0x0C，武者 job 0x08）：end handler `fd2_chapter_07_end` 依序檢查兩條件——(a) `chapter_event_state[0x11] == 1`（戰鬥中觸發指定 tile event），(b) `fd2_check_char_is_dead(0x2B)` 判定 char[43]（凱麗本人）仍存活；兩者皆成立才 `fd2_display_dialog_scene(page=4)` 並呼叫 `fd2_init_runtime_char_from_base_growth(0xC)` 讓凱麗入隊，任一不成立則顯示 page 5 跳過招募。
+- **勝敗條件**：只用一般判定，見 [`field.md`](../program_info/field.md#各章的條件)。凱麗陣亡不算戰敗，只是不會加入。
+  凱麗登場之前就打倒全部敵人會直接過關，她也不會加入。
+- **走過事件格有代價**：開戰時只有 10 名敵人主動進攻，其餘 15 名留在原地等對手靠近；走過事件格之後，留守的敵人中有 9 名也開始進攻。
+  第 10 回合出場的追兵則有 9 名，當回合就會行動，凱麗要到第 11 回合才輪到。
+- **原版 bug**：由當回合最後一個能行動的單位走上事件格時，事件會遺失，要再走一次，見
+  [`known_bugs.md`](../program_info/known_bugs.md#17-當回合最後一個單位踩到的事件會遺失)。
+- **原版 bug**：凱麗與追兵進場時，可能與停在那裡的單位疊在同一格，見
+  [`known_bugs.md`](../program_info/known_bugs.md#23-援軍出場時與別的單位疊在同一格)。
+- **原版 bug**：帶紅寶石的追兵如果被凱麗打倒，紅寶石會消失；凱麗的攻擊還可能讓敵人升級，見 `known_bugs.md` 的
+  [第 7 項](../program_info/known_bugs.md#7-友軍打倒敵人時道具與金錢消失)與[第 13 項](../program_info/known_bugs.md#13-友軍攻擊使敵人升級)。
+- **原版 bug**：守備軍的帶隊者死於中毒時，不會顯示第 3 頁的遺言，見
+  [`known_bugs.md`](../program_info/known_bugs.md#5-敵人死於中毒時不處理掉落)。
+- **原版 bug**：第 1 章沒有讓哈諾加入時，第 0、2 頁中他的台詞會顯示索爾的頭像；這一章沒有讓凱麗加入時，她在第 14、16 章的台詞也一樣，見
+  [`known_bugs.md`](../program_info/known_bugs.md#33-說話者不在隊伍中時頭像變成索爾)。
 
-## Handler 流程
+## 程式流程
 
-### Function 位址
+### 函式
 
-| 角色 | 位址 | 大小 |
+| 用途 | 函式 | 大小 |
 |---|---|---|
-| Init | `fd2_chapter_07_init @ 0x00033169` | 176 B |
-| End | `fd2_chapter_07_end @ 0x000232E8` | 222 B |
-| Post-action | `fd2_check_battle_end_default_handler @ 0x000205B4` | (default) |
-| BGM (player turn) | `data_fd2_audio_per_chapter_player_turn_bgm_track[6]` |  |
-| BGM (enemy turn) | `data_fd2_audio_per_chapter_enemy_turn_bgm_track[6]` |  |
+| 開場 | `fd2_chapter_07_init` @ 0x33169 | 176 bytes |
+| 結尾 | `fd2_chapter_07_end` @ 0x232E8 | 222 bytes |
 
-### Init handler
+開場函式的最後一步與第 5 章共用指令，在 0x33214 跳到 0x33140。
 
-`fd2_init_battle_state_for_chapter` 後依序：
+### 開場函式
 
-- `fd2_display_dialog_scene(page=0)`
-- `data_fd2_chapter_spawn_exact_position_flag = 1`; `fd2_place_spawn_group_and_dump_tmp(1)`（出場群組 1 進場）; `data_fd2_chapter_spawn_exact_position_flag = 0`
-- `fd2_pan_cursor_and_window(8, 1)` + `fd2_cutscene_event_trigger(0x1C)`
-- `fd2_pan_cursor_and_window(8, 0)` + `fd2_cutscene_event_trigger(0x1D)`
-- `fd2_display_dialog_scene(page=1)` + `fd2_pan_cursor_to_char(0)`
+1. `fd2_init_battle_state_for_chapter` 載入戰場，放好我方隊員。
+2. 顯示第 0 頁：貝克威提醒大家，走這條路容易遇到守備軍，哈諾說已經看到了。
+3. 隱藏游標，再以 `fd2_place_spawn_group_and_dump_tmp(1)` 讓守備軍的 25 個單位全部在 (13,0) 出場。放置時暫時把
+   `data_fd2_chapter_spawn_exact_position_flag` 設成 1，所以他們會疊在同一格，不會散到附近的空格。
+4. `fd2_pan_cursor_and_window(8, 1)` 把視窗左上角移到 (8,1)。
+5. `fd2_cutscene_event_trigger(0x1C)`：魔法師與僧侶先往下走進場並散開，接著是士兵，最後是弓箭手。
+6. `fd2_pan_cursor_and_window(8, 0)` 把視窗左上角移到 (8,0)。
+7. `fd2_cutscene_event_trigger(0x1D)`：騎兵與帶隊的突擊騎兵進場，突擊騎兵停在 (13,2)。
+8. 顯示第 1 頁：突擊騎兵認定他們是匪徒，希莉亞解釋不成，雙方開戰。
+9. `fd2_pan_cursor_to_char(0)` 把游標移到索爾身上。
 
-`data_fd2_chapter_spawn_exact_position_flag` 在 portrait load 期間短暫升起（可能影響 dialog rendering）。
+### 結尾函式
 
-### Dialog page 引用
+1. `fd2_save_runtime_char_to_template` 把戰場上的狀態寫回隊伍名單。
+2. 凱麗已登場（事件狀態的項目 0x11 是 1）而且單位 0x2B 沒有陣亡時：
+   1. `fd2_setup_chars_and_camera_for_intro` 讓畫面變暗，把單位 0～8 排到指定的位置與面向，凱麗放在 (12,7) 面向上方，
+      視窗左上角移到 (6,2)，再恢復亮度。單位 0～8 的 x、y 與面向取自 `data_fd2_chapter_ch07_end_scene_char_pos_x_table` @ 0x520E4、
+      `data_fd2_chapter_ch07_end_scene_char_pos_y_table` @ 0x520ED 與 `data_fd2_chapter_ch07_end_scene_char_facing_table` @ 0x520F6，各 9 bytes。
+   2. 顯示第 4 頁：凱麗要求加入。
+   3. `fd2_init_runtime_char_from_base_growth(0x0C)` 把凱麗加入隊伍名單。
+3. 否則不重新排位置，直接顯示第 5 頁：眾人決定進王城弄清楚。
+4. `data_fd2_chapter_current_chapter_id` 加 1，進入第 8 章。
 
-| 來源 | FDTXT entry | Pages 順序 |
+### 對話頁的來源
+
+本章的對話是 FDTXT.DAT 第 7 筆，共 6 頁。「位置」是把頁碼傳給 `fd2_display_dialog_scene` 的指令。
+
+| 頁 | 顯示的時機 | 位置 |
 |---|---|---|
-| Init | 7 | 0, 1 |
-| End (tile event 0x11 觸發 AND char[43] 活) | 7 | 4 |
-| End (其他狀況) | 7 | 5 |
+| 0、1 | 開場函式 | 0x3318F、0x33204 |
+| 2 | 第 10 回合，事件 0x19，走過事件格才顯示 | 0x34981 |
+| 3 | 擊倒守備軍的帶隊者，事件 0x18 | 0x3491D |
+| 4 | 結尾函式，凱麗加入時 | 0x23377 |
+| 5 | 結尾函式，凱麗沒有登場或已經陣亡時 | 0x233AA |
 
-### char_id 初始化序列
+## 事件
 
-Init handler 內無 `fd2_init_runtime_char_from_base_growth` 呼叫。
+戰場設定是 FDFIELD.DAT 第 19 筆，有踩格、回合與擊倒單位的事件各一個，寶物都不是事件。觸發的方式見
+[`field.md`](../program_info/field.md#劇情事件怎麼觸發)。
 
-End handler 條件式 `fd2_init_runtime_char_from_base_growth(0xC)` → 凱麗加入（雙條件滿足時）。
+| 編號 | 觸發時機 | 函式 | 做的事 |
+|---|---|---|---|
+| 0x1A | 單位走到 (9,13)、(10,14)、(11,14)、(12,15)、(13,15)、(14,15) 中的任何一格，經過也算 | `fd2_chapter_event_handler_1a__ch7_char_cond` @ 0x3499B | 敵方單位走到時什麼都不做。否則把單位 9～0x1B（群組 1 的士兵、魔法師、僧侶與前三名弓箭手）改成 AI 類別 0，並把事件狀態的項目 0x10 設成 1。畫面上沒有任何提示。單位 0x1C～0x21（第四名弓箭手、四名騎兵與帶隊者）不改，繼續留守 |
+| 0x19 | 第 10 回合敵方行動前 | `fd2_chapter_event_handler_19__ch7_first_time` @ 0x34924 | 項目 0x10 不是 1 時什麼都不做。否則在地圖右緣放置群組 2，視窗左上角移到 (16,10)，以過場腳本 0x1E 讓凱麗往左跑到 (22,13)、追兵跟在後面，凱麗再回頭面向他們。顯示第 2 頁，最後把項目 0x11 設成 1 |
+| 0x18 | 擊倒守備軍的帶隊者（紀錄 24） | `fd2_chapter_event_handler_18__ch7_captain_defeat` @ 0x348FC | 顯示第 3 頁 |
 
-### Cutscene events
-
-- Init: `0x1C, 0x1D`（2 events，連續觸發兩段 walk animation）
-
-### Post-action handler
-
-`data_fd2_chapter_post_action_handler_table[6]` 指向 `fd2_check_battle_end_default_handler`，無自訂勝負條件。
-
-### End handler events
-
-`fd2_chapter_07_end @ 0x000232E8`（222 B）— double-conditional recruit：
-
-1. 從 `data_fd2_chapter_ch07_end_scene_char_pos_x_table` / `_char_pos_y_table` / `_char_facing_table`
-   (各 byte[9] @ 0x520E4/0x520ED/0x520F6) 讀 9 chars（char 0..8）位置
-2. `fd2_save_runtime_char_to_template`
-3. **Conditional 1**：`chapter_event_state[0x11] == 1`（某 tile event 已觸發）
-   - 若是 → **Conditional 2**：`fd2_check_char_is_dead(0x2B)`（char 43）
-     - 若 char[43] 活著 → `fd2_setup_chars_and_camera_for_intro(...)` + `fd2_display_dialog_scene(page=4)` +
-       `fd2_init_runtime_char_from_base_growth(0xC)` — char 0x0C = 凱麗加入
-     - 若 char[43] 已死 → `fd2_display_dialog_scene(page=5)`（skip recruit）
-   - 若 `chapter_event_state[0x11] != 1` → `fd2_display_dialog_scene(page=5)`
-4. `current_chapter_id += 1`
-
-雙重條件：必須觸發過特定 tile event 並保住 char[43] 才會加入凱麗。
-
-## FDFIELD event script
-
-- entry idx **19**（= chapter_id × 3 + 1，chapter_id=6），entry size 1171 bytes
-- party_member_count = 9，char_spawn_count = 40
-- header layout 見 `resource_info/fdfield.md`
-
-turn-event hook 表（1 / 16 active，其餘 15 為 sentinel）：
-
-| turn | phase | event_code | handler 位址 | 語意 |
-|---|---|---|---|---|
-| 10 | 0 (enemy_turn_intro) | 0x19 | `0x00034924` | first_time_gated; ch7_first_time |
+第 10 回合之後才走過事件格，仍會讓守備軍主動進攻，但凱麗不會再出現。
 
 ## 對話
-
-對話文字共 6 pages 來自 FDTXT.DAT entry 7。Init handler 引用 page 0、1；End handler 依雙重招募條件分支，成功引用 page 4、失敗（條件未滿足）引用 page 5。其餘 page 2、3 為戰鬥過程中觸發的過場對白。
 
 ### Page 0
 
