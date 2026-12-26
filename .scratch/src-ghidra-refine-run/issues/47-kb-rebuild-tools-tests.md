@@ -1,7 +1,7 @@
 # 47: 知識庫：重建資訊、工具、測試
 
 Status: ready-for-agent
-Blocked by: 46, 103
+Blocked by: 46, 99, 103, 104, 105
 
 ## What to build
 
@@ -41,3 +41,4 @@ Blocked by: 46, 103
 - 第 42 張交接：重建版與原版連結的模組有兩處不同，要不要改建置由使用者決定；決定之後，下列說明要配合更正。
   - main 的宣告：原版連結了 `__Init_Argv`（0x46114），而 main 有參數時 Watcom 才會引用 `_argc` 把它帶進來，所以原版的 main 有參數（個數與型別無法證明）；`src/life/main.c` 寫 `void main(void)`，重建版沒有連結它，開機後的堆積排列因此不同，見 `rebuild_info/records/exceptions/off-map-walk-heap-residue.md`。要更正的說明：`src/life/main.c` 的標頭與 `rebuild_info/records/functions/main.md`、`rebuild_info/records/review/main.md`（由「沒有讀參數」推出 `void main(void)`）、`tools/src_refine/data/src_info.json` 的「Original source is void main(void)」、`rebuild_info/crt/symbol_inventory.md` 與 `rebuild_info/link/le_layout.md`（沒有寫重建版缺這個模組）。
   - 浮點選項：原版連結了 387 模擬器（`__init_387_emulator` 等），重建版沒有。小型編譯實驗（9.5a）中，`-fpi` 與 `-fpi87` 的程式碼逐 byte 相同，只有 `-fpi` 會引用 `__init_387_emulator` 並要求 `emu387`；由此推論原版至少有一個含浮點運算的目的檔用 `-fpi` 編譯，沒有逐檔確認，對有浮點硬體的機器有沒有影響也沒有查。`rebuild_info/link/wlink_settings.md` 把「連入 emu387」當成 `-fpi87` 的證據，方向相反。
+- 使用者決定（2026-12-26）：main 改成帶參數與浮點選項的調查各開一張票（第 104、105 張），在本票之前做；整局差分不加音效卡設定，維持 `rebuild_info/verification.md` 寫明的限制。
