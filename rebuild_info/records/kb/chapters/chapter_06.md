@@ -61,7 +61,9 @@ commit：bb18ecae1
 | 三家店的品項 | ghidra 0x6240C-0x62427 data_fd2_chapter_town_metadata_table；data FDTXT.DAT[0] | 修改 | 原列的是第 7 章的品項；0xC0 原寫「草藥」，名稱表是藥草 |
 | 神秘商店要停在教會時按 Ctrl+F5 | ghidra 0x6240A-0x6240B data_fd2_chapter_town_metadata_table；repo assets/tables/chapter_town_metadata.md | 修改 | 原寫 Alt+F6，也沒有寫游標要停在哪裡；這一筆的值是 4 與 0x62 |
 
-## L78-84 7:90d92b0f15b5
+## L78-86 9:7dd005d44143
+
+commit：400e9ba2f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -72,8 +74,11 @@ commit：bb18ecae1
 | 小隊長死於中毒時事件 0x17 不執行 | ghidra 0x1B6ED-0x1B6F1 fd2_collect_pending_death_drops；repo program_info/known_bugs.md | 改成連結 | 原文沒有寫 |
 | 貝克威有時不會走進場 | ghidra 0x62BE5-0x62BE9；ghidra 0x232C0-0x232C2 fd2_chapter_06_end；repo program_info/known_bugs.md | 改成連結 | 原文沒有寫 |
 | 傭兵打倒敵人時掉落消失，攻擊可能讓敵人升級 | ghidra 0x1AC7B-0x1AC82 fd2_process_battle_drop_entries；ghidra 0x10FDD fd2_init_runtime_char_for_battle；repo program_info/known_bugs.md | 改成連結 | 原文沒有寫 |
+| 哈諾沒有加入時，第 0、6 頁中他的台詞顯示索爾的頭像 | data FDTXT.DAT[6]+0xCC-0xCF；data FDTXT.DAT[6]+0xB24-0xB27；ghidra 0x12C77, 0x12CB2-0x12CE1 fd2_find_char_by_id_or_template；ghidra 0x161A7, 0x1628C fd2_display_dialog_scene；repo program_info/known_bugs.md | 改成連結 | 原文沒有寫；全章只有這兩處以哈諾的編號指定說話者 |
 
-## L90-95 5:5abb68ea9bde
+## L92-97 5:98c72f6ea241
+
+commit：400e9ba2f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -81,14 +86,14 @@ commit：bb18ecae1
 | 結尾函式 0x23296，82 bytes | ghidra 0x23296-0x232E3 fd2_chapter_06_end | 保留 | |
 | 兩個函式最後跳進別章的函式 | ghidra 0x33164 fd2_chapter_06_init；ghidra 0x3344D fd2_chapter_12_init；ghidra 0x232E3 fd2_chapter_06_end；ghidra 0x231DF fd2_chapter_04_end | 修改 | 原文沒有寫 |
 
-## L99-104 5:9118070e6e29
+## L101-106 5:9118070e6e29
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 開場的四個步驟，沒有過場走位 | ghidra 0x33155-0x33164 fd2_chapter_06_init；ghidra 0x3344D-0x33466 fd2_chapter_12_init；ghidra 0x33206-0x33214 fd2_chapter_07_init；ghidra 0x33140-0x33142 fd2_chapter_05_init；src src/field/chinit.c:420-427 fd2_chapter_06_init | 修改 | 原寫三步，漏了隱藏游標 |
 | 第 0 頁的內容 | data FDTXT.DAT[6]+0x10-0x40D | 保留 | |
 
-## L108-114 7:521f61fb2db1
+## L110-116 7:521f61fb2db1
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -97,16 +102,18 @@ commit：bb18ecae1
 | 放出史恩之後貝克威才會是單位 0x22 | data FDFIELD.DAT[16]+0x1；ghidra 0x34892 fd2_chapter_event_handler_17__ch6_captain_defeat；ghidra 0x232AC fd2_chapter_06_end；ghidra 0x1100B fd2_init_runtime_char_for_battle | 修改 | 原文沒有寫；0x08～0x20 是群組 0，0x21 是史恩 |
 | 貝克威先加入，所以出場紀錄也寫進名單 | ghidra 0x11555-0x1157B fd2_save_runtime_char_to_template | 修改 | 原文沒有寫 |
 
-## L118-129 11:aa6e1c512bd4
+## L120-131 11:2780a930920e
+
+commit：400e9ba2f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 第 6 筆共 8 頁 | data FDTXT.DAT[6]+0x0-0xF | 保留 | |
-| 第 0、6 頁由開場與結尾顯示 | ghidra 0x33164 fd2_chapter_06_init；ghidra 0x3344D-0x33466 fd2_chapter_12_init；ghidra 0x232E1-0x232E3 fd2_chapter_06_end | 保留 | |
-| 第 1～5 頁由四個事件顯示，與各自的條件 | ghidra 0x347D2-0x347D4 fd2_chapter_event_handler_14__ch6_dialog；ghidra 0x347EF-0x34810 fd2_chapter_event_handler_15__ch6_char_cond；ghidra 0x3482F-0x3483F fd2_chapter_event_handler_16__ch6_char_cond；ghidra 0x34873-0x348CF fd2_chapter_event_handler_17__ch6_captain_defeat；ghidra 0x3491D fd2_show_dialog_page_3 | 修改 | 原表只列第 0、6 頁 |
+| 第 0、6 頁由開場與結尾顯示；頁碼在 0x33464 與 0x232E1 傳入 | ghidra 0x33164 fd2_chapter_06_init；ghidra 0x33464-0x33466 fd2_chapter_12_init；ghidra 0x232E1-0x232E3 fd2_chapter_06_end | 修改 | 原表沒有寫位置 |
+| 第 1～5 頁由四個事件顯示，各自的條件與傳入頁碼的位置 | ghidra 0x347D2-0x347D4 fd2_chapter_event_handler_14__ch6_dialog；ghidra 0x347EF-0x347F1, 0x34808 fd2_chapter_event_handler_15__ch6_char_cond；ghidra 0x3482F-0x3483F fd2_chapter_event_handler_16__ch6_char_cond；ghidra 0x34873, 0x34883-0x3488A, 0x348C7 fd2_chapter_event_handler_17__ch6_captain_defeat；ghidra 0x3491D fd2_show_dialog_page_3 | 修改 | 原表只列第 0、6 頁 |
 | 第 7 頁沒有任何地方顯示 | data FDFIELD.DAT[16]+0x3-0x492；ghidra 0x33164 fd2_chapter_06_init；ghidra 0x232E1 fd2_chapter_06_end；ghidra 0x3484E-0x348F7 fd2_chapter_event_handler_17__ch6_captain_defeat；repo cut_content/story.md | 改成連結 | 原文沒有寫；本章的出場紀錄沒有對話類的掉落，開場、結尾與四個事件都不顯示它 |
 
-## L133-141 8:80888762f370
+## L135-143 8:80888762f370
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -118,7 +125,7 @@ commit：bb18ecae1
 | 群組 1 從 (11,23) 附近的空格出場，是我方開場的一帶 | data FDFIELD.DAT[17]+0x98-0xE5；data FDFIELD.DAT[17]+0xF2-0x121；ghidra 0x10CB7-0x10D4C fd2_init_runtime_char_for_battle | 修改 | 原文沒有寫 |
 | 觸發的機制 | repo program_info/field.md | 改成連結 | 原在這一節解釋各欄位 |
 
-## L143-152 9:3b24b97ab913
+## L145-154 9:3b24b97ab913
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -126,7 +133,7 @@ commit：bb18ecae1
 | 過場 0x19、0x1A 讓單位 0x21 往上、往下各走 5 格 | ghidra 0x6283C-0x62843；ghidra 0x62BDB-0x62BE4 | 修改 | 原文沒有寫 |
 | 第 5 頁是小隊長要史恩通報邊境守衛隊 | data FDTXT.DAT[6]+0x670-0x721 | 修改 | 原文沒有寫 |
 
-## L156-504 334:757bc59737cd
+## L158-506 334:757bc59737cd
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
