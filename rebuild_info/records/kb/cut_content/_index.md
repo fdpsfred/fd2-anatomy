@@ -178,7 +178,7 @@ commit：df27f573e
 | C096 第 1、2 章寶物表多出事件、光之杖、光之斧與 0 元金錢，沒有對應的格子；兩把武器正常最早在第 26、21 章取得 | repo rebuild_info/records/cut_content/C096.md；repo cut_content/items.md | 保留 | |
 | C099a 第 16 章的蜜蒂與八名士兵、第 17 章的八名士兵帶解毒劑，電腦不會使用 | repo rebuild_info/records/cut_content/C099.md；repo cut_content/items.md | 保留 | |
 
-## L162-180 19:bc1338188b3f
+## L162-180 19:bb283941a40f
 
 commit：637bbae4a
 

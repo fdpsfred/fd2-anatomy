@@ -161,7 +161,7 @@ commit：637bbae4a
 | 施法者的陣營是 0（敵方）時查敵方的表，其他查另一張，再用查到的編號載入 FDOTHER.DAT | ghidra 0x2AAB2-0x2AAE8 fd2_play_spell_cast_sequence | 保留 | |
 | 敵方的表只有這個函式讀取 | ghidra 0x2A79A, 0x2A79F fd2_play_spell_cast_sequence；run 以 Ghidra 列出 0x525C2 的全部引用 | 保留 | |
 | 我方第 0x1C 條的四種光束，三種碰到畫面右緣，第四種（第 24、25 格）只碰到下緣；敵方第 0x1E 條的四種都從左緣開始 | data FDOTHER.DAT[0x1C]；data FDOTHER.DAT[0x1E]；run 以 python 讀出各組前兩格的位置與大小 | 修改 | 原把我方的光束都寫成從右邊飛來 |
-| 第 0x1E 條有 32 格；光束那兩格（每組第 0、1 格）尖端朝右，第 0x1C 條的尖端朝左；兩條沒有內容相同的格 | data FDOTHER.DAT[0x1E]；data FDOTHER.DAT[0x1C]；run 用 convert.py 把兩條的 64 格全部轉成 PNG 查看，並用 python 逐格比對 | 保留 | |
+| 第 0x1E 條有 32 格；光束那兩格（每組第 0、1 格）尖端朝右，第 0x1C 條前三組的尖端朝左、第四組朝上；兩條沒有內容相同的格 | data FDOTHER.DAT[0x1E]；data FDOTHER.DAT[0x1C]；run 用 convert.py 把兩條的 64 格全部轉成 PNG 查看，並用 python 逐格比對 | 保留 | |
 | 聖光彈的動畫程式不分陣營，16 個光彈各播一組 8 格，起始格是 0、8、16、24，所以 32 格都會用到；音效是取樣 1（第 0 格）與 2（第 4 格） | ghidra 0x274B0-0x275D5 fd2_tick_cast_anim_holy_bolt；src src/anim/anisummn.c:352-399 fd2_tick_cast_anim_holy_bolt | 保留 | |
 | 施法者出手的那一格播放同一個音效庫的取樣 0，不分陣營 | src src/anim/anicine.c:1169-1184 fd2_play_figani_animation_loop | 修改 | 素材原本漏列第 0 個取樣 |
 | 音效庫依法術編號決定，不分陣營，聖光彈是 0x59 | ghidra 0x2AA28-0x2AA40 fd2_play_spell_cast_sequence；src src/anim/anispell.c:617-629 fd2_play_spell_cast_sequence | 保留 | |
@@ -367,11 +367,14 @@ commit：637bbae4a
 | --- | --- | --- | --- |
 | 六格的順序與內容，畫在同一筆的天空上；最後兩格只剩山峰的淡痕 | run `python tools/cut_content/media.py make battle_assets/c087a-fdother-0x36.png`，看圖，逐格看過；repo rebuild_info/records/cut_content/C087.md | 保留 | |
 
-## L149-154 5:44ad1cea7163
+## L149-154 5:658f34a21aff
+
+commit：637bbae4a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 分類與名稱 | repo rebuild_info/records/cut_content/C095.md；repo GLOSSARY.md | 保留 | |
+| 平常的圖的格號 | run `python tools/cut_content/media.py make battle_assets/c095-fdother-0x02.png battle_assets/c095-fdother-0x02-seen.png`，看圖，上下兩排的圖案逐一相同 | 保留 | |
 | 圖集有 78 格，七張紅底圖都有圖案 | data FDOTHER.DAT+0x2911-0x2af4；data FDOTHER.DAT+0x2ebd-0x30a0；data FDOTHER.DAT+0x3469-0x364c；data FDOTHER.DAT+0x3a15-0x3bf8；data FDOTHER.DAT+0x3fc1-0x41a4；data FDOTHER.DAT+0x4b19-0x4cfc；data FDOTHER.DAT+0x50c5-0x52a8；run 用 convert.py 把 78 格全部轉成圖來看 | 保留 | |
 | 紅底圖與平常圖只差底色與陰影的顏色，系統的另有一個像素（第 11 欄第 5 列）不同 | run 用 python 逐點比對第 0x0E、0x11、0x14、0x17、0x1A、0x20、0x23 格與各自編號減 2 的格 | 保留 | |
 | 待命、狀態、離開、是、否與設定選單的八個圖示，第三張（第 0x0B、0x26、0x2F、0x32、0x35、0x38、0x3B、0x3E、0x41、0x44、0x47、0x4A、0x4D 格）整格透明 | data FDOTHER.DAT+0x2365-0x2548；run 用 python 檢查這 13 格轉出的圖，不透明的像素都是 0 個 | 保留 | |

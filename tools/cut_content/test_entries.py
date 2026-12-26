@@ -65,7 +65,7 @@ INDEX = """# 刪減與未用
 
 | 編號 | 名稱 | 分類 | 說明 |
 | --- | --- | --- | --- |
-| [C001](code.md#c001-沒有使用的密碼輸入畫面) | 沒有使用的密碼輸入畫面 | 殘留內容 | 白話 |
+| [C001](code.md#c001-沒有使用的密碼輸入畫面) | 沒有使用的密碼輸入畫面 | 殘留內容 | 遊戲裡有一個做好的密碼畫面，但沒有地方會叫出它。 |
 
 ## 排除清單
 
@@ -181,6 +181,10 @@ class Coverage(Folder):
         self.assertFound("code.md", "C001", "名稱")
         self.write("cut_content/code.md", THEME + "\n### C002 沒有判斷過\n\n分類：空殼\n")
         self.assertFound("code.md", "C002", "沒有成立")
+
+    def test_the_index_tells_an_entry_in_the_plain_words_of_its_record(self):
+        self.write("cut_content/_index.md", INDEX.replace("做好的密碼畫面", "沒做好的密碼畫面"))
+        self.assertFound("總表", "C001", "白話")
 
     def test_the_index_lists_every_entry_where_it_belongs(self):
         self.write("cut_content/_index.md", INDEX.replace("| 殘留內容 |", "| 空殼 |"))

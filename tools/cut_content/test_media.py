@@ -74,11 +74,11 @@ class Files(Folder):
 
     def test_a_line_of_the_list_has_to_make_something(self):
         self.write("media/_index.md", LIST.replace("0x05 0x3A", "0x05 0x999"))
-        self.assertNames("0x999", "沒有寫到", "0x3a")
+        self.assertNames("0x999", "素材沒有寫", "0x3a")
         self.write("media/_index.md", LIST.replace("0x05 0x3A", "0x05 --wrong"))
         self.assertNames("c067-arm.png", "0x3a")
         self.write("media/_index.md", LIST.replace("0x05 0x3A", "0x1F 0"))          # a sound
-        self.assertNames(".wav", "沒有寫到", "0x3a")
+        self.assertNames(".wav", "素材沒有寫", "0x3a")
 
 
 class Shown(Folder):
@@ -87,7 +87,7 @@ class Shown(Folder):
     def test_the_entry_in_the_name_of_a_file_shows_it(self):
         self.write("battle_assets.md", THEME.replace("  ![彎起的手臂](media/battle_assets/c067-arm.png)\n", ""))
         self.assertNames("c067-arm.png", "0x3a")
-        other = "\n### C068 別的條目\n\n- **素材**：![手臂](media/battle_assets/c067-arm.png)\n"
+        other = "\n### C068 別的條目\n\n- **素材**：FDOTHER.DAT 第 0x05 筆第 0x3A 格（圖）。\n\n  ![手臂](media/battle_assets/c067-arm.png)\n"
         self.write("battle_assets.md", THEME.replace("](media/battle_assets/c067-arm.png)", "](_index.md)") + other)
         self.assertNames("c067-arm.png", "0x3a")
 
@@ -131,7 +131,25 @@ class Named(Folder):
 
     def test_an_entry_with_a_picture_has_the_point(self):
         self.write("battle_assets.md", THEME.replace("**素材**：", "**素材：**"))
-        self.assertNames("C067：附了圖或音效，沒有「素材」這一點")
+        self.assertNames("C067：附了圖或音效，素材沒有寫是哪一項")
+
+    def test_the_point_names_everything_a_picture_shows(self):
+        self.write("media/_index.md", LIST.replace("0x05 0x3A", "0x05 0x3A-0x3C"))
+        self.write("media/battle_assets/c067-arm.png", convert.convert("FDOTHER.DAT", 0x05, (0x3A, 0x3B, 0x3C)).data)
+        self.point("FDOTHER.DAT 第 0x05 筆第 0x3A～0x3C 格（圖）")
+        self.assertNames()
+        self.point("FDOTHER.DAT 第 0x05 筆第 0x3A～0x3B 格（圖）")
+        self.assertNames("FDOTHER.DAT 0x5 0x3c")
+
+    def test_a_picture_needs_items_in_the_point_or_a_table(self):
+        self.point("第三個短響")
+        self.assertNames("C067")
+        self.point("上表的圖磚\n\n  | 圖 |\n  | --- |\n  | 手臂 |")
+        self.assertNames()
+
+    def test_words_in_brackets_can_stand_between_the_numbers(self):
+        self.point("FDOTHER.DAT 第 0x05 筆第 0x3A（手臂）、0x3B（武器） 格（圖）")
+        self.assertNames("FDOTHER.DAT 0x5 0x3b")
 
     def test_what_has_nothing_to_show_needs_no_picture(self):
         shown = "FDOTHER.DAT 第 0x05 筆第 0x3A 格（圖）。"
@@ -179,12 +197,21 @@ class Named(Folder):
         self.point("FDOTHER.DAT 第 0x05 筆第 0x3A 格（圖）；FIGANI.DAT 第 3 格")
         self.assertNames("第 3 格")
 
+    def test_a_number_without_a_file_is_a_problem(self):
+        shown = "FDOTHER.DAT 第 0x05 筆第 0x3A 格（圖）"
+        self.point("第 0x33 筆第 3 個取樣；形態 0x30；" + shown)
+        self.assertNames("第 0x33 筆", "第 3 個取樣", "形態 0x30")
+
     def test_a_number_the_check_cannot_read_is_a_problem(self):
         shown = "FDOTHER.DAT 第 0x05 筆第 0x3A 格（圖，第 9 張）。"
         self.point(shown + "第 1 列是手臂，第 28 章用第 0x10～0x17 色")
         self.assertNames()
         self.point(shown + "TAI.DAT 第 44 張；第0x33筆第2個取樣；TAI.DAT 第 38 及 40 筆；FDMUS.DAT 第 3 首")
         self.assertNames("第 44 張", "第0x33筆", "第2個", "第 38 及", "第 3 首")
+
+    def test_a_number_can_start_with_zeros(self):
+        self.point("FDOTHER.DAT 第 0005 筆第 0x3A 格（圖）；第 2 關打第 1 次，第 3 名；第 4 幕")
+        self.assertNames()
 
 
 class CommandLine(Folder):

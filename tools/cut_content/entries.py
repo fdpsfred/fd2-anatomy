@@ -128,6 +128,9 @@ def index_problems(root: Path, known: dict[str, dict[str, str]]):
     for title in want:
         for row in sorted(want[title] ^ have[title]):
             yield f"_index.md「{title}」{'少了' if row in want[title] else '多了或寫錯'}：{'、'.join(row)}"
+    for _, c in table(doc, "總表"):
+        if (m := re.match(r"\[(\w+)\]", c[0])) and (held := known.get(m.group(1))) and c[-1] != held.get("白話"):
+            yield f"_index.md「總表」{m.group(1)} 的說明與紀錄的白話不同"
 
 
 def coverage_problems(root: Path, facts: Facts) -> list[str]:

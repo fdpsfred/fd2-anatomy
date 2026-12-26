@@ -18,11 +18,11 @@ from kb_doc import Doc  # noqa: E402  (tools/kb_rollcall/, put on the path by en
 
 FOLDER = Path("cut_content/media")
 TEXT = "FDTXT.DAT"
-NUMBER_LIST = r"(?:0x[0-9A-Fa-f]+|\d+)(?: ?[、～與] ?(?:0x[0-9A-Fa-f]+|\d+))*"
-NAMED = re.compile(rf"({'|'.join(map(re.escape, (*convert.NUMBERS, TEXT)))})|第 ({NUMBER_LIST}) (筆|組|格|頁|個取樣)"
+NUMBER_LIST = r"(?:0x[0-9A-Fa-f]+|\d+)(?: *[、～與] *(?:0x[0-9A-Fa-f]+|\d+))*"
+NAMED = re.compile(rf"({'|'.join(map(re.escape, (*convert.NUMBERS, TEXT)))})|第 ({NUMBER_LIST}) +(筆|組|格|頁|個取樣)"
                    rf"|(形態|圖磚|圖示) ({NUMBER_LIST})")
 ANY_NUMBER = re.compile(r"第 ?(?:0x[0-9A-Fa-f]+|\d+)[^第；。]{0,6}")
-OTHER_NUMBERS = re.compile(rf"第 {NUMBER_LIST} (?:章|列|色|回合)")          # numbers of something that is no item
+OTHER_NUMBERS = re.compile(rf"第 {NUMBER_LIST} (?:章|列|色|回合|關|次|名|幕)")          # numbers of something that is no item
 GROUPS = ("筆", "組", "形態")                     # the entry of a file; the other words are items inside it
 LINK = re.compile(r"\]\(([^)#\s]+)")
 
@@ -84,8 +84,8 @@ def point(lines: list[str]) -> str:
 
 def spread(numbers: str) -> list[int]:
     out: list[int] = []
-    for part in re.split(" ?[、與] ?", numbers):
-        ends = [convert.number(n) for n in re.split(" ?～ ?", part)]
+    for part in re.split(" *[、與] *", numbers):
+        ends = [convert.number(n) for n in re.split(" *～ *", part)]
         out += range(ends[0], ends[-1] + 1)
     return out
 
@@ -98,7 +98,7 @@ class Item(NamedTuple):
 
 
 def named(point: str) -> tuple[list[Item], list[str]]:
-    """The items the 素材 point of an entry names, and those that do not say which entry they are in. What stands
+    """The items the 素材 point of an entry names, and those that do not say which file or entry they are in. What stands
     in brackets only describes."""
     out: list[Item] = []
     stray: list[str] = []
@@ -118,6 +118,9 @@ def named(point: str) -> tuple[list[Item], list[str]]:
         if m[1]:
             close()
             file, groups, used, at = m[1], [], True, m.start()
+            continue
+        if not file:
+            stray.append(m[0])
             continue
         numbers, what = (m[2], m[3]) if m[2] else (m[5], m[4])
         if what in GROUPS:
@@ -194,12 +197,13 @@ def entry_problems(root: Path, known: dict[str, str]):
     told = {n: shown(prose) for n, (_, _, prose) in entries.items()}
     yield from (f"{f}：條目 {n} 沒有引用它" for f in sorted(known) if f not in told.get(n := owner(f), ()))
     for n, (doc, lines, prose) in entries.items():
-        if told[n] and not point(prose):
-            yield f"{n}：附了圖或音效，沒有「素材」這一點"
         items, stray = named(point(prose))
-        yield from (f"{n}：素材的「{s}」沒有寫是第幾筆" for s in stray)
-        yield from (f"{n}：附了 {f}，素材沒有寫到它的內容" for f in told[n]
-                    if f in known and items and (has := contents(known[f])) and not has & {i[:2] for i in items})
+        yield from (f"{n}：素材的「{s}」沒有寫是哪個檔的第幾筆" for s in stray)
+        if told[n] and not items and not any(l.lstrip().startswith("|") for l in prose):
+            yield f"{n}：附了圖或音效，素材沒有寫是哪一項"
+        if items:
+            yield from (f"{n}：附了 {f}，素材沒有寫 {file} {' '.join(map(hex, numbers))}" for f in told[n] if f in known
+                        for file, numbers in sorted(contents(known[f]) - {i[:2] for i in items}))
         yield from (f"{n}：看不懂素材的「{s}」" for s in unread(point(prose)))
         there = set().union(*(contents(known[f]) for f in told[n] if f in known))
         written = squeezed("\n".join(lines))

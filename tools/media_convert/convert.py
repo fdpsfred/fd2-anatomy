@@ -224,7 +224,7 @@ def _all_blank(name: str, entry: tuple[int, ...]) -> bool:
 
 def number(text: str) -> int:
     """Decimal, or hexadecimal with 0x."""
-    return int(text, 0)
+    return int(text, 16 if text.lower().startswith("0x") else 10)
 
 
 def numbers(text: str) -> int | tuple[int, ...]:
