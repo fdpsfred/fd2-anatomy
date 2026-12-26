@@ -3,12 +3,14 @@
 判斷者：agent
 commit：2fadf9a04
 
-## L3-5 3:00effc256e06
+## L3-5 3:162bde1b0409
+
+commit：4a9afa409
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 獸人由薩卡率領攻打豹人，索爾一行支援，遇到凱麗的師兄 | data FDTXT.DAT[15]；src src/field/chinit.c:763-782 fd2_chapter_15_init | 保留 |  |
-| 運寶的獸人路過，其中有光之眼 | data FDTXT.DAT[15]；src src/field/chevt1.c:1685-1692 fd2_chapter_event_handler_26__ch15_dialog | 修改 | 原寫「戰後揭露獸人正在收集光之眼」；第 10、11 頁都在戰鬥中顯示，不是戰後 |
+| 運寶的獸人趕來會合又逃走，其中有光之眼 | data FDTXT.DAT[15]；src src/field/chevt1.c:1685-1692 fd2_chapter_event_handler_26__ch15_dialog | 修改 | 原寫「戰後揭露獸人正在收集光之眼」；第 10、11 頁都在戰鬥中顯示，不是戰後 |
 | 戰後塞可邦勒說明幕後陰謀與冰島的集結，並同行 | data FDTXT.DAT[15]；ghidra 0x23A03 fd2_chapter_15_end | 修改 | 原文沒有寫，依第 12、13 頁補上 |
 | 對白依有沒有凱麗分成兩套 | ghidra 0x334E9-0x33513 fd2_chapter_15_init；ghidra 0x239C7-0x239EF fd2_chapter_15_end | 保留 |  |
 
@@ -85,14 +87,16 @@ commit：2fadf9a04
 | 開場與結尾函式的位址與大小 | ghidra 0x334D9-0x3359F fd2_chapter_15_init；ghidra 0x239BD-0x23A09 fd2_chapter_15_end | 保留 |  |
 | 結尾的最後兩步跳到別章的函式執行 | ghidra 0x23A05 fd2_chapter_15_end；ghidra 0x237C8-0x237D0；ghidra 0x231F2 | 修改 | 原文沒有寫 |
 
-## L136-143 8:b246d56d5fee
+## L136-143 8:023abbd08600
+
+commit：4a9afa409
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 開場的步驟、順序與參數 | ghidra 0x334E4-0x33596 fd2_chapter_15_init；src src/field/chinit.c:763-782 fd2_chapter_15_init | 修改 | 原以反編譯的程式碼呈現，漏了載入戰場；改成逐步說明 |
 | 各頁的內容 | data FDTXT.DAT[15] | 保留 |  |
 | 視窗移到塞可邦勒所在的地方 | data FDFIELD.DAT[44]；ghidra 0x33522-0x33526 fd2_chapter_15_init | 修改 | 原只寫參數；他在 (30,21)，在視窗的範圍內 |
-| 過場腳本 0x30 的內容 | ghidra 0x62898-0x6289B；ghidra 0x62EEE-0x62F06；src src/field/chtrans.c:50-180 fd2_cutscene_event_trigger | 修改 | 原只列編號 |
+| 過場腳本 0x30 的內容 | ghidra 0x62898-0x6289B；ghidra 0x62EEE-0x62F06；ghidra 0x137E3-0x137E6, 0x1373C-0x1373F, 0x13937-0x13985 fd2_cutscene_event_trigger | 修改 | 原只列編號；六段都是單位 0x40，方向依序是 3、1、2、1、0、0，最後一段是跳一下。0 是下、1 是左、2 是上、3 是右 |
 
 ## L147-150 4:add8c9735b62
 
@@ -109,7 +113,9 @@ commit：2fadf9a04
 | 第 6、8、10、11 頁由哪個事件顯示 | ghidra 0x34EBA fd2_chapter_event_handler_0d__ch15_dialog_with_state；ghidra 0x34F2B fd2_chapter_event_handler_12__ch15_dialog_with_state；ghidra 0x34F6D-0x34F6F fd2_chapter_event_handler_26__ch15_dialog；ghidra 0x34C15；ghidra 0x34FBD fd2_chapter_event_handler_27__ch15_eye_gem_drop | 修改 | 原只寫「其餘由回合事件引用」，沒有寫是哪一頁；第 11 頁不是回合事件 |
 | 第 7、9 頁由塞可邦勒與薩卡的掉落物顯示，死於中毒時不顯示 | data FDFIELD.DAT[43]+0x579-0x57B；data FDFIELD.DAT[43]+0x99-0x9B；ghidra 0x1AC26-0x1AC49 fd2_process_battle_drop_entries；ghidra 0x1A941 fd2_tick_status_effects_and_show_messages | 修改 | 原說由回合事件引用 |
 
-## L171-181 9:ae386efb59de
+## L171-182 10:2852e6af55ca
+
+commit：4a9afa409
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -120,9 +126,11 @@ commit：2fadf9a04
 | 事件 0x12 的內容 | ghidra 0x34F02-0x34F41 fd2_chapter_event_handler_12__ch15_dialog_with_state；src src/field/chevt1.c:814-821 fd2_chapter_event_handler_12__ch15_dialog_with_state | 修改 | 原語意欄只寫 dialog_with_state |
 | 事件 0x27 的內容 | ghidra 0x34F74-0x34FCA fd2_chapter_event_handler_27__ch15_eye_gem_drop；ghidra 0x51C2D data_fd2_chapter_event_handler_table | 修改 | 原表沒有列 |
 | 旗標不變 | ghidra 0x341C8-0x341D0 fd2_set_combat_aux_block_byte_d_low4_for_char_range | 修改 | 原文沒有寫 |
+| 從第 4 回合起，友軍使用再生藥時優先選塞可邦勒 | src src/battle/btl_aisc.c:171-224 fd2_score_item_candidate；data FDFIELD.DAT[43]+0x563-0x666；src src/battle/btl_ai.c:653-805 fd2_enemy_turn_action_dispatcher | 修改 | 原文沒有寫；旗標只在替回復道具評分時使用，前三回合的類別 4 不使用道具 |
+| 薩卡的旗標沒有作用 | data FDFIELD.DAT[43]+0x83-0x562；data FDFIELD.DAT[43]+0x667-0x6CE；ghidra 0x602AD data_fd2_battle_item_effect_table；run 自寫腳本查出紀錄 0～47 攜帶的道具使用效果都是 0 | 修改 | 原文沒有寫；唯一帶著回復道具的敵人是紀錄 58（光之眼），他是類別 7，只會逃走 |
 | 事件 0x12 不檢查薩卡是否還活著 | ghidra 0x34F02-0x34F41 fd2_chapter_event_handler_12__ch15_dialog_with_state；repo rebuild_info/records/dialog_speakers/entry_15.tsv | 修改 | 原文沒有寫；第 8 頁以單位編號 0x10 指定說話者，倒下後資料仍在 |
 
-## L185-693 482:487c33dea97b
+## L186-694 482:487c33dea97b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
