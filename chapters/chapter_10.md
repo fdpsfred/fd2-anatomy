@@ -1,151 +1,175 @@
 # 第 10 章 — 洞窟中的激戰
 
-潛入瀑布後的洞窟救出被擄的卡納恩三世與索菲亞，並揭露黃金徽章其實是飛天戰車的鑰匙。
+禁衛軍統領葛雷勾結敵方，擄走了國王卡納恩三世。索爾一行與萊汀循線來到瀑布後面的洞窟，打倒看守的地魔神，救出國王與神殿司祭索菲亞。
+地魔神要的是王家的至寶黃金徽章，他臨死前說那是飛天戰車的鑰匙。戰後索菲亞決定去協助賢者約拿，希莉亞也獲准繼續冒險，由萊汀隨行保護。
 
 ## 加入角色
 
-| char_id | 角色 | 加入時機 | 條件 |
-|---|---|---|---|
-| 6 | 萊汀 | 章末 | End handler 加入 |
-| 11 (0xB) | 索菲亞 | 章末 | End handler 加入 |
+| 角色 | 時機 | 條件 |
+|---|---|---|
+| 索菲亞 (0x0B) | 結尾加入隊伍（0x23771） | 無條件；她在戰鬥中陣亡就戰敗，所以過關時一定活著 |
+| 萊汀 (0x06) | 開戰時就在場，整場由玩家操作；結尾才加入隊伍（0x2377B） | 無條件，陣亡也會加入，但戰鬥中的成長不會保留，見[特殊機制](#特殊機制) |
 
-攻略提及加入「騎士萊汀、僧侶索菲亞」，對應 char 6 與 char 11，兩人都在 End handler 透過 `fd2_init_runtime_char_from_base_growth` 加入。
+索菲亞加入時帶著黃金徽章 (0xD1)，它是第 21 章合成天空之鑰的材料之一，見[第 21 章](chapter_21.md)。
 
 ## 敵人配置
 
-本章 FDFIELD entry 28 共 50 個會生成的 spawn 記錄（另有 10 筆 race_id 0xFF 保留記錄不生成）。含初始佈署與各回合援軍波次（波次時序見 §FDFIELD event script）。
+出場紀錄在 FDFIELD.DAT 第 28 筆，共 60 筆。各出場群組的時機：
 
-| enemy_data | 敵人 | 等級 | 數量 | AI |
-|---|---|---|---|---|
-| 54 | 地魔神 | LV5 | ×1 | aggressive_physical |
-| 12 | 黑暗戰士 | LV4 | ×16 | pass_turn / aggressive_physical |
-| 20 | 黑暗射手 | LV4 | ×8 | aggressive_physical |
-| 23 | 黑暗法師 | LV4 | ×8 | aggressive_physical |
-| 26 | 黑暗僧侶 | LV4 | ×6 | aggressive_physical |
+- 群組 0：載入戰場時。
+- 群組 1：第 5 回合友軍行動前，由事件 0x20 放置（0x34BEE）。
 
-友軍 NPC（team 1，戰場自走）：
+紀錄 50～59 的群組是 0xFF，沒有任何函式放置，只是填滿名單的空位，見 [cut_content 的排除清單](../cut_content/_index.md#排除清單)。
 
-| enemy_data | 單位 | 等級 | 數量 |
-|---|---|---|---|
-| 67 | 村民類 NPC（enemy_data[67]，class_id 0x1B 村民） | LV5 | ×1 |
-| char 0x0B | 索菲亞 | LV16 | ×1 |
-| 1 | 王國正規軍 | LV14 | ×8 |
+表中的 AI 類別 0 會主動找對手攻擊；2 只攻擊打得到的對手，打不到就留在原地；4 走到指定的格子，不攻擊；加 0x80 的會優先得到回復道具，見
+[battle.md](../program_info/battle.md#ai-類別)。單位的數值見 [enemies.md](../assets/enemies.md) 與 [characters.md](../assets/characters.md)。
+
+敵方：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 |
+|---|---|---|---|---|---|
+| 0 | 0 | 地魔神 (0x7A) | 5 | 1 | 2 + 0x80 |
+| 0 | 1～2 | 黑暗戰士 (0x50) | 4 | 2 | 4 |
+| 0 | 3～16 | 黑暗戰士 (0x50) | 4 | 14 | 2 |
+| 0 | 17～24 | 黑暗射手 (0x58) | 4 | 8 | 2 |
+| 0 | 25～32 | 黑暗法師 (0x5B) | 4 | 8 | 2 |
+| 0 | 33～38 | 黑暗僧侶 (0x5E) | 4 | 6 | 2 |
+
+友軍（由電腦操作）：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 |
+|---|---|---|---|---|---|
+| 0 | 39 | 卡納恩三世 (0x87) | 5 | 1 | 2 |
+| 0 | 40 | 索菲亞 (0x0B) | 16 | 1 | 2 |
+| 1 | 42～49 | 騎兵 (0x45) | 14 | 8 | 0 + 0x80 |
+
+我方（由玩家操作，不使用 AI 類別）：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 |
+|---|---|---|---|---|---|
+| 0 | 41 | 萊汀 (0x06) | 18 | 1 | 5 |
+
+戰場上的單位編號：0～0xA 是我方隊員，0xB～0x34 是紀錄 0～41，其中地魔神是 0xB，卡納恩三世是 0x32，索菲亞是 0x33，萊汀是 0x34；
+0x35～0x3C 是第 5 回合出場的騎兵。
 
 ## 寶物
 
-地圖寶物（走上寶物 tile 拾取，來源 FDFIELD tile_pickup 表）：
+| 寶物 | 位置 | 種類 | 內容 |
+|---|---|---|---|
+| 0 | (13,2) | 寶箱 | 黑暗劍 (0x04) |
+| 1 | (17,2) | 寶箱 | 10000 元 |
+| 2 | (2,22) | 寶箱 | 再生藥 (0xC2) |
+| 3 | (28,22) | 寶箱 | 藥草 (0xC0) |
+| 4 | (10,27) | 寶箱 | 紅寶石 (0xCA) |
+| 5 | (20,27) | 寶箱 | 10000 元 |
+| 6 | (10,36) | 寶箱 | 解毒劑 (0xC4) |
+| 7 | (20,36) | 寶箱 | 回復劑 (0xC1) |
+| 8 | (11,31) | 埋藏 | 10000 元 |
 
-- 道具：黑暗劍 (0x04)、再生藥 (0xC2)、草藥 (0xC0)、紅寶石 (0xCA)、解毒劑 (0xC4)、回復劑 (0xC1)
-- 金錢：10000、10000、10000
+擊倒單位：
 
-敵人掉落（擊殺帶有掉落的敵人可得）：
-
-- 道具：槤枷 (0x37)、生命之實 (0x5E)、回復劑 (0xC1)、再生藥 (0xC2)、魔法水 (0xCE)
-- 金錢：10000
-
-索菲亞（NPC，char 0x0B）的 FDFIELD spawn record inventory 僅含其裝備（巨鎚 0x36、祭師袍 0xA7）。劇情關鍵道具「黃金徽章」(0xD1) 不由本章任何 FDFIELD spawn record 或 tile_pickup 給予（實測全 60 records inventory 與 16 tile_pickup 皆無 0xD1），而是在敵首戰敗對話（FDTXT entry 10 pages 2/3）中揭露其為飛天戰車之鑰；黃金徽章與 5 顆魔法寶石合成天空之鑰的機制見第 21 章。
+| 紀錄 | 單位 | 出場群組 | 掉落 |
+|---|---|---|---|
+| 0 | 地魔神 (0x7A) | 0 | 事件 0x22 |
+| 7 | 黑暗戰士 (0x50) | 0 | 回復劑 (0xC1) |
+| 11 | 黑暗戰士 (0x50) | 0 | 魔法水 (0xCE) |
+| 13 | 黑暗戰士 (0x50) | 0 | 回復劑 (0xC1) |
+| 16 | 黑暗戰士 (0x50) | 0 | 生命之實 (0x5E) |
+| 21 | 黑暗射手 (0x58) | 0 | 回復劑 (0xC1) |
+| 25 | 黑暗法師 (0x5B) | 0 | 10000 元 |
+| 26 | 黑暗法師 (0x5B) | 0 | 槤枷 (0x37) |
+| 28 | 黑暗法師 (0x5B) | 0 | 回復劑 (0xC1) |
+| 34 | 黑暗僧侶 (0x5E) | 0 | 再生藥 (0xC2) |
+| 36 | 黑暗僧侶 (0x5E) | 0 | 再生藥 (0xC2) |
 
 ## 商店
 
-story 章，城鎮主選單提供武器店 / 道具店，另有以隱藏熱鍵（Shift+F10）開啟的神秘商店。品項（chapter_town_metadata entry 9）：
+出戰前的城鎮（`data_fd2_chapter_town_metadata_table` 第 8 筆）：
 
-- **武器店**：巨劍 (0x03)、黑暗劍 (0x04)、先鋒矛 (0x17)、斬馬刀 (0x18)、皇帝指環 (0x40)、盜賊之衣 (0x88)、連環鋼甲 (0x93)、武鬥裝 (0xAD)
-- **道具店**：草藥 (0xC0)、回復劑 (0xC1)
-- **神秘商店（Shift+F10）**：再生藥 (0xC2)、魔法水 (0xCE)
+- **武器店**：巨劍 (0x03)、戰鎚 (0x23)、黑暗弓 (0x2E)、巨鎚 (0x36)、鐵爪 (0x3F)、魔法皮甲 (0x87)、鱗甲 (0x92)、祭司袍 (0xA7)
+- **道具店**：藥草 (0xC0)、回復劑 (0xC1)、解毒劑 (0xC4)
+- **神秘商店**（游標停在道具店時按 Alt+F9）：生命之實 (0x5E)、魔力水晶 (0x5F)
 
 ## 特殊機制
 
-- **兩 NPC 起始麻痹鎖定**：`fd2_chapter_10_init` 把 `runtime_char_array[0x32]`（卡納恩三世）與 `runtime_char_array[0x33]`（索菲亞）的 `bStatus_paralysis_flag`（+0x26）設為 100，兩人於戰鬥開場即處於麻痹（不可動）狀態，作為 cutscene 與失敗判定的鎖定機制，需保護到援軍抵達；`fd2_chapter_10_end` 才把兩人的 paralysis flag 清 0 解除。（FD2 無獨立睡眠狀態，+0x26 即麻痹。）
-- **失敗條件**：由 `fd2_chapter_10_post_action` 判定，索爾死亡、`chars[0x32]`（卡納恩三世）死亡、或 `chars[0x33]`（索菲亞）死亡，任一發生即敗。
-- **援軍出場**：「第五回合己方結束時援軍出現」對應 FDFIELD entry 28 的 turn = 5 / phase = 1（end_of_player_turn）dialog_only turn-event hook（handler `0x00034BE2`）。
-- **End cutscene 大型轉場**：`fd2_chapter_10_end` 讓多名角色復活與重新定位，`chars[0..0xA]`（11 名）從 end-scene 位置表讀座標並面朝北，`chars[0x32]`／`chars[0x33]`／`chars[0x34]`／`chars[5]` 復活並重新放置（詳見 Handler 流程的 End handler events）。
+- **勝敗條件**：敵人全滅就過關；索爾、卡納恩三世或索菲亞陣亡就戰敗，見 [field.md](../program_info/field.md#各章的條件)。
+- **兩名人質不能行動**：卡納恩三世在 (24,8)，索菲亞在 (6,8)。開場函式讓兩人麻痺 100 回合，到結尾函式才解除。
+  戰敗條件不看回合數，援軍到了之後仍要保護他們。
+- **第 20 回合的處決**：兩名人質附近各有一名黑暗戰士（單位 0xC、0xD），起初只走到 (8,10) 與 (22,10) 站著，不攻擊。第 20 回合敵方行動前，
+  地魔神下令殺國王，兩人從這時起主動攻擊。先打倒這兩名黑暗戰士，就能避開這一波攻擊。
+- **希莉亞陣亡不必復活**：結尾函式會清除單位 5 的陣亡狀態，再寫回隊伍名單，所以她會以滿 HP 進入下一章。單位 5 平常就是希莉亞，例外見下面的「過場走錯人」。
+- **原版 bug**：萊汀在這一章得到的等級、經驗值與道具，過關後全部消失，見
+  [known_bugs.md](../program_info/known_bugs.md#6-第-10-章萊汀的成長與道具消失)。
+- **原版 bug**：援軍的騎兵打倒敵人時，敵人身上的道具與金錢拿不到，見
+  [known_bugs.md](../program_info/known_bugs.md#7-友軍打倒敵人時道具與金錢消失)。
+- **原版 bug**：地魔神死於中毒時，不會出現他的遺言，見 [known_bugs.md](../program_info/known_bugs.md#5-敵人死於中毒時不處理掉落)。
+- **原版 bug（過場走錯人）**：哈諾沒有加入隊伍時，單位 5 換成別的隊員，結尾上前與復活的都是那個人，見
+  [known_bugs.md](../program_info/known_bugs.md#36-哈諾沒有加入時過場走錯人)。
+- **看不到的圖**：這一章的地圖小圖中有一顆沒有用到的大火球，見 [C074](../cut_content/story.md#c074-第-10-章洞窟中沒有出現的大火球)。
 
-## Handler 流程
+## 程式流程
 
-### Function 位址
+### 函式
 
-| 角色 | 位址 | 大小 |
+| 用途 | 函式 | 大小 |
 |---|---|---|
-| Init | `fd2_chapter_10_init @ 0x0003332B` | 60 B |
-| End | `fd2_chapter_10_end @ 0x000235F9` | 407 B |
-| Post-action | `fd2_chapter_10_post_action @ 0x00020707` | (custom) |
-| BGM (player turn) | `data_fd2_audio_per_chapter_player_turn_bgm_track[9]` |  |
-| BGM (enemy turn) | `data_fd2_audio_per_chapter_enemy_turn_bgm_track[9]` |  |
+| 開場 | `fd2_chapter_10_init` @ 0x3332B | 60 bytes |
+| 結尾 | `fd2_chapter_10_end` @ 0x235F9 | 407 bytes |
 
-### Init handler
+開場函式的最後兩步（顯示對話、移動游標）是跳到別章開場函式中相同的程式執行的（0x33362 → 0x3344D → 0x33206 → 0x33140），不算在大小之內。
 
-1. `fd2_init_battle_state_for_chapter`
-2. `fd2_pan_cursor_and_window(10, 0)`
-3. `runtime_char_array[0x32].bStatus_paralysis_flag = 100` — 卡納恩三世起始麻痹
-4. `runtime_char_array[0x33].bStatus_paralysis_flag = 100` — 索菲亞起始麻痹
-5. `fd2_display_dialog_scene(page=0)`
-6. `fd2_pan_cursor_to_char(0)`
+### 開場函式
 
-### Dialog page 引用
+1. `fd2_init_battle_state_for_chapter` 載入戰場，放好我方隊員與群組 0。
+2. `fd2_pan_cursor_and_window(10, 0)` 把視窗左上角移到 (10,0)，也就是地圖上方地魔神所在的地方。
+3. 把卡納恩三世（單位 0x32）與索菲亞（單位 0x33）的麻痺回合數設成 100（0x33350、0x3335E）。
+4. 顯示第 0 頁：眾人說明來意，地魔神出聲挑釁。
+5. `fd2_pan_cursor_to_char(0)` 把游標移到索爾身上。
 
-| 來源 | FDTXT entry | Pages |
+### 結尾函式
+
+1. `fd2_play_palette_fade_to_black` 讓畫面變暗，`fd2_clear_all_chars_acted_flag` 清除所有單位的已行動狀態。
+2. 單位 0～0xA 排到指定的位置，全部面向上方。x 與 y 取自 `data_fd2_chapter_ch10_end_scene_char_pos_x_table` @ 0x52113 與
+   `data_fd2_chapter_ch10_end_scene_char_pos_y_table` @ 0x5211E，各 11 bytes。
+3. 卡納恩三世（單位 0x32）放在 (15,35)，索菲亞（單位 0x33）放在 (14,35)，並解除兩人的麻痺。
+4. 萊汀（單位 0x34）放在 (16,35)。清除他與單位 5 的全部狀態旗標，所以兩人即使已經陣亡也會重新出現。
+5. 視窗左上角與游標移到 (9,34)，畫面恢復亮度，等 200 毫秒。
+6. 顯示第 4 頁：國王說明被擄的經過，索菲亞請辭司祭。
+7. `fd2_cutscene_event_trigger(0x25)`：單位 5（希莉亞）往上走 1 格。
+8. 顯示第 5 頁：希莉亞請求繼續冒險，國王派萊汀隨行。
+9. `fd2_save_runtime_char_to_template` 把戰場上的狀態寫回隊伍名單。
+10. `fd2_init_runtime_char_from_base_growth` 依序讓索菲亞 (0x0B) 與萊汀 (0x06) 加入隊伍名單。
+11. `data_fd2_chapter_current_chapter_id` 加 1，進入第 11 章。
+
+### 對話頁的來源
+
+本章的對話是 FDTXT.DAT 第 10 筆，共 6 頁：
+
+| 頁 | 顯示的時機 | 位址 |
 |---|---|---|
-| Init | 10 | 0 |
-| End | 10 | 4, 5 |
+| 0 | 開場函式 | 0x3320C |
+| 1 | 第 5 回合，事件 0x20 | 0x34C15 |
+| 2 | 第 20 回合，事件 0x21 | 0x34C47 |
+| 3 | 打倒地魔神，事件 0x22 | 0x34C15 |
+| 4、5 | 結尾函式 | 0x23727、0x23762 |
 
-### char_id 初始化序列
+在第 5 或第 20 回合的事件之前就過關時，那一頁不會顯示。
 
-Init handler 內無 `fd2_init_runtime_char_from_base_growth` 呼叫。
+## 事件
 
-End handler 中：
+戰場設定是 FDFIELD.DAT 第 28 筆，有兩個回合事件與一個擊倒事件，沒有踩格與調查寶物格的事件。觸發的方式見
+[field.md](../program_info/field.md#劇情事件怎麼觸發)。
 
-- `fd2_init_runtime_char_from_base_growth(0xB = 11)` — 索菲亞
-- `fd2_init_runtime_char_from_base_growth(6)` — 萊汀
+| 編號 | 觸發時機 | 函式 | 做的事 |
+|---|---|---|---|
+| 0x20 | 第 5 回合友軍行動前 | `fd2_chapter_event_handler_20__ch10_dialog` @ 0x34BE2 | 在地圖下緣（y 41～44）放置群組 1 的八名騎兵，顯示第 1 頁。騎兵當回合就會行動 |
+| 0x21 | 第 20 回合敵方行動前 | `fd2_chapter_event_handler_21__ch10_dialog_with_state` @ 0x34C1E | 顯示第 2 頁，再把單位 0xC、0xD 的黑暗戰士改成 AI 類別 0 |
+| 0x22 | 打倒地魔神 | `fd2_chapter_event_handler_22__ch10_boss_defeat` @ 0x34C6C | 顯示第 3 頁 |
 
-### Cutscene events
-
-`0x25`（end）。Init 無 cutscene event。
-
-### Post-action handler
-
-`fd2_chapter_10_post_action @ 0x20707`：
-
-- default 判定（全敵死 = win，索爾死 = lose）
-- 額外 lose 條件：`chars[0x32]` 死亡 OR `chars[0x33]` 死亡
-
-對應「失敗條件：索爾死亡、卡納恩三世死亡、索菲亞死亡」，其中 `chars[0x32]` = 卡納恩三世、`chars[0x33]` = 索菲亞（即起始麻痹的兩人）。
-
-「第五回合己方結束時援軍出現」由 FDFIELD turn-event 處理（見下方 FDFIELD event script）。
-
-### End handler events
-
-`fd2_chapter_10_end @ 0x235F9`（大型轉場 + 多 char 復活）：
-
-1. 從 `data_fd2_chapter_ch10_end_scene_char_pos_x_table` 與 `data_fd2_chapter_ch10_end_scene_char_pos_y_table` 讀位置
-2. `fd2_play_palette_fade_to_black` + `fd2_clear_all_chars_acted_flag`
-3. Reposition `chars[0..0xA]`（11 chars）：每個 char 設 bPos_x/y from table、sprite_state[1] = 2（face north）
-4. Special chars revival/repositioning：
-   - `chars[0x32]`：bPos_x = 0xF、bPos_y = 0x23、`bStatus_paralysis_flag = 0`（解除卡納恩三世麻痹）
-   - `chars[0x33]`：bPos_x = 0xE、bPos_y = 0x23、`bStatus_paralysis_flag = 0`（解除索菲亞麻痹）
-   - `chars[0x34]`：bPos_x = 0x10、bPos_y = 0x23、`bFlags = 0`（revive）
-   - `chars[5].bFlags = 0`（revive char[5]）
-5. Reset battle camera：`battle_window_origin_x/y = 9, 0x22`；`cursor_world/screen_x/y = 9/0x22/0/0`
-6. `fd2_composite_battle_frame` + `fd2_play_palette_fade_in` + 200ms wait
-7. `fd2_display_dialog_scene(page=4)` + `fd2_cutscene_event_trigger(0x25)` + `fd2_display_dialog_scene(page=5)`
-8. `fd2_save_runtime_char_to_template`
-9. `fd2_init_runtime_char_from_base_growth(0xB = 11)` — 索菲亞
-10. `fd2_init_runtime_char_from_base_growth(6)` — 萊汀
-11. `current_chapter_id += 1`
-
-## FDFIELD event script
-
-FDFIELD entry idx **28**（= chapter_id × 3 + 1，chapter_id = 9），entry size 1691 bytes；party_member_count = 11、char_spawn_count = 60。header layout 見 `resource_info/fdfield.md`。
-
-2 / 16 turn-event hooks active（其餘 14 為 sentinel）：
-
-| turn | phase | event_code | handler 位址 | 語意 |
-|---|---|---|---|---|
-| 5 | 1 (end_of_player_turn) | 0x20 | `0x00034BE2` | dialog_only |
-| 20 | 0 (enemy_turn_intro) | 0x21 | `0x00034C1E` | dialog_with_state |
+事件函式都不檢查說話的人是否還活著。地魔神在第 20 回合之前就被打倒，而戰鬥還沒結束時，第 2 頁仍會由他下令；
+萊汀在第 5 回合之前陣亡時，第 1 頁也照樣由他回話。
 
 ## 對話
-
-對話文字共 6 pages，來自 FDTXT.DAT entry 10（= chapter_id + 1，chapter_id = 9）。Init handler 引用 page 0（開場的洞窟對話與敵首挑釁），End handler 依序引用 page 4 與 page 5（救出國王後的收場對話）。戰鬥中的 page 1（第五回合援軍抵達）、page 2、page 3（敵首戰敗、吐露黃金徽章秘密）由 FDFIELD turn-event 與敵首戰敗事件觸發引用。
 
 ### Page 0
 
