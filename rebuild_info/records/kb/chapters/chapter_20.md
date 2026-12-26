@@ -91,7 +91,7 @@ commit：e94df8189
 | --- | --- | --- | --- |
 | 開場的步驟、順序與參數 | src src/field/chinit.c:906-912 fd2_chapter_19_20_21_init_shared；ghidra 0x33470-0x3347A fd2_chapter_13_init；ghidra 0x3344D-0x33466 fd2_chapter_12_init；ghidra 0x33140-0x3314A fd2_chapter_05_init | 保留 | |
 
-## L134-149 16:45d25897e640
+## L134-149 16:9d4c0e705fb0
 
 commit：e94df8189
 

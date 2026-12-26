@@ -137,7 +137,7 @@
    `data_fd2_chapter_ch20_end_scene2_char_pos_x_table` @ 0x52216、`data_fd2_chapter_ch20_end_scene2_char_pos_y_table` @ 0x5221F（各 9 bytes）。
 3. 視窗左上角與游標移到 (26,31)，重畫戰場，`fd2_play_palette_fade_in` 恢復亮度，再停 200 毫秒。
 4. 顯示第 11 頁：精靈說明黑暗軍要進攻聖靈之塔，眾人答應前往亞述森林增援。
-5. `fd2_cutscene_event_trigger(0x3B)`：還活著的精靈都走到最下面的精靈所在的那一列，再往左走出畫面。
+5. `fd2_cutscene_event_trigger(0x3B)`：還活著的精靈都走到 y = 37 那一列，再往左走出畫面。
 6. 顯示第 12 頁：謝多決定同行。
 7. `fd2_init_runtime_char_from_base_growth(0x19)` 把謝多加入隊伍名單，`fd2_save_runtime_char_to_template` 再把戰場上的狀態寫回名單。
 8. 回合數不超過 15 時（0x23FFE）演出達克塞加入：
