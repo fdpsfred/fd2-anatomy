@@ -72,7 +72,9 @@ commit：bb18ecae1
 | 三家商店的品項 | ghidra 0x62390-0x623AB data_fd2_chapter_town_metadata_table；src src/table/chtab3.c:53 data_fd2_chapter_town_metadata_table；repo assets/proper_nouns.md | 修改 | 原列的是第 3 章的品項 |
 | 神秘商店在酒店按 Shift+F1 | ghidra 0x6238E-0x6238F data_fd2_chapter_town_metadata_table；ghidra 0x2CEDE-0x2CEF7 fd2_chapter_transition_menu | 修改 | 原寫 Ctrl+F2，那是第 3 章的熱鍵；補上游標的位置 |
 
-## L72-81 10:06e584ad5cd7
+## L72-83 12:3f604ddab562
+
+commit：7410ba7aa
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -84,28 +86,33 @@ commit：bb18ecae1
 | 援軍出場之前打倒開場的 10 名盜賊就過關 | ghidra 0x205C9, 0x2067E-0x206AC；src src/battle/btl_turn.c:358-372 fd2_check_battle_end_condition | 修改 | 原文沒有寫；勝利只看已經放上戰場的敵人 |
 | 這時希莉亞在結尾不會走動 | ghidra 0x22FF2, 0x2309B fd2_chapter_02_end；repo program_info/known_bugs.md | 改成連結 | 原文沒有寫；腳本固定移動單位 0x1B，援軍沒出場時她是 0x15 |
 | 援軍可能與別的單位疊在同一格 | ghidra 0x34443-0x34454 fd2_chapter_event_handler_06__ch2_reinforcement；ghidra 0x10CB7-0x10CC0 fd2_init_runtime_char_for_battle；repo program_info/known_bugs.md | 改成連結 | 原文沒有寫 |
+| 哈諾不在隊伍中時，第 1、3、9 頁他的台詞顯示索爾的頭像 | data FDTXT.DAT[2]；ghidra 0x12C77 fd2_find_char_by_id_or_template；ghidra 0x1628C-0x16292 fd2_display_dialog_scene；repo program_info/known_bugs.md | 改成連結 | 原文沒有寫；這三頁以 char_id 1 指定說話者 |
 
-## L87-92 5:5e5b43c0bba5
+## L89-94 5:a2316058d2dd
+
+commit：7410ba7aa
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 開場函式的位址與大小 372 bytes | ghidra 0x32D18-0x32E8B fd2_chapter_02_init | 修改 | 原寫 402 bytes；Ghidra 的函式本體是 0x32D18～0x32E8B |
 | 結尾函式的位址與大小 443 bytes | ghidra 0x22F37-0x230F1 fd2_chapter_02_end | 保留 | |
-| 開場函式最後跳進第 7 章開場函式相同的結尾 | ghidra 0x32E87 fd2_chapter_02_init；ghidra 0x33206-0x33214 fd2_chapter_07_init | 修改 | 原文沒有寫，補上，說明大小為什麼不含第 3 頁的呼叫 |
+| 開場函式最後跳進第 7 章開場函式顯示第 3 頁，再跳進第 5 章開場函式移動游標 | ghidra 0x32E87 fd2_chapter_02_init；ghidra 0x33206-0x33214 fd2_chapter_07_init；ghidra 0x33140-0x3314A fd2_chapter_05_init | 修改 | 原文沒有寫，補上，說明大小為什麼不含這兩個呼叫 |
 
-## L96-106 11:84afbd68e6aa
+## L98-108 11:206e10f4151b
+
+commit：7410ba7aa
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 載入戰場、視窗移到 (13,11) | ghidra 0x32D22-0x32D2B fd2_chapter_02_init | 保留 | |
 | 過場 9 是隊員從東緣往西走，接著第 0 頁 | ghidra 0x32D35, 0x32D66 fd2_chapter_02_init；ghidra 0x62A3D-0x62A6D；data FDFIELD.DAT[5] | 修改 | 原文只列編號，補上腳本的動作 |
 | 過場 0xA 是索爾走一步並四處張望，接著第 1 頁 | ghidra 0x32D87, 0x32DBB fd2_chapter_02_init；ghidra 0x62A6E-0x62A86 | 修改 | 同上 |
-| 放群組 1，過場 0xB 是單位 5、6 往下走，單位 5 與索爾照面後跳一下，接著第 2 頁 | ghidra 0x32DDC, 0x32DFD, 0x32E24 fd2_chapter_02_init；ghidra 0x62A87-0x62AA9 | 修改 | 同上 |
+| 放群組 1，過場 0xB 是單位 5、6 往下走，單位 5 與索爾照面後，單位 5 與單位 0（索爾）跳一下，接著第 2 頁 | ghidra 0x32DDC, 0x32DFD, 0x32E24 fd2_chapter_02_init；ghidra 0x62A87-0x62AA9 | 修改 | 同上 |
 | 視窗移到 (6,12)，以指定位置放群組 2，六名在 (9,20) | ghidra 0x32E3B-0x32E58 fd2_chapter_02_init；data FDFIELD.DAT[5]+0x26-0x49 | 修改 | 補上站的位置；旗標與順序不變 |
-| 過場 0xC 是單位 0x0B～0x10 往北走並散開，接著第 3 頁 | ghidra 0x32E61, 0x32E85-0x32E87 fd2_chapter_02_init；ghidra 0x62AAA-0x62AD0 | 修改 | 補上腳本的動作 |
-| 游標移到索爾，戰鬥開始 | src src/field/chinit.c:251 fd2_chapter_02_init；ghidra 0x33214 fd2_chapter_07_init | 保留 | |
+| 過場 0xC 是單位 0x0B～0x10 往北走並散開，接著第 3 頁 | ghidra 0x32E61, 0x32E85-0x32E87 fd2_chapter_02_init；ghidra 0x3320C fd2_chapter_07_init；ghidra 0x62AAA-0x62AD0 | 修改 | 補上腳本的動作 |
+| 游標移到索爾，戰鬥開始 | src src/field/chinit.c:251 fd2_chapter_02_init；ghidra 0x33140-0x33142 fd2_chapter_05_init | 保留 | |
 
-## L110-118 9:24e2ad9db74f
+## L112-120 9:24e2ad9db74f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -116,12 +123,14 @@ commit：bb18ecae1
 | 視窗移到 (14,1)，過場 0x10 讓希莉亞走到 (15,0)，接著第 10 頁 | ghidra 0x23084, 0x2309B, 0x230CF fd2_chapter_02_end；ghidra 0x62B10-0x62B28；data FDFIELD.DAT[5]+0x86-0x8B | 修改 | 同上；她從 (22,4) 出場，兩段腳本的步數加起來到 (15,0) |
 | 希莉亞加入名單，寫回成長，章節改成第 3 章 | ghidra 0x230D7-0x230E6 fd2_chapter_02_end | 修改 | 原寫 `current_chapter_id = 2`，改以章號說明 |
 
-## L122-133 10:006cae1f3afc
+## L124-135 10:8cfc2925e57e
+
+commit：7410ba7aa
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 第 2 筆共 17 頁 | data FDTXT.DAT[2]+0x00-0x21 | 保留 | |
-| 第 0～3 頁由開場函式依序顯示 | ghidra 0x32D66, 0x32DBB, 0x32E24, 0x32E87 fd2_chapter_02_init | 保留 | |
+| 第 0～3 頁由開場函式依序顯示 | ghidra 0x32D66, 0x32DBB, 0x32E24, 0x32E87 fd2_chapter_02_init；ghidra 0x3320C fd2_chapter_07_init | 保留 | |
 | 第 4 頁由事件 0x06 顯示 | ghidra 0x34491 fd2_chapter_event_handler_06__ch2_reinforcement | 修改 | 原寫「推測」，表中也缺這一列；程式在這裡直接指定第 4 頁 |
 | 第 6、7 頁的條件 | ghidra 0x22F71, 0x22F92, 0x22FC8 fd2_chapter_02_end | 保留 | |
 | 第 7 頁固定由單位 6 說話 | data FDTXT.DAT[2]；src src/dialog/dialog.c:233-250；repo rebuild_info/records/dialog_speakers/entry_02.tsv | 修改 | 原文沒有寫；說話者以單位編號指定，不看是否陣亡 |
@@ -129,7 +138,7 @@ commit：bb18ecae1
 | 第 11～16 頁是六名村民的陣亡台詞 | data FDFIELD.DAT[4]+0x83-0x11E；ghidra 0x1AC26-0x1AC49 fd2_process_battle_drop_entries | 修改 | 原文沒有寫這六頁由誰顯示；出場紀錄 0～5 的掉落種類是 3，參數 0x0B～0x10 |
 | 第 5 頁沒有顯示 | data FDTXT.DAT[2]；repo cut_content/story.md | 改成連結 | 原文沒有寫；開場、結尾、事件與掉落都沒有指到這一頁 |
 
-## L137-142 5:019f93e02fc9
+## L139-144 5:019f93e02fc9
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -139,7 +148,7 @@ commit：bb18ecae1
 | 事件 0x06 在第 3 回合友軍行動前觸發 | data FDFIELD.DAT[4]+0x03-0x05；ghidra 0x1A4C5-0x1A4C7 fd2_run_full_turn_cycle；ghidra 0x1A840-0x1A85A fd2_fire_chapter_turn_events_for_phase | 修改 | 原寫「第 3 回合結束」「end_of_player_turn」；phase 1 是友軍行動前 |
 | 事件 0x06 做的事 | ghidra 0x3442D-0x344BE fd2_chapter_event_handler_06__ch2_reinforcement；ghidra 0x62AD1-0x62AFD；data FDFIELD.DAT[5]+0x62-0x85 | 修改 | 原寫「reinforcement_spawner」；補上視窗、過場、對話與改村民的目的地 |
 
-## L146-582 404:7a9a37cbd9cd
+## L148-584 404:7a9a37cbd9cd
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
