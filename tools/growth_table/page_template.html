@@ -197,9 +197,7 @@ button,h3{white-space:nowrap}
 .job + .job{margin-top:18px}
 .job h4{margin:0 0 6px; font-size:15px}
 
-.tbl-scroll,.tbl-open{border:1px solid var(--line); border-radius:10px; overflow:auto}
-.tbl-scroll{max-height:420px}
-.tbl-open{container-type:inline-size}
+.tbl-open{border:1px solid var(--line); border-radius:10px; overflow:auto; container-type:inline-size}
 /* without a scroll box of its own the head of the table sticks to the window */
 .tbl-open.fits{overflow:visible}
 .tbl-open th:first-child{border-top-left-radius:9px}
@@ -433,7 +431,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:14px; text-align:cente
             <div class="empty">請於左方勾選至少一個職業組合。</div>
           </div>
           <div class="legend" id="legend"></div>
-          <div class="tbl-scroll" id="cmpTableView" hidden></div>
+          <div class="tbl-open" id="cmpTableView" hidden></div>
         </div>
         <!-- 推導依據 (method) is relocated here on the compare tab so the right
              column is tall enough for the left picker to stay sticky -->
@@ -685,16 +683,19 @@ function renderDetail(){
   dpanel.innerHTML=html;
   dpanel.querySelectorAll("#sparkSeg button").forEach(b=>b.onclick=()=>{sparkStat=b.dataset.s; redraw(dpanel,renderDetail);});
   drawSpark(c,sparkStat);
-  dpanel.querySelectorAll(".tbl-open").forEach((box,i)=>{
-    box.classList.toggle("fits", box.scrollWidth<=box.clientWidth);
-    box.scrollLeft=aside[i]||0;
-  });
-  holdHeads();
+  dpanel.querySelectorAll(".tbl-open").forEach((box,i)=>layTable(box,aside[i]));
 }
 
+/* After a table is written into its box: at the place `aside` it was moved to, its head in sight. */
+function layTable(box,aside){
+  box.classList.remove("fits");
+  box.classList.toggle("fits", box.scrollWidth<=box.clientWidth);
+  box.scrollLeft=aside||0;
+  holdHeads();
+}
 /* A table that scrolls sideways can not stick its head to the window by itself: move the head along. */
 function holdHeads(){
-  dpanel.querySelectorAll(".tbl-open:not(.fits)").forEach(box=>{
+  document.querySelectorAll(".tbl-open:not(.fits):has(thead)").forEach(box=>{
     const head=box.querySelector("thead"), hidden=-box.getBoundingClientRect().top;
     head.style.transform="translateY("+Math.max(0,Math.min(hidden,box.clientHeight-head.offsetHeight))+"px)";
   });
@@ -808,7 +809,11 @@ function drawCompare(){
   const opt={title:STAT_FULL[cmpStat]+" 成長曲線", mode:cmpVer, marks, labels:true};
   drawChart(box, series, opt);
   renderLegend(legend, series, opt);
-  if(cmpShowTable) cmpTableView.innerHTML=compareTable(series,marks.length>0);
+  if(cmpShowTable){
+    const aside=cmpTableView.scrollLeft;
+    cmpTableView.innerHTML=compareTable(series,marks.length>0);
+    layTable(cmpTableView,aside);
+  }
 }
 /* series colours and what the line styles mean */
 function renderLegend(el, series, opt){
