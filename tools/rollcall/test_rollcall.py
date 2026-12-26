@@ -788,8 +788,16 @@ class Reviews(Injecting):
                     "holds instructions outside the body")
 
     def test_complete_review(self):
-        fails = self.roll(self.clean, {"review"}).fails
-        self.assertTrue(fails and all(f.startswith("10. ") and "no static review record" in f for f in fails))
+        """--complete review names every game function without a review record: the ones the records
+        lack, and one whose record is taken away here."""
+        d = fresh("case_rv_complete")
+        shutil.copytree(self.clean, d)
+        gone = min(p.stem for p in (d / "review").glob("*.md") if p.stem in self.fx.entries)
+        (d / "review" / f"{gone}.md").unlink()
+        lacking = {f for f in self.fx.entries if not (d / "review" / f"{f}.md").is_file()}
+        self.assertIn(gone, lacking)
+        self.assertEqual(sorted(self.roll(d, {"review"}).fails),
+                         sorted(f"10. {f}: no static review record (review/{f}.md)" for f in lacking))
 
 
 class FactsAndGuards(Base):
