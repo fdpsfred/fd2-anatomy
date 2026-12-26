@@ -1,158 +1,158 @@
 # 第 30 章 — 傳說的終章
 
-擊敗復生的四魔神（地、水、風、火）與最終 boss 空魔神 (ASR-06)；悠妮選擇與要塞一同消失於超空間，索爾等人被傳送回馬拉大陸，遊戲進入 GOOD ENDING / staff roll。
+超荷的能量造成空間扭曲，眾人卻都活了下來。空魔神 (ASR-06) 叫出重新製造的地、水、風、火四魔神，要把悠妮 (ASR-07) 和索爾一行徹底消滅。
+打倒空魔神之後，悠妮說出古代戰爭與空中要塞的由來，把眾人送回馬拉大陸，自己留在要塞上，要把它帶進超空間，永遠從世界上消失。接著播放結局。
 
 ## 加入角色
 
-最終章不加入新角色。
+沒有人在這一章加入。
 
 ## 敵人配置
 
-本章 FDFIELD entry 88 共 13 個會生成的 spawn 記錄（另有 57 筆 race_id 0xFF 保留記錄不生成）。含初始佈署與各回合援軍波次（波次時序見 §FDFIELD event script）。
+出場紀錄在 FDFIELD.DAT 第 88 筆，共 70 筆。各出場群組的時機：
 
-| enemy_data | 敵人 | 等級 | 數量 | AI |
-|---|---|---|---|---|
-| 58 | 空魔神 | LV40 | ×1 | hard_skip |
-| 57 | 火魔神 | LV30 | ×1 | hard_skip |
-| 56 | 風魔神 | LV30 | ×1 | hard_skip |
-| 55 | 水魔神 | LV32 | ×1 | hard_skip |
-| 54 | 地魔神 | LV30 | ×1 | default_attacker |
-| 48 | 機甲隊長 | LV28 | ×8 | default_attacker |
+- 群組 0：載入戰場時，是五個魔神與兩名機甲隊長。
+- 群組 1、2、3：事件 0x52 第一、二、三階段時放置，各兩名機甲隊長，見「事件」。
 
-最終 boss 空魔神是本章 spawn 記錄 0（char_id 0x7E，enemy_data entry 58 @ `0x7AD51`）：戰場標頭的隊伍槽數是 20（0..0x13），所以它排在 chars[0x14]，擊殺即勝。五魔神 runtime char_id 對照：地魔神 0x7A、水魔神 0x7B、風魔神 0x7C、火魔神 0x7D、空魔神 0x7E（char_id - 0x44 = enemy_data index）。init 階段以 7× cinematic warp 將魔神群分兩批傳送進場（4 個上方 + 3 個下方，見 §特殊機制）。
+紀錄 13～69 是出場群組 0xFF 的盜賊 (0x60)，沒有任何函式放置，不會出場。
+
+表中的 AI 類別 0 會主動找對手攻擊，8 完全不行動，見 [battle.md](../program_info/battle.md#ai-類別)。單位的數值見 [enemies.md](../assets/enemies.md)。
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 | 會用的法術 |
+|---|---|---|---|---|---|---|
+| 0 | 0 | 空魔神 (0x7E)，首領 | 40 | 1 | 8 | 天火術、神雷術 |
+| 0 | 1 | 火魔神 (0x7D) | 30 | 1 | 8 | 天火術 |
+| 0 | 2 | 風魔神 (0x7C) | 30 | 1 | 8 | 神雷術 |
+| 0 | 3 | 水魔神 (0x7B) | 32 | 1 | 8 | 神恩術、魔刃術、魔鎧術 |
+| 0 | 4 | 地魔神 (0x7A) | 30 | 1 | 0 | 裂地術 |
+| 0 | 5～6 | 機甲隊長 (0x74) | 28 | 2 | 0 | — |
+| 1 | 7～8 | 機甲隊長 (0x74) | 28 | 2 | 0 | — |
+| 2 | 9～10 | 機甲隊長 (0x74) | 28 | 2 | 0 | — |
+| 3 | 11～12 | 機甲隊長 (0x74) | 28 | 2 | 0 | — |
+
+戰場上的單位編號：0～0x13 是出戰編成選出的隊員，0x14 是空魔神，0x15 是火魔神，0x16 是風魔神，0x17 是水魔神，0x18 是地魔神，
+0x19 與 0x1A 是群組 0 的機甲隊長。援軍依出場的先後從 0x1B 接著編號。
 
 ## 寶物
 
-最終章 tile_pickup 表無道具 / 金錢寶物。
+地圖上沒有寶物，敵人身上也沒有道具或金錢可以拿。擊倒時有反應的是五個魔神：
+
+| 紀錄 | 單位 | 掉落 |
+|---|---|---|
+| 0 | 空魔神 (0x7E) | 事件 0x53 |
+| 1～4 | 火、風、水、地魔神 | 事件 0x51 |
 
 ## 商店
 
-無章內商店（battle 章，不走 intro 商店選單）。
+本章出戰前沒有城鎮，沒有商店；只問要不要存檔，接著就選擇出戰的隊員。
 
 ## 特殊機制
 
-- **Init 7× cinematic warp 進場**：`fd2_cinematic_warp_char_to_tile` 把 7 個魔神 / boss 從不同方向傳送到戰場（4 個上方 group：char 0x15/0x16/0x17/0x18；3 個下方 group：char 0x18/0x19/0x1A），中間穿插 `fd2_animate_palette_flash_pulse_white` 全螢幕白光閃爍。
-- **GOOD ENDING 路徑**：擊殺空魔神 (chars[0x14]) → post-action 設 `game_event_flag = 2` → end handler 執行：
-  - cast spell visual + palette fade
-  - 推進 `current_chapter_id` 到 30 (out-of-range，超出 pointer[30] 表 0..29)
-  - `fd2_load_chapter_battle_data(30)` 載入 epilogue map (FDFIELD tile_map entry 90 = 30×3, 0-indexed)
-  - 64-step palette fade-in + 40 frame composite
-  - 引用 epilogue dialog page 0/1（屬「chapter 31」FDTXT entry，包含悠妮的真相說明與道別）
-  - `fd2_play_game_ending_cinematic` 觸發 staff roll
-  - infinite loop 結束於此
-- **Speedrun 支援**：post-action 對 chars[0x14] 死亡判定不依賴回合數，任何 turn 殺空魔神都直接觸發 win 路徑（攻略「以下為在第一回合便殺掉空魔神的方式」對應此設計）。
-- **勝負條件**：
-  - 勝：空魔神 (chars[0x14]) 死
-  - 負：索爾 (chars[0]) 死
-  - 負：悠妮 (chars[1]) 死 → 顯示 page 7「‥我不能就這樣倒下‥控制系統‥索爾‥‥」
-- **跨章天空之鑰兌換鏈終點**：本章 (GOOD ENDING) 為 ch21 → ch23 → ch27 → ch28-30 兌換鏈的最終結果。
+- **勝敗條件**：打倒空魔神（單位 0x14）就過關，不必消滅其他敵人，也不限回合。索爾或悠妮陣亡就戰敗。見 [field.md](../program_info/field.md#各章的條件)。
+- **悠妮必須出場**：沒有選她就不能出戰（0x31C70～0x31CCA），選了會排在單位 1，見 [util.md](../program_info/util.md#出戰編成畫面的工具)。
+- **魔神一次來一個**：開戰時只有地魔神與兩名機甲隊長會行動。每打倒一個魔神，下一回合就換下一個來到戰場中央，順序是水、風、火，最後是空魔神。
+- **空魔神可以提早攻擊**：他與等待中的魔神在戰場上方，中間隔著走不過去的地形，要靠會飛的隊員，或用傳送術把人送到 (22,0)～(22,9) 一帶的通道上。
+  傳送術不限制目的地的距離（0x115B6）。有單位在那裡完成行動，空魔神就會開始行動，見「事件」的 0x50。
+- **魔神的法術**：地魔神的裂地術以自己為中心，打 9 步以內不會飛的隊員。水魔神不會攻擊法術，但會替同伴恢復 HP，也會在範圍內有兩名以上的敵方單位
+  還沒有加成時使用魔刃術與魔鎧術。空魔神開始行動後，可以在同一回合施法又攻擊。
+- **對話中的治療只是演出**：第 2 頁說身上的傷都痊癒了，但開場函式只讓畫面閃白，沒有回復 HP。活著的隊員在第 29 章結尾寫回名單時由 `fd2_save_runtime_char_to_template` @ 0x11506 補滿。
+- **原版 bug**：在下一個魔神出現之前又打倒一個，會少一段對話與兩名機甲隊長，見
+  [known_bugs.md](../program_info/known_bugs.md#22-第-30-章連續打倒兩個魔神會跳過一個階段)。
+- **原版 bug**：地、水、風、火魔神死於中毒時不會進到下一階段，還沒來的魔神都留在上方，得用上面的方法過去打空魔神。
+  空魔神死於中毒時仍然過關，只是不顯示第 8 頁，其他敵人也不會一起倒下，結尾時還留在場上。見
+  [known_bugs.md](../program_info/known_bugs.md#5-敵人死於中毒時不處理掉落)。
+- **原版 bug**：結局逐一介紹隊員時按鍵，會跳過其餘的隊員，見 [known_bugs.md](../program_info/known_bugs.md#45-結局按鍵會跳過隊員或重播最後一位)。
+- **走到這一章的條件**：第 27 章結束時要有天空之鑰 (0x64)，否則遊戲在那裡就進入結局，見 [items.md](../assets/items.md)。
 
-## Handler 流程
+## 程式流程
 
-### Function 位址
+### 函式
 
-| 角色 | 位址 | 大小 |
+| 用途 | 函式 | 大小 |
 |---|---|---|
-| Init | `fd2_chapter_30_init @ 0x00033E3C` | 316 B |
-| End | `fd2_chapter_30_end @ 0x00025757` | 544 B |
-| Post-action | `fd2_chapter_30_post_action @ 0x00020BF5` | bypass default; final boss check |
-| BGM (player turn) | `data_fd2_audio_per_chapter_player_turn_bgm_track[29]` |  |
-| BGM (enemy turn) | `data_fd2_audio_per_chapter_enemy_turn_bgm_track[29]` |  |
+| 開場 | `fd2_chapter_30_init` @ 0x33E3C | 316 bytes |
+| 結尾 | `fd2_chapter_30_end` @ 0x25757 | 544 bytes |
 
-### Init handler
+編譯器把各函式末段相同的指令合併，所以開場函式最後在 0x33F73 跳進第 5 章的開場函式（0x3313B）；共用的部分不算在上面的大小內。
 
-最終章開場 cinematic：7× `fd2_cinematic_warp_char_to_tile` (魔神群傳送進場) + palette flash：
+### 開場函式
 
-1. `fd2_init_battle_state_for_chapter`
-2. `fd2_cutscene_event_trigger(0x57)`
-3. `fd2_pan_cursor_and_window(0x10, 0x13)` + `fd2_display_dialog_scene(page=0)`
-4. `fd2_pan_cursor_and_window(0x10, 1)`
-5. **4× `fd2_cinematic_warp_char_to_tile`** (上方 group)：
-   - char 0x15 → tile (0x15, 5)
-   - char 0x16 → tile (0x17, 5)
-   - char 0x17 → tile (0x14, 5)
-   - char 0x18 → tile (0x18, 5)
-6. `fd2_display_dialog_scene(page=1)`
-7. `fd2_animate_palette_flash_pulse_white` — 全螢幕白光閃爍
-8. `fd2_display_dialog_scene(page=2)`
-9. `fd2_pan_cursor_and_window(0x10, 0xE)`
-10. **3× `fd2_cinematic_warp_char_to_tile`** (下方 group)：
-    - char 0x18 → tile (0x16, 0x12)
-    - char 0x19 → tile (0x15, 0x12)
-    - char 0x1A → tile (0x17, 0x12)
-11. `fd2_pan_cursor_to_char(0)`
+`fd2_cinematic_warp_char_to_tile` 把游標移到指定的格子，再播放傳送的光柱，讓單位出現在那裡。
 
-7 個 chars 用 cinematic warp 進場，對應魔神 / boss group 從不同方向「傳送」到戰場（空魔神、水魔神、地魔神、風魔神、火魔神、機甲）。
+1. `fd2_init_battle_state_for_chapter` 載入戰場，放好我方隊員與群組 0。
+2. `fd2_cutscene_event_trigger(0x57)`：單位 0～0x13 都面向上方。
+3. `fd2_pan_cursor_and_window(0x10, 0x13)` 把視窗左上角移到 (16,19)，顯示第 0 頁：空魔神決定先消滅眾人，再重新執行計畫。
+4. 視窗移到 (16,1)，空魔神就在 (22,4)。四個魔神依序傳送進場：火魔神到 (21,5)、風魔神到 (23,5)、水魔神到 (20,5)、地魔神到 (24,5)。
+5. 顯示第 1 頁：空魔神說明這批魔神是改良版本，悠妮要拿出控制中樞真正的力量。
+6. `fd2_animate_palette_flash_pulse_white` 讓畫面閃白，再顯示第 2 頁：眾人恢復力氣，空魔神派地魔神出戰。
+7. 視窗移到 (16,14)，地魔神傳送到 (22,18)，兩名機甲隊長傳送到他兩旁的 (21,18) 與 (23,18)。
+8. `fd2_clear_all_chars_facing` 讓所有單位面向下方，`fd2_pan_cursor_to_char(0)` 把游標移到索爾身上。
 
-### Dialog page 引用
+### 結尾函式
 
-| 來源 | FDTXT entry | Pages 順序 |
+1. `fd2_setup_chars_and_camera_for_intro` 讓畫面變暗，把單位 0～0x13 排到指定的位置，視窗左上角移到 (16,18)，再恢復亮度。
+   悠妮（單位 1）站在 (22,19) 面向下方，其他人在她下方面向上方。x、y 與面向取自 `data_fd2_chapter_ch30_end_scene_char_pos_x_table` @ 0x52327、
+   `data_fd2_chapter_ch30_end_scene_char_pos_y_table` @ 0x5233B 與 `data_fd2_chapter_ch30_end_scene_char_facing_table` @ 0x5234F，各 20 bytes。
+2. 顯示第 9 頁：悠妮說明古代戰爭與要塞的由來。
+3. `fd2_cutscene_event_trigger(0x58)`：悠妮轉身朝上，停 15 個 tick，再轉回來朝下。
+4. 顯示第 10 頁：悠妮說出自己失去記憶的經過，決定留在要塞上，與眾人道別。
+5. 游標移到索爾所在的 (22,23)，`fd2_cast_screen_wide_spell_with_fade` 以他下方一格為中心播放傳送的光柱，最後畫面全白。
+6. `fd2_restore_all_chars_full_hp_mp` 讓隊伍名單中的所有人復活並補滿 HP 與 MP，`data_fd2_chapter_current_chapter_id` 加 1，再補滿一次。
+   這時的編號 0x1E 不是章節，而是結局的地圖。這一章沒有呼叫 `fd2_save_runtime_char_to_template`，戰鬥中的成長不會寫回名單。
+7. `fd2_load_chapter_battle_data` 載入結局的地圖（FDFIELD.DAT 第 90～92 筆）與文字（FDTXT.DAT 第 31 筆）。地圖有 31 個我方欄位，
+   隊伍名單中的人都會出現；悠妮排在畫面外的 (1,43)，所以看不到她。
+8. 視窗移到 (11,5)，畫面由全白恢復正常，再停 40 個 tick。
+9. 顯示結局文字的第 0 頁：眾人回到馬拉大陸，談論慶祝與回國的事。
+10. 視窗移到 (11,12)，`fd2_cutscene_event_trigger(0x59)`：獨自站在下方的索爾面向下方停 30 個 tick，其他人往下走 5 格靠近他。
+11. 顯示結局文字的第 1 頁。
+12. `fd2_play_game_ending_cinematic` @ 0x2BCE5 播放結局：望著黃金城離去的眾人、`fd2_play_final_chapter_30_ending` @ 0x2C405 的旁白與隊員介紹、
+    製作人員名單。播完後停在無窮迴圈（0x25975），遊戲到此結束。
+
+隊員介紹的做法見 [anim.md](../program_info/anim.md#結局的角色介紹)。
+
+### 對話頁的來源
+
+本章的對話是 FDTXT.DAT 第 30 筆，共 11 頁，每一頁都有機會顯示。「位址」是傳入頁碼的指令：
+
+| 頁 | 顯示的時機 | 位址 |
 |---|---|---|
-| Init | 30 | 0, 1, 2 |
-| Post-action (chars[1] 死) | 30 | 7 |
-| End (chapter 30 text) | 30 | 9, 10 |
-| End (epilogue text from chapter 31 entry) | 31 | 0, 1 |
+| 0、1、2 | 開場函式 | 0x33E78、0x33EED、0x33F19 |
+| 3、4、5、6 | 事件 0x52 的第一、二、三、四階段，頁碼是階段加 2 | 0x35FCB |
+| 7 | 悠妮陣亡，接著戰敗 | 0x20C54 |
+| 8 | 空魔神被打倒，事件 0x53 | 0x360A9 |
+| 9、10 | 結尾函式 | 0x257D3、0x2580E |
 
-### char_id 初始化序列
+結尾函式接著顯示 FDTXT.DAT 第 31 筆的第 0、1 頁（0x25919、0x25960）。這一筆的全文、其餘各頁的時機與說話者見
+[endgame_text.md](../assets/text/endgame_text.md)。
 
-無 `fd2_init_runtime_char_from_base_growth` 呼叫；最終章不加入新角色。
+## 事件
 
-### Cutscene events
+戰場設定是 FDFIELD.DAT 第 88 筆，有一個回合事件、一個踩格事件與五個擊倒單位的事件，沒有調查寶物格的事件。觸發的方式見
+[field.md](../program_info/field.md#劇情事件怎麼觸發)。
 
-- Init: `0x57`
-- End: `0x58, 0x59`
+| 編號 | 觸發時機 | 函式 | 做的事 |
+|---|---|---|---|
+| 0x50 | 任何單位在戰場上方完成行動：x 是 17～26、y 是 0～15，加上 (27,0)～(27,3) | `fd2_chapter_event_handler_50__ch30_ai_ctrl` @ 0x35F5A | 把空魔神的 AI 類別改成 11，讓他開始施法與攻擊。沒有對話 |
+| 0x51 | 地、水、風、火魔神（紀錄 1～4）中的一個被打倒 | `fd2_chapter_event_handler_51__ch30_boss_defeat_pump` @ 0x35F6F | 階段加 1，並把事件 0x52 排到下一回合 |
+| 0x52 | 事件 0x51 排定的回合，敵方行動前 | `fd2_chapter_event_handler_52__ch30_major_cinematic` @ 0x35F92 | 視窗移到上方，顯示第「階段 + 2」頁，再把下一個魔神傳送到中央的 (22,18)，見下表 |
+| 0x53 | 空魔神（紀錄 0）被打倒 | `fd2_chapter_event_handler_53__ch30_final_boss_defeat` @ 0x36088 | 顯示第 8 頁，再由 `fd2_kill_runtime_chars_from_index_to_end(0x14)` 讓所有敵人倒下 |
 
-### Post-action handler
+事件 0x52 在檔案中的回合是 0xFF，沒有打倒魔神就不會觸發。階段記在事件狀態的第 0x10 項。照順序一次打倒一個時，各階段的內容如下，
+來到中央的單位當回合就會行動：
 
-`fd2_chapter_30_post_action @ 0x00020BF5` — bypass default：
+| 階段 | 打倒的魔神 | 頁 | 來到中央的單位 |
+|---|---|---|---|
+| 1 | 地魔神 | 3 | 水魔神（單位 0x17），AI 類別改成 0；群組 1 的機甲隊長（單位 0x1B、0x1C） |
+| 2 | 水魔神 | 4 | 風魔神（單位 0x16），AI 類別改成 0；群組 2 的機甲隊長（單位 0x1D、0x1E） |
+| 3 | 風魔神 | 5 | 火魔神（單位 0x15），AI 類別改成 0；群組 3 的機甲隊長（單位 0x1F、0x20） |
+| 4 | 火魔神 | 6 | 空魔神（單位 0x14），AI 類別改成 11；沒有援軍 |
 
-- if chars[0x14] (空魔神) dead → `game_event_flag = 2` (win)
-- if chars[0] (索爾) dead → `game_event_flag = 1` (lose)
-- if chars[1] (悠妮) dead → `fd2_display_dialog_scene(page=7)` + `game_event_flag = 1`
-
-任何 turn 殺 chars[0x14] 都直接 win — 支持 speedrun「第 1 回合便殺掉空魔神」。
-
-### End handler events
-
-`fd2_chapter_30_end @ 0x00025757` (544 B) — GOOD ENDING + staff roll：
-
-1. 從 `data_fd2_chapter_ch30_end_scene_char_pos_x_table` / `_char_pos_y_table` / `_char_facing_table`（各 byte[20] @ 0x52327/0x5233B/0x5234F）讀位置（char 0..0x13；二進位以 5 dword MOVSD 複製 20 bytes）
-2. `fd2_setup_chars_and_camera_for_intro(0x13, 0, 0, 0, 0, 0x10, 0x12)`
-3. `fd2_display_dialog_scene(page=9)` + `fd2_cutscene_event_trigger(0x58)`
-4. `fd2_display_dialog_scene(page=10)`
-5. `fd2_pan_cursor_and_window(0x10, 0x12)` + `fd2_pan_cursor_to_tile_animated(0x16, 0x17)`
-6. `fd2_cast_screen_wide_spell_with_fade(cursor, cursor_y+1, 10, 8)` — final boss death spell visual
-7. `fd2_restore_all_chars_full_hp_mp` (×2 重複)
-8. `current_chapter_id += 1` (= 30，out-of-range chapter id)
-9. `fd2_load_chapter_battle_data(current_chapter_id)` — 載入 epilogue map (id=30，FDFIELD tile_map entry 90 = 30×3)
-10. `battle_window_origin = (0xB, 5)`，cursor reset
-11. `fd2_composite_battle_frame(1)` + **64-step palette fade-in** (`for i=0x3E down to 0` + 4ms)
-12. **40 frames composite + wait** — 過場動畫
-13. `fd2_display_dialog_scene(page=0)` (epilogue page 0，從新載入的 chapter 31 dialog entry)
-14. `fd2_pan_cursor_and_window(0xB, 0xC)` + `fd2_cutscene_event_trigger(0x59)`
-15. `fd2_display_dialog_scene(page=1)` (epilogue page 1)
-16. `fd2_play_game_ending_cinematic @ 0x2BCE5` — GOOD ENDING / staff roll
-17. **infinite loop** — 結束於此
-
-「chapter 31」是 epilogue scene 而非實際章節：`chapter_init/end_jump_table[30..]` 越界，但 `fd2_load_chapter_battle_data(30)` 仍能載入 FDFIELD.DAT tile_map entry 90 (=30×3, 0-indexed) 作為 ending cinematic 的背景地圖。
-
-`fd2_play_final_chapter_30_ending @ 0x2C405` 為另一 named function，處理 final chapter 內部 cinematic chain 的動態 page 機制 (`char.identity+1 / bJob_id+0x96 / 0x2d fallback`)。
-
-## FDFIELD event script
-
-FDFIELD entry idx 88（= chapter_id × 3 + 1，chapter_id = 29），entry size 1951 bytes。header layout 見 `resource_info/fdfield.md`。party_member_count = 20，char_spawn_count = 70。
-
-16 個 turn-event hook 中僅 1 個為 active（其餘 15 為 sentinel）：
-
-| turn | phase | event_code | handler 位址 | 語意 |
-|---|---|---|---|---|
-| 0xFF | 0 (enemy_turn_intro) | 0x52 | `0x00035F92` | sentinel-like（final boss 終章 event reference） |
-
-`turn = 0xFF` 不會等於回合計數，初始 hook table 不會 fire。實際觸發靠 tile-step-event handler：踩到特定劇本 tile 時動態改寫該 turn byte（0xFF → `data_fd2_battle_turn_counter` + 1），把原本 sentinel 的 entry 啟動成下一回合 fire 的 event，對應「空魔神傳送援軍」。
+- 機甲隊長先放在右側的小房間 (37,22)～(40,22)，再傳送到 (21,18) 與 (23,18)。傳送不檢查目的地有沒有人（0x22355～0x2235F），
+  前一批的機甲隊長還站在那裡時，兩個單位會疊在同一格。
+- 我方當回合最後一個能行動的單位觸發事件 0x50 時，事件會遺失，空魔神不會開始行動，見
+  [known_bugs.md](../program_info/known_bugs.md#17-當回合最後一個單位踩到的事件會遺失)。
 
 ## 對話
-
-對話文字 11 pages 來自 FDTXT.DAT entry 30。Init 引用 page 0/1/2；Post-action（悠妮死）引用 page 7；End 引用 page 9/10（chapter 30 text）後切到 chapter 31 epilogue text 的 page 0/1。Page 3-6/8 由 FDFIELD turn-event handler 引用（魔神領命對白、空魔神終章對白）。End handler 推進 `current_chapter_id` 到 30 並 `fd2_load_chapter_battle_data(30)` 後，引用的 epilogue page 0/1 屬 FDTXT entry 31 (=30+1) dialog entry，內容為 staff roll 前的最終道別場景，不在 FDTXT entry 30 範圍內。
 
 ### Page 0
 
@@ -700,7 +700,3 @@ FDFIELD entry idx 88（= chapter_id × 3 + 1，chapter_id = 29），entry size 1
 　中‥‥』
 [END]
 ```
-
-### Epilogue (chapter 31 entry, page 0)
-
-End handler 推進 `current_chapter_id` 到 30 後 `fd2_load_chapter_battle_data(30)` 載入 FDTXT entry 31 (=30+1) dialog entry，引用其 page 0 與 page 1（內容為 staff roll 前的最終道別場景，未在 FDTXT entry 30 範圍內）。
