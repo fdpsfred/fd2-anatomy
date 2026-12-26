@@ -1,132 +1,166 @@
 # 第 5 章 — 塞拉村
 
-塞拉村遭盜賊團首領卡特那洗劫，僧侶瑪琳雇請索爾一行擊退盜賊。戰後瑪琳加入隊伍，並指引眾人前往南部大港普里茲尋找賢者約拿，為悠妮的失憶症尋求解法。
+盜賊團首領卡特那率眾洗劫塞拉村。索爾一行趕到時，村中的瑪琳請他們幫忙打退盜賊。戰後眾人得知神術治不了悠妮的失憶症；
+瑪琳提議到南部的大港普里茲找賢者約拿，並與眾人同行。
 
 ## 加入角色
 
-| char_id | 角色 | 加入時機 | 條件 |
-|---|---|---|---|
-| 10 | 瑪琳 | End handler 末段 | 章末固定加入 |
+| 角色 | 時機 | 條件 |
+|---|---|---|
+| 瑪琳 (0x0A) | 開場登場，戰鬥中就由玩家操作；過關後正式加入隊伍（0x2327D） | 無條件。她在戰鬥中得到的等級、經驗值與道具都會保留；陣亡時仍會加入，但要到教會復活 |
 
 ## 敵人配置
 
-本章 FDFIELD entry 13 共 45 個會生成的 spawn 記錄（另有 5 筆 race_id 0xFF 保留記錄不生成）。含初始佈署與各回合援軍波次（波次時序見 §FDFIELD event script）。
+出場紀錄在 FDFIELD.DAT 第 13 筆，共 50 筆。各出場群組的時機：
 
-| enemy_data | 敵人 | 等級 | 數量 | AI |
-|---|---|---|---|---|
-| 28 | 盜賊 | LV7 | ×20 | aggressive_physical / default_attacker |
-| 49 | 卡特那 | LV8 | ×1 | aggressive_physical |
-| 29 | 盜賊頭目 | LV7 | ×3 | aggressive_physical / default_attacker |
-| 22 | 魔法師 | LV6 | ×4 | default_attacker / aggressive_physical |
-| 25 | 僧侶 | LV7 | ×2 | aggressive_physical / default_attacker |
-| 34 | 獸人 | LV7 | ×4 | default_attacker |
+- 群組 0：載入戰場時。
+- 群組 1：開場函式放置（0x330A4）。
+- 群組 2：第 4 回合友軍行動前，由事件 0x0F 放置（0x3464B）。
+- 群組 3：第 7 回合敵方行動前，由事件 0x10 放置（0x346A2）。
 
-卡特那（enemy_data 49，LV8）為盜賊團首領，是本章 boss。
+紀錄 45～49 的群組是 0xFF，沒有任何函式放置，只是填滿名單的空位，見 [cut_content 的排除清單](../cut_content/_index.md#排除清單)。
 
-友軍 NPC（team 1，戰場自走）——瑪琳的護衛，屬王國正規軍援軍，於戰鬥中途各回合波次抵達：
+表中的 AI 類別 0 會主動找對手攻擊；2 只攻擊打得到的對手，打不到就留在原地；加 0x80 的會優先得到回復道具，見
+[battle.md](../program_info/battle.md#ai-類別)。事件會在戰鬥中改變類別，見[事件](#事件)。單位的數值見
+[enemies.md](../assets/enemies.md)。
 
-| enemy_data | 單位 | 等級 | 數量 |
-|---|---|---|---|
-| 0 | 士兵 | LV7 | ×4 |
-| 1 | 王國正規軍 | LV7 | ×6 |
+敵方：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 |
+|---|---|---|---|---|---|
+| 0 | 0～4、6～10、12～16 | 盜賊 (0x60) | 7 | 15 | 2 |
+| 0 | 5 | 卡特那 (0x75) | 8 | 1 | 2 + 0x80 |
+| 0 | 11、17 | 盜賊頭目 (0x61) | 7 | 2 | 2 |
+| 0 | 18～22 | 盜賊 (0x60) | 7 | 5 | 0 |
+| 0 | 23 | 盜賊頭目 (0x61) | 7 | 1 | 0 |
+| 0 | 24～25 | 魔法師 (0x5A) | 6 | 2 | 0 |
+| 0 | 26～27 | 魔法師 (0x5A) | 6 | 2 | 2 |
+| 0 | 28 | 僧侶 (0x5D) | 7 | 1 | 2 |
+| 0 | 29 | 僧侶 (0x5D) | 7 | 1 | 0 |
+| 3 | 41～44 | 獸人 (0x66) | 7 | 4 | 0 |
+
+友軍（由電腦操作）：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 |
+|---|---|---|---|---|---|
+| 0 | 30～33 | 士兵 (0x44) | 7 | 4 | 2 + 0x80 |
+| 2 | 35～40 | 騎兵 (0x45) | 7 | 6 | 0 + 0x80 |
+
+我方（由玩家操作）：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 |
+|---|---|---|---|---|---|
+| 1 | 34 | 瑪琳 (0x0A) | 6 | 1 | 0 |
+
+戰場上的單位編號：0～6 是我方隊員（鐵諾不在隊伍中時單位 6 空著，0x10AE1），7～0x28 是紀錄 0～33，0x29 是瑪琳，0x2A～0x2F 是騎兵，0x30～0x33 是獸人。
 
 ## 寶物
 
-地圖寶物（走上寶物 tile 拾取，來源 FDFIELD tile_pickup 表）：
+| 寶物 | 位置 | 種類 | 內容 |
+|---|---|---|---|
+| 0 | (28,13) | 寶箱 | 10000 元 |
+| 1 | (27,7) | 寶箱 | 回復劑 (0xC1) |
+| 2 | (8,11) | 寶箱 | 長劍 (0x02) |
+| 3 | (0,11) | 寶箱 | 力量藥水 (0xC6) |
+| 4 | (31,21) | 埋藏 | 淬毒刀 (0x0E) |
 
-- 道具：回復劑 (0xC1)、長劍 (0x02)、力量藥水 (0xC6)、淬毒刀 (0x0E)
-- 金錢：10000
+擊倒單位：
 
-敵人掉落（擊殺帶有掉落的敵人可得）：
-
-- 道具：回復劑 (0xC1)、解毒劑 (0xC4)、綠寶石 (0xC9)、紅寶石 (0xCA)
-- 金錢：1000、2000、5000
+| 紀錄 | 單位 | 出場群組 | 掉落 |
+|---|---|---|---|
+| 0 | 盜賊 (0x60) | 0 | 1000 元 |
+| 5 | 卡特那 (0x75) | 0 | 事件 0x13 |
+| 7 | 盜賊 (0x60) | 0 | 回復劑 (0xC1) |
+| 11 | 盜賊頭目 (0x61) | 0 | 5000 元 |
+| 12 | 盜賊 (0x60) | 0 | 2000 元 |
+| 17 | 盜賊頭目 (0x61) | 0 | 紅寶石 (0xCA) |
+| 18 | 盜賊 (0x60) | 0 | 解毒劑 (0xC4) |
+| 22 | 盜賊 (0x60) | 0 | 解毒劑 (0xC4) |
+| 23 | 盜賊頭目 (0x61) | 0 | 5000 元 |
+| 27 | 魔法師 (0x5A) | 0 | 綠寶石 (0xC9) |
+| 41～44 | 獸人 (0x66) | 3 | 每個各一顆紅寶石 (0xCA) |
 
 ## 商店
 
-story 章，城鎮主選單提供武器店 / 道具店，另有以隱藏熱鍵（Ctrl+F5）開啟的神秘商店。品項（chapter_town_metadata entry 4）：
+出戰前的城鎮（`data_fd2_chapter_town_metadata_table` 第 3 筆）：
 
-- **武器店**：闊劍 (0x01)、長劍 (0x02)、刺矛 (0x14)、騎槍 (0x15)、迴旋斧 (0x21)、短弓 (0x2C)、長弓 (0x2D)、鎖子甲 (0x91)、夜行裝 (0x86)、僧侶袍 (0xA6)
-- **道具店**：草藥 (0xC0)、回復劑 (0xC1)、解毒劑 (0xC4)
-- **神秘商店（Ctrl+F5）**：再生藥 (0xC2)、魔法水 (0xCE)
+- **武器店**：闊劍 (0x01)、長劍 (0x02)、刺矛 (0x14)、騎槍 (0x15)、硬皮甲 (0x85)、環狀甲 (0x90)
+- **道具店**：藥草 (0xC0)、回復劑 (0xC1)、解毒劑 (0xC4)
+- **神秘商店**（游標停在道具店時按 Shift+F4）：力量藥水 (0xC6)、耐力藥水 (0xC7)、速度藥水 (0xC8)、生命之實 (0x5E)
 
 ## 特殊機制
 
-- **失敗條件**：索爾死亡；post-action 走 `fd2_check_battle_end_default_handler`，無自訂勝負條件。
-- **章末加入**：瑪琳 (char 10) 由 end handler `fd2_init_runtime_char_from_base_growth(10)` 於對白後加入。
-- **跨章劇情串聯**：戰後瑪琳說明失憶症屬心病、神術無從醫治，改而指引前往普里茲港找賢者約拿，串聯下一章。
+- **勝敗條件**：只用一般判定，敵人全滅就過關，索爾陣亡就戰敗，見 [field.md](../program_info/field.md#各章的條件)。
+- **敵人會逃走**：打倒卡特那之後盜賊團撤退，獸人則在第 8 回合撤退。逃離戰場的敵人等同陣亡，不妨礙過關，但身上的道具與金錢就拿不到了
+  （0x13D8D）。盜賊團中紀錄 6～17 逃往 (21,0)，其餘逃往 (38,8)；四個獸人各自逃往 (38,8)、(0,8)、(14,22)、(21,22)，也就是他們出場的地方。
+- **原版 bug**：卡特那死於中毒時，盜賊不會撤退，見 [known_bugs.md](../program_info/known_bugs.md#5-敵人死於中毒時不處理掉落)。
+- **原版 bug**：第 4 回合騎兵進場時，可能與停在那裡的單位疊在同一格，見
+  [known_bugs.md](../program_info/known_bugs.md#23-援軍出場時與別的單位疊在同一格)。
+- **原版 bug**：第 8 回合獸人決定逃走時，悠妮會短暫顯示成亞雷斯，見
+  [known_bugs.md](../program_info/known_bugs.md#34-第-5-章悠妮變成亞雷斯)。
 
-## Handler 流程
+## 程式流程
 
-### Function 位址
+### 函式
 
-| 角色 | 位址 | 大小 |
+| 用途 | 函式 | 大小 |
 |---|---|---|
-| Init | `fd2_chapter_05_init @ 0x00033049` | 258 B |
-| End | `fd2_chapter_05_end @ 0x000231F9` | 157 B |
-| Post-action | `fd2_check_battle_end_default_handler @ 0x000205B4` | (default) |
-| BGM (player turn) | `data_fd2_audio_per_chapter_player_turn_bgm_track[4]` |  |
-| BGM (enemy turn) | `data_fd2_audio_per_chapter_enemy_turn_bgm_track[4]` |  |
+| 開場 | `fd2_chapter_05_init` @ 0x33049 | 258 bytes |
+| 結尾 | `fd2_chapter_05_end` @ 0x231F9 | 157 bytes |
 
-### Init handler
+### 開場函式
 
-`fd2_init_battle_state_for_chapter` 後依序：
+1. `fd2_init_battle_state_for_chapter` 載入戰場，放好我方隊員與群組 0。
+2. 顯示第 0 頁：卡特那與士兵對話。
+3. `fd2_pan_cursor_and_window(3, 3)` 把視窗左上角移到 (3,3)，等 200 毫秒。
+4. `fd2_place_spawn_group_and_dump_tmp(1)` 讓瑪琳在 (9,8) 出場，重畫畫面後再等 200 毫秒。
+5. `fd2_cutscene_event_trigger(0x16)`：瑪琳往下走 1 格，再往右走 2 格。
+6. 顯示第 1 頁：瑪琳斥責卡特那。
+7. `fd2_pan_cursor_and_window(8, 0xE)` 把視窗左上角移到 (8,14)，也就是地圖下緣。
+8. `fd2_cutscene_event_trigger(0x15)`：我方隊員從下緣走進來。單位 0～6 先一起往上走 1 格，接著單位 0～3 再走 1 格，最後索爾再走 1 格。
+9. 顯示第 2 頁：瑪琳請索爾一行幫忙。
+10. `fd2_clear_all_chars_facing` 讓所有單位面向下方，`fd2_pan_cursor_to_char(0)` 把游標移到索爾身上。
 
-- `fd2_display_dialog_scene(page=0)`
-- `fd2_pan_cursor_and_window(3, 3)` + `fd2_place_spawn_group_and_dump_tmp(1)`（出場群組 1 進場）
-- `fd2_cutscene_event_trigger(0x16)` + `fd2_display_dialog_scene(page=1)`
-- `fd2_pan_cursor_and_window(8, 0xE)` + `fd2_cutscene_event_trigger(0x15)`
-- `fd2_display_dialog_scene(page=2)` + `fd2_pan_cursor_to_char(0)`
+### 結尾函式
 
-### Dialog page 引用
+1. `fd2_setup_chars_and_camera_for_intro` 讓畫面變暗，把單位 0～6 排到指定的位置與面向，瑪琳（單位 0x29）放在 (12,8) 面向下方，
+   視窗左上角移到 (6,4)，再恢復亮度。單位 0～6 的 x、y 與面向取自 `data_fd2_chapter_ch05_end_scene_char_pos_x_table` @ 0x520CF、
+   `data_fd2_chapter_ch05_end_scene_char_pos_y_table` @ 0x520D6 與 `data_fd2_chapter_ch05_end_scene_char_facing_table` @ 0x520DD，各 7 bytes。
+2. 顯示第 9 頁。
+3. `fd2_init_runtime_char_from_base_growth(0x0A)` 把瑪琳加入隊伍名單。
+4. `fd2_save_runtime_char_to_template` 把戰場上的狀態寫回隊伍名單。
+5. `data_fd2_chapter_current_chapter_id` 加 1，進入第 6 章。
 
-| 來源 | FDTXT entry | Pages 順序 |
+### 對話頁的來源
+
+本章的對話是 FDTXT.DAT 第 5 筆，共 12 頁：
+
+| 頁 | 顯示的時機 | 位址 |
 |---|---|---|
-| Init | 5 | 0, 1, 2 |
-| End | 5 | 9 |
+| 0、1、2 | 開場函式 | 0x33077、0x330EC、0x33133 |
+| 3 | 第 3 回合，事件 0x0E | 0x34627 |
+| 4 | 第 4 回合，事件 0x0F | 0x34691 |
+| 5 | 第 7 回合，事件 0x10 | 0x346C1 |
+| 6、7 | 第 8 回合，事件 0x11，兩頁之間獸人跳一下 | 0x346FF、0x34711 |
+| 8 | 打倒卡特那，事件 0x13 | 0x34755 |
+| 9 | 結尾函式 | 0x23273 |
+| 10 | 不會顯示，見 [cut_content 的 C017](../cut_content/story.md#c017-前六章不會出現的索爾台語台詞) | — |
+| 11 | 緊接第 8 頁，盜賊團（單位 7～0x24）還有人活著時才顯示 | 0x347A4 |
 
-### char_id 初始化序列
+## 事件
 
-Init handler 內無 `fd2_init_runtime_char_from_base_growth` 呼叫。
+戰場設定是 FDFIELD.DAT 第 13 筆，有四個回合事件與一個擊倒事件，沒有踩格與調查寶物格的事件。觸發的方式見
+[field.md](../program_info/field.md#劇情事件怎麼觸發)。
 
-End handler 末段 `fd2_init_runtime_char_from_base_growth(10)` → 瑪琳加入。
-
-### Cutscene events
-
-- Init: `0x15, 0x16` (2 events，注意非按字典序：先 0x16，再 0x15)
-
-### Post-action handler
-
-`data_fd2_chapter_post_action_handler_table[4]` 指向 `fd2_check_battle_end_default_handler`，無自訂勝負條件。
-
-### End handler events
-
-`fd2_chapter_05_end @ 0x000231F9` (157 B)：
-
-1. 從 `data_fd2_chapter_ch05_end_scene_char_pos_x_table` / `_char_pos_y_table` / `_char_facing_table`
-   (各 byte[7] @ 0x520CF/0x520D6/0x520DD) 讀 7 chars（char 0..6）位置 → recruit_block × 3
-2. `fd2_setup_chars_and_camera_for_intro(...)` 設置 camera + chars positions
-3. `fd2_display_dialog_scene(page=9)`
-4. `fd2_init_runtime_char_from_base_growth(10)` — char 10 = 瑪琳加入
-5. `fd2_save_runtime_char_to_template` + `current_chapter_id += 1`
-
-## FDFIELD event script
-
-FDFIELD entry idx **13** (= chapter_id × 3 + 1，chapter_id = 4)，entry size 1431 bytes。
-party_member_count = 7、char_spawn_count = 50。header layout 見 `resource_info/fdfield.md`。
-
-4 / 16 active turn-event hooks (其餘 12 為 sentinel)：
-
-| turn | phase | event_code | handler 位址 | 語意 |
-|---|---|---|---|---|
-| 3 | 0 (enemy_turn_intro) | 0x0E | `0x000345EA` | dialog_with_state; ch5_dialog_with_state |
-| 4 | 1 (end_of_player_turn) | 0x0F | `0x0003462E` | dialog_with_state; ch5_dialog_with_state |
-| 7 | 0 (enemy_turn_intro) | 0x10 | `0x00034696` | dialog_only; ch5_dialog |
-| 8 | 0 (enemy_turn_intro) | 0x11 | `0x000346C8` | dialog_with_state; ch5_dialog_with_state |
+| 編號 | 觸發時機 | 函式 | 做的事 |
+|---|---|---|---|
+| 0x0E | 第 3 回合敵方行動前 | `fd2_chapter_event_handler_0e__ch5_dialog_with_state` @ 0x345EA | 四名士兵（0x25～0x28）與紀錄 6～17 的盜賊、盜賊頭目（0x0D～0x18）改成 AI 類別 0，開始主動進攻。顯示第 3 頁 |
+| 0x0F | 第 4 回合友軍行動前 | `fd2_chapter_event_handler_0f__ch5_dialog_with_state` @ 0x3462E | 在 (21,0) 放置群組 2 的六名騎兵，視窗左上角移到 (14,0)，以過場腳本 0x17 讓他們散開。卡特那與紀錄 0～4 的盜賊（7～0x0C）、紀錄 26～28 的魔法師與僧侶（0x21～0x23）改成 AI 類別 0。顯示第 4 頁 |
+| 0x10 | 第 7 回合敵方行動前 | `fd2_chapter_event_handler_10__ch5_dialog` @ 0x34696 | 放置群組 3 的四個獸人，顯示第 5 頁。獸人當回合就會行動 |
+| 0x11 | 第 8 回合敵方行動前 | `fd2_chapter_event_handler_11__ch5_dialog_with_state` @ 0x346C8 | 四個獸人（0x30～0x33）改成 AI 類別 7，不再攻擊，走向各自的出口離場。顯示第 6 頁，播放過場腳本 0x18，再顯示第 7 頁 |
+| 0x13 | 打倒卡特那 | `fd2_chapter_event_handler_13__ch5_boss_defeat` @ 0x34716 | 群組 0 的全部敵人（7～0x24）改成 AI 類別 7，走向各自的出口離場。顯示第 8 頁，還有人活著時再顯示第 11 頁 |
 
 ## 對話
-
-對話文字共 12 pages，來自 FDTXT.DAT entry 5。Init handler 引用 page 0/1/2，End handler 引用 page 9；其餘 pages 多由戰鬥中的 turn-event 對白 handler（見 FDFIELD event script 節的 ch5_dialog / ch5_dialog_with_state）觸發，部分（如首領倒下的對白）可能由戰鬥事件而非固定 turn hook 觸發，精確對應未逐頁核實。
 
 ### Page 0
 
