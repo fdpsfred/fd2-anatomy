@@ -35,7 +35,7 @@ commit：8fa9f9fec
 | AI 類別 0、1、2、10 與 0x80 的意義 | repo program_info/battle.md；ghidra 0x13AEF-0x13DE0 fd2_enemy_turn_action_dispatcher | 改成連結 | 原寫 aggressive_physical、defensive_kiter 等，名稱與意義都不對 |
 | 單位的數值 | repo assets/enemies.md | 改成連結 | 原以 enemy_data 編號列出 |
 
-## L30-61 28:c35c99bbb5ca
+## L30-61 28:0b40b307d14e
 
 commit：af92ac231
 
@@ -44,7 +44,7 @@ commit：af92ac231
 | 各列的群組、紀錄、單位、等級、數量與 AI 類別 | data FDFIELD.DAT[76]+0x83-0x784；run 自寫腳本逐筆解出 70 筆出場紀錄，與表相同 | 修改 | 原把機甲突擊兵與機甲射手的名稱對調，也沒有分出場群組 |
 | 類別 10 走向的格子 | data FDFIELD.DAT[76]+0x4AD-0x548；run 自寫腳本逐筆解出 70 筆出場紀錄，與表相同 | 修改 | 原寫 hardcoded_attack，沒有寫目的地 |
 | 單位 1 是亞齊梅吉、2 是悠妮 | src src/ui_menu/promote.c:645-856 fd2_run_recruitment_or_branch_screen | 保留 |  |
-| 單位編號的排列，隊伍不足 16 人時最後面空著 | data FDFIELD.DAT[76]+0x01；src src/rsrc/rsrc.c:335-453 fd2_load_chapter_battle_data；ghidra 0x10AE1-0x10B17 fd2_load_chapter_battle_data | 修改 | 原文沒有寫；單位 6 保留給鐵諾只到第 13 章，本章不適用 |
+| 單位編號的排列 | data FDFIELD.DAT[76]+0x01；src src/rsrc/rsrc.c:335-453 fd2_load_chapter_battle_data；ghidra 0x10AE1-0x10B17 fd2_load_chapter_battle_data | 修改 | 原文沒有寫；單位 6 保留給鐵諾只到第 13 章，本章不適用 |
 
 ## L65-82 17:0146c80ac1bb
 
