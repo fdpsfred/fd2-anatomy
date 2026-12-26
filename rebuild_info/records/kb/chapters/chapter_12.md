@@ -31,13 +31,16 @@ commit：38880e23f
 | AI 類別 0、4 的意義 | repo program_info/battle.md；src src/include/common.h:390-406 | 改成連結 | 原寫成 default_attacker，名稱與意義都不對 |
 | 單位的數值 | repo assets/enemies.md | 改成連結 | 原以 enemy_data 編號列出 |
 
-## L28-50 19:c5826d4811b7
+## L28-50 19:ceaadb317ecb
+
+commit：8f9a49ba7
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 敵方各列的群組、紀錄、單位、等級、數量與 AI 類別 | data FDFIELD.DAT[34]+0x9D-0x3A8；run 自寫腳本逐筆解出 60 筆，與表相同 | 修改 | 原把各群組合成一列，只寫總數；改成分群組列出 |
 | 友軍米亞斯多德：群組 1、等級 18、AI 類別 4、目的地 (13,30) | data FDFIELD.DAT[34]+0x83-0x9C | 修改 | 原稱「戰場自走」，沒有寫類別與目的地 |
 | 單位編號的排列 | src src/rsrc/rsrc.c:422-452 fd2_load_chapter_battle_data；src src/rsrc/rsrc.c:499-514 fd2_place_spawn_group_and_dump_tmp；data FDFIELD.DAT[34]+0x01；ghidra 0x10AE1 | 修改 | 原只寫米亞斯多德是第 14 號；群組 2 在第 1 回合必定先出場，所以群組 3、4 的編號固定 |
+| 單位 6 只給鐵諾，否則空著；隊員不足時最後面的編號空著 | ghidra 0x10AE1-0x10B17 fd2_load_chapter_battle_data；src src/rsrc/rsrc.c:422-452 fd2_load_chapter_battle_data | 修改 | 原文沒有寫。條件是輪到這一格的隊員不是鐵諾，所以哈諾不在而鐵諾在隊伍中時，單位 6 也空著 |
 
 ## L54-75 20:28136f8f2f67
 
@@ -52,7 +55,9 @@ commit：38880e23f
 | --- | --- | --- | --- |
 | 第 10 筆是第 12 章出戰前的城鎮，三家店的內容與熱鍵 | ghidra 0x624C3-0x624E1 data_fd2_chapter_town_metadata_table；ghidra 0x4E4B9 fd2_get_chapter_town_metadata_entry；ghidra 0x526BD data_fd2_chapter_no_town_flag_table；run `python tools/kb_overhaul/gen_ch_shops.py --chapter 12` | 修改 | 原列的是第 11 筆，也就是第 13 章的商店；熱鍵原寫 Alt+F2 |
 
-## L87-100 14:5be94b47a74b
+## L87-100 14:acc88c8885d8
+
+commit：8f9a49ba7
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -62,6 +67,7 @@ commit：38880e23f
 | 打倒獸人隊長引來 12 名援軍，最後才打倒他也一樣 | ghidra 0x34D10-0x34D45 fd2_chapter_event_handler_25__ch12_orc_captain_defeat；ghidra 0x1AC1A fd2_process_battle_drop_entries；ghidra 0x1197B fd2_game_main_loop；src src/battle/btl_ai.c:247-256 fd2_execute_ai_physical_attack | 修改 | 原文沒有寫；掉落事件在攻擊的處理中執行，勝敗判定在行動之後 |
 | 獸人隊長死於中毒時援軍不出現 | repo program_info/known_bugs.md | 改成連結 | 原文沒有寫 |
 | 米亞斯多德的黑暗劍會下毒 | data FDFIELD.DAT[34]+0x88；run 查 `assets/items.md` 的道具 0x04，特效是中毒 10%；src src/battle/btl_ai.c:178-257 fd2_execute_ai_physical_attack | 修改 | 原文沒有寫 |
+| 米亞斯多德的攻擊可能讓敵人升級 | repo program_info/known_bugs.md；ghidra 0x15664-0x1566A fd2_execute_ai_physical_attack；ghidra 0x34CC7 fd2_chapter_event_handler_24__ch12_ai_ctrl | 改成連結 | 原文沒有寫；他是友軍，第 5 回合起會主動攻擊，而經驗值結算給被攻擊的敵人 |
 | 友軍打倒敵人時掉落消失、援軍疊格、哈諾的頭像、結尾跳起的人不對 | repo program_info/known_bugs.md；data FDTXT.DAT[12]+0x0A；ghidra 0x62EAB-0x62EB3 | 改成連結 | 原文沒有寫；第 0 頁以角色編號 0x01 指定哈諾說話 |
 
 ## L106-112 6:15277947a018
