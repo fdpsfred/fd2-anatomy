@@ -1,131 +1,179 @@
 # 第 24 章 — 在天空的彼方
 
-飛行岩穿越大陸西北部「惡魔之山」一帶天空，遭龍人族空中部隊攔截；擊退守軍後飛行岩高度急速下降、失控降落火焰之谷。
+索爾一行乘著飛行岩飛過大陸西北部，接近「惡魔之山」的火山地帶時，被奉命封鎖這片空域的大惡魔發現。惡魔與龍人族的部隊接連從四個方向來襲。
+擊退他們之後，飛行岩開始下降，而且越來越快。
 
 ## 加入角色
 
-無新加入角色。
+沒有。
 
 ## 敵人配置
 
-本章 FDFIELD entry 70 共 60 個會生成的 spawn 記錄（另有 10 筆 race_id 0xFF 保留記錄不生成）。含初始佈署與各回合援軍波次（波次時序見 §FDFIELD event script）。
+出場紀錄在 FDFIELD.DAT 第 70 筆，共 70 筆。敵人都出現在地圖四個角落的方向，每批平均分成四隊，分別在 (7,8)、(7,26)、(32,28)、(32,6) 附近。
+各出場群組的時機：
 
-| enemy_data | 敵人 | 等級 | 數量 | AI |
-|---|---|---|---|---|
-| 41 | 惡魔 | LV11 | ×15 | default_attacker |
-| 41 | 惡魔 | LV10 | ×1 | default_attacker |
-| 38 | 龍人戰士 | LV23 | ×32 | default_attacker |
-| 18 | 龍騎士 | LV21 | ×4 | default_attacker |
-| 39 | 龍人法師 | LV22 | ×4 | default_attacker |
-| 42 | 大惡魔 | LV12 | ×4 | default_attacker |
+- 群組 1：開場函式在第 0 頁對話之後放置（0x338FC），每個方向一隻大惡魔。
+- 群組 2、4、7、10：第 2、4、7、10 回合敵方行動前，由事件 0x36 放置（0x3536D），群組編號就是回合數。
 
-援軍於第 2、4、7、10 回合敵方 turn intro 從地圖四個角落出現（波次時序見 §FDFIELD event script；四個角落座標即 init 開場鏡頭巡場的四點，詳 §特殊機制）。
+紀錄 60～68 的盜賊 (0x60) 與紀錄 69 的光束砲座 (0x71)，群組是 0xFF，沒有任何函式放置，只是填滿名單的空位，見
+[cut_content 的排除清單](../cut_content/_index.md#排除清單)。
+
+表中的 AI 類別 0 會主動找對手攻擊，見 [battle.md](../program_info/battle.md#ai-類別)。單位的數值見 [enemies.md](../assets/enemies.md)。
+
+敵方：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 |
+|---|---|---|---|---|---|
+| 1 | 56～59 | 大惡魔 (0x6E) | 12 | 4 | 0 |
+| 2 | 0、2～7 | 惡魔 (0x6D) | 11 | 7 | 0 |
+| 2 | 1 | 惡魔 (0x6D) | 10 | 1 | 0 |
+| 4 | 8～19 | 龍人戰士 (0x6A) | 23 | 12 | 0 |
+| 7 | 20、24、28、32 | 龍騎士 (0x56) | 21 | 4 | 0 |
+| 7 | 21～23、25～27、29～31、33～35 | 龍人戰士 (0x6A) | 23 | 12 | 0 |
+| 10 | 36～37、41～42、46～47、51～52 | 惡魔 (0x6D) | 11 | 8 | 0 |
+| 10 | 38～39、43～44、48～49、53～54 | 龍人戰士 (0x6A) | 23 | 8 | 0 |
+| 10 | 40、45、50、55 | 龍人法師 (0x6B) | 22 | 4 | 0 |
+
+戰場上的單位編號：0～0xF 是我方隊員，人數不足時最後面的編號空著（0x10AF6～0x10B13）；0x10～0x13 是大惡魔，0x14～0x1B 是群組 2，
+0x1C～0x27 是群組 4，0x28～0x37 是群組 7，0x38～0x4B 是群組 10。
 
 ## 寶物
 
-地圖寶物（走上寶物 tile 拾取，來源 FDFIELD tile_pickup 表）：
+| 寶物 | 位置 | 種類 | 內容 |
+|---|---|---|---|
+| 0 | (20,22) | 埋藏 | 風精之羽 (0x60) |
 
-- 道具：風精之羽 (0x60)
+它在飛行岩最南端，地圖上看不出來。
 
-敵人掉落（擊殺帶有掉落的敵人可得）：
+擊倒單位，每一名敵人都帶著道具或金錢：
 
-- 道具：流水劍 (0x08)、龍之槍 (0x1B)、生命之實 (0x5E)、魔力水晶 (0x5F)、風精之羽 (0x60)、力量鎖甲 (0x99)、地獄鎧甲 (0xA0)、再生藥 (0xC2)、神聖之水 (0xC3)、力量藥水 (0xC6)、耐力藥水 (0xC7)、速度藥水 (0xC8)、水晶粒 (0xCF)
-- 金錢：1000、2000、3000
+| 出場群組 | 單位 | 掉落 | 紀錄 |
+|---|---|---|---|
+| 1 | 大惡魔 (0x6E) | 2000 元 | 56 |
+| 1 | 大惡魔 (0x6E) | 1000 元 | 57 |
+| 1 | 大惡魔 (0x6E) | 再生藥 (0xC2) | 58 |
+| 1 | 大惡魔 (0x6E) | 魔力水晶 (0x5F) | 59 |
+| 2 | 惡魔 (0x6D) | 再生藥 (0xC2) ×4 | 0～1、4～5 |
+| 2 | 惡魔 (0x6D) | 神聖之水 (0xC3) | 2 |
+| 2 | 惡魔 (0x6D) | 耐力藥水 (0xC7) | 3 |
+| 2 | 惡魔 (0x6D) | 2000 元 ×2 | 6～7 |
+| 4 | 龍人戰士 (0x6A) | 水晶粒 (0xCF) ×2 | 8、18 |
+| 4 | 龍人戰士 (0x6A) | 再生藥 (0xC2) ×3 | 9～10、14 |
+| 4 | 龍人戰士 (0x6A) | 2000 元 | 11 |
+| 4 | 龍人戰士 (0x6A) | 1000 元 ×2 | 12、19 |
+| 4 | 龍人戰士 (0x6A) | 3000 元 | 13 |
+| 4 | 龍人戰士 (0x6A) | 地獄鎧甲 (0xA0) | 15 |
+| 4 | 龍人戰士 (0x6A) | 力量藥水 (0xC6) | 16 |
+| 4 | 龍人戰士 (0x6A) | 速度藥水 (0xC8) | 17 |
+| 7 | 龍騎士 (0x56) | 2000 元 | 20 |
+| 7 | 龍人戰士 (0x6A) | 再生藥 (0xC2) ×3 | 21、23、31 |
+| 7 | 龍人戰士 (0x6A) | 龍之槍 (0x1B) | 22 |
+| 7 | 龍騎士 (0x56) | 力量鎖甲 (0x99) | 24 |
+| 7 | 龍人戰士 (0x6A) | 2000 元 | 25 |
+| 7 | 龍人戰士 (0x6A) | 1000 元 | 26 |
+| 7 | 龍人戰士 (0x6A) | 神聖之水 (0xC3) | 27 |
+| 7 | 龍騎士 (0x56) | 再生藥 (0xC2) | 28 |
+| 7 | 龍人戰士 (0x6A) | 水晶粒 (0xCF) | 29 |
+| 7 | 龍人戰士 (0x6A) | 生命之實 (0x5E) | 30 |
+| 7 | 龍騎士 (0x56) | 1000 元 | 32 |
+| 7 | 龍人戰士 (0x6A) | 魔力水晶 (0x5F) | 33 |
+| 7 | 龍人戰士 (0x6A) | 3000 元 | 34 |
+| 7 | 龍人戰士 (0x6A) | 風精之羽 (0x60) | 35 |
+| 10 | 惡魔 (0x6D) | 2000 元 ×2 | 36、46 |
+| 10 | 惡魔 (0x6D) | 生命之實 (0x5E) | 37 |
+| 10 | 龍人戰士 (0x6A) | 神聖之水 (0xC3) ×2 | 38、53 |
+| 10 | 龍人戰士 (0x6A) | 2000 元 ×2 | 39、54 |
+| 10 | 龍人法師 (0x6B) | 再生藥 (0xC2) | 40 |
+| 10 | 惡魔 (0x6D) | 1000 元 ×2 | 41～42 |
+| 10 | 龍人戰士 (0x6A) | 流水劍 (0x08) | 43 |
+| 10 | 龍人戰士 (0x6A) | 再生藥 (0xC2) | 44 |
+| 10 | 龍人法師 (0x6B) | 2000 元 ×3 | 45、50、55 |
+| 10 | 惡魔 (0x6D) | 神聖之水 (0xC3) | 47 |
+| 10 | 龍人戰士 (0x6A) | 生命之實 (0x5E) | 48 |
+| 10 | 龍人戰士 (0x6A) | 1000 元 | 49 |
+| 10 | 惡魔 (0x6D) | 再生藥 (0xC2) | 51 |
+| 10 | 惡魔 (0x6D) | 水晶粒 (0xCF) | 52 |
 
 ## 商店
 
-無章內商店（battle 章，不走 intro 商店選單）。
+本章出戰前沒有城鎮，沒有商店，只詢問要不要記錄戰況。這一章的城鎮資料是空白的，見
+[cut_content](../cut_content/story.md#c078-第-2325-章空白的城鎮資料)。
 
 ## 特殊機制
 
-- **Init 四段鏡頭巡場**：開場後鏡頭依序 pan 過 (0,4)/(0,0x16)/(0x1A,0x18)/(0x1A,2) 四個地圖角落，每停 400ms（`fd2_pan_cursor_and_window`）。這四個座標即為 FDFIELD turn-event 援軍的四個 spawn 角落，init 先讓玩家看到將在何處遭遇援軍。
-- **結尾背景加速捲動**：本章的戰場背景是一張 312 × 192 的森林圖（FDOTHER.DAT 0x2A），每個 BIOS tick 往下捲動一次，底部捲出的列從頂端繞回。結尾把每次捲動的列數從 2 逐步加到 14，後段再加上 palette fade-out，配合對話呈現飛行岩高度急速下降。捲動由 `fd2_scroll_map_bg_down_by_rows` 執行（另被 `fd2_composite_battle_tile_map` / `fd2_load_chapter_background_layers` 呼叫）；chapter handler 中只有 ch24_end 呼叫它來設定列數（end 內兩處呼叫）。
-- **勝負條件**：走 default handler（`fd2_check_battle_end_default_handler`），全敵死 = 勝；索爾（chars[0]）死 = 負。
+- **勝敗條件**：敵人全滅就過關，索爾陣亡就戰敗，見 [field.md](../program_info/field.md#一般判定)。
+- **可以提早過關**：還沒到來的援軍不影響判定。在第 2、4、7、10 回合的敵方行動之前，只要場上的敵人已經全部倒下，就立刻過關，之後的援軍不會出現，
+  他們身上的道具與金錢也拿不到。
+- **戰場是一塊浮在空中的岩石**：1517 格中只有中央 79 格是地面，其餘都是地形類別 1，隊員中只有會飛的人與龍劍士能走進去，見
+  [movement_cost.md](../assets/tables/movement_cost.md)。敵人全都會飛，可以從任何方向靠近。
+- **地系法術無效**：敵人全都會飛，所以碎岩術、地震術與裂地術打不到任何一名敵人，見 [spells.md](../assets/spells.md#1-攻擊法術)。
+- **敵人的法術**：大惡魔會神雷術，惡魔會轟雷術，兩者都打得到一個範圍內的多名隊員，不過他們的 MP 都只夠施放一次。
+  龍人法師會炎龍術、地震術、毒擊術與麻庳術。紀錄 49 的龍人戰士也登記了轟雷術，但他沒有 MP，用不出來。
+- **會捲動的背景**：岩石下方是一張 312×192 的森林圖（FDOTHER.DAT 第 0x2A 筆），平常每個 tick（約 55 毫秒）往下捲 1 列，結尾時越捲越快。
+  捲動的做法見 [gfx.md](../program_info/gfx.md)。
+- **原版 bug**：看過這一章的結尾之後，不離開遊戲又回來打這一章，背景從一開始就飛快捲動，見
+  [known_bugs.md](../program_info/known_bugs.md#42-第-24-章的背景捲動變快)。
+- **原版 bug**：敵人死於中毒時，身上的道具與金錢拿不到，見 [known_bugs.md](../program_info/known_bugs.md#5-敵人死於中毒時不處理掉落)。
+- **原版 bug**：龍人法師可能整回合站著不動，見 [known_bugs.md](../program_info/known_bugs.md#25-電腦的三種行動同分時什麼都不做)。
+- **原版 bug**：莎拉沒有加入隊伍時，她在第 1、2 頁的台詞會顯示索爾的頭像，見
+  [known_bugs.md](../program_info/known_bugs.md#33-說話者不在隊伍中時頭像變成索爾)。
 
-## Handler 流程
+## 程式流程
 
-### Function 位址
+### 函式
 
-| 角色 | 位址 | 大小 |
+| 用途 | 函式 | 大小 |
 |---|---|---|
-| Init | `fd2_chapter_24_init @ 0x000338C4` | 166 B |
-| End | `fd2_chapter_24_end @ 0x00024C1E` | 260 B |
-| Post-action | `fd2_check_battle_end_default_handler @ 0x000205B4` | (default) |
-| BGM (player turn) | `data_fd2_audio_per_chapter_player_turn_bgm_track[23]` |  |
-| BGM (enemy turn) | `data_fd2_audio_per_chapter_enemy_turn_bgm_track[23]` |  |
+| 開場 | `fd2_chapter_24_init` @ 0x338C4 | 166 bytes |
+| 結尾 | `fd2_chapter_24_end` @ 0x24C1E | 260 bytes |
 
-### Init handler
+編譯器把各函式末段相同的指令合併，所以開場函式最後跳進第 7 章的開場函式（0x331EA），第 1 頁與移動游標都在那裡執行；共用的部分不算在上面的大小內。
+兩個函式都沒有過場走位。
 
-4-stage map preview camera tour：
+### 開場函式
 
-1. `fd2_init_battle_state_for_chapter`
-2. `fd2_display_dialog_scene(page=0)`
-3. `fd2_place_spawn_group_and_dump_tmp(1)`
-4. **4× pan + 400ms delay**：
-   - `fd2_pan_cursor_and_window(0, 4)` + 400ms
-   - `fd2_pan_cursor_and_window(0, 0x16)` + 400ms
-   - `fd2_pan_cursor_and_window(0x1A, 0x18)` + 400ms
-   - `fd2_pan_cursor_and_window(0x1A, 2)` + 400ms
-5. `fd2_display_dialog_scene(page=1)` + `fd2_pan_cursor_to_char(0)`
+1. `fd2_init_battle_state_for_chapter` 載入戰場，放好我方隊員。這一章沒有群組 0 的單位。
+2. 顯示第 0 頁：眾人在飛行岩上談論惡魔之山，哈瓦特發現有人來了。
+3. `fd2_place_spawn_group_and_dump_tmp(1)` 放置四隻大惡魔。
+4. `fd2_pan_cursor_and_window` 把視窗左上角依序移到 (0,4)、(0,22)、(26,24)、(26,2)，每到一處停 400 毫秒，讓玩家看到四個方向的大惡魔。
+   之後的援軍也從這四處出現。
+5. 顯示第 1 頁：大惡魔決定攔截，索爾一行準備應戰。
+6. `fd2_pan_cursor_to_char(0)` 把游標移到索爾身上。
 
-四個 pan 座標即為 FDFIELD turn-event 援軍的四個 spawn 角落，init 階段預先讓玩家看到。
+### 結尾函式
 
-### Dialog page 引用
+飛行岩急速下降的演出，靠背景越捲越快來表現。`fd2_scroll_map_bg_down_by_rows` 的參數不是 0 時，只設定每次捲動的列數；
+實際的捲動發生在重畫戰場的時候，每個 tick 最多一次。
 
-| 來源 | FDTXT entry | Pages 順序 |
+1. 顯示第 2 頁：約拿推測惡魔之山出了事，希爾法發現高度開始下降。
+2. 把每次捲動的列數從 2 逐一加到 9，每一種速度重畫 30 次，每次等 1 個 tick。
+3. 顯示第 3 頁：眾人在急速下降中抓緊彼此。
+4. 列數繼續從 10 加到 14，每一種速度重畫 12 次。60 次重畫中，`fd2_set_vga_palette_range` 每次多減 1 級亮度，由 0 減到 59，畫面逐漸變暗。
+5. 亮度的上限是 63，這時最亮的顏色還沒有全黑，所以再用 `memset` 把整個畫面清成 0。
+6. `fd2_save_runtime_char_to_template` 把戰場上的狀態寫回隊伍名單。
+7. `data_fd2_chapter_current_chapter_id` 加 1，進入第 25 章。
+
+### 對話頁的來源
+
+本章的對話是 FDTXT.DAT 第 24 筆，共 4 頁，每一頁都會顯示。「位址」是傳入頁碼的指令：
+
+| 頁 | 顯示的時機 | 位址 |
 |---|---|---|
-| Init | 24 | 0, 1 |
-| End | 24 | 2, 3 |
+| 0 | 開場函式，放置大惡魔之前 | 0x338EA |
+| 1 | 開場函式，看過四個方向之後 | 0x33204 |
+| 2 | 結尾函式，開始加速之前 | 0x24C44 |
+| 3 | 結尾函式，畫面變暗之前 | 0x24CA5 |
 
-### char_id 初始化序列
+## 事件
 
-無 `fd2_init_runtime_char_from_base_growth` 呼叫；本章不在 init 或 end 加入新角色。
+戰場設定是 FDFIELD.DAT 第 70 筆，只有四個回合事件，沒有踩格、調查寶物格與擊倒單位的事件。觸發的方式見
+[field.md](../program_info/field.md#劇情事件怎麼觸發)。
 
-### Cutscene events
-
-無 `fd2_cutscene_event_trigger`；init 用 4× pan + 400ms delay 取代 cutscene event walk-animation。
-
-### Post-action handler
-
-`data_fd2_chapter_post_action_handler_table[23]` 指向 `fd2_check_battle_end_default_handler`，無自訂勝負條件：
-
-- 全敵死 → win
-- 索爾 (chars[0]) 死 → lose
-
-### End handler events
-
-`fd2_chapter_24_end @ 0x00024C1E` (260 B) — 背景加速往下捲動的結尾（FD2 唯一）：
-
-1. `fd2_display_dialog_scene(page=2)`
-2. **Phase 1 背景加速**：迴圈 `for rows=2..9`：
-   - `fd2_scroll_map_bg_down_by_rows(rows)`
-   - 內層 30 frames：`fd2_composite_battle_frame(1)` + `fd2_wait_n_bios_ticks(1)`
-3. `fd2_display_dialog_scene(page=3)`
-4. **Phase 2 背景加速 + palette fade**：迴圈 `for rows=10..14`（EDI 承 Phase 1 結束值 10，未重設）：
-   - `fd2_scroll_map_bg_down_by_rows(rows)`
-   - 內層 12 frames：`fd2_set_vga_palette_range(0, 0xFF, brightness_sub)` 漸暗 + `fd2_composite_battle_frame(0)` + `wait` + `brightness_sub++`
-   - 共 12 × 5 = 60 次，最後一次傳入的 brightness_sub 是 59（色盤分量上限 63），畫面由下一步清成全黑
-5. `memset(0xA0000, 0, 64000)` — 黑屏
-6. `fd2_save_runtime_char_to_template` + `current_chapter_id += 1`
-
-`fd2_scroll_map_bg_down_by_rows` 的參數非 0 時只設定每次捲動的列數，參數 0 才實際捲動；內層每個 frame 的捲動由 `fd2_composite_battle_frame` 經 `fd2_composite_battle_tile_map` 以參數 0 呼叫。`fd2_load_chapter_background_layers` 載入背景後也以參數 0 呼叫一次。
-
-## FDFIELD event script
-
-FDFIELD entry idx **70**（= chapter_id × 3 + 1，chapter_id = 23），entry size 1951 bytes。party_member_count = 16，char_spawn_count = 70。header layout 見 `resource_info/fdfield.md`。
-
-4 / 16 active turn-event hooks（其餘 12 為 sentinel）：
-
-| turn | phase | event_code | handler 位址 | 語意 |
-|---|---|---|---|---|
-| 2 | 0 (enemy_turn_intro) | 0x36 | `0x0003535D` | cinematic 4-角落 establishing pan（以當回合數為出場群組呼叫 `fd2_place_spawn_group_and_dump_tmp`，讓出場群組等於回合數的出場紀錄進場，鏡頭掃過 4 角落各停 400ms，無對白；見 §敵人配置） |
-| 4 | 0 (enemy_turn_intro) | 0x36 | `0x0003535D` | cinematic 4-角落 establishing pan（同上，不生成單位） |
-| 7 | 0 (enemy_turn_intro) | 0x36 | `0x0003535D` | cinematic 4-角落 establishing pan（同上，不生成單位） |
-| 10 | 0 (enemy_turn_intro) | 0x36 | `0x0003535D` | cinematic 4-角落 establishing pan（同上，不生成單位） |
+| 時機 | 編號 | 函式 | 做的事 |
+|---|---|---|---|
+| 第 2、4、7、10 回合，敵方行動前 | 0x36 | `fd2_chapter_event_handler_36__ch24_cinematic` @ 0x3535D | 放置編號等於目前回合數的出場群組，再像開場一樣把視窗依序移到四個方向，各停 400 毫秒。沒有對話 |
 
 ## 對話
-
-對話文字 4 pages 來自 FDTXT.DAT entry 24。Init handler 引用 page 0、1；End handler 引用 page 2、3。
 
 ### Page 0
 
