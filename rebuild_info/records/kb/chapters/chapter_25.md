@@ -103,13 +103,13 @@ commit：803f4e096
 | 結尾函式的位址與大小 | ghidra 0x24DF2-0x24E7F fd2_chapter_25_end；ghidra 0x51E49 data_fd2_chapter_end_handler_table | 保留 |  |
 | 結尾函式最後跳進第 11 章與第 4 章的結尾函式 | ghidra 0x24E7B fd2_chapter_25_end；ghidra 0x237C8-0x237D0 fd2_chapter_11_end；ghidra 0x231F2-0x231F8 fd2_chapter_04_end | 修改 | 原文沒有寫 |
 
-## L143-152 9:9d90eae77d29
+## L143-152 9:f8fc6ed712dd
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 八個步驟的順序與參數 | ghidra 0x33974-0x33AA9 fd2_chapter_25_init | 保留 |  |
 | 音效庫是 FDOTHER.DAT 第 0x58 筆 | ghidra 0x33983-0x33994 fd2_chapter_25_init | 保留 |  |
-| 震動每 20 毫秒一格，前三次 20 格，第四次 60 格 | ghidra 0x24B93-0x24BD9 fd2_animate_screen_shake；ghidra 0x339F3, 0x33A1C, 0x33A45, 0x33A6E fd2_chapter_25_init | 修改 | 原稱「強度」0x14 與 0x3C；參數是格數，幅度固定是 1 列。原稱每次之間都等 600ms，第四次之後不等 |
+| 震動每 20 毫秒一個影格，前三次 20 個影格，第四次 60 個影格 | ghidra 0x24B93-0x24BD9 fd2_animate_screen_shake；ghidra 0x339F3, 0x33A1C, 0x33A45, 0x33A6E fd2_chapter_25_init | 修改 | 原稱「強度」0x14 與 0x3C；參數是格數，幅度固定是 1 列。原稱每次之間都等 600ms，第四次之後不等 |
 | 視窗移到 (5,0) 時看得到火魔神與地獄騎士 | data FDFIELD.DAT[74]+0xF8-0x115；ghidra 0x33999-0x3399D fd2_chapter_25_init | 修改 | 原文沒有寫 |
 | 各頁的內容 | data FDTXT.DAT[25] | 修改 | 原文沒有寫 |
 | 沒有過場走位 | src src/field/chinit.c:1094-1121 fd2_chapter_25_init | 保留 |  |
