@@ -36,13 +36,13 @@ commit：84e714f53
 | 否定性結論的意思；例子「33 張地圖都會載入」 | repo GLOSSARY.md:111-129；repo cut_content/story.md | 保留 | |
 | 排除包括編譯器產物、第三方程式庫、防禦性分支、沒有影響內容的資料填錯，以及有在使用的東西 | repo GLOSSARY.md:111-129；repo rebuild_info/records/cut_content/C091.md；repo rebuild_info/records/cut_content/C020.md | 保留 | |
 
-## L32-44 11:f5b26772afb3
+## L32-44 11:e6407f188f3d
 
-commit：df27f573e
+commit：c14858449
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 沒有程式讀的欄位：值不同是殘留內容、全部是預設值是空殼、複本或保留位元組排除 | repo rebuild_info/records/cut_content/C015.md；repo rebuild_info/records/cut_content/C016.md；repo rebuild_info/records/cut_content/C088.md；repo rebuild_info/records/cut_content/C014.md；repo rebuild_info/records/cut_content/C009.md | 保留 | |
+| 沒有程式讀的欄位：值不同是殘留內容、全部是預設值或從來沒有寫入是空殼、複本或保留位元組排除 | repo rebuild_info/records/cut_content/C015.md；repo rebuild_info/records/cut_content/C016.md；repo rebuild_info/records/cut_content/C088.md；repo rebuild_info/records/cut_content/C104.md；repo rebuild_info/records/cut_content/C014.md；repo rebuild_info/records/cut_content/C009.md | 保留 | |
 | 沒有呼叫者的函式：做的事別處沒有是殘留內容，與使用中的相同就排除 | repo rebuild_info/records/cut_content/C053.md；repo rebuild_info/records/cut_content/C054.md；repo rebuild_info/records/cut_content/C052.md | 保留 | |
 | 走不到的分支與沒有人用的參數值：程式完整是殘留內容，只擋不合理的輸入就排除 | repo rebuild_info/records/cut_content/C022.md；repo rebuild_info/records/cut_content/C061.md；repo rebuild_info/records/cut_content/C085.md；repo rebuild_info/records/cut_content/C010.md | 保留 | |
 | 被一個資料值關掉的內容：分不出刻意或填錯是殘留內容，看得出錯了是被封住的內容 | repo rebuild_info/records/cut_content/C047.md；repo rebuild_info/records/cut_content/C075.md；repo rebuild_info/records/cut_content/C076.md；repo rebuild_info/records/cut_content/C077.md | 保留 | |

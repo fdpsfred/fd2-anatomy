@@ -54,7 +54,7 @@ AFM 工具檔頭（見 [ani.md](ani.md)）。
 | +0x00 | u8 | `frame_count` | 姿勢總數；循環播放時播到這裡就回到姿勢 0 |
 | +0x01 | u8 | `lead_in_scene` | 非 0 時，戰鬥特寫先把第一段當成獨立的一幕播完，再捲動到對手那一側播其餘姿勢；0 時從頭到尾一次播完，不看 `first_part_frame_count` |
 | +0x02 | u8 | `first_part_frame_count` | 第一段的姿勢數；其餘到 `frame_count` 為止是第二段 |
-| +0x03 | u8 | `reserved_03` | 程式不讀 |
+| +0x03 | u8 | `reserved_03` | 程式不讀；檔案中只有第 13 筆是 3，其餘都是 0 |
 | +0x04 | u8 | `sfx_bank_id` | 音效庫編號，從 1 起算，0 表示沒有 |
 | +0x05 | u8 × 3 | `reserved_05` | 程式不讀，檔案中都是 0 |
 | +0x08 | i32 × `frame_count` | `frame_offsets` | 每個姿勢的位置，從姿勢表開頭起算 |
