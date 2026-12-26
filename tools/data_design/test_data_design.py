@@ -312,9 +312,19 @@ class Candidates(Base):
 
     def test_every_defect_has_a_place(self):
         access = PL.Access(self.f)
-        items = PL.ghidra_items(self.res, access)
+        # HEAD need not have a defect: to those it has are added one of an access, on the first
+        # directly accessed key of each address space, and one of a mid-item label
+        planted = {}
+        for r in self.f.dres.access:
+            if r["key"].startswith("M:") and r["via"] == "direct":
+                planted.setdefault(PL.split_addr(r["addr"])[0], r["key"])
+        self.assertIn("", planted)
+        extra = [f"undef:{k}" for k in planted.values()] + ["mid:0005abcd:x_y"]
+        res = dr.Result(dests=self.res.dests, defects=self.res.defects + [
+            {"defect": d, "func": "", "detail": "", "exception": ""} for d in extra])
+        items = PL.ghidra_items(res, access)
         defects = [x for x in items if x["kind"] == "defect"]
-        self.assertEqual(len(defects), len(self.res.defects))
+        self.assertEqual(len(defects), len(res.defects))
         # the addresses of the accesses, read independently from the data evidence
         direct = collections.defaultdict(set)
         for r in self.f.dres.access:
@@ -332,7 +342,6 @@ class Candidates(Base):
                 sp, a = x["_at"][0]
                 seed = f"range:{sp + '::' if sp else ''}{a:08x}-{a + 1:08x}"
                 self.assertIn(x, PL.ghidra_rows(items, {"seeds": [seed]}, set()))
-        self.assertTrue(any(not x["label"].startswith("mid:") for x in defects))
         # an overlay mid-item label lies in its overlay space
         fake = dr.Result(dests=[], defects=[{"defect": "mid:.image::0001abcd:x_y", "func": "", "detail": "",
                                              "exception": ""}])

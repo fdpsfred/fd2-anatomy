@@ -87,11 +87,12 @@ def build() -> None:
 
 
 def map_symbols(mp: Path) -> dict[str, list[str]]:
-    """module -> its data symbols (segment 0002) in address order."""
+    """module -> its data symbols (segment 0002) in address order; a module compiled from src/ is
+    its path there (WPP386 writes the drive src/ is mounted as in front of it, WCC386 does not)."""
     mod, out = None, collections.defaultdict(list)
     for s, module in wlink_map.symbols(mp.read_text(encoding="latin-1")):
         if s.seg == DATA_SEG and module:
-            out[wlink_map.module_source(module)].append((s.off, s.name))
+            out[re.sub(r"^[A-Za-z]:/", "", wlink_map.module_source(module))].append((s.off, s.name))
     return {k: [n for _, n in sorted(v)] for k, v in out.items()}
 
 
