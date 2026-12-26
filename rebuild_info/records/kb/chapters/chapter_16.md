@@ -3,11 +3,13 @@
 判斷者：agent
 commit：9ae770b1e
 
-## L3-4 2:3d3768e2a03c
+## L3-4 2:2cf1dd8a8415
+
+commit：4a9afa409
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 蜜蒂是塞可邦勒的朋友，受友人之託調查；到達時她正在交戰 | data FDTXT.DAT[16]；data FDFIELD.DAT[46]+0x57D-0x64C | 修改 | 原寫「隊伍在冰原與劍聖蜜蒂會合」「帶著八名部下」；依第 0 頁對白與出場紀錄補上來歷，八名部下是士兵 |
+| 蜜蒂受友人之託來調查一些事情，並託塞可邦勒回報獸人的動向；到達時她正在交戰 | data FDTXT.DAT[16]；data FDFIELD.DAT[46]+0x57D-0x64C | 修改 | 原寫「隊伍在冰原與劍聖蜜蒂會合」「帶著八名部下」；依第 0 頁塞可邦勒的說明補上來歷，八名部下是士兵。對白沒有說她調查什麼，去確認獸人侵攻的是塞可邦勒 |
 | 敵軍在艾斯島集結；加入就帶路，否則獨自先走 | data FDTXT.DAT[16]；src src/field/chend1.c:957-1007 fd2_chapter_16_end | 修改 | 原寫「達成三項嚴苛條件即可說服蜜蒂」「全 30 章中條件最複雜」；改寫成對白的內容，沒有依據的評語不寫 |
 
 ## L8-20 10:a6dd3dac6926
@@ -23,12 +25,14 @@ commit：9ae770b1e
 | 沒有加入時第 17 章另外登場，陣亡就戰敗 | src src/field/chinit.c:834-843 fd2_chapter_17_init；src src/field/chpost.c:244-258 fd2_chapter_17_post_action | 修改 | 原文沒有寫 |
 | 第 23 章的羅德曼只有她不在隊伍中才可能加入 | src src/field/chend2.c:545-569 fd2_chapter_23_end | 修改 | 原文沒有寫 |
 
-## L24-28 4:9e3c6df8e789
+## L24-28 4:71259a072493
+
+commit：4a9afa409
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 第 46 筆，共 60 筆，全部是群組 0，沒有援軍 | data FDFIELD.DAT[46]+0x02；data FDFIELD.DAT[46]+0x03-0x32；data FDFIELD.DAT[46]+0x83-0x69A；ghidra 0x10B3C-0x10B3E fd2_load_chapter_battle_data | 修改 | 原說含「各回合援軍波次」；60 筆的出場群組都是 0，回合事件是空的 |
-| AI 類別 2、3、5 與 0x80 的意義；類別 3 指定的角色都是蜜蒂 | repo program_info/battle.md；ghidra 0x13B46-0x13BD7, 0x13C19-0x13D24 fd2_enemy_turn_action_dispatcher；data FDFIELD.DAT[46]+0x83-0x69A | 改成連結 | 原用 aggressive_physical、targeted_approach、item_pickup 等舊名稱；類別 3 的參數都是 0x12 |
+| AI 類別 2、3、5 與 0x80 的意義 | repo program_info/battle.md；ghidra 0x13B46-0x13BD7, 0x13C19-0x13D24 fd2_enemy_turn_action_dispatcher；data FDFIELD.DAT[46]+0x83-0x69A | 改成連結 | 原用 aggressive_physical、targeted_approach、item_pickup 等舊名稱 |
 | 單位的數值 | repo assets/enemies.md | 改成連結 | 原以 enemy_data 編號列出 |
 
 ## L30-54 21:7680de2873a5
@@ -52,12 +56,14 @@ commit：9ae770b1e
 | --- | --- | --- | --- |
 | 第 14 筆是第 16 章出戰前的城鎮，三家店的內容與熱鍵 | ghidra 0x6253F-0x6255D data_fd2_chapter_town_metadata_table；ghidra 0x4E4B9 fd2_get_chapter_town_metadata_entry；ghidra 0x526C2 data_fd2_chapter_no_town_flag_table；run `python tools/kb_overhaul/gen_ch_shops.py --chapter 16` | 修改 | 原列的是第 15 筆，也就是第 17 章的商店；熱鍵原寫 Shift+F5，退麻藥改成退麻劑 |
 
-## L94-108 15:44e1ba2cdd0f
+## L94-108 15:67d99df1deaa
+
+commit：4a9afa409
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 敵人全滅過關，索爾或蜜蒂陣亡戰敗 | repo program_info/field.md；ghidra 0x20854-0x20871 fd2_chapter_16_post_action；ghidra 0x51B55 data_fd2_chapter_post_action_handler_table | 改成連結 | 原在三處重複說明 |
-| 51 名敵人中有 22 名會走向蜜蒂；蜜蒂留在原地，士兵跟著她 | data FDFIELD.DAT[46]+0x83-0x69A；ghidra 0x13B46-0x13BD7 fd2_enemy_turn_action_dispatcher | 修改 | 原寫蜜蒂與士兵「自走協戰」；蜜蒂是類別 2，打不到敵人就不動，士兵與 22 名敵人是類別 3，指定的角色都是她 |
+| 51 名敵人中有 22 名是類別 3，他們與八名士兵指定的角色都是蜜蒂 | data FDFIELD.DAT[46]+0x83-0x69A；ghidra 0x13B46-0x13BD7 fd2_enemy_turn_action_dispatcher | 修改 | 原寫蜜蒂與士兵「自走協戰」；蜜蒂是類別 2，打不到敵人就不動；士兵與 22 名敵人是類別 3，參數都是 0x12，也就是蜜蒂 |
 | 兩名影之忍者的目標寶物與離場格 | data FDFIELD.DAT[46]+0x667-0x69A；data FDFIELD.DAT[47]+0x15E-0x169 | 修改 | 原只寫 AI 是 item_pickup |
 | 搶到的寶物變成掉落物，打倒他就能拿回；走到離場格就消失，離場等同陣亡 | ghidra 0x13CBF-0x13D24, 0x13D29-0x13D8D fd2_enemy_turn_action_dispatcher；ghidra 0x1AB95-0x1ABFD, 0x1AC7B-0x1ACCC fd2_process_battle_drop_entries；src src/battle/btl_ai.c:653-806 fd2_enemy_turn_action_dispatcher | 修改 | 原文沒有寫 |
 | 目標被拿走時改成找對手攻擊 | ghidra 0x13C42-0x13C4D fd2_enemy_turn_action_dispatcher | 修改 | 原文沒有寫 |
@@ -100,13 +106,15 @@ commit：9ae770b1e
 | 第 1 頁在蜜蒂被攻擊或法術打倒時顯示，中毒時不顯示 | data FDFIELD.DAT[46]+0x593-0x595；ghidra 0x1AC26-0x1AC49 fd2_process_battle_drop_entries；ghidra 0x1562F fd2_execute_ai_physical_attack；ghidra 0x15433 fd2_execute_ai_offensive_spell；ghidra 0x1A941 fd2_tick_status_effects_and_show_messages | 修改 | 原表缺這一頁，只在對話的導言說是戰死時的台詞；中毒致死不收集掉落 |
 | 第 2、3、4 頁由結尾函式顯示 | ghidra 0x23ADC, 0x23B17, 0x23B40 fd2_chapter_16_end | 保留 | |
 
-## L154-155 2:9eba4f581a40
+## L154-154 1:e9e485a2fd6b
+
+commit：4a9afa409
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 沒有回合、踩格、調查與擊倒觸發的事件 | data FDFIELD.DAT[46]+0x03-0x82；data FDFIELD.DAT[46]+0x83-0x69A | 修改 | 原只寫回合事件是空的，補上其他三種 |
 
-## L159-468 301:4d7cbc5fb8af
+## L158-467 301:4d7cbc5fb8af
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
