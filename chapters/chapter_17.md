@@ -1,142 +1,197 @@
 # 第 17 章 — 血與冰之刃
 
-冰島決戰冰魔神，並結識龍人族劍士凱拉斯加入隊伍；本章劇情依蜜蒂是否已入隊而分歧。若上一章未招募蜜蒂，她仍會以友軍 NPC 形式出戰，戰後告別離開。
+蜜蒂查到有大批敵人聚集在冰島上，索爾一行與她一起殺上島，打倒帶頭的水魔神（對白稱他冰魔神），得到寶石「冰之眼」。
+戰後，奉龍人之王聖寇拉斯之命來調查、卻被關在冰穴裡的龍人劍士凱拉斯脫身出來，加入隊伍。蜜蒂在第 16 章沒有加入時，這一章仍會一起作戰，戰後才告別離開。
 
 ## 加入角色
 
-| char_id | 角色 | 加入時機 | 條件 |
-|---|---|---|---|
-| 16 (0x10) | 龍劍士凱拉斯 | 章末 | 無條件 |
+| 角色 | 時機 | 條件 |
+|---|---|---|
+| 凱拉斯 (0x10) | 結尾加入隊伍（0x23CC1） | 無條件 |
 
-註：若上一章未招募蜜蒂，本章蜜蒂仍會以友軍 NPC (char[0x34]) 出戰，但戰鬥結束後告別離開。
+加入的是依角色基礎值新建的資料：等級 2，裝備暗殺刀 (0x10) 與潛行服 (0x8A)。他不能轉職，否則遊戲會停住，這是原版的 bug，見
+[known_bugs.md](../program_info/known_bugs.md#1-凱拉斯轉職時遊戲停住)。
 
 ## 敵人配置
 
-本章 FDFIELD entry 49 共 46 個會生成的 spawn 記錄（另有 14 筆 race_id 0xFF 保留記錄不生成）。含初始佈署與各回合援軍波次（波次時序見 §FDFIELD event script）。
+出場紀錄在 FDFIELD.DAT 第 49 筆，共 60 筆。各出場群組的時機：
 
-| enemy_data | 敵人 | 等級 | 數量 | AI |
-|---|---|---|---|---|
-| 55 | 水魔神 | LV10 | ×1 | aggressive_physical |
-| 17 | 黑暗騎士 | LV10 | ×3 | aggressive_physical |
-| 12 | 黑暗戰士 | LV9 | ×15 | aggressive_physical / defensive_kiter |
-| 23 | 黑暗法師 | LV9 | ×7 | aggressive_physical |
-| 35 | 獸人隊長 | LV21 | ×10 | default_attacker |
+- 群組 0：載入戰場時。
+- 群組 1：隊伍名單中沒有蜜蒂時，由開場函式放置（0x335CD），出現在 (23,34)。
+- 群組 2：第 4 回合友軍行動前，由事件 0x28 放置（0x34FD7），出現在地圖下緣 (23,43) 附近。
+- 群組 3：結尾函式放置（0x23BDE 或 0x23C55），只在結尾的演出中出現，不參加戰鬥。
 
-單隻的 LV10 水魔神 (55) 為本章 boss，即劇情中的冰魔神。
+紀錄 46～59 是盜賊 (0x60)，群組是 0xFF，沒有任何函式放置，只是填滿名單的空位，見 [cut_content 的排除清單](../cut_content/_index.md#排除清單)。
 
-友軍 NPC（team 1，戰場自走）：
+表中的 AI 類別 0 會主動找對手攻擊；1 只追 28 步以內的對手；2 移動後打得到對手才出擊，否則留在原地。加 0x40 的在同分時優先用物理攻擊，
+加 0x80 的會優先得到回復道具，見 [battle.md](../program_info/battle.md#ai-類別)。這一章沒有事件會改變 AI 類別。單位的數值見
+[enemies.md](../assets/enemies.md)。
 
-| enemy_data | 單位 | 等級 | 數量 |
-|---|---|---|---|
-| 0 | 士兵 | LV25 | ×8 |
-| char 0x10 | 凱拉斯 | LV3 | ×1 |
+敵方：
 
-凱拉斯為被囚的龍人族劍士，戰場上以友軍 NPC 出現、章末入隊。若上一章未招募蜜蒂，她另以友軍 NPC (char[0x34]) 出戰（見 §特殊機制）。
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 |
+|---|---|---|---|---|---|
+| 0 | 0 | 水魔神 (0x7B) | 10 | 1 | 2 + 0xC0 |
+| 0 | 1～3 | 黑暗騎士 (0x55) | 10 | 3 | 2 |
+| 0 | 4～9、12～18 | 黑暗戰士 (0x50) | 9 | 13 | 2 |
+| 0 | 10、19 | 黑暗戰士 (0x50) | 9 | 2 | 1 |
+| 0 | 11、20～25 | 黑暗法師 (0x5B) | 9 | 7 | 2 |
+| 0 | 26～35 | 獸人隊長 (0x67) | 21 | 10 | 0 |
+
+友軍（由電腦操作）：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 |
+|---|---|---|---|---|---|
+| 2 | 37～44 | 士兵 (0x44) | 25 | 8 | 0 + 0x80 |
+| 3 | 45 | 凱拉斯 (0x10) | 3 | 1 | 0 |
+
+我方（由玩家操作）：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 |
+|---|---|---|---|---|---|
+| 1 | 36 | 蜜蒂 (0x12) | 1 | 1 | 0 + 0x80 |
+
+戰場上的單位編號：0～0xF 是我方隊員（不足 16 人時最後面的編號空著，0x10AF6），0x10 是水魔神，0x11～0x33 是紀錄 1～35。之後的編號依蜜蒂在不在隊伍名單中而不同：
+
+| 單位 | 蜜蒂在隊伍名單中 | 蜜蒂不在隊伍名單中 |
+|---|---|---|
+| 蜜蒂 | 0～0xF 之中的一個 | 0x34 |
+| 士兵 | 0x34～0x3B | 0x35～0x3C |
+| 凱拉斯 | 0x3C | 0x3D |
 
 ## 寶物
 
-地圖寶物（走上寶物 tile 拾取，來源 FDFIELD tile_pickup 表）：
+| 寶物 | 位置 | 種類 | 內容 |
+|---|---|---|---|
+| 0 | (1,0) | 寶箱 | 神聖之水 (0xC3) |
+| 1 | (0,1) | 寶箱 | 控制中樞 (0xD0) |
+| 2 | (44,43) | 寶箱 | 鑽石 (0xCC) |
+| 3 | (45,44) | 寶箱 | 護手刀 (0x11) |
+| 4 | (19,6) | 寶箱 | 10000 元 |
+| 5 | (28,6) | 寶箱 | 10000 元 |
+| 6 | (23,14) | 寶箱 | 神聖之水 (0xC3) |
+| 7 | (6,22) | 寶箱 | 力量藥水 (0xC6) |
+| 8 | (39,20) | 寶箱 | 生命之實 (0x5E) |
+| 9 | (22,17) | 寶箱 | 再生藥 (0xC2) |
+| 10 | (24,17) | 寶箱 | 風精之羽 (0x60) |
+| 11 | (23,17) | 寶箱 | 心眼之書 (0x5C) |
 
-- 道具：神聖之水 (0xC3)、控制中樞 (0xD0)、鑽石 (0xCC)、護手刀 (0x11)、神聖之水 (0xC3)、力量藥水 (0xC6)、生命之實 (0x5E)、再生藥 (0xC2)、風精之羽 (0x60)、心眼之書 (0x5C)
-- 金錢：10000、10000
+寶物 0～3 在地圖左上角與右下角，與戰場之間隔著只有飛行單位能通過的地形（類別 1）。步行的單位走不到，要由飛行單位過去，或以傳送術把隊員送過去。
 
-敵人掉落（擊殺帶有掉落的敵人可得）：
+擊倒單位：
 
-- 道具：再生藥 (0xC2)、神聖之水 (0xC3)、藍寶石 (0xCB)
-- 金錢：18000
+| 紀錄 | 單位 | 出場群組 | 掉落 |
+|---|---|---|---|
+| 0 | 水魔神 (0x7B) | 0 | 事件 0x29，得到冰之眼 (0xD5) |
+| 1 | 黑暗騎士 (0x55) | 0 | 再生藥 (0xC2) |
+| 6 | 黑暗戰士 (0x50) | 0 | 神聖之水 (0xC3) |
+| 12 | 黑暗戰士 (0x50) | 0 | 再生藥 (0xC2) |
+| 17 | 黑暗戰士 (0x50) | 0 | 18000 元 |
+| 20 | 黑暗法師 (0x5B) | 0 | 神聖之水 (0xC3) |
+| 27 | 獸人隊長 (0x67) | 0 | 再生藥 (0xC2) |
+| 33 | 獸人隊長 (0x67) | 0 | 藍寶石 (0xCB) |
 
 ## 商店
 
-story 章，城鎮主選單提供武器店 / 道具店，另有以隱藏熱鍵（Ctrl+F7）開啟的神秘商店。品項（chapter_town_metadata entry 16）：
+出戰前的城鎮（`data_fd2_chapter_town_metadata_table` 第 15 筆）：
 
-- **武器店**：忍者刀 (0x12)、黃金之戟 (0x1A)、閃電鎚 (0x26)、狙擊弓 (0x31)、魔法杖 (0x38)、毒爪 (0x41)、潛行服 (0x8A)、魔法鱗甲 (0x95)、霧之袍 (0xA9)、鎧甲 (0x9C)、武者鎧甲 (0xAF)
-- **道具店**：回復劑 (0xC1)、再生藥 (0xC2)、解毒劑 (0xC4)、退麻藥 (0xC5)
-- **神秘商店（Ctrl+F7）**：力之杖 (0x3A)、水晶粒 (0xCF)
+- **武器店**：暗殺刀 (0x10)、惡魔之矛 (0x19)、血之斧 (0x25)、狙擊弓 (0x31)、魔法杖 (0x38)、毒爪 (0x41)、潛行服 (0x8A)、魔法鱗甲 (0x95)、霧之袍 (0xA9)、鎧甲 (0x9C)
+- **道具店**：回復劑 (0xC1)、再生藥 (0xC2)、解毒劑 (0xC4)、退麻劑 (0xC5)
+- **神秘商店**（游標停在酒店時按 Shift+F5）：神聖之水 (0xC3)、水晶粒 (0xCF)、十字弓 (0x61)
 
 ## 特殊機制
 
-- **蜜蒂條件式出戰**：init handler 以 `fd2_check_party_has_char_id(0x12)` 檢查隊伍是否已含蜜蒂 (char_id 0x12)。若無，呼叫 `fd2_place_spawn_group_and_dump_tmp(1)` 讓出場群組 1 進場，使她以 NPC (char[0x34]) 形式出戰。
-- **失敗條件**：索爾死亡（default lose）。若蜜蒂未在上一章招募成功，`fd2_chapter_17_post_action` 增加一條 lose 判定：NPC 蜜蒂 (char[0x34]) 死亡也算敗。
-- **章末告別分支**：end handler 依 `fd2_check_party_has_char_id(0x12)` 分歧。若蜜蒂未入隊，走 page 7 + cutscene 0x32/0x33（蜜蒂告別）路徑；若蜜蒂已入隊，走 page 5（無告別）+ cutscene 0x34。兩路徑合流後（先觸發各自 event_id：無蜜蒂 0x33 / 有蜜蒂 0x34）共播 page 6 + cutscene 0x35 + page 8，並讓凱拉斯 (char_id 0x10) 加入。
+- **勝敗條件**：敵人全滅就過關；索爾陣亡就戰敗。蜜蒂不在隊伍名單中時，另外登場的她（單位 0x34）陣亡也算戰敗，戰況畫面列出的戰敗條件也會
+  多出這一項（0x1B5AC）。見 [field.md](../program_info/field.md#各章的條件)。
+- **蜜蒂必須出戰**：她在隊伍名單中，而且隊伍（含索爾）超過 16 人、需要選擇出戰隊員時，一定要選她，見
+  [util.md](../program_info/util.md#出戰編成畫面的工具)。
+- **沒有加入隊伍的蜜蒂由玩家操作**：她可以撿寶物、得到掉落物與經驗值，但結尾只把隊伍名單中有的人寫回名單（0x11555），她身上的東西過關後全部失去。
+  由她打倒水魔神時，冰之眼會進到她的道具欄，要在過關之前交給別人，否則之後換不到天空之鑰。
+- **我方分成四隊開場**：單位 0～3 在南方 (23,36) 附近，4～7 在北方 (22,6) 附近，8～0xB 在西方 (6,23) 附近，0xC～0xF 在東方 (39,23) 附近。
+- **原版 bug**：水魔神死於中毒時，得不到冰之眼，第 3、4 頁對話也不出現，見
+  [known_bugs.md](../program_info/known_bugs.md#5-敵人死於中毒時不處理掉落)。
+- **原版 bug**：士兵打倒敵人時，敵人身上的道具與金錢會消失；打倒水魔神時對話照常播放，冰之眼卻永久消失，見
+  [known_bugs.md](../program_info/known_bugs.md#7-友軍打倒敵人時道具與金錢消失)。
+- **原版 bug**：士兵攻擊敵人時，偶爾會讓那個敵人連升數級，見
+  [known_bugs.md](../program_info/known_bugs.md#13-友軍攻擊使敵人升級)。
+- **原版 bug**：黑暗法師可能整回合什麼都不做，見
+  [known_bugs.md](../program_info/known_bugs.md#25-電腦的三種行動同分時什麼都不做)。
+- **原版 bug**：八名士兵出場之前就過關時，結尾的凱拉斯不會走進場，見
+  [known_bugs.md](../program_info/known_bugs.md#35-結尾新登場的人沒有走進場)。
+- **原版 bug**：哈諾沒有加入隊伍時，他在第 0 頁的台詞會顯示索爾的頭像，見
+  [known_bugs.md](../program_info/known_bugs.md#33-說話者不在隊伍中時頭像變成索爾)。
 
-## Handler 流程
+## 程式流程
 
-### Function 位址
+### 函式
 
-| 角色 | 位址 | 大小 |
+| 用途 | 函式 | 大小 |
 |---|---|---|
-| Init | `fd2_chapter_17_init @ 0x000335AA` | 48 B |
-| End | `fd2_chapter_17_end @ 0x00023B5F` | 374 B |
-| Post-action | `fd2_chapter_17_post_action @ 0x00020872` | default + 條件 lose |
-| BGM (player turn) | `data_fd2_audio_per_chapter_player_turn_bgm_track[16]` |  |
-| BGM (enemy turn) | `data_fd2_audio_per_chapter_enemy_turn_bgm_track[16]` |  |
+| 開場 | `fd2_chapter_17_init` @ 0x335AA | 48 bytes |
+| 結尾 | `fd2_chapter_17_end` @ 0x23B5F | 374 bytes |
 
-### Init handler
+編譯器把各函式末段相同的指令合併，所以開場函式最後跳進第 12 章的開場函式（0x3344D），顯示對話與移動游標的部分不算在上面的大小內。
 
-Conditional：依隊上是否有蜜蒂 (char_id 0x12) 而分支載入其肖像。
+### 開場函式
 
-```c
-fd2_init_battle_state_for_chapter
-iVar3 = fd2_check_party_has_char_id(0x12)   // 蜜蒂?
-if (iVar3 == 0) {
-    fd2_place_spawn_group_and_dump_tmp(1)   // 隊伍無蜜蒂 → 出場群組 1 進場 (她以 NPC 出戰)
-}
-fd2_display_dialog_scene(page=0)
-fd2_pan_cursor_to_char(0)
-```
+1. `fd2_init_battle_state_for_chapter` 載入戰場，放好我方隊員與群組 0。
+2. `fd2_check_party_has_char_id(0x12)` 查隊伍名單中有沒有蜜蒂；沒有時以 `fd2_place_spawn_group_and_dump_tmp(1)` 放置群組 1，也就是蜜蒂。
+3. 顯示第 0 頁：眾人看見島上的敵人，水魔神向蜜蒂叫陣。
+4. `fd2_pan_cursor_to_char(0)` 把游標移到索爾身上。
 
-### Dialog page 引用
+### 結尾函式
 
-| 來源 | FDTXT entry | Pages |
+1. `fd2_save_runtime_char_to_template` 把戰場上的狀態寫回隊伍名單。
+2. `fd2_check_party_has_char_id(0x12)` 查隊伍名單中有沒有蜜蒂，分成兩條路。
+
+   蜜蒂在隊伍名單中：
+
+   - 顯示第 5 頁：蜜蒂邀眾人繼續追查。隊員留在戰鬥結束時的位置。
+   - `fd2_pan_cursor_and_window(0x11, 0xE)` 把視窗左上角移到 (17,14)。
+   - `fd2_place_spawn_group_and_dump_tmp(3)` 讓凱拉斯在 (23,11) 出場。
+   - `fd2_cutscene_event_trigger(0x34)`：凱拉斯（單位 0x3C）往下走 5 格。
+
+   蜜蒂不在隊伍名單中：
+
+   - `fd2_setup_chars_and_camera_for_intro` 讓畫面變暗，把單位 0～0xF 排到指定的位置、全部面向下方，蜜蒂（單位 0x34）放在 (23,23) 面向上方，
+     視窗左上角移到 (17,17)，再恢復亮度。單位 0～0xF 的 x 與 y 取自 `data_fd2_chapter_ch17_end_scene_char_pos_x_table` @ 0x521A3 與
+     `data_fd2_chapter_ch17_end_scene_char_pos_y_table` @ 0x521B3，各 16 bytes。
+   - 顯示第 7 頁：蜜蒂向眾人告別。
+   - `fd2_cutscene_event_trigger(0x32)`：蜜蒂往下走 5 格，離開畫面。
+   - 視窗左上角移到 (17,14)，放置群組 3，與另一條路相同。
+   - `fd2_cutscene_event_trigger(0x33)`：凱拉斯（單位 0x3D）往下走 5 格。
+3. 顯示第 6 頁：凱拉斯問冰魔神是不是他們打倒的。
+4. `fd2_cutscene_event_trigger(0x35)`：單位 0～0xF 一起轉向上方。
+5. 顯示第 8 頁：凱拉斯說明來歷，加入隊伍。
+6. `fd2_init_runtime_char_from_base_growth(0x10)` 把凱拉斯加入隊伍名單。
+7. `data_fd2_chapter_current_chapter_id` 加 1，進入第 18 章。
+
+### 對話頁的來源
+
+本章的對話是 FDTXT.DAT 第 17 筆，共 9 頁。「位址」是傳入頁碼的指令：
+
+| 頁 | 顯示的時機 | 位址 |
 |---|---|---|
-| Init | 17 | 0 |
-| End (無蜜蒂) | 17 | 7 (告別) → 6 → 8 |
-| End (有蜜蒂) | 17 | 5 → 6 → 8 |
+| 0 | 開場函式 | 0x33464 |
+| 1 | 第 4 回合，事件 0x28 | 0x34C0D |
+| 2 | 不在隊伍名單中的蜜蒂（單位 0x34）陣亡，由勝敗判定函式顯示，之後戰敗 | 0x208B4 |
+| 3、4 | 打倒水魔神，事件 0x29 | 0x35020、0x35058 |
+| 5 | 結尾函式，蜜蒂在隊伍名單中 | 0x23BB6 |
+| 6 | 結尾函式 | 0x23C7E |
+| 7 | 結尾函式，蜜蒂不在隊伍名單中 | 0x23C23 |
+| 8 | 結尾函式 | 0x23CAF |
 
-### char_id 初始化序列
+## 事件
 
-無 init handler 內 char init。凱拉斯 (char_id 0x10 = 16) 由 end handler 加入。
+戰場設定是 FDFIELD.DAT 第 49 筆，有一個回合事件與一個擊倒事件，沒有踩格與調查寶物格的事件。觸發的方式見
+[field.md](../program_info/field.md#劇情事件怎麼觸發)。
 
-### Cutscene events
-
-- Init：無
-- End：`0x32`（僅無蜜蒂分支）, `0x33`（僅無蜜蒂分支）, `0x34`（僅有蜜蒂分支）, `0x35`（always）
-
-### Post-action handler
-
-`fd2_chapter_17_post_action @ 0x20872`：
-
-- default
-- 額外 lose：if `fd2_check_party_has_char_id(0x12) == 0`（蜜蒂未在隊伍）**AND** `char[0x34]` 死亡 → `fd2_display_dialog_scene(page=2)` + lose
-
-`char[0x34]` = 蜜蒂 NPC slot — 蜜蒂上一章未招募時以 NPC 形式出戰，此 NPC 戰死即敗。
-
-### End handler events
-
-`fd2_chapter_17_end @ 0x23B5F` (374 B)：
-
-1. 從 scene tables 讀位置
-2. `fd2_save_runtime_char_to_template`
-3. **Conditional**：`fd2_check_party_has_char_id(0x12)`
-   - 若 **無蜜蒂** → `fd2_setup_chars_and_camera_for_intro(...,0,0xF,0x34,0x17,0x17,2,0x11,0x11)` + `fd2_display_dialog_scene(page=7)` + `fd2_cutscene_event_trigger(0x32)` + pan + `fd2_place_spawn_group_and_dump_tmp(3)` + `event_id = 0x33`（蜜蒂告別；於合流時觸發）
-   - 若 **有蜜蒂** → `fd2_display_dialog_scene(page=5)` + pan + `fd2_place_spawn_group_and_dump_tmp(3)` + `event_id = 0x34`
-4. （兩路徑合流）`fd2_cutscene_event_trigger(event_id)`（無蜜蒂 0x33 / 有蜜蒂 0x34）+ `fd2_display_dialog_scene(page=6)` + `fd2_cutscene_event_trigger(0x35)` + `fd2_display_dialog_scene(page=8)`
-5. `fd2_init_runtime_char_from_base_growth(0x10=16)` — 凱拉斯加入
-6. `current_chapter_id += 1`
-
-## FDFIELD event script
-
-FDFIELD entry idx **49**（= chapter_id × 3 + 1, chapter_id=16），entry size 1691 bytes；`party_member_count` = 16、`char_spawn_count` = 60。header layout 見 `resource_info/fdfield.md`。
-
-**1/16 active turn-event hooks**：
-
-| turn | phase | event_code | handler 位址 | 語意 |
-|---|---|---|---|---|
-| 4 | 1 (end_of_player_turn) | 0x28 | `0x00034FCB` | dialog_with_state |
+| 編號 | 觸發時機 | 函式 | 做的事 |
+|---|---|---|---|
+| 0x28 | 第 4 回合友軍行動前 | `fd2_chapter_event_handler_28__ch17_dialog_with_state` @ 0x34FCB | 放置群組 2 的八名士兵，視窗左上角移到 (17,37)，顯示第 1 頁。士兵當回合就會行動 |
+| 0x29 | 打倒水魔神 | `fd2_chapter_event_handler_29__ch17_eye_gem_drop` @ 0x34FF0 | 顯示第 3 頁，把冰之眼交給得到掉落物的單位，再顯示第 4 頁。道具欄已滿時，要丟掉一件才能收下，不換就失去冰之眼 |
 
 ## 對話
-
-對話文字 9 頁（page 0-8）來自 FDTXT.DAT entry 17。page 0 為 init handler 開場對話；戰鬥結束後 end handler 依蜜蒂是否在隊伍分支引用（有蜜蒂走 page 5，無蜜蒂走 page 7 含告別），兩路徑合流後共播 page 6 與 page 8；post-action 若 NPC 蜜蒂戰死則顯示 page 2。
 
 ### Page 0
 
