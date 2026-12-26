@@ -1,111 +1,147 @@
 # 第 11 章 — 幻之森林
 
-精靈族歷代長老藏寶之地「迷霧森林」的千年結界因天地異變失效，獸人趁機前來搶奪寶物。貝克威童年舊識、大法師穆勒的高徒魔法師珊在此現身，戰後加入隊伍。
+索爾一行往北追趕約拿，在一片陌生的森林裡迷了路，遇上前來搶寶的獸人。貝克威的童年舊識、大法師穆勒的徒弟珊也在這裡：
+這是精靈族歷代長老藏寶的「迷霧森林」，因為天地異變，千年來的結界失效，獸人才趁機闖入。戰後珊加入隊伍，替大家帶路。
 
 ## 加入角色
 
-| char_id | 角色 | 加入時機 | 條件 |
-|---|---|---|---|
-| 14 (0xE) | 珊 | 章末 | End handler 加入 |
+| 角色 | 時機 | 條件 |
+|---|---|---|
+| 珊 (0x0E) | 過關後（0x237C8） | 無條件，她在戰鬥中陣亡也會加入 |
+
+珊在這一章是電腦操作的 15 級友軍。加入時依角色基礎值重新建立，固定是 16 級，武器由巨鎚 (0x36) 換成槤枷 (0x37)，
+戰鬥中的狀態不會保留。她的數值見 [characters.md](../assets/characters.md)。
 
 ## 敵人配置
 
-本章 FDFIELD entry 31 共 26 個會生成的 spawn 記錄（另有 14 筆 race_id 0xFF 保留記錄不生成）。含初始佈署與各回合援軍波次（波次時序見 §FDFIELD event script）。
+出場紀錄在 FDFIELD.DAT 第 31 筆，共 40 筆。各出場群組的時機：
 
-| enemy_data | 敵人 | 等級 | 數量 | AI |
-|---|---|---|---|---|
-| 34 | 獸人 | LV14 | ×20 | item_pickup |
-| 35 | 獸人隊長 | LV14 | ×5 | item_pickup |
+- 群組 0：載入戰場時。25 名敵人全在這一組，之後沒有援軍。
+- 群組 1：開場函式放置（0x333B5），只有珊。
 
-友軍 NPC（team 1，戰場自走）：
+紀錄 26～39 的群組是 0xFF，沒有任何函式放置，只是用盜賊填滿名單的空位，見
+[cut_content 的排除清單](../cut_content/_index.md#排除清單)。
 
-| enemy_data | 單位 | 等級 | 數量 |
-|---|---|---|---|
-| char 0x0E | 珊 | LV15 | ×1 |
+表中的 AI 類別 5 會攻擊打得到的對手，打不到就去拿指定的寶物；3 會攻擊打得到的對手，打不到就走向指定的角色，見
+[battle.md](../program_info/battle.md#ai-類別)。單位的數值見 [enemies.md](../assets/enemies.md)。
 
-珊（char 0x0E）以友軍身分自走跟隨貝克威，戰後加入隊伍（見 §加入角色 / §特殊機制）。
+敵方：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 |
+|---|---|---|---|---|---|
+| 0 | 1～3、6～10、12～16、18～22、24～25 | 獸人 (0x66) | 14 | 20 | 5 |
+| 0 | 4～5、11、17、23 | 獸人隊長 (0x67) | 14 | 5 | 5 |
+
+友軍（由電腦操作）：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 |
+|---|---|---|---|---|---|
+| 1 | 0 | 珊 (0x0E) | 15 | 1 | 3，跟著貝克威 (0x0D) |
+
+戰場上的單位編號：0～0xC 是我方隊員（鐵諾不在隊伍中時單位 6 空著，0x10AE1），0xD～0x25 是紀錄 1～25，0x26 是珊。
 
 ## 寶物
 
-地圖寶物（走上寶物 tile 拾取，來源 FDFIELD tile_pickup 表）：
+| 寶物 | 位置 | 種類 | 內容 |
+|---|---|---|---|
+| 0 | (18,37) | 寶箱 | 星之眼 (0xD2) |
+| 1 | (17,37) | 寶箱 | 15000 元 |
+| 2 | (19,37) | 寶箱 | 飛龍卵 (0xCD) |
+| 3 | (32,33) | 寶箱 | 精靈弓 (0x30) |
+| 4 | (0,31) | 寶箱 | 金鋼手臂 (0x49) |
+| 5 | (7,20) | 寶箱 | 突擊裝甲 (0xB3) |
+| 6 | (27,20) | 寶箱 | 力量藥水 (0xC6) |
+| 7 | (24,24) | 寶箱 | 10000 元 |
+| 8 | (19,25) | 寶箱 | 藍寶石 (0xCB) |
+| 9 | (3,8) | 寶箱 | 5000 元 |
+| 10 | (16,15) | 埋藏 | 3000 元 |
+| 11 | (33,11) | 埋藏 | 聖之槍 (0x1E) |
 
-- 道具：星之眼 (0xD2)、飛龍卵 (0xCD)、精靈弓 (0x30)、金鋼手臂 (0x49)、突擊裝甲 (0xB3)、力量藥水 (0xC6)、藍寶石 (0xCB)、聖之槍 (0x1E)
-- 金錢：15000、10000、5000、3000
+敵人出場時都沒有掉落物，但會搶走寶物 0～7，見[特殊機制](#特殊機制)。
 
 ## 商店
 
-story 章，城鎮主選單提供武器店 / 道具店，另有以隱藏熱鍵（Ctrl+F1）開啟的神秘商店。品項（chapter_town_metadata entry 10）：
+出戰前的城鎮（`data_fd2_chapter_town_metadata_table` 第 9 筆）：
 
-- **武器店**：黑暗劍 (0x04)、斬馬刀 (0x18)、巨斧 (0x24)、槤枷 (0x37)、皇帝指環 (0x40)、盜賊之衣 (0x88)、連環鋼甲 (0x93)、武鬥裝 (0xAD)
-- **道具店**：草藥 (0xC0)、回復劑 (0xC1)
-- **神秘商店（Ctrl+F1）**：再生藥 (0xC2)、魔法水 (0xCE)
+- **武器店**：巨劍 (0x03)、黑暗劍 (0x04)、先鋒矛 (0x17)、斬馬刀 (0x18)、皇帝指環 (0x40)、盜賊之衣 (0x88)、連環鋼甲 (0x93)、武鬥裝 (0xAD)
+- **道具店**：藥草 (0xC0)、回復劑 (0xC1)
+- **神秘商店**（游標停在教會時按 Shift+F10）：再生藥 (0xC2)、魔法水 (0xCE)
 
 ## 特殊機制
 
-- **珊跟隨貝克威（NPC follow AI）**：攻略「珊會跟著貝克威走」屬 NPC follow AI behavior（珊 char 0x0E 的 char_spawn record[0] ai_class = 3 = targeted_approach，令其接近/跟隨貝克威），由戰鬥 AI 分派，不在 post-action handler 內處理。
-- **勝負條件**：走 default 判定 `fd2_check_battle_end_default_handler` — 全敵死 = 勝、索爾（char_id 0）死 = 負。
+- **勝敗條件**：只用一般判定，敵人全滅就過關，索爾陣亡就戰敗，見 [field.md](../program_info/field.md#各章的條件)。珊陣亡不算戰敗。
+- **獸人會搶寶物**：每名敵人各有一個目標，打不到對手時就往那裡走。
 
-## Handler 流程
+  | 目標 | 紀錄（得手後的離場格） |
+  |---|---|
+  | 0 星之眼 | 1、2 (0,38)；3、4 (34,36) |
+  | 1 15000 元 | 5、6 (34,35)；7 (0,38) |
+  | 2 飛龍卵 | 8、9 (0,38)；10 (34,35) |
+  | 3 精靈弓 | 11～13 (34,35) |
+  | 4 金鋼手臂 | 14、16 (0,38)；15 (34,35) |
+  | 5 突擊裝甲 | 17～19 (34,35) |
+  | 6 力量藥水 | 20～22 (0,38) |
+  | 7 10000 元 | 23、24 (34,35)；25 (0,38) |
 
-### Function 位址
+  - 搶到的寶物變成他的掉落物（0x13CE6），由我方打倒他就能拿回來。
+  - 得手後他不再攻擊，只往離場格走（0x13D20），到達就離開戰場（0x13D8D），寶物也跟著消失。離場的敵人等同陣亡，不妨礙過關。
+  - 目標已經被別人拿走時，他改成主動找對手攻擊（0x13C4D）。
+  - 寶物 8～11 沒有敵人會去拿。
+- **珊跟著貝克威**：她打不到敵人時走向貝克威；貝克威陣亡後改成自己找敵人攻擊（0x13B8C）。
+- **原版 bug**：拿著寶物的獸人被珊打倒，或死於中毒時，寶物會消失，見 known_bugs.md 的
+  [第 7 項](../program_info/known_bugs.md#7-友軍打倒敵人時道具與金錢消失)與[第 5 項](../program_info/known_bugs.md#5-敵人死於中毒時不處理掉落)。
+  武器店賣的黑暗劍會讓敵人中毒。
+- **原版 bug**：珊用武器攻擊時，可能讓敵人連升數級，見 [known_bugs.md](../program_info/known_bugs.md#13-友軍攻擊使敵人升級)。
+- **原版 bug**：第 1 章沒有讓哈諾加入時，他在第 0 頁的台詞會顯示索爾的頭像，見
+  [known_bugs.md](../program_info/known_bugs.md#33-說話者不在隊伍中時頭像變成索爾)；鐵諾也不在時，開場轉身的不是貝克威，見
+  [known_bugs.md](../program_info/known_bugs.md#36-哈諾沒有加入時過場走錯人)。
 
-| 角色 | 位址 | 大小 |
+## 程式流程
+
+### 函式
+
+| 用途 | 函式 | 大小 |
 |---|---|---|
-| Init | `fd2_chapter_11_init @ 0x00033367` | 142 B |
-| End | `fd2_chapter_11_end @ 0x00023790` | 69 B |
-| Post-action | `fd2_check_battle_end_default_handler @ 0x000205B4` | (default) |
-| BGM (player turn) | `data_fd2_audio_per_chapter_player_turn_bgm_track[10]` |  |
-| BGM (enemy turn) | `data_fd2_audio_per_chapter_enemy_turn_bgm_track[10]` |  |
+| 開場 | `fd2_chapter_11_init` @ 0x33367 | 142 bytes |
+| 結尾 | `fd2_chapter_11_end` @ 0x23790 | 69 bytes |
 
-### Init handler
+兩個函式的最後一段都與別章共用，不算在大小裡：開場從過場腳本 0x27 起跳到第 5 章開場函式的尾段（0x3310C），
+結尾的章節加 1 在第 4 章結尾函式的尾段（0x231F2）。
 
-1. `fd2_init_battle_state_for_chapter`
-2. `fd2_display_dialog_scene(page=0)`
-3. `fd2_pan_cursor_and_window(10, 7)` + `fd2_place_spawn_group_and_dump_tmp(1)`
-4. `fd2_cutscene_event_trigger(0x26)` + `fd2_display_dialog_scene(page=1)`
-5. `fd2_cutscene_event_trigger(0x27)` + `fd2_display_dialog_scene(page=2)`
-6. `fd2_clear_all_chars_facing` + `fd2_pan_cursor_to_char(0)`
+### 開場函式
 
-### Dialog page 引用
+1. `fd2_init_battle_state_for_chapter` 載入戰場，放好我方隊員與群組 0。
+2. 顯示第 0 頁：一行人懷疑走錯了路，獸人發現他們。
+3. `fd2_pan_cursor_and_window(10, 7)` 把視窗左上角移到 (10,7)。
+4. `fd2_place_spawn_group_and_dump_tmp(1)` 讓珊在 (17,5) 出場，這時還在畫面上方之外。
+5. `fd2_cutscene_event_trigger(0x26)`：珊往下走 3 格，往左走 1 格，再往下走 3 格，停在 (16,11)。
+6. 顯示第 1 頁：珊認出貝克威。
+7. `fd2_cutscene_event_trigger(0x27)`：貝克威（單位 8）轉身面向上方，跳一下。哈諾與鐵諾都在隊伍中時，他站在珊下方的 (16,13)；
+   少了其中一人，他會改站在 (8,15)，不在畫面內，看不到這個動作。
+8. 顯示第 2 頁：珊說明森林的來歷，請大家一起保護寶物。
+9. `fd2_clear_all_chars_facing` 讓所有單位面向下方，`fd2_pan_cursor_to_char(0)` 把游標移到索爾身上。
 
-| 來源 | FDTXT entry | Pages |
+### 結尾函式
+
+1. 顯示第 3 頁。
+2. `fd2_save_runtime_char_to_template` 把戰場上的狀態寫回隊伍名單。
+3. `fd2_init_runtime_char_from_base_growth(0x0E)` 把珊加入隊伍名單。
+4. `data_fd2_chapter_current_chapter_id` 加 1，進入第 12 章。
+
+### 對話頁的來源
+
+本章的對話是 FDTXT.DAT 第 11 筆，共 4 頁，每一頁都一定會顯示：
+
+| 頁 | 顯示的時機 | 位址 |
 |---|---|---|
-| Init | 11 | 0, 1, 2 |
-| End | 11 | 3 |
+| 0、1、2 | 開場函式 | 0x33395、0x333E6、0x33133 |
+| 3 | 結尾函式 | 0x237B9 |
 
-### char_id 初始化序列
+## 事件
 
-Init handler 內無 `fd2_init_runtime_char_from_base_growth` 呼叫。
-
-End handler 中：
-- `fd2_init_runtime_char_from_base_growth(0xE = 14)` — 珊
-
-### Cutscene events
-
-`0x26, 0x27`（init）。End 無 cutscene event。
-
-### Post-action handler
-
-`data_fd2_chapter_post_action_handler_table[10]` 指向 `fd2_check_battle_end_default_handler` — 全敵死 = win，索爾（char_id 0）死 = lose。珊跟隨貝克威為戰鬥 AI 行為（見「特殊機制」），不在此 handler。
-
-### End handler events
-
-`fd2_chapter_11_end @ 0x23790`：
-
-1. `fd2_display_dialog_scene(page=3)`
-2. `fd2_save_runtime_char_to_template`
-3. `fd2_init_runtime_char_from_base_growth(0xE = 14)` — 珊加入
-4. `current_chapter_id += 1`
-
-## FDFIELD event script
-
-FDFIELD entry idx **31**（= chapter_id × 3 + 1, chapter_id = 10），entry size 1171 bytes，party_member_count = 13，char_spawn_count = 40。header layout 見 `resource_info/fdfield.md`。
-
-**No active turn-event hooks** — 全 16 個 turn-event slot 皆為 sentinel `(turn = 0xFF, event_code = 0xFF, phase = 0)`。本章 turn-based events 完全靜態，由 init handler / post-action handler / FDFIELD char spawn records 處理。
+戰場設定是 FDFIELD.DAT 第 31 筆。這一章沒有任何劇情事件：回合事件與踩格事件都是空的，寶物只有道具與金錢，也沒有擊倒單位觸發的事件。
 
 ## 對話
-
-對話文字 4 pages 來自 FDTXT.DAT entry 11。Init handler 引用 page 0/1/2，End handler 引用 page 3。
 
 ### Page 0
 
