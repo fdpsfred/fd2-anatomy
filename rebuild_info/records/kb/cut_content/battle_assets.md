@@ -150,7 +150,9 @@ commit：637bbae4a
 | --- | --- | --- | --- |
 | 32 個字依上表的順序排列 | run `python tools/cut_content/media.py make battle_assets/c021-fdother-0x04.png`，看圖，逐字對過上表；repo assets/tables/glyph_id_to_character.csv | 保留 | |
 
-## L68-73 5:372592052d20
+## L68-73 5:f78b51cc80d8
+
+commit：637bbae4a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -158,8 +160,10 @@ commit：637bbae4a
 | 敵方的效果圖編號表有 10 項，第 8 項（聖光彈）是 0x1E；我方與友軍的表第 8 項是 0x1C | ghidra 0x525C2-0x525CB；ghidra 0x525B9-0x525C1；src src/anim/anispell.c:591-616 fd2_play_spell_cast_sequence | 保留 | |
 | 施法者的陣營是 0（敵方）時查敵方的表，其他查另一張，再用查到的編號載入 FDOTHER.DAT | ghidra 0x2AAB2-0x2AAE8 fd2_play_spell_cast_sequence | 保留 | |
 | 敵方的表只有這個函式讀取 | ghidra 0x2A79A, 0x2A79F fd2_play_spell_cast_sequence；run 以 Ghidra 列出 0x525C2 的全部引用 | 保留 | |
+| 我方第 0x1C 條的四種光束，三種碰到畫面右緣，第四種（第 24、25 格）只碰到下緣；敵方第 0x1E 條的四種都從左緣開始 | data FDOTHER.DAT[0x1C]；data FDOTHER.DAT[0x1E]；run 以 python 讀出各組前兩格的位置與大小 | 修改 | 原把我方的光束都寫成從右邊飛來 |
 | 第 0x1E 條有 32 格；光束那兩格（每組第 0、1 格）尖端朝右，第 0x1C 條的尖端朝左；兩條沒有內容相同的格 | data FDOTHER.DAT[0x1E]；data FDOTHER.DAT[0x1C]；run 用 convert.py 把兩條的 64 格全部轉成 PNG 查看，並用 python 逐格比對 | 保留 | |
-| 聖光彈的動畫程式不分陣營，16 個光彈各播一組 8 格，起始格是 0、8、16、24，所以 32 格都會用到；音效是取樣 1 與 2 | ghidra 0x274B0-0x275D5 fd2_tick_cast_anim_holy_bolt；src src/anim/anisummn.c:352-399 fd2_tick_cast_anim_holy_bolt | 保留 | |
+| 聖光彈的動畫程式不分陣營，16 個光彈各播一組 8 格，起始格是 0、8、16、24，所以 32 格都會用到；音效是取樣 1（第 0 格）與 2（第 4 格） | ghidra 0x274B0-0x275D5 fd2_tick_cast_anim_holy_bolt；src src/anim/anisummn.c:352-399 fd2_tick_cast_anim_holy_bolt | 保留 | |
+| 施法者出手的那一格播放同一個音效庫的取樣 0，不分陣營 | src src/anim/anicine.c:1169-1184 fd2_play_figani_animation_loop | 修改 | 素材原本漏列第 0 個取樣 |
 | 音效庫依法術編號決定，不分陣營，聖光彈是 0x59 | ghidra 0x2AA28-0x2AA40 fd2_play_spell_cast_sequence；src src/anim/anispell.c:617-629 fd2_play_spell_cast_sequence | 保留 | |
 | 電腦在法術編號小於 0x0A 而且遊戲速度是一般時播放全螢幕演出 | ghidra 0x153DE-0x15400 fd2_execute_ai_offensive_spell | 保留 | |
 | 這個演出只有玩家選單與電腦施法兩個呼叫點 | ghidra 0x1D43C fd2_spell_selection_menu_main；ghidra 0x15400 fd2_execute_ai_offensive_spell | 保留 | |
@@ -172,29 +176,30 @@ commit：637bbae4a
 | 火炎術到聖光彈的 9 個法術，敵我兩張表各有一份圖 | ghidra 0x525B9-0x525CB；src src/include/rsrc.h:55-78 | 保留 | |
 | 敵方版本是跟著成對製作、最後沒有分配給敵人 | infer 9 個法術都有成對的圖，而出場紀錄沒有會聖光彈的敵人，但沒有說明文件可以對照 | 保留 | |
 
-## L75-75 1:6b670a9015ca
+## L75-75 1:3f63279e6b3a
 
 commit：637bbae4a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 32 格是四道光束，每道 8 格：光束兩格、光球、爆開、散開四格；光束從左邊來 | run `python tools/cut_content/media.py make battle_assets/c042-fdother-0x1e.png`，看圖，逐格看過 | 保留 | |
+| 四種輪流出現、前後重疊，一共 16 道 | src src/anim/anisummn.c:352-399 fd2_tick_cast_anim_holy_bolt | 保留 | |
+| 32 格是四種光束，每種 8 格：光束兩格、光球、爆開、散開四格；光束從左邊來 | run `python tools/cut_content/media.py make battle_assets/c042-fdother-0x1e.png`，看圖，逐格看過 | 保留 | |
 
-## L77-77 1:99a30a93e065
-
-commit：637bbae4a
-
-| 說法 | 證據 | 結論 | 說明 |
-| --- | --- | --- | --- |
-| 我方施放的 32 格 | run `python tools/cut_content/media.py make battle_assets/c042-fdother-0x1c.png`，看圖，逐格看過 | 保留 | |
-
-## L79-79 1:fae6dcb7b2d1
+## L77-77 1:8a448b644a69
 
 commit：637bbae4a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 第 0x59 筆的第 1、2 個取樣 | run `python tools/cut_content/media.py make battle_assets/c042-fdother-0x59-1.wav battle_assets/c042-fdother-0x59-2.wav`，以 python 的 wave 讀出長度 0.38 秒與 0.41 秒；data FDOTHER.DAT[0x59] | 保留 | |
+| 我方施放的 32 格，排法相同；第四種從下方飛來 | run `python tools/cut_content/media.py make battle_assets/c042-fdother-0x1c.png`，看圖，逐格看過 | 保留 | |
+
+## L79-79 1:0d55192a5b4d
+
+commit：637bbae4a
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 三個取樣各在什麼時候播放 | run `python tools/cut_content/media.py make battle_assets/c042-fdother-0x59-0.wav battle_assets/c042-fdother-0x59-1.wav battle_assets/c042-fdother-0x59-2.wav`，以 python 的 wave 讀出長度 0.60、0.38、0.41 秒；src src/anim/anicine.c:1169-1184 fd2_play_figani_animation_loop；src src/anim/anisummn.c:352-399 fd2_tick_cast_anim_holy_bolt；data FDOTHER.DAT[0x59] | 保留 | |
 
 ## L83-88 5:6538a1330548
 
@@ -214,13 +219,13 @@ commit：637bbae4a
 | 戰鬥演完、離開戰鬥畫面之前，會用雙方待機圖的第 0 格重畫一次 | ghidra 0x28F1F-0x28FB9 fd2_play_full_combat_cinematic；src src/anim/anicine.c:538-549 fd2_play_full_combat_cinematic | 保留 | |
 | 可能是漏填、填錯或刻意省略，分不出是哪一種 | infer 依 2118 格中唯一的 0，以及這一格與待機圖幾乎相同推測，沒有製作資料可以對照 | 保留 | |
 
-## L90-90 1:7a1dcda3f047
+## L90-90 1:d14c75eada40
 
 commit：637bbae4a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 上是第 18 格、下是第 19 格，差別只在右下方的火光 | run `python tools/cut_content/media.py make battle_assets/c047-figani-337.png`，看圖；repo rebuild_info/records/cut_content/C047.md | 保留 | |
+| 上是第 18 格、下是第 19 格，差別只在最右邊的火光，第 19 格只剩 6 個點 | run `python tools/cut_content/media.py make battle_assets/c047-figani-337.png`，看圖，並以 python 與待機圖逐點比對；repo rebuild_info/records/cut_content/C047.md | 保留 | |
 
 ## L92-92 1:9eb6f976ae46
 
@@ -354,13 +359,13 @@ commit：637bbae4a
 | 補上三格後的畫面連貫；第 0x6C 格與天空差 487 個像素，第 0x6D 格差 324 個，每個顏色分量最多差 9（滿值 255） | run 用 python 依程式的位置與順序把各格疊在天空上，逐張看並計算差異 | 保留 | |
 | 第 0xA 格是為了讓大陸閃白而畫的 | infer 它排在完整的大陸與變淡的第一格之間，輪廓相同而全白，沒有直接證據說明原本的演出 | 保留 | |
 
-## L145-145 1:a56c03ae0fc7
+## L145-145 1:700f9cef84ba
 
 commit：637bbae4a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 六格的順序與內容，畫在同一筆的天空上 | run `python tools/cut_content/media.py make battle_assets/c087a-fdother-0x36.png`，看圖，逐格看過；repo rebuild_info/records/cut_content/C087.md | 保留 | |
+| 六格的順序與內容，畫在同一筆的天空上；最後兩格只剩山峰的淡痕 | run `python tools/cut_content/media.py make battle_assets/c087a-fdother-0x36.png`，看圖，逐格看過；repo rebuild_info/records/cut_content/C087.md | 保留 | |
 
 ## L149-154 5:44ad1cea7163
 
@@ -388,13 +393,13 @@ commit：637bbae4a
 | --- | --- | --- | --- |
 | 上排平常、下排紅底，七個選項的順序 | run `python tools/cut_content/media.py make battle_assets/c095-fdother-0x02.png`，看圖，逐格看過；repo rebuild_info/records/cut_content/C095.md | 保留 | |
 
-## L158-158 1:eaae6e1b756e
+## L158-158 1:f6e6cc213f1a
 
 commit：637bbae4a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 攻擊與給予平常與紅底的圖 | run `python tools/cut_content/media.py make battle_assets/c095-fdother-0x02-seen.png`，看圖 | 保留 | |
+| 左邊攻擊、右邊給予，上排平常、下排紅底 | run `python tools/cut_content/media.py make battle_assets/c095-fdother-0x02-seen.png`，看圖 | 保留 | |
 
 ## L164-169 5:469d7b2fb7b6
 

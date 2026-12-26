@@ -51,14 +51,14 @@ commit：f2132b79c
 | 只有敵人或友軍使用而看得到的排除，只收替玩家另外做好的部分 | repo rebuild_info/records/cut_content/C019.md；repo rebuild_info/records/cut_content/C020.md | 保留 | |
 | 沒有第一代的資料可以對照，看起來像的照規則歸類並寫判斷不出來 | repo GLOSSARY.md:111-129 | 保留 | |
 
-## L48-64 13:3e56523e02de
+## L48-64 13:eeddbae0e00b
 
 commit：637bbae4a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 條目的標題、分類行與四點的寫法；空殼寫「為什麼沒有內容」 | repo tools/cut_content/_index.md；repo rebuild_info/records/_index.md；repo cut_content/code.md | 保留 | |
-| 圖與音效在 media/，由工具產生；「供對照」的意思；文字全文寫在條目或連到別處 | repo cut_content/media/_index.md；repo tools/cut_content/media.py；run `python tools/cut_content/media.py check`，67 個素材、0 個問題 | 保留 | |
+| 圖與音效在 media/，由工具產生；「供對照」的意思；文字全文寫在條目或連到別處 | repo cut_content/media/_index.md；repo tools/cut_content/media.py；run `python tools/cut_content/media.py check`，69 個素材、0 個問題 | 保留 | |
 | 素材行的寫法是檢查工具讀的寫法；整筆空的或全部透明的不必附圖 | repo tools/cut_content/media.py；repo tools/cut_content/test_media.py | 保留 | |
 | 編號是驗證時的編號，拆開的加小寫字母；查證過程在同編號的紀錄 | repo rebuild_info/records/_index.md；repo rebuild_info/records/cut_content/C019.md | 保留 | |
 | 名稱與分類由 entries.py check 核對 | run `python tools/cut_content/entries.py check`；repo tools/cut_content/entries.py | 保留 | |
@@ -102,9 +102,9 @@ commit：df27f573e
 | C085 兩個音效聲道都能只停止聲音，第二聲道的這個用法沒有用到 | repo rebuild_info/records/cut_content/C085.md；repo cut_content/code.md | 保留 | |
 | C101 城鎮游標在酒店時離開商店會結束遊戲；酒店的位置只會開酒店的選單 | repo rebuild_info/records/cut_content/C101.md；repo cut_content/code.md | 保留 | |
 
-## L99-116 18:ceb65e87a539
+## L99-116 18:5ebbd737d1ab
 
-commit：df27f573e
+commit：637bbae4a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -114,7 +114,7 @@ commit：df27f573e
 | C012 字模「A」完整，寫字時跳過；會顯示的文字沒有用到它 | repo rebuild_info/records/cut_content/C012.md；repo cut_content/battle_assets.md | 保留 | |
 | C021 32 個字（23 個字母、5 格英數字、4 個國字）只出現在十頁不顯示的文字 | repo rebuild_info/records/cut_content/C021.md；repo cut_content/battle_assets.md | 保留 | |
 | C027 剪影的顏色表替四個法術各備一色、其餘米白，實際都是淡藍色；三處白色剪影也看不到 | repo rebuild_info/records/cut_content/C027.md；repo cut_content/battle_assets.md | 保留 | |
-| C042 敵方版的聖光彈動畫完整可播，光束從左邊飛來，沒有敵人會這個法術 | repo rebuild_info/records/cut_content/C042.md；repo cut_content/battle_assets.md；data FDOTHER.DAT[0x1E] | 修改 | 原寫「光彈」飛來；飛來的是光束，之後才變成光球 |
+| C042 敵方版的聖光彈動畫完整可播，敵方的光束從左邊飛來，我方的從右邊或下方飛來，沒有敵人會這個法術 | repo rebuild_info/records/cut_content/C042.md；repo cut_content/battle_assets.md；data FDOTHER.DAT[0x1E] | 修改 | 原寫「光彈」飛來；飛來的是光束，之後才變成光球 |
 | C047 機甲突擊兵的攻擊動畫 20 格，最後一格停留 0 次而不播，只差一點餘燼 | repo rebuild_info/records/cut_content/C047.md；repo cut_content/battle_assets.md | 保留 | |
 | C063a 地圖上的法術閃爍是紅色或淡藍色；另有 10 個法術填了灰綠色，但不會播放 | repo rebuild_info/records/cut_content/C063.md；repo cut_content/battle_assets.md | 保留 | |
 | C063b 另外 15 個法術填同一個值，對應的顏色不成一組；預設值的說法標明是推論 | repo rebuild_info/records/cut_content/C063.md；repo cut_content/battle_assets.md | 保留 | |
@@ -125,11 +125,13 @@ commit：df27f573e
 | C087a 浮空大陸消失的動畫有三格沒有播放：白色剪影、變淡的第一格與最後一格 | repo rebuild_info/records/cut_content/C087.md；repo cut_content/battle_assets.md | 保留 | |
 | C095 七個永遠可以選的選項也畫了紅底圖示 | repo rebuild_info/records/cut_content/C095.md；repo cut_content/battle_assets.md | 保留 | |
 
-## L120-138 19:d9ffc0f03965
+## L120-138 19:34dfbaf28275
+
+commit：637bbae4a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| C003 同名的另一個惡魔有四個表情的頭像與紫帽持杖的小圖，沒有出場 | repo rebuild_info/records/cut_content/C003.md；repo cut_content/units.md | 保留 | |
+| C003 同名的另一個惡魔有四個表情的頭像與紫帽紫袍的小圖，沒有出場 | repo rebuild_info/records/cut_content/C003.md；repo cut_content/units.md | 保留 | |
 | C013 凱拉斯 20 級會列入轉職名單；聖戰士形態沒有自己的圖，轉職時遊戲停住 | repo rebuild_info/records/cut_content/C013.md；repo cut_content/units.md | 保留 | |
 | C015 出場紀錄有一項每筆都有值、絕大多數是 1，遊戲不讀；用途判斷不出來 | repo rebuild_info/records/cut_content/C015.md；repo cut_content/units.md | 保留 | |
 | C016 出場紀錄有兩個欄位全部是 0，也沒有程式讀 | repo rebuild_info/records/cut_content/C016.md；repo cut_content/units.md | 保留 | |
@@ -176,12 +178,14 @@ commit：df27f573e
 | C096 第 1、2 章寶物表多出事件、光之杖、光之斧與 0 元金錢，沒有對應的格子；兩把武器正常最早在第 26、21 章取得 | repo rebuild_info/records/cut_content/C096.md；repo cut_content/items.md | 保留 | |
 | C099a 第 16 章的蜜蒂與八名士兵、第 17 章的八名士兵帶解毒劑，電腦不會使用 | repo rebuild_info/records/cut_content/C099.md；repo cut_content/items.md | 保留 | |
 
-## L162-180 19:c96dfcab08be
+## L162-180 19:bc1338188b3f
+
+commit：637bbae4a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | C017 第 1～6 章各有一句索爾的台語，不會顯示；第 7 章起沒有 | repo rebuild_info/records/cut_content/C017.md；repo cut_content/story.md | 保留 | |
-| C024a 每一章都有畫好卻不在任何地圖出現的圖磚；帳篷、吊橋、房間與殘骸的章號 | repo rebuild_info/records/cut_content/C024.md；repo cut_content/story.md | 保留 | |
+| C024a 每一章都有畫好卻不在任何地圖出現的圖磚；帳篷、吊橋、房間與管線牆的章號 | repo rebuild_info/records/cut_content/C024.md；repo cut_content/story.md | 保留 | |
 | C029 圖磚設定的第四格全部是 0，會抄出來但沒有人讀 | repo rebuild_info/records/cut_content/C029.md；repo cut_content/story.md | 保留 | |
 | C035 序章第二景的名單有五名夥伴、十種敵人各一與三名士兵沒有出場，對話也沒有提到 | repo rebuild_info/records/cut_content/C035.md；repo cut_content/story.md | 保留 | |
 | C036 序章結尾淡出之後還有一頁三句對話沒有播出 | repo rebuild_info/records/cut_content/C036.md；repo cut_content/story.md | 保留 | |
@@ -196,7 +200,7 @@ commit：df27f573e
 | C082a 第 8 章第 2～7 回合每回合來兩名騎兵；第 1、8、9、10 回合的四批共八名沒有排進行程 | repo rebuild_info/records/cut_content/C082.md；repo cut_content/story.md | 保留 | |
 | C083 第 27 章結尾悠妮往上走兩格後，資料另有面向上方停留的動作，因組數是 1 而不演 | repo rebuild_info/records/cut_content/C083.md；repo cut_content/story.md | 保留 | |
 | C084 第 1 章副標題「孤島」只會在戰況列表顯示，而列表最早是第二章羅德鎮 | repo rebuild_info/records/cut_content/C084.md；repo cut_content/story.md | 保留 | |
-| C089 草地與岩地的魔法陣放在第 1、3、12、13、14、15、18 章的圖磚，沒有地圖使用；石板地版在第 22、23 章 | repo rebuild_info/records/cut_content/C089.md；repo cut_content/story.md | 保留 | |
+| C089 草地與岩地的魔法陣放在第 1、3、12、13、14、15、18 章的圖磚，沒有地圖使用；石板地版在第 21～23 章 | repo rebuild_info/records/cut_content/C089.md；repo cut_content/story.md | 保留 | |
 
 ## L184-195 12:b9030e51d507
 

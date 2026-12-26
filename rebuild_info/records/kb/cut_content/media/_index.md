@@ -3,18 +3,18 @@
 判斷者：agent
 commit：637bbae4a
 
-## L3-11 7:becb4ffd007b
+## L3-11 7:7a1359eb3680
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 素材都由工具從原版遊戲檔產生，只放條目引用的項目；文字在條目裡或在 assets/text/ | repo tools/cut_content/media.py；run `python tools/cut_content/media.py check`，67 個素材、0 個問題；repo assets/text/_index.md | 保留 | |
+| 素材都由工具從原版遊戲檔產生，只放條目引用的項目；文字在條目裡或在 assets/text/ | repo tools/cut_content/media.py；run `python tools/cut_content/media.py check`，69 個素材、0 個問題；repo assets/text/_index.md | 保留 | |
 | 檔名的寫法；別的條目也可以引用 | repo tools/cut_content/media.py；repo cut_content/units.md | 保留 | |
 | 產生的參數是 convert.py 的參數；合成一張的排法、間隔與相對位置 | repo tools/media_convert/convert.py；repo tools/media_convert/pictures.py；repo tools/media_convert/rules.md | 保留 | |
-| 有 `--backdrop` 的四張圖幾乎全白，其他圖沒有畫到的地方透明 | run `python tools/cut_content/media.py make`，逐張看過；repo tools/media_convert/pictures.py | 保留 | |
+| 有 `--backdrop` 的圖幾乎全白，其他圖沒有畫到的地方透明 | run `python tools/cut_content/media.py make`，逐張看過；repo tools/media_convert/pictures.py | 保留 | |
 | 顏色都用第 0x00 條調色盤；C002、C067 的編碼與調色盤是推論 | repo tools/media_convert/rules.md | 保留 | |
 | 新增或改掉一個素材的步驟 | repo tools/cut_content/media.py；repo tools/cut_content/_index.md | 保留 | |
 
-## L15-83 69:ef50cb3fc75e
+## L15-85 71:eb264143e139
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -30,8 +30,9 @@ commit：637bbae4a
 | `battle_assets/c021-fdother-0x04.png` 的產生參數與內容：玩家看不到的 32 個字 | run `python tools/cut_content/media.py make battle_assets/c021-fdother-0x04.png`，看圖，內容相符 | 保留 | |
 | `battle_assets/c042-fdother-0x1e.png` 的產生參數與內容：敵方施放聖光彈，32 格 | run `python tools/cut_content/media.py make battle_assets/c042-fdother-0x1e.png`，看圖，內容相符 | 保留 | |
 | `battle_assets/c042-fdother-0x1c.png` 的產生參數與內容：我方施放聖光彈，32 格，供對照 | run `python tools/cut_content/media.py make battle_assets/c042-fdother-0x1c.png`，看圖，內容相符 | 保留 | |
-| `battle_assets/c042-fdother-0x59-1.wav` 的產生參數與內容：聖光彈的音效 | run `python tools/cut_content/media.py make battle_assets/c042-fdother-0x59-1.wav`，以 python 的 wave 讀出長度與取樣率 | 保留 | |
-| `battle_assets/c042-fdother-0x59-2.wav` 的產生參數與內容：聖光彈的音效 | run `python tools/cut_content/media.py make battle_assets/c042-fdother-0x59-2.wav`，以 python 的 wave 讀出長度與取樣率 | 保留 | |
+| `battle_assets/c042-fdother-0x59-0.wav` 的產生參數與內容：聖光彈施法者出手的音效 | run `python tools/cut_content/media.py make battle_assets/c042-fdother-0x59-0.wav`，以 python 的 wave 讀出長度與取樣率 | 保留 | |
+| `battle_assets/c042-fdother-0x59-1.wav` 的產生參數與內容：聖光彈的光束飛出的音效 | run `python tools/cut_content/media.py make battle_assets/c042-fdother-0x59-1.wav`，以 python 的 wave 讀出長度與取樣率 | 保留 | |
+| `battle_assets/c042-fdother-0x59-2.wav` 的產生參數與內容：聖光彈爆開的音效 | run `python tools/cut_content/media.py make battle_assets/c042-fdother-0x59-2.wav`，以 python 的 wave 讀出長度與取樣率 | 保留 | |
 | `battle_assets/c047-figani-337.png` 的產生參數與內容：播出的最後一格與沒有播出的一格 | run `python tools/cut_content/media.py make battle_assets/c047-figani-337.png`，看圖，內容相符 | 保留 | |
 | `battle_assets/c047-figani-336-0.png` 的產生參數與內容：待機，供對照 | run `python tools/cut_content/media.py make battle_assets/c047-figani-336-0.png`，看圖，內容相符 | 保留 | |
 | `battle_assets/c067-fdother-0x05.png` 的產生參數與內容：彎起的手臂（第 4 個）與前後各三個圖示 | run `python tools/cut_content/media.py make battle_assets/c067-fdother-0x05.png`，看圖，內容相符 | 保留 | |
@@ -44,7 +45,7 @@ commit：637bbae4a
 | `battle_assets/c095-fdother-0x02.png` 的產生參數與內容：七個選項平常的圖（上）與紅底的圖（下） | run `python tools/cut_content/media.py make battle_assets/c095-fdother-0x02.png`，看圖，內容相符 | 保留 | |
 | `battle_assets/c095-fdother-0x02-seen.png` 的產生參數與內容：攻擊與給予平常的圖（上）與紅底的圖（下），供對照 | run `python tools/cut_content/media.py make battle_assets/c095-fdother-0x02-seen.png`，看圖，內容相符 | 保留 | |
 | `units/c003-dato-0x4a.png` 的產生參數與內容：沒有出場的惡魔的頭像，四個表情 | run `python tools/cut_content/media.py make units/c003-dato-0x4a.png`，看圖，內容相符 | 保留 | |
-| `units/c003-fdicon-0x4a.png` 的產生參數與內容：紫帽持杖的人，三格 | run `python tools/cut_content/media.py make units/c003-fdicon-0x4a.png`，看圖，內容相符 | 保留 | |
+| `units/c003-fdicon-0x4a.png` 的產生參數與內容：紫帽紫袍的人，三格 | run `python tools/cut_content/media.py make units/c003-fdicon-0x4a.png`，看圖，內容相符 | 保留 | |
 | `units/c003-dato-0x6d-0.png` 的產生參數與內容：會出場的惡魔的頭像，供對照 | run `python tools/cut_content/media.py make units/c003-dato-0x6d-0.png`，看圖，內容相符 | 保留 | |
 | `units/c003-fdicon-0x6d-0.png` 的產生參數與內容：會出場的惡魔的地圖小圖，供對照 | run `python tools/cut_content/media.py make units/c003-fdicon-0x6d-0.png`，看圖，內容相符 | 保留 | |
 | `units/c013-dato-0x30-0.png` 的產生參數與內容：序章的國王的頭像 | run `python tools/cut_content/media.py make units/c013-dato-0x30-0.png`，看圖，內容相符 | 保留 | |
@@ -68,11 +69,12 @@ commit：637bbae4a
 | `story/c024a-fdshap-0x08.png` 的產生參數與內容：亮綠色草地 | run `python tools/cut_content/media.py make story/c024a-fdshap-0x08.png`，看圖，內容相符 | 保留 | |
 | `story/c024a-fdshap-0x0c-blue.png` 的產生參數與內容：藍白帳篷 | run `python tools/cut_content/media.py make story/c024a-fdshap-0x0c-blue.png`，看圖，內容相符 | 保留 | |
 | `story/c024a-fdshap-0x0c-grey.png` 的產生參數與內容：灰綠帳篷 | run `python tools/cut_content/media.py make story/c024a-fdshap-0x0c-grey.png`，看圖，內容相符 | 保留 | |
-| `story/c024a-fdshap-0x0c-chest.png` 的產生參數與內容：緊貼帳篷的寶箱 | run `python tools/cut_content/media.py make story/c024a-fdshap-0x0c-chest.png`，看圖，內容相符 | 保留 | |
+| `story/c024a-fdshap-0x0c-chest.png` 的產生參數與內容：緊貼帳篷的寶箱，關著與打開的 | run `python tools/cut_content/media.py make story/c024a-fdshap-0x0c-chest.png`，看圖，內容相符 | 保留 | |
 | `story/c024a-fdshap-0x11.png` 的產生參數與內容：上下走向的吊橋 | run `python tools/cut_content/media.py make story/c024a-fdshap-0x11.png`，看圖，內容相符 | 保留 | |
 | `story/c024a-fdshap-0x14.png` 的產生參數與內容：黃土地板房間的牆角 | run `python tools/cut_content/media.py make story/c024a-fdshap-0x14.png`，看圖，內容相符 | 保留 | |
-| `story/c024a-fdshap-0x16-0x137.png` 的產生參數與內容：岩地上的石碑 | run `python tools/cut_content/media.py make story/c024a-fdshap-0x16-0x137.png`，看圖，內容相符 | 保留 | |
-| `story/c024a-fdshap-0x1d-ruin.png` 的產生參數與內容：管線牆、鐵門與面板的殘骸 | run `python tools/cut_content/media.py make story/c024a-fdshap-0x1d-ruin.png`，看圖，內容相符 | 保留 | |
+| `story/c024a-fdshap-0x16.png` 的產生參數與內容：岩地上的圓球石像 | run `python tools/cut_content/media.py make story/c024a-fdshap-0x16.png`，看圖，內容相符 | 保留 | |
+| `story/c024a-fdshap-0x1d-wall.png` 的產生參數與內容：嵌著面板與鐵門的管線牆 | run `python tools/cut_content/media.py make story/c024a-fdshap-0x1d-wall.png`，看圖，內容相符 | 保留 | |
+| `story/c024a-fdshap-0x1d-pieces.png` 的產生參數與內容：管線牆與藍色平面的零散邊角 | run `python tools/cut_content/media.py make story/c024a-fdshap-0x1d-pieces.png`，看圖，內容相符 | 保留 | |
 | `story/c024a-fdshap-0x1d-yellow.png` 的產生參數與內容：牆外亮黃色的牆角 | run `python tools/cut_content/media.py make story/c024a-fdshap-0x1d-yellow.png`，看圖，內容相符 | 保留 | |
 | `story/c024a-fdshap-0x20.png` 的產生參數與內容：沒有欄杆的紅地毯階梯 | run `python tools/cut_content/media.py make story/c024a-fdshap-0x20.png`，看圖，內容相符 | 保留 | |
 | `story/c035-fdicon.png` 的產生參數與內容：名單上的單位：五名夥伴（第 1 列）、十種敵人（第 2、3 列）、士兵（第 4 列），供對照 | run `python tools/cut_content/media.py make story/c035-fdicon.png`，看圖，內容相符 | 保留 | |

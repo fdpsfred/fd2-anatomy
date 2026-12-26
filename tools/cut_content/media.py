@@ -7,6 +7,7 @@ import argparse
 import re
 import sys
 from pathlib import Path
+from typing import NamedTuple
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(REPO / "tools" / d) for d in ("cut_content", "media_convert")]
@@ -17,17 +18,23 @@ from kb_doc import Doc  # noqa: E402  (tools/kb_rollcall/, put on the path by en
 
 FOLDER = Path("cut_content/media")
 TEXT = "FDTXT.DAT"
-NUMBERS = r"(?:0x[0-9A-Fa-f]+|\d+)(?: ?[、～與] ?(?:0x[0-9A-Fa-f]+|\d+))*"
-NAMED = re.compile(rf"({'|'.join(map(re.escape, (*convert.NUMBERS, TEXT)))})|第 ({NUMBERS}) (筆|組|格|頁|個取樣)"
-                   rf"|(形態|圖磚|圖示) ({NUMBERS})")
+NUMBER_LIST = r"(?:0x[0-9A-Fa-f]+|\d+)(?: ?[、～與] ?(?:0x[0-9A-Fa-f]+|\d+))*"
+NAMED = re.compile(rf"({'|'.join(map(re.escape, (*convert.NUMBERS, TEXT)))})|第 ({NUMBER_LIST}) (筆|組|格|頁|個取樣)"
+                   rf"|(形態|圖磚|圖示) ({NUMBER_LIST})")
+ANY_NUMBER = re.compile(r"第 ?(?:0x[0-9A-Fa-f]+|\d+)[^第；。]{0,6}")
+OTHER_NUMBERS = re.compile(rf"第 {NUMBER_LIST} (?:章|列|色|回合)")          # numbers of something that is no item
 GROUPS = ("筆", "組", "形態")                     # the entry of a file; the other words are items inside it
 LINK = re.compile(r"\]\(([^)#\s]+)")
 
 
-def listed(root: Path) -> dict[str, str]:
-    """Each file of the list and the arguments of convert.py that make it."""
+def rows(root: Path) -> list[tuple[str, str]]:
+    """Each line of the list: a file and the arguments of convert.py that make it."""
     doc = Doc.read(root / FOLDER / "_index.md")
-    return {cells[0].strip("`"): cells[1].strip("`") for t in doc.tables if t.header[0] == "檔案" for _, cells in t.rows}
+    return [(cells[0].strip("`"), cells[1].strip("`")) for t in doc.tables if t.header[0] == "檔案" for _, cells in t.rows]
+
+
+def listed(root: Path) -> dict[str, str]:
+    return dict(rows(root))
 
 
 def made(file: str, arguments: str) -> bytes:
@@ -83,35 +90,59 @@ def spread(numbers: str) -> list[int]:
     return out
 
 
-def named(point: str) -> tuple[list[tuple[str, tuple[int, ...]]], list[str]]:
-    """The file and numbers of every item the 素材 point of an entry names. What stands in brackets only
-    describes. An entry of a file named without an item inside it has one number. Second, the items that do not
-    say which entry they are in."""
-    out: list[tuple[str, tuple[int, ...]]] = []
+class Item(NamedTuple):
+    """An item of the game files a 素材 point names; an entry of a file without an item inside it has one number."""
+    file: str
+    numbers: tuple[int, ...]
+    clause: str                                # the clause it stands in, brackets included
+
+
+def named(point: str) -> tuple[list[Item], list[str]]:
+    """The items the 素材 point of an entry names, and those that do not say which entry they are in. What stands
+    in brackets only describes."""
+    out: list[Item] = []
     stray: list[str] = []
-    file, groups, used = "", [], True
+    plain = without_brackets(point)
+    file, groups, used, at = "", [], True, 0
+
+    def add(items):
+        first = max(plain.rfind(c, 0, at) for c in "；。")
+        last = min((e for c in "；。" if (e := plain.find(c, at)) >= 0), default=len(plain))
+        out.extend(Item(file, i, point[first + 1:last]) for i in items)
 
     def close():
         if not used:
-            out.extend((file, (g,)) for g in groups)
+            add((g,) for g in groups)
 
-    for m in NAMED.finditer(re.sub("（[^（）]*）", "", point)):
+    for m in NAMED.finditer(plain):
         if m[1]:
             close()
-            file, groups, used = m[1], [], True
+            file, groups, used, at = m[1], [], True, m.start()
             continue
         numbers, what = (m[2], m[3]) if m[2] else (m[5], m[4])
         if what in GROUPS:
             if used:
                 groups = []
-            groups, used = groups + spread(numbers), False
+            groups, used, at = groups + spread(numbers), False, m.start()
         else:
             if not groups:
                 stray.append(m[0])
-            out.extend((file, (g, i)) for g in groups for i in spread(numbers))
+            at = m.start()
+            add((g, i) for g in groups for i in spread(numbers))
             used = True
     close()
     return out, stray
+
+
+def without_brackets(point: str) -> str:
+    """The 素材 point with what stands in brackets blanked out, everything else in its place."""
+    return re.sub("（[^（）]*）", lambda m: " " * len(m[0]), point)
+
+
+def unread(point: str) -> list[str]:
+    """The numbers in the 素材 point of an entry that named cannot read."""
+    left = OTHER_NUMBERS.sub("", NAMED.sub("", without_brackets(point)))
+    return [m.strip() for m in ANY_NUMBER.findall(left)]
 
 
 def page_text(entry: int, *page: int) -> str | None:
@@ -128,9 +159,10 @@ def squeezed(text: str) -> str:
     return re.sub(r"\[[^\[\]]*\]|▼|\s", "", text)
 
 
-def linked_documents(doc: Path, lines: list[str]) -> list[Path]:
-    links = {(doc.parent / t).resolve() for l in lines for t in LINK.findall(l) if t.endswith(".md")}
-    return sorted(f for f in links if f.is_file())
+def linked_text(doc: Path, clause: str) -> str:
+    """The text of the documents a clause links."""
+    links = [(doc.parent / t).resolve() for t in LINK.findall(clause) if t.endswith(".md")]
+    return "".join(squeezed(f.read_text(encoding="utf-8")) for f in links if f.is_file())
 
 
 def shown(lines: list[str]) -> list[str]:
@@ -141,6 +173,8 @@ def shown(lines: list[str]) -> list[str]:
 def file_problems(root: Path, known: dict[str, str]):
     """Where the list and the files differ."""
     files = {f.relative_to(root / FOLDER).as_posix() for f in (root / FOLDER).rglob("*") if f.is_file()} - {"_index.md"}
+    names = [f for f, _ in rows(root)]
+    yield from (f"{f}：素材清單裡有 {names.count(f)} 列" for f in sorted(set(names)) if names.count(f) > 1)
     yield from (f"{f}：不在素材清單裡" for f in sorted(files - set(known)))
     yield from (f"{f}：檔案不存在" for f in sorted(set(known) - files))
     for f in sorted(files & set(known)):
@@ -160,14 +194,19 @@ def entry_problems(root: Path, known: dict[str, str]):
     told = {n: shown(prose) for n, (_, _, prose) in entries.items()}
     yield from (f"{f}：條目 {n} 沒有引用它" for f in sorted(known) if f not in told.get(n := owner(f), ()))
     for n, (doc, lines, prose) in entries.items():
+        if told[n] and not point(prose):
+            yield f"{n}：附了圖或音效，沒有「素材」這一點"
         items, stray = named(point(prose))
         yield from (f"{n}：素材的「{s}」沒有寫是第幾筆" for s in stray)
+        yield from (f"{n}：附了 {f}，素材沒有寫到它的內容" for f in told[n]
+                    if f in known and items and (has := contents(known[f])) and not has & {i[:2] for i in items})
+        yield from (f"{n}：看不懂素材的「{s}」" for s in unread(point(prose)))
         there = set().union(*(contents(known[f]) for f in told[n] if f in known))
-        written = squeezed("\n".join([*lines, *(f.read_text(encoding="utf-8") for f in linked_documents(doc, prose))]))
-        for file, numbers in items:
+        written = squeezed("\n".join(lines))
+        for file, numbers, clause in items:
             if file == TEXT:
                 text = page_text(*numbers)
-                ok = text is not None and text in written
+                ok = text is not None and (text in written or text in linked_text(doc, clause))
             else:
                 ok = (file, numbers) in there or convert.blank(file, *numbers)
             if not ok:

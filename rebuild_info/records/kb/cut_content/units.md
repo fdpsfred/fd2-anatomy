@@ -13,13 +13,15 @@ commit：87b9b4433
 | 形態的來源只有出場紀錄、入隊、轉職、第 9 章萊汀倒下的事件、第 29 章結尾與結局名單 | ghidra 0x10EFC fd2_init_runtime_char_for_battle；ghidra 0x11343 fd2_init_runtime_char_from_base_growth；ghidra 0x3157A fd2_run_class_promotion_menu_main；ghidra 0x34ADA；ghidra 0x254D4 fd2_chapter_29_end；ghidra 0x2C26C, 0x2C299 fd2_play_game_ending_cinematic | 保留 | |
 | 33 份地圖資料共 1,899 筆出場紀錄，含不會放置的 | run 用 python 依 FDFIELD.DAT 的位移表讀第 chapter_id × 3 + 1 筆，從 +0x83 起每 0x1A byte 一筆，共 1,899 筆 | 保留 | |
 
-## L13-18 5:d89b23f8a2e8
+## L13-18 5:78f7e13508a1
+
+commit：637bbae4a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 會出場的惡魔是形態 0x6D，形態 0x4A 的名稱也是「惡魔」 | data FDTXT.DAT+0x760-0x765；run 同一次出場紀錄統計，形態 0x6D 有 31 筆 | 保留 | |
 | 頭像是紅眼、尖耳、有獠牙的青面人物，四個表情都畫了 | data DATO.DAT[74]；run `python tools/media_convert/convert.py DATO.DAT 0x4a 0`～`3`，看圖 | 保留 | |
-| 小圖是戴紫帽、穿紫袍、拿法杖的人，只有朝下三格 | data FDICON.B24+0x5911a-0x596b7；run `python tools/media_convert/convert.py FDICON.B24 0x4a 0` 等，看圖 | 保留 | |
+| 小圖是戴紫帽、穿紫袍、手上拿著長形物的人，只有朝下三格 | data FDICON.B24+0x5911a-0x596b7；run `python tools/media_convert/convert.py FDICON.B24 0x4a 0` 等，看圖 | 修改 | 原寫「拿法杖」，圖上看不出是法杖還是別的東西 |
 | 能力資料填成人類的戰士 | ghidra 0x61B35-0x61B3E data_fd2_battle_enemy_data_table | 保留 | |
 | 戰鬥圖是空的 | data FIGANI.DAT[222]；data FIGANI.DAT[223]；data FIGANI.DAT[224] | 保留 | |
 | 沒有來源讓形態 0x4A 出場 | run 出場紀錄統計，形態 0x4A 是 0 筆；ghidra 0x317EB-0x31846 fd2_build_promotion_candidates_with_targets；ghidra 0x525DC-0x52603 | 保留 | |
@@ -28,7 +30,7 @@ commit：87b9b4433
 | 頭像與紫帽人物原本的用途 | infer 只有編號的位置、名字與畫好的格數可以推測，正文標明推論 | 保留 | |
 | 素材的檔名與筆號 | data DATO.DAT[74]；data DATO.DAT[109]；data FDICON.B24+0x5911a；data FDTXT.DAT+0x760 | 保留 | |
 
-## L20-20 1:4f22726624a1
+## L20-20 1:07f4486e48b1
 
 commit：637bbae4a
 
@@ -36,13 +38,13 @@ commit：637bbae4a
 | --- | --- | --- | --- |
 | 形態 0x4A 頭像的四個表情，青面惡魔 | run `python tools/cut_content/media.py make units/c003-dato-0x4a.png`，看圖 | 保留 | |
 
-## L22-22 1:d1045875817e
+## L22-22 1:b6cc5494f32b
 
 commit：637bbae4a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 地圖小圖是紫帽持杖的人 | run `python tools/cut_content/media.py make units/c003-fdicon-0x4a.png`，看圖 | 保留 | |
+| 地圖小圖是紫帽紫袍的人 | run `python tools/cut_content/media.py make units/c003-fdicon-0x4a.png`，看圖 | 保留 | |
 
 ## L24-24 1:415d401db368
 
@@ -255,13 +257,13 @@ commit：637bbae4a
 | --- | --- | --- | --- |
 | 左是皇后，右與米亞斯多德原本的頭像相同 | run `python tools/cut_content/media.py make units/c059-dato.png`，看圖；repo rebuild_info/records/cut_content/C059.md | 保留 | |
 
-## L149-149 1:8162b7ba9bb0
+## L149-149 1:a8d5b3ce9263
 
 commit：637bbae4a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 形態 0x42 是皇后，形態 0x43 是藍髮人物 | run `python tools/cut_content/media.py make units/c059-fdicon-0x42.png`，看圖，同樣看過 c050-fdicon-0x43.png | 保留 | |
+| 左邊凱拉斯的第二種轉職（形態 0x42）是皇后，右邊米亞斯多德的（形態 0x43）是藍髮人物 | run `python tools/cut_content/media.py make units/c059-fdicon-0x42.png`，看圖，同樣看過 c050-fdicon-0x43.png | 保留 | |
 
 ## L151-151 1:b69621a99983
 
@@ -298,13 +300,13 @@ commit：637bbae4a
 | --- | --- | --- | --- |
 | 聖騎士形態的待機圖 | run `python tools/cut_content/media.py make units/c090-figani-117-0.png`，看圖 | 保留 | |
 
-## L171-171 1:e0856c3da844
+## L171-171 1:2908bcda35e9
 
 commit：637bbae4a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 聖騎士形態的攻擊圖共 17 格 | run `python tools/cut_content/media.py make units/c090-figani-118.png`，看圖，逐格看過 | 保留 | |
+| 聖騎士形態的攻擊圖共 17 格，和原本的只在第 3、7、10 格各差一個像素 | run `python tools/cut_content/media.py make units/c090-figani-118.png`，看圖，逐格看過，並以 python 與第 22 筆逐點比對 | 保留 | |
 
 ## L173-173 1:44bd4f1adab1
 
