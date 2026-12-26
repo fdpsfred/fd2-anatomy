@@ -1,146 +1,181 @@
 # 第 29 章 — 無邊的黑暗之中
 
-進入黃金城核心區域次元反應爐，悠妮以「天空之鑰」接管要塞中樞控制系統；途中須摧毀三條防衛中樞巨龍。最終揭露隱身於隊伍中的 char[0x14] 真身為空魔神（ASR-06）。
+索爾一行來到黃金城的核心「次元反應爐」，要護送悠妮到北方的控制盤，用天空之鑰接管要塞的中樞控制系統。
+系統卻已經被人動了手腳，形狀像三條巨龍的防衛中樞失去控制，眾人只好把它們徹底摧毀。戰後真正的敵人空魔神（ASR-06）出現，啟動最終兵器「黑暗之焰」，
+悠妮以逆轉反應爐來阻止他。
 
 ## 加入角色
 
-無新加入角色。
+沒有。
 
 ## 敵人配置
 
-本章 FDFIELD entry 85 共 74 個會生成的 spawn 記錄（另有 2 筆 race_id 0xFF 保留記錄不生成）。含初始佈署與各回合援軍波次（波次時序見 §FDFIELD event script）。
+出場紀錄在 FDFIELD.DAT 第 85 筆，共 76 筆。沒有群組 0，各出場群組的時機：
 
-| enemy_data | 敵人 | 等級 | 數量 | AI |
-|---|---|---|---|---|
-| 36 | 火龍 | LV30 | ×1 | aggressive_physical |
-| 59 | 暗黑龍 | LV30 | ×1 | aggressive_physical |
-| 37 | 雷龍 | LV30 | ×1 | aggressive_physical |
-| 45 | 光束炮座 | LV20 | ×6 | aggressive_physical |
-| 44 | 機甲射手 | LV24 | ×19 | default_attacker / aggressive_physical |
-| 43 | 機甲兵 | LV25 | ×25 | default_attacker / aggressive_physical |
-| 48 | 機甲隊長 | LV34 | ×5 | aggressive_physical / default_attacker |
-| 46 | 機甲突擊兵 | LV23 | ×6 | aggressive_physical |
-| 47 | 機甲守衛 | LV24 | ×5 | aggressive_physical |
-| 46 | 機甲突擊兵 | LV25 | ×2 | default_attacker |
-| 44 | 機甲射手 | LV25 | ×2 | default_attacker |
-| 58 | 空魔神 | LV34 | ×1 | default_attacker |
+- 群組 8：開場的第 7 頁對話之後，由開場函式放置（0x33E16），共 56 名。
+- 群組 2、3：打倒守在 (15,44) 的機甲隊長（紀錄 17）時，由事件 0x48 放置，各 3 名，出現在左右兩座寶箱平台上。
+- 群組 4、5、6、7：悠妮操作控制盤的那一回合起，連續四個回合的敵方行動前，由事件 0x4A 依序各放一組，都出現在 (14,32) 與 (16,32) 附近。
+- 群組 1：悠妮操作控制盤之後的第四個回合，我方行動前由事件 0x4C 放置，是三條巨龍。
+- 群組 9：過關後由結尾函式放置（0x25505），是空魔神，只參與演出，不戰鬥。
 
-三條巨龍（火龍 enemy_data 36 / 雷龍 37 / 暗黑龍 59）即要塞防衛中樞 boss，須以直接攻擊摧毀；實際勝利判定走 tile_event 旗標（見 §特殊機制）。
+紀錄 74～75 是兩名盜賊 (0x60)，群組是 0xFF，沒有任何函式放置，只是填滿名單的空位，見
+[cut_content 的排除清單](../cut_content/_index.md#排除清單)。
+
+表中的 AI 類別 0 會主動找對手攻擊；2 移動後打得到對手才出擊，否則留在原地，見 [battle.md](../program_info/battle.md#ai-類別)。單位的數值見
+[enemies.md](../assets/enemies.md)。
+
+敵方：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 |
+|---|---|---|---|---|---|
+| 1 | 0 | 火龍 (0x68) | 30 | 1 | 2 |
+| 1 | 1 | 暗黑龍 (0x7F) | 30 | 1 | 2 |
+| 1 | 2 | 雷龍 (0x69) | 30 | 1 | 2 |
+| 2 | 56～58 | 機甲突擊兵 (0x70) | 24 | 3 | 0 |
+| 3 | 59～61 | 機甲突擊兵 (0x70) | 24 | 3 | 0 |
+| 4 | 62～63 | 機甲兵 (0x6F) | 25 | 2 | 0 |
+| 5 | 64～65 | 機甲射手 (0x72) | 25 | 2 | 0 |
+| 6 | 66～67 | 機甲突擊兵 (0x70) | 25 | 2 | 0 |
+| 7 | 68～69 | 機甲隊長 (0x74) | 34 | 2 | 0 |
+| 8 | 3～4、52～55 | 光束砲座 (0x71) | 20 | 6 | 2 |
+| 8 | 5～6、11～12 | 機甲突擊兵 (0x70)，在起點左右兩側 | 24 | 4 | 0 |
+| 8 | 7～10、13～16 | 機甲兵 (0x6F)，在起點左右兩側 | 25 | 8 | 0 |
+| 8 | 17、34～35 | 機甲隊長 (0x74) | 34 | 3 | 2 |
+| 8 | 18～19、39～42、71～73 | 機甲突擊兵 (0x70) | 24 | 9 | 2 |
+| 8 | 20～21、43～46 | 機甲射手 (0x72) | 23 | 6 | 2 |
+| 8 | 22～23、36～38 | 機甲守衛 (0x73) | 24 | 5 | 2 |
+| 8 | 24～33、47～51 | 機甲兵 (0x6F) | 25 | 15 | 2 |
+| 9 | 70 | 空魔神 (0x7E) | 34 | 1 | 0 |
+
+戰場上的單位編號：0 是索爾，1 是悠妮，2～0x13 是其他隊員，人數不足時最後面的編號空著（0x10AF6～0x10B13）；0x14～0x4B 是群組 8，
+之後的單位依出場的先後接著編號。
 
 ## 寶物
 
-地圖寶物（走上寶物 tile 拾取，來源 FDFIELD tile_pickup 表）：
+| 寶物 | 位置 | 種類 | 內容 |
+|---|---|---|---|
+| 0 | (9,38) | 寶箱 | 神聖之水 (0xC3) |
+| 1 | (10,38) | 寶箱 | 神聖之水 (0xC3) |
+| 2 | (11,38) | 寶箱 | 神聖之水 (0xC3) |
+| 3 | (19,38) | 寶箱 | 神聖之水 (0xC3) |
+| 4 | (20,38) | 寶箱 | 神聖之水 (0xC3) |
+| 5 | (21,38) | 寶箱 | 神聖之水 (0xC3) |
 
-- 道具：神聖之水 (0xC3)、神聖之水 (0xC3)、神聖之水 (0xC3)、神聖之水 (0xC3)、神聖之水 (0xC3)、神聖之水 (0xC3)
+寶箱在戰場中段的左右兩座平台上，地面隊員要從南邊 y = 43 的走道，沿 x = 10 或 x = 20 的窄路走上去。群組 2、3 的援軍就出現在寶箱的格子上。
+
+敵人身上沒有道具或金錢可以拿。擊倒時有反應的只有四個單位：
+
+| 紀錄 | 單位 | 出場群組 | 掉落 |
+|---|---|---|---|
+| 0 | 火龍 (0x68) | 1 | 事件 0x49 |
+| 1 | 暗黑龍 (0x7F) | 1 | 事件 0x4D |
+| 2 | 雷龍 (0x69) | 1 | 事件 0x4E |
+| 17 | 機甲隊長 (0x74) | 8 | 事件 0x48 |
 
 ## 商店
 
-無章內商店（battle 章，不走 intro 商店選單）。
+本章出戰前沒有城鎮，沒有商店；只問要不要存檔，接著就選擇出戰的隊員。
 
 ## 特殊機制
 
-- **勝利條件（FD2 唯一）**：以 `chapter_event_state[0x12]`、`[0x13]`、`[0x14]` 全數觸發（= 解除三處防衛系統）判勝，而非擊敗特定敵人。這是全 30 章唯一用 tile_event 旗標而非 char 死活作勝利判定的章節（`fd2_chapter_29_post_action @ 0x00020B72`）。
-- **失敗條件**：索爾 chars[0] 死 → 負；哈諾 chars[1]（char_id 1）死 → 顯示 page 9「不能輸給那傢伙‥索爾‥」對話後判負。（悠妮 char_id 9 戰場不上，不會是可擊殺的敗北對象；page 9 死亡對白 portrait tag 為 char_id 1 = 哈諾。）
-- **Init 從 page 7 開始**：跳過 page 0..6（保留給 FDFIELD turn-event / tile-step handler，含護送悠妮到控制中心石碑、巨龍對話等），延續 ch28 結尾劇情。
-- **擊毀第一隻機甲隊長 → 寶箱平台援軍**：tile-step handler 改寫 turn-event hook，使下回合中央左右寶箱平台 spawn 援軍（詳見 FDFIELD event script 節）。
-- **護送悠妮到控制中心石碑**：tile-step 觸發後再過 3 回合，`fd2_fire_chapter_turn_events_for_phase` 觸發三條巨龍 boss 戰。
-- **char[0x14] 變身為空魔神**：end handler 把偽裝在隊伍中的 char[0x14] 之 bPortrait_id / bChar_id 都設為 0x7E，揭露真身為空魔神（ASR-06，敵資料表 entry 58 @ `0x7AD51`）。詳細 cinematic 步驟見 Handler 流程 § End handler events。
-- **跨章天空之鑰兌換鏈**：悠妮以「天空之鑰」接管要塞中樞（page 7 對白「只要有這天空之鑰，我就可以接管要塞的中樞系統」）。
+- **勝敗條件**：火龍、雷龍、暗黑龍都被擊倒就過關；其他敵人全部倒下也不算勝利，所以一定要讓悠妮操作控制盤，巨龍才會出現。索爾或悠妮陣亡就戰敗。見
+  [field.md](../program_info/field.md#各章的條件)。
+- **悠妮必須出場**：最多選 19 名隊員與索爾一起出戰，沒有選悠妮就不能出戰；選了會排在單位 1，見
+  [util.md](../program_info/util.md#出戰編成畫面的工具)。
+- **控制盤在 (15,21)**：悠妮要在這一格上完成行動，只是經過不算，用「行軍」走到也不算（行軍只檢查走到格子上就觸發的事件，0x13175）。開場時一名機甲隊長（紀錄 35）
+  就站在這一格。其他隊員在這裡完成行動，只會說還是要悠妮來才行。
+- **悠妮要等三個回合**：操作控制盤之後的三個回合，悠妮在我方行動開始時就被標記為已行動，不能操作；對她施放行動術可以讓她行動（0x22C04）。
+  這段時間要保護她。
+- **三條巨龍**：火龍與雷龍的 HP 是 2400，暗黑龍是 3600。牠們不會移動，一般攻擊打得到 1～3 格；火龍會天火術，雷龍會神雷術，暗黑龍會咒殺術。
+  每回合由事件 0x4F 隨機選一條可以行動，另外兩條不行動。選擇時不看牠們是否已經倒下，所以選到倒下的那一條時，這一回合沒有龍行動。
+- **看不到狀態的巨龍**：巨龍不能打開狀態畫面，雷龍與暗黑龍的頭像是空白的，見
+  [cut_content/units.md 的 C102](../cut_content/units.md#c102-三條巨龍看不到的種族名與裝備名) 與
+  [C097](../cut_content/units.md#c097-雷龍與暗黑龍的空白頭像)。
+- **光束砲座**：六座都不能移動，會朝上、下、左、右其中一個方向發射，攻擊那條直線 15 格內的所有隊員。兩座在中央通道的 (15,23) 與 (15,38)；
+  另外四座在 (3,31)、(29,33)、(1,37)、(29,38)，從兩側沿著各自的橫列打得到中央通道，而牠們四周只有會飛的人與龍劍士走得進去
+  （[movement_cost.md](../assets/tables/movement_cost.md)）。
+- **機甲守衛會替同伴修理**：五名機甲守衛各帶六個修理套件 (0x66)，可以選 4 步內的一格，替那一格 2 步內的所有同伴各恢復 500 HP。
+- **原版 bug**：三條巨龍只要有一條死於中毒，就無法過關；開場的機甲隊長（紀錄 17）死於中毒時，群組 2、3 不會出現。見
+  [known_bugs.md](../program_info/known_bugs.md#5-敵人死於中毒時不處理掉落)。
+- **原版 bug**：悠妮如果是這一回合最後一個能行動的單位，在控制盤上行動不會有反應，下一回合要再行動一次，見
+  [known_bugs.md](../program_info/known_bugs.md#17-當回合最後一個單位踩到的事件會遺失)。
+- **原版 bug**：光束砲座的發射動畫少了前幾格，見 [known_bugs.md](../program_info/known_bugs.md#44-光束砲座的發射動畫少了前幾格)；
+  牠們也不會優先攻擊打得倒的隊員，見 [known_bugs.md](../program_info/known_bugs.md#28-光束砲座不會優先攻擊打得倒的目標)。
 
-## Handler 流程
+## 程式流程
 
-### Function 位址
+### 函式
 
-| 角色 | 位址 | 大小 |
+| 用途 | 函式 | 大小 |
 |---|---|---|
-| Init | `fd2_chapter_29_init @ 0x00033DBA` | 130 B |
-| End | `fd2_chapter_29_end @ 0x0002548C` | 715 B |
-| Post-action | `fd2_chapter_29_post_action @ 0x00020B72` | bypass default; chapter_event_state-based win |
-| BGM (player turn) | `data_fd2_audio_per_chapter_player_turn_bgm_track[28]` |  |
-| BGM (enemy turn) | `data_fd2_audio_per_chapter_enemy_turn_bgm_track[28]` |  |
+| 開場 | `fd2_chapter_29_init` @ 0x33DBA | 130 bytes |
+| 結尾 | `fd2_chapter_29_end` @ 0x2548C | 715 bytes |
 
-### Init handler
+編譯器把各函式末段相同的指令合併，所以開場函式最後在 0x33E37 跳進第 5 章的開場函式（0x3312D），顯示第 8 頁並移動游標；共用的部分不算在上面的大小內。
 
-1. `fd2_init_battle_state_for_chapter`
-2. `fd2_pan_cursor_and_window(9, 0x38)` + `fd2_cutscene_event_trigger(0x56)`
-3. `fd2_display_dialog_scene(page=7)`（從 page 7 開始，非 page 0 — 延續 ch28 結尾劇情）
-4. `fd2_cinematic_place_spawn_group_with_white_flash(9, 0x13, 8)` — char placement helper
-5. `fd2_display_dialog_scene(page=8)` + `fd2_pan_cursor_to_char(0)`
+### 開場函式
 
-### Dialog page 引用
+1. `fd2_init_battle_state_for_chapter` 載入戰場。我方隊員全部疊在 (15,63)。
+2. `fd2_pan_cursor_and_window(9, 0x38)` 把視窗左上角移到 (9,56)，`fd2_cutscene_event_trigger(0x56)`：隊員從 (15,63) 往上走，向左右散開排好隊形，
+   再面向上方停 8 個 tick。索爾停在 (14,60)，悠妮停在 (15,60)。
+3. 顯示第 7 頁：悠妮說明次元反應爐與中樞控制系統。
+4. `fd2_cinematic_place_spawn_group_with_white_flash(9, 0x13, 8)` 把視窗移到 (9,19)，放置群組 8，畫面閃白。
+5. 顯示第 8 頁：機甲守衛下令殲滅入侵者，悠妮請大家護送她到控制盤。
+6. `fd2_clear_all_chars_facing` 讓所有單位面向下方，`fd2_pan_cursor_to_char(0)` 把游標移到索爾身上。
 
-| 來源 | FDTXT entry | Pages 順序 |
+### 結尾函式
+
+1. 顯示第 10 頁：索爾說「成了！」。
+2. `fd2_kill_runtime_chars_from_index_to_end(0x14)` 讓單位 0x14 以後的敵人全部倒下。
+3. 把單位 0x14 的 `form_id` 與 `char_id` 都改成空魔神 (0x7E)（0x254D4、0x254D8）。這一格原本是已經倒下的光束砲座（紀錄 3），借來讓下一頁找得到空魔神的頭像；
+   真正的空魔神這時還沒有出場。
+4. 顯示第 11 頁：悠妮說防衛中樞已經停止，要找出幕後主使者，空魔神出聲回應。
+5. `fd2_place_spawn_group_and_dump_tmp(9)` 把空魔神放在 (15,3)，視窗移到 (9,8)，游標移到 (15,10)。
+6. `fd2_animate_warp_teleport_char` 播放傳送的光，讓空魔神出現在 (15,10)。傳入的單位編號是戰場單位數減 1（0x2552D～0x25533），也就是剛放上場的他。
+7. 顯示第 12 頁：空魔神下令三十秒後啟動黑暗之焰。
+8. 畫面震動三次，每次 20 格，中間各停 600 毫秒（`fd2_animate_screen_shake`）。顯示第 13 頁：悠妮決定用最後一著。
+9. 再震動三次，每次 20 格，中間各停 200 毫秒。顯示第 14 頁：悠妮逆轉反應爐，眾人決心一戰。
+10. 震動 20 格，停 200 毫秒，震動 20 格，停 100 毫秒，震動 40 格，停 200 毫秒；再由 `fd2_animate_palette_flash_pulse_white` 閃白三次，每次之後停 300 毫秒。
+    顯示第 15 頁：反應爐超過負荷。
+11. 畫面分 64 級漸漸變成全白，每級 4 毫秒。接著清空畫面，仍然維持全白 800 毫秒，再分 63 級由白退成全黑。
+12. `fd2_save_runtime_char_to_template` 把戰場上的狀態寫回隊伍名單，`data_fd2_chapter_current_chapter_id` 加 1，進入第 30 章。
+
+### 對話頁的來源
+
+本章的對話是 FDTXT.DAT 第 29 筆，共 16 頁，每一頁都有機會顯示。「位址」是傳入頁碼的指令：
+
+| 頁 | 顯示的時機 | 位址 |
 |---|---|---|
-| Init | 29 | 7, 8 |
-| Post-action (chars[1] 死) | 29 | 9 |
-| End | 29 | 10, 0xB, 0xC, 0xD, 0xE, 0xF (6 pages) |
+| 0 | 悠妮以外的隊員在控制盤上完成行動，事件 0x4B；用那名隊員的頭像 | 0x35CDF |
+| 1 | 悠妮在控制盤上完成行動，事件 0x4B | 0x35D1F |
+| 2 | 三條巨龍出現之前，事件 0x4C | 0x35DBC |
+| 3、4、5、6 | 三條巨龍出現之後，事件 0x4C | 0x35E3A |
+| 7、8 | 開場函式 | 0x33E00、0x33E35 |
+| 9 | 悠妮陣亡，由勝敗判定函式顯示，之後戰敗 | 0x20BDA |
+| 10、11、12、13、14、15 | 結尾函式 | 0x254AE、0x254F3、0x25554、0x255BD、0x25626、0x256CF |
 
-Page 0..6 由 FDFIELD turn-event / tile-step handler 引用（含護送悠妮到控制中心石碑、三條巨龍對話等）。
+第 3～5 頁標為「防衛中樞」的說話者，在程式中是火龍 (0x68)，用牠的頭像。
 
-### char_id 初始化序列
+## 事件
 
-無 `fd2_init_runtime_char_from_base_growth` 呼叫；本章不加入新角色。
+戰場設定是 FDFIELD.DAT 第 85 筆，有三個回合事件、一個踩格事件與四個擊倒單位的事件，沒有調查寶物格的事件。觸發的方式見
+[field.md](../program_info/field.md#劇情事件怎麼觸發)。三個回合事件在檔案中的回合數是 0xFF，戰鬥中才由事件函式排定，見
+[field.md](../program_info/field.md#執行中排定的回合事件)。
 
-End handler 執行 char 變身：`chars[0x14].bPortrait_id = 0x7E` + `chars[0x14].bChar_id = 0x7E` → 變身為**空魔神**（`data_fd2_battle_enemy_data_table` entry 58 @ `0x7AD51`）。
+| 編號 | 觸發時機 | 函式 | 做的事 |
+|---|---|---|---|
+| 0x48 | 機甲隊長（紀錄 17）被打倒 | `fd2_chapter_event_handler_48__ch29_spawn_cutscene` @ 0x35BF2 | 視窗移到 (4,35) 放置群組 2，再移到 (14,35) 放置群組 3，各閃白一次。沒有對話 |
+| 0x4B | 有單位在 (15,21) 完成行動 | `fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger` @ 0x35C79 | 敵人觸發時沒有作用。悠妮以外的隊員：顯示第 0 頁，之後還能再觸發。悠妮：顯示第 1 頁，把事件 0x4A 排在這一回合、0x4C 排在下一回合，之後不再有反應 |
+| 0x4A | 悠妮操作控制盤的那一回合起，連續四個回合的敵方行動前 | `fd2_chapter_event_handler_4a__ch29_dyn_turn_event` @ 0x35C32 | 視窗移到 (10,29)，放置下一個群組並閃白，依序是 4、5、6、7；放完群組 7 就不再排定 |
+| 0x4C | 操作控制盤的下一回合起，連續四個回合的我方行動前 | `fd2_chapter_event_handler_4c__ch29_major_cinematic` @ 0x35D60 | 前三次把悠妮（單位 1）標記為已行動。第四次：顯示第 2 頁，放置群組 1 的三條巨龍，把事件 0x4F 排在這一回合，閃白兩次，再顯示第 3～6 頁，每頁之前閃白一次 |
+| 0x4F | 三條巨龍出現的那一回合起，每回合敵方行動前 | `fd2_chapter_event_handler_4f__ch29_dyn_turn_event` @ 0x35EE6 | 隨機把三條巨龍中的兩條標記為已行動 |
+| 0x49 | 火龍被打倒 | `fd2_chapter_event_handler_49__ch29_dragon_down_1` @ 0x35C23 | 記下火龍已倒下（事件狀態 0x12） |
+| 0x4D | 暗黑龍被打倒 | `fd2_chapter_event_handler_4d__ch29_dragon_down_2` @ 0x35EBE | 記下暗黑龍已倒下（事件狀態 0x13） |
+| 0x4E | 雷龍被打倒 | `fd2_chapter_event_handler_4e__ch29_dragon_down_3` @ 0x35ED2 | 記下雷龍已倒下（事件狀態 0x14） |
 
-### Cutscene events
-
-- Init：`0x56`
-- End：無 `fd2_cutscene_event_trigger`（純 cinematic helpers）
-
-### Post-action handler
-
-`fd2_chapter_29_post_action @ 0x00020B72` — bypass default：
-
-- if `chapter_event_state[0x12]` AND `[0x13]` AND `[0x14]` 全部已觸發 → `game_event_flag = 2`（win — 解除防衛系統）
-- if chars[0] dead → `game_event_flag = 1`（lose）
-- if chars[1] dead → `fd2_display_dialog_scene(page=9)` + `game_event_flag = 1`
-
-FD2 唯一用 `chapter_event_state` 而非 char 死活作勝利判定的章節。「解除防衛系統」= 觸發三個 tile_event（`0x12` / `0x13` / `0x14`）。
-
-### End handler events
-
-`fd2_chapter_29_end @ 0x0002548C` (715 B) — 大 cinematic + char 變身 + 9 連震 + 3 白光：
-
-1. `fd2_display_dialog_scene(page=10)`
-2. `fd2_kill_runtime_chars_from_index_to_end(0x14)` — char[0x14] 操作 helper
-3. **char[0x14] 變身為空魔神**：
-   - `chars[0x14].bPortrait_id = 0x7E`
-   - `chars[0x14].bChar_id = 0x7E`
-   - char_id 0x7E 屬 enemy class（≥ 0x44）→ 敵資料表 index = 0x7E - 0x44 = 58 → 位址 = 表基底 `0x7AB0D` + 58 × 10 = `0x7AD51`（空魔神）
-4. `fd2_display_dialog_scene(page=0xB)`
-5. `fd2_place_spawn_group_and_dump_tmp(9)` + `pan` + `fd2_pan_cursor_to_tile_animated(0xF, 10)`
-6. `fd2_animate_warp_teleport_char(party_member_count - 1, 0xF, 0xA, 0xF, 0xA)` — 傳送最後 party char (warp 動畫)
-7. `fd2_display_dialog_scene(page=0xC)`
-8. **第 1 輪 3 連震**：`fd2_animate_screen_shake(0x14)` × 3（各 600ms）
-9. `fd2_display_dialog_scene(page=0xD)`
-10. **第 2 輪 3 連震**：`fd2_animate_screen_shake(0x14)` × 3（各 200ms）
-11. `fd2_display_dialog_scene(page=0xE)`
-12. **第 3 輪 climax**：`fd2_animate_screen_shake(0x14)` + 200ms + `fd2_animate_screen_shake(0x14)` + 100ms + `fd2_animate_screen_shake(0x28)`（3 倍長度）+ 200ms
-13. **3 道白光閃**：`fd2_animate_palette_flash_pulse_white` × 3（各 300ms）
-14. `fd2_display_dialog_scene(page=0xF)`
-15. **64-step palette fade-out**：`for iVar5 in [0, 0x40): fd2_set_vga_palette_range_with_add(0, 0xFF, iVar5)` + 4ms（整螢幕逐步 white-out）
-16. `memset(0xA0000, 0, 64000)` — 黑屏 + 800ms
-17. **63-step palette fade-in (reversed)**：`for iVar5 from 0x3E down to 0` + 4ms（0x3E..0 共 63 次）
-18. `fd2_save_runtime_char_to_template` + `current_chapter_id += 1`
-
-## FDFIELD event script
-
-FDFIELD entry idx **85**（= chapter_id × 3 + 1，chapter_id = 28），entry size 2107 bytes。header 內 party_member_count = 20、char_spawn_count = 76。header layout 見 resource_info/fdfield.md。
-
-turn-event hook table 有 3 / 16 條 active（其餘 13 為 sentinel）：
-
-| turn | phase | event_code | handler 位址 | 語意 |
-|---|---|---|---|---|
-| 0xFF | 0 (enemy_turn_intro) | 0x4A | `0x00035C32` | 動態啟動候選（8-stage 旋轉肖像 cinematic 排程器；空魔神 major cinematic 另為 0x4C @0x35D60） |
-| 0xFF | 2 (new_player_turn_intro) | 0x4C | `0x00035D60` | 動態啟動候選 |
-| 0xFF | 0 (enemy_turn_intro) | 0x4F | `0x00035EE6` | 動態啟動候選 |
-
-`turn=0xFF` 在初始狀態不會等於回合計數，hook table 不會直接 fire。實際觸發機制：tile-step-event handler 在特定劇本 tile 被踩到時，動態改寫該章 turn-event hook table 的 turn byte（0xFF → 當前回合 +1），把原本 sentinel 的 entry 啟動為下一回合 fire 的 event。「擊毀第一隻機甲隊長 → 中央左右寶箱平台立即出現援軍」與「護送悠妮到上方控制中心石碑前休息後再過三回合打三頭龍」都屬此類 tile-step → turn-event 連鎖。
+舉例來說，悠妮在第 10 回合操作控制盤，群組 4～7 就在第 10～13 回合的敵方行動前出現，悠妮在第 11～13 回合不能行動，巨龍在第 14 回合我方行動前出現。
 
 ## 對話
-
-對話文字 16 pages（page 0..0xF）來自 FDTXT.DAT entry 29（= chapter_id + 1）。Init 引用 page 7、8；post-action「悠妮死亡」引用 page 9；End 引用 page 10、0xB、0xC、0xD、0xE、0xF。page 0..6 由 FDFIELD turn-event / tile-step handler 引用（護送悠妮到控制中心石碑、三條巨龍對話等）。
 
 ### Page 0
 
