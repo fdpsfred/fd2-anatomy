@@ -74,9 +74,9 @@ commit：c8c84eab3
 | --- | --- | --- | --- |
 | 第 1 章沒有城鎮與商店，新遊戲直接進入開場 | src src/life/main.c:232-242 fd2_main_menu_dispatcher；src src/life/main.c:151-164 main；src src/field/chend1.c:21-27 fd2_chapter_01_end | 修改 | 原列的三家商店是打完第 1 章之後、第 2 章出戰之前的城鎮，屬於第 2 章 |
 
-## L81-85 5:a89ef56b7656
+## L81-86 6:9d13fe9233db
 
-commit：c8c84eab3
+commit：8f9a49ba7
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -86,9 +86,10 @@ commit：c8c84eab3
 | 這時結尾照常播放對話，哈諾與哈瓦特的台詞顯示成索爾的頭像 | ghidra 0x22F1F fd2_chapter_01_end；src src/dialog/dialog.c:181-193 fd2_display_dialog_scene；src src/battle/btl_turn.c:166-196 fd2_find_char_by_id_or_template；data FDTXT.DAT[1]+0xD52-0x10DF；repo program_info/known_bugs.md | 修改 | 原文沒有寫；第 9 頁兩人的台詞以角色編號 3、1 指定，這時戰場與名單都找不到。依程式推得，沒有實跑 |
 | 哈諾在之後許多章的台詞也顯示索爾的頭像；第 8 章結尾起有幾段過場走錯人 | repo program_info/known_bugs.md | 改成連結 | 原文沒有寫，補上；這一章的結尾沒有過場，走錯人不在這一章發生 |
 | 第 6 回合的士兵不檢查格子有沒有人 | ghidra 0x3438E-0x3439F fd2_chapter_event_handler_03__ch1_dialog_with_state；repo program_info/known_bugs.md | 改成連結 | 原文沒有寫，補上 |
+| 友軍攻擊敵人時偶爾讓敵人連升數級；這一章的起因是我方最後一次行動打傷敵人後被反擊打倒 | ghidra 0x15664-0x1566A fd2_execute_ai_physical_attack；ghidra 0x1E2D6-0x1E2F2 fd2_process_xp_and_level_up_for_char；ghidra 0x10FDD fd2_init_runtime_char_for_battle；repo program_info/known_bugs.md | 改成連結 | 原文沒有寫，補上。這一章的友軍是海防隊士兵與失控的哈瓦特，AI 類別都是 0，會攻擊。推論：正本的另一個起因是等級已滿，隊員在第 1 章練不到上限，所以沒有寫 |
 | 章名「孤島」在遊戲中看不到 | data FDTXT.DAT+0x1878-0x187D；ghidra 0x30545 fd2_render_save_slot_grid；src src/gfx/rndmenu.c:657-692 fd2_render_save_slot_grid；src src/field/chend1.c:21-27 fd2_chapter_01_end；repo cut_content/story.md | 改成連結 | 原文沒有寫，補上 |
 
-## L91-100 7:72d9f3351b41
+## L92-101 7:72d9f3351b41
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -96,7 +97,7 @@ commit：c8c84eab3
 | 三張地圖依序載入，換地圖時先改章節編號再初始化 | ghidra 0x32326-0x32330, 0x3252E-0x32538, 0x327EB-0x3281D fd2_chapter_01_init；src src/battle/btl_init.c:25-44 fd2_init_battle_state_for_chapter | 修改 | 原以 Phase A～D 稱呼；改成地圖與場景的名稱 |
 | 鏡頭、過場、對話三個函式的意義 | src src/field/chinit.c:52-188 fd2_chapter_01_init；src src/field/chtrans.c:50-110 fd2_cutscene_event_trigger；repo program_info/field.md | 改成連結 | 原在「Cutscene events」一節解釋腳本格式，正本在 field.md |
 
-## L102-117 12:b4edd1183c57
+## L103-118 12:b4edd1183c57
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -106,7 +107,7 @@ commit：c8c84eab3
 | 地點是戶外 | data FDFIELD.DAT[96]；data FDSHAP.DAT[64]；run 以自己的腳本拼出第 96 筆地圖第 43～50 列，是草地與山崖 | 修改 | 原稱 Phase B，沒有寫地點 |
 | 步驟 5～9：過場 0x65～0x69 與第 2～5 頁 | ghidra 0x32424-0x32524 fd2_chapter_01_init；ghidra 0x6349D-0x634D1；data FDTXT.DAT[33]+0x650-0xBCB | 修改 | 頁與過場的配對原來就正確，補上每一步在做什麼 |
 
-## L119-130 10:fa7ea425fc6b
+## L120-131 10:fa7ea425fc6b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -117,7 +118,7 @@ commit：c8c84eab3
 | 推論：單位 0x4B 是昏倒的悠妮 | infer 兩張地圖小圖的髮色與服裝相同，一躺一站，而且在同一格 (5,0x2C) 直接換成悠妮；data FDICON.B24+0x596CF-0x59875；data FDICON.B24+0xCB73-0xCD10；data FDFIELD.DAT[95]+0xE-0x1F；run 以自己的腳本解出 FDICON.B24 第 900～902 與 108 張圖 | 修改 | 原文沒有寫，補上並標明是推論；遊戲文字沒有寫明 |
 | 步驟 16、17：過場 0x5E～0x61 與第 6～9 頁，音樂淡出，過場 0x62 變暗 | ghidra 0x326D5-0x327E1 fd2_chapter_01_init；ghidra 0x63408-0x63492；data FDTXT.DAT[32]+0x27C-0x7E7 | 修改 | 同步驟 10 |
 
-## L132-140 8:f055f31d8e52
+## L133-141 8:f055f31d8e52
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -127,14 +128,14 @@ commit：c8c84eab3
 | 步驟 22：過場 5 讓單位 9 離開並離場 | ghidra 0x3290B-0x32917 fd2_chapter_01_init；ghidra 0x62A01-0x62A05；data FDFIELD.DAT[1]+0x105-0x11E | 修改 | 原寫「悠妮退場」；參數是單位編號，單位 9 是群組 2 的第二名盜賊 |
 | 步驟 23、24：第 2 頁、朝向、游標、金錢 | ghidra 0x32933-0x32969 fd2_chapter_01_init；data FDTXT.DAT[1]+0x1CC-0x485 | 保留 | |
 
-## L144-148 4:e810f8ace73d
+## L145-149 4:e810f8ace73d
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 第 9 頁、存回名單、章節改成 1 | ghidra 0x22F00-0x22F36 fd2_chapter_01_end；src src/save/save.c:34-70 fd2_save_runtime_char_to_template；data FDTXT.DAT[1]+0xD52-0x10DF | 保留 | |
 | 沒有過場與新角色，不檢查哈諾 | src src/field/chend1.c:21-27 fd2_chapter_01_end | 修改 | 補上不檢查哈諾 |
 
-## L152-164 12:2edf7e907274
+## L153-165 12:2edf7e907274
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -144,7 +145,7 @@ commit：c8c84eab3
 | 第 7 頁由事件 0x04、第 8 頁由頭目的掉落物顯示 | ghidra 0x34411-0x34419 fd2_chapter_event_handler_04__ch1_hawat_berserk；data FDFIELD.DAT[1]+0x205-0x207；src src/battle/btl_turn.c:1009-1013 fd2_process_battle_drop_entries | 修改 | 同上；這兩頁不是回合事件 |
 | 第 10 頁不會顯示 | src src/field/chinit.c:52-188 fd2_chapter_01_init；src src/field/chevt1.c:171-375；src src/field/chend1.c:21-27 fd2_chapter_01_end；repo cut_content/story.md | 改成連結 | 原把它算進回合事件引用的頁 |
 
-## L166-174 8:77cef338ab31
+## L167-175 8:77cef338ab31
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -153,7 +154,7 @@ commit：c8c84eab3
 | 第 32 筆第 0～9 頁的顯示處 | ghidra 0x32586, 0x325C1, 0x325FC, 0x32643, 0x3267E, 0x326C3, 0x326FE, 0x32739, 0x32774, 0x327AF fd2_chapter_01_init | 保留 | |
 | 第 32 筆第 10 頁不會顯示 | data FDTXT.DAT[32]+0x7E8-0x89B；ghidra 0x327A7-0x327EB fd2_chapter_01_init；repo cut_content/story.md | 改成連結 | 原文沒有寫，補上 |
 
-## L178-187 9:eda4c80c5cba
+## L179-188 9:eda4c80c5cba
 
 commit：c8c84eab3
 
@@ -167,7 +168,7 @@ commit：c8c84eab3
 | 事件 0x03 | ghidra 0x34377-0x343E1 fd2_chapter_event_handler_03__ch1_dialog_with_state；ghidra 0x62A06-0x62A1A；data FDFIELD.DAT[2]+0x74-0x8B | 修改 | 原寫「portrait race=6 swap」，實際是放置群組 6 |
 | 事件 0x04 與頭目的第 8 頁 | ghidra 0x343E2-0x34421 fd2_chapter_event_handler_04__ch1_hawat_berserk；data FDFIELD.DAT[1]+0x183-0x185；data FDFIELD.DAT[1]+0x205-0x207 | 修改 | 原只在「特殊機制」說明事件 0x04，沒有寫第 8 頁 |
 
-## L193-691 477:fff6fb35cc7e
+## L194-692 477:fff6fb35cc7e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
