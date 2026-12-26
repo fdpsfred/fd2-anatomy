@@ -28,7 +28,7 @@ TURN_EVENT_COUNT = 16
 TURN_EVENT_STRIDE = 3
 TURN_EVENT_BLOCK_SIZE = TURN_EVENT_COUNT * TURN_EVENT_STRIDE  # 48 bytes
 
-# Chapter event jump table at 0x00051B91 in FD2.LE (88 entries).
+# Chapter event jump table at 0x00051B91 in FD2.LE (90 entries).
 # handler_idx 0xFF is an entry without a handler. turn 0xFF with a handler is an entry whose turn
 # a story function writes during the battle.
 CHAPTER_EVENT_JUMP_TABLE: list[int] = [

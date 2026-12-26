@@ -9,7 +9,7 @@
 
 ### enum job_id：編號本身
 
-29 個職業全部列出。0x00–0x1A 的常數名是 `JOB_` 加 assets/proper_nouns.md「職業」的識別字（`JOB_DRAGON` = 0x00 … `JOB_UNKNOWN` = 0x1A），名稱是對照表的封閉事實（FDTXT.DAT 名稱頁），不需要逐個判斷；其他單位之後退回的同類常數可以直接取用，不必再改 header。
+29 個職業全部列出。0x00–0x1A 的常數名是 `JOB_` 加 assets/proper_nouns.md「職業」的識別字（`JOB_NONE` = 0x00 … `JOB_UNKNOWN` = 0x1A），名稱是對照表的封閉事實（FDTXT.DAT 名稱頁），不需要逐個判斷（唯一的例外是 0x00：它不是職業，名稱頁 0x96 是種族 0x0A「龍」的，所以叫 `JOB_NONE`，依據見 `requests/62-password_screen_and_job_none.md`）；其他單位之後退回的同類常數可以直接取用，不必再改 header。
 
 0x1B 與 0x1C 也是職業編號（依據逐項讀過）：
 

@@ -606,7 +606,7 @@ uint8 *fd2_get_job_allowed_items_table_entry(int job_id)
  * under their own conditions, borrow another job's row: JOB_SWORDSMAN
  * (0x116C4, 0x14175, 0x14BD5), JOB_GLADIATOR (0x18902),
  * JOB_DRAGON_KNIGHT (0x116D6, 0x14167, 0x142E1, 0x14BC7, 0x188F2), and
- * JOB_DRAGON pushed as a constant (0x15699, 0x159A5).
+ * JOB_NONE pushed as a constant (0x15699, 0x159A5).
  *
  * No range check: 0x4E560 MUL EDX keeps only the low 32 bits of
  * job_id * 0x14 in EAX, and 0x4E568 ADD EAX,EDX adds the table address,
@@ -711,10 +711,11 @@ const uint8 *fd2_get_cutscene_event_script(int event_id)
 #endif
 
 /* ----------------------------------------------------------------
- * fd2_get_orphan_packed3_table_entry @ 0x4DB84  (no callers)
+ * fd2_get_password_answer_entry @ 0x4DB84  (no callers)
  *
  * Returns the address of the idx-th 3-byte record of
- * data_fd2_orphan_packed3_table (100 records of three 6-bit values). The
+ * data_fd2_ui_password_answer_table (100 records of three 6-bit values,
+ * inferred to be the answers of the password screen). The
  * original has no caller: no CALL, jump or fixup refers to the entry
  * 0x4DB84, and no table holds its address.
  *
@@ -735,12 +736,12 @@ const uint8 *fd2_get_cutscene_event_script(int event_id)
  * #pragma aux modify line.
  *
  * Args:    idx  record index (read as a full 32-bit stack argument)
- * Returns: data_fd2_orphan_packed3_table + 3 * idx
+ * Returns: data_fd2_ui_password_answer_table + 3 * idx
  * ---------------------------------------------------------------- */
 #ifdef FD2_PORTABLE_C
-uint8 *fd2_get_orphan_packed3_table_entry(int idx)
+uint8 *fd2_get_password_answer_entry(int idx)
 {
-    return (uint8 *)(data_fd2_orphan_packed3_table + idx * 3);
+    return (uint8 *)(data_fd2_ui_password_answer_table + idx * 3);
 }
 #else
 extern uint8 *fd2_get_orphan_packed3_table_entry_body(void);
@@ -751,14 +752,14 @@ extern uint8 *fd2_get_orphan_packed3_table_entry_body(void);
     "xor eax,eax" \
     "mov ax,3" \
     "mul edx" \
-    "lea edx,dword ptr data_fd2_orphan_packed3_table" \
+    "lea edx,dword ptr data_fd2_ui_password_answer_table" \
     "add eax,edx" \
     "pop ebp" \
     value [eax] \
     modify [eax edx];
 
 #pragma off (check_stack)
-uint8 *fd2_get_orphan_packed3_table_entry(int idx)
+uint8 *fd2_get_password_answer_entry(int idx)
 {
     return fd2_get_orphan_packed3_table_entry_body();
 }

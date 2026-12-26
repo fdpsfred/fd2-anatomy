@@ -1587,7 +1587,7 @@ of such units.
 
 range_code (enum range_code) selects the shape:
   below RANGE_CODE_STRAIGHT_BASE -- a flood fill of range_code steps
-    over the movement costs of JOB_DRAGON
+    over the movement costs of JOB_NONE
     (fd2_init_movement_range_floodfill). When exclude_radius is not 0,
     every tile whose Manhattan distance from the centre is less than
     exclude_radius is then set back to BATTLE_TILE_NOT_IN_RANGE.
@@ -4223,7 +4223,7 @@ job_damage_tenths has an entry for every job_id a living unit can hold: the
 only field stores of runtime_char.job_id copy it from the character
 base table (0x10E84, 0x113B7), the enemy data table (0x10DDE) or the
 class promotion table (0x31573), and none of those tables holds
-JOB_DRAGON (0). An empty party slot is zeroed (0x10B06) but marked dead (0x10B13)
+JOB_NONE (0). An empty party slot is zeroed (0x10B06) but marked dead (0x10B13)
 and never a target, so index -1 is never formed. Jobs JOB_BLANK and
 JOB_UNKNOWN_1C do occur and read the last two entries.
 
@@ -5166,7 +5166,7 @@ Steps, in the original's order:
      of the unit's tile.
   3. The critical chance starts at the attacker job's entry in
      data_fd2_battle_job_crit_rate_table (index job_id - 1; no living unit
-     holds JOB_DRAGON, see fd2_calc_magic_damage). A weapon special:
+     holds JOB_NONE, see fd2_calc_magic_damage). A weapon special:
      ITEM_SPECIAL_CRIT_BONUS adds special_chance to it;
      ITEM_SPECIAL_POISON draws the RNG and, when rng % 100 <
      special_chance, sets the defender's status_turns[STATUS_POISON]
@@ -9753,7 +9753,7 @@ Steps, in the original's order:
      of the unit's tile.
   3. The critical chance starts at the attacker job's entry in
      data_fd2_battle_job_crit_rate_table (index job_id - 1; no living unit
-     holds JOB_DRAGON, see fd2_calc_magic_damage). A weapon special:
+     holds JOB_NONE, see fd2_calc_magic_damage). A weapon special:
      ITEM_SPECIAL_CRIT_BONUS adds special_chance to it;
      ITEM_SPECIAL_POISON draws the RNG and, when rng % 100 <
      special_chance, sets the defender's status_turns[STATUS_POISON]
@@ -12963,32 +12963,40 @@ Args (cdecl, void return):
   tile_y    -- battle map tile y of the destination.
 
 === 00033faf [PLATE]
-fd2_set_confirm_wait_done_flag @ 0x33FAF
+fd2_set_confirm_check_done_flag @ 0x33FAF
 
-Unconditionally set data_fd2_ui_confirm_wait_done_flag (byte @ 0x53A44) to 1.
+Unconditionally set data_fd2_ui_confirm_check_done_flag (byte @ 0x53A44) to 1.
 
 Sole caller fd2_game_main_loop runs this in a
-  while (data_fd2_ui_confirm_wait_done_flag == 0) fd2_set_confirm_wait_done_flag();
-spin on the action/confirm (Space/Enter) key path. Because the flag is
+  while (data_fd2_ui_confirm_check_done_flag == 0) fd2_set_confirm_check_done_flag();
+loop on the action/confirm (Space/Enter) key path: check again until the
+check is passed. Because the flag is
 BSS-cleared at load and this setter always writes 1, the loop body runs
 exactly once -- on the first confirm press while the skip
 count is zero -- latching the flag 0 -> 1; later confirm presses skip it.
 The flag has exactly one reader (that loop condition) and one writer
 (this function).
 
-=== 00033fc1 [PLATE]
-fd2_fill_palette_blink_pattern_6byte @ 0x33FC1
+It checks nothing. Inferred: this is where the check of the password
+screen (fd2_render_password_screen) used to stand.
 
-Write six consecutive palette indices to output_buffer_addr. The
-sequence starts at the first index of input_index's group of 8
-(input_index & 0xF8), moved on by 2 when input_index falls in the
-second half of its group (input_index % 8 is 4..7):
-  out[i] = (input_index & 0xF8) + (0 or 2) + i,  i = 0..5
-Only the low byte of input_index enters the first index, so the
-largest value written is 0xF8 + 2 + 5 = 0xFF.
+=== 00033fc1 [PLATE]
+fd2_build_password_options @ 0x33FC1
+
+Write six consecutive tile numbers to option_tiles. The sequence
+starts at the first number of answer_tile's group of 8
+(answer_tile & 0xF8), moved on by 2 when answer_tile falls in the
+second half of its group (answer_tile % 8 is 4..7):
+  out[i] = (answer_tile & 0xF8) + (0 or 2) + i,  i = 0..5
+so the six always include answer_tile itself. Only its low byte enters
+the first number, and the largest value written is 0xF8 + 2 + 5 = 0xFF.
+
+The use is inferred: six is the number of options
+fd2_render_password_screen draws (PASSWORD_OPTION_COUNT), and the
+answers in data_fd2_ui_password_answer_table are tile numbers 0..0x3F.
 
 The remainder is a signed int % 8 (0x33FE5-0x33FEA: SAR EDX,0x1F,
-IDIV); a negative input_index leaves a remainder of at most 0, so it
+IDIV); a negative answer_tile leaves a remainder of at most 0, so it
 never takes the +2.
 
 The original has no caller: nothing in the program refers to the
@@ -13000,36 +13008,40 @@ CL and DL (0x33FD7-0x33FDB, 0x33FF2, 0x33FF4) and adds them in DH
 store reuses that register as the index (0x33FFE).
 
 === 00034010 [PLATE]
-fd2_render_battle_preview_screen @ 0x34010
+fd2_render_password_screen @ 0x34010
 
-Compose a battle preview screen on a copy of the background
-src_framebuffer and show it. Every tile is a 24x24 RLE tile drawn
-with fd2_blit_24x24_tile_to_battle_grid_position into a private
-malloc'd SCREEN_SIZE canvas with pitch SCREEN_PITCH, in this order:
-  - the chapter number chapter_id printed with "%02d" (format string
-    at 0x502E8), each of its two digits d as tile
-    BATTLE_PREVIEW_DIGIT_TILE_BASE + d of tile_atlas_base, tens at
-    (0x96, 0x4B) and ones at (0xA2, 0x4B);
-  - the BATTLE_PREVIEW_PLAYER_TILE_COUNT tiles whose indices are the
-    bytes of player_tiles, tile i at (i * 0x19 + 0x56, 0x84);
-  - the enemy_count tiles whose indices are the bytes of enemy_tiles,
-    tile i at (i * 0x20 + 0x74, 0x61);
+Compose the password screen on a copy of the background picture and
+show it. Every tile is a 24x24 RLE tile drawn with
+fd2_blit_24x24_sheet_tile_at_pos into a private malloc'd SCREEN_SIZE
+canvas with pitch SCREEN_PITCH, in this order:
+  - question_number printed with "%02d" (format string at 0x502E8),
+    each of its two digits d as tile PASSWORD_DIGIT_TILE_BASE + d of
+    tile_atlas_base, tens at (0x96, 0x4B) and ones at (0xA2, 0x4B);
+  - the PASSWORD_OPTION_COUNT tiles to choose from, whose indices are
+    the bytes of option_tiles, tile i at (i * 0x19 + 0x56, 0x84);
+  - the picked_count tiles already picked, whose indices are the bytes
+    of picked_tiles, tile i at (i * 0x20 + 0x74, 0x61);
   - the cursor brackets (CURSOR_SPRITE_BRACKETS of the sheet at
-    data_fd2_cursor_highlight_sprite_sheet_ptr) on player slot
+    data_fd2_cursor_highlight_sprite_sheet_ptr) on option
     cursor_slot, at (cursor_slot * 0x19 + 0x56, 0x84).
 The canvas is then copied to SCREEN_BASE and freed. Tile indices are
 not range-checked; nothing is returned.
 
-Both loops count with a single byte, so an enemy_count above 255
-never ends the enemy loop (the index wraps). Only the first two
-characters "%02d" prints are drawn; a chapter_id that prints with more
+What the screen is for is inferred: the positions fit the picture in
+FDOTHER.DAT entry 0x61, whose text asks for a password, and entry 0x60
+holds 64 small people and, from tile 0x40, the ten digits. No code
+loads either entry.
+
+Both loops count with a single byte, so a picked_count above 255
+never ends the second loop (the index wraps). Only the first two
+characters "%02d" prints are drawn; a question_number that prints with more
 than three characters is written past the 4-byte digits buffer.
 
 The original has no caller: no CALL, jump or fixup refers to the
 entry 0x34010.
 
 === 0003415e [PLATE]
-fd2_blit_24x24_tile_to_battle_grid_position @ 0x3415E
+fd2_blit_24x24_sheet_tile_at_pos @ 0x3415E
 
 Draw 24x24 RLE tile tile_index of a tile sheet at pixel (dst_x, dst_y)
 of the buffer dst_buffer, whose rows are dst_row_stride bytes apart.
@@ -13041,11 +13053,11 @@ fd2_tile_blit_24x24_passthrough, which copies its pixels unchanged and
 leaves transparent runs untouched; dst_row_stride is also its pitch.
 Nothing is returned.
 
-Its only caller, fd2_render_battle_preview_screen,
+Its only caller, fd2_render_password_screen,
 calls it from 5 call sites with dst_row_stride = SCREEN_PITCH: the
-tens and ones digits of the chapter number (0x34085, 0x340A4), the
-player tile row (0x340CB), the enemy tile row (0x340FF) and the
-reserved-position cursor brackets (0x34132). That caller itself has
+tens and ones digits of the question number (0x34085, 0x340A4), the
+options (0x340CB), the tiles already picked (0x340FF) and the cursor
+brackets (0x34132). That caller itself has
 no caller in the original.
 
 === 0003419c [PLATE]
@@ -22489,10 +22501,11 @@ ANSI modf. Stores the integer part of x (cut toward zero by __CHP) in *ipart and
 fractional part x - *ipart. For an infinite x the returned part is a NaN.
 
 === 0004db84 [PLATE]
-fd2_get_orphan_packed3_table_entry @ 0x4DB84  (no callers)
+fd2_get_password_answer_entry @ 0x4DB84  (no callers)
 
 Returns the address of the idx-th 3-byte record of
-data_fd2_orphan_packed3_table (100 records of three 6-bit values). The
+data_fd2_ui_password_answer_table (100 records of three 6-bit values,
+inferred to be the answers of the password screen). The
 original has no caller: no CALL, jump or fixup refers to the entry
 0x4DB84, and no table holds its address.
 
@@ -22513,7 +22526,7 @@ C caller to show otherwise the declaration in table.h has no
 #pragma aux modify line.
 
 Args:    idx  record index (read as a full 32-bit stack argument)
-Returns: data_fd2_orphan_packed3_table + 3 * idx
+Returns: data_fd2_ui_password_answer_table + 3 * idx
 
 === 0004db9c [PLATE]
 fd2_apply_palette_remap_run @ 0x4DB9C
@@ -24013,7 +24026,7 @@ path search as their cost table. Callers pass a unit's job_id or,
 under their own conditions, borrow another job's row: JOB_SWORDSMAN
 (0x116C4, 0x14175, 0x14BD5), JOB_GLADIATOR (0x18902),
 JOB_DRAGON_KNIGHT (0x116D6, 0x14167, 0x142E1, 0x14BC7, 0x188F2), and
-JOB_DRAGON pushed as a constant (0x15699, 0x159A5).
+JOB_NONE pushed as a constant (0x15699, 0x159A5).
 
 No range check: 0x4E560 MUL EDX keeps only the low 32 bits of
 job_id * 0x14 in EAX, and 0x4E568 ADD EAX,EDX adds the table address,
@@ -25239,13 +25252,13 @@ applies to are those of data_fd2_battle_tile_attr_ap_modifier_table
 (0x1EDEC-0x1EE04).
 
 === 00051a42 [PLATE]
-data_fd2_ui_confirm_wait_skip_count @ 0x51A42
+data_fd2_ui_confirm_check_skip_count @ 0x51A42
 
 Number of Space or Enter presses that fd2_game_main_loop still handles without
-running its wait for data_fd2_ui_confirm_wait_done_flag. Each press decrements it
+running its check loop on data_fd2_ui_confirm_check_done_flag. Each press decrements it
 down to 0 (0x11892-0x1189B); nothing sets it again.
 
-It has no effect on the game: no press is dropped, and the wait it holds back
+It has no effect on the game: no press is dropped, and the loop it holds back
 sets the flag itself and ends at once.
 
 === 00051a43 [PLATE]
@@ -26090,7 +26103,7 @@ data_fd2_battle_job_crit_rate_table @ 0x5239B
 
 Base critical hit chance of each job, in percent. Index: job_id - 1 (0x1ED38-0x1ED3D,
 0x2A00F-0x2A014), so entry 0 is JOB_SWORDSMAN and the last one JOB_UNKNOWN_1C;
-JOB_DRAGON (0) has no entry. A weapon with ITEM_SPECIAL_CRIT_BONUS adds its
+JOB_NONE (0) has no entry. A weapon with ITEM_SPECIAL_CRIT_BONUS adds its
 special_chance (0x1EE17-0x1EE20). A critical hit halves the defender's DP
 (0x1EEF5-0x1EF6A).
 
@@ -27665,12 +27678,12 @@ fd2_blit_animated_tile_at_pos applies only the STEP_2 rule. It has no effect
 on the background picture.
 
 === 00053a44 [PLATE]
-data_fd2_ui_confirm_wait_done_flag @ 0x53A44
+data_fd2_ui_confirm_check_done_flag @ 0x53A44
 
 Becomes 1 at the first Space or Enter that fd2_game_main_loop handles while
-data_fd2_ui_confirm_wait_skip_count is 0, and is never cleared again.
+data_fd2_ui_confirm_check_skip_count is 0, and is never cleared again.
 
-The only reader is the loop there that calls fd2_set_confirm_wait_done_flag
+The only reader is the loop there that calls fd2_set_confirm_check_done_flag
 until the flag is set (0x118A3), so it has no effect on the game.
 
 === 00053a45 [PLATE]
@@ -27681,7 +27694,8 @@ Array of runtime_char that the battle and menu code indexes by unit number;
 entries, allocated by fd2_load_chapter_battle_data (0x109CE) and
 fd2_load_save_and_init_engine (0x102B6); the first
 data_fd2_battle_runtime_char_count entries are in use.
-fd2_title_attract_and_main_menu allocates 2 entries for its scene (0x1FA73).
+fd2_title_attract_and_main_menu allocates 2 entries that nothing reads or
+writes (0x1FA73); the next user frees them.
 Between chapters fd2_chapter_transition_menu frees it, and while a town
 facility or the recruitment screen runs, the pointer is borrowed for the
 party roster (data_fd2_shared_menu_party_roster_buffer_ptr, 0x2CCCC,
@@ -29943,11 +29957,13 @@ image_header (0x4E459) and reloaded as the column count of every row
 (0x4E46C).
 
 === 00060181 [PLATE]
-data_fd2_orphan_packed3_table @ 0x60181
+data_fd2_ui_password_answer_table @ 0x60181
 
-100 records of 3 bytes, every byte in 0..0x3F. The meaning is unknown: the only
-reference is fd2_get_orphan_packed3_table_entry, which returns the address of record
-idx and is never called.
+100 records of 3 bytes, every byte in 0..0x3F. The only reference is
+fd2_get_password_answer_entry, which returns the address of record idx and is
+never called, so the use is inferred: the answers of the password screen
+(fd2_render_password_screen), one record per two-digit question number, three
+tile numbers of the 64 small people in FDOTHER.DAT entry 0x60.
 
 === 000602ad [PLATE]
 data_fd2_battle_item_effect_table @ 0x602AD
@@ -29992,7 +30008,7 @@ AI_PATHFIND_EXTENDED_STEPS (28) steps can still cross one such tile.
 The row is not always the unit's own job: a flying unit uses JOB_DRAGON_KNIGHT, and
 達克塞 (CHAR_DAKSE) uses JOB_GLADIATOR when the player moves him (0x18902) and
 JOB_SWORDSMAN when the AI walks him (0x14BD5, 0x14175) or he is teleported
-(0x116C4). The JOB_DRAGON row is 1 everywhere; fd2_compute_aoe_targets and
+(0x116C4). The JOB_NONE row is 1 everywhere; fd2_compute_aoe_targets and
 fd2_ai_score_offensive_spell use it to measure ranges that terrain does not shorten
 (0x14852, 0x159A5).
 

@@ -378,7 +378,7 @@ const class_promotion_data_entry data_fd2_battle_class_promotion_data_table[36] 
  * The row is not always the unit's own job: a flying unit uses JOB_DRAGON_KNIGHT, and
  * 達克塞 (CHAR_DAKSE) uses JOB_GLADIATOR when the player moves him (0x18902) and
  * JOB_SWORDSMAN when the AI walks him (0x14BD5, 0x14175) or he is teleported
- * (0x116C4). The JOB_DRAGON row is 1 everywhere; fd2_compute_aoe_targets and
+ * (0x116C4). The JOB_NONE row is 1 everywhere; fd2_compute_aoe_targets and
  * fd2_ai_score_offensive_spell use it to measure ranges that terrain does not shorten
  * (0x14852, 0x159A5). */
 const uint8 data_fd2_battle_movement_cost_table[580] = {

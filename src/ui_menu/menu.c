@@ -244,13 +244,13 @@ int /* enum play_loop_result */ fd2_game_main_loop(void)
 
     if ((scancode == SCANCODE_SPACE) || (scancode == SCANCODE_ENTER)) {
         /* if (x) rather than x != 0: CMP byte [mem],0 @ 0x11892 / 0x118A3 */
-        if (data_fd2_ui_confirm_wait_skip_count) {
-            data_fd2_ui_confirm_wait_skip_count =
-                data_fd2_ui_confirm_wait_skip_count - 1;
+        if (data_fd2_ui_confirm_check_skip_count) {
+            data_fd2_ui_confirm_check_skip_count =
+                data_fd2_ui_confirm_check_skip_count - 1;
         }
         else {
-            while (!data_fd2_ui_confirm_wait_done_flag) {
-                fd2_set_confirm_wait_done_flag();
+            while (!data_fd2_ui_confirm_check_done_flag) {
+                fd2_set_confirm_check_done_flag();
             }
         }
 
@@ -665,15 +665,15 @@ int /* enum inline_action_result */ fd2_player_inline_action_menu_dispatch(int c
 
 /* ---- file-scope data owned by menu.c ---- */
 
-/* data_fd2_ui_confirm_wait_skip_count @ 0x51A42
+/* data_fd2_ui_confirm_check_skip_count @ 0x51A42
  *
  * Number of Space or Enter presses that fd2_game_main_loop still handles without
- * running its wait for data_fd2_ui_confirm_wait_done_flag. Each press decrements it
+ * running its check loop on data_fd2_ui_confirm_check_done_flag. Each press decrements it
  * down to 0 (0x11892-0x1189B); nothing sets it again.
  *
- * It has no effect on the game: no press is dropped, and the wait it holds back
+ * It has no effect on the game: no press is dropped, and the loop it holds back
  * sets the flag itself and ends at once. */
-uint8  data_fd2_ui_confirm_wait_skip_count = 3;
+uint8  data_fd2_ui_confirm_check_skip_count = 3;
 
 /* data_fd2_chapter_pending_event_handler_idx @ 0x51A8F
  *

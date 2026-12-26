@@ -667,7 +667,7 @@ int fd2_ai_walk_to_target_tile(uint32 target_x, uint32 target_y,
  *
  * range_code (enum range_code) selects the shape:
  *   below RANGE_CODE_STRAIGHT_BASE -- a flood fill of range_code steps
- *     over the movement costs of JOB_DRAGON
+ *     over the movement costs of JOB_NONE
  *     (fd2_init_movement_range_floodfill). When exclude_radius is not 0,
  *     every tile whose Manhattan distance from the centre is less than
  *     exclude_radius is then set back to BATTLE_TILE_NOT_IN_RANGE.
@@ -699,7 +699,7 @@ int fd2_compute_aoe_targets(uint32 center_x, uint32 center_y,
     match_count = 0;
     if ((int)range_code < (int)RANGE_CODE_STRAIGHT_BASE) {
         fd2_init_movement_range_floodfill(
-            (uint32)fd2_get_movement_cost_table_for_job(JOB_DRAGON),
+            (uint32)fd2_get_movement_cost_table_for_job(JOB_NONE),
             center_x, center_y, range_code,
             (uint32)data_fd2_battle_tile_map_ptr,
             (uint32)data_fd2_tile_attribute_table_ptr);

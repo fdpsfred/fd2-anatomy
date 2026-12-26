@@ -13,8 +13,8 @@ I:0001185e:1	plain_value	寫進 `data_fd2_battle_next_ready_unit_search_idx` 的
 I:00011868:1	flag_value	ECX 的「已找到角色」旗標真值 1	0001180b,00011841,00011843,00011868	agent	0x1180B 以 XOR ECX,ECX 設為假，找到並平移游標後設成 1；0x11841 TEST ECX,ECX 不為 0 時不再處理其他角色，當布林用
 I:00011884:1	named_const	`SCANCODE_SPACE`	00011884,00011887,00011892	agent	比較 fd2_wait_for_input_with_idle 回傳的掃描碼，相等時跳到 0x11892 的確認／行動分支 【中性寫法】Space 鍵的掃描碼 0x39；src/ 寫成字面值 0x39，沒有具名常數
 I:00011889:1	named_const	`SCANCODE_ENTER`	00011889,0001188c,000119b5	agent	掃描碼（callee 已把 0xE0 與 Insert 改成 0x1C）：相等時落到 0x11892 的確認分支，不相等時跳到 0x119B5 繼續比較 【中性寫法】Enter 鍵的掃描碼 0x1C；src/ 寫成字面值 0x1c，沒有具名常數
-I:00011892:1	plain_value	`data_fd2_ui_confirm_wait_skip_count`（uint8）與 0 比較	00011892,00011899,0001189b	agent	計數不為 0 時 DEC 減 1 並跳過等待章節初始化的迴圈；0 的比較
-I:000118a3:1	flag_value	`data_fd2_ui_confirm_wait_done_flag`（uint8）的假值 0	000118a3,000118aa,000118ac,000118b1	agent	旗標為 0 時呼叫 fd2_set_confirm_wait_done_flag（其紀錄：把旗標寫成 1）後再判斷，直到為真；旗標當布林用
+I:00011892:1	plain_value	`data_fd2_ui_confirm_check_skip_count`（uint8）與 0 比較	00011892,00011899,0001189b	agent	計數不為 0 時 DEC 減 1 並跳過等待章節初始化的迴圈；0 的比較
+I:000118a3:1	flag_value	`data_fd2_ui_confirm_check_done_flag`（uint8）的假值 0	000118a3,000118aa,000118ac,000118b1	agent	旗標為 0 時呼叫 fd2_set_confirm_check_done_flag（其紀錄：把旗標寫成 1）後再判斷，直到為真；旗標當布林用
 I:000118bc:1	named_const	`(uint32)CHAR_IDX_NONE`	000118b3,000118bc,000118bf,000118c1	agent	callee 紀錄：沒有活著的角色在游標格時回傳 −1；相等時進入戰場指令選單迴圈 【中性寫法】fd2_find_char_at_cursor_pos 回傳的「游標格沒有角色」哨兵 −1；src/ 寫成字面值 0xffffffff
 I:000118ce:1	named_const	`(uint32)FIELD_COMMAND_CLOSED`	000118c1-000118d5	agent	callee 紀錄：1 表示取消或完成；結果為 0 時 0x118CC 重呼叫，為 1 時 0x118D3 XOR EBX,EAX 改成 0，其餘（−1 離開戰場）原樣以 EAX 回傳 【中性寫法】fd2_field_command_menu_loop 的結果碼 1；src/ 寫成字面值 1，沒有具名常數
 I:000118da:1	stride_part	角色索引乘 `RUNTIME_CHAR_SIZE`（0x50）分解中的 SHL 2（×4）	000118b8,000118da-000118e8	agent	EAX 與 EDX 都是游標格角色索引，SHL 2 後 ADD EAX,EDX 得 ×5，再 SHL 4 成 ×0x50，加上 `data_fd2_battle_runtime_char_array_ptr`

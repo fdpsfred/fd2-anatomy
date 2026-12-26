@@ -439,7 +439,7 @@ extern const uint8 *const data_fd2_chapter_cutscene_event_script_ptr_table_106[1
 
 extern const chapter_town_metadata_entry data_fd2_chapter_town_metadata_table[26];         /* 0x6238D */
 extern const spell_learning_entry data_fd2_battle_spell_learning_table[20];                  /* 0x626B3 */
-extern const uint8 data_fd2_orphan_packed3_table[300];                   /* 0x60181  3B per entry (orphan) */
+extern const uint8 data_fd2_ui_password_answer_table[300];               /* 0x60181  3B per entry, never read */
 
 /* ---- src/table/table.c ---- */
 const item_effect *fd2_get_item_effect_entry(int item_id);
@@ -469,6 +469,6 @@ uint8 *fd2_get_movement_cost_table_for_job(int job_id);
 #pragma aux fd2_get_movement_cost_table_for_job modify [eax ebx ecx edx];
 const uint8 *fd2_get_cutscene_event_script(int event_id);
 #pragma aux fd2_get_cutscene_event_script modify [eax ebx ecx edx];
-uint8 *fd2_get_orphan_packed3_table_entry(int idx);
+uint8 *fd2_get_password_answer_entry(int idx);
 
 #endif /* TABLE_H */

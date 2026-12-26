@@ -921,7 +921,7 @@ class CodeData(unittest.TestCase):
 
 # ---------------------------------------------------------------- vs the original --------
 # the data symbols ticket 73 changed and checked byte by byte against the original
-TICKET73_DATA = ["data_fd2_battle_item_effect_table", "data_fd2_orphan_packed3_table",
+TICKET73_DATA = ["data_fd2_battle_item_effect_table", "data_fd2_ui_password_answer_table",
                  "data_fd2_battle_teleport_dest_world_x", "data_fd2_battle_teleport_dest_world_y"]
 
 

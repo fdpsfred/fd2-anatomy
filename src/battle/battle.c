@@ -318,7 +318,7 @@ int fd2_apply_damage_and_award_xp(uint32 target_idx, uint32 base_damage)
  * only field stores of runtime_char.job_id copy it from the character
  * base table (0x10E84, 0x113B7), the enemy data table (0x10DDE) or the
  * class promotion table (0x31573), and none of those tables holds
- * JOB_DRAGON (0). An empty party slot is zeroed (0x10B06) but marked dead (0x10B13)
+ * JOB_NONE (0). An empty party slot is zeroed (0x10B06) but marked dead (0x10B13)
  * and never a target, so index -1 is never formed. Jobs JOB_BLANK and
  * JOB_UNKNOWN_1C do occur and read the last two entries.
  * ---------------------------------------------------------------- */
@@ -462,7 +462,7 @@ int fd2_check_char_is_flying(uint32 char_idx)
  *      of the unit's tile.
  *   3. The critical chance starts at the attacker job's entry in
  *      data_fd2_battle_job_crit_rate_table (index job_id - 1; no living unit
- *      holds JOB_DRAGON, see fd2_calc_magic_damage). A weapon special:
+ *      holds JOB_NONE, see fd2_calc_magic_damage). A weapon special:
  *      ITEM_SPECIAL_CRIT_BONUS adds special_chance to it;
  *      ITEM_SPECIAL_POISON draws the RNG and, when rng % 100 <
  *      special_chance, sets the defender's status_turns[STATUS_POISON]
@@ -1087,7 +1087,7 @@ int fd2_check_can_default_attack_target(uint32 char_idx,
  *      of the unit's tile.
  *   3. The critical chance starts at the attacker job's entry in
  *      data_fd2_battle_job_crit_rate_table (index job_id - 1; no living unit
- *      holds JOB_DRAGON, see fd2_calc_magic_damage). A weapon special:
+ *      holds JOB_NONE, see fd2_calc_magic_damage). A weapon special:
  *      ITEM_SPECIAL_CRIT_BONUS adds special_chance to it;
  *      ITEM_SPECIAL_POISON draws the RNG and, when rng % 100 <
  *      special_chance, sets the defender's status_turns[STATUS_POISON]

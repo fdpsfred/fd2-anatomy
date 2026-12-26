@@ -450,22 +450,26 @@ void fd2_clear_all_chars_acted_flag(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_set_confirm_wait_done_flag @ 0x33FAF
+ * fd2_set_confirm_check_done_flag @ 0x33FAF
  *
- * Unconditionally set data_fd2_ui_confirm_wait_done_flag (byte @ 0x53A44) to 1.
+ * Unconditionally set data_fd2_ui_confirm_check_done_flag (byte @ 0x53A44) to 1.
  *
  * Sole caller fd2_game_main_loop runs this in a
- *   while (data_fd2_ui_confirm_wait_done_flag == 0) fd2_set_confirm_wait_done_flag();
- * spin on the action/confirm (Space/Enter) key path. Because the flag is
+ *   while (data_fd2_ui_confirm_check_done_flag == 0) fd2_set_confirm_check_done_flag();
+ * loop on the action/confirm (Space/Enter) key path: check again until the
+ * check is passed. Because the flag is
  * BSS-cleared at load and this setter always writes 1, the loop body runs
  * exactly once -- on the first confirm press while the skip
  * count is zero -- latching the flag 0 -> 1; later confirm presses skip it.
  * The flag has exactly one reader (that loop condition) and one writer
  * (this function).
+ *
+ * It checks nothing. Inferred: this is where the check of the password
+ * screen (fd2_render_password_screen) used to stand.
  * ---------------------------------------------------------------- */
-void fd2_set_confirm_wait_done_flag(void)
+void fd2_set_confirm_check_done_flag(void)
 {
-    data_fd2_ui_confirm_wait_done_flag = 1;
+    data_fd2_ui_confirm_check_done_flag = 1;
 }
 
 /* ----------------------------------------------------------------
@@ -523,11 +527,11 @@ void *fd2_convert_battle_tiles_to_24px(void)
     return sheet;
 }
 
-/* data_fd2_ui_confirm_wait_done_flag @ 0x53A44
+/* data_fd2_ui_confirm_check_done_flag @ 0x53A44
  *
  * Becomes 1 at the first Space or Enter that fd2_game_main_loop handles while
- * data_fd2_ui_confirm_wait_skip_count is 0, and is never cleared again.
+ * data_fd2_ui_confirm_check_skip_count is 0, and is never cleared again.
  *
- * The only reader is the loop there that calls fd2_set_confirm_wait_done_flag
+ * The only reader is the loop there that calls fd2_set_confirm_check_done_flag
  * until the flag is set (0x118A3), so it has no effect on the game. */
-uint8  data_fd2_ui_confirm_wait_done_flag;
+uint8  data_fd2_ui_confirm_check_done_flag;

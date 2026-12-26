@@ -23,7 +23,7 @@
 | `dlgtab.c` | 是／否選項框的圖號、商店對話的文字頁 | `data_fd2_dialog_shop_inventory_full_dialog_text_id_table` @ 0x5265F | `dialog`、`ui_menu` |
 | `strtab.c` | 記憶體不足與找不到檔案的訊息、資源檔名、數字格式字串 | `data_fd2_string_resource_filename_fdtxt_dat` @ 0x51A43 | `anim`、`audio`、`dialog`、`field`、`gfx`、`life`、`rsrc`、`spell`、`ui_menu` |
 | `uitab.c` | 復活費用、第二種轉職所需的道具、城鎮設施選單的選項位置 | `data_fd2_ui_per_job_revive_cost_table` @ 0x5266B | `anim`、`gfx`、`input`、`ui_menu` |
-| `orphan.c` | 沒有程式使用的表，見「沒有用到的存取函式」 | `data_fd2_orphan_packed3_table` @ 0x60181 | `table` |
+| `orphan.c` | 沒有程式使用的表，見「沒有用到的存取函式」 | `data_fd2_ui_password_answer_table` @ 0x60181 | `table` |
 
 經存取函式取用的表都在 `.object3`，落在 0x60181～0x634D1。其餘的資料都在 `.object2`，只有循環變色的調色盤（0x60003）與
 尋路的堆疊（0x60079）例外，它們也在 `.object3`。
@@ -86,6 +86,7 @@
 
 ### 沒有用到的存取函式
 
-`fd2_get_orphan_packed3_table_entry` @ 0x4DB84 回傳 `data_fd2_orphan_packed3_table`（0x60181～0x602AC）的第 `idx` 筆，每筆
+`fd2_get_password_answer_entry` @ 0x4DB84 回傳 `data_fd2_ui_password_answer_table`（0x60181～0x602AC）的第 `idx` 筆，每筆
 3 bytes，共 100 筆。原版沒有任何程式呼叫這個函式，執行檔的資料中也沒有它的位址，所以也不會被間接呼叫。沒有其他程式引用這張表。
-表的用途不明；每個 byte 都不超過 0x3F。
+每個 byte 都不超過 0x3F。推論這張表是密碼輸入畫面 100 題的答案，每筆是三個小人物的圖塊編號（`FDOTHER.DAT` 第 0x60 筆），
+見 [fdother.md](../resource_info/fdother.md#沒有使用的內容)。

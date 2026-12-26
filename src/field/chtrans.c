@@ -677,7 +677,8 @@ free_snapshot:
  * entries, allocated by fd2_load_chapter_battle_data (0x109CE) and
  * fd2_load_save_and_init_engine (0x102B6); the first
  * data_fd2_battle_runtime_char_count entries are in use.
- * fd2_title_attract_and_main_menu allocates 2 entries for its scene (0x1FA73).
+ * fd2_title_attract_and_main_menu allocates 2 entries that nothing reads or
+ * writes (0x1FA73); the next user frees them.
  * Between chapters fd2_chapter_transition_menu frees it, and while a town
  * facility or the recruitment screen runs, the pointer is borrowed for the
  * party roster (data_fd2_shared_menu_party_roster_buffer_ptr, 0x2CCCC,

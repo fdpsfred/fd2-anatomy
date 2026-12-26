@@ -60,7 +60,7 @@
 
 0x13 是全透明、程式碼沒有用到，不取名（enum 註解說明）。模式值（1～6）沿用 object2_000514ca 的 `enum cursor_overlay_mode`，本單位只在 enum 註解引用它的常數名。
 
-`fd2_blit_24x24_at_window_relative_pos` 的第 3 個參數改成 `uint32 /* enum cursor_sprite */ sprite_idx`。同一份 sprite 表的另外兩個讀者（fd2_render_recruitment_select_screen 0x31F27-0x31F2D 直接讀位移表第 0 項、fd2_render_battle_preview_screen 0x3412A 推入索引 0）都只用 0x00，不在本單位的候選中，交給別處（見「交出的事項」）。
+`fd2_blit_24x24_at_window_relative_pos` 的第 3 個參數改成 `uint32 /* enum cursor_sprite */ sprite_idx`。同一份 sprite 表的另外兩個讀者（fd2_render_recruitment_select_screen 0x31F27-0x31F2D 直接讀位移表第 0 項、fd2_render_password_screen 0x3412A 推入索引 0）都只用 0x00，不在本單位的候選中，交給別處（見「交出的事項」）。
 
 ## 型別、長度、邊界與依據
 
@@ -81,7 +81,7 @@
 ## 交出的事項
 
 - 給 object2_00053a4d：`data_fd2_cursor_highlight_sprite_sheet_ptr` 所指的資源開頭 6 byte 是 uint16 寬（24）、高（24）、sprite 數（0x14），不是簽名；它的套用清單中 `src/include/gfx.h` 與 `src/life/main.c` 的註解「6-byte signature」要改成這個說法。這份紀錄「設計」第 1 部分說其他同型資源也是「6 byte 簽名 + 位移表」，本單位只核對了 FDOTHER.DAT 第 1 項，其他資源的開頭是什麼要在整批訂型別時逐一核對。依據：00025c7d-00025c92, 00012779-00012783
-- 給 rest_gfx_rndmenu（或逐函式改寫）：fd2_render_battle_preview_screen 在 0x3412A 推入的 0（I:0003412a:0，第 1 階段歸為 `plain_value`「tile 索引 0」）是同一份 sprite 表（0x3412C 推入 [0x53A4D]）的索引，畫的是四角括號，應寫成 CURSOR_SPRITE_BRACKETS，類別應改為 `named_const`；fd2_render_recruitment_select_screen 0x31F27-0x31F2D 讀位移表第 0 項（M:00031f2d:R），src/gfx/rndmenu.c 寫成 `+ 6` 的位址運算，逐函式改寫時可改寫成以 CURSOR_SPRITE_BRACKETS 索引位移表。依據：0003412a, 0003412c, 00031f27-00031f2d
+- 給 rest_gfx_rndmenu（或逐函式改寫）：fd2_render_password_screen 在 0x3412A 推入的 0（I:0003412a:0，第 1 階段歸為 `plain_value`「tile 索引 0」）是同一份 sprite 表（0x3412C 推入 [0x53A4D]）的索引，畫的是四角括號，應寫成 CURSOR_SPRITE_BRACKETS，類別應改為 `named_const`；fd2_render_recruitment_select_screen 0x31F27-0x31F2D 讀位移表第 0 項（M:00031f2d:R），src/gfx/rndmenu.c 寫成 `+ 6` 的位址運算，逐函式改寫時可改寫成以 CURSOR_SPRITE_BRACKETS 索引位移表。依據：0003412a, 0003412c, 00031f27-00031f2d
 - 給逐函式改寫：src/gfx/rndscene.c fd2_paint_cursor_overlay_pattern 的函式標頭「Sprite indices map to fdother's cursor sprite atlas」可改為引用 `enum cursor_sprite`，並說明模式 4、5 的中心格畫方框；本單位不動函式標頭（plate 由標頭產生）。依據：00012392, 000124c5
 
 ## 套用

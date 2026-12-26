@@ -33,7 +33,7 @@
 **保留字面值的五筆。**
 
 - 兩個 tick 門檻：fd2_update_palette_cycle_anim 的 2（0x4DFDA `CMP AX,2`／0x4DFDE JC，16 bit 無號差值小於 2 就不前進）與 fd2_tick_map_anim_phases 的 4（0x12995 `CMP EAX,4`／0x12998 JG，有號差值大於 4 才前進）。兩者都只在各自函式的一個比較中出現，運算式本身（tick 差值與一個 tick 數比較）已經說明意義，取名不會更好讀，保留字面值。
-- fd2_fill_palette_blink_pattern_6byte 的遮罩 0xF8（0x33FDB `AND CH,0xF8`）、除數 8（0x33FDE 存進堆疊槽、0x33FEA `IDIV dword ptr [ESP]`）與位移 2（0x33FF2 `MOV CL,2`）：三個數是同一條算式「base = 索引 & 0xF8；餘數 = 索引 % 8；餘數大於 3 時多加 2」的係數，函式標頭已寫出整條算式；這個函式沒有任何呼叫者（Ghidra 中沒有任何指向入口 0x33FC1 的引用），這幾個數所描述的色盤配置無從由其他程式碼印證，取名只能重述數字，保留字面值。
+- fd2_build_password_options 的遮罩 0xF8（0x33FDB `AND CH,0xF8`）、除數 8（0x33FDE 存進堆疊槽、0x33FEA `IDIV dword ptr [ESP]`）與位移 2（0x33FF2 `MOV CL,2`）：三個數是同一條算式「base = 索引 & 0xF8；餘數 = 索引 % 8；餘數大於 3 時多加 2」的係數，函式標頭已寫出整條算式；這個函式沒有任何呼叫者（Ghidra 中沒有任何指向入口 0x33FC1 的引用），這幾個數所描述的色盤配置無從由其他程式碼印證，取名只能重述數字，保留字面值。
 **退回的四筆。**
 
 - fd2_update_palette_cycle_anim 的 VGA DAC 寫入索引埠 0x3C8（0x4E010 `MOV DX,0x3C8`，0x4E016 OUT，0x4E017 `INC DX` 成為資料埠 0x3C9）：埠位址的詞彙屬於 `param_outp`（outp 的第 1 個參數，全遊戲 50 多處），這一筆在 src/ 可攜 C 版的寫法正是 `outp(VGA_DAC_WRITE_INDEX_PORT, palette_idx)` 的第 1 個引數（組語版照原版寫 `mov dx,3c8h`），由該單位統一決定寫法。
@@ -126,7 +126,7 @@ enum palette_cycle {
    - fd2_update_palette_cycle_anim：`palette_idx = 0xE0;` 改成 `palette_idx = PALETTE_CYCLE_FIRST_INDEX;`；`for (i = 0; i < 16; i++) {` 改成 `for (i = 0; i < (int)PALETTE_CYCLE_ENTRY_COUNT; i++) {`。同函式的 `< 2`、`outp(0x3C8, ...)`、`outp(0x3C9, ...)` 不動。
    - fd2_interpolate_palette_range_toward_color：三處 `* (int)blend / 0x28 + tgt);` 都改成 `* (int)blend / (int)PALETTE_BLEND_FULL + tgt);`。
    - fd2_play_palette_fade_in：`for (subtract = 0x40; subtract >= 0; subtract--) {` 改成 `for (subtract = VGA_DAC_LEVEL_COUNT; subtract >= 0; subtract--) {`。
-   - fd2_tick_map_anim_phases（`delta > 4`）、fd2_fill_palette_blink_pattern_6byte（`% 8`、`bump = 2`、`& 0xF8`）、fd2_play_palette_fade_to_black（`subtract < 0x40`，屬於 `rest_rsrc_rsrc` 的 key）都不動。
+   - fd2_tick_map_anim_phases（`delta > 4`）、fd2_build_password_options（`% 8`、`bump = 2`、`& 0xF8`）、fd2_play_palette_fade_to_black（`subtract < 0x40`，屬於 `rest_rsrc_rsrc` 的 key）都不動。
 3. tests/ 與其他 .c 沒有要改的地方（新增的常數只用在上列各行；沒有改名）。
 
 ### 手動
@@ -146,12 +146,12 @@ enum palette_cycle {
 | expr:INT_MULT | 0x28 | 1 | PALETTE_BLEND_FULL | 000286d3, 0002870c, 00028737, 00028762 | 混合程度的滿刻度（有號除數），src/ 寫成 (int)PALETTE_BLEND_FULL |
 | expr:INT_SUB | 0x2 | 1 | 2 | 0004dfd3-0004dfde | 色盤循環動畫的 tick 門檻，只在這一個比較出現，保留字面 |
 | expr:INT_SUB | 0x4 | 1 | 4 | 0001298f-00012998 | 環境色盤動畫的 tick 門檻（差值大於 4 才前進），只在這一個比較出現，保留字面 |
-| local:fd2_fill_palette_blink_pattern_6byte:bVar3 | 0x2 | 1 | 2 | 00033fed-00033ff2, 00033ffa | 閃爍圖樣算式的位移，函式沒有呼叫者，保留字面 |
+| local:fd2_build_password_options:bVar3 | 0x2 | 1 | 2 | 00033fed-00033ff2, 00033ffa | 閃爍圖樣算式的位移，函式沒有呼叫者，保留字面 |
 | local:fd2_play_palette_fade_in:uVar1 | 0x40 | 1 | VGA_DAC_LEVEL_COUNT | 0001f530, 0001f537-0001f53f, 0001f551-0001f554 | 淡入的亮度減量起點：減去後每個分量都是 0 |
 | local:fd2_set_full_vga_palette_to_color:idx | 0x100 | 1 | VGA_DAC_ENTRY_COUNT | 000203d7, 00020413-0002041a | 色盤項目數，有號比較，src/ 寫成 (int)VGA_DAC_ENTRY_COUNT |
 | local:fd2_update_palette_cycle_anim:color_iter | 0x10 | 1 | PALETTE_CYCLE_ENTRY_COUNT | 0004e009, 0004e021 | 每個畫格寫入的色盤項目數；與畫格數 PALETTE_CYCLE_FRAME_COUNT 同值不同義 |
 | local:fd2_update_palette_cycle_anim:palette_idx | 0xe0 | 1 | PALETTE_CYCLE_FIRST_INDEX | 0004e00e, 0004e014-0004e016, 0004e01f | 循環色盤區段的第一個索引 |
-| stack:fd2_fill_palette_blink_pattern_6byte | 0x8 | 1 | 8 | 00033fde-00033fea | 閃爍圖樣算式的除數，函式沒有呼叫者，保留字面 |
+| stack:fd2_build_password_options | 0x8 | 1 | 8 | 00033fde-00033fea | 閃爍圖樣算式的除數，函式沒有呼叫者，保留字面 |
 
 ## 個別決定
 

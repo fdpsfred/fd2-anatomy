@@ -50,7 +50,7 @@ commit：c530ae994
 | 0x1B 的名稱頁是兩個全形空白 | data FDTXT.DAT[0]；src src/include/common.h:562 | 保留 | |
 | 0x1C 的名稱與 0x1A 相同，都是「？？？」 | data FDTXT.DAT[0]；src src/include/common.h:561-563 | 修改 | 原文說 0x1C 超出名稱表的範圍，又說它的名稱頁是「？？？」，前後矛盾；它有自己的名稱頁 |
 
-## L65-66 2:9808e841279f
+## L66-67 2:9808e841279f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -58,20 +58,20 @@ commit：c530ae994
 | 每人只能轉一次 | ghidra 0x317EB-0x317EE fd2_build_promotion_candidates_with_targets；ghidra 0x31576-0x3157A fd2_run_class_promotion_menu_main | 修改 | 補上；轉職後的形態編號在 0x20 以上，不再符合條件 |
 | 帶著道具會轉成對應的職業，道具用掉；沒有帶就是一般轉職 | ghidra 0x31800-0x31827 fd2_build_promotion_candidates_with_targets；ghidra 0x3150F-0x3153D fd2_run_class_promotion_menu_main | 修改 | 同上 |
 
-## L68-76 9:6444e5c71ad6
+## L69-77 9:6444e5c71ad6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 七種轉職道具適用的角色、原職業與轉職後的職業 | compare 轉職物品 | 修改 | 原文有的寫角色、有的寫職業，改成兩欄都列；原有的對應全部正確 |
 
-## L78-80 2:eb393d3a4ed7
+## L79-81 2:eb393d3a4ed7
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 悠妮同時帶兩種道具時轉職成召喚師，只用掉精靈契印 | ghidra 0x31823-0x31846 fd2_build_promotion_candidates_with_targets；ghidra 0x3150F-0x31538 fd2_run_class_promotion_menu_main | 修改 | 原文沒有寫，補上 |
 | 全部路線見 `class_promotion.md` | repo assets/tables/class_promotion.md | 改成連結 | 新增的指引，逐筆路線的正本在那裡 |
 
-## L84-93 9:1597c55c374d
+## L85-94 9:1597c55c374d
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -85,7 +85,7 @@ commit：c530ae994
 | 走路音效的種類與間隔由職業決定，飛行單位除外 | ghidra 0x2C9FB-0x2CAB7 fd2_tick_walk_step_footstep_sfx；src src/anim/aniui.c:39-75 fd2_tick_walk_step_footstep_sfx | 修改 | 同上 |
 | 封咒術、毒擊術、麻庳術的經驗值直接用目標的等級，不加 30 | src src/spell/spelleff.c:1165-1176 fd2_cast_status_inflict_spell | 修改 | 補上例外 |
 
-## L95-99 4:9e7c447fd29b
+## L96-100 4:9e7c447fd29b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

@@ -11,7 +11,7 @@
 
 | 值 | 常數 | 呼叫點（指令位址，函式）與用法 |
 | --- | --- | --- |
-| 0x00 | `JOB_DRAGON` | 0x15699 fd2_ai_score_item_use（回傳值沒用到，0x156A7 起 EAX 被覆寫）、0x159A5 fd2_ai_score_offensive_spell（0x159AF 存到 [ESP+0x3C]）、0x14852 fd2_compute_aoe_targets（0x1485C 推入當 0x4E040 fd2_init_movement_range_floodfill 的第 1 個參數）：都以龍這一列當範圍洪水填充的消耗表。龍這一列 20 個地形類別的消耗全是 1（read_memory 0x61646），所以範圍擴散不受地形阻擋 |
+| 0x00 | `JOB_NONE` | 0x15699 fd2_ai_score_item_use（回傳值沒用到，0x156A7 起 EAX 被覆寫）、0x159A5 fd2_ai_score_offensive_spell（0x159AF 存到 [ESP+0x3C]）、0x14852 fd2_compute_aoe_targets（0x1485C 推入當 0x4E040 fd2_init_movement_range_floodfill 的第 1 個參數）：都以龍這一列當範圍洪水填充的消耗表。龍這一列 20 個地形類別的消耗全是 1（read_memory 0x61646），所以範圍擴散不受地形阻擋 |
 | 0x13 | `JOB_DRAGON_KNIGHT` | 0x142E1 fd2_ai_score_physical_attack、0x14BC7 fd2_ai_walk_to_target_tile、0x14167 fd2_ai_seek_optimal_position、0x188F2 fd2_player_action_menu_loop、0x116D6 fd2_wait_for_action_target_input：`fd2_check_char_is_flying`（0x1F183）回傳非 0 時以龍騎士這一列取代自己的職業（0x142DD `TEST EAX,EAX`／0x142DF `JZ` 後 0x142E1 `MOV EAX,0x13`；0x14163-0x14167、0x14BC3-0x14BC7、0x188EE-0x188F2、0x116D2-0x116D6 同型）。龍騎士這一列（0x61646 + 0x13 × 0x14）除地形類別 5 的消耗是 0x14 外全是 1 |
 | 0x01 | `JOB_SWORDSMAN` | 0x14175 fd2_ai_seek_optimal_position、0x14BD5 fd2_ai_walk_to_target_tile（runtime_char +0x08 `char_id` 為 0x1C 時，0x1416C／0x14BCC 讀 +0x08、0x14170／0x14BD0 `CMP EAX,0x1c`），0x116C4 fd2_wait_for_action_target_input（+0x07 `form_id` 為 0x1C 時，0x116BA-0x116C2）：達克塞改用劍士這一列 |
 | 0x10 | `JOB_GLADIATOR` | 0x18902 fd2_player_action_menu_loop（0x188F9 讀 +0x07 `form_id`、0x188FD `CMP EAX,0x1c`、0x18900 `JNZ`）：達克塞改用鬥士這一列 |
@@ -30,7 +30,7 @@
 
 followups.tsv 沒有第 1 階段留給本票的線索。其他紀錄交給本單位的事項：
 
-1. rebuild_info/records/data/object3_00060000.md「交出的事項」給 params_table_table 那一則（I:000159a5:0，0x159A5）：成立。0x159A5 `PUSH 0x0`、0x159A7 `CALL 0x4e555`、0x159AF `MOV [ESP+0x3C],EAX`，是職業編號 0，本單位寫成 `JOB_DRAGON`（「決定」值 0x0 那一組）。
+1. rebuild_info/records/data/object3_00060000.md「交出的事項」給 params_table_table 那一則（I:000159a5:0，0x159A5）：成立。0x159A5 `PUSH 0x0`、0x159A7 `CALL 0x4e555`、0x159AF `MOV [ESP+0x3C],EAX`，是職業編號 0，本單位寫成 `JOB_NONE`（「決定」值 0x0 那一組）。
 2. rebuild_info/records/data/consts_job_id.md「交出的事項」中「傳給 `fd2_get_movement_cost_table_for_job` 的職業（params_table_table；0x18902 用 0x10、0x116C4 用 1）」：成立。0x18902 `MOV EBX,0x10`／0x18907 `PUSH EBX`／0x18908 `CALL 0x4e555` 是 `JOB_GLADIATOR`；0x116C4 `MOV BL,0x1`、0x116D8 `MOVZX EAX,BL`、0x116DB `PUSH EAX`、0x116DC `CALL 0x4e555` 是 `JOB_SWORDSMAN`；同一參數的 0x0、0x13 也一併改用 `enum job_id`。
 3. rebuild_info/records/data/consts_promotion.md「交出的事項」給 params_table_table 那一則（I:0004e493:1，fd2_get_class_promotion_data_entry 0x4E493 `SUB EAX,0x20`）：該 key 已由 consts_promotion 認領成 `PROMOTED_FORM_BASE`，而且不在本單位目前的候選中（records.tsv 沒有它），本單位不寫它的列，不重複認領。
 4. rebuild_info/records/data/consts_char_id.md「交出的事項」提到 src/battle/btl_aitg.c 兩處 `pChar[8] == 0x1C`（0x14170、0x14BD0 的 `CMP EAX,0x1c`）：那兩個 0x1C 是角色編號，不是本單位的參數常數，也不在本單位候選中；本單位的套用只換同一行中指定給職業變數的值，不碰 `0x1C`。
@@ -48,13 +48,13 @@ followups.tsv 沒有第 1 階段留給本票的線索。其他紀錄交給本單
 src/ 修改只把字面值換成 `enum job_id` 的常數名並改一段註解，不新增定義，FD2.EXE 應逐 byte 不變。`enum job_id` 已在 HEAD 的 src/include/common.h，下列各檔都經由 `fd2.h` 取得（btl_aisc.c、btl_aitg.c、input.c、menu.c 所在子系統已在使用 common.h 的常數）。行號是 HEAD 的行號，以引號中的原文定位；每項只替換引號中指定的那一段，同一行的其他文字（例如 `pChar[8] == 0x1C`）不動，讓其他單位對同一行的替換互不重疊。
 
 1. `src/battle/btl_aisc.c`：
-   - fd2_ai_score_offensive_spell 第 261 行 `fd2_get_movement_cost_table_for_job(0);` → `fd2_get_movement_cost_table_for_job(JOB_DRAGON);`
-   - fd2_ai_score_item_use 第 361 行 `fd2_get_movement_cost_table_for_job(0);` → `fd2_get_movement_cost_table_for_job(JOB_DRAGON);`
+   - fd2_ai_score_offensive_spell 第 261 行 `fd2_get_movement_cost_table_for_job(0);` → `fd2_get_movement_cost_table_for_job(JOB_NONE);`
+   - fd2_ai_score_item_use 第 361 行 `fd2_get_movement_cost_table_for_job(0);` → `fd2_get_movement_cost_table_for_job(JOB_NONE);`
    - fd2_ai_score_physical_attack 第 510 行 `movement_class = 0x13;` → `movement_class = JOB_DRAGON_KNIGHT;`
 2. `src/battle/btl_aitg.c`：
    - fd2_ai_walk_to_target_tile 第 434 行 `mvclass = 0x13;` → `mvclass = JOB_DRAGON_KNIGHT;`
    - fd2_ai_walk_to_target_tile 第 435 行中的 `mvclass = 1;` → `mvclass = JOB_SWORDSMAN;`（只換這一段）
-   - fd2_compute_aoe_targets 第 587 行 `fd2_get_movement_cost_table_for_job(0);` → `fd2_get_movement_cost_table_for_job(JOB_DRAGON);`
+   - fd2_compute_aoe_targets 第 587 行 `fd2_get_movement_cost_table_for_job(0);` → `fd2_get_movement_cost_table_for_job(JOB_NONE);`
    - fd2_ai_seek_optimal_position 第 696 行 `movement_class = 0x13;` → `movement_class = JOB_DRAGON_KNIGHT;`
    - fd2_ai_seek_optimal_position 第 698 行 `movement_class = 1;` → `movement_class = JOB_SWORDSMAN;`
 3. `src/input/input.c` fd2_wait_for_action_target_input：
@@ -73,7 +73,7 @@ src/ 修改只把字面值換成 `enum job_id` 的常數名並改一段註解，
    ```
     * for job_id (one cost byte per tile attribute class). job_id is a job index
     * 0..0x1C (JOB_COUNT jobs); callers that borrow another job's row still pass
-    * a job id (JOB_DRAGON_KNIGHT, JOB_GLADIATOR, JOB_SWORDSMAN or JOB_DRAGON).
+    * a job id (JOB_DRAGON_KNIGHT, JOB_GLADIATOR, JOB_SWORDSMAN or JOB_NONE).
     * The returned pointer is then
    ```
    第 148 行（`handed to the flood-fill ...`）與其他行不動。
@@ -94,7 +94,7 @@ src/ 修改只把字面值換成 `enum job_id` 的常數名並改一段註解，
 | 位置 | 值 | 筆數 | src/ 寫法 | 依據 | 說明 |
 | --- | --- | --- | --- | --- | --- |
 | param:fd2_get_movement_cost_table_for_job#0 | 0x13 | 5 | JOB_DRAGON_KNIGHT | 000142dd-000142ed, 00014163-0001417b, 00014bc3-00014bdb, 000188ee-00018908, 000116d2-000116dc, 0004e558-0004e568 | 職業編號 0x13 龍騎士：免疫判定成立時借用龍騎士的移動消耗列 |
-| param:fd2_get_movement_cost_table_for_job#0 | 0x0 | 3 | JOB_DRAGON | 00014852-0001485d, 00015699-000156a7, 000159a5-000159af, 0004e558-0004e568 | 職業編號 0 龍：取龍的移動消耗列（全為 1）當範圍洪水填充的消耗表 |
+| param:fd2_get_movement_cost_table_for_job#0 | 0x0 | 3 | JOB_NONE | 00014852-0001485d, 00015699-000156a7, 000159a5-000159af, 0004e558-0004e568 | 職業編號 0（沒有單位使用）：取全為 1 的移動消耗列當範圍洪水填充的消耗表 |
 | param:fd2_get_movement_cost_table_for_job#0 | 0x1 | 3 | JOB_SWORDSMAN | 00014170-0001417b, 00014bd0-00014bdb, 000116bf-000116dc, 0004e558-0004e568 | 職業編號 1 劍士：達克塞借用劍士的移動消耗列 |
 | param:fd2_get_movement_cost_table_for_job#0 | 0x10 | 1 | JOB_GLADIATOR | 000188f9-00018908, 0004e558-0004e568 | 職業編號 0x10 鬥士：達克塞借用鬥士的移動消耗列 |
 
@@ -112,10 +112,10 @@ src/ 修改只把字面值換成 `enum job_id` 的常數名並改一段註解，
 | I:00014167:1 | JOB_DRAGON_KNIGHT | 職業編號 0x13 龍騎士：免疫判定成立時借用龍騎士的移動消耗列 |
 | I:00014175:1 | JOB_SWORDSMAN | 職業編號 1 劍士：達克塞借用劍士的移動消耗列 |
 | I:000142e1:1 | JOB_DRAGON_KNIGHT | 職業編號 0x13 龍騎士：免疫判定成立時借用龍騎士的移動消耗列 |
-| I:00014852:0 | JOB_DRAGON | 職業編號 0 龍：取龍的移動消耗列（全為 1）當範圍洪水填充的消耗表 |
+| I:00014852:0 | JOB_NONE | 職業編號 0（沒有單位使用）：取全為 1 的移動消耗列當範圍洪水填充的消耗表 |
 | I:00014bc7:1 | JOB_DRAGON_KNIGHT | 職業編號 0x13 龍騎士：免疫判定成立時借用龍騎士的移動消耗列 |
 | I:00014bd5:1 | JOB_SWORDSMAN | 職業編號 1 劍士：達克塞借用劍士的移動消耗列 |
-| I:00015699:0 | JOB_DRAGON | 職業編號 0 龍：取龍的移動消耗列（全為 1）當範圍洪水填充的消耗表 |
-| I:000159a5:0 | JOB_DRAGON | 職業編號 0 龍：取龍的移動消耗列（全為 1）當範圍洪水填充的消耗表 |
+| I:00015699:0 | JOB_NONE | 職業編號 0（沒有單位使用）：取全為 1 的移動消耗列當範圍洪水填充的消耗表 |
+| I:000159a5:0 | JOB_NONE | 職業編號 0（沒有單位使用）：取全為 1 的移動消耗列當範圍洪水填充的消耗表 |
 | I:000188f2:1 | JOB_DRAGON_KNIGHT | 職業編號 0x13 龍騎士：免疫判定成立時借用龍騎士的移動消耗列 |
 | I:00018902:1 | JOB_GLADIATOR | 職業編號 0x10 鬥士：達克塞借用鬥士的移動消耗列 |

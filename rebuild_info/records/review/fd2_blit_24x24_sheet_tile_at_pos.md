@@ -1,4 +1,4 @@
-# fd2_blit_24x24_tile_to_battle_grid_position
+# fd2_blit_24x24_sheet_tile_at_pos
 
 判斷者：agent
 

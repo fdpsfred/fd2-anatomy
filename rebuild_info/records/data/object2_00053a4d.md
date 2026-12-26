@@ -320,7 +320,7 @@ ASSERT_SIZE(char_spawn_pos_table, 8);   /* header plus one entry */
  *   tile = base + *(int32 *)(base + 6 + tile_idx * 4)
  * fd2_blit_24x24_at_window_relative_pos draws the tile its caller names;
  * fd2_render_recruitment_select_screen and
- * fd2_render_battle_preview_screen draw tile 0.
+ * fd2_render_password_screen draw tile 0.
  * Declared as an address (uint32): as a pointer, the compiler loads the
  * tile index before this global in fd2_blit_24x24_at_window_relative_pos,
  * where the original loads the global first.

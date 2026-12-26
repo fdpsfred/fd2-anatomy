@@ -1,4 +1,4 @@
-# fd2_set_confirm_wait_done_flag
+# fd2_set_confirm_check_done_flag
 
 判斷者：agent
 

@@ -558,18 +558,22 @@ void fd2_play_palette_fade_to_black(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_fill_palette_blink_pattern_6byte @ 0x33FC1
+ * fd2_build_password_options @ 0x33FC1
  *
- * Write six consecutive palette indices to output_buffer_addr. The
- * sequence starts at the first index of input_index's group of 8
- * (input_index & 0xF8), moved on by 2 when input_index falls in the
- * second half of its group (input_index % 8 is 4..7):
- *   out[i] = (input_index & 0xF8) + (0 or 2) + i,  i = 0..5
- * Only the low byte of input_index enters the first index, so the
- * largest value written is 0xF8 + 2 + 5 = 0xFF.
+ * Write six consecutive tile numbers to option_tiles. The sequence
+ * starts at the first number of answer_tile's group of 8
+ * (answer_tile & 0xF8), moved on by 2 when answer_tile falls in the
+ * second half of its group (answer_tile % 8 is 4..7):
+ *   out[i] = (answer_tile & 0xF8) + (0 or 2) + i,  i = 0..5
+ * so the six always include answer_tile itself. Only its low byte enters
+ * the first number, and the largest value written is 0xF8 + 2 + 5 = 0xFF.
+ *
+ * The use is inferred: six is the number of options
+ * fd2_render_password_screen draws (PASSWORD_OPTION_COUNT), and the
+ * answers in data_fd2_ui_password_answer_table are tile numbers 0..0x3F.
  *
  * The remainder is a signed int % 8 (0x33FE5-0x33FEA: SAR EDX,0x1F,
- * IDIV); a negative input_index leaves a remainder of at most 0, so it
+ * IDIV); a negative answer_tile leaves a remainder of at most 0, so it
  * never takes the +2.
  *
  * The original has no caller: nothing in the program refers to the
@@ -580,19 +584,18 @@ void fd2_play_palette_fade_to_black(void)
  * (0x33FF8-0x33FFC); i < 6 widens i once (MOVZX at 0x34003), and the
  * store reuses that register as the index (0x33FFE).
  * ---------------------------------------------------------------- */
-void fd2_fill_palette_blink_pattern_6byte(int input_index,
-                                          uint32 output_buffer_addr)
+void fd2_build_password_options(int answer_tile, uint32 option_tiles)
 {
     uint8 bump;
     uint8 base;
     uint8 i;
 
     bump = 0;
-    base = (uint8)input_index & 0xF8;
-    if (input_index % 8 > 3) {
+    base = (uint8)answer_tile & 0xF8;
+    if (answer_tile % 8 > 3) {
         bump = 2;
     }
     for (i = 0; i < 6; i++) {
-        ((uint8 *)output_buffer_addr)[i] = (uint8)(base + bump + i);
+        ((uint8 *)option_tiles)[i] = (uint8)(base + bump + i);
     }
 }

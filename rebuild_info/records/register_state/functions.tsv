@@ -11,7 +11,7 @@ fd2_ani_decoder_chunk_sparse_set_run_byte	ani_decode	00036c2c, 00036c3d-00036c44
 fd2_ani_decoder_chunk_sparse_copy_literal	ani_decode	00036c56, 00036c67-00036c6b, 00036c70-00036c75, 00036caf-00036cbc	agent	分派函式 `fd2_ani_decoder_decode_frame_bytes` 在 00036caf 把串流位址放進 ESI、00036cb2 以 LODSB 讀命令 byte 後經表 `data_fd2_animation_ani_decoder_frame_dispatch_table` 間接呼叫（00036cbc）；本函式的 LODSW／LODSB 與 REP MOVSW／MOVSB 從那個 ESI 讀並推進。
 fd2_ani_decoder_set_target_buffer	-	00036c80-00036c95	agent	參數全部從堆疊讀（PUSH EBP／MOV EBP,ESP 之後的 [EBP+n]），入口不讀任何傳入的暫存器；三個值寫進全域 0x52760、0x52762、0x52766，與 ANI 解碼那一組只經這三個全域相關，不經暫存器。呼叫者都不是手寫組語函式。
 fd2_ani_decoder_decode_frame_bytes	ani_decode	00036ca4, 00036caf-00036cc6	agent	把串流位址放進 ESI（00036caf），每輪以 LODSB 讀命令 byte（00036cb2）後間接呼叫處理函式（00036cbc），不重新載入 ESI：十個處理函式都從這個 ESI 讀資料並推進，下一輪由推進後的位置繼續。自己的兩個參數從堆疊讀（00036ca4、00036caf），呼叫者不是手寫組語函式。
-fd2_get_orphan_packed3_table_entry	-	0004db87-0004db98	agent	參數全部從堆疊讀（PUSH EBP／MOV EBP,ESP 之後的 [EBP+n]），入口不讀任何傳入的暫存器；結果只以 EAX 傳回；沒有任何呼叫者，也不呼叫別人。
+fd2_get_password_answer_entry	-	0004db87-0004db98	agent	參數全部從堆疊讀（PUSH EBP／MOV EBP,ESP 之後的 [EBP+n]），入口不讀任何傳入的暫存器；結果只以 EAX 傳回；沒有任何呼叫者，也不呼叫別人。
 fd2_apply_palette_remap_run	-	0004dba1-0004dba7	agent	參數全部從堆疊讀（PUSH EBP／MOV EBP,ESP 之後的 [EBP+n]），入口不讀任何傳入的暫存器；沒有回傳值，ESI、EDI 自己保存。呼叫者都不是手寫組語函式。
 fd2_save_compute_checksum	-	0004dbbe-0004dbc3, 0004dbd2	agent	參數全部從堆疊讀（PUSH EBP／MOV EBP,ESP 之後的 [EBP+n]），入口不讀任何傳入的暫存器；結果只以 EAX 傳回（0004dbd2 之前 EBX 是自己清零的累加器）。呼叫者都不是手寫組語函式。
 fd2_save_crypt_buffer	-	0004dbdd-0004dbe5	agent	參數全部從堆疊讀（PUSH EBP／MOV EBP,ESP 之後的 [EBP+n]），入口不讀任何傳入的暫存器；沒有回傳值。呼叫者都不是手寫組語函式。

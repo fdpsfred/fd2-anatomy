@@ -47,10 +47,10 @@
 - 0x3053E 重讀章節 ID、0x30545 `ADD EAX,0x226`，經 0x3054B 跳到共用尾段 0x304BA 推入文字資源、0x304C0 呼叫 `fd2_display_dialog_scene`：章節副標頁是章節 ID + 0x226（0x226「孤島」到 0x243「傳說的終章」）。命名 `GAME_TEXT_CHAPTER_SUBTITLE_BASE = 0x226`。
 - `fd2_render_shop_item_grid` 0x2DD1B `ADD EAX,0xb5`：EAX 是本格的道具編號（0x2DD17 讀框架 −0x18，0x2DF16 寫入），結果是頁編號（0x2DD20-0x2DD27）：`GAME_TEXT_ITEM_NAME_BASE`。
 
-**7. 戰鬥預覽畫面：新增 `enum battle_preview_layout`（`src/include/gfx.h`），沿用 `CURSOR_SPRITE_BRACKETS`。** `fd2_render_battle_preview_screen`（沒有直接呼叫者）把每個圖塊都交給 `fd2_blit_24x24_tile_to_battle_grid_position`，第 2 個參數是第 1 個參數指向的圖集中的圖塊索引：
+**7. 戰鬥預覽畫面：新增 `enum password_screen_layout`（`src/include/gfx.h`），沿用 `CURSOR_SPRITE_BRACKETS`。** `fd2_render_password_screen`（沒有直接呼叫者）把每個圖塊都交給 `fd2_blit_24x24_sheet_tile_at_pos`，第 2 個參數是第 1 個參數指向的圖集中的圖塊索引：
 
-- 0x34071-0x3407B 把 `sprintf("%02d")` 得到的兩個 ASCII 數字各減 0x30，0x34080 與 0x3409F `ADD EAX,0x40` 後推入（0x34083、0x340A2）：數字 d 的圖塊是 0x40 + d。命名 `BATTLE_PREVIEW_DIGIT_TILE_BASE = 0x40`。
-- 0x340AC 計數歸零，0x340D7 `MOVZX EAX,byte ptr [ESP+4]`、0x340DC `CMP EAX,0x6`／0x340DF `JL`：上排畫 6 個我方圖塊，每個是第 4 個參數陣列的一個 byte（0x340C5）。命名 `BATTLE_PREVIEW_PLAYER_TILE_COUNT = 6`。這個函式沒有呼叫者，陣列由誰填、是否正好 6 個元素無法從呼叫端確認；名稱只說「畫的我方圖塊數」，這是 asm 可以確定的。
+- 0x34071-0x3407B 把 `sprintf("%02d")` 得到的兩個 ASCII 數字各減 0x30，0x34080 與 0x3409F `ADD EAX,0x40` 後推入（0x34083、0x340A2）：數字 d 的圖塊是 0x40 + d。命名 `PASSWORD_DIGIT_TILE_BASE = 0x40`。
+- 0x340AC 計數歸零，0x340D7 `MOVZX EAX,byte ptr [ESP+4]`、0x340DC `CMP EAX,0x6`／0x340DF `JL`：上排畫 6 個我方圖塊，每個是第 4 個參數陣列的一個 byte（0x340C5）。命名 `PASSWORD_OPTION_COUNT = 6`。這個函式沒有呼叫者，陣列由誰填、是否正好 6 個元素無法從呼叫端確認；名稱只說「畫的我方圖塊數」，這是 asm 可以確定的。
 - 0x3412A `PUSH 0x0`、0x3412C 推入 `data_fd2_cursor_highlight_sprite_sheet_ptr`（[0x53A4D]）：游標精靈表的第 0 張，四角括號，寫成 `CURSOR_SPRITE_BRACKETS`（已審核通過的 param_fd2_blit_24x24_at_window_relative_pos 交給本單位的事項）。這筆（I:0003412a:0）第 1 階段歸為 `plain_value`，本設計認領（「## 個別決定」）。
 
 ## 型別、長度、邊界與依據
@@ -85,7 +85,7 @@ followups.tsv 沒有任何一則。已 commit 的設計紀錄中交給本單位�
 - 給編排者（共用定義）：本單位新增 `enum menu_list_row_geometry`（ui_menu.h，`MENU_LIST_ROW_HEIGHT = 0x1A`）與 `enum save_slot_count`（save.h）。同批未 commit 的 rest_ui_menu_shop、rest_ui_menu_chintro、rest_ui_menu_promote、rest_save_save 等單位若對選單清單的列距 26（例如 src/ui_menu/ 中游標框的列位置）或 slot 數 4 另取名稱，請定案為同一個名稱並以逐字相同的段落沿用。依據 0x2DC2C、0x2EB6C、0x2EC7C、0x30BB7、0x3116A、0x2DF47、0x304C9。
 - 給第 36 張（逐函式改寫）：
   - `fd2_render_recruitment_select_screen` 0x31F27-0x31F2D（M:00031f2d:R）讀游標精靈表位移表第 0 項，src/gfx/rndmenu.c 第 1001-1002 行寫成 `+ 6` 的位址運算，可改寫成以 `CURSOR_SPRITE_BRACKETS` 索引位移表（param_fd2_blit_24x24_at_window_relative_pos 的交出事項）。
-  - `fd2_render_battle_preview_screen` 的兩個迴圈計數是框架上的 byte（0x340AC `MOV byte ptr [ESP+4],0x0`、0x340D3 `INC byte ptr [ESP+4]`、0x340D7 `MOVZX`；0x340E1-0x3410B 同樣），src/ 宣告成 `int32 i`；改寫時依 asm 決定計數的型別。
+  - `fd2_render_password_screen` 的兩個迴圈計數是框架上的 byte（0x340AC `MOV byte ptr [ESP+4],0x0`、0x340D3 `INC byte ptr [ESP+4]`、0x340D7 `MOVZX`；0x340E1-0x3410B 同樣），src/ 宣告成 `int32 i`；改寫時依 asm 決定計數的型別。
   - rndmenu.c 各函式標頭中的 0x1A、0x202、0x226、0xA000E、0xAD430、0x40 等字面值說法可改用本設計的常數名；標頭是 plate 的正本，本設計不動它。
 
 ## 套用
@@ -116,11 +116,11 @@ enum save_slot_count {
 3. **src/include/gfx.h**：下面整段若檔中還沒有，就插在 HEAD 已有的一行 `/* ---- globals ---- */` 之前（前後各留一個空行）；已有就確認逐字相同後跳過，不同就停下回報 blocked：
 
 ```c
-/* Battle preview screen (fd2_render_battle_preview_screen):
+/* Battle preview screen (fd2_render_password_screen):
  * tiles of the atlas passed as its first argument. */
-enum battle_preview_layout {
-    BATTLE_PREVIEW_DIGIT_TILE_BASE   = 0x40, /* tile of decimal digit d = base + d (the chapter number) */
-    BATTLE_PREVIEW_PLAYER_TILE_COUNT = 6     /* player tiles drawn in the upper row */
+enum password_screen_layout {
+    PASSWORD_DIGIT_TILE_BASE   = 0x40, /* tile of decimal digit d = base + d (the chapter number) */
+    PASSWORD_OPTION_COUNT = 6     /* player tiles drawn in the upper row */
 };
 ```
 
@@ -159,9 +159,9 @@ enum battle_preview_layout {
    - 第 1009 行 `        char_off = (iter % 10) * 0x1c + 0x17` 改成 `        char_off = (iter % (int)RECRUIT_GRID_COLUMNS) * (int)RECRUIT_GRID_COLUMN_WIDTH + 0x17`。
    - 第 1010 行 `                 + ((iter / 10) * 0x1e + 100) * 0x140;` 改成 `                 + ((iter / (int)RECRUIT_GRID_COLUMNS) * (int)RECRUIT_GRID_ROW_HEIGHT + 100) * 0x140;`。
    - 第 1013 行 `                                + (iter * 0xc + palette_idx) * 4 + 0xc * 4);` 改成 `                                + (iter * 0xc + palette_idx) * 4 + (int)MAP_SPRITE_CACHE_SLOT_FRAME_COUNT * 4);`。
-   - 第 1076 行（fd2_render_battle_preview_screen）`        tile_atlas_base, (uint8)digits[0] + 0x40, (uint32)dst, SCREEN_PITCH, 0x96, 0x4b);` 改成 `        tile_atlas_base, (uint8)digits[0] + BATTLE_PREVIEW_DIGIT_TILE_BASE, (uint32)dst, SCREEN_PITCH, 0x96, 0x4b);`。
-   - 第 1078 行 `        tile_atlas_base, (uint8)digits[1] + 0x40, (uint32)dst, SCREEN_PITCH, 0xa2, 0x4b);` 改成 `        tile_atlas_base, (uint8)digits[1] + BATTLE_PREVIEW_DIGIT_TILE_BASE, (uint32)dst, SCREEN_PITCH, 0xa2, 0x4b);`。
-   - 第 1080 行 `    for (i = 0; i < 6; i++) {` 改成 `    for (i = 0; i < (int)BATTLE_PREVIEW_PLAYER_TILE_COUNT; i++) {`。
+   - 第 1076 行（fd2_render_password_screen）`        tile_atlas_base, (uint8)digits[0] + 0x40, (uint32)dst, SCREEN_PITCH, 0x96, 0x4b);` 改成 `        tile_atlas_base, (uint8)digits[0] + PASSWORD_DIGIT_TILE_BASE, (uint32)dst, SCREEN_PITCH, 0x96, 0x4b);`。
+   - 第 1078 行 `        tile_atlas_base, (uint8)digits[1] + 0x40, (uint32)dst, SCREEN_PITCH, 0xa2, 0x4b);` 改成 `        tile_atlas_base, (uint8)digits[1] + PASSWORD_DIGIT_TILE_BASE, (uint32)dst, SCREEN_PITCH, 0xa2, 0x4b);`。
+   - 第 1080 行 `    for (i = 0; i < 6; i++) {` 改成 `    for (i = 0; i < (int)PASSWORD_OPTION_COUNT; i++) {`。
    - 第 1093 行 `        data_fd2_cursor_highlight_sprite_sheet_ptr, 0, (uint32)dst, SCREEN_PITCH,` 改成 `        data_fd2_cursor_highlight_sprite_sheet_ptr, CURSOR_SPRITE_BRACKETS, (uint32)dst, SCREEN_PITCH,`。
    - 函式標頭註解都不改。
 
@@ -181,9 +181,9 @@ enum battle_preview_layout {
 | 位置 | 值 | 筆數 | src/ 寫法 | 依據 | 說明 |
 | --- | --- | --- | --- | --- | --- |
 | expr:INT_SREM | 0x1c | 2 | RECRUIT_GRID_COLUMN_WIDTH | 00031f59, 00031f5b, 00031fb1, 00031fb3 | 招募格子的欄距 28 像素；寫成 (int)RECRUIT_GRID_COLUMN_WIDTH |
-| local:fd2_render_battle_preview_screen:UNNAMED | 0x40 | 2 | BATTLE_PREVIEW_DIGIT_TILE_BASE | 00034071-0003407b, 00034080, 0003409f | 戰鬥預覽圖集中數字 d 的圖塊是 0x40 + d |
+| local:fd2_render_password_screen:UNNAMED | 0x40 | 2 | PASSWORD_DIGIT_TILE_BASE | 00034071-0003407b, 00034080, 0003409f | 戰鬥預覽圖集中數字 d 的圖塊是 0x40 + d |
 | expr:INT_ADD | 0xc | 1 | MAP_SPRITE_CACHE_SLOT_FRAME_COUNT | 00031fbb, 00031fbe, 00031fc0, 00031fc9 | 跳過肖像快取 slot 0 的一個 slot 的項數；寫成 (int)MAP_SPRITE_CACHE_SLOT_FRAME_COUNT |
-| local:fd2_render_battle_preview_screen:var_14 | 0x6 | 1 | BATTLE_PREVIEW_PLAYER_TILE_COUNT | 000340d7, 000340dc, 000340df | 上排畫的我方圖塊數；有號 JL 寫成 (int)BATTLE_PREVIEW_PLAYER_TILE_COUNT |
+| local:fd2_render_password_screen:var_14 | 0x6 | 1 | PASSWORD_OPTION_COUNT | 000340d7, 000340dc, 000340df | 上排畫的我方圖塊數；有號 JL 寫成 (int)PASSWORD_OPTION_COUNT |
 | local:fd2_render_town_menu_panels:icon_iter | 0x3 | 1 | MENU_MEMBER_LIST_VISIBLE_ROWS | 0002dbde, 0002dbe1, 0002dbe3, 0002dc4c | 肖像列一頁 3 格的迴圈上限 |
 | local:fd2_render_town_menu_panels:icon_iter | 0x1a | 1 | MENU_LIST_ROW_HEIGHT | 0002dc2c, 0002dc2f | 選單清單列距 26 像素 |
 | local:fd2_render_town_menu_panels:icon_iter | 0xa000e | 1 | PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 14, 0) | 0002dc32-0002dc3c, 0002dc43 | 畫面第 14 欄的列起點，列位移另外算 |
@@ -256,7 +256,7 @@ enum battle_preview_layout {
 | I:00031f9a:2 | RECRUIT_GRID_ROW_HEIGHT | 招募格子列高 30 像素；寫成 (int)RECRUIT_GRID_ROW_HEIGHT |
 | I:00031fb3:2 | RECRUIT_GRID_COLUMN_WIDTH | 招募格子的欄距 28 像素；寫成 (int)RECRUIT_GRID_COLUMN_WIDTH |
 | I:00031fc0:1 | MAP_SPRITE_CACHE_SLOT_FRAME_COUNT | 跳過肖像快取 slot 0 的一個 slot 的項數；寫成 (int)MAP_SPRITE_CACHE_SLOT_FRAME_COUNT |
-| I:00034080:1 | BATTLE_PREVIEW_DIGIT_TILE_BASE | 戰鬥預覽圖集中數字 d 的圖塊是 0x40 + d |
-| I:0003409f:1 | BATTLE_PREVIEW_DIGIT_TILE_BASE | 戰鬥預覽圖集中數字 d 的圖塊是 0x40 + d |
-| I:000340dc:1 | BATTLE_PREVIEW_PLAYER_TILE_COUNT | 上排畫的我方圖塊數；有號 JL 寫成 (int)BATTLE_PREVIEW_PLAYER_TILE_COUNT |
+| I:00034080:1 | PASSWORD_DIGIT_TILE_BASE | 戰鬥預覽圖集中數字 d 的圖塊是 0x40 + d |
+| I:0003409f:1 | PASSWORD_DIGIT_TILE_BASE | 戰鬥預覽圖集中數字 d 的圖塊是 0x40 + d |
+| I:000340dc:1 | PASSWORD_OPTION_COUNT | 上排畫的我方圖塊數；有號 JL 寫成 (int)PASSWORD_OPTION_COUNT |
 | I:0003412a:0 | CURSOR_SPRITE_BRACKETS | 不在本單位候選中；游標精靈表 [0x53A4D] 第 0 張四角括號（0x3412A-0x34132），param_fd2_blit_24x24_at_window_relative_pos 的交出事項 |

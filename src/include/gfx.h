@@ -614,11 +614,11 @@ ASSERT_SIZE(saved_screen_block_header, 8);
 
 #pragma pack()
 
-/* Battle preview screen (fd2_render_battle_preview_screen):
+/* Password screen (fd2_render_password_screen, never called):
  * tiles of the atlas passed as its first argument. */
-enum battle_preview_layout {
-    BATTLE_PREVIEW_DIGIT_TILE_BASE   = 0x40, /* tile of decimal digit d = base + d (the chapter number) */
-    BATTLE_PREVIEW_PLAYER_TILE_COUNT = 6     /* player tiles drawn in the upper row */
+enum password_screen_layout {
+    PASSWORD_DIGIT_TILE_BASE = 0x40, /* tile of decimal digit d = base + d (the question number) */
+    PASSWORD_OPTION_COUNT    = 6     /* tiles to choose from, drawn in one row */
 };
 
 /* Divisor of the band half-width of the filled-circle animation
@@ -760,7 +760,7 @@ void fd2_tile_blit_24x24_with_dialog_bg_fill(uint32 rle_stream, uint32 dst_buf, 
 void fd2_blit_animated_tile_at_pos(uint32 buf, int32 tile_x, int32 tile_y);
 void fd2_blit_scaled_tile_map_view(uint32 src_cx_fp, uint32 src_cy_fp, uint32 scale, uint32 tile_data_table);
 void fd2_blit_scaled_town_picture(uint32 src_cx, uint32 src_cy, uint32 src_bitmap, int32 scale_fp_step);
-void fd2_blit_24x24_tile_to_battle_grid_position(uint32 atlas_base, uint32 tile_index, uint32 dst_buffer, uint32 dst_row_stride, uint32 dst_x, uint32 dst_y);
+void fd2_blit_24x24_sheet_tile_at_pos(uint32 atlas_base, uint32 tile_index, uint32 dst_buffer, uint32 dst_row_stride, uint32 dst_x, uint32 dst_y);
 
 /* ---- src/gfx/palette.c ---- */
 void fd2_set_vga_palette_range(uint32 start_idx, uint32 end_idx, uint32 brightness_subtract);
@@ -770,7 +770,7 @@ void fd2_palette_overbright_settle_step_loop(uint32 start_intensity, uint32 step
 void fd2_interpolate_palette_range_toward_color(uint32 start_idx, uint32 end_idx, uint32 blend, uint32 target_r, uint32 target_g, uint32 target_b);
 void fd2_apply_palette_remap_run(uint32 remap_table, uint32 byte_count, uint8 *buf);
 #pragma aux fd2_apply_palette_remap_run modify [eax ebx ecx edx];
-void fd2_fill_palette_blink_pattern_6byte(int input_index, uint32 output_buffer_addr);
+void fd2_build_password_options(int answer_tile, uint32 option_tiles);
 void fd2_tick_map_anim_phases(void);
 void fd2_update_palette_cycle_anim(void);
 #pragma aux fd2_update_palette_cycle_anim modify [eax ebx ecx edx];
@@ -787,7 +787,7 @@ void fd2_render_party_roster_with_item_stat_preview(uint32 candidate_count, uint
 void fd2_render_revive_members_grid(uint32 candidate_count, uint32 surface_offset, uint32 highlight_idx, uint8 *candidate_idx_list);
 void fd2_render_promote_candidates_grid(uint32 candidate_count, uint32 surface_offset, uint32 highlight_idx, uint8 *candidate_idx_list, uint8 *target_form_list);
 void fd2_render_recruitment_select_screen(uint32 panel_buf, int32 required_count, uint32 sel_state, int32 cursor_idx);
-void fd2_render_battle_preview_screen(uint32 tile_atlas_base, uint32 src_framebuffer, uint32 chapter_id, uint8 *player_tiles, int32 enemy_count, uint8 *enemy_tiles, int32 cursor_slot);
+void fd2_render_password_screen(uint32 tile_atlas_base, uint32 background, uint32 question_number, uint8 *option_tiles, int32 picked_count, uint8 *picked_tiles, int32 cursor_slot);
 
 /* ---- src/gfx/rndscene.c ---- */
 void fd2_composite_battle_frame(int skip_palette_cycle);

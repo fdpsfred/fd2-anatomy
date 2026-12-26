@@ -41,7 +41,7 @@ class ProgramSide(unittest.TestCase):
     def test_reachability_starts_at_the_entry_point_and_narrows_dispatch_tables(self):
         full = PROG.reachable({})[0]
         self.assertLessEqual({"main", "fd2_game_main_loop", "fd2_chapter_30_end"}, full)
-        self.assertNotIn("fd2_render_battle_preview_screen", full)
+        self.assertNotIn("fd2_render_password_screen", full)
         gone = full - PROG.reachable({"data_fd2_chapter_event_handler_table": set()})[0]
         self.assertTrue(gone)
         self.assertTrue(all(n.startswith("fd2_") for n in gone), gone)

@@ -21,7 +21,7 @@ commit：cc4d0df30
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 13 個存取函式；引用它的有 8 個資料夾 | src src/table/table.c:40 fd2_get_item_effect_entry；src src/table/table.c:739 fd2_get_orphan_packed3_table_entry；src src/anim/anicombt.c:971 fd2_animate_attack_hit_sequence；src src/battle/battle.c:536 fd2_calculate_combat_hit_outcome；src src/field/chtrans.c:68 fd2_cutscene_event_trigger；src src/gfx/rndmenu.c:301 fd2_render_shop_item_grid；src src/input/input.c:948 fd2_wait_for_action_target_input；src src/save/save.c:575 fd2_load_state_from_selected_slot；src src/spell/spelleff.c:54 fd2_apply_use_effect_dispatch；src src/ui_menu/shop.c:324 fd2_run_buy_item_menu；ghidra 0x4E56C fd2_get_item_effect_entry | 修改 | 原寫「各子系統」，改成逐一列出 |
+| 13 個存取函式；引用它的有 8 個資料夾 | src src/table/table.c:40 fd2_get_item_effect_entry；src src/table/table.c:739 fd2_get_password_answer_entry；src src/anim/anicombt.c:971 fd2_animate_attack_hit_sequence；src src/battle/battle.c:536 fd2_calculate_combat_hit_outcome；src src/field/chtrans.c:68 fd2_cutscene_event_trigger；src src/gfx/rndmenu.c:301 fd2_render_shop_item_grid；src src/input/input.c:948 fd2_wait_for_action_target_input；src src/save/save.c:575 fd2_load_state_from_selected_slot；src src/spell/spelleff.c:54 fd2_apply_use_effect_dispatch；src src/ui_menu/shop.c:324 fd2_run_buy_item_menu；ghidra 0x4E56C fd2_get_item_effect_entry | 修改 | 原寫「各子系統」，改成逐一列出 |
 
 ## L14-14 1:989df763d54c
 
@@ -111,13 +111,13 @@ commit：cc4d0df30
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 沒有程式使用的表，只有 `table` 的存取函式引用 | src src/table/orphan.c:17 data_fd2_orphan_packed3_table；ghidra 0x60181 data_fd2_orphan_packed3_table；src src/table/table.c:741 fd2_get_orphan_packed3_table_entry | 保留 |  |
+| 沒有程式使用的表，只有 `table` 的存取函式引用 | src src/table/orphan.c:17 data_fd2_ui_password_answer_table；ghidra 0x60181 data_fd2_ui_password_answer_table；src src/table/table.c:741 fd2_get_password_answer_entry | 保留 |  |
 
 ## L28-29 2:2655297e5c0e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 經存取函式取用的表都在 `.object3` 的 0x60181～0x634D1；其餘在 `.object2`，調色盤 0x60003 與堆疊 0x60079 例外 | ghidra 0x60181 data_fd2_orphan_packed3_table；ghidra 0x634D1；ghidra 0x60003 data_fd2_animation_palette_cycle_rgb_table；ghidra 0x60079 data_fd2_battle_pathfind_step_stack；run 列出 src/table/ 每個定義在 Ghidra 的位址，除上述兩項外都是 0x5xxxx | 修改 | 原寫核心表到 0x627D8、其他在 0x519xx～0x526xx；過場腳本到 0x634D1，字串從 0x50004 起、浮動傷害佇列在 0x53C6C，範圍都不對 |
+| 經存取函式取用的表都在 `.object3` 的 0x60181～0x634D1；其餘在 `.object2`，調色盤 0x60003 與堆疊 0x60079 例外 | ghidra 0x60181 data_fd2_ui_password_answer_table；ghidra 0x634D1；ghidra 0x60003 data_fd2_animation_palette_cycle_rgb_table；ghidra 0x60079 data_fd2_battle_pathfind_step_stack；run 列出 src/table/ 每個定義在 Ghidra 的位址，除上述兩項外都是 0x5xxxx | 修改 | 原寫核心表到 0x627D8、其他在 0x519xx～0x526xx；過場腳本到 0x634D1，字串從 0x50004 起、浮動傷害佇列在 0x53C6C，範圍都不對 |
 
 ## L31-37 6:ab896eac6b10
 
@@ -132,7 +132,7 @@ commit：cc4d0df30
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 13 個函式各接受一個索引、沒有副作用、不檢查範圍 | ghidra 0x4DB84-0x4DB9B fd2_get_orphan_packed3_table_entry；ghidra 0x4E48D-0x4E4A1 fd2_get_class_promotion_data_entry；ghidra 0x4E4A2-0x4E4B8 fd2_get_spell_learning_entry；ghidra 0x4E4B9-0x4E4D0 fd2_get_chapter_town_metadata_entry；ghidra 0x4E4D1-0x4E4E7 fd2_get_char_growth_entry；ghidra 0x4E4E8-0x4E4FE fd2_get_char_base_entry；ghidra 0x4E4FF-0x4E515 fd2_get_enemy_data_entry；ghidra 0x4E516-0x4E52C fd2_get_spell_effect_entry；ghidra 0x4E52D-0x4E53D fd2_get_attack_anim_pattern_for_weapon；ghidra 0x4E53E-0x4E554 fd2_get_job_allowed_items_table_entry；ghidra 0x4E555-0x4E56B fd2_get_movement_cost_table_for_job；ghidra 0x4E56C-0x4E582 fd2_get_item_effect_entry；ghidra 0x4E7F8-0x4E808 fd2_get_cutscene_event_script | 修改 | 補上「不檢查範圍」；13 個函式的指令都讀過，沒有比較也沒有寫入記憶體 |
+| 13 個函式各接受一個索引、沒有副作用、不檢查範圍 | ghidra 0x4DB84-0x4DB9B fd2_get_password_answer_entry；ghidra 0x4E48D-0x4E4A1 fd2_get_class_promotion_data_entry；ghidra 0x4E4A2-0x4E4B8 fd2_get_spell_learning_entry；ghidra 0x4E4B9-0x4E4D0 fd2_get_chapter_town_metadata_entry；ghidra 0x4E4D1-0x4E4E7 fd2_get_char_growth_entry；ghidra 0x4E4E8-0x4E4FE fd2_get_char_base_entry；ghidra 0x4E4FF-0x4E515 fd2_get_enemy_data_entry；ghidra 0x4E516-0x4E52C fd2_get_spell_effect_entry；ghidra 0x4E52D-0x4E53D fd2_get_attack_anim_pattern_for_weapon；ghidra 0x4E53E-0x4E554 fd2_get_job_allowed_items_table_entry；ghidra 0x4E555-0x4E56B fd2_get_movement_cost_table_for_job；ghidra 0x4E56C-0x4E582 fd2_get_item_effect_entry；ghidra 0x4E7F8-0x4E808 fd2_get_cutscene_event_script | 修改 | 補上「不檢查範圍」；13 個函式的指令都讀過，沒有比較也沒有寫入記憶體 |
 | 在原版是手寫組語函式 | data FD2.EXE+0x4E984-0x4E985；data FD2.EXE+0x4F28D-0x4F292；run 逐一讀 13 個函式開頭在 FD2.EXE 的 byte，都是 55 8B EC，沒有堆疊探測 | 修改 | 原文沒有寫，補上 |
 | 每張表只有自己的存取函式直接引用 | run 以 Ghidra 腳本列出程式碼對 0x60181～0x634D1 的全部引用，每張表都只有一筆，來自它的存取函式，其餘的引用都落在 0x627A3～0x627D7 的繪圖與亂數變數 | 修改 | 原寫有些表沒有專屬函式、由各處直接讀；那些表（魔法傷害、暴擊率、地形修正）不在這一組，已移到前一節 |
 
@@ -254,7 +254,7 @@ commit：ea8993bc5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 回傳 0x60181～0x602AC 的第 `idx` 筆，每筆 3 bytes，共 100 筆 | ghidra 0x4DB84-0x4DB9B fd2_get_orphan_packed3_table_entry；src src/table/orphan.c:17 data_fd2_orphan_packed3_table | 保留 |  |
+| 回傳 0x60181～0x602AC 的第 `idx` 筆，每筆 3 bytes，共 100 筆 | ghidra 0x4DB84-0x4DB9B fd2_get_password_answer_entry；src src/table/orphan.c:17 data_fd2_ui_password_answer_table | 保留 |  |
 | 沒有任何程式呼叫，資料中也沒有它的位址，所以不會被間接呼叫 | run 以 Ghidra 查對 0x4DB84 的引用是 0 筆，並在全部記憶體區塊搜尋 84 DB 04 00，找到 0 處 | 修改 | 原寫「可能經章節腳本的間接呼叫觸及」；搜尋不到它的位址，這個可能不成立 |
 | 用途不明，每個 byte 都不超過 0x3F | data FD2.EXE+0x53F81-0x540AC | 修改 | 原文沒有寫，補上 |
 

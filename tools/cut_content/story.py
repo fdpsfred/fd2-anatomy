@@ -215,10 +215,10 @@ class Story:
 
     @cached_property
     def walls(self) -> set[int]:
-        """Terrain classes that cost every job but the dragons' the highest cost of the table."""
+        """Terrain classes that cost every job but JOB_NONE the highest cost of the table."""
         rows = self.p.table("data_fd2_battle_movement_cost_table", "<20B")
-        dragon, highest = self.p.enum("job_id")["JOB_DRAGON"], max(map(max, rows))
-        return {t for t in range(20) if all(r[t] == highest for j, r in enumerate(rows) if j != dragon)}
+        none, highest = self.p.enum("job_id")["JOB_NONE"], max(map(max, rows))
+        return {t for t in range(20) if all(r[t] == highest for j, r in enumerate(rows) if j != none)}
 
     def _solve(self, chapter: int):
         if chapter in self._memo:

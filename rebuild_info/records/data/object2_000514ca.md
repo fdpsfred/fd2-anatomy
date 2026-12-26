@@ -133,7 +133,7 @@
 | 00051a11 | data_fd2_audio_bgm_last_set_track_id | uint8 | 00025982, 00025997 |
 | 00051a12 | data_fd2_battle_tile_attr_ap_modifier_table | const int32[6] | 0001ed08-0001ed0c, 0001eda7-0001edbf, 000143f1-0001440f |
 | 00051a2a | data_fd2_battle_tile_attr_dp_modifier_table | const int32[6] | 0001ed10-0001ed14, 0001edec-0001ee04, 00014413-0001442c |
-| 00051a42 | data_fd2_ui_confirm_wait_skip_count | uint8 | 00011892, 0001189b |
+| 00051a42 | data_fd2_ui_confirm_check_skip_count | uint8 | 00011892, 0001189b |
 | 00051a43 | data_fd2_string_resource_filename_fdtxt_dat | const char[10] | 000101e9, 000108b7 |
 | 00051a4d | data_fd2_string_resource_filename_fdother_dat | const char[12] | 00010131, 00010753 |
 | 00051a59 | data_fd2_string_resource_filename_fdfield_dat | const char[12] | 0001015d, 0001020f |
@@ -314,7 +314,7 @@ const int32 data_fd2_ui_game_options_menu_slots_template[4] = { OPTIONS_SPRITE_G
 | 00051a11 | data_fd2_audio_bgm_last_set_track_id | 同名 | data_fd2_audio_bgm_last_set_track_id | 00025982, 00025997 |
 | 00051a12 | data_fd2_battle_tile_attr_mv_modifier_table | 刪除 |  | 0001eda7-0001edbf |
 | 00051a2a | data_fd2_battle_tile_attr_def_modifier_table | 刪除 |  | 0001edec-0001ee04 |
-| 00051a42 | data_fd2_ui_confirm_wait_skip_count | 同名 | data_fd2_ui_confirm_wait_skip_count | 00011892, 0001189b |
+| 00051a42 | data_fd2_ui_confirm_check_skip_count | 同名 | data_fd2_ui_confirm_check_skip_count | 00011892, 0001189b |
 | 00051a43 | data_fd2_string_resource_filename_fdtxt_dat | 同名 | data_fd2_string_resource_filename_fdtxt_dat | 000101e9 |
 | 00051a4d | data_fd2_string_resource_filename_fdother_dat | 同名 | data_fd2_string_resource_filename_fdother_dat | 00010131 |
 | 00051a59 | data_fd2_string_resource_filename_fdfield_dat | 同名 | data_fd2_string_resource_filename_fdfield_dat | 0001015d |

@@ -294,7 +294,7 @@ ASSERT_SIZE(combat_hit_outcome, 0x18);
 #define AI_ENEMY_SPELL_SCORE_MULTIPLIER 1.5
 
 /* ---- globals ---- */
-extern uint8  data_fd2_ui_confirm_wait_done_flag;                  /* 0x53A44 */
+extern uint8  data_fd2_ui_confirm_check_done_flag;                  /* 0x53A44 */
 extern runtime_char *data_fd2_battle_runtime_char_array_ptr;            /* 0x53A45 */
 extern int32  data_fd2_battle_party_slot_count;                        /* 0x53BE7  party slots of the chapter (chapter_battle_setup.party_slot_count) */
 extern int32  data_fd2_battle_runtime_char_count;                      /* 0x53BEB  used entries of the runtime char array (all teams) */
@@ -399,7 +399,7 @@ int fd2_compute_aoe_targets(uint32 center_x, uint32 center_y, uint32 out_buf,
 int fd2_scan_chars_within_manhattan_range(uint32 center_x, uint32 center_y, uint32 max_range, uint32 out_buf, int /* enum team_filter */ team_filter);
 
 /* ---- src/battle/btl_init.c ---- */
-void fd2_set_confirm_wait_done_flag(void);
+void fd2_set_confirm_check_done_flag(void);
 void fd2_clear_all_chars_facing(void);
 void fd2_clear_all_chars_acted_flag(void);
 void fd2_init_runtime_char_for_battle(uint32 spawn_idx, uint32 fdicon_fp);

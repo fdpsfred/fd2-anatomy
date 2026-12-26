@@ -1022,37 +1022,41 @@ void fd2_render_recruitment_select_screen(uint32 panel_buf,
 }
 
 /* ----------------------------------------------------------------
- * fd2_render_battle_preview_screen @ 0x34010
+ * fd2_render_password_screen @ 0x34010
  *
- * Compose a battle preview screen on a copy of the background
- * src_framebuffer and show it. Every tile is a 24x24 RLE tile drawn
- * with fd2_blit_24x24_tile_to_battle_grid_position into a private
- * malloc'd SCREEN_SIZE canvas with pitch SCREEN_PITCH, in this order:
- *   - the chapter number chapter_id printed with "%02d" (format string
- *     at 0x502E8), each of its two digits d as tile
- *     BATTLE_PREVIEW_DIGIT_TILE_BASE + d of tile_atlas_base, tens at
- *     (0x96, 0x4B) and ones at (0xA2, 0x4B);
- *   - the BATTLE_PREVIEW_PLAYER_TILE_COUNT tiles whose indices are the
- *     bytes of player_tiles, tile i at (i * 0x19 + 0x56, 0x84);
- *   - the enemy_count tiles whose indices are the bytes of enemy_tiles,
- *     tile i at (i * 0x20 + 0x74, 0x61);
+ * Compose the password screen on a copy of the background picture and
+ * show it. Every tile is a 24x24 RLE tile drawn with
+ * fd2_blit_24x24_sheet_tile_at_pos into a private malloc'd SCREEN_SIZE
+ * canvas with pitch SCREEN_PITCH, in this order:
+ *   - question_number printed with "%02d" (format string at 0x502E8),
+ *     each of its two digits d as tile PASSWORD_DIGIT_TILE_BASE + d of
+ *     tile_atlas_base, tens at (0x96, 0x4B) and ones at (0xA2, 0x4B);
+ *   - the PASSWORD_OPTION_COUNT tiles to choose from, whose indices are
+ *     the bytes of option_tiles, tile i at (i * 0x19 + 0x56, 0x84);
+ *   - the picked_count tiles already picked, whose indices are the bytes
+ *     of picked_tiles, tile i at (i * 0x20 + 0x74, 0x61);
  *   - the cursor brackets (CURSOR_SPRITE_BRACKETS of the sheet at
- *     data_fd2_cursor_highlight_sprite_sheet_ptr) on player slot
+ *     data_fd2_cursor_highlight_sprite_sheet_ptr) on option
  *     cursor_slot, at (cursor_slot * 0x19 + 0x56, 0x84).
  * The canvas is then copied to SCREEN_BASE and freed. Tile indices are
  * not range-checked; nothing is returned.
  *
- * Both loops count with a single byte, so an enemy_count above 255
- * never ends the enemy loop (the index wraps). Only the first two
- * characters "%02d" prints are drawn; a chapter_id that prints with more
+ * What the screen is for is inferred: the positions fit the picture in
+ * FDOTHER.DAT entry 0x61, whose text asks for a password, and entry 0x60
+ * holds 64 small people and, from tile 0x40, the ten digits. No code
+ * loads either entry.
+ *
+ * Both loops count with a single byte, so a picked_count above 255
+ * never ends the second loop (the index wraps). Only the first two
+ * characters "%02d" prints are drawn; a question_number that prints with more
  * than three characters is written past the 4-byte digits buffer.
  *
  * The original has no caller: no CALL, jump or fixup refers to the
  * entry 0x34010.
  * ---------------------------------------------------------------- */
-void fd2_render_battle_preview_screen(
-    uint32 tile_atlas_base, uint32 src_framebuffer, uint32 chapter_id,
-    uint8 *player_tiles, int32 enemy_count, uint8 *enemy_tiles,
+void fd2_render_password_screen(
+    uint32 tile_atlas_base, uint32 background, uint32 question_number,
+    uint8 *option_tiles, int32 picked_count, uint8 *picked_tiles,
     int32 cursor_slot)
 {
     void  *canvas;
@@ -1062,34 +1066,34 @@ void fd2_render_battle_preview_screen(
     uint8  i;
 
     canvas = malloc(SCREEN_SIZE);
-    memmove(canvas, (void *)src_framebuffer, SCREEN_SIZE);
+    memmove(canvas, (void *)background, SCREEN_SIZE);
 
     /* Both digits are turned into values in place before the first is
      * drawn (0x34071-0x3407B). */
-    sprintf(digits, "%02d", chapter_id);
+    sprintf(digits, "%02d", question_number);
     digits[0] = (char)(digits[0] - '0');
     digits[1] = (char)(digits[1] - '0');
 
-    fd2_blit_24x24_tile_to_battle_grid_position(
-        tile_atlas_base, (uint8)digits[0] + BATTLE_PREVIEW_DIGIT_TILE_BASE,
+    fd2_blit_24x24_sheet_tile_at_pos(
+        tile_atlas_base, (uint8)digits[0] + PASSWORD_DIGIT_TILE_BASE,
         (uint32)canvas, SCREEN_PITCH, 0x96, 0x4b);
-    fd2_blit_24x24_tile_to_battle_grid_position(
-        tile_atlas_base, (uint8)digits[1] + BATTLE_PREVIEW_DIGIT_TILE_BASE,
+    fd2_blit_24x24_sheet_tile_at_pos(
+        tile_atlas_base, (uint8)digits[1] + PASSWORD_DIGIT_TILE_BASE,
         (uint32)canvas, SCREEN_PITCH, 0xa2, 0x4b);
 
-    for (i = 0; i < (int)BATTLE_PREVIEW_PLAYER_TILE_COUNT; i++) {
-        fd2_blit_24x24_tile_to_battle_grid_position(
-            tile_atlas_base, (uint32)player_tiles[i], (uint32)canvas,
+    for (i = 0; i < (int)PASSWORD_OPTION_COUNT; i++) {
+        fd2_blit_24x24_sheet_tile_at_pos(
+            tile_atlas_base, (uint32)option_tiles[i], (uint32)canvas,
             SCREEN_PITCH, i * 0x19 + 0x56, 0x84);
     }
 
-    for (i = 0; i < enemy_count; i++) {
-        fd2_blit_24x24_tile_to_battle_grid_position(
-            tile_atlas_base, (uint32)enemy_tiles[i], (uint32)canvas,
+    for (i = 0; i < picked_count; i++) {
+        fd2_blit_24x24_sheet_tile_at_pos(
+            tile_atlas_base, (uint32)picked_tiles[i], (uint32)canvas,
             SCREEN_PITCH, i * 0x20 + 0x74, 0x61);
     }
 
-    fd2_blit_24x24_tile_to_battle_grid_position(
+    fd2_blit_24x24_sheet_tile_at_pos(
         data_fd2_cursor_highlight_sprite_sheet_ptr, CURSOR_SPRITE_BRACKETS,
         (uint32)canvas, SCREEN_PITCH, cursor_slot * 0x19 + 0x56, 0x84);
 

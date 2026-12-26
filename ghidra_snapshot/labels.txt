@@ -662,7 +662,7 @@
 000502ac | Label | USER_DEFINED | primary | data_fd2_string_field_map_fdicon_b24_recruitment_502ac
 000502b7 | Label | USER_DEFINED | primary | data_fd2_string_ui_fopen_mode_rb_pin_slot1
 000502ba | Label | USER_DEFINED | primary | data_fd2_string_field_map_fdicon_b24_pin_slot1_502ba
-000502e8 | Label | USER_DEFINED | primary | data_fd2_string_graphics_sprintf_fmt_02d_chapter_number
+000502e8 | Label | USER_DEFINED | primary | data_fd2_string_graphics_sprintf_fmt_02d_password_question_number
 000502f0 | Label | USER_DEFINED | primary | data_dllload_string_lx_module_magic_502f0
 000502f4 | Label | USER_DEFINED | primary | data_ail_string_log_timestamp_format_502f4
 0005030f | Label | USER_DEFINED | primary | data_ail_string_log_space_separator_5030f
@@ -900,7 +900,7 @@
 00051a11 | Label | USER_DEFINED | primary | data_fd2_audio_bgm_last_set_track_id
 00051a12 | Label | USER_DEFINED | primary | data_fd2_battle_tile_attr_ap_modifier_table
 00051a2a | Label | USER_DEFINED | primary | data_fd2_battle_tile_attr_dp_modifier_table
-00051a42 | Label | USER_DEFINED | primary | data_fd2_ui_confirm_wait_skip_count
+00051a42 | Label | USER_DEFINED | primary | data_fd2_ui_confirm_check_skip_count
 00051a43 | Label | USER_DEFINED | primary | data_fd2_string_resource_filename_fdtxt_dat
 00051a4d | Label | USER_DEFINED | primary | data_fd2_string_resource_filename_fdother_dat
 00051a59 | Label | USER_DEFINED | primary | data_fd2_string_resource_filename_fdfield_dat
@@ -1208,7 +1208,7 @@
 00053a2c | Label | USER_DEFINED | primary | data_fd2_engine_wait_n_bios_ticks_last_seen
 00053a30 | Label | USER_DEFINED | primary | data_fd2_battle_combat_panel_pos_pair
 00053a40 | Label | USER_DEFINED | primary | data_fd2_graphics_tile_anim_flip_flag
-00053a44 | Label | USER_DEFINED | primary | data_fd2_ui_confirm_wait_done_flag
+00053a44 | Label | USER_DEFINED | primary | data_fd2_ui_confirm_check_done_flag
 00053a45 | Label | USER_DEFINED | primary | data_fd2_battle_runtime_char_array_ptr
 00053a49 | Label | USER_DEFINED | primary | data_fd2_graphics_work_area_ptr
 00053a4d | Label | USER_DEFINED | primary | data_fd2_cursor_highlight_sprite_sheet_ptr
@@ -1441,7 +1441,7 @@
 00060079 | Label | USER_DEFINED | primary | data_fd2_battle_pathfind_step_stack
 0006017a | Label | USER_DEFINED | primary | data_fd2_battle_pathfind_mode
 0006017b | Label | USER_DEFINED | primary | data_fd2_graphics_sprite_mask_blit_width
-00060181 | Label | USER_DEFINED | primary | data_fd2_orphan_packed3_table
+00060181 | Label | USER_DEFINED | primary | data_fd2_ui_password_answer_table
 000602ad | Label | USER_DEFINED | primary | data_fd2_battle_item_effect_table
 000615fe | Label | USER_DEFINED | primary | data_fd2_battle_class_promotion_data_table
 00061646 | Label | USER_DEFINED | primary | data_fd2_battle_movement_cost_table

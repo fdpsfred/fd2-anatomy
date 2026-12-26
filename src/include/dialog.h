@@ -14,7 +14,7 @@
  * call: each chapter numbers its dialog scenes 0, 1, 2 ... in its own entry. */
 enum game_text_page {
     GAME_TEXT_RACE_NAME_BASE            = 0x8C,   /* race name page = race_id + base (0x8D-0x96) */
-    GAME_TEXT_JOB_NAME_BASE             = 0x96,   /* job name page = job_id + base (0x96-0xB2) */
+    GAME_TEXT_JOB_NAME_BASE             = 0x96,   /* job name page = job_id + base (0x97-0xB2; page 0x96 is the race name of RACE_DRAGON) */
     GAME_TEXT_ITEM_NAME_BASE            = 0xB5,   /* item name page = item_id + base (0xB5-0x18B) */
     GAME_TEXT_BATTLE_SAVE_PROMPT        = 0x19A,  /* "save the battle?" prompt */
     GAME_TEXT_BATTLE_SAVED              = 0x19B,  /* "the battle has been saved" */

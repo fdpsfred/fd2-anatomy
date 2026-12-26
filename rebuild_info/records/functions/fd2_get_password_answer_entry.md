@@ -1,4 +1,4 @@
-# fd2_get_orphan_packed3_table_entry
+# fd2_get_password_answer_entry
 
 判斷者：agent
 

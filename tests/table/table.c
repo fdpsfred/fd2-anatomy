@@ -229,16 +229,16 @@ static void test_cutscene_script_deref(void)
 
 static void test_orphan_table_60181_0(void)
 {
-    uint8 *result = fd2_get_orphan_packed3_table_entry(0);
-    uint8 *expected = (uint8 *)data_fd2_orphan_packed3_table;
+    uint8 *result = fd2_get_password_answer_entry(0);
+    uint8 *expected = (uint8 *)data_fd2_ui_password_answer_table;
     ASSERT_EQ((long)result, (long)expected);
 }
 
 
 static void test_orphan_table_60181_offset(void)
 {
-    uint8 *result = fd2_get_orphan_packed3_table_entry(7);
-    uint8 *expected = (uint8 *)(data_fd2_orphan_packed3_table + 7 * 3);
+    uint8 *result = fd2_get_password_answer_entry(7);
+    uint8 *expected = (uint8 *)(data_fd2_ui_password_answer_table + 7 * 3);
     ASSERT_EQ((long)result, (long)expected);
 }
 
@@ -247,11 +247,11 @@ static void test_orphan_table_60181_offset(void)
  * 0x602AA (35 19 0B), and the item table starts right after it (0x602AD). */
 static void test_orphan_table_60181_last(void)
 {
-    uint8 *result = fd2_get_orphan_packed3_table_entry(99);
+    uint8 *result = fd2_get_password_answer_entry(99);
     ASSERT_EQ(result[0], 0x35);
     ASSERT_EQ(result[1], 0x19);
     ASSERT_EQ(result[2], 0x0B);
-    ASSERT_EQ((long)sizeof(data_fd2_orphan_packed3_table), (long)(0x602AD - 0x60181));
+    ASSERT_EQ((long)sizeof(data_fd2_ui_password_answer_table), (long)(0x602AD - 0x60181));
 }
 
 

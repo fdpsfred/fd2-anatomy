@@ -226,7 +226,7 @@ FD2_EXTERN_C_END
  *
  * Base critical hit chance of each job, in percent. Index: job_id - 1 (0x1ED38-0x1ED3D,
  * 0x2A00F-0x2A014), so entry 0 is JOB_SWORDSMAN and the last one JOB_UNKNOWN_1C;
- * JOB_DRAGON (0) has no entry. A weapon with ITEM_SPECIAL_CRIT_BONUS adds its
+ * JOB_NONE (0) has no entry. A weapon with ITEM_SPECIAL_CRIT_BONUS adds its
  * special_chance (0x1EE17-0x1EE20). A critical hit halves the defender's DP
  * (0x1EEF5-0x1EF6A). */
 const uint8 data_fd2_battle_job_crit_rate_table[28] = {

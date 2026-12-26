@@ -181,7 +181,7 @@ src/ 的修改只有：一張表拆成兩張（內容與順序不變）、一個
    - 定義 `const uint32 data_fd2_battle_job_magic_resist_table[28] = {` 改成 `const int32 data_fd2_battle_job_magic_resist_table[28] = {`（初值不變）。
    - 其上註解的第一行 ` * data_fd2_battle_job_magic_resist_table @ 0x51F96  (112 bytes, uint32[28])` 改成 ` * data_fd2_battle_job_magic_resist_table @ 0x51F96  (112 bytes, int32[28])`。
    - 同一段註解的 ` *         -> stride 4, element = uint32, index = bJob_id - 1` 改成 ` *         -> stride 4, element = int32 (signed IMUL / IDIV), index = job_id - 1`。
-   - 同一段註解的兩行 ` * 26 defined non-dragon jobs (job_id 0x01..0x1A -> index 0..25); job 0x00 (the` 與 ` * dragon) has no entry and is never looked up. Indices 26..27 are trailing` 改成 ` * 26 defined non-dragon jobs (job_id 0x01..0x1A -> index 0..25); job 0x00` 與 ` * (JOB_DRAGON) has no entry: its index is -1. Indices 26..27 are trailing`。
+   - 同一段註解的兩行 ` * 26 defined non-dragon jobs (job_id 0x01..0x1A -> index 0..25); job 0x00 (the` 與 ` * dragon) has no entry and is never looked up. Indices 26..27 are trailing` 改成 ` * 26 defined non-dragon jobs (job_id 0x01..0x1A -> index 0..25); job 0x00` 與 ` * (JOB_NONE) has no entry: its index is -1. Indices 26..27 are trailing`。
 10. `src/battle/battle.c` 的 `fd2_calc_magic_damage`：區域變數宣告 `uint32 resist;` 改成 `int32 resist;`。其餘（`resist = data_fd2_battle_job_magic_resist_table[(uint32)job_id - 1];`、`(int)resist`）不改。
 11. tests/ 不需修改：tests/ 的原始碼沒有引用被拆開或改名的兩個識別字。`tools/emu/test_emu.py` 只以名稱引用 `data_fd2_battle_job_magic_resist_table`，名稱不變。
 

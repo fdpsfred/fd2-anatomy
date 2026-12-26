@@ -59,15 +59,15 @@ case sheet0a_pitch_0x1c8
 buf 0 snap 0x34 *data_fd2_ui_anim_sprite_sheet_ptr+[*data_fd2_ui_anim_sprite_sheet_ptr+0x2e]
 buf 1 snap 0x2400 *data_fd2_graphics_work_area_ptr+0x8088
 call fd2_blit_sprite_scaled_with_skip buf0 buf1 0x1C8 12 8
-case portrait7d_double
+case effect7d_double
 buf 0 snap 0x2b *data_fd2_resource_effect_sheet_ptr+[*data_fd2_resource_effect_sheet_ptr+0x1fa]
 buf 1 snap 0x3C00 *data_fd2_graphics_work_area_ptr
 call fd2_blit_sprite_scaled_with_skip buf0 buf1 0x140 12 26
-case portrait7d_shrink
+case effect7d_shrink
 buf 0 snap 0x2b *data_fd2_resource_effect_sheet_ptr+[*data_fd2_resource_effect_sheet_ptr+0x1fa]
 buf 1 snap 0x3C00 *data_fd2_graphics_work_area_ptr
 call fd2_blit_sprite_scaled_with_skip buf0 buf1 0x140 2 6
-case portrait7d_wide
+case effect7d_wide
 buf 0 snap 0x2b *data_fd2_resource_effect_sheet_ptr+[*data_fd2_resource_effect_sheet_ptr+0x1fa]
 buf 1 snap 0x3C00 *data_fd2_graphics_work_area_ptr
 call fd2_blit_sprite_scaled_with_skip buf0 buf1 0x140 7 20

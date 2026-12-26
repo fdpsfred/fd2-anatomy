@@ -6,7 +6,7 @@
 | --- | --- | --- | --- |
 | 0001567e-0001568c | src/battle/btl_aisc.c:398-416 | 行為相同 | 入口 `PUSH 0x78`、`CALL __CHK` 是編譯器的堆疊探測；保存 EBX、ESI、EDI、EBP 後 `SUB ESP,0x48` 配置區域變數。cdecl、兩個堆疊參數在入口 +4、+8，呼叫者清除（`watcom_abi.md`）。重建版把目前瞄準格的 x 放在 EDI、不佔堆疊槽，區域變數少 4 byte（探測量 0x74、`SUB ESP,0x44`），保存的暫存器相同，其餘堆疊槽的位移也相同 |
 | 0001568f-0001568f | src/battle/btl_aisc.c:418 | 行為相同 | `MOV dword [0x53C33],0`：`data_fd2_battle_ai_best_item_score` 清 0，整個 dword；0x53C37、0x53C3B、0x53C3F 不清。重建版的 fixup 指向同名符號 |
-| 00015699-000156a0 | src/battle/btl_aisc.c:419 | 行為相同 | 推入 0（`JOB_DRAGON`）呼叫 fd2_get_movement_cost_table_for_job（0x4E555，cdecl 一個參數）；回傳的 EAX 在 0x156A7 被覆蓋，沒有使用。src/ 同樣呼叫後不取回傳值，呼叫次數相同 |
+| 00015699-000156a0 | src/battle/btl_aisc.c:419 | 行為相同 | 推入 0（`JOB_NONE`）呼叫 fd2_get_movement_cost_table_for_job（0x4E555，cdecl 一個參數）；回傳的 EAX 在 0x156A7 被覆蓋，沒有使用。src/ 同樣呼叫後不取回傳值，呼叫次數相同 |
 | 000156a3-000156b8 | src/battle/btl_aisc.c:421 | 行為相同 | 第 1 個參數（`[ESP+0x5C]`，入口 +4）以 `SHL 2`、`ADD`、`SHL 4` 乘 0x50（`runtime_char` 大小），加上 0x53A45 `data_fd2_battle_runtime_char_array_ptr` 的值，存進框架 −0x34。src/ 以 `runtime_char *` 的索引取址，重建版編出同樣的 ×0x50（無號的 32 位元乘加，沒有範圍檢查） |
 | 000156bc-000156cb | src/battle/btl_aisc.c:422-423 | 行為相同 | `MOVZX byte [EAX]`、`MOVZX byte [EAX+1]` 零延伸讀出 `pos_x`、`pos_y`，存成 dword（框架 −0x2C、−0x28）；src/ 的 uint8 欄位指定給 uint32，同樣零延伸 |
 | 000156cf-000156dc | src/battle/btl_aisc.c:424 | 行為相同 | 推入 0x190（`AI_USE_RANGE_TILE_POS_BUFFER_SIZE`＝400）呼叫 malloc（0x36D16），回傳位址存進框架 −0x24；不檢查是否為 0，src/ 也不檢查 |

@@ -109,7 +109,7 @@ race	07	ELEMENTAL
 race	08	ORC
 race	09	OTHER
 race	0A	DRAGON
-job	00	DRAGON		無單位使用此 job_id
+job	00	NONE		不是職業，無單位使用此 job_id；這一頁是種族 0x0A 的名稱
 job	01	SWORDSMAN
 job	02	WARRIOR
 job	03	KNIGHT

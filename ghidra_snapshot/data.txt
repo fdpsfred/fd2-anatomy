@@ -139,7 +139,7 @@
 000502b7 | 0x3 | /char[3] | data_fd2_string_ui_fopen_mode_rb_pin_slot1 | USER_DEFINED
 000502ba | 0xb | /string | data_fd2_string_field_map_fdicon_b24_pin_slot1_502ba | USER_DEFINED
 000502c5 | 0x23 | /string | - | -
-000502e8 | 0x5 | /char[5] | data_fd2_string_graphics_sprintf_fmt_02d_chapter_number | USER_DEFINED
+000502e8 | 0x5 | /char[5] | data_fd2_string_graphics_sprintf_fmt_02d_password_question_number | USER_DEFINED
 000502f0 | 0x3 | /char[3] | data_dllload_string_lx_module_magic_502f0 | USER_DEFINED
 000502f4 | 0x1b | /string | data_ail_string_log_timestamp_format_502f4 | USER_DEFINED
 0005030f | 0x2 | /char[2] | data_ail_string_log_space_separator_5030f | USER_DEFINED
@@ -377,7 +377,7 @@
 00051a11 | 0x1 | /byte | data_fd2_audio_bgm_last_set_track_id | USER_DEFINED
 00051a12 | 0x18 | /int[6] | data_fd2_battle_tile_attr_ap_modifier_table | USER_DEFINED
 00051a2a | 0x18 | /int[6] | data_fd2_battle_tile_attr_dp_modifier_table | USER_DEFINED
-00051a42 | 0x1 | /uchar | data_fd2_ui_confirm_wait_skip_count | USER_DEFINED
+00051a42 | 0x1 | /uchar | data_fd2_ui_confirm_check_skip_count | USER_DEFINED
 00051a43 | 0xa | /char[10] | data_fd2_string_resource_filename_fdtxt_dat | USER_DEFINED
 00051a4d | 0xc | /char[12] | data_fd2_string_resource_filename_fdother_dat | USER_DEFINED
 00051a59 | 0xc | /char[12] | data_fd2_string_resource_filename_fdfield_dat | USER_DEFINED
@@ -685,7 +685,7 @@
 00053a2c | 0x4 | /int | data_fd2_engine_wait_n_bios_ticks_last_seen | USER_DEFINED
 00053a30 | 0x10 | /fd2/anim/combat_panel_pos[2] | data_fd2_battle_combat_panel_pos_pair | USER_DEFINED
 00053a40 | 0x4 | /uint | data_fd2_graphics_tile_anim_flip_flag | USER_DEFINED
-00053a44 | 0x1 | /uchar | data_fd2_ui_confirm_wait_done_flag | USER_DEFINED
+00053a44 | 0x1 | /uchar | data_fd2_ui_confirm_check_done_flag | USER_DEFINED
 00053a45 | 0x4 | /fd2/common/runtime_char * | data_fd2_battle_runtime_char_array_ptr | USER_DEFINED
 00053a49 | 0x4 | /uchar * | data_fd2_graphics_work_area_ptr | USER_DEFINED
 00053a4d | 0x4 | /uint | data_fd2_cursor_highlight_sprite_sheet_ptr | USER_DEFINED
@@ -923,7 +923,7 @@
 0006017a | 0x1 | /fd2/util/pathfind_mode | data_fd2_battle_pathfind_mode | USER_DEFINED
 0006017b | 0x2 | /ushort | data_fd2_graphics_sprite_mask_blit_width | USER_DEFINED
 0006017d | 0x4 | /byte[4] | - | -
-00060181 | 0x12c | /uchar[300] | data_fd2_orphan_packed3_table | USER_DEFINED
+00060181 | 0x12c | /uchar[300] | data_fd2_ui_password_answer_table | USER_DEFINED
 000602ad | 0x1351 | /fd2/table/item_effect[215] | data_fd2_battle_item_effect_table | USER_DEFINED
 000615fe | 0x48 | /fd2/table/class_promotion_data_entry[36] | data_fd2_battle_class_promotion_data_table | USER_DEFINED
 00061646 | 0x244 | /byte[580] | data_fd2_battle_movement_cost_table | USER_DEFINED

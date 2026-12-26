@@ -323,7 +323,7 @@ void fd2_blit_scaled_town_picture(uint32 src_cx, uint32 src_cy,
 }
 
 /* ----------------------------------------------------------------
- * fd2_blit_24x24_tile_to_battle_grid_position @ 0x3415E
+ * fd2_blit_24x24_sheet_tile_at_pos @ 0x3415E
  *
  * Draw 24x24 RLE tile tile_index of a tile sheet at pixel (dst_x, dst_y)
  * of the buffer dst_buffer, whose rows are dst_row_stride bytes apart.
@@ -335,18 +335,17 @@ void fd2_blit_scaled_town_picture(uint32 src_cx, uint32 src_cy,
  * leaves transparent runs untouched; dst_row_stride is also its pitch.
  * Nothing is returned.
  *
- * Its only caller, fd2_render_battle_preview_screen,
+ * Its only caller, fd2_render_password_screen,
  * calls it from 5 call sites with dst_row_stride = SCREEN_PITCH: the
- * tens and ones digits of the chapter number (0x34085, 0x340A4), the
- * player tile row (0x340CB), the enemy tile row (0x340FF) and the
- * reserved-position cursor brackets (0x34132). That caller itself has
+ * tens and ones digits of the question number (0x34085, 0x340A4), the
+ * options (0x340CB), the tiles already picked (0x340FF) and the cursor
+ * brackets (0x34132). That caller itself has
  * no caller in the original.
  * ---------------------------------------------------------------- */
-void fd2_blit_24x24_tile_to_battle_grid_position(uint32 atlas_base,
-                                                 uint32 tile_index,
-                                                 uint32 dst_buffer,
-                                                 uint32 dst_row_stride,
-                                                 uint32 dst_x, uint32 dst_y)
+void fd2_blit_24x24_sheet_tile_at_pos(uint32 atlas_base, uint32 tile_index,
+                                      uint32 dst_buffer,
+                                      uint32 dst_row_stride,
+                                      uint32 dst_x, uint32 dst_y)
 {
     uint32 tile_stream;
     uint32 dst;

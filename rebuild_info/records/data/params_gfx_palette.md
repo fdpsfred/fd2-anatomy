@@ -5,7 +5,7 @@
 
 ## 設計
 
-本單位是傳給 src/gfx/palette.c 中三個函式的參數常數，共 42 筆必要候選：`fd2_set_vga_palette_range`（0x11D40）的三個參數、`fd2_interpolate_palette_range_toward_color`（0x286BD）的第 2 個參數，以及 `fd2_fill_palette_blink_pattern_6byte`（0x33FC1）內的迴圈上限。
+本單位是傳給 src/gfx/palette.c 中三個函式的參數常數，共 42 筆必要候選：`fd2_set_vga_palette_range`（0x11D40）的三個參數、`fd2_interpolate_palette_range_toward_color`（0x286BD）的第 2 個參數，以及 `fd2_build_password_options`（0x33FC1）內的迴圈上限。
 
 callee 的參數意義由 asm 確定：
 
@@ -21,7 +21,7 @@ callee 的參數意義由 asm 確定：
 | `fd2_set_vga_palette_range` 第 3 個參數 | 0x40 | 4 | `VGA_DAC_LEVEL_COUNT` | 減去分量的級數後每個分量都截成 0，整個色盤變黑；`rest_gfx_palette` 交出的事項指定這個寫法，常數註解也寫明這個用法 |
 | `fd2_set_vga_palette_range` 第 3 個參數 | 0xFF | 1 | 保留字面 0xff | 0x2CCE9：同樣讓色盤全黑的減量，但數值只是「任何不小於 0x3F 的值」中取的 byte 最大值，沒有分量或索引的意義；與 `param_fd2_set_vga_palette_range_with_add` 對加亮量 0xFF 的處理一致，保留字面 |
 | `fd2_set_vga_palette_range` 第 1 個參數 | 0x10 | 2 | `PHASE_BANNER_FADE_FIRST_INDEX`（新增） | 回合旗幟滑入（0x1F2C5）與滑出（0x1F3A7）每格以 `PUSH EDI`（亮度減量：滑入 0x1F25D 從 0 起每格加 1 到 0xF，逐漸變暗；滑出 0x1F33C 從 0x10 起每格減 1 到 0，回到原色）、`PUSH 0xff`、`PUSH 0x10` 呼叫，只調暗索引 0x10～0xFF，索引 0～0xF 始終維持原色。兩處同值同義，全部程式中只有這兩處的範圍不從 0 開始，具名後讀者看得出這是刻意保留前 16 色的界線 |
-| `fd2_fill_palette_blink_pattern_6byte` 迴圈上限 | 6 | 1 | 保留字面 6 | 0x34006 `CMP EAX,0x6`／0x34009 `JL`：寫入 6 個 byte 的迴圈次數。函式沒有任何呼叫者（入口 0x33FC1 沒有引用），輸出緩衝區的長度無從由別處的宣告印證；`rest_gfx_palette` 對同一條算式的 0xF8、8、2 也都保留字面，函式名已寫出 6，保留字面 |
+| `fd2_build_password_options` 迴圈上限 | 6 | 1 | 保留字面 6 | 0x34006 `CMP EAX,0x6`／0x34009 `JL`：寫入 6 個 byte 的迴圈次數。函式沒有任何呼叫者（入口 0x33FC1 沒有引用），輸出緩衝區的長度無從由別處的宣告印證；`rest_gfx_palette` 對同一條算式的 0xF8、8、2 也都保留字面，函式名已寫出 6，保留字面 |
 
 `PHASE_BANNER_FADE_FIRST_INDEX` 放在 `src/include/anim.h`：使用它的兩個函式定義在 `src/anim/anicombt.c`，值描述的是回合旗幟動畫的調暗範圍，不是 VGA DAC 本身的性質，所以不加進 `gfx.h` 的 `enum vga_dac`。為什麼前 16 色要保留，asm 中沒有直接說明；推論是旗幟與角落精靈（0x51）用到這些索引的顏色，讓旗幟在背景變暗時保持亮度，此點沒有核對精靈像素，只寫在本紀錄，不寫進 header 註解。
 
@@ -85,7 +85,7 @@ followups.tsv 沒有後續事項。其他單位交給本單位的事項：
    - `src/anim/aniend.c` `fd2_title_attract_and_main_menu`：`fd2_interpolate_palette_range_toward_color(0, 0xFF, (uint32)uVar5, 0x3F, 0, 0);` 與 `fd2_interpolate_palette_range_toward_color(0, 0xFF, (uint32)uVar5, 0x38, 0x3C, 0x3F);`。
    - `src/spell/spellcin.c` `fd2_execute_summon_spell_cast`：三處 `fd2_interpolate_palette_range_toward_color(0, 0xff,`。
 
-5. `src/gfx/palette.c` `fd2_fill_palette_blink_pattern_6byte` 的 `i < 6` 不動。
+5. `src/gfx/palette.c` `fd2_build_password_options` 的 `i < 6` 不動。
 
 6. 關卡：只改寫法，FD2.EXE 應 identical。
 
@@ -106,7 +106,7 @@ followups.tsv 沒有後續事項。其他單位交給本單位的事項：
 | param:fd2_interpolate_palette_range_toward_color#1 | 0xff | 5 | VGA_DAC_LAST_INDEX | 0001fc74, 0001fd5d, 0002840c, 000284e8, 00028531, 00028775, 00028779 | 上限不包含，索引 0xFF 本身不被改寫 |
 | param:fd2_set_vga_palette_range#2 | 0x40 | 4 | VGA_DAC_LEVEL_COUNT | 00011d91-00011d97, 0001f917, 0001f9ec, 00023590, 0002d267 | 減去後每個分量都是 0，色盤全黑 |
 | param:fd2_set_vga_palette_range#0 | 0x10 | 2 | PHASE_BANNER_FADE_FIRST_INDEX | 00011d55, 0001f2bf-0001f2c7, 0001f3a1-0001f3a9 | 回合旗幟動畫只調暗索引 0x10 起的色盤 |
-| param:fd2_fill_palette_blink_pattern_6byte#0 | 0x6 | 1 | 6 | 00033ff4, 00034001-00034009 | 迴圈次數，函式沒有呼叫者，保留字面 |
+| param:fd2_build_password_options#0 | 0x6 | 1 | 6 | 00033ff4, 00034001-00034009 | 迴圈次數，函式沒有呼叫者，保留字面 |
 | param:fd2_set_vga_palette_range#2 | 0xff | 1 | 0xff | 00011d91-00011d97, 0002cce9 | 讓色盤全黑的任意大減量，保留字面 |
 
 ## 個別決定

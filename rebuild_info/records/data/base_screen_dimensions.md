@@ -107,7 +107,7 @@ enum screen_geometry {
 | fd2_assemble_dialog_frame_layered | 2 | 0x140 | SCREEN_PITCH | 8 |
 | fd2_save_screen_block_to_buffer | 6 | 0x140 | SCREEN_PITCH | 5 |
 | fd2_step_figani_pose_animation | 4 | 0x140 | SCREEN_PITCH | 6 |
-| fd2_blit_24x24_tile_to_battle_grid_position | 4 | 0x140 | SCREEN_PITCH | 5 |
+| fd2_blit_24x24_sheet_tile_at_pos | 4 | 0x140 | SCREEN_PITCH | 5 |
 | fd2_tile_blit_24x24_with_dialog_bg_fill | 3 | 0x140 | SCREEN_PITCH | 5 |
 | fd2_tile_blit_24x24_passthrough | 3 | 0x140 | SCREEN_PITCH | 2 |
 | fd2_tile_blit_24x24_dimmed_grayscale | 3 | 0x140 | SCREEN_PITCH | 1 |
@@ -183,7 +183,7 @@ Ghidra 的 enum `screen_geometry`（`/fd2/gfx`）由 `ghidra_apply.py` 依 heade
 | param:fd2_cleanup_dialog_sprite_buffer#2 | 0x140 | 9 | SCREEN_PITCH | 0001ea95, 0001667e | 第 3 個引數：目的列距 |
 | param:fd2_assemble_dialog_frame_layered#1 | 0x140 | 8 | SCREEN_PITCH | 00016724 | 第 2 個引數：目的列距 |
 | param:fd2_step_figani_pose_animation#3 | 0x140 | 6 | SCREEN_PITCH | 00027bc9, 0002b3be | 第 4 個引數：目的列距 |
-| param:fd2_blit_24x24_tile_to_battle_grid_position#3 | 0x140 | 5 | SCREEN_PITCH | 0003406b, 00034094 | 第 4 個引數：目的列距 |
+| param:fd2_blit_24x24_sheet_tile_at_pos#3 | 0x140 | 5 | SCREEN_PITCH | 0003406b, 00034094 | 第 4 個引數：目的列距 |
 | param:fd2_dialog_sprite_blit_mirrored#2 | 0x140 | 5 | SCREEN_PITCH | 00019bad, 00019c13 | 第 3 個引數：目的列距 |
 | param:fd2_save_screen_block_to_buffer#5 | 0x140 | 5 | SCREEN_PITCH | 000166e9, 00016740 | 第 6 個引數：來源（畫面）列距 |
 | param:fd2_tile_blit_24x24_with_dialog_bg_fill#2 | 0x140 | 5 | SCREEN_PITCH | 0002dc27 | 第 3 個引數：目的列距 |

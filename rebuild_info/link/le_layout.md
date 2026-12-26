@@ -114,7 +114,7 @@ initial ESP = 0x556B0）。`_cstart_` 在 startup 早期把 PSP cmdline 與環�
 |---|---|
 | `0x60000..0x6017C` | 雜項：palette cycle state、pathfind state、sprite blit dims |
 | `0x6017D..0x60180` | 沒有任何引用的 4 個 0（src/ 沒有對應的定義）|
-| `0x60181..0x602AC` | `data_fd2_orphan_packed3_table`（100 筆 × 3 byte = 300 byte；存取函式沒有呼叫者）|
+| `0x60181..0x602AC` | `data_fd2_ui_password_answer_table`（100 筆 × 3 byte = 300 byte；存取函式沒有呼叫者）|
 | `0x602AD..0x615FD` | `data_fd2_battle_item_effect_table`（215 entries × 23 byte = 4945 byte）|
 | `0x615FE..0x61645` | `data_fd2_battle_class_promotion_data_table`（36 × 2 = 72 byte）|
 | `0x61646..0x61889` | `data_fd2_battle_movement_cost_table`（29 × 20 = 580 byte）|

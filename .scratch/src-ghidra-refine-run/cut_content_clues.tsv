@@ -265,7 +265,7 @@
 第 69 張	FD2.LE 的資料物件	0x501f8	data_fd2_graphics_radian_per_degree_const：fd2_scatter_sprite_around_origin_with_random_offset 0x21dfe（8 byte，內容 b'\xaf\x99\xd7l@\xdf\x91?'）	執行檔資料	只被走不到的程式引用
 第 69 張	FD2.LE 的資料物件	0x50200	data_fd2_graphics_scatter_y_offset_neg8：fd2_scatter_sprite_around_origin_with_random_offset 0x21e77（8 byte，內容 b'\x00\x00\x00\x00\x00\x00 \xc0'）	執行檔資料	只被走不到的程式引用
 第 69 張	FD2.LE 的資料物件	0x502c5	沒有名稱的資料 0x502c5：FD2.LE 的重定位沒有任何一筆指到它（35 byte，內容 b'\nSorry your password is wrong !!'）	執行檔資料	零引用
-第 69 張	FD2.LE 的資料物件	0x502e8	data_fd2_string_graphics_sprintf_fmt_02d_chapter_number：fd2_render_battle_preview_screen 0x34053（5 byte，內容 b'%02d\x00'）	執行檔資料	只被走不到的程式引用
+第 69 張	FD2.LE 的資料物件	0x502e8	data_fd2_string_graphics_sprintf_fmt_02d_password_question_number：fd2_render_password_screen 0x34053（5 byte，內容 b'%02d\x00'）	執行檔資料	只被走不到的程式引用
 第 69 張	FD2.LE 的資料物件	0x51eaf	data_fd2_ui_game_options_menu_slots_template：複製到堆疊後，每一格都在使用前被覆寫（fd2_game_options_menu_loop 0x172a5～0x17315）（16 byte，內容 b'\x12\x00\x00\x00\x14\x00\x00\x00\x16\x00\x00\x00\x18\x00\x00\x00'）	執行檔資料	內容沒有被使用
 第 69 張	FD2.LE 的資料物件	0x51ec5	沒有名稱的資料 0x51ec5：FD2.LE 的重定位沒有任何一筆指到它（16 byte，內容 b'\x00\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00'）	執行檔資料	零引用
 第 69 張	FD2.LE 的資料物件	0x539f0	data_fd2_input_idle_current_bios_tick_word：只有寫入，沒有讀取：fd2_wait_for_input_with_idle 0x11acb（2 byte，內容 b'\x00\x00'）	執行檔資料	內容沒有被使用
@@ -273,7 +273,7 @@
 第 69 張	FD2.LE 的資料物件	0x53f7f	data_fd2_battle_cast_anim_flame_dragon_aux_state_byte_unread：只有寫入，沒有讀取：fd2_tick_cast_anim_flame_dragon 0x2657e（1 byte，內容 b'\x00'）	執行檔資料	內容沒有被使用
 第 69 張	FD2.LE 的資料物件	0x6006a	data_fd2_battle_pathfind_move_cost_table_ptr：只有寫入，沒有讀取：fd2_pathfind_to_destination 0x4e1af、fd2_init_movement_range_floodfill 0x4e049（4 byte，內容 b'\x00\x00\x00\x00'）	執行檔資料	內容沒有被使用
 第 69 張	FD2.LE 的資料物件	0x6017b	data_fd2_graphics_sprite_mask_blit_width：fd2_blit_palette_remap_with_sprite_mask 0x4e46f（2 byte，內容 b'\x00\x00'）	執行檔資料	只被走不到的程式引用
-第 69 張	FD2.LE 的資料物件	0x60181	"data_fd2_orphan_packed3_table：fd2_get_orphan_packed3_table_entry 0x4db94（300 byte，內容 b""\x01-)\x0b\x12'\x15\x0c\x1b\x01!\x18!\x01\x0b\x15\x1f\r>\x0c\x1f\x16\x18\x1b\x02!\x18\r\x02\n\x19\x0c""）"	執行檔資料	只被走不到的程式引用
+第 69 張	FD2.LE 的資料物件	0x60181	"data_fd2_ui_password_answer_table：fd2_get_password_answer_entry 0x4db94（300 byte，內容 b""\x01-)\x0b\x12'\x15\x0c\x1b\x01!\x18!\x01\x0b\x15\x1f\r>\x0c\x1f\x16\x18\x1b\x02!\x18\r\x02\n\x19\x0c""）"	執行檔資料	只被走不到的程式引用
 第 69 張	FD2.LE 的資料物件	0x627ba	data_fd2_graphics_sprite_blit_scaler_loop_state：fd2_blit_sprite_scaled_with_skip 0x4eb80；fd2_blit_sprite_scaled_with_skip 0x4eb87（6 byte，內容 b'@\x01\x00\x00\x00\x00'）	執行檔資料	只被走不到的程式引用
 第 69 張	FD2.LE 的資料物件	0x627c0	data_fd2_graphics_sprite_blit_src_width：fd2_blit_sprite_scaled_with_skip 0x4eb31（2 byte，內容 b'\x00\x00'）	執行檔資料	只被走不到的程式引用
 第 69 張	FD2.LE 的資料物件	0x627c2	data_fd2_graphics_sprite_blit_src_height：fd2_blit_sprite_scaled_with_skip 0x4eb4c；fd2_blit_sprite_scaled_with_skip 0x4eb38（2 byte，內容 b'\x00\x00'）	執行檔資料	只被走不到的程式引用

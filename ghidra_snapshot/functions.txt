@@ -3097,19 +3097,19 @@
 00033e3c | 0x13c | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_30_init(void)
     var EAX:4 | /uint | dialog_ret
 00033f78 | 0x37 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cinematic_warp_char_to_tile(uint char_slot, uint tile_x, uint tile_y)
-00033faf | 0x12 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_set_confirm_wait_done_flag(void)
-00033fc1 | 0x4f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_fill_palette_blink_pattern_6byte(int input_index, uint output_buffer_addr)
+00033faf | 0x12 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_set_confirm_check_done_flag(void)
+00033fc1 | 0x4f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_build_password_options(int answer_tile, uint option_tiles)
     var CL:1 | /undefined1 | bump
     var DL:1 | /undefined1 | i_low
     var DL:1 | /undefined1 | i
     var DX:2 | /undefined2 | base_and_i
     var Stack[-0x8]:4 | /undefined4 | divisor
-00034010 | 0x14e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_battle_preview_screen(uint tile_atlas_base, uint src_framebuffer, uint chapter_id, uchar * player_tiles, int enemy_count, uchar * enemy_tiles, int cursor_slot)
+00034010 | 0x14e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_password_screen(uint tile_atlas_base, uint background, uint question_number, uchar * option_tiles, int picked_count, uchar * picked_tiles, int cursor_slot)
     var EAX:4 | /undefined4 | canvas
     var EAX:4 | /undefined4 | slot
     var Stack[-0x14]:1 | /byte | i
     var Stack[-0x18]:4 | /char[4] | digits
-0003415e | 0x3e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_24x24_tile_to_battle_grid_position(uint atlas_base, uint tile_index, uint dst_buffer, uint dst_row_stride, uint dst_x, uint dst_y)
+0003415e | 0x3e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_24x24_sheet_tile_at_pos(uint atlas_base, uint tile_index, uint dst_buffer, uint dst_row_stride, uint dst_x, uint dst_y)
 0003419c | 0x3f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_set_combat_aux_block_byte_d_low4_for_char_range(int start_idx, int end_idx, uint ai_class)
 000341db | 0xda | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_00__ch1_dialog_with_state(uint event_arg)
 000342b5 | 0x68 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_01__ch1_dialog_with_state(uint event_arg)
@@ -4264,7 +4264,7 @@
     storage return=EDX:4,EAX:4 x=Stack[0x4]:8 exp=Stack[0xc]:4
 0004db64 | 0x20 | __cdecl | USER_DEFINED | 0x0 | customstorage | - | double __cdecl modf(double x, double * ipart)
     storage return=EDX:4,EAX:4 x=Stack[0x4]:8 ipart=Stack[0xc]:4
-0004db84 | 0x18 | __cdecl | USER_DEFINED | 0x0 | - | - | uchar * __cdecl fd2_get_orphan_packed3_table_entry(int idx)
+0004db84 | 0x18 | __cdecl | USER_DEFINED | 0x0 | - | - | uchar * __cdecl fd2_get_password_answer_entry(int idx)
 0004db9c | 0x1d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_apply_palette_remap_run(uint remap_table, uint byte_count, uchar * buf)
     var EDI:4 | /uint | dst_iter
 0004dbb9 | 0x1f | __cdecl | USER_DEFINED | 0x0 | - | - | uint __cdecl fd2_save_compute_checksum(uint buf, uint size)

@@ -290,7 +290,7 @@ int fd2_ai_score_offensive_spell(uint32 caster_idx, uint32 team)
     int best_damage;
 
     data_fd2_battle_ai_best_spell_score = 0;
-    move_cost_row = fd2_get_movement_cost_table_for_job(JOB_DRAGON);
+    move_cost_row = fd2_get_movement_cost_table_for_job(JOB_NONE);
 
     caster = &data_fd2_battle_runtime_char_array_ptr[caster_idx];
     caster_x = caster->pos_x;
@@ -426,7 +426,7 @@ int fd2_ai_score_item_use(uint32 caster_idx, uint32 team)
     int score;
 
     data_fd2_battle_ai_best_item_score = 0;
-    fd2_get_movement_cost_table_for_job(JOB_DRAGON);
+    fd2_get_movement_cost_table_for_job(JOB_NONE);
 
     caster = &data_fd2_battle_runtime_char_array_ptr[caster_idx];
     caster_x = caster->pos_x;

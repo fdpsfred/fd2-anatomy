@@ -10,7 +10,7 @@ C8	存檔的第 4 個 slot	fd2 沒有		有同樣機制而且都用得到：存�
 C9	MIDI 背景音樂的初始化	fd2 沒有		有同樣機制而且用得到：FD2 的背景音樂就是 MIDI，main 載入驅動程式，播放函式有 32 個呼叫點。	0x25c0e、0x25977
 C10	前作封裝檔的讀取器	fd2 沒有		沒有這種機制：FD2 只有一支讀封裝檔的函式，各處載入資源都用它，沒有另一套沿用自前作的讀取器。	0x111ba
 C11	沒接上的 raw PCM 播放介面	有線索	1c4340e0	播放音效的函式都有呼叫者，沒有整套沒接上的介面；只有「第二個參數傳 -1 就只停止播放」這個分支沒有人用。	0x25b45、0x25b84、0x25b89
-C13	沒有除錯鍵、作弊碼與啟動開關	有線索	9310b677、003c7a8c、59a8751a、04087c0e、1899a50e、0ffac503、505cc516、f9b6020f、dd3b2ec9、87aa2a3c、51708225	FD2 有除錯痕跡：城鎮畫面按 G 會輪播曲目 0 到 9，另有沒有呼叫者的除錯列印函式與整組沒有使用的密碼輸入畫面（C001）。啟動參數則沒有任何指令讀取。	0x2ce4d、0x16f0b、0x502c5、0x25bf4、0x34010、0x60181
+C13	沒有除錯鍵、作弊碼與啟動開關	有線索	9310b677、003c7a8c、59a8751a、04087c0e、81b768df、ab4a3cae、647c2f17、e1b57aaf、dd3b2ec9、87aa2a3c、51708225	FD2 有除錯痕跡：城鎮畫面按 G 會輪播曲目 0 到 9，另有沒有呼叫者的除錯列印函式與整組沒有使用的密碼輸入畫面（C001）。啟動參數則沒有任何指令讀取。	0x2ce4d、0x16f0b、0x502c5、0x25bf4、0x34010、0x60181
 C15	沒有未被引用的字串	有線索	59a8751a、c75dbe0f	有一個沒有任何引用的字串「Sorry your password is wrong !!!」，屬於沒有使用的密碼輸入畫面（C001）。以 script 掃過資料區，其餘可讀字串都有引用。	0x502c5
 C16c	MSCDEX 存取層沒用到的 19 支	fd2 沒有		沒有這種機制：FD2 不讀光碟，音樂是 FDMUS.DAT 的 MIDI，沒有光碟存取函式。	0x25977、FDMUS.DAT+0x5a
 C16d	VFS 讀取器沒用到的 3 支	fd2 沒有		沒有這種機制：FD2 讀封裝檔只有一支函式，而且有人用。沒有呼叫者的遊戲函式共八支，沒有一支是讀檔函式。	0x111ba
@@ -64,7 +64,7 @@ S18	第 1 章區塊裡不存在的村莊的店員台詞格	fd2 沒有		沒有這
 S20	MAP14 砲座平台：沒有東西觸發的「要塞砲消失」重繪	fd2 沒有		有同樣機制而且都用得到：FD2 會因事件換掉的圖磚只有寶箱，打開後換成下一張。30 張戰場地圖的 166 格寶箱都有對應的寶物或事件。	0x122cd、0x1229e
 C12	fdps_spell_heal_unit（0x28570，src/spell.c）零引用	有線索	091449b3、060a794e、6d80b542	有一支攻擊法術函式沒有呼叫者，本體與正在使用的 fd2_execute_offensive_targeted_spell 逐條相同，情形與 FDPS 的重複本體相近。	0x212b9、0x21227
 C14	過場 opcode 0x61（src/icon.c），給單位 3 十輪各 99 經驗	fd2 沒有		沒有這種機制：過場腳本只有移動與轉向，經驗值只由戰鬥、法術與道具取得。	0x1366a、0x1e292
-C16a	-oe 展開後留下的零呼叫本體：fdps_draw_gauge_bar_proportional（0x176f0）、fdps_draw_stat_gauge（0x192c0）、fdps_draw_unit_gauge_proportional（0x1caa0，src/gauge.c）、fdps_unit_mark_retired（0x138f0，src/unit.c）、fdps_pack_rgb（0x2af20，src/palette.c）	有線索	003c7a8c、091449b3、6d1473f6、0ffac503、1899a50e、505cc516、0c5d6c7c、4d2cef34	FD2 有八支沒有任何呼叫者的遊戲函式。FDPS 的那幾支是編譯器展開後留下的本體，FD2 這八支是不是同樣原因要逐支看。	0x16f0b、0x212b9、0x21bd0、0x33fc1、0x34010、0x4db84、0x4e915、0x4eae6
+C16a	-oe 展開後留下的零呼叫本體：fdps_draw_gauge_bar_proportional（0x176f0）、fdps_draw_stat_gauge（0x192c0）、fdps_draw_unit_gauge_proportional（0x1caa0，src/gauge.c）、fdps_unit_mark_retired（0x138f0，src/unit.c）、fdps_pack_rgb（0x2af20，src/palette.c）	有線索	003c7a8c、091449b3、6d1473f6、ab4a3cae、81b768df、647c2f17、0c5d6c7c、4d2cef34	FD2 有八支沒有任何呼叫者的遊戲函式。FDPS 的那幾支是編譯器展開後留下的本體，FD2 這八支是不是同樣原因要逐支看。	0x16f0b、0x212b9、0x21bd0、0x33fc1、0x34010、0x4db84、0x4e915、0x4eae6
 C16b	fdps_move_grid_set_stop_flag（0x10da0，src/movegrid.c）零呼叫，呼叫端寫開	fd2 沒有		沒有這種情形：八支沒有呼叫者的函式裡，沒有「小函式沒人叫、呼叫端自己寫開」的。	0x33fc1、0x4e915
 C16f	src/ 各處註解記下的防禦性分支與寫了不讀的欄位	有線索	6d102033、4c538ecb、bb00ec77、ca05f2c9、b753f6b3	同類的防禦性分支與只寫不讀的變數在 FD2 也有。	0x259e0、0x53ed8、0x539f0、0x53f7f、0x6006a
 C16g	src/unit.c 名冊後備搜尋（0x2dc8f）把輸出指標本身跟 0 比，永遠不成立	有線索	f7ebebb3、3d2f6088、1dec60a4、f4377de2	FD2 也有永遠不成立的條件：施法圖迴圈與法術選單各有一處。	0x2b6ae、0x1d2a0

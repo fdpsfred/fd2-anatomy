@@ -1,6 +1,6 @@
 key	class	target	basis	judge	note	range
 I:0001599b:1	plain_value	`data_fd2_battle_ai_best_spell_score` 的初始值 0	0001599b,00015ae2	agent	函式開頭把最佳法術分數清 0，之後每個候選以有號 JG 與它比較；0 的初始化
-I:000159a5:0	named_const	`JOB_DRAGON`	000159a5,000159a7,000159af	agent	依 fd2_get_movement_cost_table_for_job 紀錄，第 1 個參數是職業編號、回傳該職業移動消耗列位址；這裡固定取職業 0 的列，結果存到框架 −0x2C 再交給洪水填充，是遊戲 ID 【中性寫法】職業編號 0（取 `data_fd2_battle_movement_cost_table` 第 0 列的移動消耗列）
+I:000159a5:0	named_const	`JOB_NONE`	000159a5,000159a7,000159af	agent	依 fd2_get_movement_cost_table_for_job 紀錄，第 1 個參數是職業編號、回傳該職業移動消耗列位址；這裡固定取職業 0 的列，結果存到框架 −0x2C 再交給洪水填充，是遊戲 ID 【中性寫法】職業編號 0（取 `data_fd2_battle_movement_cost_table` 第 0 列的移動消耗列）
 S:000159af:W	local_var	框架 −0x2C：職業 0 的移動消耗列位址	000159a7,000159af,00015a5c,00015a60	agent	SUB ESP,0x58 後 ESP 為入口 −0x68，+0x3C 得 −0x2C；存 fd2_get_movement_cost_table_for_job 的回傳值，0x15A5C 推成 fd2_init_movement_range_floodfill 的第 1 個參數
 S:000159b3:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的 `runtime_char` 陣列索引	000159b3-000159c7	agent	ESP 為入口 −0x68，+0x6C 得 +4；乘 0x50 後加到 `data_fd2_battle_runtime_char_array_ptr` 得到施法者紀錄
 I:000159b9:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 2 得 idx*4	000159b7-000159be	agent	idx*4 加 idx 得 idx*5，再 SHL 4 得 idx*0x50（`RUNTIME_CHAR_SIZE`）

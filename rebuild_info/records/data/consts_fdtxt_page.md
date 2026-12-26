@@ -26,7 +26,7 @@ FDTXT.DAT 的文字以「頁」為單位：`fd2_display_dialog_scene`（0x15F84�
 - entry 0 頁 0x251（593）是字模 0x021C、0x021D、0x021E 三個；頁 0x253（595）是 0x021D、0x021F、0x021C、0x021E 加內嵌頁加一個字模；entry 31 頁 0x0B 是 0x021D、0x021F、0x0390。三頁互相印證 0x021D＝職、0x021F＝業、0x021C＝轉、0x021E＝成，所以頁 0x251 是「轉職成」（與 assets/text/global_text.md 的頁 593 相同），不是 src/gfx/rndmenu.c 註解寫的「-> 轉職」。
 - entry 31 頁 0x0C（12）起是每個角色一頁的長段落（頁 12 是 5 行），頁 0x0A、0x0B 是 3 個字模的短標籤，與 assets/text/endgame_text.md 一致（頁 12 起是索爾、哈諾…的結局敘述）。字模對應中文字的表 assets/text/glyph_table.md 本身沒有重新核對。
 
-兩張名稱表共用一頁：頁 0x96 同時是種族 0x0A（`RACE_DRAGON`，0x8C + 0x0A）與職業 0x00（`JOB_DRAGON`，0x96 + 0）的名稱「龍」。這是兩個基底相差 10 的結果，兩個常數各自獨立，不以一個推導另一個（asm 中兩個都是獨立的立即數）。
+兩張名稱表共用一頁：頁 0x96 同時是種族 0x0A（`RACE_DRAGON`，0x8C + 0x0A）與職業 0x00（`JOB_NONE`，0x96 + 0）的名稱「龍」。這是兩個基底相差 10 的結果，兩個常數各自獨立，不以一個推導另一個（asm 中兩個都是獨立的立即數）。
 
 `fd2_display_dialog_scene` 的參數 `page_idx` 不加 `/* enum game_text_page */`：它也接受章節 entry 的頁編號，不是單一列舉的取值。
 

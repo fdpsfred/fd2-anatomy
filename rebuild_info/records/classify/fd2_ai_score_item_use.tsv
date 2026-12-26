@@ -1,6 +1,6 @@
 key	class	target	basis	judge	note	range
 I:0001568f:1	plain_value	0：AI 道具最佳分數 `data_fd2_battle_ai_best_item_score` 的初值	0001568f,00015800,00015808	agent	每次評估開始先把最佳分數清為 0，之後只有 fd2_score_item_candidate 回傳值有號大於它（0x15806 JLE 不成立）才更新；0 是累加器的初始化	
-I:00015699:0	named_const	`JOB_DRAGON`	00015699,0001569b,000156a0,000156a7	agent	以第 1 個參數傳給 fd2_get_movement_cost_table_for_job（該函式紀錄：職業編號，回傳該列位址）；回傳值 EAX 在 0x156A7 MOV EAX,ESI 被覆蓋、沒有使用，0x4E555 本體只算位址沒有副作用 【中性寫法】職業編號 0（龍，proper_nouns 的 DRAGON；src/ 寫成字面 0，header 中沒有職業常數）	
+I:00015699:0	named_const	`JOB_NONE`	00015699,0001569b,000156a0,000156a7	agent	以第 1 個參數傳給 fd2_get_movement_cost_table_for_job（該函式紀錄：職業編號，回傳該列位址）；回傳值 EAX 在 0x156A7 MOV EAX,ESI 被覆蓋、沒有使用，0x4E555 本體只算位址沒有副作用 【中性寫法】職業編號 0（龍，proper_nouns 的 DRAGON；src/ 寫成字面 0，header 中沒有職業常數）	
 S:000156a3:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施放者的角色索引	0001567e-0001568c,000156a3-000156b6	agent	__CHK 以 RET 4 取走 PUSH 0x78，4 次 PUSH 與 SUB ESP,0x48 後 ESP 為入口 −0x58，[ESP+0x5C] 即入口 +4；乘 0x50 後加到 `data_fd2_battle_runtime_char_array_ptr` 得該角色的 `runtime_char`	
 I:000156a9:1	stride_part	`runtime_char` 元素大小 0x50（`RUNTIME_CHAR_SIZE`）的乘法分解：索引 ×4（SHL 2）	000156a7-000156ac	agent	EAX=ESI=索引，SHL 2 後 ADD ESI,EAX 得 ×5	
 I:000156ae:1	stride_part	`runtime_char` 元素大小 0x50（`RUNTIME_CHAR_SIZE`）的乘法分解：×5 再 ×16（SHL 4）	000156ac-000156b6	agent	索引×5 左移 4 得 ×0x50，0x156B6 加上 0x156B1 讀出的 `data_fd2_battle_runtime_char_array_ptr`	

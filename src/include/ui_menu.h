@@ -320,7 +320,7 @@ extern uint32 data_fd2_battle_cursor_world_y;                           /* 0x53A
 extern int32  data_fd2_battle_cursor_screen_x;                          /* 0x53AB9  signed, can be negative */
 extern int32  data_fd2_battle_cursor_screen_y;                          /* 0x53ABD  signed, can be negative */
 
-extern uint8  data_fd2_ui_confirm_wait_skip_count;                    /* 0x51A42 */
+extern uint8  data_fd2_ui_confirm_check_skip_count;                    /* 0x51A42 */
 extern uint8  data_fd2_ui_terrain_hud_user_enabled;                     /* 0x51AAB */
 extern uint8  data_fd2_ui_game_speed_flag;                              /* 0x53AF9 */
 extern int32 data_fd2_ui_menu_cursor_idx;                               /* 0x53C57  selected entry of the open menu or prompt */
