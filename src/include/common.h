@@ -532,7 +532,7 @@ enum char_id_range {
 /* Job ids: the values of runtime_char.job_id and class_promotion_data_entry.job_id,
  * also the row index of the per-job tables. */
 enum job_id {
-    JOB_NONE             = 0x00, /* no unit has it; its movement cost row is 1 everywhere, the cost used when plain distance is counted. Its name page 0x96 is RACE_DRAGON's */
+    JOB_NONE             = 0x00, /* not a job, no unit has it; its movement cost row is 1 everywhere, the cost used when plain distance is counted. Its name page 0x96 is RACE_DRAGON's */
     JOB_SWORDSMAN        = 0x01, /* 劍士 */
     JOB_WARRIOR          = 0x02, /* 戰士 */
     JOB_KNIGHT           = 0x03, /* 騎士 */

@@ -227,7 +227,7 @@ static void test_cutscene_script_deref(void)
 }
 
 
-static void test_orphan_table_60181_0(void)
+static void test_password_answer_entry_0(void)
 {
     uint8 *result = fd2_get_password_answer_entry(0);
     uint8 *expected = (uint8 *)data_fd2_ui_password_answer_table;
@@ -235,7 +235,7 @@ static void test_orphan_table_60181_0(void)
 }
 
 
-static void test_orphan_table_60181_offset(void)
+static void test_password_answer_entry_offset(void)
 {
     uint8 *result = fd2_get_password_answer_entry(7);
     uint8 *expected = (uint8 *)(data_fd2_ui_password_answer_table + 7 * 3);
@@ -245,7 +245,7 @@ static void test_orphan_table_60181_offset(void)
 
 /* The table holds 100 records: the last one is the original's bytes at
  * 0x602AA (35 19 0B), and the item table starts right after it (0x602AD). */
-static void test_orphan_table_60181_last(void)
+static void test_password_answer_entry_last(void)
 {
     uint8 *result = fd2_get_password_answer_entry(99);
     ASSERT_EQ(result[0], 0x35);
@@ -275,8 +275,8 @@ void run_table_table_tests(void)
     RUN_TEST(test_job_allowed_items);
     RUN_TEST(test_movement_cost);
     RUN_TEST(test_cutscene_script_deref);
-    RUN_TEST(test_orphan_table_60181_0);
-    RUN_TEST(test_orphan_table_60181_offset);
-    RUN_TEST(test_orphan_table_60181_last);
+    RUN_TEST(test_password_answer_entry_0);
+    RUN_TEST(test_password_answer_entry_offset);
+    RUN_TEST(test_password_answer_entry_last);
     printf("\n");
 }

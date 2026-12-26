@@ -581,7 +581,7 @@ void fd2_play_palette_fade_to_black(void)
  *
  * base, bump and i are uint8 because the original keeps them in CH,
  * CL and DL (0x33FD7-0x33FDB, 0x33FF2, 0x33FF4) and adds them in DH
- * (0x33FF8-0x33FFC); i < 6 widens i once (MOVZX at 0x34003), and the
+ * (0x33FF8-0x33FFC); the loop test widens i once (MOVZX at 0x34003), and the
  * store reuses that register as the index (0x33FFE).
  * ---------------------------------------------------------------- */
 void fd2_build_password_options(int answer_tile, uint32 option_tiles)
@@ -595,7 +595,7 @@ void fd2_build_password_options(int answer_tile, uint32 option_tiles)
     if (answer_tile % 8 > 3) {
         bump = 2;
     }
-    for (i = 0; i < 6; i++) {
+    for (i = 0; i < (uint8)PASSWORD_OPTION_COUNT; i++) {
         ((uint8 *)option_tiles)[i] = (uint8)(base + bump + i);
     }
 }

@@ -744,8 +744,8 @@ uint8 *fd2_get_password_answer_entry(int idx)
     return (uint8 *)(data_fd2_ui_password_answer_table + idx * 3);
 }
 #else
-extern uint8 *fd2_get_orphan_packed3_table_entry_body(void);
-#pragma aux fd2_get_orphan_packed3_table_entry_body = \
+extern uint8 *fd2_get_password_answer_entry_body(void);
+#pragma aux fd2_get_password_answer_entry_body = \
     "push ebp" \
     "mov ebp,esp" \
     "mov edx,[ebp+8]" \
@@ -761,7 +761,7 @@ extern uint8 *fd2_get_orphan_packed3_table_entry_body(void);
 #pragma off (check_stack)
 uint8 *fd2_get_password_answer_entry(int idx)
 {
-    return fd2_get_orphan_packed3_table_entry_body();
+    return fd2_get_password_answer_entry_body();
 }
 #pragma on (check_stack)
 #endif

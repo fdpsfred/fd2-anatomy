@@ -13004,7 +13004,7 @@ entry 0x33FC1, and its address is not stored anywhere as data.
 
 base, bump and i are uint8 because the original keeps them in CH,
 CL and DL (0x33FD7-0x33FDB, 0x33FF2, 0x33FF4) and adds them in DH
-(0x33FF8-0x33FFC); i < 6 widens i once (MOVZX at 0x34003), and the
+(0x33FF8-0x33FFC); the loop test widens i once (MOVZX at 0x34003), and the
 store reuses that register as the index (0x33FFE).
 
 === 00034010 [PLATE]
