@@ -55,7 +55,7 @@ commit：d71262ecb
 | 出戰前沒有城鎮與商店，只詢問要不要記錄戰況 | ghidra 0x526D0 data_fd2_chapter_no_town_flag_table；src src/field/chtrans.c:372-407 | 修改 | 原稱「不走 intro 商店選單」 |
 | 城鎮資料是空白的 | repo cut_content/story.md；ghidra 0x62637-0x62655 data_fd2_chapter_town_metadata_table | 改成連結 | 原文沒有寫 |
 
-## L104-119 16:86d19aa961b1
+## L104-119 16:053b4de06f9b
 
 commit：d71262ecb
 
