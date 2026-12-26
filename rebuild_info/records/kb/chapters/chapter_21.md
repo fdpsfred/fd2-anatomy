@@ -55,7 +55,9 @@ commit：224c9c790
 | --- | --- | --- | --- |
 | 第 19 筆是第 21 章出戰前的城鎮，三家店的內容與熱鍵 | ghidra 0x625DA-0x625F8 data_fd2_chapter_town_metadata_table；ghidra 0x4E4BC-0x4E4CD fd2_get_chapter_town_metadata_entry；ghidra 0x526CD data_fd2_chapter_no_town_flag_table；run `python tools/kb_overhaul/gen_ch_shops.py --chapter 21` | 修改 | 原列的是第 20 筆，也就是第 22 章的商店；熱鍵原寫 Alt+F1。0xC5 原寫退麻藥，正名是退麻劑 |
 
-## L114-130 17:132892aab3e2
+## L114-133 20:4142dd2a7c37
+
+commit：b37af15ac
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -72,8 +74,10 @@ commit：224c9c790
 | 精靈的十字弓不能反擊 | data FDFIELD.DAT[61]+0xBC；ghidra 0x1F148-0x1F17D fd2_check_can_counter_attack；ghidra 0x60B6F data_fd2_battle_item_effect_table | 修改 | 原文沒有寫；反擊要距離 1 而且武器最近射程是 1，十字弓是 2 |
 | 精靈攻擊使敵人升級 | repo program_info/known_bugs.md；ghidra 0x15664-0x1566A fd2_execute_ai_physical_attack | 改成連結 | 原文沒有寫 |
 | 敵人死於中毒時沒有掉落，瑪爾不顯示第 4 頁 | repo program_info/known_bugs.md；ghidra 0x1A941 fd2_tick_status_effects_and_show_messages | 改成連結 | 原文沒有寫 |
+| 巫師與大祭師在三種評分相同時不行動 | repo program_info/known_bugs.md；ghidra 0x14F84-0x15041 fd2_attack_action_dispatch；ghidra 0x14586-0x1459A fd2_ai_score_physical_attack；ghidra 0x15BAF-0x15C15 fd2_score_spell_candidate；ghidra 0x15929-0x15981 fd2_score_item_candidate；ghidra 0x607B5-0x607CB data_fd2_battle_item_effect_table；data FDFIELD.DAT[61]+0x2BF-0x2F2；data FDFIELD.DAT[61]+0x341-0x3A8 | 改成連結 | 原文沒有寫；巫師裝備魔法杖（使用效果是火炎術），又會炎龍術，三種行動對一個打不倒的對手都是 8 分 |
+| 大祭師同分的條件 | ghidra 0x15C6C-0x15CAE, 0x15C53-0x15C5D fd2_score_spell_candidate；ghidra 0x61A66-0x61A6C data_fd2_battle_spell_effect_table；data FDFIELD.DAT[61]+0x1EF-0x222；data FDFIELD.DAT[61]+0x411-0x444 | 修改 | 原文沒有寫；大祭師也裝備魔法杖，又會再生術，HP 不到 1/3 的同伴算 8 分（AI 類別是奇數的同伴加倍成 16 分，不會同分） |
 
-## L136-141 5:9e9b0a19a88f
+## L139-144 5:9e9b0a19a88f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -81,13 +85,13 @@ commit：224c9c790
 | 結尾函式的位址與大小 | ghidra 0x240FA-0x24335 fd2_chapter_21_end；ghidra 0x51E39 data_fd2_chapter_end_handler_table | 保留 |  |
 | 開場函式跳進第 13 章的開場函式 | ghidra 0x33679 fd2_chapter_19_20_21_init_shared；ghidra 0x33470-0x3347A fd2_chapter_13_init | 修改 | 原文沒有寫 |
 
-## L145-147 3:fb780f092f99
+## L148-150 3:fb780f092f99
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 開場的三個步驟 | ghidra 0x33475-0x3347A fd2_chapter_13_init；ghidra 0x3344D-0x33466 fd2_chapter_12_init；src src/field/chinit.c:906-912 fd2_chapter_19_20_21_init_shared | 保留 |  |
 
-## L151-166 16:187390263feb
+## L154-169 16:187390263feb
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -100,7 +104,7 @@ commit：224c9c790
 | 第 6 頁與第 10 頁只會顯示其中一頁 | ghidra 0x242E5-0x24308 fd2_chapter_21_end | 修改 | 原在第 5～7 步重複列出，看起來像顯示兩次；並稱 0x4A 是 typewriter_mode，它是兩條路徑都相同的文字顏色 |
 | 兩人加入、寫回名單、章節加 1 | ghidra 0x24310-0x24329 fd2_chapter_21_end | 保留 |  |
 
-## L170-183 12:5cc111bc16be
+## L173-186 12:5cc111bc16be
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -109,7 +113,7 @@ commit：224c9c790
 | 第 3 頁由事件 0x2F 在第 2 回合顯示 | ghidra 0x35195-0x351BD fd2_chapter_event_handler_2f__ch21_turn_gated | 修改 | 原表漏了這一頁 |
 | 第 1、2、4 頁在三人被打倒時由掉落物直接顯示，中毒致死不顯示 | data FDFIELD.DAT[61]+0x99-0x9B；data FDFIELD.DAT[61]+0xB3-0xB5；data FDFIELD.DAT[61]+0x19D-0x19F；ghidra 0x1AC26-0x1AC49 fd2_process_battle_drop_entries；ghidra 0x1A941 fd2_tick_status_effects_and_show_messages | 修改 | 原表漏了這三頁 |
 
-## L187-193 6:51e2cf6e9ad3
+## L190-196 6:51e2cf6e9ad3
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -118,7 +122,7 @@ commit：224c9c790
 | 事件 0x2F 的內容，魔鬼當回合就行動 | ghidra 0x3511C-0x351BD fd2_chapter_event_handler_2f__ch21_turn_gated；ghidra 0x1A554-0x1A58F fd2_run_full_turn_cycle | 修改 | 原只寫 4 角魔鬼 spawn，漏了畫面移動與第 3 頁 |
 | 事件 0x30 的內容 | ghidra 0x351D0-0x351E4 fd2_chapter_event_handler_30__ch21_ai_ctrl；ghidra 0x341B6-0x341D6 fd2_set_combat_aux_block_byte_d_low4_for_char_range | 修改 | 原只寫 ai_setup |
 
-## L197-666 449:c018dfbeff9b
+## L200-669 449:c018dfbeff9b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

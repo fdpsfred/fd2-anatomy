@@ -128,6 +128,9 @@
   [known_bugs.md](../program_info/known_bugs.md#13-友軍攻擊使敵人升級)。
 - **原版 bug**：敵人死於中毒時，身上的道具與金錢拿不到；瑪爾死於中毒則不顯示第 4 頁，見
   [known_bugs.md](../program_info/known_bugs.md#5-敵人死於中毒時不處理掉落)。
+- **原版 bug**：巫師與大祭師的攻擊、法術與道具評分相同時，可能整回合站著不動，見
+  [known_bugs.md](../program_info/known_bugs.md#25-電腦的三種行動同分時什麼都不做)。大祭師要在兩格內有打不倒的對手，
+  同時有一名同伴的 HP 不到上限的 1/3 時才會這樣。
 
 ## 程式流程
 
