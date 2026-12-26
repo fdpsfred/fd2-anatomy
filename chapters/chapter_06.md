@@ -1,130 +1,157 @@
 # 第 6 章 — 普里茲港
 
-抵達普里茲港尋找賢者約拿，卻因艾迪．沙林斯的通緝身份與王國軍爆發衝突；章末由貝克威帶路赴亞克斯王城。
+索爾一行人到普里茲港尋找賢者約拿，瑪琳的護衛艾迪．沙林斯卻被巡邏的士兵認出是通緝犯，雙方打了起來。
+戰後貝克威說明約拿兩天前已經離開，並約了他在亞克斯王國的王城碰面，於是大家隨他一起前往王城。
 
 ## 加入角色
 
-| char_id | 角色 | 加入時機 | 條件 |
+| 編號 | 角色 | 時機 | 條件 |
 |---|---|---|---|
-| 13 (0x0D) | 貝克威 | End handler 開頭 | 章末固定加入 |
+| 0x0D | 貝克威 | 章節結尾（0x232A2） | 沒有條件，過關就加入 |
+
+加入時的等級、裝備與道具取自出場紀錄 39：等級 9，長弓、魔法皮甲與回復劑，見 [`characters.md`](../assets/characters.md#由出場紀錄決定的角色)。
 
 ## 敵人配置
 
-本章 FDFIELD entry 16 共 40 個會生成的 spawn 記錄。含初始佈署與各回合援軍波次（波次時序見 §FDFIELD event script）。
+出場紀錄在 FDFIELD.DAT 第 16 筆，共 40 筆。我方固定佔單位 0～7，之後的單位依出場的先後編號，所以群組 0 是單位 0x08～0x20。
+「AI 類別」的數字與 0x80 旗標的意義見 [`battle.md`](../program_info/battle.md#ai-類別)，單位的數值見 [`enemies.md`](../assets/enemies.md)。
 
-| enemy_data | 敵人 | 等級 | 數量 | AI |
-|---|---|---|---|---|
-| 9 | 精英戰士 | LV9 | ×1 | aggressive_physical |
-| 8 | 士兵 | LV8 | ×8 | aggressive_physical |
-| 22 | 魔法師 | LV7 | ×4 | aggressive_physical |
-| 25 | 僧侶 | LV7 | ×4 | aggressive_physical |
-| 19 | 弓箭手 | LV8 | ×4 | aggressive_physical |
-| 50 | 萊汀 | LV10 | ×1 | default_attacker |
-| 15 | 突擊騎兵 | LV10 | ×12 | default_attacker |
-| 8 | 士兵 | LV5 | ×1 | default_attacker |
+敵方：
 
-友軍 NPC（team 1，戰場自走）：
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 | 出場時機 |
+|---|---|---|---|---|---|---|
+| 0 | 0 | 精英戰士 (0x4D) | 9 | 1 | 2 + 0x80 | 載入戰場時 |
+| 0 | 1～8 | 士兵 (0x4C) | 8 | 8 | 2 | 載入戰場時 |
+| 0 | 9～12 | 魔法師 (0x5A) | 7 | 4 | 2 | 載入戰場時 |
+| 0 | 13～16 | 僧侶 (0x5D) | 7 | 4 | 2 | 載入戰場時 |
+| 0 | 17～20 | 弓箭手 (0x57) | 8 | 4 | 2 | 載入戰場時 |
+| 1 | 25 | 萊汀 (0x76) | 10 | 1 | 0 | 事件 0x16 |
+| 1 | 26～37 | 突擊騎兵 (0x53) | 10 | 12 | 0 | 事件 0x16 |
+| 2 | 38 | 士兵 (0x4C) | 5 | 1 | 0 | 事件 0x17 |
 
-| enemy_data | 單位 | 等級 | 數量 |
-|---|---|---|---|
-| 2 | 傭兵 | LV7 | ×4 |
+友軍（由電腦操作）：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 | 出場時機 |
+|---|---|---|---|---|---|---|
+| 0 | 21～24 | 傭兵 (0x46) | 7 | 4 | 0 + 0x80 | 載入戰場時 |
+
+我方：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 | 出場時機 |
+|---|---|---|---|---|---|---|
+| 3 | 39 | 貝克威 (0x0D) | 9 | 1 | 0 | 章節結尾 |
+
+- 紀錄 0 的精英戰士（單位 0x08）就是對白中的小隊長，兩個事件要看他是否還活著，他倒下又會觸發另一個，見[事件](#事件)。
+- 紀錄 38 的士兵是對白中的史恩，只在小隊長倒下的演出中出現，演完就離場，不會交戰。
+- 四名傭兵是瑪琳的護衛，其中一人是艾迪．沙林斯。對白以 0x46 指定他，顯示的是第一個還活著的傭兵，開場時是單位 0x1D。
 
 ## 寶物
 
-地圖寶物（走上寶物 tile 拾取，來源 FDFIELD tile_pickup 表）：
+| 寶物 | 位置 | 種類 | 內容 |
+|---|---|---|---|
+| 0 | (19,13) | 寶箱 | 魔法水 (0xCE) |
+| 1 | (7,15) | 埋藏 | 紅寶石 (0xCA) |
 
-- 道具：魔法水 (0xCE)、紅寶石 (0xCA)
+擊倒單位：
 
-敵人掉落（擊殺帶有掉落的敵人可得）：
+| 紀錄 | 單位 | 出場群組 | 掉落 |
+|---|---|---|---|
+| 0 | 精英戰士 (0x4D) | 0 | 事件 0x17 |
+| 2 | 士兵 (0x4C) | 0 | 回復劑 (0xC1) |
+| 4 | 士兵 (0x4C) | 0 | 紅寶石 (0xCA) |
+| 7 | 士兵 (0x4C) | 0 | 2000 元 |
+| 8 | 士兵 (0x4C) | 0 | 長劍 (0x02) |
+| 26～37 | 突擊騎兵 (0x53) | 1 | 每人一把短劍 (0x00) |
 
-- 道具：長劍 (0x02)、回復劑 (0xC1)、紅寶石 (0xCA)
-- 金錢：2000
+紀錄 38 的史恩與紀錄 39 的貝克威也填了短劍，但他們不會被打倒，所以拿不到。
 
 ## 商店
 
-story 章，城鎮主選單提供武器店 / 道具店，另有以隱藏熱鍵（Alt+F6）開啟的神秘商店。品項（chapter_town_metadata entry 5）：
+出戰前的城鎮（`data_fd2_chapter_town_metadata_table` 第 4 筆）：
 
-- **武器店**：闊劍 (0x01)、長劍 (0x02)、騎槍 (0x15)、長戟 (0x16)、迴旋斧 (0x21)、戰斧 (0x22)、長弓 (0x2D)、釘頭鎚 (0x35)、巨鎚 (0x36)、硬皮甲 (0x85)、夜行裝 (0x86)、鎖子甲 (0x91)
-- **道具店**：草藥 (0xC0)、回復劑 (0xC1)
-- **神秘商店（Alt+F6）**：聖者之戒 (0x58)、心眼之書 (0x5C)、白金徽章 (0x5D)、飛龍卵 (0xCD)
+- **武器店**：闊劍 (0x01)、長劍 (0x02)、刺矛 (0x14)、騎槍 (0x15)、迴旋斧 (0x21)、短弓 (0x2C)、長弓 (0x2D)、鎖子甲 (0x91)、夜行裝 (0x86)、僧侶袍 (0xA6)
+- **道具店**：藥草 (0xC0)、回復劑 (0xC1)、解毒劑 (0xC4)
+- **神秘商店**（游標停在教會時按 Ctrl+F5）：再生藥 (0xC2)、魔法水 (0xCE)
 
 ## 特殊機制
 
-- **失敗條件**：索爾死亡，走 default post-action handler `fd2_check_battle_end_default_handler`（無自訂勝負條件）。
-- **章末加入**：貝克威 (char 13) 由 end handler 第一步 `fd2_init_runtime_char_from_base_growth(0xD)` 固定加入。
-- **極簡 init**：30 章中最小級的 init handler (79 B)，僅顯示 1 頁對話，無 cutscene、無 portrait load、無 `fd2_pan_cursor_and_window`，是純戰鬥準備章。
-- **回合觸發事件**：戰鬥中掛有 3 個 turn-event hook，分別在第 5、10、15 回合的玩家回合開場觸發（第 5 回合為純對白，第 10/15 回合為 char_conditional）。詳見 FDFIELD event script 節的 hook 表。
+- **勝敗條件**：只用一般判定，見 [`field.md`](../program_info/field.md#各章的條件)。
+- **小隊長決定援軍來不來**：開場的敵人都不會主動靠近，只在攻擊得到對手時才行動。打倒小隊長之後，其餘敵人改成主動進攻。
+  在第 15 回合我方行動前打倒他，萊汀與 12 名突擊騎兵就不會出現，也拿不到突擊騎兵的短劍。
+- 小隊長死於中毒時，事件 0x17 不會執行，其餘敵人不會改成主動進攻，這是原版的 bug，見 [`known_bugs.md`](../program_info/known_bugs.md#5-敵人死於中毒時不處理掉落)。
+- 結尾的貝克威有時不會走進場，這是原版的 bug，見 [`known_bugs.md`](../program_info/known_bugs.md#35-結尾新登場的人沒有走進場)。
+- 傭兵打倒敵人時，敵人帶的道具與金錢會消失；傭兵的攻擊還可能讓敵人升級。兩者都是原版的 bug，見 `known_bugs.md` 的
+  [第 7 項](../program_info/known_bugs.md#7-友軍打倒敵人時道具與金錢消失)與[第 13 項](../program_info/known_bugs.md#13-友軍攻擊使敵人升級)。
 
-## Handler 流程
+## 程式流程
 
-### Function 位址
+### 函式
 
-| 角色 | 位址 | 大小 |
+| 用途 | 函式 | 大小 |
 |---|---|---|
-| Init | `fd2_chapter_06_init @ 0x0003314B` | 79 B |
-| End | `fd2_chapter_06_end @ 0x00023296` | 82 B |
-| Post-action | `fd2_check_battle_end_default_handler @ 0x000205B4` | (default) |
-| BGM (player turn) | `data_fd2_audio_per_chapter_player_turn_bgm_track[5]` |  |
-| BGM (enemy turn) | `data_fd2_audio_per_chapter_enemy_turn_bgm_track[5]` |  |
+| 開場 | `fd2_chapter_06_init` @ 0x3314B | 30 bytes |
+| 結尾 | `fd2_chapter_06_end` @ 0x23296 | 82 bytes |
 
-### Init handler
+編譯器把相同的結尾合併，所以兩個函式的最後都跳進別章的函式：開場在 0x33164 跳到 0x3344D，結尾在 0x232E3 跳到 0x231DF。
 
-極簡三步，純戰鬥準備：
+### 開場函式
 
-- `fd2_init_battle_state_for_chapter`
-- `fd2_display_dialog_scene(page=0)`
-- `fd2_pan_cursor_to_char(0)`
+1. 載入戰場並放好我方與群組 0：`fd2_init_battle_state_for_chapter()`。
+2. 隱藏游標：`data_fd2_battle_cursor_overlay_mode` 設成 0（0x3315A）。
+3. 顯示第 0 頁：士兵認出艾迪．沙林斯，雙方開戰。`fd2_display_dialog_scene(…, 0, …)`。
+4. 把游標移到索爾身上：`fd2_pan_cursor_to_char(0)`。
 
-無 cutscene、無 portrait load、無 `fd2_pan_cursor_and_window`。
+這一章的開場沒有過場走位。
 
-### Dialog page 引用
+### 結尾函式
 
-| 來源 | FDTXT entry | Pages 順序 |
+1. 貝克威加入隊伍名單：`fd2_init_runtime_char_from_base_growth(0x0D)`。
+2. 把貝克威放上戰場：`fd2_place_spawn_group_and_dump_tmp(3)`。
+3. 視窗捲到 (5,14)：`fd2_pan_cursor_and_window(5, 0xE)`。
+4. 貝克威往上走 3 格：`fd2_cutscene_event_trigger(0x1B)`，腳本固定移動單位 0x22（事件 0x17 放出史恩之後，貝克威才會是這一號）。
+5. 顯示第 6 頁：貝克威說明約拿的去向，並邀大家同行。`fd2_display_dialog_scene(…, 6, …)`。
+6. 把戰場上的單位寫回隊伍名單：`fd2_save_runtime_char_to_template()`。貝克威在第 1 步已經加入，所以他的出場紀錄也寫進名單。
+7. `data_fd2_chapter_current_chapter_id` 加 1，進到第 7 章。
+
+### 對話頁的來源
+
+本章的文字是 FDTXT.DAT 第 6 筆，共 8 頁。
+
+| 頁 | 顯示的時機 | 位置 |
 |---|---|---|
-| Init | 6 | 0 |
-| End | 6 | 6 |
+| 0 | 開場 | 0x33164 → 0x3344D |
+| 1 | 事件 0x14 | 0x347D2 → 0x3452F |
+| 2 | 事件 0x15，小隊長還活著才顯示 | 0x34810 |
+| 3 | 事件 0x16，小隊長還活著才顯示 | 0x3483F → 0x34906 |
+| 4 | 事件 0x17 | 0x3487B |
+| 5 | 事件 0x17，回合數是 14 以下才顯示 | 0x348CF |
+| 6 | 結尾 | 0x232E1 → 0x231DF |
+| 7 | 沒有任何地方顯示，見 [`story.md` 的 C017](../cut_content/story.md#c017-前六章不會出現的索爾台語台詞) | — |
 
-### char_id 初始化序列
+## 事件
 
-Init handler 內無 `fd2_init_runtime_char_from_base_growth` 呼叫。
+戰場設定在 FDFIELD.DAT 第 16 筆。有三個回合事件與一個擊倒單位的事件，沒有踩格事件，兩個寶物也都不是事件。
+觸發的機制見 [`field.md`](../program_info/field.md#劇情事件怎麼觸發)。
 
-End handler 開頭 `fd2_init_runtime_char_from_base_growth(0xD)` → 貝克威加入。
+| 編號 | 觸發時機 | 函式 | 做的事 |
+|---|---|---|---|
+| 0x14 | 第 5 回合我方行動前 | `fd2_chapter_event_handler_14__ch6_dialog` @ 0x347B1 | 顯示第 1 頁。不檢查小隊長是否還活著，他已經倒下也照樣說話 |
+| 0x15 | 第 10 回合我方行動前 | `fd2_chapter_event_handler_15__ch6_char_cond` @ 0x347D9 | 小隊長還活著時顯示第 2 頁，否則什麼都不做 |
+| 0x16 | 第 15 回合我方行動前 | `fd2_chapter_event_handler_16__ch6_char_cond` @ 0x34819 | 小隊長還活著時放群組 1，再顯示第 3 頁，否則什麼都不做。萊汀與突擊騎兵從 (11,23) 附近的空格出場，也就是我方開場時的那一帶 |
+| 0x17 | 擊倒小隊長 | `fd2_chapter_event_handler_17__ch6_captain_defeat` @ 0x34844 | 見下 |
 
-### Cutscene events
+事件 0x17 依序做這些事：
 
-- Init：無
-- End：`0x1B` (1 event)
-
-### Post-action handler
-
-`data_fd2_chapter_post_action_handler_table[5]` 指向 `fd2_check_battle_end_default_handler`，無自訂勝負條件。
-
-### End handler events
-
-`fd2_chapter_06_end @ 0x00023296` (82 B)：
-
-1. `fd2_init_runtime_char_from_base_growth(0xD)` — char 13 = 貝克威加入
-2. `fd2_place_spawn_group_and_dump_tmp(3)` 讓出場群組 3 進場
-3. `fd2_pan_cursor_and_window(5, 0xE)` + `fd2_cutscene_event_trigger(0x1B)`
-4. `fd2_display_dialog_scene(page=6)`
-5. `fd2_save_runtime_char_to_template` + `current_chapter_id += 1`
-
-## FDFIELD event script
-
-FDFIELD entry idx **16** (= chapter_id × 3 + 1，chapter_id = 5)，entry size 1171 bytes。
-header：`party_member_count` = 8、`char_spawn_count` = 40。header layout 見 `resource_info/fdfield.md`。
-
-3 / 16 個 turn-event hook active (其餘 13 為 sentinel)：
-
-| turn | phase | event_code | handler 位址 | 語意 |
-|---|---|---|---|---|
-| 5  | 2 (new_player_turn_intro) | 0x14 | `0x000347B1` | dialog_only；ch6_dialog |
-| 10 | 2 (new_player_turn_intro) | 0x15 | `0x000347D9` | char_conditional；ch6_char_cond |
-| 15 | 2 (new_player_turn_intro) | 0x16 | `0x00034819` | char_conditional；ch6_char_cond |
+1. 單位 0x08～0x1C（群組 0 的全部敵人）的 AI 類別改成 0，開始主動進攻（0x34854）。
+2. 顯示第 4 頁（0x3487B）。
+3. 回合數是 15 以上就到此為止（0x34883）。
+4. 放群組 2，史恩成為單位 0x21（0x34892）。
+5. 視窗捲到 (5,17)，過場 0x19 讓史恩往上走 5 格（0x3489E、0x348A8）。
+6. 顯示第 5 頁：小隊長要史恩去通報邊境守衛隊（0x348CF）。
+7. 視窗再捲到 (5,17)，過場 0x1A 讓史恩往下走 5 格（0x348DB、0x348E5）。
+8. 把史恩標記為陣亡，讓他離場，並恢復游標的顯示（0x348EF、0x348F7）。
 
 ## 對話
-
-對話文字 8 pages 來自 FDTXT.DAT entry 6。Init handler 引用 page 0（普里茲港與王國軍衝突的開戰對白），End handler 引用 page 6（貝克威說明賢者約拿的去向，並邀隊伍同赴亞克斯王城）。
 
 ### Page 0
 
