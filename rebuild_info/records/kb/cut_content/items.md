@@ -432,7 +432,9 @@ commit：87b9b4433
 | LV19 的獸人，開場在 (37,15) | data FDFIELD.DAT+0x16333-0x1634C；data FDFIELD.DAT[44]；src src/rsrc/rsrc.c:452 | 保留 | |
 | 藍寶石原價 20000，賣出 15000 | ghidra 0x614EA data_fd2_battle_item_effect_table；src src/ui_menu/shop.c:587 fd2_run_sell_item_menu | 保留 | |
 
-## L180-180 1:f478402bbc3a
+## L180-180 1:901ea904e8a2
+
+commit：2b8caa88b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -465,7 +467,9 @@ commit：87b9b4433
 | 開場有六名友軍龍人，其中一名的掉落物是 15000 元 | data FDFIELD.DAT+0x2BAE5-0x2BAFE；run 用 python 列出這一章的出場紀錄 | 保留 | |
 | 另外 13 筆的其他欄位相同，沒有掉落物 | data FDFIELD.DAT+0x2BA97-0x2BB32；data FDFIELD.DAT+0x2BD6F-0x2BE3E | 保留 | |
 
-## L189-189 1:19a8bb2612f6
+## L189-189 1:d89b8e4de1bd
+
+commit：2b8caa88b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

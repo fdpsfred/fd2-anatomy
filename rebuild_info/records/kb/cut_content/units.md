@@ -197,7 +197,9 @@ commit：87b9b4433
 | 排除他的理由、是取消的轉職還是填表 | infer 沒有文字或程式說明理由，正文標明推論與判斷不出來 | 保留 | |
 | 素材的檔名與筆號 | data FIGANI.DAT[117]；data FIGANI.DAT[118]；data FIGANI.DAT[21]；data FIGANI.DAT[22]；data DATO.DAT[39]；data DATO.DAT[57]；data FIGANI.DAT[171]；data FIGANI.DAT[173] | 保留 | |
 
-## L149-153 4:32efb5b48756
+## L149-153 4:7bd656aab855
+
+commit：2b8caa88b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

@@ -158,7 +158,9 @@ commit：87b9b4433
 | 城鎮選單的 G 鍵輪播樂曲 | ghidra 0x2CE4D-0x2CE72 fd2_chapter_transition_menu | 保留 | |
 | 可能是測試功能或預留位置 | infer 只有比對留下來，城鎮的 G 鍵可以類推，正文標明是推論 | 保留 | |
 
-## L141-145 4:a73b4d7c85f5
+## L141-145 4:dd5a7524b8f7
+
+commit：2b8caa88b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

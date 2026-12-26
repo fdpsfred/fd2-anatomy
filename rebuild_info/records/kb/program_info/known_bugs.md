@@ -211,9 +211,9 @@ commit：84e714f53
 | 第 22 章結尾固定擺第 0x48 號單位 | ghidra 0x244F3-0x24512 fd2_chapter_22_end；ghidra 0x2342B-0x23458 | 修改 | 新增；原文沒有 |
 | 第 22 章要先打倒五十名左右的敵人 | run 相關結果 R-14 (e)：開場 50 名，第 3 回合後 56 名 | 修改 | 新增；原文沒有 |
 
-## L293-299 4:7ec28d9585f0
+## L293-299 4:0dc7020ec16d
 
-commit：84e714f53
+commit：2b8caa88b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -285,9 +285,9 @@ commit：84e714f53
 | 依人數選，同數依上、左、右、下 | run 相關結果 P1-50：第 27 章，未修改的原版 | 修改 | 新增；原文沒有 |
 | 評分時拿編號 3 當威力 | ghidra 0x15941-0x15946 fd2_score_item_candidate；ghidra 0x15978 fd2_score_item_candidate；run 讀 Ghidra 的道具 0x4F 與法術 3：參數是 3，威力是 0x01F4 = 500 | 修改 | 新增；原文沒有 |
 
-## L381-390 6:7674e2bf6c50
+## L381-390 6:8a34c0a3a0da
 
-commit：84e714f53
+commit：2b8caa88b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -298,9 +298,9 @@ commit：84e714f53
 | 推論是把編號填到種類那一格；沒有實跑 | infer 0xCB 是有效的道具編號而參數是空的，別章同類敵人填的是種類 0、參數 0xCB | 修改 | 新增；原文沒有 |
 | 第 13、16、17 章共有四名敵人填寫正確 | repo rebuild_info/records/cut_content/C076.md；data FDFIELD.DAT+0x10DB5-0x10DCE；data FDFIELD.DAT+0x184E0-0x184F9；data FDFIELD.DAT+0x1869A-0x186B3；data FDFIELD.DAT+0x1AFDD-0x1AFF6 | 修改 | 新增；原文沒有 |
 
-## L394-405 8:f882238a4cb1
+## L394-405 8:f93df0a28ed3
 
-commit：84e714f53
+commit：2b8caa88b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -477,9 +477,9 @@ commit：84e714f53
 | 搬 208 點，起點偏左 1 點 | ghidra 0x16E60-0x16EE3 fd2_scroll_portrait_dialog_text_up_one_line | 修改 | 新增；原文沒有 |
 | 結局的對話從第 84 欄開始，捲動從第 94 欄開始 | ghidra 0x2C3CE fd2_show_portrait_dialog_with_input；ghidra 0x16E60 fd2_scroll_portrait_dialog_text_up_one_line；run 0xA9514 是第 119 列第 84 欄，0xA951F 減 1 是第 119 列第 94 欄 | 修改 | 新增；原文沒有 |
 
-## L631-640 6:0f1709490b93
+## L631-640 6:fea9c802a1f0
 
-commit：84e714f53
+commit：2b8caa88b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -489,9 +489,9 @@ commit：84e714f53
 | 輪到空的編號時重播上一首，第 8 號連播兩次；緩衝區當時沒有被蓋掉 | run 條目 C044 的實跑：未修改的原版執行檔，MDI.INI 改用 MPU401.MDI，曲號 2、5、7、9、0 時播放的是第 1、4、6、8、8 號；repo rebuild_info/records/cut_content/C044.md | 修改 | 新增；原文沒有 |
 | 沒有驗證內容被蓋掉時會怎樣 | repo rebuild_info/records/cut_content/C044.md | 修改 | 新增；原文沒有 |
 
-## L644-650 4:1d58f42372b2
+## L644-650 4:bb1b4c56c04f
 
-commit：84e714f53
+commit：2b8caa88b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -529,9 +529,9 @@ commit：84e714f53
 | 合計的推論與沒有重現過 | infer 依各項的頻率估計；run 相關結果 R-16 | 修改 | 新增；原文沒有 |
 | 不足時印出訊息並結束 | ghidra 0x1125A-0x11273 fd2_load_dat_resource | 修改 | 新增；原文沒有 |
 
-## L682-702 21:87ebfc2c0584
+## L682-702 21:290db8e4f305
 
-commit：84e714f53
+commit：2b8caa88b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
