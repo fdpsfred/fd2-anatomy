@@ -58,7 +58,7 @@
 | `data_design/` | 第 2 階段資料物件設計的單位、派工、套用到 src/ 與 Ghidra、一致性檢查與紀錄轉錄 |
 | `data_rollcall/` | 點名 `rebuild_info/records/data/` 的紀錄與資料定義例外。改過這些紀錄後用 |
 | `kb_rollcall/` | 點名知識庫文件的核對紀錄（`rebuild_info/records/kb/`）與正文引用，並比對大型資料表、對話全文與遊戲資料。核對或改動知識庫文件後用 |
-| `cut_content/` | 刪減與未用的線索：找出遊戲檔與執行檔資料中沒有任何路徑會用到的內容，並把各種來源的線索合併、分桶、核對初判有沒有漏；檢查條目紀錄、主題檔與總表是否一致 |
+| `cut_content/` | 刪減與未用的線索：找出遊戲檔與執行檔資料中沒有任何路徑會用到的內容，並把各種來源的線索合併、分桶、核對初判有沒有漏；檢查條目紀錄、主題檔與總表是否一致；產生條目引用的素材並檢查與條目一致 |
 
 ## 原版的分析與資源檔
 
@@ -66,7 +66,7 @@
 |---|---|
 | `decoders/` | DAT archive 與各資源檔的解碼器（FDTXT、FDFIELD、FDSHAP、DATO、FDMUS、BG、FDICON、RLE） |
 | `dialog_speakers/` | 對話說話者的紀錄（`rebuild_info/records/dialog_speakers/`）：點名、列出判斷用的證據。改了說話者的紀錄後用 |
-| `media_convert/` | 把一張圖、一首樂曲或一個音效從遊戲檔轉成 PNG、標準 MIDI 或 WAV |
+| `media_convert/` | 把一張圖、一組圖、一首樂曲或一個音效從遊戲檔轉成 PNG、標準 MIDI 或 WAV |
 | `glyph/` | 渲染中文字 glyph，並與倚天字型比對，得出 glyph id 與 Big5 的對照 |
 | `rsrc_unresolved/` | 以真實遊戲檔驗證 FDOTHER、ANI、FDSHAP、TAI 的格式結論 |
 | `chevt_audit/` | 由 FDFIELD.DAT 與 FDSHAP.DAT 列舉 30 章實際引用到的章節事件 handler，判斷 `__unref_` handler 是否用得到。沒有 `_index.md`，說明在 `enum_live_consequence.py` 開頭，測試是 `test_enum_live_consequence.py` |
