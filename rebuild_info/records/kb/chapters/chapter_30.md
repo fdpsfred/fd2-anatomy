@@ -42,7 +42,9 @@ commit：2fa3e8dde
 | --- | --- | --- | --- |
 | 沒有城鎮與商店，只問存檔並選擇隊員 | ghidra 0x526D6 data_fd2_chapter_no_town_flag_table；src src/field/chtrans.c:369-407 fd2_chapter_transition_menu；run `python tools/kb_overhaul/gen_ch_shops.py --chapter 30` | 修改 | 原稱「battle 章，不走 intro 商店選單」 |
 
-## L51-65 15:79a42273d6be
+## L51-65 15:56a01d5c0f75
+
+commit：93527c628
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -52,7 +54,7 @@ commit：2fa3e8dde
 | 上方與中央隔著走不過去的地形，會飛的隊員或傳送術才能到 | data FDFIELD.DAT[87]；data FDSHAP.DAT[59]；ghidra 0x61646 data_fd2_battle_movement_cost_table；ghidra 0x1F183 fd2_check_char_is_flying；run 自寫腳本從我方起點搜尋，不飛的單位最北只到 y = 17，(22,0)～(22,9) 是地形類別 0 | 修改 | 原稱第 1 回合就能打倒空魔神是刻意設計；改寫成走得到的方法 |
 | 傳送術不限制目的地的距離 | ghidra 0x11637-0x11714 fd2_wait_for_action_target_input；repo assets/spells.md:112 | 修改 | 原文沒有寫；只檢查有沒有單位與地形 |
 | 裂地術 9 步以內、不打飛行單位 | repo assets/spells.md:53-72；data FDFIELD.DAT[88]+0xF8-0xFB；src src/battle/battle.c:340-355 | 修改 | 原文沒有寫 |
-| 水魔神會恢復同伴，並替兩名以上沒有加成的敵方單位加成 | data FDFIELD.DAT[88]+0xDE-0xE1；src src/battle/btl_aisc.c:44-130 fd2_score_spell_candidate；ghidra 0x15B77 fd2_score_spell_candidate | 修改 | 原文沒有寫；每名目標得 3 分，達到 6 分才可能施放 |
+| 水魔神會恢復同伴；兩名以上的敵方單位沒有加成、又沒有更好的攻擊機會時替他們加成 | data FDFIELD.DAT[88]+0xDE-0xE1；src src/battle/btl_aisc.c:44-130 fd2_score_spell_candidate；ghidra 0x15B77 fd2_score_spell_candidate；ghidra 0x14F62-0x15041 fd2_attack_action_dispatch；src src/include/battle.h:190-212 | 修改 | 原文沒有寫；每名目標得 3 分，達到 6 分才可能施放，而打得到人的一般攻擊有 8 分，分數高的優先 |
 | 空魔神同一回合可以施法又攻擊 | ghidra 0x13E02-0x13E41 fd2_enemy_turn_action_dispatcher；ghidra 0x36078-0x3607E fd2_chapter_event_handler_52__ch30_major_cinematic | 修改 | 原文沒有寫 |
 | 第 2 頁的治療只是演出，HP 在第 29 章結尾補滿 | ghidra 0x33EFD-0x33F21 fd2_chapter_30_init；ghidra 0x35E5A fd2_animate_palette_flash_pulse_white；ghidra 0x1158E-0x115A7 fd2_save_runtime_char_to_template；src src/field/chend2.c:1059-1125 fd2_chapter_29_end | 修改 | 原文沒有寫 |
 | 連續打倒兩個魔神會少一個階段 | repo program_info/known_bugs.md；ghidra 0x35F7E-0x35F8E fd2_chapter_event_handler_51__ch30_boss_defeat_pump | 改成連結 | 原文沒有寫 |
@@ -106,13 +108,15 @@ commit：2fa3e8dde
 | 第 8 頁由事件 0x53 顯示 | ghidra 0x360A9-0x360B1 fd2_chapter_event_handler_53__ch30_final_boss_defeat | 修改 | 原表漏了這一頁 |
 | 結局文字的全文與其餘各頁 | repo assets/text/endgame_text.md；ghidra 0x25919, 0x25960 fd2_chapter_30_end | 改成連結 | 原在文末以「chapter 31 entry」另立一節 |
 
-## L130-153 20:d95163987405
+## L130-153 20:bd16ab7e2a92
+
+commit：93527c628
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 一個回合事件、一個踩格事件、五個擊倒事件，沒有調查事件 | data FDFIELD.DAT[88]+0x03-0x82；data FDFIELD.DAT[88]+0x83-0x1D4；run 自寫腳本解出全部觸發項目 | 修改 | 原只列回合事件 |
 | 觸發的方式 | repo program_info/field.md | 改成連結 | 原以 enemy_turn_intro 稱呼觸發時機 |
-| 事件 0x50 的範圍與內容 | data FDFIELD.DAT[87]；data FDFIELD.DAT[88]+0x33-0x34；ghidra 0x35F5A-0x35F6A fd2_chapter_event_handler_50__ch30_ai_ctrl；ghidra 0x13A44 fd2_check_tile_event_post_action；run 自寫腳本列出事件編號 1 的全部格子 | 修改 | 原稱踩格事件會改寫回合、啟動援軍；它只改空魔神的 AI 類別 |
+| 事件 0x50 的範圍與內容 | data FDFIELD.DAT[87]；data FDFIELD.DAT[88]+0x33-0x34；ghidra 0x35F5A-0x35F6A fd2_chapter_event_handler_50__ch30_ai_ctrl；ghidra 0x13A44 fd2_check_tile_event_post_action；ghidra 0x13167-0x13175 fd2_walk_step_left；ghidra 0x17104-0x1712D fd2_field_command_menu_loop；run 自寫腳本列出事件編號 1 的全部格子 | 修改 | 原稱踩格事件會改寫回合、啟動援軍；它只改空魔神的 AI 類別。行軍只在走路時以觸發方式 0 檢查格子，這個事件的觸發方式是 1，所以不會觸發 |
 | 事件 0x51 的內容 | ghidra 0x35F6F-0x35F91 fd2_chapter_event_handler_51__ch30_boss_defeat_pump；ghidra 0x51CD5 data_fd2_chapter_event_handler_table | 修改 | 原文沒有寫；排定事件 0x52 的是它 |
 | 事件 0x52 的內容、階段與各階段的單位 | ghidra 0x35F92-0x36083 fd2_chapter_event_handler_52__ch30_major_cinematic；data FDFIELD.DAT[88]+0x03-0x05 | 修改 | 原稱「sentinel-like」與「空魔神傳送援軍」，沒有寫內容 |
 | 來到中央的單位當回合就行動 | ghidra 0x1A554-0x1A58F fd2_run_full_turn_cycle | 修改 | 原文沒有寫 |
