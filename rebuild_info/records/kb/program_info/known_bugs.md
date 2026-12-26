@@ -134,7 +134,7 @@ commit：8bf4054c8
 | 打倒時給完整的擊倒經驗值 | ghidra 0x2A25B-0x2A275 fd2_calculate_combat_hit_outcome；run 相關結果 R-05 (2) | 修改 | 新增；原文沒有 |
 | 一般武器 3%，魔龍爪必定連打 | ghidra 0x2946A-0x29480 fd2_execute_combat_hit_cinematic；ghidra 0x294DA-0x294E9 fd2_execute_combat_hit_cinematic；ghidra 0x1E8B1-0x1E8D4 fd2_animate_combat_hit_with_hp_drain | 修改 | 新增；原文沒有 |
 
-## L208-240 24:4a8b05f57c40
+## L208-240 24:94606e58b0d7
 
 commit：e2bc24fa6
 
@@ -148,7 +148,7 @@ commit：e2bc24fa6
 | 各角色遇不遇得到；鐵諾不含武器的 AP 最低 152 | ghidra 0x31602-0x3162F fd2_execute_class_promotion_with_dialog；ghidra 0x620A1；ghidra 0x61DA1；run 以成長的最低值計算：4 級加入 24，升到 20 級加 96，轉職以新形態的成長加 8，升到 4 級加 24 | 修改 | 新增；原文沒有 |
 | 各章的敵人與 DP | run 讀 30 章的出場紀錄，由敵人表的 DP 加上防具算出全部敵人的 DP，與（152 ＋ 武器的 AP）× 1.2 逐一比較；repo rebuild_info/records/runtime/R-06.md | 修改 | 原寫第 26～30 章的機甲隊長、光束砲座與魔神在 540～622；下限不對，也漏了第 23 章、機甲守衛、機甲兵與三條龍，第 26、30 章沒有光束砲座 |
 | 當時買得到的最強刀劍 | repo assets/tables/chapter_town_metadata.md；repo assets/items.md；repo assets/tables/job_allowed_items.md | 修改 | 新增；原文沒有 |
-| 第 24、25 章的武器只弱一級就可能補血 | run 讀第 24、25 章的出場紀錄：（152＋165）× 1.2 是 380，低於大惡魔 400 與 420、龍人戰士 384～408、惡魔 412、地獄騎士 404、火魔神 421。改拿地獄刀是 422，不會補血；repo assets/items.md | 修改 | 原寫武器弱很多時才會發生 |
+| 第 20、24、25 章的武器只弱一級就可能補血 | run 讀第 20、24、25 章的出場紀錄：第 20 章（152＋135）× 1.2 是 344，低於沼澤怪物 360，第 24、25 章（152＋165）× 1.2 是 380，低於大惡魔 400 與 420、龍人戰士 384～408、惡魔 412、地獄騎士 404、火魔神 421。改拿地獄刀是 422，不會補血；repo assets/items.md | 修改 | 原寫武器弱很多時才會發生 |
 
 ## L244-248 3:6256aeaf156f
 
@@ -598,7 +598,7 @@ commit：8bf4054c8
 | 沒有標成陣亡，羅德曼有 | ghidra 0x24806-0x24833 fd2_chapter_23_end；ghidra 0x24881 fd2_chapter_23_end；ghidra 0x248FB fd2_chapter_23_end | 修改 | 新增；原文沒有 |
 | 換地圖後座標不變 | ghidra 0x24A3E-0x24ACA fd2_chapter_23_end | 修改 | 新增；原文沒有 |
 
-## L776-809 25:b0496d5c08e1
+## L776-809 25:8e73459ddc99
 
 commit：e2bc24fa6
 
@@ -614,7 +614,7 @@ commit：e2bc24fa6
 | 第 15 章第 0xA 頁責備運寶隊的是單位 0x1E，在 (31,12) | repo rebuild_info/records/dialog_speakers/entry_15.tsv；ghidra 0x34F42-0x34F6F fd2_chapter_event_handler_26__ch15_dialog；data FDFIELD.DAT[43]；data FDFIELD.DAT[44] | 修改 | 原表漏列 |
 | 第 21 章的瑪爾由事件 0x2F 第 3 頁說話，不檢查 | src src/field/chevt2.c:28-55 fd2_chapter_event_handler_2f__ch21_turn_gated；data FDTXT.DAT[21] | 修改 | 原表漏列 |
 | 卡特那正常遊玩來不及打倒；有風精之羽時第 4 回合才剛好打得到 | data FDFIELD.DAT[12]；data FDFIELD.DAT[13]；data FDFIELD.DAT[14]；repo chapters/chapter_04.md；infer 沒有實測：以移動花費計算，亞雷斯開場站在 (13,20)，到她兩格內要 32 點，四回合走 28 點，移動力 8 才剛好 32 點。第 3 回合敵方階段之前只有三次行動，要移動力 11。友軍士兵移動力 4，騎兵在這個事件才出場，都更到不了 | 修改 | 一次攻擊要打掉 240，只有高等級又連打才可能 |
-| 瑪爾正常遊玩來不及打倒 | data FDFIELD.DAT[60]；data FDFIELD.DAT[61]；infer 沒有實測：以移動花費計算，隊員到他兩格內最少要 29 點（會飛的也一樣），事件之前只有兩次行動，他的 HP 是 1440 | 修改 | 新增；原文沒有 |
+| 瑪爾正常遊玩來不及打倒 | data FDFIELD.DAT[60]；data FDFIELD.DAT[61]；infer 沒有實測：以移動花費計算，隊員到她兩格內最少要 29 點（會飛的也一樣），五格內 26 點，八格內 23 點，事件之前只有兩次行動，她的 HP 是 1440 | 修改 | 新增；原文沒有 |
 
 ## L813-817 3:8c6929ace825
 
