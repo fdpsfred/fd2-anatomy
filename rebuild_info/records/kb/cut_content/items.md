@@ -22,7 +22,9 @@ commit：87b9b4433
 | 寶物要有格子指到，由道具種類的項目給予；第 26 章的五選一寶箱由事件給予 | src src/ui_menu/menufld.c:84-97 fd2_handle_tile_event_interaction；src src/field/chevt2.c:501-537 fd2_chapter_event_handler_3a__ch26_pickup | 保留 | |
 | 掉落物取自出場紀錄的掉落欄，只給我方單位，與身上帶的道具無關 | src src/battle/btl_init.c:239-240 fd2_init_runtime_char_for_battle；ghidra 0x1AC7B-0x1AC82 fd2_process_battle_drop_entries；repo program_info/battle.md | 保留 | |
 
-## L21-29 9:40661d0d8cc1
+## L21-29 9:e04e71d8696d
+
+commit：8bf4054c8
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -32,7 +34,7 @@ commit：87b9b4433
 | 第 17 章打倒水魔神得到冰之眼 | ghidra 0x35039 fd2_chapter_event_handler_29__ch17_eye_gem_drop；data FDFIELD.DAT+0x1AC83-0x1AC9C | 保留 | |
 | 第 21 章結尾以六件道具換取天空之鑰 | ghidra 0x24224 fd2_chapter_21_end；src src/field/chend2.c:279-296 fd2_chapter_21_end | 保留 | |
 | 第 22 章打倒風魔神得到傳送法杖 | ghidra 0x352BC fd2_chapter_event_handler_33__ch22_teleport_staff_drop；data FDFIELD.DAT+0x255C0-0x255D9 | 保留 | |
-| 第 25 章索爾走到事件格得到炎龍劍 | ghidra 0x35470 fd2_chapter_event_handler_37__ch25_first_time；src src/field/chevt2.c:383-399 fd2_chapter_event_handler_37__ch25_first_time | 保留 | |
+| 第 25 章索爾在 (10,1) 完成行動、火龍已倒下時得到炎龍劍 | ghidra 0x35442-0x35470 fd2_chapter_event_handler_37__ch25_first_time；data FDFIELD.DAT[73]+0x33-0x34；src src/field/chevt2.c:383-399 fd2_chapter_event_handler_37__ch25_first_time | 修改 | 原寫走到事件格；觸發方式是在格子上完成行動，而且還要火龍已倒下 |
 
 ## L31-36 5:5d263e3bca93
 

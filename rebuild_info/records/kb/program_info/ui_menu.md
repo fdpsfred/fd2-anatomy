@@ -216,26 +216,29 @@ commit：ea8993bc5
 | --- | --- | --- | --- |
 | 四個選項與執行內容 | src src/ui_menu/menu.c:33-167 fd2_field_command_menu_loop；ghidra 0x16FED fd2_field_command_menu_loop；ghidra 0x171B9 fd2_field_command_menu_loop；data FDOTHER.DAT[2]；repo assets/text/global_text.md | 修改 | 原表 idx 0 寫成 Save/Load/New Game、idx 1 寫成 End my turn、idx 3 寫成 Suspend，都不對：依序是系統、行軍、結束回合 |
 
-## L185-186 2:ae6b60556505
+## L185-187 3:fdfc2256a973
+
+commit：8bf4054c8
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 行軍時每個單位依序走向游標、執行踩格事件、標記已行動 | ghidra 0x170C8-0x1716A fd2_field_command_menu_loop；ghidra 0x14B78 fd2_ai_walk_to_target_tile | 修改 | 原寫在「End my turn」之下，並說執行 post-action consequence；實際執行的是踩格事件 |
 | 行軍時麻痺的單位也會跟著走 | ghidra 0x170E4；ghidra 0x14B78 fd2_ai_walk_to_target_tile；run 以未修改的原版在第 28 章行軍，麻痺剩 3 回合的索爾從 (32,21) 走到 (33,23) | 修改 | 原來標為推論 |
+| 要完成行動才觸發的事件，行軍不會觸發 | ghidra 0x13167-0x13175；repo program_info/field.md | 修改 | 原文沒有寫，補上 |
 
-## L188-188 1:c74c287f421a
+## L189-189 1:c74c287f421a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 說話者與拒絕時的文字 | src src/ui_menu/menu.c:33-167 fd2_field_command_menu_loop；ghidra 0x1716F fd2_field_command_menu_loop；repo assets/text/global_text.md | 修改 | 原寫顯示「Aborted」；文字是「是嗎？那麼就不要了」 |
 
-## L190-197 7:533387f99c42
+## L191-198 7:533387f99c42
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 四個選項與停用條件 | ghidra 0x19E25-0x19EAC fd2_field_menu_status_save_load_quit_dispatch；ghidra 0x19EFA-0x19F1A fd2_field_menu_status_save_load_quit_dispatch；src src/ui_menu/menufld.c:223-427 fd2_field_menu_status_save_load_quit_dispatch | 修改 | 原只列函式名稱，補上內容 |
 
-## L199-200 2:559dddd5d700
+## L200-201 2:559dddd5d700
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -243,32 +246,32 @@ commit：ea8993bc5
 | 存讀檔流程 | repo program_info/save.md | 改成連結 | 正本是 save.md |
 | 沒有戰場存檔時讀檔會結束遊戲 | ghidra 0x19E25-0x19E71 fd2_field_menu_status_save_load_quit_dispatch；repo program_info/save.md；repo program_info/known_bugs.md | 修改 | 補一句話與連結 |
 
-## L202-203 2:12d49c91c4ee
+## L203-204 2:12d49c91c4ee
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 總覽的內容與關閉方式 | src src/gfx/rndstat.c:870-925 fd2_render_party_status_overview_content；src src/ui_menu/status.c:444-511 fd2_open_party_status_overview_screen | 修改 | 原本沒有寫，補上 |
 | 面板的滑動 | repo program_info/anim.md | 改成連結 | 正本是 anim.md |
 
-## L205-212 7:59afd1968698
+## L206-213 7:59afd1968698
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 四個設定的位置、變數與初值 | src src/ui_menu/menucfg.c:33-90 fd2_game_options_menu_loop；src src/life/main.c:614；src src/life/main.c:759-787；ghidra 0x173A5 fd2_game_options_menu_loop；ghidra 0x173BA fd2_game_options_menu_loop | 修改 | 原只寫「偏好設定子選單」，補上內容 |
 
-## L214-214 1:ae431397d4cc
+## L215-215 1:ae431397d4cc
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 切換後重新展開；音樂以 1 秒改變音量 | ghidra 0x17364-0x1739A fd2_game_options_menu_loop；src src/ui_menu/menucfg.c:33-90 fd2_game_options_menu_loop | 修改 | 補上 |
 
-## L216-218 3:d225e3ccdc09
+## L217-219 3:d225e3ccdc09
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 音樂音效與另兩項的切換方式不同；值不是 0 或 1 時關不掉 | ghidra 0x173A5-0x173C6 fd2_game_options_menu_loop；repo program_info/save.md；repo program_info/known_bugs.md | 修改 | 補一句話與連結 |
 
-## L222-223 2:34e0053a517f
+## L223-224 2:34e0053a517f
 
 commit：ea8993bc5
 
@@ -276,49 +279,49 @@ commit：ea8993bc5
 | --- | --- | --- | --- |
 | 五個選單共用；編號順序；游標變數 | src src/ui_menu/menucfg.c:125-192 fd2_open_cross_menu_with_slide；src src/include/ui_menu.h:44-50 menu_slot；ghidra 0x177FC fd2_settings_menu_input_step；repo program_info/dialog.md | 修改 | 原只說「多個 modal 共用」這個變數，補上編號的意義 |
 
-## L225-231 7:c7aeaa9533f6
+## L226-232 7:c7aeaa9533f6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 五個函式的用途 | src src/ui_menu/menucfg.c:305-315 fd2_select_first_enabled_menu_slot；src src/ui_menu/menucfg.c:125-192 fd2_open_cross_menu_with_slide；src src/ui_menu/menucfg.c:346-378 fd2_settings_menu_input_step；src src/ui_menu/menucfg.c:406-447 fd2_repaint_cross_menu_icons；src src/ui_menu/menucfg.c:226-284 fd2_close_cross_menu_with_slide | 修改 | 原本沒有寫，補上 |
 
-## L233-233 1:b49751293b53
+## L234-234 1:b49751293b53
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 畫格之間沒有等待 | src src/ui_menu/menucfg.c:125-192 fd2_open_cross_menu_with_slide；src src/ui_menu/menucfg.c:226-284 fd2_close_cross_menu_with_slide | 修改 | 補上 |
 
-## L235-236 2:ca9831c60954
+## L236-237 2:ca9831c60954
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 圖示的來源與編號算法 | src src/ui_menu/menucfg.c:406-447 fd2_repaint_cross_menu_icons；data FDOTHER.DAT[2] | 修改 | 補上；逐張看過圖示 |
 
-## L238-244 7:ee98593c95b3
+## L239-245 7:ee98593c95b3
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 各選單的組號 | src src/ui_menu/menu.c:538-659 fd2_player_inline_action_menu_dispatch；src src/ui_menu/menu.c:33-167 fd2_field_command_menu_loop；src src/ui_menu/status.c:641-809 fd2_item_command_menu_dispatch；src src/ui_menu/menufld.c:223-427 fd2_field_menu_status_save_load_quit_dispatch；src src/ui_menu/menucfg.c:33-90 fd2_game_options_menu_loop；data FDOTHER.DAT[2] | 修改 | 補上；圖示內容與選項相符 |
 
-## L246-246 1:a58fbc43cd34
+## L247-247 1:a58fbc43cd34
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 底圖的保存與貼回 | repo program_info/dialog.md | 改成連結 | 正本是 dialog.md |
 
-## L248-250 2:490fb6be7561
+## L249-251 2:490fb6be7561
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 每格 4×4，地圖高度超過 40 列時 3×3 | src src/ui_menu/menufld.c:468-584 fd2_open_tactical_overview_zoom；src src/include/ui_menu.h:286-308 | 修改 | 原只有函式名稱，補上 |
 
-## L252-254 3:fca40e566131
+## L253-255 3:fca40e566131
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 縮小 7 格、畫方塊、放大 6 格 | src src/ui_menu/menufld.c:468-584 fd2_open_tactical_overview_zoom；ghidra 0x20246 fd2_open_tactical_overview_zoom | 修改 | 補上 |
 
-## L256-256 1:530bcbb4ecbc
+## L257-257 1:530bcbb4ecbc
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
