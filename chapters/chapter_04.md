@@ -1,111 +1,125 @@
 # 第 4 章 — 塞拉村前
 
-抄近路前往塞拉村途中遭強盜伏擊，混戰中有半獸人路人加入攪局。戰後一行人懷疑塞拉村可能出事，決定趕往查看。
+希莉亞帶大家抄近路去塞拉村（對白寫成「賽拉村」），途中被盜賊攔住，對方以為他們是抄小路來偷襲的人。打鬥聲又引來四個獸人，
+牠們決定幫人少的一邊。戰後希莉亞擔心塞拉村出事，一行人決定趕過去查看。
 
 ## 加入角色
 
-無新加入角色。
+沒有人加入。開場、結尾與這一章的事件函式都沒有把角色加入隊伍。
 
 ## 敵人配置
 
-本章 FDFIELD entry 10 共 21 個會生成的 spawn 記錄（另有 19 筆 race_id 0xFF 保留記錄不生成）。含初始佈署與各回合援軍波次（波次時序見 §FDFIELD event script）。
+出場紀錄在 FDFIELD.DAT 第 10 筆，共 40 筆。沒有出場群組 0 的單位，所以載入戰場時只有我方。
 
-| enemy_data | 敵人 | 等級 | 數量 | AI |
-|---|---|---|---|---|
-| 28 | 盜賊 | LV5 | ×12 | default_attacker |
-| 29 | 盜賊頭目 | LV6 | ×1 | default_attacker |
-| 25 | 僧侶 | LV3 | ×2 | default_attacker |
-| 22 | 魔法師 | LV3 | ×2 | default_attacker |
-| 34 | 獸人 | LV6 | ×4 | default_attacker |
+| 出場群組 | 什麼時候放 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 |
+|---|---|---|---|---|---|---|
+| 1 | 開場函式，第 0 頁對話之後 | 0～11 | 盜賊 (0x60) | 5 | 12 | 0 |
+| 1 | 同上 | 12 | 盜賊頭目 (0x61) | 6 | 1 | 0 |
+| 1 | 同上 | 13～14 | 僧侶 (0x5D) | 3 | 2 | 0 |
+| 1 | 同上 | 15～16 | 魔法師 (0x5A) | 3 | 2 | 0 |
+| 2 | 第 4 回合友軍行動前，事件 0x0B | 17～20 | 獸人 (0x66) | 6 | 4 | 0 |
 
-僧侶（enemy_data 25）帶治療術，可為盜賊方補血。
+- AI 類別 0 會主動攻擊，打不到就靠近對手，見 [`battle.md`](../program_info/battle.md#ai-類別)。獸人之後可能改成逃走，見「事件」的 0x0C。
+- 僧侶會治療術，魔法師會火炎術。各單位的數值見 [`enemies.md`](../assets/enemies.md)。
+- 紀錄 21～39 的出場群組是 0xFF，沒有函式會放。它們是填滿名單空位的重複資料，見 [`cut_content/`](../cut_content/_index.md#排除清單) 的 C023。
 
 ## 寶物
 
-地圖寶物（走上寶物 tile 拾取，來源 FDFIELD tile_pickup 表）：
+| 寶物 | 位置 | 種類 | 內容 |
+|---|---|---|---|
+| 0 | (4,15) | 寶箱 | 綠寶石 (0xC9) |
+| 1 | (17,12) | 寶箱 | 藥草 (0xC0) |
+| 2 | (12,7) | 寶箱 | 藥草 (0xC0) |
+| 3 | (3,8) | 寶箱 | 闊劍 (0x01) |
+| 4 | (16,1) | 寶箱 | 風精之羽 (0x60) |
+| 5 | (15,7) | 埋藏 | 力量藥水 (0xC6) |
 
-- 道具：綠寶石 (0xC9)、草藥 (0xC0)、草藥 (0xC0)、闊劍 (0x01)、風精之羽 (0x60)、力量藥水 (0xC6)
+擊倒這些敵人會得到道具：
 
-敵人掉落（擊殺帶有掉落的敵人可得）：
+| 紀錄 | 單位 | 出場群組 | 掉落 |
+|---|---|---|---|
+| 0 | 盜賊 (0x60) | 1 | 短劍 (0x00) |
+| 5 | 盜賊 (0x60) | 1 | 綠寶石 (0xC9) |
+| 7 | 盜賊 (0x60) | 1 | 魔法水 (0xCE) |
+| 11 | 盜賊 (0x60) | 1 | 紅寶石 (0xCA) |
+| 14 | 僧侶 (0x5D) | 1 | 回復劑 (0xC1) |
 
-- 道具：回復劑 (0xC1)、綠寶石 (0xC9)、紅寶石 (0xCA)、魔法水 (0xCE)
+盜賊頭目與四個獸人不掉道具，擊倒時觸發的是對話與劇情，見「事件」。
 
 ## 商店
 
-story 章，城鎮主選單提供武器店 / 道具店，另有以隱藏熱鍵（Shift+F4）開啟的神秘商店。品項（chapter_town_metadata entry 3）：
+出戰前的城鎮（`data_fd2_chapter_town_metadata_table` 第 2 筆，從 0 起算，見 [`chapter_town_metadata.md`](../assets/tables/chapter_town_metadata.md)）：
 
-- **武器店**：闊劍 (0x01)、長劍 (0x02)、刺矛 (0x14)、騎槍 (0x15)、硬皮甲 (0x85)、環狀甲 (0x90)
-- **道具店**：草藥 (0xC0)、回復劑 (0xC1)、解毒劑 (0xC4)
-- **神秘商店（Shift+F4）**：力量藥水 (0xC6)、耐力藥水 (0xC7)、速度藥水 (0xC8)、生命之實 (0x5E)
+- **武器店**：闊劍 (0x01)、迴旋斧 (0x21)、長弓 (0x2D)、釘頭鎚 (0x35)、旅行裝 (0x81)、皮甲 (0x84)、硬皮甲 (0x85)、法師袍 (0xA5)
+- **道具店**：藥草 (0xC0)、回復劑 (0xC1)
+- **神秘商店**（游標停在出口時按 Alt+F3）：風精之羽 (0x60)、魔法水 (0xCE)
 
 ## 特殊機制
 
-- **失敗條件**：主角索爾死亡即敗，由 default post-action handler `fd2_check_battle_end_default_handler` 判定，本章無自訂勝負條件。
-- **過場章**：End handler `fd2_chapter_04_end`（61 B）純對話 + 推進章節，不加入新角色、不發結算 reward。
+- 勝敗只用一般判定：敵人全滅就勝利，索爾陣亡就戰敗，見 [`field.md`](../program_info/field.md#各章的條件)。逃離戰場的獸人視同陣亡，不必追擊。
+- 第 4 回合我方行動結束之前就打倒前 17 名敵人，會直接過關，獸人不會出場。
+- 敵人死於中毒時，不會留下道具，也不會觸發劇情。死於中毒的獸人不會讓其他獸人逃走，見
+  [`known_bugs.md`](../program_info/known_bugs.md#5-敵人死於中毒時不處理掉落)。
+- 哈諾沒有加入隊伍時，他在第 0、4 頁的台詞會顯示索爾的頭像，見
+  [`known_bugs.md`](../program_info/known_bugs.md#33-說話者不在隊伍中時頭像變成索爾)。
 
-## Handler 流程
+## 程式流程
 
-### Function 位址
+### 函式
 
-| 角色 | 位址 | 大小 |
+| 用途 | 函式 | 大小 |
 |---|---|---|
-| Init | `fd2_chapter_04_init @ 0x00032FB2` | 181 B |
-| End | `fd2_chapter_04_end @ 0x000231BC` | 61 B |
-| Post-action | `fd2_check_battle_end_default_handler @ 0x000205B4` | (default) |
-| BGM (player turn) | `data_fd2_audio_per_chapter_player_turn_bgm_track[3]` |  |
-| BGM (enemy turn) | `data_fd2_audio_per_chapter_enemy_turn_bgm_track[3]` |  |
+| 開場 | `fd2_chapter_04_init` @ 0x32FB2 | 151 bytes |
+| 結尾 | `fd2_chapter_04_end` @ 0x231BC | 61 bytes |
 
-### Init handler
+開場函式的最後幾個步驟與第 5 章的開場共用同一段程式：它在 0x33044 跳到 `fd2_chapter_05_init` 中的 0x3312D，這一段不算在上面的大小裡。
 
-`fd2_init_battle_state_for_chapter` 後依序：
+### 開場函式
 
-- `fd2_pan_cursor_and_window(4, 0xB)`
-- `fd2_cutscene_event_trigger(0x14)` + `fd2_display_dialog_scene(page=0)`
-- `fd2_place_spawn_group_and_dump_tmp(1)`（出場群組 1 進場） + `fd2_pan_cursor_and_window(4, 0)`
-- `fd2_display_dialog_scene(page=1)` + `fd2_pan_cursor_to_char(0)`
+1. 初始化戰場：`fd2_init_battle_state_for_chapter`。
+2. 把視窗捲到 (4,11)：`fd2_pan_cursor_and_window(4, 0xB)`。
+3. 隊伍從地圖下緣往上走並散開：`fd2_cutscene_event_trigger(0x14)`。
+4. 顯示第 0 頁對話，再隱藏游標。
+5. 放出場群組 1，也就是盜賊一夥：`fd2_place_spawn_group_and_dump_tmp(1)`。
+6. 把視窗捲到 (4,0)，讓盜賊入鏡，停 200 毫秒：`fd2_pan_cursor_and_window(4, 0)`。
+7. 顯示第 1 頁對話。
+8. 所有單位轉向下方，游標移到索爾身上：`fd2_clear_all_chars_facing`、`fd2_pan_cursor_to_char(0)`。
 
-### Dialog page 引用
+### 結尾函式
 
-| 來源 | FDTXT entry | Pages 順序 |
+1. 顯示第 4 頁對話。
+2. 把戰場上的成長寫回隊伍名單：`fd2_save_runtime_char_to_template`。
+3. 把目前的章節加 1，換到第 5 章。
+
+### 對話頁的來源
+
+對話是 FDTXT.DAT 第 4 筆，共 7 頁。
+
+| 頁 | 什麼時候顯示 | 由誰顯示 |
 |---|---|---|
-| Init | 4 | 0, 1 |
-| End | 4 | 4 |
+| 0 | 開場，隊伍走進來之後 | `fd2_chapter_04_init`（0x32FF6） |
+| 1 | 開場，盜賊出現之後 | `fd2_chapter_04_init`（0x33044，跳到共用的呼叫） |
+| 2 | 第 4 回合友軍行動前，獸人出場之後 | 事件 0x0B（0x34592，跳到共用的呼叫） |
+| 3 | 第一次有獸人被擊倒時 | 事件 0x0C（0x345D8） |
+| 4 | 過關後 | `fd2_chapter_04_end`（0x231E5） |
+| 5 | 不會顯示，見 [`story.md` 的 C017](../cut_content/story.md#c017-前六章不會出現的索爾台語台詞) | — |
+| 6 | 盜賊頭目被擊倒時 | 出場紀錄 12 的掉落物，由 `fd2_process_battle_drop_entries` 顯示（0x1AC49） |
 
-### char_id 初始化序列
+## 事件
 
-無 `fd2_init_runtime_char_from_base_growth` 呼叫（init/end 皆無）。
+資料在 FDFIELD.DAT 第 10 筆，觸發的方式見 [`field.md`](../program_info/field.md#劇情事件怎麼觸發)。這一章沒有踩格事件，寶物也都是道具，沒有調查觸發的事件。
 
-### Cutscene events
+| 觸發 | 編號 | 函式 | 做的事 |
+|---|---|---|---|
+| 第 4 回合友軍行動前 | 0x0B | `fd2_chapter_event_handler_0b__ch4_dialog` @ 0x34565 | 放出場群組 2 的四個獸人，再顯示第 2 頁對話。獸人在同一回合的敵方階段就會行動 |
+| 擊倒任何一個獸人（紀錄 17～20） | 0x0C | `fd2_chapter_event_handler_0c__ch4_orc_flee` @ 0x34594 | 只在第一次有作用：把單位 0x18～0x1B（四個獸人）改成 AI 類別 7，再顯示第 3 頁對話 |
+| 擊倒盜賊頭目（紀錄 12） | 無 | 無 | 掉落物的種類是對話，直接顯示第 6 頁 |
 
-- Init: `0x14` (1 event)
-
-### Post-action handler
-
-`data_fd2_chapter_post_action_handler_table[3]` 指向 `fd2_check_battle_end_default_handler`，無自訂勝負條件。
-
-### End handler events
-
-`fd2_chapter_04_end @ 0x000231BC` (61 B) — trivial：
-
-1. `fd2_display_dialog_scene(page=4)`
-2. `fd2_save_runtime_char_to_template`
-3. `current_chapter_id += 1`
-
-無 cutscene、無 reward、無加入。
-
-## FDFIELD event script
-
-FDFIELD entry idx **10**（= chapter_id × 3 + 1，chapter_id = 3），entry size 1171 bytes；party_member_count = 7、char_spawn_count = 40。header layout 見 `resource_info/fdfield.md`。
-
-16 個 turn-event hook 中 1 個 active（其餘 15 為 sentinel）：
-
-| turn | phase | event_code | handler 位址 | 語意 |
-|---|---|---|---|---|
-| 4 | 1 (end_of_player_turn) | 0x0B | `0x00034565` | dialog_only; ch4_dialog |
+- 改成類別 7 的獸人不再攻擊，各自走回紀錄中的出場位置 (0,8)、(19,7)、(0,18)、(10,19)，到達後離開戰場。
+- 事件 0x0C 以章節事件狀態的第 0x10 項記錄已經發生過（0x345A3、0x345E5）。
+- 獸人的單位編號固定：我方佔 0～6，出場群組 1 佔 7～0x17，獸人接在後面。
 
 ## 對話
-
-對話文字 7 pages 來自 FDTXT.DAT entry 4。Init handler 引用 page 0、1，End handler 引用 page 4。
 
 ### Page 0
 
