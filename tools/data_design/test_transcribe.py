@@ -7,11 +7,12 @@ read back. The facts come from unit.py's cache under its lock (one collection at
 only read. rebuild_info/records/ is only read: the injected errors are made on copies in the test
 directory, and the tests compare the records byte by byte before and after the dry runs.
 
-The records the dry run is tested on are the ones of PRE, the last commit before the transcription
-was written into rebuild_info/records/ (HEAD's records are transcribed, and every vocabulary record
-is claimed), with the data records of UNITS only: the other units' claims are left out, so that
-their records are free for the injected claims. HEAD's own records are tested for what must stay
-true of them: transcribing them again changes nothing.
+The records the dry run is tested on are HEAD's with the transcription undone (every classification
+row is given back the neutral target its note keeps: HEAD's records are transcribed, and every
+vocabulary record is claimed) and with the data records of UNITS only: the other units' claims are
+left out, so that their records are free for the injected claims. They are HEAD's, not those of a
+commit from before the transcription, because the facts come from Ghidra of today. HEAD's own records
+are tested for what must stay true of them: transcribing them again changes nothing.
 """
 from __future__ import annotations
 
@@ -37,8 +38,8 @@ RECORDS = REPO / "rebuild_info" / "records"
 TEST = REPO / "workspace" / "data_design" / "test_transcribe"
 # the units committed when the dry run was built; each must transcribe with no failure
 UNITS = ("runtime_char", "data_fd2_battle_spell_bit_mask_lookup_table", "consts_bgm_track")
-PRE = "60469702"                    # the last commit whose records hold neutral targets
 NOTE = T.NOTE
+MARKER = "【中性寫法】"
 CLAIM_HEAD = "## 紀錄對應"
 CLAIM_TABLE = CLAIM_HEAD + "\n\n| key | src/ 寫法 | 說明 |\n| --- | --- | --- |\n"
 LITERAL = re.compile(r"`(?:0[xX][0-9a-fA-F]+|\d+)`")
@@ -56,19 +57,35 @@ def files_under(d: Path) -> dict[str, bytes]:
     return {p.relative_to(d).as_posix(): p.read_bytes() for p in sorted(d.rglob("*")) if p.is_file()}
 
 
-def pre_records(d: Path) -> Path:
-    """rebuild_info/records/ of PRE under d, with the data records of UNITS only."""
+def neutral_records(d: Path) -> Path:
+    """rebuild_info/records/ of HEAD under d, the transcription undone (without the tool) and with
+    the data records of UNITS only. A row written after the transcription may hold its claim's
+    writing from the start and keep no neutral target: it is given one."""
     shutil.rmtree(d, ignore_errors=True)
     d.mkdir(parents=True)
     # the blobs as committed: no end-of-line conversion on the way out
-    blob = subprocess.run(["git", "-c", "core.autocrlf=false", "archive", "--format=tar", PRE, "rebuild_info/records"], cwd=REPO,
+    blob = subprocess.run(["git", "-c", "core.autocrlf=false", "archive", "--format=tar", "HEAD", "rebuild_info/records"], cwd=REPO,
                           capture_output=True, check=True).stdout
     with tarfile.open(fileobj=io.BytesIO(blob)) as tar:
         tar.extractall(d, filter="data")
     rec = d / "rebuild_info" / "records"
+    claims = {}
     for p in (rec / "data").glob("*.md"):
+        claims.update((k, f"`{s}`") for k, s in claim_rows(p) if s != "-")
         if p.stem not in UNITS and p.name != "_index.md":
             p.unlink()
+    for p in (rec / "classify").glob("*.tsv"):
+        lines = p.read_bytes().decode("utf-8").split("\n")
+        for i, l in enumerate(lines):
+            cells = l.split("\t")
+            if len(cells) > NOTE and MARKER in cells[NOTE]:
+                note, cells[2] = cells[NOTE].split(MARKER, 1)
+                cells[NOTE] = note.removesuffix(" ")
+                lines[i] = "\t".join(cells)
+            elif len(cells) > NOTE and cells[2] == claims.get(cells[0]):
+                cells[2] += " 的值"
+                lines[i] = "\t".join(cells)
+        p.write_bytes("\n".join(lines).encode("utf-8"))
     return rec
 
 
@@ -76,7 +93,7 @@ def transcribed_cells(cells: list[str], src: str) -> list[str]:
     """A classification row after its target is transcribed to src, written without the tool."""
     out = list(cells)
     out[2] = f"`{src}`"
-    out[NOTE] = (cells[NOTE] + " " if cells[NOTE].strip() else "") + "【中性寫法】" + cells[2]
+    out[NOTE] = (cells[NOTE] + " " if cells[NOTE].strip() else "") + MARKER + cells[2]
     return out
 
 
@@ -124,7 +141,7 @@ class Base(unittest.TestCase):
         TEST.mkdir(parents=True)
         repo_before = files_under(RECORDS)
         f = U.facts_for(TEST / "facts")
-        head = pre_records(TEST / "pre")                    # PRE's records, the claims of UNITS only
+        head = neutral_records(TEST / "neutral")            # HEAD's records untranscribed, the claims of UNITS only
         head_before = files_under(head)
         headers = R.header_identifiers()
         base = R.rollcall(f.fx, head, set(), headers, overlap=True)
@@ -187,7 +204,7 @@ class Real(Base):
                 else:
                     self.assertEqual(lb, la, name)
         self.assertEqual(changed, len(want))
-        self.assertEqual(T.NEUTRAL, "【中性寫法】")
+        self.assertEqual(T.NEUTRAL, MARKER)
         # both shapes of a note were met: empty (the marker starts the cell) and not empty
         notes = [classify_cells(TEST / "real" / "records")[k][1][NOTE] for k in want]
         self.assertTrue(any(n.startswith(T.NEUTRAL) for n in notes))

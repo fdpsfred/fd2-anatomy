@@ -137,8 +137,10 @@ class CrossChecks(Base):
     """The facts against data DataFacts.java and data_evidence.py do not use."""
 
     def test_items_equal_the_snapshot(self):
-        # the snapshot writes a type by its category path and a symbol with its namespace
-        snap = {(r[0], int(r[1], 16), r[2].rsplit("/", 1)[-1], r[3].rsplit("::", 1)[-1]) for r in snapshot_rows("data.txt")}
+        # the snapshot writes a type by its category path, a symbol with its namespace and - for an
+        # item without a symbol
+        snap = {(r[0], int(r[1], 16), r[2].rsplit("/", 1)[-1], "" if r[3] == "-" else r[3].rsplit("::", 1)[-1])
+                for r in snapshot_rows("data.txt")}
         mine = {(r["addr"], int(r["len"]), r["type"], r["name"]) for r in self.df["items"]}
         self.assertEqual(mine, snap)
 
