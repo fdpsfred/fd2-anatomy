@@ -1,128 +1,137 @@
 # 第 3 章 — 往塞拉村途中
 
-前往以醫術聞名的塞拉村途中，索爾一行人在橋上撞見遭士兵追殺的鐵諾並出手相救。戰勝追兵後，若鐵諾在戰鬥中存活，他便會加入隊伍。
+索爾一行人想請塞拉村的祭司治療悠妮的失憶症，在村外的橋上看見一群士兵追殺鐵諾，決定出手相救。
+追兵是禁衛軍統領葛雷派來的，起因是他和鐵諾三年前爭奪一名女孩；葛雷在第 9、10 章的對話中還會提到。
+戰鬥結束時鐵諾還活著，就會加入隊伍。
 
 ## 加入角色
 
 | char_id | 角色 | 加入時機 | 條件 |
 |---|---|---|---|
-| 2 | 鐵諾 | End handler 末段 | char[6] (鐵諾本人) 戰鬥中存活 |
+| 0x02 | 鐵諾 | 結尾對話之後（0x231AF） | 過關時單位 6（鐵諾）沒有陣亡（0x2312B-0x23137） |
+
+加入的鐵諾由角色基礎值建立：等級 4，帶著短劍與布衣。他在這場戰鬥中的狀態與道具不會帶過來。
 
 ## 敵人配置
 
-本章 FDFIELD entry 7 共 21 個會生成的 spawn 記錄（另有 19 筆 race_id 0xFF 保留記錄不生成）。含初始佈署與各回合援軍波次（波次時序見 §FDFIELD event script）。
+出場紀錄在 FDFIELD.DAT 第 7 筆，共 40 筆。群組 1 在開場的過場中放上戰場，群組 2 是第 3 回合的援軍（見[事件](#事件)）。
+沒有群組 0，所以載入戰場時只有我方隊員。
 
-| enemy_data | 敵人 | 等級 | 數量 | AI |
-|---|---|---|---|---|
-| 8 | 士兵 | LV3 | ×19 | default_attacker |
-| 9 | 精英戰士 | LV5 | ×1 | default_attacker |
+敵方：
 
-友軍 NPC（team 1，戰場自走）——鐵諾為條件式招募對象，戰鬥中存活則章末加入隊伍（見 §特殊機制）：
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 |
+|---|---|---|---|---|---|
+| 1 | 1～8 | 士兵 (0x4C) | 3 | 8 | 0 |
+| 2 | 9～19 | 士兵 (0x4C) | 3 | 11 | 0 |
+| 2 | 20 | 精英戰士 (0x4D) | 5 | 1 | 0 |
 
-| enemy_data | 單位 | 等級 | 數量 |
-|---|---|---|---|
-| char 0x02 | 鐵諾 | LV4 | ×1 |
+友軍（由電腦操作）：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 |
+|---|---|---|---|---|---|
+| 1 | 0 | 鐵諾 (0x02) | 4 | 1 | 1 + 0x80 |
+
+- 敵人會主動進攻；鐵諾只接近 28 步內的敵人，找不到就休息，0x80 讓回復道具優先用在他身上。
+  類別的完整說明見 [`battle.md`](../program_info/battle.md#ai-類別)，敵人的數值見 [`enemies.md`](../assets/enemies.md)。
+- 紀錄 21～39 是 19 筆內容相同的士兵，出場群組是 0xFF，沒有任何函式會放。它們只是用來填滿名單，見
+  [`cut_content/`](../cut_content/_index.md#排除清單) 的 C023。
 
 ## 寶物
 
-地圖寶物（走上寶物 tile 拾取，來源 FDFIELD tile_pickup 表）：
+| 寶物 | 位置 | 種類 | 內容 |
+|---|---|---|---|
+| 0 | (14,25) | 埋藏 | 長弓 (0x2D) |
 
-- 道具：長弓 (0x2D)
+擊倒單位：
 
-敵人掉落（擊殺帶有掉落的敵人可得）：
-
-- 道具：草藥 (0xC0)、綠寶石 (0xC9)
-- 金錢：1500、2000
+| 紀錄 | 單位 | 出場群組 | 掉落 |
+|---|---|---|---|
+| 0 | 鐵諾 (0x02) | 1 | 對話第 9 頁 |
+| 3 | 士兵 (0x4C) | 1 | 藥草 (0xC0) |
+| 6 | 士兵 (0x4C) | 1 | 綠寶石 (0xC9) |
+| 9 | 士兵 (0x4C) | 2 | 2000 元 |
+| 10 | 士兵 (0x4C) | 2 | 1500 元 |
+| 11 | 士兵 (0x4C) | 2 | 藥草 (0xC0) |
+| 15 | 士兵 (0x4C) | 2 | 藥草 (0xC0) |
+| 20 | 精英戰士 (0x4D) | 2 | 對話第 5 頁 |
 
 ## 商店
 
-story 章，城鎮主選單提供武器店 / 道具店，另有以隱藏熱鍵（Alt+F3）開啟的神秘商店。品項（chapter_town_metadata entry 2）：
+出戰前的城鎮（`data_fd2_chapter_town_metadata_table` 第 1 筆）：
 
-- **武器店**：闊劍 (0x01)、迴旋斧 (0x21)、長弓 (0x2D)、釘頭鎚 (0x35)、旅行裝 (0x81)、皮甲 (0x84)、硬皮甲 (0x85)、法師袍 (0xA5)
-- **道具店**：草藥 (0xC0)、回復劑 (0xC1)
-- **神秘商店（Alt+F3）**：風精之羽 (0x60)、魔法水 (0xCE)
+- **武器店**：短劍 (0x00)、闊劍 (0x01)、手斧 (0x20)、皮甲 (0x84)、法師袍 (0xA5)
+- **道具店**：藥草 (0xC0)
+- **神秘商店**（游標停在武器店時按 Ctrl+F2）：回復劑 (0xC1)、魔法水 (0xCE)
 
 ## 特殊機制
 
-- **勝負條件**：本章無自訂勝負，走 default post-action handler `fd2_check_battle_end_default_handler`：team-0 全滅 → 勝；索爾 (char_id 0) 陣亡 → 敗。
-- **條件式招募**：char[6] = 鐵諾本人。End handler 以 `fd2_check_char_is_dead(6)` 判定戰鬥結果——鐵諾存活則播 page 7 後呼 `fd2_init_runtime_char_from_base_growth(2)`，讓鐵諾 (char_id 2) 正式加入；鐵諾陣亡則改播 page 6 悼念對話並 skip recruit。
-- **後續劇情**：鐵諾遭禁衛軍統領葛雷大人追殺的事件，與後續章節劇情有關連。
+- **勝敗條件**：只用一般判定，見 [`field.md`](../program_info/field.md#各章的條件)。鐵諾陣亡不算戰敗。
+- **鐵諾搶先打倒敵人就拿不到掉落物**：敵人被鐵諾打倒時，身上的道具與金錢會消失，這是原版的 bug，見
+  [`known_bugs.md`](../program_info/known_bugs.md#7-友軍打倒敵人時道具與金錢消失)。
+- **哈諾的頭像**：第 1 章沒有讓哈諾加入時，第 3、7 頁中他的台詞會顯示索爾的頭像，這是原版的 bug，見
+  [`known_bugs.md`](../program_info/known_bugs.md#33-說話者不在隊伍中時頭像變成索爾)。
 
-## Handler 流程
+## 程式流程
 
-### Function 位址
+### 函式
 
-| 角色 | 位址 | 大小 |
+| 用途 | 函式 | 大小 |
 |---|---|---|
-| Init | `fd2_chapter_03_init @ 0x00032E8C` | 324 B |
-| End | `fd2_chapter_03_end @ 0x000230F2` | 214 B |
-| Post-action | `fd2_check_battle_end_default_handler @ 0x000205B4` | (default — 無自訂勝負) |
-| BGM (player turn) | `data_fd2_audio_per_chapter_player_turn_bgm_track[2]` |  |
-| BGM (enemy turn) | `data_fd2_audio_per_chapter_enemy_turn_bgm_track[2]` |  |
+| 開場 | `fd2_chapter_03_init` @ 0x32E8C | 294 bytes |
+| 結尾 | `fd2_chapter_03_end` @ 0x230F2 | 202 bytes |
 
-### Init handler
+兩個函式的最後幾個步驟都跳進第 5 章的函式中相同的程式碼（0x3312D、0x2328A），不算在大小內。
 
-`fd2_init_battle_state_for_chapter` 進入正式戰鬥模式後，依序：
+### 開場函式
 
-- `fd2_pan_cursor_and_window(3, 0x11)` 場景
-- `fd2_display_dialog_scene(page=0)`
-- `fd2_cutscene_event_trigger(0x12)` + `fd2_place_spawn_group_and_dump_tmp(1)`（出場群組 1 進場）
-- `fd2_pan_cursor_and_window(3, 6)` + `fd2_cutscene_event_trigger(0x11)`
-- `fd2_display_dialog_scene(page=1)` + `fd2_cutscene_event_trigger(0x13)`
-- `fd2_display_dialog_scene(page=2)` + `fd2_pan_cursor_and_window(3, 0x11)`
-- `fd2_display_dialog_scene(page=3)` + `fd2_pan_cursor_to_char(0)`
+1. 初始化戰場：`fd2_init_battle_state_for_chapter`。
+2. 把視窗捲到隊伍所在的南端：`fd2_pan_cursor_and_window(3, 0x11)`，停 200 毫秒，顯示第 0 頁對話。
+3. 隊員（單位 0～5）一起轉向上方：`fd2_cutscene_event_trigger(0x12)`。
+4. 放置出場群組 1，也就是鐵諾與八名士兵：`fd2_place_spawn_group_and_dump_tmp(1)`。
+5. 把視窗捲到橋上：`fd2_pan_cursor_and_window(3, 6)`，停 200 毫秒。
+6. 鐵諾往下走 6 格，再左右張望：`fd2_cutscene_event_trigger(0x11)`，顯示第 1 頁對話。
+7. 八名士兵往下追 5 格，鐵諾跳一下，再轉身面向他們：`fd2_cutscene_event_trigger(0x13)`，顯示第 2 頁對話。
+8. 把視窗捲回南端：`fd2_pan_cursor_and_window(3, 0x11)`，顯示第 3 頁對話。
+9. 所有單位轉回面向下方，游標移到索爾：`fd2_clear_all_chars_facing`、`fd2_pan_cursor_to_char(0)`。
 
-### Dialog page 引用
+### 結尾函式
 
-| 來源 | FDTXT entry | Pages 順序 |
+1. 把戰場上的成長寫回隊伍名單：`fd2_save_runtime_char_to_template`。
+2. 檢查鐵諾是否陣亡：`fd2_check_char_is_dead(6)`。
+   - 陣亡：只顯示第 6 頁對話。
+   - 活著：畫面變暗，把單位 0～6 擺到地圖北端、視窗移到 (2,0)，再淡入（`fd2_setup_chars_and_camera_for_intro`）。
+     位置與面向取自 `data_fd2_chapter_ch03_end_scene_char_pos_x_table`（0x520BA）、`data_fd2_chapter_ch03_end_scene_char_pos_y_table`（0x520C1）與
+     `data_fd2_chapter_ch03_end_scene_char_facing_table`（0x520C8），各 7 bytes。
+     接著顯示第 7 頁對話，再讓鐵諾加入：`fd2_init_runtime_char_from_base_growth(2)`。
+3. 目前章節改成第 4 章。
+
+### 對話頁的來源
+
+文字在 FDTXT.DAT 第 3 筆，共 10 頁。
+
+| 頁 | 顯示的時機 | 位置 |
 |---|---|---|
-| Init | 3 | 0, 1, 2, 3 |
-| End (char[6] 活) | 3 | 7 |
-| End (char[6] 死) | 3 | 6 |
+| 0～3 | 開場，依序顯示 | 0x32ED3、0x32F3B、0x32F76、0x33133 |
+| 4 | 第 3 回合的援軍登場後 | 0x34535 |
+| 5 | 精英戰士（紀錄 20）被擊倒 | 0x1AC49 |
+| 6 | 結尾，鐵諾已陣亡 | 0x23158 |
+| 7 | 結尾，鐵諾活著 | 0x231A5 |
+| 8 | 不會顯示，見 [`story.md`](../cut_content/story.md#c017-前六章不會出現的索爾台語台詞) | — |
+| 9 | 鐵諾（紀錄 0）被擊倒 | 0x1AC49 |
 
-### char_id 初始化序列
+## 事件
 
-Init handler 內無 `fd2_init_runtime_char_from_base_growth` 呼叫。
+觸發條件在 FDFIELD.DAT 第 7 筆，觸發的方式見 [`field.md`](../program_info/field.md#劇情事件怎麼觸發)。
+這一章只有一個回合事件，沒有踩格與調查事件；擊倒單位只會掉落道具、金錢或顯示對話，不會呼叫事件函式。
 
-End handler 條件式 `fd2_init_runtime_char_from_base_growth(2)` → 鐵諾加入（僅當 char[6] 存活）。
+| 觸發時機 | 編號 | 函式 | 內容 |
+|---|---|---|---|
+| 第 3 回合我方行動前 | 0x09 | `fd2_chapter_event_handler_09__ch3_char_cond` @ 0x344C2 | 鐵諾活著時，放置出場群組 2，視窗先後捲到地圖北端與南端，再顯示第 4 頁對話 |
 
-### Cutscene events
-
-- Init: `0x11, 0x12, 0x13` (3 events)
-
-每 event 對應 `data_fd2_chapter_cutscene_event_script_ptr_table_106[event_id]` 的 walk-animation script。
-
-### Post-action handler
-
-`data_fd2_chapter_post_action_handler_table[2]` 指向 `fd2_check_battle_end_default_handler`，
-無自訂勝負條件：所有 team-0 死 → win，索爾 (char_id 0) 死 → lose。
-
-### End handler events
-
-`fd2_chapter_03_end @ 0x000230F2` (214 B)：
-
-1. 從 `data_fd2_chapter_ch03_end_scene_char_pos_x_table` / `_char_pos_y_table` / `_char_facing_table` (各 byte[7] @ 0x520BA/0x520C1/0x520C8) 讀 7 chars（char 0..6）位置 → local recruit_block × 3
-2. `fd2_save_runtime_char_to_template`
-3. **Conditional**：`fd2_check_char_is_dead(6)`
-   - 若 char[6] 活著 → `fd2_setup_chars_and_camera_for_intro(...)` + `fd2_display_dialog_scene(page=7)` +
-     `fd2_init_runtime_char_from_base_growth(2)` — char 2 = 鐵諾加入
-   - 若 char[6] 已死 → `fd2_display_dialog_scene(page=6)` (skip recruit)
-4. `current_chapter_id += 1`
-
-## FDFIELD event script
-
-FDFIELD entry idx **7** (= chapter_id × 3 + 1, chapter_id = 2)，entry size 1171 bytes；
-party_member_count = 6、char_spawn_count = 40。header layout 見 `resource_info/fdfield.md`。
-
-16 個 turn-event hook slot 中 1 個 active（其餘 15 為 sentinel）：
-
-| turn | phase | event_code | handler 位址 | 語意 |
-|---|---|---|---|---|
-| 3 | 2 (new_player_turn_intro) | 0x09 | `0x000344C2` | char_conditional; ch3_char_cond |
+援軍分成兩路：紀錄 9～14 的六名士兵從北端來，紀錄 15～20 的五名士兵與精英戰士從南端來，也就是隊伍出發的地方。
+鐵諾在第 3 回合開始前就陣亡時，整個事件都跳過（0x344D8），援軍與第 4 頁對話都不會出現。
 
 ## 對話
-
-對話文字 10 pages 來自 FDTXT.DAT entry 3。Init handler 依序引用 page 0/1/2/3；End handler 依 char[6]（鐵諾）戰鬥存活與否分支，存活播 page 7、陣亡播 page 6。其餘 pages（page 4/5 追殺者頭目登場與敗亡、page 8/9 短白）屬同一 FDTXT entry 內的戰鬥中 cutscene 對白。
 
 ### Page 0
 
