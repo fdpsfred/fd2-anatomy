@@ -208,6 +208,8 @@ def ghidra_desc(desc: str) -> str:
     """A src/ descriptor as the target descriptor GhidraApply.java takes: an integer annotated
     with an enum becomes enum:<name>:<size>. Raises Inexpressible for what has no Ghidra type."""
     if "unparsed:" in desc:
+        if "fn(" in desc:       # done by hand whatever its parameter types are (size_t of a library function)
+            raise function_type(desc)
         raise Inexpressible(f"type not resolved: {desc}")
     try:
         tree = ga.parse_desc(desc)
@@ -329,7 +331,8 @@ def manual_items(text: str) -> int:
 def ctype_desc(st: ga.SrcTypes, text: str) -> str:
     """The src/ descriptor of a C type written without a name ('uint8', 'runtime_char *',
     'uint8[30]', 'uint8 /* enum team */'), by the declaration parser of tools/ghidra_align/.
-    Raises Inexpressible."""
+    Raises Inexpressible, but not for a function type that holds a type src/ does not define: its
+    descriptor keeps the 'unparsed:' part, for the comparison with the declaration, and ghidra_desc raises."""
     cell = text.strip()
     if len(cell) > 1 and cell.startswith("`") and cell.endswith("`"):
         cell = cell[1:-1].strip()
@@ -351,9 +354,7 @@ def ctype_desc(st: ga.SrcTypes, text: str) -> str:
         raise Inexpressible(f"two enum comments in {text!r}")
     if enums:
         desc = ga.annotate(desc, enums[0])
-    if "unparsed:" in desc:
-        if "fn(" in desc:       # done by hand whatever its parameter types are (size_t of a library function)
-            raise function_type(desc)
+    if "unparsed:" in desc and "fn(" not in desc:    # with a function type it is compared with src/ first
         raise Inexpressible(f"{text!r}: {desc}")
     return desc
 

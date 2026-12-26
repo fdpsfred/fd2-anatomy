@@ -18,7 +18,7 @@
 | `consistency.py` | 一致性檢查第一層：已 commit 紀錄的詞彙索引、可疑群組、退回紀錄的點名、header 命名格式 |
 | `consistency.wf.js` | 一致性檢查第二層：每個可疑群組派一位判斷者，回傳要重看的單位與意見（`design.wf.js` 的 `redo` 參數） |
 | `fix_off32_purge.py`、`PurgeFixupLabels.java` | 逐一檢查並刪除 `fix_off32_` 封閉事實 |
-| `test_data_design.py`、`test_ghidra_apply.py`、`test_transcribe.py` | 對執行中的 Ghidra 實跑的測試；取自已 commit 單位的測試資料固定用符合條件的最早一個單位 commit |
+| `test_data_design.py`、`test_ghidra_apply.py`、`test_transcribe.py` | 對執行中的 Ghidra 實跑的測試；取自已 commit 單位的測試資料固定用符合條件的最早一個單位；紀錄已被之後的 commit 刪除的單位不算 |
 | `test_renames.py` | `renames.py` 的測試，不需要 Ghidra |
 
 ## 單位清單與 key 清單
@@ -250,8 +250,8 @@ python tools/data_design/test_renames.py
 
 `test_ghidra_apply.py`（輸出在 `workspace/data_design/test_ghidra_apply/`；除了回滾測試，所有對 Ghidra 的執行都是試跑）：
 
-- 不需 Ghidra：某個單位的 commit 與其父 commit 之間變動的型別（對照 header 文字的獨立掃描）；在 header 複本上改欄位名、改 enum 值、加註解、移除型別；型別操作的版面等於 header 的 `ASSERT_OFFSET`／`ASSERT_SIZE`、被以值包含的型別排在前面、enum 大小；bitfield、未知型別、同一 enum 兩種寬度被擋下；型別描述與 C 型別字串的對應；每個已 commit 單位在 HEAD 的紀錄（對照 HEAD 的 src/：之後的 commit 可能同時改 src/ 與該紀錄）產生的刪除與刪除引用操作數等於該處置的列數、做不到的只有手動做的函式指標型別而且不超過手動項目數，沒有這類處置也沒有全域型別表的紀錄不產生任何操作；改寫真實紀錄的列得到刪除、取名、刪除引用、拆開、全域的操作，寫不出的列各被擋下；簽章操作與 header 原型的 enum 註解一致；手動小節的計數（已 commit 的紀錄有「### 手動」項目時才不是 0，接在列表標記後開始的程式碼區塊內的列與只寫「無」的列表項目不算）；`unit.py` 存檔後的乾跑檢查（沒有變更時通過、乾跑回報的變更與做不到的項目都被列出）；Java 的型別描述函式與 `tools/ghidra_align/AlignFacts.java` 文字相同；點名新增而工具不認得的處置列為問題、不被當成拆開；真正套用的變更與試跑不同時 exit 3；Ghidra 有未存修改時測試失敗而不是略過。
-- 對 Ghidra：已 commit 的每個單位以其 commit 的父 commit 為基準是空操作（紀錄「### 手動」的項目視為已做，做不到的項目數不超過手動項目數）；`--dry` 回報改變而 Ghidra 不變；真正套用在最後一步失敗時整個回滾；做不到的操作一次全部列出；紀錄有寫不出的列時不呼叫 Ghidra；零改變的清單走真正套用的分支；`--hand-done` 的三種情況；改欄位名時被丟掉的註解列在 note、文字與快照相同；不存在的函式的簽章操作列為問題。每項都比對執行前後的快照、reference 與 equate 指紋、未修改旗標。
+- 不需 Ghidra：某個單位的 commit 與其父 commit 之間變動的型別（對照 header 文字的獨立掃描）；在 header 複本上改欄位名、改 enum 值、加註解、移除型別；型別操作的版面等於 header 的 `ASSERT_OFFSET`／`ASSERT_SIZE`、被以值包含的型別排在前面、enum 大小；bitfield、未知型別、同一 enum 兩種寬度被擋下；型別描述與 C 型別字串的對應；每個已 commit 單位在 HEAD 仍有的紀錄（對照 HEAD 的 src/：之後的 commit 可能同時改 src/ 與該紀錄）產生的刪除與刪除引用操作數等於該處置的列數、做不到的只有手動做的函式指標型別而且不超過手動項目數，沒有這類處置也沒有全域型別表的紀錄不產生任何操作；改寫真實紀錄的列得到刪除、取名、刪除引用、拆開、全域的操作，寫不出的列各被擋下；簽章操作與 header 原型的 enum 註解一致；手動小節的計數（已 commit 的紀錄有「### 手動」項目時才不是 0，接在列表標記後開始的程式碼區塊內的列與只寫「無」的列表項目不算）；`unit.py` 存檔後的乾跑檢查（沒有變更時通過、乾跑回報的變更與做不到的項目都被列出）；Java 的型別描述函式與 `tools/ghidra_align/AlignFacts.java` 文字相同；點名新增而工具不認得的處置列為問題、不被當成拆開；真正套用的變更與試跑不同時 exit 3；Ghidra 有未存修改時測試失敗而不是略過。
+- 對 Ghidra：已 commit 而紀錄仍在 HEAD 的每個單位以其 commit 的父 commit 為基準是空操作（紀錄「### 手動」的項目視為已做，做不到的項目數不超過手動項目數）；`--dry` 回報改變而 Ghidra 不變；真正套用在最後一步失敗時整個回滾；做不到的操作一次全部列出；紀錄有寫不出的列時不呼叫 Ghidra；零改變的清單走真正套用的分支；`--hand-done` 的三種情況；改欄位名時被丟掉的註解列在 note、文字與快照相同；不存在的函式的簽章操作列為問題。每項都比對執行前後的快照、reference 與 equate 指紋、未修改旗標。
 
 `test_transcribe.py`（輸出在 `workspace/data_design/test_transcribe/`）。乾跑的測試資料是轉錄寫入前最後一個 commit（測試中的 `PRE`）的紀錄，只留最初三個單位的資料物件紀錄，其餘單位的認領拿掉，讓它們的紀錄可以被注入的認領使用：三個單位乾跑零缺漏；副本與原紀錄只差被認領列的 `target` 與 `note` 兩欄，`note` 是原內容加上標記與原本的 `target`（空的與非空的 `note` 兩種形狀都出現、標記正好一次）；對轉錄過的副本再乾跑一次逐 byte 不變，報告寫出已寫成該寫法的筆數；轉錄後認領的寫法改了時只換 `target`、不加第二個標記；`write_back` 寫回的就是乾跑副本、沒變的檔不碰、目的檔已不是乾跑讀到的內容（被改過或不見了）時一個檔都不寫、副本不在 workspace/ 時拋例外；`--transcribed` 對轉錄前每一筆 `named_const` 都失敗、轉錄後只剩沒被認領的失敗；注入的錯誤各自被擋下：識別字不在 header、反引號、tab、中文、空寫法、不存在的 key、重複認領、紀錄行沒有 `target` 欄、沒有 `note` 欄、重疊紀錄的寫法不含對象名稱、表格欄位錯；輸出目錄不在 workspace/ 時拋例外；`--write` 與 `--unit` 併用被拒。對 HEAD 的真實紀錄：`--complete` 零失敗、每一筆都已寫成認領的寫法、副本與讀到的紀錄逐 byte 相同，全部測試前後 `rebuild_info/records/` 逐 byte 不變。
 

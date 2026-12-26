@@ -130,7 +130,7 @@ def ref_unit() -> tuple[str, str]:
     unit's commit: the tests compare the rows with src/ and Ghidra of today, and a later commit may
     have changed or removed the object."""
     st = Shared.tree("")[0].types
-    for u in Shared.done:
+    for u in reversed(Shared.done):       # the oldest first, as unit_with
         rows = tag_rows(committed_record(u, "HEAD"))
         for named in (r for r in rows if r[2] == "同名"):
             m = re.fullmatch(r"arr\(u1,(\d+)\)", G.global_desc(st, named[1]) or "")
@@ -276,10 +276,22 @@ class Pure(unittest.TestCase):
             G.ghidra_desc("arr(ptr(fn(ptr(void);u4)),2)")
         self.assertIn("function", str(cm.exception))
         self.assertIn(G.MANUAL_HEAD, str(cm.exception))
-        # the same when a type inside the function type is not one of src/ (size_t, a library type)
-        with self.assertRaises(G.Inexpressible) as cm:
-            G.ctype_desc(Shared.tree("")[0].types, "void *(*)(size_t)")
-        self.assertIn(G.MANUAL_HEAD, str(cm.exception))
+        # the same when a type inside the function type is not one of src/ (size_t, a library type),
+        # but only once the row's type is the declaration's
+        work, _ = Shared.tree("")
+        name, declared = next((n, G.global_desc(work.types, n)) for n, gs in sorted(work.types.globals.items())
+                              if gs[0].desc.startswith("ptr(fn(") and "unparsed:size_t" in gs[0].desc)
+
+        def problem(ctype: str) -> str:
+            plan = G.Plan()
+            G.record_ops(f"## {dr.GTYPE_HEAD}\n\n| {' | '.join(dr.GTYPE_COLS)} |\n| --- | --- | --- | --- |\n"
+                         f"| 00010000 | {name} | {ctype} | x |\n", work, plan, "r")
+            self.assertEqual((plan.ops, len(plan.problems)), ([], 1))
+            return plan.problems[0]
+        self.assertEqual(G.ctype_desc(work.types, "void *(*)(size_t)"), declared)
+        self.assertIn(G.MANUAL_HEAD, problem("void *(*)(size_t)"))
+        for wrong in ("int (*)(size_t, char *)", "void *(*)(sizet)", "void *(*)(uint32)"):
+            self.assertIn("is not the declaration of", problem(wrong))
 
     def test_descriptor_mapping(self):
         self.assertEqual(G.ghidra_desc("u1{team}"), "enum:team:1")
