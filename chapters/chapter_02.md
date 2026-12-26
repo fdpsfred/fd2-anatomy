@@ -1,144 +1,147 @@
 # 第 2 章 — 羅德鎮
 
-抵達馬拉大陸沿岸的第一座城鎮羅德鎮，遭遇預告要洗劫全鎮的強盜團。保住全部六名村民可獲隱藏獎勵；戰後少女希莉亞主動要求同行，於章末加入隊伍。
+索爾一行人抵達馬拉大陸沿岸的羅德鎮，鎮上卻幾乎沒有人：強盜團預告要來洗劫，居民都逃走了，只剩幾名回來拿財物的村民。
+打退強盜之後，一直躲在屋裡看的少女希莉亞表示知道誰能醫治悠妮的失憶症，條件是帶她一起走，於是加入隊伍。
 
 ## 加入角色
 
-| char_id | 角色 | 加入時機 | 條件 |
-|---|---|---|---|
-| 8 | 希莉亞 | End handler 末段 | 章末 cutscene 後固定加入 |
+| 角色 | 時機 | 條件 |
+|---|---|---|
+| 希莉亞 (0x08) | 結尾，第 10 頁對話之後（0x230D9） | 沒有條件，過關就加入 |
 
 ## 敵人配置
 
-本章 FDFIELD entry 4 共 23 個會生成的 spawn 記錄（另有 17 筆 race_id 0xFF 保留記錄不生成）。含初始佈署與各回合援軍波次（波次時序見 §FDFIELD event script）。
+出場紀錄在 FDFIELD.DAT 第 4 筆，共 40 筆。紀錄 23～39 都是出場群組 0xFF 的盜賊，沒有任何函式放這個群組，不會出場；
+它們只是填滿名單的空位，見 [cut_content 的排除清單](../cut_content/_index.md#排除清單) C023。這一章沒有載入時就放的群組 0。
 
-| enemy_data | 敵人 | 等級 | 數量 | AI |
-|---|---|---|---|---|
-| 28 | 盜賊 | LV2 | ×10 | default_attacker |
-| 28 | 盜賊 | LV3 | ×6 | default_attacker |
+「AI 類別」是電腦操縱單位的方式：0 會攻擊並主動靠近對方，4 只走向指定的格子，不攻擊。詳見
+[`battle.md`](../program_info/battle.md#ai-類別)。單位的能力值見 [`enemies.md`](../assets/enemies.md)。
 
-友軍 NPC（team 1，戰場自走）——章末獎勵關聯對象（chars[5..10]，6 名**全數**死亡才敗；失去 1-5 名不敗、僅喪失獎勵；6 名全數存活則章末獲力量藥水獎勵，見 §特殊機制）：
+敵方：
 
-| enemy_data | 單位 | 等級 | 數量 |
-|---|---|---|---|
-| 66 | 女村民 | LV3 | ×3 |
-| 65 | 男村民 | LV3 | ×3 |
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 | 出場時機 |
+|---|---|---|---|---|---|---|
+| 2 | 6～15 | 盜賊 (0x60) | 2 | 10 | 0 | 開場函式，第 3 頁對話之前 |
+| 3 | 16～21 | 盜賊 (0x60) | 3 | 6 | 0 | 第 3 回合友軍行動前的事件 0x06 |
+
+友軍（由電腦操作）：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 | 出場時機 |
+|---|---|---|---|---|---|---|
+| 1 | 0、2、4 | 男村民 (0x86) | 3 | 3 | 4 | 開場函式，第 2 頁對話之前 |
+| 1 | 1、3、5 | 女村民 (0x85) | 3 | 3 | 4 | 同上 |
+
+我方：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 | 出場時機 |
+|---|---|---|---|---|---|---|
+| 4 | 22 | 希莉亞 (0x08) | 3 | 1 | 0 | 結尾函式，第 8 頁對話之前；這時戰鬥已經結束 |
 
 ## 寶物
 
-地圖寶物（走上寶物 tile 拾取，來源 FDFIELD tile_pickup 表）：
+| 寶物 | 位置 | 種類 | 內容 |
+|---|---|---|---|
+| 0 | (19,16) | 寶箱 | 藥草 (0xC0) |
+| 1 | (10,13) | 寶箱 | 旅行裝 (0x81) |
+| 2 | (6,20) | 寶箱 | 綠寶石 (0xC9) |
+| 3 | (21,17) | 埋藏 | 回復劑 (0xC1) |
 
-- 道具：草藥 (0xC0)、旅行裝 (0x81)、綠寶石 (0xC9)、回復劑 (0xC1)、光之杖 (0x3D)、光之斧 (0x28)
-- 空寶箱（0 金錢誘餌）×1
+寶物表的第 12～15 項（一個事件、光之杖、光之斧與 0 元）沒有地圖格子指到，拿不到，見
+[C096](../cut_content/items.md#c096-第-12-章沒有放進地圖的四件寶物)。
 
-（tile_pickup 另有 1 筆 kind≥2 = 劇情事件觸發點（tile[12]），非寶物，見 §FDFIELD event script。）
+擊倒單位：
 
-敵人掉落（擊殺帶有掉落的敵人可得）：
+| 紀錄 | 單位 | 出場群組 | 掉落 |
+|---|---|---|---|
+| 14 | 盜賊 (0x60) | 2 | 藥草 (0xC0) |
+| 16 | 盜賊 (0x60) | 3 | 藥草 (0xC0) |
+| 17 | 盜賊 (0x60) | 3 | 1000 元 |
 
-- 道具：草藥 (0xC0)
-- 金錢：1000
+六名村民的掉落欄填的是陣亡時說的話，見[對話頁的來源](#對話頁的來源)。
 
 ## 商店
 
-story 章，城鎮主選單提供武器店 / 道具店，另有以隱藏熱鍵（Ctrl+F2）開啟的神秘商店。品項（chapter_town_metadata entry 1）：
+出戰前的城鎮（`data_fd2_chapter_town_metadata_table` 第 0 筆）：
 
-- **武器店**：短劍 (0x00)、闊劍 (0x01)、手斧 (0x20)、皮甲 (0x84)、法師袍 (0xA5)
-- **道具店**：草藥 (0xC0)
-- **神秘商店（Ctrl+F2）**：回復劑 (0xC1)、魔法水 (0xCE)
+- **武器店**：布衣 (0x80)、旅行裝 (0x81)、皮甲 (0x84)、法師袍 (0xA5)
+- **道具店**：藥草 (0xC0)
+- **神秘商店**（游標停在酒店時按 Shift+F1）：闊劍 (0x01)、長戟 (0x16)、釘頭鎚 (0x35)、藥草 (0xC0)、回復劑 (0xC1)、皮甲 (0x84)
 
 ## 特殊機制
 
-- **失敗條件**：索爾死亡，或 6 名村民 NPC (chars[5..10]) **全數**死亡。判定由 `fd2_chapter_02_post_action @ 0x000206C5` 在標準 default（所有敵死＝勝、索爾死＝負）之上，追加「chars[5..10] 全 6 名死亡 → 敗」（迴圈一遇活村民即 return，失去 1-5 名不強制敗）。
-- **隱藏 reward**：6 名村民全活 → end handler 給予 item 0xC6 = 力量藥水 (AP+9)。攻略本「為了保住所有村民，最好幫亞雷斯買長戟」即此機制。
-- **援軍**：第 3 回合結束觸發 FDFIELD turn-event hook（phase 1、event_code 0x06、handler `0x00034422` = reinforcement_spawner），生成第二波強盜（對話 page 4 提到敵人「兵分兩路」，推測即此波援軍，惟兩來源未明載此頁由該 hook 觸發）。
-- **章末加入**：希莉亞 (char 8) 由 end handler `fd2_init_runtime_char_from_base_growth(8)` 加入。
+- **勝敗條件**：除了一般判定，六名村民（單位 5～0xA）全部陣亡也算戰敗，見 [`field.md`](../program_info/field.md#各章的條件)。
+- **隱藏獎勵**：過關時六名村民都活著，會得到一瓶力量藥水 (0xC6)，放進第一個道具欄有空格的我方單位（0x22F9A）。
+  只要有一名陣亡就沒有獎勵。全隊的道具欄都滿時藥水會消失，這是原版的 bug，見
+  [`known_bugs.md`](../program_info/known_bugs.md#15-道具欄全滿時第-2-章的力量藥水消失)。
+- **村民會自己走動**：開場時的目的地都在北邊，兩名往 (19,6)，一名往 (16,0)，三名往 (15,0)。第 3 回合的盜賊援軍正好從
+  (15,0) 進場，事件接著把六名村民的目的地都改成東南邊的 (26,15)。
+- **援軍可以避開**：在援軍出場之前打倒開場的 10 名盜賊就直接過關。這時希莉亞在結尾不會走動，這是原版的 bug，見
+  [`known_bugs.md`](../program_info/known_bugs.md#35-結尾新登場的人沒有走進場)。
+- **援軍可能與別的單位疊在同一格**：這也是原版的 bug，援軍停下的格子見
+  [`known_bugs.md`](../program_info/known_bugs.md#23-援軍出場時與別的單位疊在同一格)。
 
-## Handler 流程
+## 程式流程
 
-### Function 位址
+### 函式
 
-| 角色 | 位址 | 大小 |
+| 函式 | 位址 | 大小 |
 |---|---|---|
-| Init | `fd2_chapter_02_init @ 0x00032D18` | 402 B |
-| End | `fd2_chapter_02_end @ 0x00022F37` | 443 B |
-| Post-action | `fd2_chapter_02_post_action @ 0x000206C5` | 自訂 — 額外 lose if chars[5..10] 全 6 名死 |
-| BGM (player turn) | `data_fd2_audio_per_chapter_player_turn_bgm_track[1]` |  |
-| BGM (enemy turn) | `data_fd2_audio_per_chapter_enemy_turn_bgm_track[1]` |  |
+| 開場 `fd2_chapter_02_init` | 0x32D18 | 372 bytes |
+| 結尾 `fd2_chapter_02_end` | 0x22F37 | 443 bytes |
 
-### Init handler
+開場函式最後以 `JMP`（0x32E87）跳進第 7 章開場函式中相同的結尾，顯示第 3 頁與移動游標的指令在那裡，不算在大小之內。
 
-`fd2_init_battle_state_for_chapter` 進入正式戰鬥模式後，依序：
+### 開場函式
 
-- `fd2_pan_cursor_and_window(0xD, 0xB)` 移到場景
-- `fd2_cutscene_event_trigger(9)` + `fd2_display_dialog_scene(page=0)` 第一段對話
-- `fd2_cutscene_event_trigger(0xA)` + `fd2_display_dialog_scene(page=1)`
-- `fd2_place_spawn_group_and_dump_tmp(1)` 讓出場群組 1 進場
-- `fd2_cutscene_event_trigger(0xB)` + `fd2_display_dialog_scene(page=2)`
-- `fd2_pan_cursor_and_window(6, 0xC)` 鏡頭移
-- `data_fd2_chapter_spawn_exact_position_flag = 1` (transient) + `fd2_place_spawn_group_and_dump_tmp(2)` 讓出場群組 2 進場
-- `fd2_cutscene_event_trigger(0xC)` + `fd2_display_dialog_scene(page=3)`
-- `fd2_pan_cursor_to_char(0)` 鏡頭聚焦索爾，戰鬥開始
+1. 載入戰場：`fd2_init_battle_state_for_chapter`。
+2. 把視窗移到 (13,11)：`fd2_pan_cursor_and_window(0xD, 0xB)`。
+3. 隊員從地圖東緣往西走進鎮上：`fd2_cutscene_event_trigger(9)`，再顯示第 0 頁對話。
+4. 索爾往前一步，四處張望：`fd2_cutscene_event_trigger(0xA)`，再顯示第 1 頁對話。
+5. 放出六名村民：`fd2_place_spawn_group_and_dump_tmp(1)`。
+6. 兩名村民（單位 5、6）往下走，單位 5 東張西望，與索爾照面後兩人都跳了一下：`fd2_cutscene_event_trigger(0xB)`，再顯示第 2 頁對話。
+7. 把視窗移到 (6,12)：`fd2_pan_cursor_and_window(6, 0xC)`。
+8. 放出 10 名盜賊：`fd2_place_spawn_group_and_dump_tmp(2)`。放的時候 `data_fd2_chapter_spawn_exact_position_flag` 是 1，
+   其中六名都站在 (9,20)。
+9. 這六名盜賊往北走並散開：`fd2_cutscene_event_trigger(0xC)`，再顯示第 3 頁對話。
+10. 把游標移到索爾身上：`fd2_pan_cursor_to_char(0)`，戰鬥開始。
 
-### Dialog page 引用
+### 結尾函式
 
-| 來源 | FDTXT entry | Pages 順序 |
+1. 檢查六名村民有沒有人陣亡（0x22F52-0x22F71）。都活著就顯示第 6 頁對話，並以 `fd2_give_item_to_first_player_char(0xC6)`
+   送出力量藥水；有人陣亡就顯示第 7 頁對話。
+2. 把視窗移到 (14,2)：`fd2_pan_cursor_and_window(0xE, 2)`，再放出希莉亞：`fd2_place_spawn_group_and_dump_tmp(4)`。
+3. 希莉亞往下走兩格：`fd2_cutscene_event_trigger(0xE)`，再顯示第 8 頁對話。
+4. 隊員（單位 0～4）跳一下：`fd2_cutscene_event_trigger(0xF)`，再顯示第 9 頁對話。
+5. 把視窗移到 (14,1)：`fd2_pan_cursor_and_window(0xE, 1)`。
+6. 希莉亞往左上方走到地圖上緣的 (15,0)：`fd2_cutscene_event_trigger(0x10)`，再顯示第 10 頁對話。
+7. 希莉亞加入隊伍名單：`fd2_init_runtime_char_from_base_growth(8)`。
+8. 把戰場上的成長寫回名單：`fd2_save_runtime_char_to_template`，再把目前章節改成第 3 章（0x230E6）。
+
+### 對話頁的來源
+
+對話在 FDTXT.DAT 第 2 筆，共 17 頁。
+
+| 頁 | 顯示的地方 | 時機與條件 |
 |---|---|---|
-| Init | 2 | 0, 1, 2, 3 |
-| End (villager 全活) | 2 | 6, 8, 9, 10 |
-| End (有 villager 死) | 2 | 7, 8, 9, 10 |
+| 0～3 | 開場函式（0x32D66、0x32DBB、0x32E24、0x32E87） | 依序顯示 |
+| 4 | 事件 0x06（0x34491） | 第 3 回合友軍行動前，援軍進場之後 |
+| 6 | 結尾函式（0x22F92） | 六名村民都活著 |
+| 7 | 結尾函式（0x22FC8） | 至少一名村民陣亡。說話的固定是單位 6 的女村民，陣亡的是她本人時也一樣 |
+| 8～10 | 結尾函式（0x23019、0x23061、0x230CF） | 依序顯示 |
+| 11～16 | `fd2_process_battle_drop_entries`（0x1AC49） | 六名村民各一頁，依序是單位 5～0xA，被打倒時由本人說 |
 
-### char_id 初始化序列
+第 5 頁沒有任何地方顯示，見 [C017](../cut_content/story.md#c017-前六章不會出現的索爾台語台詞)。
 
-Init handler 內無 `fd2_init_runtime_char_from_base_growth` 呼叫 — 第 2 章不在 init 加入新隊員。
+## 事件
 
-End handler 末段 `fd2_init_runtime_char_from_base_growth(8)` → 希莉亞加入。
+事件設定在 FDFIELD.DAT 第 4 筆，觸發的機制見 [`field.md`](../program_info/field.md#劇情事件怎麼觸發)。這一章只有一個回合事件，
+沒有踩格事件，也沒有會觸發事件的寶物或掉落。
 
-### Cutscene events
-
-該章用到的 `fd2_cutscene_event_trigger` 呼叫：
-
-- Init: `0x09, 0x0A, 0x0B, 0x0C` (4 events)
-- End: `0x0E, 0x0F, 0x10` (3 events)
-
-每 event 對應 `data_fd2_chapter_cutscene_event_script_ptr_table_106[event_id]` 的 walk-animation script。
-
-### Post-action handler
-
-`fd2_chapter_02_post_action @ 0x000206C5`：
-
-- 標準 default 判定（所有敵死＝勝、索爾死＝負）
-- **額外 lose 條件**：if chars[5..10] (6 個 villager NPC) **全數**死亡 → `data_fd2_battle_end_code = BATTLE_END_DEFEAT`（迴圈一遇活村民即 return，保留預設判定寫下的結束碼）
-
-對應失敗條件「索爾死亡，或 6 名村民全數死亡」——chars[5..10] = 6 個村民 NPC（男×3 + 女×3）。
-
-### End handler events
-
-`fd2_chapter_02_end @ 0x00022F37` (443 B) — villager survival branching：
-
-1. 檢查 chars[5..10] (6 villagers)：迴圈設 `bVar = 1` if 任一死亡
-2. **Conditional**：
-   - 若全活 (`bVar == 0`) → `fd2_display_dialog_scene(page=6)` + `fd2_give_item_to_first_player_char(0xC6)` (item 198 = 力量藥水, AP+9)
-   - 若有人死 (`bVar == 1`) → `fd2_display_dialog_scene(page=7)` (alternate ending，無 reward)
-3. `fd2_pan_cursor_and_window(0xE, 2)` + `fd2_place_spawn_group_and_dump_tmp(4)`
-4. `fd2_cutscene_event_trigger(0xE)` + `fd2_display_dialog_scene(page=8)`
-5. `fd2_cutscene_event_trigger(0xF)` + `fd2_display_dialog_scene(page=9)`
-6. `fd2_pan_cursor_and_window(0xE, 1)` + `fd2_cutscene_event_trigger(0x10)` + `fd2_display_dialog_scene(page=10)`
-7. `fd2_init_runtime_char_from_base_growth(8)` — char 8 = 希莉亞加入
-8. `fd2_save_runtime_char_to_template` + `current_chapter_id = 2`
-
-## FDFIELD event script
-
-FDFIELD tile_event entry idx **4** (= chapter_id × 3 + 1, chapter_id = 1)，entry size 1171 bytes；party_member_count = 5、char_spawn_count = 40。header layout 見 `resource_info/fdfield.md`。
-
-1 / 16 active turn-event hooks（其餘 15 為 sentinel）：
-
-| turn | phase | event_code | handler 位址 | 語意 |
-|---|---|---|---|---|
-| 3 | 1 (end_of_player_turn) | 0x06 | `0x00034422` | reinforcement_spawner; ch2_reinforcement |
+| 觸發 | 編號 | 函式 | 做的事 |
+|---|---|---|---|
+| 第 3 回合，友軍行動前 | 0x06 | `fd2_chapter_event_handler_06__ch2_reinforcement` @ 0x34422 | 把視窗移到 (9,1)，放出場群組 3 的六名盜賊，播放過場 0xD 讓他們從 (15,0) 走進場並散開，顯示第 4 頁對話，再把六名村民的目的地改成 (26,15)（0x344B0、0x344B5） |
 
 ## 對話
-
-對話文字 17 pages 來自 FDTXT.DAT entry 2。Init 引用 page 0/1/2/3；End handler 依 villager 存活分支引用 page 6（全活）或 page 7（有人死），再接 page 8/9/10。
 
 ### Page 0
 
