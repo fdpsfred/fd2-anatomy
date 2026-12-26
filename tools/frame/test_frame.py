@@ -223,6 +223,17 @@ class InjectedErrors(unittest.TestCase):
         w = self.row("walk", lambda r: (r["instr"], r["opidx"]) == k and r["walker"] == r["host"])
         return g, w
 
+    def stale_row(self):
+        """The rows of an operand whose stored reference is missing though the rerun creates it.
+        Ghidra need not hold one: it is made from a matching one, and shown to be allowed as such."""
+        g, w = self.status_row("match", pred=lambda r: not r[13].startswith("LEA"))
+        g["stkref"] = ""
+        rep = F.check(self.f)
+        self.assertEqual(rep.fails, [])
+        self.assertEqual([(r[10], r[11]) for r in rep.rows if (r[1], r[2]) == (g["instr"], g["opidx"])],
+                         [("ghidra-none", "stale")])
+        return g, w
+
     def fails(self, prefix, ufails=None):
         got = F.check(self.f, ufails).fails
         self.assertTrue(got, "no check failed")
@@ -294,12 +305,12 @@ class InjectedErrors(unittest.TestCase):
         self.fails("4.")
 
     def test_stale_reference_the_rerun_does_not_recreate(self):
-        g, _ = self.status_row("ghidra-none", "stale")
+        g, _ = self.stale_row()
         g["rerun"] = ""
         self.fails("4.")
 
     def test_stale_reference_recreated_with_another_offset(self):
-        g, w = self.status_row("ghidra-none", "stale")
+        g, w = self.stale_row()
         g["rerun"] = str(int(w["offset"]) + 4)
         self.fails("4.")
 
