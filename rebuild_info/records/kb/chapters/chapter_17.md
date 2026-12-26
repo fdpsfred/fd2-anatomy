@@ -57,7 +57,9 @@ commit：e7b3f0a46
 | --- | --- | --- | --- |
 | 第 15 筆是第 17 章出戰前的城鎮，三家店的內容與熱鍵 | ghidra 0x6255E-0x6257C data_fd2_chapter_town_metadata_table；ghidra 0x4E4B9-0x4E4CD fd2_get_chapter_town_metadata_entry；ghidra 0x526BD data_fd2_chapter_no_town_flag_table；run `python tools/kb_overhaul/gen_ch_shops.py --chapter 17` | 修改 | 原列的是第 16 筆，也就是第 18 章的商店；熱鍵原寫 Ctrl+F7。函式把 chapter_id 減 1 當索引 |
 
-## L104-122 19:95a8823ad523
+## L104-124 21:8fd110806cb7
+
+commit：256334f42
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -67,9 +69,10 @@ commit：e7b3f0a46
 | 沒有加入的蜜蒂由玩家操作，得到的東西過關後失去 | data FDFIELD.DAT[49]+0x42b；ghidra 0x11555-0x1155F fd2_save_runtime_char_to_template；src src/battle/btl_turn.c:914-930 fd2_process_battle_drop_entries | 修改 | 原稱是友軍；寫回時只比對名單中的角色，她不在名單中，所以不寫回 |
 | 由她打倒水魔神時，冰之眼要在過關前交給別人 | src src/ui_menu/menu.c:624-628 fd2_player_inline_action_menu_dispatch；ghidra 0x35035-0x35039 fd2_chapter_event_handler_29__ch17_eye_gem_drop；src src/ui_menu/status.c:755-790 fd2_item_command_menu_dispatch；ghidra 0x11555-0x1155F fd2_save_runtime_char_to_template | 修改 | 原文沒有寫；依程式得出，沒有實測 |
 | 我方分成四隊 | data FDFIELD.DAT[50]；src src/rsrc/rsrc.c:422-452 fd2_load_chapter_battle_data | 修改 | 原文沒有寫；最後 16 筆位置分在四處 |
+| 八名士兵都帶著解毒劑，電腦不會使用 | repo cut_content/items.md；data FDFIELD.DAT[49]+0x445-0x514；ghidra 0x15880-0x15981 fd2_score_item_candidate；ghidra 0x61449-0x6145F data_fd2_battle_item_effect_table | 改成連結 | 原文沒有寫；解毒劑的使用效果是 6，評分函式只替 5、0xD、0x14、0x15、0x18 給分 |
 | 水魔神死於中毒、友軍打倒敵人、友軍攻擊使敵人升級、黑暗法師不行動、凱拉斯不進場、哈諾的頭像 | repo program_info/known_bugs.md；data FDFIELD.DAT[49]+0x83-0x9c；data FDFIELD.DAT[49]+0x445-0x514；data FDFIELD.DAT[49]+0x1a1-0x1ba；data FDTXT.DAT[17]+0x12 | 改成連結 | 原文沒有寫；黑暗法師會攻擊法術而且裝備魔法杖 (0x38)，士兵是會主動攻擊的友軍，第 0 頁有哈諾的台詞 |
 
-## L128-133 5:f43ac7191a33
+## L130-135 5:f43ac7191a33
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -77,14 +80,14 @@ commit：e7b3f0a46
 | 結尾函式的位址與大小 | ghidra 0x23B5F-0x23CD4 fd2_chapter_17_end | 保留 |  |
 | 開場函式最後跳進第 12 章的開場函式 | ghidra 0x335C5, 0x335D5 fd2_chapter_17_init；ghidra 0x3344D-0x33466 fd2_chapter_12_init | 修改 | 原文沒有寫 |
 
-## L137-140 4:aff0a35b6c96
+## L139-142 4:aff0a35b6c96
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 開場的步驟與順序 | ghidra 0x335B4-0x335D5 fd2_chapter_17_init；ghidra 0x33464 fd2_chapter_12_init；ghidra 0x33140-0x33142 fd2_chapter_05_init；src src/field/chinit.c:834-843 fd2_chapter_17_init | 保留 |  |
 | 沒有蜜蒂時放置的群組 1 就是蜜蒂 | data FDFIELD.DAT[49]+0x42b-0x444 | 修改 | 原在標題寫「載入其肖像」，函式沒有載入頭像 |
 
-## L144-167 20:45e43020e1d1
+## L146-169 20:45e43020e1d1
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -97,7 +100,7 @@ commit：e7b3f0a46
 | 蜜蒂離開畫面 | ghidra 0x62F0C-0x62F14；ghidra 0x23BEA-0x23BF4 fd2_chapter_17_end | 修改 | 原文沒有寫；她從 y = 23 走到 28，視窗只到 y = 24 |
 | 第 6 頁、轉向、第 8 頁、凱拉斯加入、章節加 1 | ghidra 0x23C67-0x23CC9 fd2_chapter_17_end | 保留 |  |
 
-## L171-182 11:c0eb7b9f0221
+## L173-184 11:c0eb7b9f0221
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -108,7 +111,7 @@ commit：e7b3f0a46
 | 第 3、4 頁由事件 0x29 顯示 | ghidra 0x35020-0x35028, 0x35058-0x3505A fd2_chapter_event_handler_29__ch17_eye_gem_drop；ghidra 0x34FB7-0x34FBD fd2_chapter_event_handler_27__ch15_eye_gem_drop | 修改 | 原表沒有列 |
 | 第 5～8 頁由結尾函式顯示與條件 | ghidra 0x23BB6, 0x23C23, 0x23C7E, 0x23CAF fd2_chapter_17_end | 保留 |  |
 
-## L186-192 6:3c6864b1c171
+## L188-194 6:3c6864b1c171
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -118,7 +121,7 @@ commit：e7b3f0a46
 | 事件 0x29 的內容 | ghidra 0x51C35 data_fd2_chapter_event_handler_table；ghidra 0x34FF0-0x3505A fd2_chapter_event_handler_29__ch17_eye_gem_drop；ghidra 0x1AC17-0x1AC1A fd2_process_battle_drop_entries | 修改 | 原表沒有列 |
 | 道具欄已滿時要丟一件才能收下 | ghidra 0x1ACCC-0x1ACD7, 0x1AA56-0x1AB8E fd2_process_battle_drop_entries | 修改 | 原文沒有寫 |
 
-## L196-631 419:5bd844aa9e2c
+## L198-633 419:5bd844aa9e2c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
