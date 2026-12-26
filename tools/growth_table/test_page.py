@@ -824,8 +824,53 @@ class Layout(Case):
                             "thead th:nth-child(3)", f"tbody tr:nth-child({row + 1}) td:nth-child(3)"))
                         self.assertAlmostEqual(name["y"], 0, delta=1.5)
                         self.assertAlmostEqual(name["x"], column["x"], delta=1)
-                        self.assertEqual(page.evaluate("([x, y]) => document.elementFromPoint(x, y).textContent",
-                                                       [name["x"] + name["width"] / 2, 15]), "MP")
+                        at = page.evaluate_handle("() => (x, y) => document.elementFromPoint(x, y).textContent")
+                        corner = table.locator("xpath=..").bounding_box()["x"] + 20
+                        self.assertEqual([at.evaluate("(at, x) => at(x, 15)", x) for x in (
+                            name["x"] + name["width"] / 2, corner)], ["MP", "等級"])
+
+    def test_the_names_of_the_columns_follow_a_redraw_and_end_with_the_table(self):
+        page = self.open(size=PHONE)
+        show(page, "悠妮", promoted=30)
+        table = level_table(page, "法師")
+        table.locator("tbody tr").nth(20).evaluate("tr => scrollBy(0, tr.getBoundingClientRect().top - 100)")
+        page.get_by_label("轉職時的等級").evaluate(                     # fill() would scroll up to the slider
+            "e => { e.value = 25; e.dispatchEvent(new Event('input')); }")
+        expect(level_table(page, "轉職為大法師")).to_contain_text("在 LV25 轉職為大法師")
+        self.assertAlmostEqual(table.locator("thead").bounding_box()["y"], 0, delta=1.5)
+        level_table(page, "轉職為大法師").evaluate("t => scrollBy(0, t.getBoundingClientRect().top + 300)")
+        page.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
+        self.assertEqual(table.evaluate("t => t.parentElement.scrollHeight - t.parentElement.clientHeight"), 0)
+
+    def test_a_table_moved_aside_stays_there(self):
+        page = self.open(size=PHONE)
+        show(page, "悠妮", promoted=30)
+        box = page.locator(".tbl-open").nth(1)
+        box.evaluate("e => { e.scrollLeft = 120; }")
+        promote_at(page, 25)
+        expect(level_table(page, "轉職為大法師")).to_contain_text("在 LV25 轉職為大法師")
+        self.assertEqual(box.evaluate("e => e.scrollLeft"), 120)
+        page.locator("#roster button", has_text="索爾").click()              # another character starts at the left
+        self.assertEqual(box.evaluate("e => e.scrollLeft"), 0)
+
+    def test_a_window_that_only_gets_taller_draws_nothing_anew(self):
+        """As when a phone hides its address bar in the middle of a swipe."""
+        page = self.open(size=PHONE)
+        show(page, "悠妮")
+        page.locator(".tbl-open").first.evaluate("e => { e.dataset.seen = 'yes'; }")
+        page.set_viewport_size({"width": PHONE[0], "height": PHONE[1] - 56})
+        page.wait_for_timeout(400)                                             # the page redraws 180 ms after a change
+        expect(page.locator(".tbl-open").first).to_have_attribute("data-seen", "yes")
+
+    def test_the_level_tables_fit_beside_the_menu(self):
+        """Where the menu stands beside them, all their columns are in sight."""
+        for width in (901, 1000, 1220, 1221, 1512):
+            page = self.open(size=(width, 800))
+            for name in ("悠妮", "蓋亞", "哈瓦特"):
+                with self.subTest(width=width, name=name):
+                    show(page, name)
+                    self.assertEqual(page.locator(".tbl-open").evaluate_all(
+                        "es => es.map(e => e.querySelector('table').offsetWidth - e.clientWidth).filter(x => x > 0)"), [])
 
     def test_what_a_promotion_gives_is_read_without_scrolling_sideways(self):
         """The table is wider than a phone; the text of its rows on the promotion stays in what can be seen."""
