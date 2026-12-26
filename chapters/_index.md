@@ -1,193 +1,122 @@
-# chapters/ — 30 章唯一文件
+# chapters/
 
-每章一份 `chapter_NN.md`，統一模板：劇情概要 → 加入角色 → 敵人配置 → 寶物 → 商店（部分章） →
-特殊機制 → Handler 流程（Function 位址 / Init / Dialog page / char_id / Cutscene / Post-action /
-End） → FDFIELD event script → 對話（FDTXT transcript）。
+遊戲的 30 章，每章一份 `chapter_NN.md`：劇情概要、加入角色、敵人配置、寶物、商店、特殊機制、開場與結尾的程式流程、事件，以及對話全文。
+章號從 1 起算；程式中的 `chapter_id` 是章號減 1。
 
-本 `_index.md` 是跨章節事實的唯一正典：handler 總表、共用 handler 組、跨章隱藏機制鏈（天空之鑰、
-條件招募、隱藏獎勵、結局分歧），以及章號 ↔ FDFIELD entry ↔ FDTXT entry 對照。
+各章共通的規則與總表在別的文件：
 
-## 30 章 handler 總表
+| 想找 | 文件 |
+|---|---|
+| 章節從開場到結尾的流程、完整的勝敗條件、事件的觸發方式與函式對照表 | [`field.md`](../program_info/field.md) |
+| 原版的 bug，包括只在某一章發生的 | [`known_bugs.md`](../program_info/known_bugs.md) |
+| 沒有出場的敵人、沒有顯示的對話、拿不到的寶物 | [`cut_content/`](../cut_content/_index.md) |
+| 各章一定要選的出戰隊員 | [`util.md`](../program_info/util.md#出戰編成畫面的工具) |
+| 每一章在 FDFIELD.DAT 的編號與地圖大小 | [`fdfield.md`](../resource_info/fdfield.md#各地圖一覽) |
+| 每一章在 FDTXT.DAT 的編號 | [`fdtxt.md`](../resource_info/fdtxt.md#各筆的用途) |
 
-`chapter_id` 為 0-based（ch1 = 0）。post_action 欄的 `char[N]` 是 `runtime_char_array` 的 slot
-index（非 char_id），實際對應角色隨章而異，詳見各章檔與下方「跨章隱藏機制鏈」。
+## 各章一覽
 
-| 章 | init handler | end handler | post_action |
+大多數章節敵人全滅就過關，所有章節索爾陣亡都算戰敗；「過關條件與特點」欄只寫與這兩點不同的條件。「加入的角色」括號內是加入的條件，沒有括號的過關就加入。
+
+| 章 | 章名 | 加入的角色 | 過關條件與特點 |
 |---|---|---|---|
-| 1  | `fd2_chapter_01_init @ 0x3231B`（最大，含 prologue） | `fd2_chapter_01_end @ 0x22EF6` | default |
-| 2  | `fd2_chapter_02_init @ 0x32D18` | `fd2_chapter_02_end @ 0x22F37` | `fd2_chapter_02_post_action @ 0x206C5`（chars[5..10] survival） |
-| 3  | `fd2_chapter_03_init @ 0x32E8C` | `fd2_chapter_03_end @ 0x230F2` | default |
-| 4  | `fd2_chapter_04_init @ 0x32FB2` | `fd2_chapter_04_end @ 0x231BC` | default |
-| 5  | `fd2_chapter_05_init @ 0x33049` | `fd2_chapter_05_end @ 0x231F9` | default |
-| 6  | `fd2_chapter_06_init @ 0x3314B` | `fd2_chapter_06_end @ 0x23296` | default |
-| 7  | `fd2_chapter_07_init @ 0x33169` | `fd2_chapter_07_end @ 0x232E8` | default |
-| 8  | `fd2_chapter_08_init @ 0x33219` | `fd2_chapter_08_end @ 0x234BB` | default |
-| 9  | `fd2_chapter_09_init @ 0x3327D` | `fd2_chapter_09_end @ 0x235BC` | default |
-| 10 | `fd2_chapter_10_init @ 0x3332B` | `fd2_chapter_10_end @ 0x235F9` | `fd2_chapter_10_post_action @ 0x20707`（chars[0x32]/[0x33]） |
-| 11 | `fd2_chapter_11_init @ 0x33367` | `fd2_chapter_11_end @ 0x23790` | default |
-| 12 | `fd2_chapter_12_init @ 0x333F5` | `fd2_chapter_12_end @ 0x237D5` | `fd2_chapter_12_post_action`（char[0xE]） |
-| 13 | `fd2_chapter_13_init @ 0x3346B`（最小 17 B） | `fd2_chapter_13_end @ 0x2389F` | `fd2_chapter_13_post_action @ 0x20765`（189 B，最複雜） |
-| 14 | `fd2_chapter_14_init @ 0x3347C` | `fd2_chapter_14_end @ 0x238DC` | default |
-| 15 | `fd2_chapter_15_init @ 0x334D9` | `fd2_chapter_15_end @ 0x239BD` | `fd2_chapter_15_post_action @ 0x20822`（char[0x40]） |
-| 16 | `fd2_chapter_16_init @ 0x335A0` | `fd2_chapter_16_end @ 0x23A0A` | `fd2_chapter_16_post_action`（char[0x41]） |
-| 17 | `fd2_chapter_17_init @ 0x335AA` | `fd2_chapter_17_end @ 0x23B5F` | `fd2_chapter_17_post_action`（gated lose） |
-| 18 | `fd2_chapter_18_init @ 0x335DA` | `fd2_chapter_18_end @ 0x23CD5` | `fd2_chapter_18_post_action`（char[0x34] boss-kill = win） |
-| 19 | `fd2_chapter_19_20_21_init_shared @ 0x33674`（三章共用） | `fd2_chapter_19_end @ 0x23E39` | `fd2_chapter_19_post_action @ 0x20926`（gated lose char[0x40]） |
-| 20 | （共用 init） | `fd2_chapter_20_end @ 0x23E74`（646 B） | `fd2_chapter_20_post_action @ 0x20957`（多陣營：殲滅敵組 = 勝、char[0]/[0x34] 或 NPC 組全滅 = 敗） |
-| 21 | （共用 init） | `fd2_chapter_21_end @ 0x240FA`（572 B） | `fd2_chapter_21_post_action @ 0x20A51`（char[0x10]/[0x11]） |
-| 22 | `fd2_chapter_22_init @ 0x3367E` | `fd2_chapter_22_end @ 0x244B6`（全螢幕填色後 fade-to-black） | `fd2_chapter_22_27_28_post_action_shared @ 0x20A87`（char[1]） |
-| 23 | `fd2_chapter_23_init @ 0x336A0`（548 B，最大） | `fd2_chapter_23_end @ 0x24754`（960 B，最大；Phase 2 mid-handler reload FDFIELD.DAT 0x45 切第二戰場） | `fd2_chapter_23_post_action @ 0x20AAF`（保護 0/1/0x10/0x11 + 殺 boss[0x12] = 勝） |
-| 24 | `fd2_chapter_24_init @ 0x338C4` | `fd2_chapter_24_end @ 0x24C1E`（背景加速往下捲動的過場） | default |
-| 25 | `fd2_chapter_25_init @ 0x3396A` | `fd2_chapter_25_end @ 0x24DF2` | `fd2_chapter_25_post_action @ 0x20B14`（char[0x10]） |
-| 26 | `fd2_chapter_26_init @ 0x33AAE` | `fd2_chapter_26_end @ 0x24E80` | `fd2_chapter_26_post_action @ 0x20B3C`（char[1]/[2]） |
-| 27 | `fd2_chapter_27_init @ 0x33AF1` | `fd2_chapter_27_end @ 0x250CC`（920 B，GOOD/BAD fork） | `fd2_chapter_22_27_28_post_action_shared @ 0x20A87`（char[1]） |
-| 28 | `fd2_chapter_28_init @ 0x33C9D` | `fd2_chapter_28_end @ 0x25464` | `fd2_chapter_22_27_28_post_action_shared @ 0x20A87`（char[1]） |
-| 29 | `fd2_chapter_29_init @ 0x33DBA` | `fd2_chapter_29_end @ 0x2548C` | `fd2_chapter_29_post_action`（tile_event win） |
-| 30 | `fd2_chapter_30_init @ 0x33E3C` | `fd2_chapter_30_end @ 0x25757`（544 B，GOOD ENDING） | `fd2_chapter_30_post_action`（char[0x14] = win） |
-
-### 共用 handler 組
-
-- **ch19/20/21 init**：共用 `fd2_chapter_19_20_21_init_shared @ 0x33674`（10 B stub）；三章開場流程完全相同，差異全在 post-action handler 與各自的 FDFIELD entry。
-- **ch22/27/28 post_action**：共用 `fd2_chapter_22_27_28_post_action_shared @ 0x20A87`（default + 保護 slot 1）。三章共用的是 slot-1 檢查結構，**不是**同一角色：ch22 的 chars[1] 是希爾法、ch27/28 的 chars[1] 是悠妮（見下方招募矩陣）。
-- **default post_action**：ch1、ch3..ch9、ch11、ch14、ch24 走 `fd2_check_battle_end_default_handler @ 0x205B4`（全敵死 = 勝、索爾 char_id 0 死 = 負）。共 11 章（dispatch table @ 0x51B19 entry 0/2/3/4/5/6/7/8/10/13/23）。
-
-## 30 章內容總表
-
-| 章 | 章名 | binary 加入角色 (char_id) | 特殊機制亮點 |
-|---|---|---|---|
-| 01 | 孤島 | 0/9/4/30（索爾/悠妮預/亞雷斯/蓋亞）、1（哈諾 turn-3） | 30 章唯一 prologue（Phase A–D 四段）；哈瓦特暴走 |
-| 02 | 羅德鎮 | end +8（希莉亞） | 6 村民全活 → item 0xC6 力量藥水 |
-| 03 | 往塞拉村途中 | end +2（鐵諾，char[6] 存活條件） | 條件式招募 |
-| 04 | 塞拉村前 | （無） | 過場章 |
-| 05 | 塞拉村 | end +10（瑪琳） | — |
-| 06 | 普里茲港 | end +13（貝克威） | 極簡 init |
-| 07 | 往王城的途中 | end +12（凱麗，雙條件） | 凱麗 = char 0xC，武者，tile_event[0x11] AND char[0x2B] 存活 |
-| 08 | 王城前的戰鬥 | end +5（洛娜） | 每回合騎兵援軍 6 波；章末黑屏 fade |
-| 09 | 騎士的抉擇 | end revive char[11] | 萊汀敗 → 援軍 state machine（flag[0x10]） |
-| 10 | 洞窟中的激戰 | end +11 +6（索菲亞 + 萊汀） | 兩 NPC 起始麻痹：char[0x32] 卡納恩三世、char[0x33] 索菲亞 |
-| 11 | 幻之森林 | end +14（珊） | — |
-| 12 | 北山道 | end +17（米亞斯多德） | cutscene 先於 dialog；保護 char[0xE] |
-| 13 | 哈斯米爾之戰 | end +3（哈瓦特） | init 17 B / post_action 189 B 工作量倒置 |
-| 14 | 平原的會戰 | （無） | 位置觸發援軍（tile-step） |
-| 15 | 拉卡湖的激戰 | end +15（塞可邦勒） | 首章 conditional dialog（含凱麗切兩線） |
-| 16 | 冰原之戰 | end +18（蜜蒂，三條件） | HP_max>319 AND 18 回合內 AND 部下死 ≤ 4 |
-| 17 | 血與冰之刃 | end +16（凱拉斯） | conditional dialog（是否有蜜蒂） |
-| 18 | 遙遠的彼岸 | end +21 +7（約拿 + 蘭斯洛特） | boss-kill = win（黑暗騎士 char[0x34]） |
-| 19 | 黑暗中的狙擊 | FDFIELD +0x40（巴拿羅西亞 turn-6） | 三章共用 init（ch19/20/21） |
-| 20 | 死亡般的沈寂 | end +25 +28（謝多 + 達克塞條件） | 達克塞：15 回合內結束（`data_fd2_battle_turn_counter < 16`） |
-| 21 | 亞述森林 | end +24 +23（希爾法 + 羅蘭） | 🔑 6 件收集 → item 100 天空之鑰 |
-| 22 | 遠古的呼喚 | FDFIELD（莎拉） | 全螢幕填色後 fade-to-black 收尾（第 27 章好結局路徑有同樣的序列） |
-| 23 | 向天空之旅 | end +22（卡里斯，天空之鑰） +19（羅德曼條件） | 最大 init+end；章內 mid-handler reload 進第二戰場 |
-| 24 | 在天空的彼方 | （無） | init 4-stage camera；end 背景加速往下捲動並淡出（30 章唯一） |
-| 25 | 火焰的審判 | end +26 +29（聖寇拉斯 + 亞齊梅吉） | init 4 連震 cutscene；亞齊梅吉在 save 後 init（不進 template） |
-| 26 | 未知的迴廊 | FDFIELD（渥德） | 5 寶箱選 1 切 5 路線 dynamic dialog |
-| 27 | 命運的交會點 | （無） | 🔑 GOOD/BAD ENDING FORK（`fd2_any_char_has_item(100)`） |
-| 28 | 探索者 | （無） | 全清隊 + revive；3× cutscene 0x55 |
-| 29 | 無邊的黑暗之中 | （無） | 30 章唯一 tile_event win；char[0x14] 變身 |
-| 30 | 傳說的終章 | （無） | 🏆 GOOD ENDING + staff roll（epilogue map + `fd2_play_game_ending_cinematic`） |
-
-譯名說明：char 15 名表正名「塞可邦勒」（對白變體「賽可邦勒」）、char 28「達克塞」、char 29 名表正名
-「亞齊梅吉」（對白變體「亞奇梅吉」）；各章 roster/機制欄採名表正名，對白 transcript 維持原文變體。
-完整異名對照與正名依據見 `assets/names.md`。
+| 1 | [孤島](chapter_01.md) | 索爾、悠妮、亞雷斯、蓋亞（開場就在隊伍中）；哈諾（第 3 回合登場） | 開戰前先播放序章；哈諾被打倒後，哈瓦特改由電腦操作 |
+| 2 | [羅德鎮](chapter_02.md) | 希莉亞 | 六名村民全部陣亡就戰敗；過關時六人都活著，得到力量藥水 |
+| 3 | [往塞拉村途中](chapter_03.md) | 鐵諾（過關時沒有陣亡） | 第 3 回合敵方援軍到場，鐵諾已經陣亡就不來 |
+| 4 | [塞拉村前](chapter_04.md) | — | 第 4 回合四個獸人出場，打倒其中一個後其餘逃走 |
+| 5 | [塞拉村](chapter_05.md) | 瑪琳 | 打倒卡特那後盜賊團逃走；獸人第 7 回合出場，第 8 回合逃走 |
+| 6 | [普里茲港](chapter_06.md) | 貝克威 | 在第 15 回合之前打倒小隊長，萊汀率領的敵方援軍就不會出現 |
+| 7 | [往王城的途中](chapter_07.md) | 凱麗（有登場，而且過關時沒有陣亡） | 第 10 回合敵方行動前有我方單位走過事件格，凱麗才會登場 |
+| 8 | [王城前的戰鬥](chapter_08.md) | 洛娜 | 第 2～7 回合每回合來兩名騎兵；打倒隊長或到第 15 回合，守軍改成主動進攻 |
+| 9 | [騎士的抉擇](chapter_09.md) | — | 打倒萊汀後他變成友軍，敵方援軍分三批出現 |
+| 10 | [洞窟中的激戰](chapter_10.md) | 索菲亞、萊汀 | 人質卡納恩三世或索菲亞陣亡就戰敗，兩人從開場就麻痺；索菲亞帶來黃金徽章 |
+| 11 | [幻之森林](chapter_11.md) | 珊 | 獸人會搶走寶物逃離戰場；寶物中有星之眼 |
+| 12 | [北山道](chapter_12.md) | 米亞斯多德 | 米亞斯多德陣亡就戰敗；打倒獸人隊長會引來兩批援軍 |
+| 13 | [哈斯米爾之戰](chapter_13.md) | 哈瓦特 | 12 名精靈全部陣亡，或第 6 回合起哈瓦特陣亡，就戰敗；獸人會搶走寶物，其中有火之眼 |
+| 14 | [平原的會戰](chapter_14.md) | — | 敵人一開始都在休息，有人踩到事件格才全部主動進攻 |
+| 15 | [拉卡湖的激戰](chapter_15.md) | 塞可邦勒 | 塞可邦勒陣亡就戰敗；第 7 回合出場的獸人帶著光之眼逃走 |
+| 16 | [冰原之戰](chapter_16.md) | 蜜蒂（第 18 回合以內過關等三項條件） | 蜜蒂陣亡就戰敗 |
+| 17 | [血與冰之刃](chapter_17.md) | 凱拉斯 | 蜜蒂不在隊伍中時會另外登場，她陣亡就戰敗；打倒水魔神得到冰之眼 |
+| 18 | [遙遠的彼岸](chapter_18.md) | 約拿、蘭斯洛特 | 打倒首領黑暗騎士才過關；約拿或蘭斯洛特陣亡就戰敗 |
+| 19 | [黑暗中的狙擊](chapter_19.md) | 巴拿羅西亞（第 6 回合登場） | 第 7 回合起巴拿羅西亞陣亡就戰敗 |
+| 20 | [死亡般的沈寂](chapter_20.md) | 謝多；達克塞（第 15 回合以內過關） | 打倒沼澤怪物以外的敵人就過關；謝多陣亡，或八名精靈全部陣亡，就戰敗；寶物中有暗之眼 |
+| 21 | [亞述森林](chapter_21.md) | 希爾法、羅蘭 | 希爾法或羅蘭陣亡就戰敗；湊齊六件道具可以換到天空之鑰 |
+| 22 | [遠古的呼喚](chapter_22.md) | 莎拉（第 5 回合登場） | 希爾法陣亡就戰敗；打倒風魔神得到傳送法杖 |
+| 23 | [向天空之旅](chapter_23.md) | 卡里斯（有天空之鑰）；羅德曼（蜜蒂不在隊伍中，而且第 14 回合以內過關） | 打倒首領機甲隊長才過關；希爾法、卡里斯或羅德曼陣亡就戰敗 |
+| 24 | [在天空的彼方](chapter_24.md) | — | 第 2、4、7、10 回合各有一批敵方援軍 |
+| 25 | [火焰的審判](chapter_25.md) | 聖寇拉斯、亞齊梅吉 | 聖寇拉斯陣亡就戰敗；把索爾傳送到火龍面前打倒他，可以得到炎龍劍 |
+| 26 | [未知的迴廊](chapter_26.md) | 渥德（用控制中樞啟動他） | 亞齊梅吉或悠妮陣亡就戰敗；五個寶箱只能選一件武器；敵方援軍有九批 |
+| 27 | [命運的交會點](chapter_27.md) | — | 悠妮陣亡就戰敗；打倒三個機甲隊長時其餘敵人一起倒下；沒有天空之鑰就在這一章結局 |
+| 28 | [探索者](chapter_28.md) | — | 悠妮陣亡就戰敗；打倒兩名機甲隊長時其餘敵人一起倒下；出戰人數從這一章起增為 20 人 |
+| 29 | [無邊的黑暗之中](chapter_29.md) | — | 三條巨龍都被擊倒才過關，悠妮要先操作控制盤牠們才會出現；悠妮陣亡就戰敗 |
+| 30 | [傳說的終章](chapter_30.md) | — | 打倒空魔神才過關，其他四個魔神逐一上場；悠妮陣亡就戰敗；過關後播放結局 |
 
 ### 章名的出處
 
-章名一律用遊戲檔的寫法：`FDTXT.DAT` entry 0 第 `chapter_id + 0x226` 頁的場景副標，30 章全表見
-`assets/proper_nouns.md`「章節」。遊戲只在存檔格顯示它（`fd2_render_save_slot_grid`），排在第
-`chapter_id + 0x202` 頁的章號標題「第Ｎ章」右邊。
+章名用遊戲檔的寫法，也就是存檔格上章號右邊的文字，正名見 [`proper_nouns.md`](../assets/proper_nouns.md)，
+文字的位置見 [`global_text.md`](../assets/text/global_text.md)。攻略本有三章的章名不同，`.claude/skills/fd2-knowledge/` 的資料照攻略本轉錄，也是這種寫法：
 
-攻略本的章名有三章與遊戲檔不同，其餘 27 章相同。這三個攻略本寫法在 `FDTXT.DAT` 全部 34 個 entry
-的字模序列中都找不到，全部遊戲檔也沒有它們的 Big5 位元組：
-
-| 章 | 遊戲檔（章名） | 攻略本 |
+| 章 | 遊戲檔 | 攻略本 |
 |---|---|---|
-| 1  | 孤島 | 初試身手 |
+| 1 | 孤島 | 初試身手 |
 | 22 | 遠古的呼喚 | 遠古呼喚 |
 | 30 | 傳說的終章 | 傳說的終章－結局 |
 
-`.claude/skills/fd2-knowledge/` 的章節資料是攻略本的轉錄，標題與內文都照攻略原文，所以這三章在那裡
-是攻略本的章名；寫進 src/、Ghidra 與知識庫的章名以本表的遊戲檔寫法為準。
-
 ## 跨章節隱藏機制鏈
 
-### Good / Bad Ending 分歧
+前面章節的結果會影響後面章節的有這幾項，詳細條件見各章。
 
-```
-ch21_end：收齊 6 件（黃金徽章 0xD1 + 5 顆眼 0xD2..0xD6）
-  → fd2_give_item_to_first_player_char(100 = 天空之鑰 = 0x64)
-  ↓
-ch23_end：fd2_any_char_has_item(100)
-  → 持有 → fd2_init_runtime_char_from_base_growth(0x16 = 22 = 卡里斯) 加入（GOOD PATH）
-  ↓
-ch27_end：fd2_any_char_has_item(100)
-  ├─ 持有 → 續進 ch28 以後（GOOD PATH）
-  └─ 未持有 → fd2_animate_warp_teleport_char(悠妮) + fd2_play_game_ending_cinematic + 無限迴圈（BAD ENDING）
-  ↓
-ch28–29 戰鬥序列
-  ↓
-ch30 戰鬥勝利：fd2_chapter_30_post_action @ 0x20BF5 殺空魔神（char[0x14]） → game_event_flag = 2
-  → ch30_end @ 0x25757：fd2_load_chapter_battle_data(0x1E) 載入 epilogue map + fd2_play_game_ending_cinematic + 無限迴圈（🏆 GOOD ENDING）
-```
+**天空之鑰與兩種結局**：
 
-### 條件招募矩陣
+1. 第 10、11、13、15、17、20 章各能得到一件材料：黃金徽章與五顆眼睛寶石，來源見 [`items.md`](../assets/items.md#天空之鑰)。
+2. [第 21 章](chapter_21.md)過關時，出戰的隊員身上湊齊六件，就換成天空之鑰。只有這一章能換。
+3. [第 23 章](chapter_23.md)過關時，出戰的隊員帶著天空之鑰，卡里斯才會加入。
+4. [第 27 章](chapter_27.md)過關時，出戰的隊員帶著天空之鑰，劇情接到第 28 章；沒有的話，悠妮獨自離去，播放結局後遊戲結束。
+5. 走到[第 30 章](chapter_30.md)並過關，會先在結局的地圖上演出，再播放結局。
 
-runtime 回合計數為 `data_fd2_battle_turn_counter`（螢幕「TURN N」顯示值，1 起算）。
+**隊員有沒有加入**：
 
-| 章 | 角色 (char_id) | 條件 |
+| 隊員 | 在哪一章決定 | 後面的影響 |
 |---|---|---|
-| ch3  | char 2 = 鐵諾 | char[6] 存活 |
-| ch7  | char 12 (0xC) = 凱麗（武者） | tile_event[0x11] == 1 AND char[0x2B] 存活 |
-| ch16 | char 18 = 蜜蒂 | chars[0].HP_max > 319 AND `data_fd2_battle_turn_counter < 0x13`（18 回合內）AND chars[0x42..0x49] 死 ≤ 4 |
-| ch20 | char 28 = 達克塞 | `data_fd2_battle_turn_counter < 16`（15 回合內結束） |
-| ch23 | char 22 = 卡里斯 | `fd2_any_char_has_item(100 = 天空之鑰)` |
-| ch23 | char 19 = 羅德曼 | `fd2_find_template_char_by_id(0x12 = 蜜蒂) == 0`（蜜蒂不在）AND `data_fd2_battle_turn_counter < 15` |
+| 哈諾 | [第 1 章](chapter_01.md) | 沒有加入時，後面許多章他的台詞顯示成索爾的頭像，有幾段過場走錯人，見 `known_bugs.md` 的[第 33 項](../program_info/known_bugs.md#33-說話者不在隊伍中時頭像變成索爾)與[第 36 項](../program_info/known_bugs.md#36-哈諾沒有加入時過場走錯人) |
+| 凱麗 | [第 7 章](chapter_07.md) | [第 15 章](chapter_15.md)開場與結尾的對話分成有她與沒有她兩套 |
+| 蜜蒂 | [第 16 章](chapter_16.md) | 沒有加入時，[第 17 章](chapter_17.md)她會另外登場；[第 23 章](chapter_23.md)的羅德曼只有她不在隊伍中才可能加入 |
 
-### 隱藏獎勵 / 兌換
+**控制中樞**：在[第 17 章](chapter_17.md)的寶箱裡，[第 26 章](chapter_26.md)要用它讓渥德加入。
 
-| 章 | 條件 | 獎勵 |
+## 各章的開場與結尾函式
+
+第 19～21 章共用一個開場函式，其餘每章各有自己的函式。函式的步驟與大小見各章的「程式流程」；勝敗判定函式見 [`field.md`](../program_info/field.md#各章的條件)。
+
+| 章 | 開場 | 結尾 |
 |---|---|---|
-| ch2  | 6 名村民全活（chars[5..10] 無死亡） | item 0xC6 = 力量藥水（AP+9） |
-| ch21 | 持有 item 0xD1..0xD6 全 6 件（黃金徽章 + 5 顆眼） | item 100 (0x64) = 天空之鑰 |
-
-## 章號 ↔ FDFIELD entry ↔ FDTXT entry 對照
-
-- **FDFIELD**（`chapter_id = 章號 − 1`）：`tile_map = chapter_id×3`、`tile_event = chapter_id×3 + 1`、
-  `char_spawn_pos = chapter_id×3 + 2`。tile_event entry 內含 char_spawn_records、turn/tile-step/pickup
-  hook，layout 正典見 `resource_info/fdfield.md`。
-- **FDTXT**：對白 entry = 章號（`chapter_id + 1`），編碼與 dump 見 `resource_info/fdtxt.md`。
-- prologue 例外：ch1 的 prologue 另用 FDTXT entry 33（Phase A+B）與 entry 32（Phase C），詳 `chapter_01.md`。
-
-| 章 | FDFIELD tile_map | FDFIELD tile_event | FDFIELD spawn_pos | FDTXT entry |
-|---|---|---|---|---|
-| 1  | 0  | 1  | 2  | 1  |
-| 2  | 3  | 4  | 5  | 2  |
-| 3  | 6  | 7  | 8  | 3  |
-| 4  | 9  | 10 | 11 | 4  |
-| 5  | 12 | 13 | 14 | 5  |
-| 6  | 15 | 16 | 17 | 6  |
-| 7  | 18 | 19 | 20 | 7  |
-| 8  | 21 | 22 | 23 | 8  |
-| 9  | 24 | 25 | 26 | 9  |
-| 10 | 27 | 28 | 29 | 10 |
-| 11 | 30 | 31 | 32 | 11 |
-| 12 | 33 | 34 | 35 | 12 |
-| 13 | 36 | 37 | 38 | 13 |
-| 14 | 39 | 40 | 41 | 14 |
-| 15 | 42 | 43 | 44 | 15 |
-| 16 | 45 | 46 | 47 | 16 |
-| 17 | 48 | 49 | 50 | 17 |
-| 18 | 51 | 52 | 53 | 18 |
-| 19 | 54 | 55 | 56 | 19 |
-| 20 | 57 | 58 | 59 | 20 |
-| 21 | 60 | 61 | 62 | 21 |
-| 22 | 63 | 64 | 65 | 22 |
-| 23 | 66 | 67 | 68 | 23 |
-| 24 | 69 | 70 | 71 | 24 |
-| 25 | 72 | 73 | 74 | 25 |
-| 26 | 75 | 76 | 77 | 26 |
-| 27 | 78 | 79 | 80 | 27 |
-| 28 | 81 | 82 | 83 | 28 |
-| 29 | 84 | 85 | 86 | 29 |
-| 30 | 87 | 88 | 89 | 30 |
-
-endgame cinematic 另有 FDFIELD idx 90..98（epilogue map 等），詳 `resource_info/fdfield.md`。
+| 1 | `fd2_chapter_01_init` @ 0x3231B | `fd2_chapter_01_end` @ 0x22EF6 |
+| 2 | `fd2_chapter_02_init` @ 0x32D18 | `fd2_chapter_02_end` @ 0x22F37 |
+| 3 | `fd2_chapter_03_init` @ 0x32E8C | `fd2_chapter_03_end` @ 0x230F2 |
+| 4 | `fd2_chapter_04_init` @ 0x32FB2 | `fd2_chapter_04_end` @ 0x231BC |
+| 5 | `fd2_chapter_05_init` @ 0x33049 | `fd2_chapter_05_end` @ 0x231F9 |
+| 6 | `fd2_chapter_06_init` @ 0x3314B | `fd2_chapter_06_end` @ 0x23296 |
+| 7 | `fd2_chapter_07_init` @ 0x33169 | `fd2_chapter_07_end` @ 0x232E8 |
+| 8 | `fd2_chapter_08_init` @ 0x33219 | `fd2_chapter_08_end` @ 0x234BB |
+| 9 | `fd2_chapter_09_init` @ 0x3327D | `fd2_chapter_09_end` @ 0x235BC |
+| 10 | `fd2_chapter_10_init` @ 0x3332B | `fd2_chapter_10_end` @ 0x235F9 |
+| 11 | `fd2_chapter_11_init` @ 0x33367 | `fd2_chapter_11_end` @ 0x23790 |
+| 12 | `fd2_chapter_12_init` @ 0x333F5 | `fd2_chapter_12_end` @ 0x237D5 |
+| 13 | `fd2_chapter_13_init` @ 0x3346B | `fd2_chapter_13_end` @ 0x2389F |
+| 14 | `fd2_chapter_14_init` @ 0x3347C | `fd2_chapter_14_end` @ 0x238DC |
+| 15 | `fd2_chapter_15_init` @ 0x334D9 | `fd2_chapter_15_end` @ 0x239BD |
+| 16 | `fd2_chapter_16_init` @ 0x335A0 | `fd2_chapter_16_end` @ 0x23A0A |
+| 17 | `fd2_chapter_17_init` @ 0x335AA | `fd2_chapter_17_end` @ 0x23B5F |
+| 18 | `fd2_chapter_18_init` @ 0x335DA | `fd2_chapter_18_end` @ 0x23CD5 |
+| 19 | `fd2_chapter_19_20_21_init_shared` @ 0x33674 | `fd2_chapter_19_end` @ 0x23E39 |
+| 20 | `fd2_chapter_19_20_21_init_shared` @ 0x33674 | `fd2_chapter_20_end` @ 0x23E74 |
+| 21 | `fd2_chapter_19_20_21_init_shared` @ 0x33674 | `fd2_chapter_21_end` @ 0x240FA |
+| 22 | `fd2_chapter_22_init` @ 0x3367E | `fd2_chapter_22_end` @ 0x244B6 |
+| 23 | `fd2_chapter_23_init` @ 0x336A0 | `fd2_chapter_23_end` @ 0x24754 |
+| 24 | `fd2_chapter_24_init` @ 0x338C4 | `fd2_chapter_24_end` @ 0x24C1E |
+| 25 | `fd2_chapter_25_init` @ 0x3396A | `fd2_chapter_25_end` @ 0x24DF2 |
+| 26 | `fd2_chapter_26_init` @ 0x33AAE | `fd2_chapter_26_end` @ 0x24E80 |
+| 27 | `fd2_chapter_27_init` @ 0x33AF1 | `fd2_chapter_27_end` @ 0x250CC |
+| 28 | `fd2_chapter_28_init` @ 0x33C9D | `fd2_chapter_28_end` @ 0x25464 |
+| 29 | `fd2_chapter_29_init` @ 0x33DBA | `fd2_chapter_29_end` @ 0x2548C |
+| 30 | `fd2_chapter_30_init` @ 0x33E3C | `fd2_chapter_30_end` @ 0x25757 |

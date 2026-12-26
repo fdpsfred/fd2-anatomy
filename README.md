@@ -123,7 +123,7 @@ workspace/fd2_build/exe/out/FD2.EXE
 | [`rebuild_info/`](rebuild_info) | 重建 FD2.LE / FD2.EXE 所需的 toolchain / lib / 連結環境資料，含等價鐵則、AIL 抽取、wlink 設定與實機 build test |
 | [`libs/`](libs) | 重建連結所需的第三方 vendor lib（AIL v3 音訊函式庫 [`ailv3.lib`](libs/ailv3/ailv3.lib) 與標頭） |
 | [`tests/`](tests) | src/ 的決定論 playthrough 整合測試（注入鍵盤事件驅動遊戲、擷取 framebuffer + state 比對 golden）；詳見 [`tests/_index.md`](tests/_index.md) |
-| [`chapters/`](chapters) | 30 章唯一文件，每章一檔。劇情概要、加入角色、敵人/寶物/商店、特殊機制、init/end/post/event handler 流程、FDFIELD hook、FDTXT 對白全文；跨章機制 (天空之鑰、招募矩陣、結局分歧) 與 30 章 handler 總表在 [`_index.md`](chapters/_index.md) |
+| [`chapters/`](chapters) | 30 章每章一檔：劇情概要、加入角色、敵人、寶物、商店、特殊機制、開場與結尾的程式流程、事件與對話全文；各章一覽、跨章的影響與開場、結尾函式的對照表在 [`_index.md`](chapters/_index.md) |
 | [`assets/`](assets) | 從程式和資源檔解析出的遊戲數值內容。32 角色、215 道具、36 法術、68 敵人、27 職業、數值表、結局文字、字模對應表 |
 | [`cut_content/`](cut_content/_index.md) | 刪減與未用：遊戲裡做了卻用不到、留了位置卻沒有內容，以及被原版 bug 擋住的東西，附白話說明的總表 |
 | [`tools/`](tools) | 重複利用的 Python script。各資源檔的 parser/decoder、glyph lookup table 建表工具、CRT FidDb pipeline |
