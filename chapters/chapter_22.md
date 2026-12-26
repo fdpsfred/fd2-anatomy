@@ -1,129 +1,183 @@
 # 第 22 章 — 遠古的呼喚
 
-在聖靈之塔頂與敵方支配者的部下決戰，擊敗對手後取得傳送法杖，啟動塔頂的傳送魔法陣，準備直接前往敵人根據地。本章以「全螢幕填成色盤第 0xFF 格 → palette 漸暗 → 黑屏」收尾（ch27 好結局路徑亦用相同序列，非本章獨有）。
+索爾一行登上聖靈之塔的塔頂，遇見風魔神與他的部下。風魔神自稱是「支配者」的手下，要在塔頂建立傳送點，把主人的軍隊送到馬拉大陸。
+戰鬥中，剛從塔內牢房逃出來的龍騎士莎拉加入隊伍。戰後希爾法用奪來的傳送法杖啟動魔法陣，眾人一起前往敵人的根據地。
 
 ## 加入角色
 
-| char_id | 角色 | 加入時機 | 條件 |
-|---|---|---|---|
-| — | 龍騎士莎拉 | 章中 (FDFIELD turn event) | 莎拉須在自行出現 (從牢房脫困) 後才能算入隊；若在莎拉出場前消滅完敵人，莎拉不會加入。 |
+| 角色 | 時機 | 條件 |
+|---|---|---|
+| 莎拉 (0x14) | 第 5 回合我方行動前登場，同時加入隊伍（0x3528D） | 登場之前戰鬥還沒有結束 |
+
+- 第 4 回合結束之前就打倒全部敵人時，她不會登場，也不會加入。結尾不會補上她，這是原版的 bug，見
+  [known_bugs.md](../program_info/known_bugs.md#19-太早過關中途登場的隊員不會加入)。
+- 她出現在地圖下方的 (21,48)，等級 12，裝備龍之槍 (0x1B) 與金鋼鎖甲 (0x97)，帶著一瓶神聖之水 (0xC3)，當回合就由玩家操作。
+  過關時她在戰場上的狀態會寫回隊伍名單，等級、經驗值與道具都會保留。
 
 ## 敵人配置
 
-本章 FDFIELD entry 64 共 63 個會生成的 spawn 記錄（另有 7 筆 race_id 0xFF 保留記錄不生成）。含初始佈署與各回合援軍波次（波次時序見 §FDFIELD event script）。
+出場紀錄在 FDFIELD.DAT 第 64 筆，共 70 筆。各出場群組的時機：
 
-| enemy_data | 敵人 | 等級 | 數量 | AI |
+- 群組 0：載入戰場時，共 50 名敵人。
+- 群組 1：第 3 回合敵方行動前，由事件 0x31 放置（0x35202），共 6 名魔鬼。
+- 群組 2：第 5 回合我方行動前，由事件 0x32 放置（0x3526D），只有莎拉一人。
+- 群組 3：第 7 回合敵方行動前，同樣由事件 0x31 放置，共 6 名魔鬼。
+
+兩批魔鬼的位置相同：三名在地圖右下角的 (41～43,40～41)，三名在左下角的 (1～3,40～41)。
+
+紀錄 63～69 是盜賊 (0x60)，群組是 0xFF，沒有任何函式放置，只是填滿名單的空位，見 [cut_content 的排除清單](../cut_content/_index.md#排除清單)。
+
+表中的 AI 類別 0 會主動找對手攻擊；1 只追 28 步以內的對手；2 移動後打得到對手才出擊，否則留在原地，見
+[battle.md](../program_info/battle.md#ai-類別)。單位的數值見 [enemies.md](../assets/enemies.md)。
+
+敵方：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 |
+|---|---|---|---|---|---|
+| 0 | 0 | 風魔神 (0x7C)，首領 | 15 | 1 | 2 |
+| 0 | 1～2、13～14 | 黑暗僧侶 (0x5E) | 13 | 4 | 2 |
+| 0 | 3～6 | 黑暗戰士 (0x50) | 12 | 4 | 2 |
+| 0 | 7～9 | 黑暗鬥士 (0x65) | 12 | 3 | 2 |
+| 0 | 10～12 | 黑暗騎士 (0x55) | 15 | 3 | 2 |
+| 0 | 15～16 | 黑暗法師 (0x5B) | 13 | 2 | 1 |
+| 0 | 17～18 | 黑暗法師 (0x5B) | 13 | 2 | 2 |
+| 0 | 19～22 | 黑暗射手 (0x58) | 13 | 4 | 2 |
+| 0 | 23～24 | 黑暗射手 (0x58) | 13 | 2 | 1 |
+| 0 | 25～28、30～33 | 黑暗殺手 (0x63) | 14 | 8 | 0 |
+| 0 | 29、34 | 黑暗戰士 (0x50) | 12 | 2 | 0 |
+| 0 | 35～40、47～49 | 黑暗騎士 (0x55) | 15 | 9 | 1 |
+| 0 | 41～46 | 黑暗鬥士 (0x65) | 12 | 6 | 0 |
+| 1 | 50～55 | 魔鬼 (0x6C) | 13 | 6 | 0 |
+| 3 | 57～62 | 魔鬼 (0x6C) | 13 | 6 | 0 |
+
+我方（由玩家操作）：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 |
 |---|---|---|---|---|
-| 56 | 風魔神 | LV15 | ×1 | aggressive_physical |
-| 26 | 黑暗僧侶 | LV13 | ×4 | aggressive_physical |
-| 12 | 黑暗戰士 | LV12 | ×6 | aggressive_physical / default_attacker |
-| 33 | 黑暗鬥士 | LV12 | ×9 | aggressive_physical / default_attacker |
-| 17 | 黑暗騎士 | LV15 | ×12 | aggressive_physical / defensive_kiter |
-| 23 | 黑暗法師 | LV13 | ×4 | defensive_kiter / aggressive_physical |
-| 20 | 黑暗射手 | LV13 | ×6 | aggressive_physical / defensive_kiter |
-| 31 | 黑暗殺手 | LV14 | ×8 | default_attacker |
-| 40 | 魔鬼 | LV13 | ×12 | default_attacker |
+| 2 | 56 | 莎拉 (0x14) | 12 | 1 |
 
-魔鬼 (enemy_data 40 LV13 ×12) 於第 3、7 回合敵方回合各在地圖左下／右下角 spawn 3 隻（波次時序見 §FDFIELD event script）。第 5 回合的事件不是援軍，而是莎拉出場並加入隊伍。
+戰場上的單位編號：0 是索爾，1 是希爾法，2～0xF 是其他出戰的隊員，0x10 是風魔神，0x11～0x41 是群組 0 的其他敵人，0x42～0x47 是群組 1，0x48 是莎拉，
+0x49～0x4E 是群組 3。
 
 ## 寶物
 
-地圖寶物（走上寶物 tile 拾取，來源 FDFIELD tile_pickup 表）：
+| 寶物 | 位置 | 種類 | 內容 |
+|---|---|---|---|
+| 0 | (12,17) | 寶箱 | 鑽石 (0xCC) |
+| 1 | (11,20) | 寶箱 | 10000 元 |
+| 2 | (17,24) | 寶箱 | 水晶粒 (0xCF) |
+| 3 | (27,24) | 寶箱 | 力量藥水 (0xC6) |
+| 4 | (32,17) | 寶箱 | 生命之實 (0x5E) |
+| 5 | (33,20) | 寶箱 | 魔力水晶 (0x5F) |
+| 6 | (22,24) | 埋藏 | 風精之羽 (0x60) |
+| 7 | (22,12) | 埋藏 | 雷神服 (0x8F) |
 
-- 道具：鑽石 (0xCC)、水晶粒 (0xCF)、力量藥水 (0xC6)、生命之實 (0x5E)、魔力水晶 (0x5F)、風精之羽 (0x60)、雷神服 (0x8F)
-- 金錢：10000
+擊倒單位：
 
-敵人掉落（擊殺帶有掉落的敵人可得）：
-
-- 道具：魔力水晶 (0x5F)、妖魔鬥服 (0xB0)、耐力藥水 (0xC7)、鑽石 (0xCC)、水晶粒 (0xCF)
-- 金錢：10000、13000、18000
+| 紀錄 | 單位 | 出場群組 | 掉落 |
+|---|---|---|---|
+| 0 | 風魔神 (0x7C) | 0 | 事件 0x33：傳送法杖 (0x65) |
+| 1 | 黑暗僧侶 (0x5E) | 0 | 水晶粒 (0xCF) |
+| 9 | 黑暗鬥士 (0x65) | 0 | 18000 元 |
+| 16 | 黑暗法師 (0x5B) | 0 | 13000 元 |
+| 26 | 黑暗殺手 (0x63) | 0 | 10000 元 |
+| 38 | 黑暗騎士 (0x55) | 0 | 魔力水晶 (0x5F) |
+| 45 | 黑暗鬥士 (0x65) | 0 | 妖魔鬥服 (0xB0) |
+| 52 | 魔鬼 (0x6C) | 1 | 水晶粒 (0xCF) |
+| 58 | 魔鬼 (0x6C) | 3 | 耐力藥水 (0xC7) |
+| 60 | 魔鬼 (0x6C) | 3 | 鑽石 (0xCC) |
 
 ## 商店
 
-本章 intro_metadata entry 為空，無商店品項。
+出戰前的城鎮（`data_fd2_chapter_town_metadata_table` 第 20 筆）：
+
+- **武器店**：地獄刀 (0x13)、龍之槍 (0x1B)、狂暴之斧 (0x27)、水晶弓 (0x62)、封咒杖 (0x39)、金鋼指環 (0x44)、暗殺服 (0x8C)、金鋼鎖甲 (0x97)、地之袍 (0xBD)、魔法鎧甲 (0x9E)、鬥士護甲 (0xBC)
+- **道具店**：回復劑 (0xC1)、再生藥 (0xC2)、神聖之水 (0xC3)、解毒劑 (0xC4)、退麻劑 (0xC5)
+- **神秘商店**（游標停在酒店時按 Alt+F1）：神聖之水 (0xC3)、水晶粒 (0xCF)
+
+接下來的第 23～25 章戰前都沒有城鎮，下一次買東西要等到第 26 章，見
+[chapter_no_town_flag.md](../assets/tables/chapter_no_town_flag.md)。
 
 ## 特殊機制
 
-- **失敗條件**：索爾死亡，或希爾法 (char[1]) 死亡。Post-action handler 為 `fd2_chapter_22_27_28_post_action_shared`，與第 27、28 章共用同一份 slot-1 存活檢查結構 (見下方 Post-action handler)。
-- **全螢幕填色後 fade-to-black 的結尾**：以「全螢幕填成色盤第 0xFF 格 → palette fade → 黑屏」收尾（色盤第 0xFF 格當時的顏色沒有 asm 或 runtime 證據）（與 ch27 好結局路徑同序列，非本章獨有）。End handler 在 page 6 播完後，先呼 `fd2_cast_screen_wide_spell_with_fade` 播大範圍法術視覺 → 等待 500ms → `memset(0xA0000, 0xFF, 64000)` 把整個 framebuffer 填成白 → `fd2_play_palette_fade_to_black` 漸暗 → `memset(0xA0000, 0, 64000)` 轉黑。
-- **後續章節無商店**：接續的 ch23/24/25 為 battle 章，依章別分類 (category gate) 不走 intro 商店選單；程式並無「連戰計數」，商店有無純由各章章別決定。
-- **第 3、7 回合三角魔鬼 spawn**：由 FDFIELD turn-event hook 控制 (見下方 FDFIELD event script)。
+- **勝敗條件**：敵人全滅就過關；索爾或希爾法（單位 1）陣亡就戰敗，見 [field.md](../program_info/field.md#各章的條件)。
+- **希爾法必須出場**：隊伍到這一章一定超過 16 人，要選擇出戰的隊員，沒有選希爾法就不能出戰（0x31CA9）。他會排在單位 1，見
+  [util.md](../program_info/util.md#出戰編成畫面的工具)。
+- **傳送法杖**：打倒風魔神的隊員得到它。他的道具欄全滿時可以丟掉一件來換，選擇不丟的話，法杖就沒有了。它的用法見
+  [item_effect.md](../assets/tables/item_effect.md)。
+- **提早過關就遇不到第二批魔鬼**：第 7 回合敵方行動前還有敵人，群組 3 才會出現；提早過關也就拿不到他們身上的耐力藥水與鑽石。
+- **原版 bug**：希爾法目前的 MP 不到 20 時也能使用傳送法杖，之後 MP 變成用不完，見
+  [known_bugs.md](../program_info/known_bugs.md#16-mp-不足時使用傳送法杖)。
+- **原版 bug**：敵人死於中毒時，身上的道具與金錢拿不到；風魔神死於中毒時，傳送法杖永久消失，第 3 頁對話也不顯示，見
+  [known_bugs.md](../program_info/known_bugs.md#5-敵人死於中毒時不處理掉落)。
+- **原版 bug**：黑暗法師的攻擊、法術與道具評分相同時，可能整回合站著不動，見
+  [known_bugs.md](../program_info/known_bugs.md#25-電腦的三種行動同分時什麼都不做)。
+- **原版 bug**：哈諾沒有加入隊伍時，他在第 0 頁的台詞會顯示索爾的頭像，見
+  [known_bugs.md](../program_info/known_bugs.md#33-說話者不在隊伍中時頭像變成索爾)。
 
-## Handler 流程
+## 程式流程
 
-### Function 位址
+### 函式
 
-| 角色 | 位址 | 大小 |
+| 用途 | 函式 | 大小 |
 |---|---|---|
-| Init | `fd2_chapter_22_init @ 0x0003367E` | 34 B |
-| End | `fd2_chapter_22_end @ 0x000244B6` | 354 B |
-| Post-action | `fd2_chapter_22_27_28_post_action_shared @ 0x00020A87` | 與 ch27/28 共用 |
-| BGM (player turn) | `data_fd2_audio_per_chapter_player_turn_bgm_track[21]` |  |
-| BGM (enemy turn) | `data_fd2_audio_per_chapter_enemy_turn_bgm_track[21]` |  |
+| 開場 | `fd2_chapter_22_init` @ 0x3367E | 34 bytes |
+| 結尾 | `fd2_chapter_22_end` @ 0x244B6 | 354 bytes |
 
-### Init handler
+編譯器把各函式末段相同的指令合併，所以開場函式最後在 0x3369B 跳進第 12 章的開場函式（0x33440），結尾函式最後在 0x24613 跳進第 14 章的結尾函式
+（0x239AC）；共用的部分不算在上面的大小內。
 
-1. `fd2_init_battle_state_for_chapter`
-2. `fd2_pan_cursor_and_window(0x10, 0x1C)`
-3. `fd2_cutscene_event_trigger(0x43)` + `fd2_clear_all_chars_facing`
-4. `fd2_display_dialog_scene(page=0)` + `fd2_pan_cursor_to_char(0)`
+### 開場函式
 
-### Dialog page 引用
+1. `fd2_init_battle_state_for_chapter` 載入戰場，放好我方隊員與群組 0。16 名隊員一開始都疊在 (22,32)。
+2. `fd2_pan_cursor_and_window(0x10, 0x1C)` 把視窗左上角移到 (16,28)。
+3. `fd2_cutscene_event_trigger(0x43)`：隊員從 (22,32) 往四周走 1～3 格散開，索爾留在原地，`fd2_clear_all_chars_facing` 再讓所有單位面向下方。
+4. 顯示第 0 頁：眾人發現塔頂的敵人，風魔神說出建立傳送點的目的。
+5. `fd2_pan_cursor_to_char(0)` 把游標移到索爾身上。
 
-| 來源 | FDTXT entry | Pages |
+### 結尾函式
+
+1. `fd2_setup_chars_and_camera_for_intro` 讓畫面變暗，把單位 0～0xF 排到指定的位置與面向，莎拉（單位 0x48）放在 (22,25) 面向上方，視窗左上角移到
+   (16,18)，再恢復亮度。希爾法站在 (22,20) 面向下方，其他人面向上方對著他。單位 0～0xF 的 x、y 與面向取自
+   `data_fd2_chapter_ch22_end_scene_char_pos_x_table` @ 0x52273、`data_fd2_chapter_ch22_end_scene_char_pos_y_table` @ 0x52283 與
+   `data_fd2_chapter_ch22_end_scene_char_facing_table` @ 0x52293，各 16 bytes。
+2. 顯示第 4 頁：約拿擔心單程傳送太冒險，希爾法說明非去不可的理由。
+3. `fd2_cutscene_event_trigger(0x41)`：希爾法往上走 2 格到 (22,18)，再轉身面向下方。
+4. 顯示第 5 頁：希爾法請願意同行的人自己走進魔法陣。
+5. 視窗左上角移到 (16,16)，`fd2_cutscene_event_trigger(0x42)`：其他人一個接一個走到魔法陣上或旁邊，站定後面向下方。順序是單位 0、2～0xE、莎拉、0xF；
+   索爾站在魔法陣中央的 (22,19)，其他人圍在四周。
+6. 顯示第 6 頁：眾人表明一起去的決心，希爾法念出咒語。
+7. 視窗左上角移到 (16,14)，`fd2_cast_screen_wide_spell_with_fade` 在魔法陣中央升起一道逐漸變寬的光柱，接著整個畫面變白。
+8. 等待 500 毫秒，把整個螢幕填成色盤第 0xFF 格的白色，`fd2_play_palette_fade_to_black` 讓畫面漸漸變黑，再把螢幕清成第 0 格。
+9. `fd2_save_runtime_char_to_template` 把戰場上的狀態寫回隊伍名單。
+10. `data_fd2_chapter_current_chapter_id` 加 1，進入第 23 章。
+
+### 對話頁的來源
+
+本章的對話是 FDTXT.DAT 第 22 筆，共 7 頁，每一頁都有機會顯示。「位址」是傳入頁碼的指令：
+
+| 頁 | 顯示的時機 | 位址 |
 |---|---|---|
-| Init | 22 | 0 |
-| End | 22 | 4, 5, 6 |
+| 0 | 開場函式 | 0x33464 |
+| 1 | 第 3 回合敵方行動前，事件 0x31 | 0x3525A |
+| 2 | 第 5 回合我方行動前，事件 0x32 | 0x34808 |
+| 3 | 風魔神被打倒，事件 0x33 | 0x352DB |
+| 4、5、6 | 結尾函式 | 0x24531、0x24562、0x2459F |
 
-### char_id 初始化序列
+## 事件
 
-無 init handler 內 char init。莎拉由 FDFIELD turn-event 加入 (從牢房脫困)，end handler 不加入新角色。
+戰場設定是 FDFIELD.DAT 第 64 筆，有三個回合事件與一個擊倒單位的事件，沒有踩格與調查寶物格的事件。觸發的方式見
+[field.md](../program_info/field.md#劇情事件怎麼觸發)。
 
-### Cutscene events
+| 編號 | 觸發時機 | 函式 | 做的事 |
+|---|---|---|---|
+| 0x31 | 第 3、7 回合敵方行動前 | `fd2_chapter_event_handler_31__ch22_turn_gated` @ 0x351E9 | 以「回合數 ÷ 2」當出場群組，第 3 回合放群組 1，第 7 回合放群組 3；畫面依序移到地圖右下角與左下角。只有第 3 回合顯示第 1 頁：魔鬼到來，風魔神下令攻擊（0x35236）。魔鬼當回合就會行動 |
+| 0x32 | 第 5 回合我方行動前 | `fd2_chapter_event_handler_32__ch22_sara_recruit` @ 0x35261 | 放置群組 2 的莎拉，畫面移到她身邊，把她加入隊伍名單，顯示第 2 頁：她說明自己逃出牢房的經過，決定一起對付風魔神 |
+| 0x33 | 打倒風魔神 | `fd2_chapter_event_handler_33__ch22_teleport_staff_drop` @ 0x3529A | 把傳送法杖交給打倒他的隊員，再顯示第 3 頁：風魔神倒下，希爾法打算用法杖啟動魔法陣 |
 
-- Init：`0x43`
-- End：`0x41`, `0x42`
-
-### Post-action handler
-
-`fd2_chapter_22_27_28_post_action_shared @ 0x20A87` (與 ch27/28 共用)：
-
-- default
-- 額外 lose：if `char[1]` 死亡
-
-`char[1]` = 希爾法（編成畫面 pin 表：chapter_id 0x15/0x16 → char 0x18，由 `fd2_pin_required_char_to_party_slot1` 釘進 slot 1）。與 ch27/28 共用的是 post-action handler 的 slot-1 檢查結構，不是同一角色：ch27/28 的 `chars[1]` 是悠妮。
-
-### End handler events
-
-`fd2_chapter_22_end @ 0x244B6` (354 B) — 全螢幕填色後 fade-to-black 的結尾：
-
-1. 從 scene tables (含 facing_table) 讀位置
-2. `fd2_setup_chars_and_camera_for_intro(0xF, 0x48, 0x16, 0x19, 2, 0x10, 0x12)`
-3. `fd2_display_dialog_scene(page=4)` + `fd2_cutscene_event_trigger(0x41)`
-4. `fd2_display_dialog_scene(page=5)` + `fd2_pan_cursor_and_window(0x10, 0x10)` + `fd2_cutscene_event_trigger(0x42)`
-5. `fd2_display_dialog_scene(page=6)` + `fd2_pan_cursor_and_window(0x10, 0xE)`
-6. `fd2_cast_screen_wide_spell_with_fade(cursor_y+3, ..., 10, 8)` — 大範圍 spell visual
-7. 500ms wait
-8. `memset(0xA0000, 0xFF, 64000)` — 整個 framebuffer 填成色盤第 0xFF 格
-9. `fd2_play_palette_fade_to_black` — palette 漸暗
-10. `memset(0xA0000, 0, 64000)` — 黑屏
-11. `fd2_save_runtime_char_to_template` + `current_chapter_id += 1`
-
-## FDFIELD event script
-
-FDFIELD entry idx **64** (= chapter_id × 3 + 1, chapter_id=21)，entry size 1951 bytes，`party_member_count` = 16，`char_spawn_count` = 70。header layout 見 `resource_info/fdfield.md`。
-
-**3/16 active turn-event hooks**：
-
-| turn | phase | event_code | handler 位址 | 語意 |
-|---|---|---|---|---|
-| 3 | 0 (enemy_turn_intro) | 0x31 | `0x000351E9` | 三角魔鬼 spawn (t3/t7 phase 0 reinforcement) |
-| 5 | 2 (new_player_turn_intro) | 0x32 | `0x00035261` | 莎拉加入（載入出場群組 2 = 莎拉的我方單位、`fd2_init_runtime_char_from_base_growth(0x14)` 加入名冊、page 2） |
-| 7 | 0 (enemy_turn_intro) | 0x31 | `0x000351E9` | 三角魔鬼 spawn |
+事件 0x31、0x32 不檢查風魔神是否還活著。先打倒他，第 1、2 頁中他仍會照樣說話。
 
 ## 對話
-
-對話文字 7 pages 來自 FDTXT.DAT entry 22。Init handler 開場引用 page 0；戰鬥中的魔鬼援軍騷擾與龍騎士莎拉脫困加入等 turn-event 過場，以及擊敗支配者部下、取得傳送法杖，分別用 page 1-3；End handler 於塔頂啟動傳送魔法陣的場景依序引用 page 4、5、6。
 
 ### Page 0
 
