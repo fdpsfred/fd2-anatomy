@@ -49,6 +49,30 @@ commit：d0c038e3f
 | 數字與措辭 | 重數過 |
 """
 
+THEME = """# 刪減與未用：程式功能
+
+## 殘留內容
+
+### C001 沒有使用的密碼輸入畫面
+
+分類：殘留內容｜`fd2_a`（0x34010）
+
+- **是什麼**：甲。
+"""
+INDEX = """# 刪減與未用
+
+## 總表
+
+| 編號 | 名稱 | 分類 | 說明 |
+| --- | --- | --- | --- |
+| [C001](code.md#c001-沒有使用的密碼輸入畫面) | 沒有使用的密碼輸入畫面 | 殘留內容 | 白話 |
+
+## 排除清單
+
+| 編號 | 名稱 | 理由 |
+| --- | --- | --- |
+"""
+
 
 class Folder(unittest.TestCase):
     def setUp(self):
@@ -124,16 +148,54 @@ class Coverage(Folder):
         self.write(".scratch/src-ghidra-refine-run/cut_content_candidates.tsv",
                    "編號\t初步分類\t描述\t起點\t線索\t來源\t初判者\nC001\t殘留內容\t甲\t0x34010\taaaaaaaa\tx\ty\n")
         self.write("rebuild_info/records/cut_content/C001.md", RECORD)
+        self.write("cut_content/code.md", THEME)
+        self.write("cut_content/_index.md", INDEX)
 
     def found(self) -> list[str]:
         return entries.coverage_problems(self.root, FACTS)
 
+    def assertFound(self, *words: str):
+        """One of the problems is about all of these words."""
+        found = self.found()
+        self.assertTrue(any(all(w in f for w in words) for f in found), found)
+
     def test_every_candidate_has_a_record_and_every_record_a_candidate(self):
         self.write("rebuild_info/records/cut_content/C001.md", RECORD)
         self.write("rebuild_info/records/cut_content/C002.md", RECORD.replace("C001", "C002"))
-        self.assertTrue(any("C002" in f and "候選" in f for f in self.found()), self.found())
+        self.assertFound("C002", "候選")
         (self.root / "rebuild_info/records/cut_content/C001.md").unlink()
-        self.assertTrue(any("C001" in f and "沒有紀錄" in f for f in self.found()), self.found())
+        self.assertFound("C001", "沒有紀錄")
+
+    def test_a_judged_entry_stands_in_exactly_one_theme_document(self):
+        self.assertEqual(self.found(), [])
+        self.write("cut_content/items.md", THEME)
+        self.assertFound("C001", "2 份主題檔")
+        (self.root / "cut_content/items.md").unlink()
+        self.write("cut_content/code.md", "# 刪減與未用：程式功能\n")
+        self.assertFound("C001", "0 份主題檔")
+
+    def test_the_theme_document_repeats_the_name_and_class_of_the_record(self):
+        self.write("cut_content/code.md", THEME.replace("分類：殘留內容", "分類：空殼"))
+        self.assertFound("code.md", "C001", "分類")
+        self.write("cut_content/code.md", THEME.replace("C001 沒有使用的", "C001 沒人用的"))
+        self.assertFound("code.md", "C001", "名稱")
+        self.write("cut_content/code.md", THEME + "\n### C002 沒有判斷過\n\n分類：空殼\n")
+        self.assertFound("code.md", "C002", "沒有成立")
+
+    def test_the_index_lists_every_entry_where_it_belongs(self):
+        self.write("cut_content/_index.md", INDEX.replace("| 殘留內容 |", "| 空殼 |"))
+        self.assertFound("總表", "少了", "C001")
+        self.write("cut_content/_index.md", INDEX.replace("(code.md#", "(items.md#"))
+        self.assertFound("總表", "少了", "C001")
+        points = RECORD[RECORD.index("- **是什麼"):RECORD.index("\n## 說法")]
+        self.write("rebuild_info/records/cut_content/C001.md", RECORD.replace(
+            "結論：成立\n分類：殘留內容", "結論：不成立").replace(points, "- **理由**：編譯器產物。\n"))
+        self.write("cut_content/code.md", "# 刪減與未用：程式功能\n")
+        self.write("cut_content/_index.md", INDEX.replace("| [C001]", "| [C009]") +
+                   "| C001 | 沒有使用的密碼輸入畫面 | 編譯器產物 |\n")
+        self.assertNames(self.found(), "C009")
+        self.write("cut_content/_index.md", INDEX)
+        self.assertFound("排除清單", "少了", "C001")
 
 
 class Dossier(unittest.TestCase):

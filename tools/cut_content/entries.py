@@ -15,11 +15,13 @@ from kb_doc import Doc, Heading, parse_evidence  # noqa: E402
 from kb_rollcall import check_evidence  # noqa: E402
 
 RECORDS = Path("rebuild_info/records/cut_content")
+THEMES = Path("cut_content")
 HOLDS, FAILS, OPEN = "成立", "不成立", "判斷不出來"
 CLASSES = ("殘留內容", "空殼", "被封住的內容")      # GLOSSARY.md
 FIRST_HAND = ("src", "ghidra", "data", "run")
 CHECKS = ("過場腳本", "編譯器產物", "第三方呼叫者", "「舊版」推論", "數字與措辭")
 ENTRY = re.compile(r"條目 (C\d{3}[a-z]?)")
+STORY = re.compile(r"(C\d{3}[a-z]?) (.+)")         # an entry's heading in a theme document
 
 
 def fields(doc: Doc, h: Heading | None) -> dict[str, str]:
@@ -81,13 +83,62 @@ def record_problems(path: Path, facts: Facts) -> list[str]:
     return out + list(evidence_problems(doc, head.get("commit", ""), facts))
 
 
+def judged(records: dict[str, Path]) -> dict[str, dict[str, str]]:
+    """Every judged entry (a candidate can hold several) and what its record says about it."""
+    return {m.group(1): fields(doc, h) for f in records.values() for doc in [Doc.read(f)]
+            for h in doc.headings if (m := ENTRY.fullmatch(h.text))}
+
+
+def told(root: Path) -> list[tuple[str, str, str, str]]:
+    """Each entry in the theme documents: file, number, name and class."""
+    out = []
+    for f in sorted((root / THEMES).glob("*.md")):
+        doc = Doc.read(f)
+        for h in doc.headings:
+            if m := STORY.fullmatch(h.text):
+                line = next((l for l in doc.lines[h.line:h.end] if l.strip()), "")
+                out.append((f.name, *m.groups(), line.partition("｜")[0].removeprefix("分類：")))
+    return out
+
+
+def theme_problems(root: Path, known: dict[str, dict[str, str]]):
+    """Where the theme documents do not tell the reader what the records say, each held entry exactly once."""
+    stories = told(root)
+    for file, n, name, cls in stories:
+        held = known.get(n, {})
+        if held.get("結論") not in (HOLDS, OPEN):
+            yield f"{file}：{n} 沒有成立的紀錄"
+        elif name != held.get("名稱"):
+            yield f"{file}：{n} 的名稱與紀錄不同"
+        elif cls != held.get("分類"):
+            yield f"{file}：{n} 的分類與紀錄不同"
+    for n, got in sorted(known.items()):
+        if got.get("結論") != FAILS and (k := sum(s[1] == n for s in stories)) != 1:
+            yield f"{n}：寫在 {k} 份主題檔裡，應該恰好一份"
+
+
+def index_problems(root: Path, known: dict[str, dict[str, str]]):
+    """Where the index's two tables differ from the theme documents and from the entries that do not hold."""
+    doc = Doc.read(root / THEMES / "_index.md")
+    want = {"總表": {(n, file, name, cls) for file, n, name, cls in told(root)},
+            "排除清單": {(n, g.get("名稱")) for n, g in known.items() if g.get("結論") == FAILS}}
+    have = {"總表": {(m.group(1), m.group(2), *c[1:3]) if (m := re.match(r"\[(\w+)\]\(([^#)]+)#", c[0])) else tuple(c)
+                   for _, c in table(doc, "總表")},
+            "排除清單": {tuple(c[:2]) for _, c in table(doc, "排除清單") if c[-1]}}
+    for title in want:
+        for row in sorted(want[title] ^ have[title]):
+            yield f"_index.md「{title}」{'少了' if row in want[title] else '多了或寫錯'}：{'、'.join(row)}"
+
+
 def coverage_problems(root: Path, facts: Facts) -> list[str]:
     """What keeps the records and documents from covering every candidate; empty when nothing is missing."""
     records = {f.stem: f for f in (root / RECORDS).glob("C*.md")}
     listed = {r["編號"] for r in rows(root / ENTRY_LIST)}
     out = [f"{n}：沒有紀錄" for n in sorted(listed - set(records))]
     out += [f"{n}：不在候選清單裡" for n in sorted(set(records) - listed)]
-    return out + [f"{n}：{p}" for n, f in sorted(records.items()) for p in record_problems(f, facts)]
+    out += [f"{n}：{p}" for n, f in sorted(records.items()) for p in record_problems(f, facts)]
+    known = judged(records)
+    return out + list(theme_problems(root, known)) + list(index_problems(root, known))
 
 
 def dossier(entry: dict[str, str], clues: list[Clue], verdicts: list[dict[str, str]]) -> str:

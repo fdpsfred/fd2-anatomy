@@ -5,7 +5,7 @@
 | 檔案 | 內容 |
 | --- | --- |
 | `clue_list.py` | 命令列：收集各來源的線索、分桶、產生判斷用的工作單、核對初判與候選條目 |
-| `entries.py` | 命令列：產生驗證一條候選用的工作單、點名條目紀錄 |
+| `entries.py` | 命令列：產生驗證一條候選用的工作單、點名條目紀錄，並核對 `cut_content/` 的主題檔與索引 |
 | `survey.py` | 命令列：線索清單、各種資源的統計、逐項的引用 |
 | [`reference_rules.md`](reference_rules.md) | 每種資源怎樣才算「被引用」，與它的 asm 依據 |
 | [`clue_rules.md`](clue_rules.md) | 合併的線索怎麼分桶與編號，判成候選或排除的標準 |
@@ -84,6 +84,8 @@ python tools/cut_content/test_clue_list.py
 
 ```
 python tools/cut_content/entries.py dossier [C001 ...]   # 候選的描述、全部線索原文與初判，寫 workspace/cut_content/dossier/
-python tools/cut_content/entries.py check [C001 ...]     # 點名；省略編號就是全部，並核對候選清單
+python tools/cut_content/entries.py check [C001 ...]     # 點名紀錄；省略編號就是全部，並核對候選清單與 cut_content/
 python tools/cut_content/test_entries.py
 ```
+
+`cut_content/` 的核對：成立的條目在主題檔中恰好有一個 `### <編號> <名稱>` 標題，標題之後的第一行是 `分類：<分類>`，後面可以接 `｜` 與位置；名稱與分類同紀錄。索引的「總表」列出每一條成立的條目並連到它的主題檔，「排除清單」列出每一條不成立的條目與理由。
