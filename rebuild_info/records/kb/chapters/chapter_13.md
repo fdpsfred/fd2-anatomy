@@ -21,13 +21,16 @@ commit：d7ee52fd5
 | 第 1、9 頁稱他「哈瓦那老爹」 | data FDTXT.DAT[13]+0x162-0x2DF；data FDTXT.DAT[13]+0x3DA-0x83D | 修改 | 原稱第 1、2、9 頁；第 2 頁沒有這個稱呼 |
 | 名稱以名稱表的哈瓦特為準 | repo assets/proper_nouns.md | 改成連結 | 原在「特殊機制」寫一長條正名說明，正本是名稱對照表 |
 
-## L19-28 7:03a5f31abcf0
+## L19-28 7:fc927f65a450
+
+commit：4a9afa409
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 第 37 筆，共 70 筆出場紀錄 | data FDFIELD.DAT[37]+0x00-0x02；data FDFIELD.DAT[37]+0x83-0x79E | 修改 | 原稱「57 個會生成的 spawn 記錄」 |
 | 群組 0 在載入戰場時放置 | src src/rsrc/rsrc.c:415-452 fd2_load_chapter_battle_data；ghidra 0x10B3C | 修改 | 原只寫「含初始佈署」 |
 | 群組 1、2 放置的函式、時機與位置 | ghidra 0x34BEC-0x34BEE fd2_spawn_group_1_and_show_dialog_page_1；ghidra 0x34D8F-0x34D91 fd2_chapter_event_handler_07__ch13_dialog_with_state；data FDFIELD.DAT[37]+0x03-0x08；data FDFIELD.DAT[38]+0x10A-0x157 | 修改 | 原只寫「各回合援軍波次」，沒有寫各群組的時機與位置 |
+| (23,24) 有單位時，哈瓦特改放在最近的空格 | ghidra 0x34BEC-0x34BEE fd2_spawn_group_1_and_show_dialog_page_1；ghidra 0x10CB7-0x10D4C fd2_init_runtime_char_for_battle | 修改 | 原文沒有寫；事件 0x05 沒有設定固定位置的旗標，而 (23,24) 又是搶火之眼的獸人離場的格子 |
 | 紀錄 57～69 是盜賊，群組 0xFF，不會出場 | data FDFIELD.DAT[37]+0x64D-0x79E；src src/rsrc/rsrc.c:482-523 fd2_place_spawn_group_and_dump_tmp | 修改 | 原稱 0xFF 是 race_id，並稱「保留記錄」；它是 +0x15 的出場群組 |
 | 只是填滿名單的空位 | repo cut_content/_index.md | 改成連結 | 正本是排除清單的 C023 |
 | AI 類別 0、5 與旗標 0x80 的意義 | repo program_info/battle.md；src src/include/common.h:390-406 | 改成連結 | 原寫成 item_pickup 與 default_attacker，沒有說明 |
@@ -64,7 +67,9 @@ commit：d7ee52fd5
 | --- | --- | --- | --- |
 | 第 11 筆是第 13 章出戰前的城鎮，三家店的內容與熱鍵 | ghidra 0x624E2-0x62500 data_fd2_chapter_town_metadata_table；ghidra 0x4E4B9 fd2_get_chapter_town_metadata_entry；ghidra 0x526C5 data_fd2_chapter_no_town_flag_table；run `python tools/kb_overhaul/gen_ch_shops.py --chapter 13` | 修改 | 原列的是第 12 筆，也就是第 14 章的商店；熱鍵原寫 Shift+F3 |
 
-## L105-122 18:6e50f0bbe6e5
+## L105-122 18:20107878d41f
+
+commit：4a9afa409
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -78,6 +83,7 @@ commit：d7ee52fd5
 | 友軍打倒的敵人、死於中毒的敵人拿不到掉落 | repo program_info/known_bugs.md；ghidra 0x1564C fd2_execute_ai_physical_attack；ghidra 0x1A941 fd2_tick_status_effects_and_show_messages | 改成連結 | 原文沒有寫；搶來的寶物記在同一個掉落欄位，所以一樣拿不到 |
 | 友軍攻擊使敵人升級、最後一個單位踩到的事件遺失、援軍疊格 | repo program_info/known_bugs.md；ghidra 0x62EB4-0x62EE8 | 改成連結 | 原文沒有寫；自行依過場腳本 0x2E 算出群組 2 停下的 12 格，與該項的表相同 |
 | 哈諾不在時第 1 頁的頭像 | repo program_info/known_bugs.md；data FDTXT.DAT[13]+0x162-0x2DF；src src/battle/btl_turn.c:166-198 fd2_find_char_by_id_or_template | 改成連結 | 原文沒有寫 |
+| 哈瓦特登場之前就過關時，第 9 頁他的頭像 | repo program_info/known_bugs.md；data FDTXT.DAT[13]+0x796-0x799；ghidra 0x238C0-0x238D5 fd2_chapter_13_end；ghidra 0x12C77, 0x12CB2-0x12CE1 fd2_find_char_by_id_or_template；ghidra 0x161A7 fd2_display_dialog_scene | 改成連結 | 原文沒有寫；第 9 頁以角色編號 3 指定說話者，這時他不在戰場，也還沒加入名單 |
 
 ## L128-134 6:5491b8edb3ff
 
