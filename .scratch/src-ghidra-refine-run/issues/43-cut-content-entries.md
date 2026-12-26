@@ -1,6 +1,6 @@
 # 43: 刪減與未用：條目調查與驗證（workflow）
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 42, 68
 
 ## What to build
@@ -45,4 +45,3 @@ fdps-anatomy 的資料夾結構參照 `%USERPROFILE%\Documents\fdps-anatomy\cut_
 - 結論：104 條候選（審查時補了第 68 張漏列的 C104）拆成 115 項：成立 81 項（殘留內容 48、空殼 28、被封住的內容 5），不成立 34 項，沒有「判斷不出來」的結論。另有 10 則否定性結論。條目在 `cut_content/`，分類的界線、總表與排除清單在 `cut_content/_index.md`，證據在 `rebuild_info/records/cut_content/`。
 - 第 1 階段後續事項 n = 50、84、132、429、516 都不是刪減與未用：50、84、132 是原版 bug，由第 42 張處理；429 是潛在的表外讀取，正常遊玩走不到；516 是行為細節。
 - `JOB_DRAGON` 改名 `JOB_NONE`，密碼輸入畫面的函式與答案表改名，見 `rebuild_info/records/requests/62-password_screen_and_job_none.md`。
-- 還沒關票：全套工具測試沒有跑完，C 槽剩餘空間低於 5 GB 時中止。剩下的事：重跑 `tools/fd2_build/build_fd2.py`（中止時有一次建置正在進行，`workspace/fd2_build/` 的產物不完整）與 `eqcheck.py`，再跑 `tools/*/test_*.py` 中 `data_comments` 以後的各支與 `code_compare`、`compiler_id`；全部通過就把 Status 改成 resolved。
