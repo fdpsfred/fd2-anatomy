@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import struct
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "decoders"))
@@ -20,6 +20,8 @@ class Picture:
     height: int
     pixels: bytes
     drawn: bytes                             # 0 where the game leaves the background
+    x: int = 0                               # where an animation frame is drawn on the screen
+    y: int = 0
 
 
 def _rle_size(data: bytes, width: int, height: int) -> int | None:
@@ -78,7 +80,48 @@ def sized(data: bytes) -> Picture:
 
 def frame(data: bytes) -> Picture:
     """The picture of one anim_frame."""
-    return sized(data[FRAME_HEADER:])
+    x, y = struct.unpack_from("<2h", data)
+    return replace(sized(data[FRAME_HEADER:]), x=x, y=y)
+
+
+def over(base: Picture, top: Picture) -> Picture:
+    """A picture drawn over another one, each at its own place on the screen."""
+    x0, y0 = min(base.x, top.x), min(base.y, top.y)
+    width = max(base.x + base.width, top.x + top.width) - x0
+    height = max(base.y + base.height, top.y + top.height) - y0
+    pixels, drawn = bytearray(width * height), bytearray(width * height)
+    for p in (base, top):
+        for i, colour in enumerate(p.pixels):
+            if p.drawn[i]:
+                at = (p.y - y0 + i // p.width) * width + p.x - x0 + i % p.width
+                pixels[at], drawn[at] = colour, 1
+    return Picture(width, height, bytes(pixels), bytes(drawn), x0, y0)
+
+
+def sheet(items: list[Picture], columns: int, gap: int) -> Picture:
+    """Pictures side by side in rows of that many columns. Every cell shows the same part of the screen, just
+    large enough for all of them, so the frames of an animation keep their places."""
+    x0, y0 = min(p.x for p in items), min(p.y for p in items)
+    w, h = max(p.x + p.width for p in items) - x0 + gap, max(p.y + p.height for p in items) - y0 + gap
+    width, height = w * columns - gap, h * -(-len(items) // columns) - gap
+    pixels, drawn = bytearray(width * height), bytearray(width * height)
+    for k, p in enumerate(items):
+        left, top = k % columns * w + p.x - x0, k // columns * h + p.y - y0
+        for y in range(p.height):
+            to, at = (top + y) * width + left, y * p.width
+            pixels[to:to + p.width] = p.pixels[at:at + p.width]
+            drawn[to:to + p.width] = p.drawn[at:at + p.width]
+    return Picture(width, height, bytes(pixels), bytes(drawn))
+
+
+def framed(p: Picture, border: int, colour: int) -> Picture:
+    """A picture with one colour where nothing is drawn and in a border around it."""
+    width, height = p.width + 2 * border, p.height + 2 * border
+    pixels = bytearray([colour]) * (width * height)
+    for i, drawn in enumerate(p.drawn):
+        if drawn:
+            pixels[(border + i // p.width) * width + border + i % p.width] = p.pixels[i]
+    return Picture(width, height, bytes(pixels), b"\1" * (width * height))
 
 
 def glyph(data: bytes) -> Picture:

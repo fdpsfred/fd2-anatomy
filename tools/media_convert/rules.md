@@ -19,7 +19,7 @@ RLE 4-op、dialog-pixel、raw 三種編碼的內容見 [`resource_info/codecs.md
 | `FDOTHER.DAT` 的動畫（`anim_sheet`）、`FIGANI.DAT` | 9 byte 的 `anim_frame`，再接寬、高 |
 | `FDSHAP.DAT`、`FDICON.B24`、`FDOTHER.DAT` 第 0x01 與 0x60 條 | 沒有寬高，固定 24×24 的 RLE（`fd2_tile_blit_24x24_passthrough` 0x4DEDA） |
 
-`anim_frame` 裡的繪製位置（`draw_x`、`draw_y`）不寫進 PNG，圖就是那一格自己的大小。
+`anim_frame` 裡的繪製位置（`draw_x`、`draw_y`）在單張的 PNG 裡看不到，圖就是那一格自己的大小；合成一張時會用到。
 
 ### 透明
 
@@ -47,6 +47,13 @@ RLE 4-op、dialog-pixel、raw 三種編碼的內容見 [`resource_info/codecs.md
 
 - 地圖上的 0xE0～0xEF 會循環變色（`src/gfx/palette.c`），PNG 用調色盤裡原本的顏色。
 - 第 0x66 條是標題捲動時閃光用的調色盤，可以用 `--palette 0x66` 指定。
+
+### 合成一張
+
+- 圖依編號的順序由左到右、由上到下排列；每一格都一樣大，剛好放得下其中的每一張圖。
+- 有 `anim_frame` 的圖依 `draw_x`、`draw_y` 放在格子裡，所以同一段動畫的各格保持在畫面上的相對位置（`src/include/anim.h`）。其他的圖靠左上角。
+- `FDSHAP.DAT` 的圖磚相接，拼起來就是地圖上的樣子；其他的圖間隔 4 點，間隔是透明。
+- 只能合成調色盤相同的圖。
 
 ### PNG
 

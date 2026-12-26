@@ -9,8 +9,10 @@ from __future__ import annotations
 
 import argparse
 import sys
+from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import lru_cache
+from itertools import count, product
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -33,11 +35,16 @@ PICTURE_ARCHIVES = {0x07, 0x0C, 0x3F}        # the nested archives whose items a
 # FDOTHER.DAT entry of the palette the game shows a picture with; every other picture uses the base palette.
 BASE_PALETTE = 0x00
 PALETTES = {0x07: 0x08, **dict.fromkeys(range(0x45, 0x4A), 0x65), 0x4A: 0x4C, 0x4B: 0x4C, 0x64: 0x63, 0x3A: 0x39}
+SHEET_GAP = 4                                # pixels between the pictures of a sheet; map tiles touch
 TITLE_PALETTE = PALETTES[0x07]               # TITLE.DAT holds the same pictures as entry 0x07
 
 
 class CannotConvert(ValueError):
     pass
+
+
+class NothingToShow(CannotConvert):
+    """The item exists, but holds no picture, track or sound."""
 
 
 @dataclass(frozen=True)
@@ -69,15 +76,18 @@ def _colours(entry: int):
     return load_vga_palette_6bit(data)
 
 
+Drawn = tuple[pictures.Picture, list[tuple[int, int, int]]]          # a picture and its colours
+
+
 def _png(picture: pictures.Picture, colours) -> Media:
     return Media(".png", png.encode(picture.width, picture.height, picture.pixels, picture.drawn, colours))
 
 
-def _fdother(index: tuple[int, ...], palette: int | None) -> Media:
+def _fdother(index: tuple[int, ...], palette: int | None) -> Media | Drawn:
     e = index[0]
     data, sheet = _entry(FDOTHER, e), _game().fdother_sheet(e)
     if e in NOT_PICTURES or len(data) == PALETTE_BYTES:
-        raise CannotConvert(f"FDOTHER.DAT 第 {e:#x} 條{NOT_PICTURES.get(e, '是調色盤')}，不是圖像或音效")
+        raise NothingToShow(f"FDOTHER.DAT 第 {e:#x} 條{NOT_PICTURES.get(e, '是調色盤')}，不是圖像或音效")
     items = _game().glyphs(e) if e == FONT else sheet.items if sheet else None
     if (items is None) != (len(index) == 1):
         raise CannotConvert(f"FDOTHER.DAT 第 {e:#x} 條" + ("只有一張圖，不要給格號" if items is None else
@@ -95,7 +105,7 @@ def _fdother(index: tuple[int, ...], palette: int | None) -> Media:
         picture = pictures.frame(data)
     else:
         picture = pictures.sized(data)
-    return _png(picture, _colours(PALETTES.get(e, BASE_PALETTE) if palette is None else palette))
+    return picture, _colours(PALETTES.get(e, BASE_PALETTE) if palette is None else palette)
 
 
 def _no_palette(palette: int | None) -> None:
@@ -122,7 +132,7 @@ def _picture(name: str, index: tuple[int, ...]) -> pictures.Picture:
         return pictures.sized(_pick(game.portrait_frames(group), i, what).data)
     sheet = game.pose_sheet(group)
     if sheet is None:
-        raise CannotConvert(f"{what}是空的")
+        raise NothingToShow(f"{what}是空的")
     return pictures.frame(_pick(sheet.frames, i, what).data)
 
 
@@ -132,11 +142,7 @@ NUMBERS = {FDOTHER: ("條目", "格、字模或取樣（只有一張圖的條目
            "FDSHAP.DAT": ("圖磚組", "圖磚"), "FDICON.B24": ("形態", "圖示"), "FDMUS.DAT": ("曲目",), "FLAME.ICO": ()}
 
 
-def convert(name: str, *index: int, palette: int | None = None) -> Media:
-    """One item as a file. palette is the FDOTHER.DAT entry of another palette than the one the game uses."""
-    name = name.upper()
-    if name not in NUMBERS:
-        raise CannotConvert(f"{name} 沒有可以轉換的圖像、樂曲或音效；可用的檔案：{'、'.join(NUMBERS)}")
+def _item(name: str, index: tuple[int, ...], palette: int | None) -> Media | Drawn:
     want = NUMBERS[name]
     if len(index) not in ((1, 2) if name == FDOTHER else (len(want),)):
         raise CannotConvert(f"{name} 的編號是：{'、'.join(want) or '不用編號'}")
@@ -146,13 +152,74 @@ def convert(name: str, *index: int, palette: int | None = None) -> Media:
         _no_palette(palette)
         data = _entry(name, *index)
         if data[:4] != b"FORM":
-            raise CannotConvert(f"曲目 {index[0]} 是空的")
+            raise NothingToShow(f"曲目 {index[0]} 是空的")
         return Media(".mid", midi.from_xmidi(data))
     if name == "FLAME.ICO":
         _no_palette(palette)
-        return _png(*pictures.icon(_game().facts.game_bytes(name)))
+        return pictures.icon(_game().facts.game_bytes(name))
     default = TITLE_PALETTE if name == "TITLE.DAT" else BASE_PALETTE
-    return _png(_picture(name, index), _colours(default if palette is None else palette))
+    return _picture(name, index), _colours(default if palette is None else palette)
+
+
+def convert(name: str, *index: int | Sequence[int], palette: int | None = None, columns: int | None = None,
+            over: int | None = None, backdrop: int | None = None) -> Media:
+    """One item as a file; palette is the FDOTHER.DAT entry of another palette than the one the game uses.
+
+    Where a number is a sequence, the pictures of every combination in one PNG, in rows of that many columns;
+    over is the last number of the picture of the same entry to draw each of them on. backdrop is the colour of the
+    palette to fill in where nothing is drawn, and for a border around the pictures."""
+    name = name.upper()
+    if name not in NUMBERS:
+        raise CannotConvert(f"{name} 沒有可以轉換的圖像、樂曲或音效；可用的檔案：{'、'.join(NUMBERS)}")
+    if all(isinstance(n, int) for n in index):
+        if (columns, over) != (None, None):
+            raise CannotConvert("只有一項，沒有排列可以指定")
+        if backdrop is None:
+            made = _item(name, index, palette)
+            return made if isinstance(made, Media) else _png(*made)
+    made = [_item(name, i, palette) for i in product(*([n] if isinstance(n, int) else n for n in index))]
+    if not made or any(isinstance(m, Media) for m in made):
+        raise CannotConvert("只有圖可以合成一張或填底色")
+    items, colours = [p for p, _ in made], made[0][1]
+    if any(c != colours for _, c in made):
+        raise CannotConvert("這些圖的調色盤不同，不能合成一張")
+    if columns is not None and columns < 1:
+        raise CannotConvert("每列至少一張圖")
+    if over is not None:
+        if not all(isinstance(n, int) for n in index[:-1]):
+            raise CannotConvert("底圖與這些圖要在同一個條目裡")
+        base, _ = _item(name, (*index[:-1], over), palette)
+        items = [pictures.over(base, p) for p in items]
+    if backdrop is not None and not 0 <= backdrop < len(colours):
+        raise CannotConvert(f"調色盤沒有第 {backdrop:#x} 色")
+    whole = pictures.sheet(items, columns or len(items), 0 if name == "FDSHAP.DAT" else SHEET_GAP)
+    return _png(whole if backdrop is None else pictures.framed(whole, SHEET_GAP, backdrop), colours)
+
+
+def blank(name: str, *index: int) -> bool:
+    """Whether an item exists but has nothing to show: empty, a palette, or a picture without a drawn pixel.
+    An entry named without the number inside it is blank when everything in it is."""
+    try:
+        made = _item(name, index, None)
+    except NothingToShow:
+        return True
+    except CannotConvert:
+        inside = NUMBERS[name][len(index):]
+        return bool(inside) and _all_blank(name, index)
+    return not isinstance(made, Media) and not any(made[0].drawn)
+
+
+def _all_blank(name: str, entry: tuple[int, ...]) -> bool:
+    for i in count():
+        try:
+            made = _item(name, (*entry, i), None)
+        except NothingToShow:
+            return True
+        except CannotConvert:                   # past the last item, or no such entry
+            return i > 0
+        if isinstance(made, Media) or any(made[0].drawn):
+            return False
+    raise AssertionError
 
 
 def number(text: str) -> int:
@@ -160,22 +227,68 @@ def number(text: str) -> int:
     return int(text, 0)
 
 
-def main() -> int:
+def numbers(text: str) -> int | tuple[int, ...]:
+    """One number, or several as 0x60-0x6F,0x72."""
+    if not set(text) & set(",-"):
+        return number(text)
+    out = []
+    for part in text.split(","):
+        first, _, last = part.partition("-")
+        group = range(number(first), number(last or first) + 1)
+        if not group:
+            raise ValueError(f"範圍的結尾比開頭小：{part}")
+        out += group
+    return tuple(out)
+
+
+def _parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("file", help="遊戲檔名：" + "、".join(NUMBERS))
-    p.add_argument("number", type=number, nargs="*", help="項目的編號，十進位或 0x 開頭的十六進位；各檔的意思見 _index.md")
+    p.add_argument("number", type=numbers, nargs="*",
+                   help="項目的編號，十進位或 0x 開頭的十六進位；各檔的意思見 _index.md。寫成 0x60-0x6F,0x72 就把這些圖合成一張")
     p.add_argument("--palette", type=number, help="改用 FDOTHER.DAT 的這一條調色盤")
+    p.add_argument("--columns", type=number, help="合成一張時每列幾張圖；預設全部排成一列")
+    p.add_argument("--over", type=number, help="合成一張時，每張圖都畫在同一個條目的這一張上")
+    p.add_argument("--backdrop", type=number, help="沒有畫到的地方與四周填調色盤的這一色；白色的圖在白底網頁上才看得到")
     p.add_argument("--out", type=Path, help="輸出檔；預設在 workspace/media_convert/，檔名由遊戲檔名與編號組成")
+    return p
+
+
+def _made(args: argparse.Namespace) -> Media:
+    return convert(args.file, *args.number, palette=args.palette, columns=args.columns, over=args.over,
+                   backdrop=args.backdrop)
+
+
+def from_words(words: list[str]) -> Media:
+    """What the command line makes with these arguments."""
+    return _made(_parser().parse_args(words))
+
+
+def items(words: list[str]) -> set[tuple[str, tuple[int, ...]]]:
+    """The file and numbers of every item from_words puts in what it makes."""
+    args = _parser().parse_args(words)
+    lists = [(n,) if isinstance(n, int) else n for n in args.number]
+    if args.over is not None:
+        lists[-1] = (*lists[-1], args.over)
+    return {(args.file.upper(), i) for i in product(*lists)}
+
+
+def main() -> int:
+    p = _parser()
     args = p.parse_args()
+    if args.out is None and not all(isinstance(n, int) for n in args.number):
+        p.error("合成一張時要以 --out 指定輸出檔")
     try:
-        media = convert(args.file, *args.number, palette=args.palette)
+        media = _made(args)
     except ValueError as e:                     # CannotConvert, or a game file that breaks a rule
         print(f"不能轉換：{e}", file=sys.stderr)
         return 1
-    stem = "_".join([args.file.lower().replace(".", "_"), *(f"{n:02x}" for n in args.number)])
-    if args.palette is not None:
-        stem += f"_palette_{args.palette:02x}"
-    out = args.out or OUT / (stem + media.suffix)
+    out = args.out
+    if out is None:
+        stem = "_".join([args.file.lower().replace(".", "_"), *(f"{n:02x}" for n in args.number)])
+        if args.palette is not None:
+            stem += f"_palette_{args.palette:02x}"
+        out = OUT / (stem + media.suffix)
     try:
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_bytes(media.data)

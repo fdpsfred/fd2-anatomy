@@ -10,9 +10,9 @@ commit：87b9b4433
 | 本檔收錄的範圍 | repo cut_content/code.md | 保留 | |
 | 類別的定義在 GLOSSARY.md，函式說明在 program_info/，資源格式在 resource_info/ | repo GLOSSARY.md；repo program_info/_index.md；repo resource_info/_index.md | 保留 | |
 
-## L11-35 20:f3b71f61e955
+## L11-35 20:8c052c1266fc
 
-commit：df27f573e
+commit：637bbae4a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -33,6 +33,7 @@ commit：df27f573e
 | 第 0x60 筆的小人物、數字與透明格的格號 | data FDOTHER.DAT[0x60] | 保留 | |
 | 第 0x61 筆是 320×200 的底圖，第 0x62 筆是 155×30 的「密碼輸入錯誤 !!!」 | data FDOTHER.DAT[0x61]；data FDOTHER.DAT[0x62]；repo resource_info/img/fdother_dead_0x62_password_error.png | 保留 | |
 | 游標是第 0x01 筆第 0x00 格，遊戲中有在用 | ghidra 0x3412a, 0x25c7d, 0x25c92；data FDOTHER.DAT[0x01] | 保留 | |
+| 附的圖是第 0x01 筆第 0x00 格的游標框 | run `python tools/cut_content/media.py make code/c001a-fdother-0x01-0x00.png`，看圖 | 保留 | |
 | 各部分的位置：(150, 75)、(162, 75)、從 (116, 97) 起每個 32、從 (86, 132) 起每個 25 | src src/gfx/rndmenu.c:1077-1098 fd2_render_password_screen；ghidra 0x34080, 0x340a4, 0x340cb, 0x340ff, 0x34132 fd2_render_password_screen | 保留 | |
 | 推論用第 0x00 筆調色盤 | infer 畫面函式不設定調色盤，以第 0x00 筆上色時畫面自然 | 保留 | |
 | 圖、答案資料與畫面程式都已做好，也能正常畫出，所以歸為殘留內容 | run 以 unicorn 執行 FD2.EXE 的 0x34010，見 rebuild_info/records/cut_content/C001.md「實跑」；repo GLOSSARY.md | 修改 | 補上歸類的理由 |

@@ -12,3 +12,7 @@ tests/func_io/_index.md merge=union
 
 # The log of renames is written by the tools with LF and read in every worktree.
 .scratch/src-ghidra-refine-run/phase3_renames.tsv text eol=lf
+
+# Made from the game files and compared byte for byte with what the tool makes.
+cut_content/media/**/*.png binary
+cut_content/media/**/*.wav binary

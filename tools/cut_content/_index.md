@@ -1,11 +1,12 @@
 # cut_content — 刪減與未用的線索
 
-`GLOSSARY.md`「刪減與未用」條目的線索工具，有三部分：資料面的調查（`survey.py`，遊戲檔與執行檔資料表中沒有任何遊戲路徑會用到的內容）、合併各種來源的線索清單（`clue_list.py`），以及條目紀錄的點名（`entries.py`）。工具只產生線索與核對有沒有漏，不判斷線索成不成立、屬於哪一類。
+`GLOSSARY.md`「刪減與未用」條目的線索工具，有四部分：資料面的調查（`survey.py`，遊戲檔與執行檔資料表中沒有任何遊戲路徑會用到的內容）、合併各種來源的線索清單（`clue_list.py`），條目紀錄的點名（`entries.py`），以及條目素材的產生與檢查（`media.py`）。工具只產生線索與素材、核對有沒有漏，不判斷線索成不成立、屬於哪一類。
 
 | 檔案 | 內容 |
 | --- | --- |
 | `clue_list.py` | 命令列：收集各來源的線索、分桶、產生判斷用的工作單、核對初判與候選條目 |
 | `entries.py` | 命令列：產生驗證一條候選用的工作單、點名條目紀錄，並核對 `cut_content/` 的主題檔與索引 |
+| `media.py` | 命令列：從遊戲檔產生 `cut_content/media/` 的素材，並檢查清單、素材與條目一致 |
 | `survey.py` | 命令列：線索清單、各種資源的統計、逐項的引用 |
 | [`reference_rules.md`](reference_rules.md) | 每種資源怎樣才算「被引用」，與它的 asm 依據 |
 | [`clue_rules.md`](clue_rules.md) | 合併的線索怎麼分桶與編號，判成候選或排除的標準 |
@@ -16,6 +17,7 @@
 | `test_cut_content.py` | 資料面調查的測試，讀真實的遊戲檔 |
 | `test_clue_list.py` | 線索清單的測試 |
 | `test_entries.py` | 條目紀錄點名的測試 |
+| `test_media.py` | 素材檢查的測試，讀真實的遊戲檔 |
 
 ## 用法
 
@@ -89,3 +91,22 @@ python tools/cut_content/test_entries.py
 ```
 
 `cut_content/` 的核對：成立的條目在主題檔中恰好有一個 `### <編號> <名稱>` 標題，標題之後的第一行是 `分類：<分類>`，後面可以接 `｜` 與位置；名稱與分類同紀錄。索引的「總表」列出每一條成立的條目並連到它的主題檔，「排除清單」列出每一條不成立的條目與理由。
+
+## 條目的素材
+
+```
+python tools/cut_content/media.py make [units/c003-dato-0x4a.png ...]   # 依清單產生素材；省略檔名就是全部
+python tools/cut_content/media.py check
+python tools/cut_content/test_media.py
+```
+
+不需要 Ghidra。清單是 [`cut_content/media/_index.md`](../../cut_content/media/_index.md) 的表，一列是一個檔與產生它的 `tools/media_convert/convert.py` 參數。`make` 只寫清單上的檔，不刪除多出來的檔。
+
+`check` 在下列情形列出問題並 exit 1：
+
+- 清單與資料夾裡的檔不同，或重新產生的內容與檔案不是逐 byte 相同；
+- 檔名開頭的條目沒有引用這個檔，或文件引用了清單上沒有的檔；
+- 條目「素材」那一行寫到的圖或音效，條目沒有附上。整筆是空的、全部透明的與調色盤不必附；
+- 「素材」那一行寫到的 `FDTXT.DAT` 的頁，全文不在條目裡，也不在條目連到的文件裡。
+
+只讀「素材」那一行，寫法見 [`cut_content/_index.md`](../../cut_content/_index.md#條目的寫法)；括號裡的字與後面的表格不讀。圖的內容與說明相不相符，要由人看過。

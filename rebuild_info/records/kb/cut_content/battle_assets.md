@@ -27,7 +27,15 @@ commit：87b9b4433
 | 其他讀這份圖集的程式都不會選到第 0x7D 格：戰鬥框 0x27～0x30、武器動畫腳本的格號最大 0x26、閃光 0x4A 與 0x4B、傳送門 0x72～0x7C、法術命中動畫的起始格加格數不含它 | ghidra 0x1E64D-0x1E672, 0x1E6CA-0x1E6F0, 0x1EB5B-0x1EBB4, 0x1EA63, 0x1CAD3, 0x1CAFA, 0x1CBD4, 0x222D9-0x222DE, 0x22489-0x2253C, 0x1C67B-0x1C688 | 保留 | |
 | 可能是為治療類法術做的，用的圖是第 0x7D 格 | infer 依它在執行檔中的位置，以及唯一沒有壓縮的圖與它只能用沒有壓縮的圖相符，沒有直接證據 | 保留 | |
 
-## L20-25 5:b8cb07a2090f
+## L18-18 1:53c605552410
+
+commit：637bbae4a
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 圖是細長的小光柱，深灰色是工具填的底色 | run `python tools/cut_content/media.py make battle_assets/c002-fdother-0x06-0x7d.png`，看圖；repo tools/media_convert/rules.md | 保留 | |
+
+## L22-27 5:b8cb07a2090f
 
 commit：df27f573e
 
@@ -53,7 +61,33 @@ commit：df27f573e
 | 選用背景的規則寫在 bg.md | repo resource_info/bg.md | 保留 | |
 | 橋上顯示的是第 44 號的城鎮，見 known_bugs.md | repo program_info/known_bugs.md | 改成連結 | 原在這裡重複成因（84 格都指定第 44 號、可能差了一號）；正本是 known_bugs.md 第 53 項 |
 
-## L29-34 5:d31767e83036
+## L29-29 1:fe0882ee9686
+
+commit：637bbae4a
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 第 38 號是無樹的草原與草地平台 | run `python tools/cut_content/media.py make battle_assets/c004-bg-38.png`，看圖，同樣看過 c004-tai-38.png | 保留 | |
+
+## L31-31 1:fe4a1fc9e2cf
+
+commit：637bbae4a
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 第 45 號是城門前的木橋與木板平台 | run `python tools/cut_content/media.py make battle_assets/c004-bg-45.png`，看圖，同樣看過 c004-tai-45.png | 保留 | |
+
+## L33-33 1:6b8605a513cb
+
+commit：637bbae4a
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 第 44 號是城鎮，第 49 號是有樹林的草原 | run `python tools/cut_content/media.py make battle_assets/c004-bg-44.png`，看圖，同樣看過 c004-bg-49.png | 保留 | |
+
+## L37-42 5:87ecb1a73b11
+
+commit：637bbae4a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -71,8 +105,19 @@ commit：df27f573e
 | 跳過編號 0x0A 可能是把它當成空白字的約定 | infer 它緊接在 0～9 之後，處理結果等於畫一格空白，而遊戲會用同一個函式畫數值，但沒有任何資料用它當空白，所以無法證實 | 保留 | |
 | 清單是 C060，在 story.md | repo rebuild_info/records/cut_content/C060.md；data FDTXT.DAT+0x5BC | 保留 | |
 | 可能來自一代，判斷不出來 | infer 沒有一代的資料可以對照 | 保留 | |
+| 清單的全文在 C060 | repo cut_content/story.md；data FDTXT.DAT+0x5BC | 保留 | |
 
-## L38-52 12:0436a73f0e39
+## L44-44 1:3f5651a1a276
+
+commit：637bbae4a
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 圖是字母「A」 | run `python tools/cut_content/media.py make battle_assets/c012-fdother-0x04-0x0a.png`，看圖 | 保留 | |
+
+## L48-62 12:f5f85ed9a327
+
+commit：637bbae4a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -95,8 +140,17 @@ commit：df27f573e
 | 十頁分屬 C060、C017、C081、C025 | repo rebuild_info/records/cut_content/C060.md；repo rebuild_info/records/cut_content/C017.md；repo rebuild_info/records/cut_content/C081.md；repo rebuild_info/records/cut_content/C025.md；data FDTXT.DAT+0x5BC | 保留 | |
 | 「A」即使出現在會顯示的文字裡也不會畫 | ghidra 0x4EA96-0x4EA9E fd2_blit_glyph_1bpp_with_outline | 保留 | |
 | 可能來自一代，判斷不出來 | infer 沒有一代的資料可以對照 | 保留 | |
+| 十頁的全文在 C060、C025、C017、C081 四條 | repo cut_content/story.md；repo cut_content/items.md；run `python tools/cut_content/media.py check`，把遊戲檔的這十頁與四條的文字逐字比對 | 保留 | |
 
-## L56-61 5:372592052d20
+## L64-64 1:c012dc559bf7
+
+commit：637bbae4a
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 32 個字依上表的順序排列 | run `python tools/cut_content/media.py make battle_assets/c021-fdother-0x04.png`，看圖，逐字對過上表；repo assets/tables/glyph_id_to_character.csv | 保留 | |
+
+## L68-73 5:372592052d20
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -118,7 +172,31 @@ commit：df27f573e
 | 火炎術到聖光彈的 9 個法術，敵我兩張表各有一份圖 | ghidra 0x525B9-0x525CB；src src/include/rsrc.h:55-78 | 保留 | |
 | 敵方版本是跟著成對製作、最後沒有分配給敵人 | infer 9 個法術都有成對的圖，而出場紀錄沒有會聖光彈的敵人，但沒有說明文件可以對照 | 保留 | |
 
-## L65-70 5:6538a1330548
+## L75-75 1:6b670a9015ca
+
+commit：637bbae4a
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 32 格是四道光束，每道 8 格：光束兩格、光球、爆開、散開四格；光束從左邊來 | run `python tools/cut_content/media.py make battle_assets/c042-fdother-0x1e.png`，看圖，逐格看過 | 保留 | |
+
+## L77-77 1:99a30a93e065
+
+commit：637bbae4a
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 我方施放的 32 格 | run `python tools/cut_content/media.py make battle_assets/c042-fdother-0x1c.png`，看圖，逐格看過 | 保留 | |
+
+## L79-79 1:fae6dcb7b2d1
+
+commit：637bbae4a
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 第 0x59 筆的第 1、2 個取樣 | run `python tools/cut_content/media.py make battle_assets/c042-fdother-0x59-1.wav battle_assets/c042-fdother-0x59-2.wav`，以 python 的 wave 讀出長度 0.38 秒與 0.41 秒；data FDOTHER.DAT[0x59] | 保留 | |
+
+## L83-88 5:6538a1330548
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -136,7 +214,23 @@ commit：df27f573e
 | 戰鬥演完、離開戰鬥畫面之前，會用雙方待機圖的第 0 格重畫一次 | ghidra 0x28F1F-0x28FB9 fd2_play_full_combat_cinematic；src src/anim/anicine.c:538-549 fd2_play_full_combat_cinematic | 保留 | |
 | 可能是漏填、填錯或刻意省略，分不出是哪一種 | infer 依 2118 格中唯一的 0，以及這一格與待機圖幾乎相同推測，沒有製作資料可以對照 | 保留 | |
 
-## L74-79 5:08ec00283c63
+## L90-90 1:7a1dcda3f047
+
+commit：637bbae4a
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 上是第 18 格、下是第 19 格，差別只在右下方的火光 | run `python tools/cut_content/media.py make battle_assets/c047-figani-337.png`，看圖；repo rebuild_info/records/cut_content/C047.md | 保留 | |
+
+## L92-92 1:9eb6f976ae46
+
+commit：637bbae4a
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 機甲突擊兵的待機圖 | run `python tools/cut_content/media.py make battle_assets/c047-figani-336-0.png`，看圖 | 保留 | |
+
+## L96-101 5:08ec00283c63
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -158,7 +252,7 @@ commit：df27f573e
 | 灰綠色是特地選的 | infer 0x10 對準一段完整的 8 色深淺變化，沒有直接證據 | 保留 | |
 | 兩種施法方式寫在 spell.md | repo program_info/spell.md | 保留 | |
 
-## L83-88 5:b1a2612f38a4
+## L105-110 5:b1a2612f38a4
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -175,7 +269,15 @@ commit：df27f573e
 | 攻擊、防禦、速度提升時，狀態畫面改用黃色數字（第 0x77 格起） | ghidra 0x180F5-0x1811A, 0x18122-0x18147, 0x1816C-0x181AD fd2_render_full_char_stat_panel | 保留 | |
 | 可能是能力提升的狀態圖示，也可能是道具類別的圖示 | infer 依圖案與它在圖集中的位置推測，沒有程式或資料可以佐證 | 保留 | |
 
-## L92-97 5:e0e0afd4df10
+## L112-112 1:c52fa74df143
+
+commit：637bbae4a
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 七個圖示的順序與內容 | run `python tools/cut_content/media.py make battle_assets/c067-fdother-0x05.png`，看圖；repo rebuild_info/records/cut_content/C067.md | 保留 | |
+
+## L116-121 5:e0e0afd4df10
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -193,7 +295,25 @@ commit：df27f573e
 | 原本打算畫四道，或迴圈次數寫錯 | infer 依據是兩個迴圈的次數不同，而第四道的起始值延續前三道的規則，沒有直接證據能分辨 | 保留 | |
 | 可能來自一代，判斷不出來 | infer 沒有一代的資料可以對照 | 保留 | |
 
-## L101-106 5:50e1eb801f48
+## L123-123 1:e3fd89116ece
+
+commit：637bbae4a
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 我方施放的五格落雷，深灰色是工具填的底色 | run `python tools/cut_content/media.py make battle_assets/c070-fdother-0x25.png`，看圖；repo tools/media_convert/rules.md | 保留 | |
+
+## L125-125 1:0159da40e29d
+
+commit：637bbae4a
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 敵方施放的五格落雷 | run `python tools/cut_content/media.py make battle_assets/c070-fdother-0x26.png`，看圖 | 保留 | |
+
+## L129-134 5:cd1d084a3739
+
+commit：637bbae4a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -213,8 +333,9 @@ commit：df27f573e
 | 11 張圖畫的都是光束或砲擊；其中第 40 條是貝克威、第 268 條是狙擊手、第 334 條是機甲兵 | run 以 `tools/media_convert/convert.py` 把第 40、334、337 條的全部畫格與其他 8 條標了音效的主要畫格轉成 PNG 逐張看，單位由條目除以 3 的商得到，名稱依 `assets/proper_nouns.md` | 保留 | |
 | 它原本是給光束或砲擊用的 | infer 同一庫的使用者都是這類攻擊，取樣本身沒有標明用途 | 保留 | |
 | 可能來自一代，判斷不出來 | infer 沒有一代的資料可以對照 | 保留 | |
+| 音效檔是這個取樣，長度約 0.09 秒 | run `python tools/cut_content/media.py make battle_assets/c072-fdother-0x33-3.wav`，以 python 的 wave 讀出 973 個取樣點、11025 Hz | 保留 | |
 
-## L110-115 5:6d3ed9e80cfa
+## L138-143 5:6d3ed9e80cfa
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -233,7 +354,15 @@ commit：df27f573e
 | 補上三格後的畫面連貫；第 0x6C 格與天空差 487 個像素，第 0x6D 格差 324 個，每個顏色分量最多差 9（滿值 255） | run 用 python 依程式的位置與順序把各格疊在天空上，逐張看並計算差異 | 保留 | |
 | 第 0xA 格是為了讓大陸閃白而畫的 | infer 它排在完整的大陸與變淡的第一格之間，輪廓相同而全白，沒有直接證據說明原本的演出 | 保留 | |
 
-## L119-124 5:44ad1cea7163
+## L145-145 1:a56c03ae0fc7
+
+commit：637bbae4a
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 六格的順序與內容，畫在同一筆的天空上 | run `python tools/cut_content/media.py make battle_assets/c087a-fdother-0x36.png`，看圖，逐格看過；repo rebuild_info/records/cut_content/C087.md | 保留 | |
+
+## L149-154 5:44ad1cea7163
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -251,7 +380,23 @@ commit：df27f573e
 | 行動選單會停用攻擊、道具與法術；系統選單會停用讀檔與存檔；設定選單沒有停用 | ghidra 0x18DE5, 0x18E38, 0x18E83, 0x18EA0, 0x18EC8 fd2_player_inline_action_menu_dispatch；src src/ui_menu/menu.c:446-453 fd2_player_action_menu_loop；ghidra 0x19E71, 0x19EA4 fd2_field_menu_status_save_load_quit_dispatch；ghidra 0x172B3-0x17355 fd2_game_options_menu_loop | 保留 | |
 | 畫圖時把這七個選項也當成可能停用的選項 | infer 不會停用的待命、狀態、離開沒有畫紅底圖，這七個卻有，但沒有找到留下的停用條件 | 保留 | |
 
-## L130-135 5:469d7b2fb7b6
+## L156-156 1:928d5c32744e
+
+commit：637bbae4a
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 上排平常、下排紅底，七個選項的順序 | run `python tools/cut_content/media.py make battle_assets/c095-fdother-0x02.png`，看圖，逐格看過；repo rebuild_info/records/cut_content/C095.md | 保留 | |
+
+## L158-158 1:eaae6e1b756e
+
+commit：637bbae4a
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 攻擊與給予平常與紅底的圖 | run `python tools/cut_content/media.py make battle_assets/c095-fdother-0x02-seen.png`，看圖 | 保留 | |
+
+## L164-169 5:469d7b2fb7b6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -274,7 +419,7 @@ commit：df27f573e
 | 透明圖是刻意放進去填位置的 | infer 平台檔的第 3 號是同一張圖，而且程式固定用它表示不畫平台（0x28833、0x28C3C） | 保留 | |
 | 四種來源與 C004 相同 | ghidra 0x28B61-0x28C4B fd2_play_full_combat_cinematic；repo rebuild_info/records/cut_content/C004.md | 保留 | |
 
-## L139-144 5:efdbebdbc320
+## L173-178 5:efdbebdbc320
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -295,7 +440,7 @@ commit：df27f573e
 | 戰場用的調色盤是 FDOTHER.DAT 第 0x00 筆；地圖上循環變色的只有第 0xE0～0xEF 色 | src src/life/main.c:236-239 fd2_main_menu_dispatcher；src src/life/main.c:259-262 fd2_main_menu_dispatcher；src src/gfx/palette.c:16-22 | 保留 | |
 | 0x08 是預設值 | infer 0x08 不對應任何一組可用的顏色，又填在 15 個性質不同的法術上，沒有直接證據 | 保留 | |
 
-## L150-165 14:99601331014c
+## L184-199 14:99601331014c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -316,7 +461,7 @@ commit：df27f573e
 | 是取錯參數的 bug，不是刻意統一顏色 | infer 顏色表替四個法術準備了不同的值，呼叫處也特地把顏色推成第 4 個參數，但沒有說明文件可以對照 | 保留 | |
 | 成因在 known_bugs.md 第 47 項 | repo program_info/known_bugs.md；ghidra 0x4DDEB-0x4DDEE fd2_tile_blit_24x24_solid_color | 保留 | |
 
-## L169-174 5:495798bc9e92
+## L203-208 5:495798bc9e92
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -337,7 +482,23 @@ commit：df27f573e
 | 動畫原本應該從第 0 格播起 | infer 依圖的順序與第 0 格的停留時間推測 | 保留 | |
 | 成因在 known_bugs.md 第 44 項 | repo program_info/known_bugs.md；ghidra 0x288FB, 0x28960 fd2_play_figani_char_intro_animation | 保留 | |
 
-## L180-196 13:b43808dd9122
+## L210-210 1:03edd513e978
+
+commit：637bbae4a
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 16 格依序排列，左上角是第 0 格 | run `python tools/cut_content/media.py make battle_assets/c069-figani-340.png`，看圖，逐格看過 | 保留 | |
+
+## L212-212 1:a080b2fa6632
+
+commit：637bbae4a
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 光束砲座的待機圖 | run `python tools/cut_content/media.py make battle_assets/c069-figani-339-0.png`，看圖 | 保留 | |
+
+## L218-234 13:b43808dd9122
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -351,7 +512,7 @@ commit：df27f573e
 | 九段的格數正好填滿整個檔案 | data ANI.DAT+0x2E-0xD2；run 用 python 依檔頭的格數（96、51、26、28、12、35、12、17、12）逐格前進，每一段的結尾都等於下一段的開頭，最後一段到檔尾 0x2531AB | 保留 | |
 | 沒有動畫用到的資料處理方式是 C008，在 code.md | repo rebuild_info/records/cut_content/C008.md | 保留 | |
 
-## L200-222 18:ea8756dbc9f3
+## L238-260 18:ea8756dbc9f3
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

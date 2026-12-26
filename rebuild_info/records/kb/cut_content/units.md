@@ -28,7 +28,31 @@ commit：87b9b4433
 | 頭像與紫帽人物原本的用途 | infer 只有編號的位置、名字與畫好的格數可以推測，正文標明推論 | 保留 | |
 | 素材的檔名與筆號 | data DATO.DAT[74]；data DATO.DAT[109]；data FDICON.B24+0x5911a；data FDTXT.DAT+0x760 | 保留 | |
 
-## L22-33 9:f54ad44e0b57
+## L20-20 1:4f22726624a1
+
+commit：637bbae4a
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 形態 0x4A 頭像的四個表情，青面惡魔 | run `python tools/cut_content/media.py make units/c003-dato-0x4a.png`，看圖 | 保留 | |
+
+## L22-22 1:d1045875817e
+
+commit：637bbae4a
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 地圖小圖是紫帽持杖的人 | run `python tools/cut_content/media.py make units/c003-fdicon-0x4a.png`，看圖 | 保留 | |
+
+## L24-24 1:415d401db368
+
+commit：637bbae4a
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 會出場的惡魔的頭像與地圖小圖 | run `python tools/cut_content/media.py make units/c003-dato-0x6d-0.png`，看圖，同樣看過 c003-fdicon-0x6d-0.png | 保留 | |
+
+## L28-39 9:f54ad44e0b57
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -40,7 +64,7 @@ commit：87b9b4433
 | 預設填 1 的設定；等級與這一項填反 | infer 真正沒用的兩個 byte 全是 0，而且 16 筆的等級都是 1，對調後是 2 與 11。正文標明推論 | 保留 | |
 | 可能來自一代 | infer 沒有一代的資料可以對照，正文寫明判斷不出來 | 保留 | |
 
-## L37-41 4:cb32301f0ceb
+## L43-47 4:cb32301f0ceb
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -52,7 +76,7 @@ commit：87b9b4433
 | 敵人行動時反過來，結果只有 0 或 1 | ghidra 0x1509B-0x150B5 fd2_execute_ai_item_use；ghidra 0x15331-0x1534B fd2_execute_ai_offensive_spell | 保留 | |
 | 原本的用途、可能來自一代 | infer 沒有文字、資料或程式說明用途，正文標明推論 | 保留 | |
 
-## L45-50 5:2be01c6fd2ec
+## L51-56 5:2be01c6fd2ec
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -68,7 +92,17 @@ commit：87b9b4433
 | 數值的用意 | infer 只有數值與編號的位置可以推測，正文標明推論 | 保留 | |
 | 素材是五位店員的頭像 | run `python tools/media_convert/convert.py DATO.DAT 0x80 0` 等，看圖 | 保留 | |
 
-## L54-59 5:6cbcf640ec12
+## L58-58 1:7ca1538dd822
+
+commit：637bbae4a
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 五位店員由左到右的順序 | run `python tools/cut_content/media.py make units/c032-dato.png`，看圖；repo rebuild_info/records/cut_content/C032.md | 保留 | |
+
+## L62-67 5:f211f682485b
+
+commit：637bbae4a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -81,8 +115,25 @@ commit：87b9b4433
 | 序章提到皇弟迪恩，他沒有露面 | data FDTXT.DAT[33]；repo rebuild_info/records/dialog_speakers/entry_33.tsv | 保留 | |
 | 放在過場、可能是迪恩 | infer 依朝下三格的畫法、相鄰的編號、髮色與序章對話推測，正文標明推論 | 保留 | |
 | 素材的檔名與筆號 | data FDICON.B24+0x51a1b；data FDTXT.DAT[33] | 保留 | |
+| 那一頁的全文在 endgame_text.md 的 Entry 33 Page 1 | repo assets/text/endgame_text.md；run `python tools/cut_content/media.py check`，把遊戲檔的這一頁與該檔逐字比對 | 保留 | |
 
-## L63-67 4:1058dfc48830
+## L69-69 1:416596fc1b43
+
+commit：637bbae4a
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 形態 0x43 是藍髮綠披肩的人物 | run `python tools/cut_content/media.py make units/c050-fdicon-0x43.png`，看圖 | 保留 | |
+
+## L71-71 1:68ac711b3c13
+
+commit：637bbae4a
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 國王、皇后、米亞斯多德的順序 | run `python tools/cut_content/media.py make units/c050-fdicon-seen.png`，看圖；repo rebuild_info/records/cut_content/C050.md | 保留 | |
+
+## L75-79 4:1058dfc48830
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -95,7 +146,7 @@ commit：87b9b4433
 | 有填的職業中只有盜賊沒有我方隊員，0x1A、0x1B 整列留空 | ghidra 0x6188A-0x61954 data_fd2_battle_job_allowed_items_table；run 用 `tools/cut_content/units.py` 列出我方加入時與轉職後的職業，0x01～0x19 與 0x1C 中只缺 0x07 | 保留 | |
 | 原本的打算、可能來自一代 | infer 沒有直接證據，正文標明推論 | 保留 | |
 
-## L71-76 5:87b39df7d1d7
+## L83-88 5:87b39df7d1d7
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -108,7 +159,7 @@ commit：87b9b4433
 | 縮圖不標出、人數不計入，沼澤怪物也一起排除 | ghidra 0x20241-0x2024A fd2_open_tactical_overview_zoom；ghidra 0x1B62F-0x1B638 fd2_count_active_chars_for_team_filter；ghidra 0x118FC-0x1190C fd2_game_main_loop | 保留 | |
 | 刻意排除、名稱逐項填寫 | infer 多處程式用同樣的條件排除龍與沼澤怪物，兩者的小圖都是空白，正文標明推論 | 保留 | |
 
-## L82-87 5:fae5d54fc076
+## L94-99 5:fae5d54fc076
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -123,7 +174,23 @@ commit：87b9b4433
 | 遊戲完成時應該不打算讓他轉職 | infer 依上面兩點與編號給了國王推測，正文標明推論 | 保留 | |
 | 素材的檔名與筆號 | data FDICON.B24+0x3c69e；data DATO.DAT[48]；data FIGANI.DAT[48] | 保留 | |
 
-## L91-95 4:712dfde1e0f1
+## L101-101 1:e8b8ca559aa0
+
+commit：637bbae4a
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 形態 0x30 的頭像與地圖小圖是序章的國王 | run `python tools/cut_content/media.py make units/c013-dato-0x30-0.png`，看圖，同樣看過 c013-fdicon-0x30.png；repo rebuild_info/records/cut_content/C013.md | 保留 | |
+
+## L103-103 1:694aa55bdd6e
+
+commit：637bbae4a
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 凱拉斯原本的地圖小圖與戰鬥圖 | run `python tools/cut_content/media.py make units/c013-fdicon-0x10-0.png`，看圖，同樣看過 c013-figani-48-0.png | 保留 | |
+
+## L107-111 4:712dfde1e0f1
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -133,7 +200,7 @@ commit：87b9b4433
 | 2 byte 的數值放在奇數位置 | ghidra 0x10FAE fd2_init_runtime_char_for_battle | 保留 | |
 | 設計格式時留的空位 | infer 不是對齊，也沒有格式說明可以對照，正文標明推論 | 保留 | |
 
-## L99-104 5:58f02a04f18f
+## L115-120 5:58f02a04f18f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -145,7 +212,7 @@ commit：87b9b4433
 | 第五招劍技或讓召喚從 0x20 開始 | infer 依編號順序與程式的分組推測，正文標明推論 | 保留 | |
 | 素材是空白的名稱頁 | data FDTXT.DAT+0x1482-0x1493 | 保留 | |
 
-## L108-112 4:12f46eae9453
+## L124-128 4:12f46eae9453
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -157,7 +224,7 @@ commit：87b9b4433
 | 行軍沒有檢查麻痺 | repo program_info/known_bugs.md；ghidra 0x170E4-0x170F1 fd2_field_command_menu_loop | 保留 | |
 | 沒有做完的狀態 | infer 三個函式檢查它，卻沒有設定的程式，正文標明推論 | 保留 | |
 
-## L116-120 4:418e929ff1db
+## L132-136 4:418e929ff1db
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -168,7 +235,7 @@ commit：87b9b4433
 | 8 號讓單位待著不動，而且有單位使用 | ghidra 0x13D97-0x13D9A fd2_enemy_turn_action_dispatcher；run 同一次統計，8 號有 90 筆 | 保留 | |
 | 不太可能是刻意的不行動 | infer 依據是 8 號已經負責待著不動，正文標明推論 | 保留 | |
 
-## L124-129 5:b7ed23b59944
+## L140-145 5:b7ed23b59944
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -180,9 +247,33 @@ commit：87b9b4433
 | 忍者只出現一次，兩列成長與其他形態不同 | run 用 python 讀轉職表 36 筆與成長表 68 列，逐列比較 | 保留 | |
 | 曾經考慮過的路線 | infer 依據是職業只出現一次、成長是專屬的一列，正文標明推論 | 保留 | |
 
-## L133-145 10:2fe5db9b0223
+## L147-147 1:2c898574d341
 
-commit：f2132b79c
+commit：637bbae4a
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 左是皇后，右與米亞斯多德原本的頭像相同 | run `python tools/cut_content/media.py make units/c059-dato.png`，看圖；repo rebuild_info/records/cut_content/C059.md | 保留 | |
+
+## L149-149 1:8162b7ba9bb0
+
+commit：637bbae4a
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 形態 0x42 是皇后，形態 0x43 是藍髮人物 | run `python tools/cut_content/media.py make units/c059-fdicon-0x42.png`，看圖，同樣看過 c050-fdicon-0x43.png | 保留 | |
+
+## L151-151 1:b69621a99983
+
+commit：637bbae4a
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 凱拉斯與米亞斯多德原本的地圖小圖 | run `python tools/cut_content/media.py make units/c059-fdicon-seen.png`，看圖 | 保留 | |
+
+## L155-167 10:baacaf31d47b
+
+commit：637bbae4a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -199,7 +290,39 @@ commit：f2132b79c
 | 不能轉職是刻意的與排除他的理由；是取消的轉職還是填表 | infer 程式單獨排除他，但沒有文字或程式說明理由，正文標明推論與判斷不出來 | 修改 | 原把「不能轉職是刻意的」寫成事實，改成推論 |
 | 素材的檔名與筆號 | data FIGANI.DAT[117]；data FIGANI.DAT[118]；data FIGANI.DAT[21]；data FIGANI.DAT[22]；data DATO.DAT[39]；data DATO.DAT[57]；data FIGANI.DAT[171]；data FIGANI.DAT[173] | 保留 | |
 
-## L149-153 4:7bd656aab855
+## L169-169 1:9f9cc8c09e57
+
+commit：637bbae4a
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 聖騎士形態的待機圖 | run `python tools/cut_content/media.py make units/c090-figani-117-0.png`，看圖 | 保留 | |
+
+## L171-171 1:e0856c3da844
+
+commit：637bbae4a
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 聖騎士形態的攻擊圖共 17 格 | run `python tools/cut_content/media.py make units/c090-figani-118.png`，看圖，逐格看過 | 保留 | |
+
+## L173-173 1:44bd4f1adab1
+
+commit：637bbae4a
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 左是老人的頭像，右只有底色 | run `python tools/cut_content/media.py make units/c090-dato.png`，看圖；repo rebuild_info/records/cut_content/C090.md | 保留 | |
+
+## L175-175 1:1bdadbf9e366
+
+commit：637bbae4a
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 原本造型的待機圖、地圖小圖與攻擊圖 | run `python tools/cut_content/media.py make units/c090-figani-21.png`，看圖，同樣看過 c090-fdicon-0x07-0.png 與 c090-figani-22.png | 保留 | |
+
+## L179-183 4:7bd656aab855
 
 commit：2b8caa88b
 
@@ -213,7 +336,7 @@ commit：2b8caa88b
 | 不是角色編號的一部分，也不是對齊 | ghidra 0x34ADE；ghidra 0x254D8 fd2_chapter_29_end；ghidra 0x10DF1, 0x10E05 fd2_init_runtime_char_for_battle | 保留 | |
 | 預留或停用的欄位 | infer 特地寫成 0 而沒有讀它的程式，正文標明推論 | 保留 | |
 
-## L157-161 4:59e08b52b51e
+## L187-191 4:59e08b52b51e
 
 commit：df27f573e
 
@@ -227,9 +350,9 @@ commit：df27f573e
 | 不是為了對齊 | ghidra 0x10DF1, 0x10E05, 0x10FAB fd2_init_runtime_char_for_battle | 修改 | 新增；掉落物與兩個 2 byte 的欄位都從奇數位置開始 |
 | 預留或停用的位置；原本的用途與是否來自一代 | infer 夾在使用中的欄位之間、不是對齊，又沒有讀寫它的程式，正文標明推論與判斷不出來 | 修改 | 新增 |
 
-## L165-170 5:f4ba3a927808
+## L195-200 5:743e68b90467
 
-commit：df27f573e
+commit：637bbae4a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -244,7 +367,23 @@ commit：df27f573e
 | 結局悠妮的道別用的是雷龍的頭像 | ghidra 0x2BE79 fd2_play_game_ending_cinematic；data FDTXT.DAT[31] | 修改 | 原寫「刻意借用」；程式只看得出傳入 0x69，看不出是不是刻意 |
 | 沒有台詞所以沒有畫 | infer 沼澤怪物是反例，正文標明推論與不能確定 | 保留 | |
 
-## L174-179 5:bceaa90e40c6
+## L202-202 1:2724b120f7ac
+
+commit：637bbae4a
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 雷龍與暗黑龍各四個表情，全是底色 | run `python tools/cut_content/media.py make units/c097-dato.png`，以 python 讀出整張圖的不透明像素只有一種顏色 | 保留 | |
+
+## L204-204 1:e2e37d7b3bf0
+
+commit：637bbae4a
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 火龍的四個表情，最後一格閉上眼睛 | run `python tools/cut_content/media.py make units/c097-dato-0x68.png`，看圖 | 保留 | |
+
+## L208-213 5:bceaa90e40c6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -255,7 +394,7 @@ commit：df27f573e
 | 暴擊率表後面多出兩個 0 | ghidra 0x5239B-0x523B8 data_fd2_battle_job_crit_rate_table；ghidra 0x523B9 data_fd2_battle_spell_cast_cinematic_phase_handler_table | 保留 | |
 | 編號留到 0x1E | infer 三處都停在同一個編號，沒有說明用意的文字，正文標明推論 | 保留 | |
 
-## L185-189 3:c88978dd58a4
+## L219-223 3:c88978dd58a4
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -264,7 +403,7 @@ commit：df27f573e
 | 七名有條件，條件見 `characters.md` | repo assets/characters.md | 保留 | |
 | 蜜蒂在隊伍中時羅德曼不會加入 | src src/field/chend2.c:545-567 fd2_chapter_23_end；ghidra 0x24929 fd2_chapter_23_end | 保留 | |
 
-## L193-197 3:5e7a8df95016
+## L227-231 3:5e7a8df95016
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

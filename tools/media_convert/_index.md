@@ -1,10 +1,10 @@
 # media_convert — 遊戲檔的圖像、樂曲、音效轉成通用格式
 
-從原版遊戲檔取出一張圖、一首樂曲或一個音效，存成 PNG、標準 MIDI 或 WAV。知識庫要附素材時用。只用 Python 標準庫，不需要 Ghidra。
+從原版遊戲檔取出一張圖、一組圖、一首樂曲或一個音效，存成 PNG、標準 MIDI 或 WAV。知識庫要附素材時用。只用 Python 標準庫，不需要 Ghidra。
 
 | 檔案 | 內容 |
 | --- | --- |
-| `convert.py` | 命令列，以及給其他程式用的 `convert(檔名, *編號, palette=None)`（回傳副檔名與檔案內容；不能轉就丟 `CannotConvert`，遊戲檔的內容不合規則就丟 `ValueError`） |
+| `convert.py` | 命令列，以及給其他程式用的 `convert(檔名, *編號, palette=None, columns=None, over=None, backdrop=None)`（回傳副檔名與檔案內容；不能轉就丟 `CannotConvert`，遊戲檔的內容不合規則就丟 `ValueError`） |
 | [`rules.md`](rules.md) | 圖像編碼、調色盤、取樣率與樂曲時間換算的規則與 asm 依據 |
 | `pictures.py`、`midi.py`、`wav.py`、`png.py` | 圖像解碼；XMI 轉 MIDI；WAV 與 PNG 的寫檔 |
 | `test_media_convert.py` | 測試，讀真實的遊戲檔，需要 Pillow |
@@ -14,10 +14,19 @@
 ```
 python tools/media_convert/convert.py FDOTHER.DAT 0x1e 3
 python tools/media_convert/convert.py FDOTHER.DAT 0x61 --palette 0x63 --out title.png
+python tools/media_convert/convert.py FDSHAP.DAT 0x09 0x60-0x6F --columns 4 --out fireball.png
 python tools/media_convert/test_media_convert.py
 ```
 
 編號可以是十進位或 `0x` 開頭的十六進位，從 0 起算。沒有 `--out` 時寫到 `workspace/media_convert/`。`--palette` 是 `FDOTHER.DAT` 的條目編號，不給就用 `rules.md` 所列的調色盤。
+
+編號寫成 `0x60-0x6F,0x72` 就把這些圖合成一張，要以 `--out` 指定輸出檔。排列的規則見 `rules.md` 的「合成一張」。
+
+| 參數 | 意思 |
+| --- | --- |
+| `--columns` | 合成一張時每列幾張；不給就全部排成一列 |
+| `--over` | 合成一張時，每張圖都畫在同一個條目的這一張上 |
+| `--backdrop` | 沒有畫到的地方與四周 4 點寬的邊填調色盤的這一色；單張圖也可以用 |
 
 | 檔案 | 編號 | 輸出 |
 | --- | --- | --- |

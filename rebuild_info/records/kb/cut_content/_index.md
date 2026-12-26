@@ -51,15 +51,19 @@ commit：f2132b79c
 | 只有敵人或友軍使用而看得到的排除，只收替玩家另外做好的部分 | repo rebuild_info/records/cut_content/C019.md；repo rebuild_info/records/cut_content/C020.md | 保留 | |
 | 沒有第一代的資料可以對照，看起來像的照規則歸類並寫判斷不出來 | repo GLOSSARY.md:111-129 | 保留 | |
 
-## L48-60 10:1e645d097248
+## L48-64 13:3e56523e02de
+
+commit：637bbae4a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 條目的標題、分類行與四點的寫法；空殼寫「為什麼沒有內容」 | repo tools/cut_content/_index.md；repo rebuild_info/records/_index.md；repo cut_content/code.md | 保留 | |
+| 圖與音效在 media/，由工具產生；「供對照」的意思；文字全文寫在條目或連到別處 | repo cut_content/media/_index.md；repo tools/cut_content/media.py；run `python tools/cut_content/media.py check`，67 個素材、0 個問題 | 保留 | |
+| 素材行的寫法是檢查工具讀的寫法；整筆空的或全部透明的不必附圖 | repo tools/cut_content/media.py；repo tools/cut_content/test_media.py | 保留 | |
 | 編號是驗證時的編號，拆開的加小寫字母；查證過程在同編號的紀錄 | repo rebuild_info/records/_index.md；repo rebuild_info/records/cut_content/C019.md | 保留 | |
 | 名稱與分類由 entries.py check 核對 | run `python tools/cut_content/entries.py check`；repo tools/cut_content/entries.py | 保留 | |
 
-## L64-66 3:1bdd118d3f98
+## L68-70 3:1bdd118d3f98
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -67,7 +71,7 @@ commit：f2132b79c
 | 道具與法術的數值、檔案格式、函式的行為由原本的文件擁有 | repo assets/items.md；repo assets/spells.md；repo resource_info/_index.md；repo program_info/_index.md | 保留 | |
 | bug 的現象與成因由 known_bugs.md 擁有 | repo program_info/known_bugs.md | 保留 | |
 
-## L70-70 1:a98faeef80a0
+## L74-74 1:a98faeef80a0
 
 commit：df27f573e
 
@@ -75,7 +79,7 @@ commit：df27f573e
 | --- | --- | --- | --- |
 | 編號連到完整的內容 | run `python tools/cut_content/entries.py check`，0 個問題 | 修改 | 刪去「共 80 條」，數量以總表的列為準 |
 
-## L74-91 18:36b460f20c26
+## L78-95 18:36b460f20c26
 
 commit：df27f573e
 
@@ -98,7 +102,7 @@ commit：df27f573e
 | C085 兩個音效聲道都能只停止聲音，第二聲道的這個用法沒有用到 | repo rebuild_info/records/cut_content/C085.md；repo cut_content/code.md | 保留 | |
 | C101 城鎮游標在酒店時離開商店會結束遊戲；酒店的位置只會開酒店的選單 | repo rebuild_info/records/cut_content/C101.md；repo cut_content/code.md | 保留 | |
 
-## L95-112 18:ceb65e87a539
+## L99-116 18:ceb65e87a539
 
 commit：df27f573e
 
@@ -121,7 +125,7 @@ commit：df27f573e
 | C087a 浮空大陸消失的動畫有三格沒有播放：白色剪影、變淡的第一格與最後一格 | repo rebuild_info/records/cut_content/C087.md；repo cut_content/battle_assets.md | 保留 | |
 | C095 七個永遠可以選的選項也畫了紅底圖示 | repo rebuild_info/records/cut_content/C095.md；repo cut_content/battle_assets.md | 保留 | |
 
-## L116-134 19:d9ffc0f03965
+## L120-138 19:d9ffc0f03965
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -143,7 +147,7 @@ commit：df27f573e
 | C102 龍的種族名與四件裝備名只會出現在狀態畫面，而龍的狀態畫面打不開 | repo rebuild_info/records/cut_content/C102.md；repo cut_content/units.md | 保留 | |
 | C103a 最後一個職業之後有兩個編號，名稱空白、復活費用表有格子，沒有單位使用 | repo rebuild_info/records/cut_content/C103.md；repo cut_content/units.md | 保留 | |
 
-## L135-135 1:4aad26538e5a
+## L139-139 1:4aad26538e5a
 
 commit：df27f573e
 
@@ -151,7 +155,7 @@ commit：df27f573e
 | --- | --- | --- | --- |
 | C104 角色資料在狀態與掉落物之間空著一小段，不填也不看，留著記憶體原本的內容 | repo rebuild_info/records/cut_content/C104.md；repo cut_content/units.md；src src/include/common.h:664-700 runtime_char；src src/battle/btl_init.c:234-240 fd2_init_runtime_char_for_battle | 修改 | 新增的條目 |
 
-## L139-154 16:6296e9a27a78
+## L143-158 16:6296e9a27a78
 
 commit：df27f573e
 
@@ -172,7 +176,7 @@ commit：df27f573e
 | C096 第 1、2 章寶物表多出事件、光之杖、光之斧與 0 元金錢，沒有對應的格子；兩把武器正常最早在第 26、21 章取得 | repo rebuild_info/records/cut_content/C096.md；repo cut_content/items.md | 保留 | |
 | C099a 第 16 章的蜜蒂與八名士兵、第 17 章的八名士兵帶解毒劑，電腦不會使用 | repo rebuild_info/records/cut_content/C099.md；repo cut_content/items.md | 保留 | |
 
-## L158-176 19:c96dfcab08be
+## L162-180 19:c96dfcab08be
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -194,7 +198,7 @@ commit：df27f573e
 | C084 第 1 章副標題「孤島」只會在戰況列表顯示，而列表最早是第二章羅德鎮 | repo rebuild_info/records/cut_content/C084.md；repo cut_content/story.md | 保留 | |
 | C089 草地與岩地的魔法陣放在第 1、3、12、13、14、15、18 章的圖磚，沒有地圖使用；石板地版在第 22、23 章 | repo rebuild_info/records/cut_content/C089.md；repo cut_content/story.md | 保留 | |
 
-## L180-191 12:b9030e51d507
+## L184-195 12:b9030e51d507
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -209,7 +213,7 @@ commit：df27f573e
 | 33 張地圖都會載入 | repo cut_content/story.md；repo rebuild_info/records/kb/cut_content/story.md | 保留 | |
 | 106 段過場腳本都會播放 | repo cut_content/story.md；repo rebuild_info/records/kb/cut_content/story.md | 保留 | |
 
-## L195-232 37:0c538d86af00
+## L199-236 37:0c538d86af00
 
 commit：df27f573e
 

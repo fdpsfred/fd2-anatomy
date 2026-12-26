@@ -234,6 +234,69 @@ class Pictures(unittest.TestCase):
         self.assertEqual(clean(got), clean(want))
 
 
+def shown(image: Image.Image) -> list:
+    """The pixels of a picture; the colour under a transparent one does not matter."""
+    return [p if p[3] else None for p in image.get_flattened_data()]
+
+
+class Sheets(unittest.TestCase):
+    """Several pictures of one file in one PNG."""
+
+    def image(self, name: str, *index, **how) -> Image.Image:
+        return Image.open(io.BytesIO(convert.convert(name, *index, **how).data)).convert("RGBA")
+
+    def test_map_tiles_touch_in_rows_of_the_given_length(self):
+        made = self.image("FDSHAP.DAT", 9, range(0x60, 0x70), columns=4)
+        self.assertEqual(made.size, (96, 96))
+        for k in range(16):
+            x, y = k % 4 * 24, k // 4 * 24
+            self.assertEqual(shown(made.crop((x, y, x + 24, y + 24))), shown(self.image("FDSHAP.DAT", 9, 0x60 + k)))
+
+
+    def test_frames_of_an_animation_keep_their_place_on_the_screen(self):
+        """draw_x and draw_y open every anim_frame (src/include/anim.h)."""
+        frames = [cut(FDOTHER[0x25], 8, FDOTHER[0x25][0])[k] for k in (0, 1)]
+        places = [struct.unpack_from("<2h", f) for f in frames]
+        self.assertEqual(places, [(18, 0), (0, 0)])
+        self.assertEqual([struct.unpack_from("<2H", f, 9) for f in frames], [(17, 37), (59, 148)])
+        made = self.image("FDOTHER.DAT", 0x25, (0, 1), columns=2)
+        self.assertEqual(made.size, (59 + 4 + 59, 148))             # cells as large as the area the frames cover
+        want = Image.new("RGBA", made.size)
+        want.paste(self.image("FDOTHER.DAT", 0x25, 0), (18, 0))
+        want.paste(self.image("FDOTHER.DAT", 0x25, 1), (63, 0))
+        self.assertEqual(shown(made), shown(want))
+
+    def test_frames_can_be_shown_over_another_picture_of_the_same_entry(self):
+        """The ending draws the continent over the sky, picture 0 of entry 0x36."""
+        made = self.image("FDOTHER.DAT", 0x36, (0x0A, 0x6D), columns=1, over=0)
+        sky = self.image("FDOTHER.DAT", 0x36, 0)
+        self.assertEqual(made.size, (320, 132 + 4 + 132))
+        for top, k in ((0, 0x0A), (136, 0x6D)):
+            want = sky.copy()
+            want.alpha_composite(self.image("FDOTHER.DAT", 0x36, k), (116 - 0, 39 - 23))
+            self.assertEqual(shown(made.crop((0, top, 320, top + 132))), shown(want))
+
+    def test_a_group_without_columns_is_one_row(self):
+        self.assertEqual(self.image("DATO.DAT", 0x4A, range(4)).size, (4 * 80 + 3 * 4, 80))
+
+    def test_a_backdrop_fills_what_is_not_drawn_and_frames_the_pictures(self):
+        """White pictures cannot be seen on a white page. Colour 8 of the base palette is a dark grey."""
+        grey = (*vga(0)[8], 255)
+        light = self.image("FDOTHER.DAT", 0x06, 0x7D)
+        want = Image.new("RGBA", (4 + 3 + 4, 4 + 13 + 4), grey)
+        want.alpha_composite(light, (4, 4))
+        self.assertEqual(shown(self.image("FDOTHER.DAT", 0x06, 0x7D, backdrop=8)), shown(want))
+        made = self.image("FDOTHER.DAT", 0x25, (0, 1), backdrop=8)
+        want = Image.new("RGBA", (4 + 59 + 4 + 59 + 4, 4 + 148 + 4), grey)
+        want.alpha_composite(self.image("FDOTHER.DAT", 0x25, 0), (4 + 18, 4))
+        want.alpha_composite(self.image("FDOTHER.DAT", 0x25, 1), (4 + 63, 4))
+        self.assertEqual(shown(made), shown(want))
+        with self.assertRaises(convert.CannotConvert):
+            convert.convert("FDOTHER.DAT", 0x33, 0, backdrop=8)
+        with self.assertRaises(convert.CannotConvert):
+            convert.convert("BG.DAT", 0, backdrop=256)
+
+
 class Sounds(unittest.TestCase):
     def test_every_sample_is_the_bytes_of_the_bank(self):
         """AIL_internal_init_sample_inner 0x41190: format 0 (8-bit mono, unsigned), rate 0x2B11."""
@@ -399,6 +462,15 @@ class Refusals(unittest.TestCase):
             with self.assertRaises(convert.CannotConvert, msg=(name, index)):
                 convert.convert(name, *index, palette=0)
 
+    def test_only_pictures_with_the_same_colours_go_together(self):
+        for name, index, how in [("FDOTHER.DAT", (0x33, (0, 1)), {}), ("FDMUS.DAT", ((1, 2),), {}),
+                                 ("FDOTHER.DAT", ((0x61, 0x64),), {}),              # two palettes
+                                 ("BG.DAT", ((),), {}), ("BG.DAT", ((1, 2),), {"columns": 0}),
+                                 ("BG.DAT", (1,), {"columns": 2}),                   # one picture is no group
+                                 ("DATO.DAT", ((1, 2), 0), {"over": 1})]:            # over which entry?
+            with self.assertRaises(convert.CannotConvert, msg=(name, index, how)):
+                convert.convert(name, *index, **how)
+
     def test_every_fdother_entry_has_a_place_in_these_tests(self):
         known = [*SINGLE, *SHEETS, *ANIM_SHEETS, *BANKS, *NOT_MEDIA, 0x01, 0x04, 0x60]
         self.assertEqual(sorted(known), list(range(len(FDOTHER))))
@@ -418,6 +490,17 @@ class CommandLine(unittest.TestCase):
                 self.assertEqual(files[0].read_bytes(), files[1].read_bytes())
                 self.assertEqual(files[0].read_bytes(), convert.convert(args[0], *(int(a, 0) for a in args[1:])).data)
 
+    def test_ranges_and_lists_of_numbers_make_a_sheet(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "x.png"
+            done = self.run_tool("FDSHAP.DAT", "0x0c", "0xC0,0xC2-0xC4,200", "--columns", "2", "--out", str(out))
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertEqual(out.read_bytes(),
+                             convert.convert("FDSHAP.DAT", 12, (0xC0, 0xC2, 0xC3, 0xC4, 200), columns=2).data)
+            done = self.run_tool("FDOTHER.DAT", "0x36", "9,10", "--over", "0", "--backdrop", "8", "--out", str(out))
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertEqual(out.read_bytes(), convert.convert("FDOTHER.DAT", 0x36, (9, 10), over=0, backdrop=8).data)
+
     def test_a_refusal_ends_with_1_and_writes_nothing(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "x.mid"
@@ -425,6 +508,11 @@ class CommandLine(unittest.TestCase):
             self.assertFalse(out.exists())
             done = self.run_tool("FDMUS.DAT", "17", "--out", tmp)       # a folder
             self.assertEqual((done.returncode, b"Traceback" in done.stderr), (1, False))
+
+    def test_a_sheet_has_no_default_name(self):
+        for args in (("BG.DAT", "1,2"), ("BG.DAT", "2-1", "--out", "x.png"), ("BG.DAT", "1-2-3", "--out", "x.png")):
+            done = self.run_tool(*args)
+            self.assertEqual((done.returncode, b"Traceback" in done.stderr), (2, False), done.stderr)
 
 
 if __name__ == "__main__":
