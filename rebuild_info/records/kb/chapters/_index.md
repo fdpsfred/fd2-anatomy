@@ -27,13 +27,18 @@ commit：62d36e662
 | FDFIELD.DAT 的編號 | repo resource_info/fdfield.md | 改成連結 | 原有 30 列的編號表與換算式，fdfield.md「各地圖一覽」已有同樣的表 |
 | FDTXT.DAT 的編號 | repo resource_info/fdtxt.md | 改成連結 | 原有同一張表的對話編號欄與序章的說明，fdtxt.md「各筆的用途」已有 |
 
-## L19-19 1:4e654758f5ff
+## L19-19 1:b06cc5caf10c
+
+commit：3f8e3ca2c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 沒有註明的章敵人全滅就過關，所有章節索爾陣亡都算戰敗 | src src/battle/btl_turn.c:358-378 fd2_check_battle_end_condition；src src/field/chpost.c:288-301 fd2_chapter_18_post_action；src src/field/chpost.c:375-423 fd2_chapter_20_post_action；src src/field/chpost.c:526-540 fd2_chapter_23_post_action；src src/field/chpost.c:642-663 fd2_chapter_29_post_action；src src/field/chpost.c:696-714 fd2_chapter_30_post_action | 修改 | 原寫在「共用 handler 組」的 default post_action 一項，改成一句話，細節在 field.md；不做一般判定的第 18、20、23、29、30 章也都檢查索爾 |
+| 過關條件只寫與一般情形不同的，其餘是特點 | repo program_info/field.md | 修改 | 原說整欄「只寫與這兩點不同的條件」，但這一欄多半還寫援軍與寶物 |
 
-## L21-52 32:28dd49792cb3
+## L21-52 32:7d3d939f7f31
+
+commit：3f8e3ca2c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -60,7 +65,7 @@ commit：62d36e662
 | 第 11 章：結尾加入珊 | src src/field/chend1.c:580-587 fd2_chapter_11_end | 修改 | 原寫「end +14」 |
 | 第 11 章：獸人搶寶物；寶物 0 是星之眼 | data FDFIELD.DAT[31] | 修改 | 原來是「—」，補上 |
 | 第 12 章：結尾加入米亞斯多德，他陣亡就戰敗 | src src/field/chend1.c:615-643 fd2_chapter_12_end；src src/field/chpost.c:91-101 fd2_chapter_12_post_action | 修改 | 原寫「保護 char[0xE]」 |
-| 第 12 章：打倒獸人隊長引來兩批援軍 | src src/field/chevt1.c:1606-1628 fd2_chapter_event_handler_25__ch12_orc_captain_defeat；data FDFIELD.DAT[34] | 修改 | 原寫「cutscene 先於 dialog」，換成玩家看得到的特點 |
+| 第 12 章：打倒獸人隊長引來兩批敵方援軍 | src src/field/chevt1.c:1606-1628 fd2_chapter_event_handler_25__ch12_orc_captain_defeat；data FDFIELD.DAT[34] | 修改 | 原寫「cutscene 先於 dialog」，換成玩家看得到的特點 |
 | 第 13 章：結尾加入哈瓦特；精靈與哈瓦特的戰敗條件 | src src/field/chend1.c:666-673 fd2_chapter_13_end；src src/field/chpost.c:129-161 fd2_chapter_13_post_action | 修改 | 原寫「init 17 B / post_action 189 B 工作量倒置」；17 bytes 沒有算進共用的尾段，也不是最短的開場函式 |
 | 第 13 章：獸人搶寶物，寶物 8 是火之眼 | data FDFIELD.DAT[37] | 修改 | 原來沒有寫，補上 |
 | 第 14 章：踩到事件格後敵人才全部進攻 | src src/field/chevt1.c:1650-1660 fd2_chapter_event_handler_0a__ch14_first_time；data FDFIELD.DAT[40] | 修改 | 原寫「位置觸發援軍（tile-step）」，不正確；沒有援軍 |
@@ -86,7 +91,7 @@ commit：62d36e662
 | 第 24 章：四批援軍的回合 | src src/field/chevt2.c:335-349 fd2_chapter_event_handler_36__ch24_cinematic；data FDFIELD.DAT[70] | 修改 | 原寫開場的鏡頭與結尾的捲動（「30 章唯一」），換成影響戰鬥的特點；捲動見 chapter_24.md |
 | 第 25 章：結尾加入聖寇拉斯與亞齊梅吉 | src src/field/chend2.c:710-723 fd2_chapter_25_end | 修改 | 原寫「亞齊梅吉在 save 後 init（不進 template）」，不正確；0x24E79 之後直接把他加到隊伍名單 |
 | 第 25 章：聖寇拉斯陣亡就戰敗 | src src/field/chpost.c:563-573 fd2_chapter_25_post_action | 修改 | 原寫「char[0x10]」 |
-| 第 25 章：索爾打倒火龍得到炎龍劍 | src src/field/chevt2.c:383-402 fd2_chapter_event_handler_37__ch25_first_time；data FDFIELD.DAT[73] | 修改 | 原寫「init 4 連震 cutscene」，換成影響遊戲的特點 |
+| 第 25 章：索爾在火龍面前完成行動，火龍攻擊他，反擊打倒火龍就得到炎龍劍 | src src/field/chevt2.c:383-402 fd2_chapter_event_handler_37__ch25_first_time；ghidra 0x35433-0x35455 fd2_chapter_event_handler_37__ch25_first_time；data FDFIELD.DAT[73] | 修改 | 原寫「init 4 連震 cutscene」，換成影響遊戲的特點；火龍是友軍，玩家不能直接攻擊，觸發方式是在格子上完成行動（FDFIELD.DAT 第 73 筆 +0x33 是 37 01） |
 | 第 26 章：用控制中樞讓渥德加入 | src src/field/chevt2.c:616-662 fd2_chapter_event_handler_3d__ch26_ward_recruit；data FDFIELD.DAT[76] | 修改 | 原只寫「FDFIELD（渥德）」 |
 | 第 26 章：五個寶箱只能選一件武器；九批援軍 | src src/field/chevt2.c:501-539 fd2_chapter_event_handler_3a__ch26_pickup；src src/field/chevt2.c:459-466 fd2_chapter_event_handler_39__ch26_cinematic；data FDFIELD.DAT[76] | 修改 | 原寫「5 寶箱選 1 切 5 路線 dynamic dialog」，不正確 |
 | 第 26 章：結尾的對話與寶箱無關 | src src/field/chend2.c:785-839 fd2_chapter_26_end | 修改 | 結尾只看渥德有沒有加入（0x24F35、0x24FB6）；這一點寫在 chapter_26.md，索引不重複 |
@@ -116,7 +121,9 @@ commit：62d36e662
 | --- | --- | --- | --- |
 | 三章的兩種章名 | data FDTXT.DAT[0]；ext 攻略本 walkthrough.htm 的章名 | 保留 |  |
 
-## L67-67 1:473099014b60
+## L67-67 1:886eb288a6ac
+
+commit：3f8e3ca2c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -138,28 +145,35 @@ commit：62d36e662
 | --- | --- | --- | --- |
 | 標題 | repo chapters/_index.md | 保留 |  |
 
-## L79-83 5:a855c0e5fbcb
+## L79-86 8:80c966478433
+
+commit：3f8e3ca2c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 哈諾沒有加入的影響 | repo program_info/known_bugs.md | 修改 | 原來沒有寫，補上並連到正本 |
-| 凱麗決定第 15 章的對話 | src src/field/chinit.c:763-782 fd2_chapter_15_init；src src/field/chend1.c:759-769 fd2_chapter_15_end | 修改 | 原在一覽表第 15 章寫「含凱麗切兩線」 |
+| 哈諾、巴拿羅西亞、莎拉只在回合事件中加入，太早過關就不會加入 | src src/field/chevt1.c:171-194 fd2_chapter_event_handler_00__ch1_dialog_with_state；src src/field/chend1.c:21-27 fd2_chapter_01_end；src src/field/chevt1.c:1920-1928 fd2_chapter_event_handler_2e__ch19_reinforcement；src src/field/chend1.c:1033-1039 fd2_chapter_19_end；src src/field/chevt2.c:142-153 fd2_chapter_event_handler_32__ch22_sara_recruit；src src/field/chend2.c:392-429 fd2_chapter_22_end；repo program_info/known_bugs.md | 修改 | 原來沒有寫，補上並連到正本第 19 項；三章的結尾都沒有補上加入 |
+| 說話者不在戰場也不在隊伍名單中時，頭像變成索爾 | src src/battle/btl_turn.c:166-196 fd2_find_char_by_id_or_template；ghidra 0x12C77 fd2_find_char_by_id_or_template；repo program_info/known_bugs.md | 修改 | 原來只在哈諾那一列提到，現在凱麗、巴拿羅西亞與莎拉也寫，正本是第 33 項 |
+| 哈諾沒有加入時過場走錯人 | repo program_info/known_bugs.md | 修改 | 原來沒有寫，補上並連到正本第 36 項 |
+| 鐵諾沒有加入時，第 11 章開場的貝克威站在畫面外 | src src/rsrc/rsrc.c:322-347 fd2_load_chapter_battle_data；ghidra 0x10AE1-0x10B17 fd2_load_chapter_battle_data；data FDFIELD.DAT[32]+0x2；src src/field/chinit.c:613-629 fd2_chapter_11_init；repo program_info/known_bugs.md | 修改 | 原來沒有寫，補上；第 6 號留空而出場位置不跳過，單位 8 的貝克威用到我方第 8 個位置 (8,15)，視窗左緣在 x=10 |
+| 凱麗決定第 15 章的對話；她在第 14 章開場第 0 頁與第 16 章結尾第 4 頁的台詞沒有先檢查她在不在 | src src/field/chinit.c:763-782 fd2_chapter_15_init；src src/field/chend1.c:759-769 fd2_chapter_15_end；src src/field/chinit.c:728-735 fd2_chapter_14_init；src src/field/chend1.c:957-1007 fd2_chapter_16_end | 修改 | 原只寫第 15 章 |
 | 蜜蒂影響第 17、23 章 | src src/field/chinit.c:834-843 fd2_chapter_17_init；src src/field/chend1.c:810-854 fd2_chapter_17_end；src src/field/chend2.c:514-614 fd2_chapter_23_end | 修改 | 原分散在總表、一覽表與招募矩陣 |
+| 巴拿羅西亞在第 19、20、23、25 章有台詞，顯示前不檢查他在不在 | src src/field/chend1.c:1033-1039 fd2_chapter_19_end；src src/field/chend2.c:100-181 fd2_chapter_20_end；src src/field/chinit.c:980-1028 fd2_chapter_23_init；src src/field/chend2.c:514-614 fd2_chapter_23_end；src src/field/chinit.c:1094-1121 fd2_chapter_25_init；data FDTXT.DAT[20]；data FDTXT.DAT[23]；data FDTXT.DAT[25] | 修改 | 原來沒有寫，補上 |
+| 莎拉在第 24 章開場第 1 頁與結尾第 2 頁有台詞 | src src/field/chinit.c:1054-1071 fd2_chapter_24_init；src src/field/chend2.c:644-681 fd2_chapter_24_end；data FDTXT.DAT[24] | 修改 | 原來沒有寫，補上 |
 
-## L85-85 1:5c5ca8181302
+## L88-88 1:5c5ca8181302
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 第 17 章的寶物 1 是控制中樞，第 26 章用掉它 | data FDFIELD.DAT[49]；src src/field/chevt2.c:616-662 fd2_chapter_event_handler_3d__ch26_ward_recruit | 修改 | 原來沒有寫，補上 |
 
-## L89-89 1:421ad7061dd2
+## L92-92 1:421ad7061dd2
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 只有第 19～21 章共用開場函式，結尾函式每章一個 | src src/table/chtab.c:74-105 data_fd2_chapter_init_handler_table；src src/table/chtab.c:118-149 data_fd2_chapter_end_handler_table | 修改 | 原另有「共用 handler 組」一節；勝敗判定的共用在 field.md |
 | 勝敗判定函式 | repo program_info/field.md | 改成連結 | 原在總表的 post_action 欄，與 field.md 重複 |
 
-## L91-122 32:7700aaa874b3
+## L94-125 32:7700aaa874b3
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

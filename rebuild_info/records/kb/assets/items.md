@@ -106,7 +106,9 @@ commit：84e714f53
 | 天空之鑰是卡里斯加入與第 27 章後繼續的條件 | ghidra 0x247BE fd2_chapter_23_end；ghidra 0x25186 fd2_chapter_27_end | 修改 | 原寫「進入隱藏關物品」 |
 | 黃金徽章與五種之眼用來換取天空之鑰 | ghidra 0x2418A-0x24229 fd2_chapter_21_end | 修改 | 原也寫「進入隱藏關物品」；它們本身不決定劇情，要先換成天空之鑰 |
 
-## L287-300 12:058460844e60
+## L287-300 12:2aba05580726
+
+commit：3f8e3ca2c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -116,7 +118,7 @@ commit：84e714f53
 | 星之眼、暗之眼、火之眼是第 11、20、13 章的寶物 | data FDFIELD.DAT[31]+0x53；data FDFIELD.DAT[58]+0x68；data FDFIELD.DAT[37]+0x6b | 修改 | 新增來源欄；三處都有帶寶物屬性的地圖格指到 |
 | 光之眼是第 15 章敵人的掉落物，冰之眼是第 17 章水魔神的掉落物 | ghidra 0x52742-0x52747；ghidra 0x34F74 fd2_chapter_event_handler_27__ch15_eye_gem_drop；data FDFIELD.DAT[43]；data FDFIELD.DAT[49]；src src/field/chevt1.c:1785-1789 fd2_chapter_event_handler_29__ch17_eye_gem_drop | 修改 | 新增來源欄；兩筆出場紀錄的掉落物是事件 0x27 與 0x29 |
 | 天空之鑰影響第 23 章與第 27 章的結尾 | ghidra 0x247BE fd2_chapter_23_end；ghidra 0x25186 fd2_chapter_27_end | 保留 | |
-| 流程見 `chapters/_index.md` | repo chapters/_index.md | 改成連結 | 原連結沒有寫成 Markdown，並同時指到 `program_info/field.md`，那份沒有這項內容 |
+| 流程見 `chapters/_index.md` 的「跨章節隱藏機制鏈」 | repo chapters/_index.md | 改成連結 | 原連結只到檔案，補上標題的錨點；更早沒有寫成 Markdown，並同時指到 `program_info/field.md`，那份沒有這項內容 |
 
 ## L304-310 5:21981872adc9
 
