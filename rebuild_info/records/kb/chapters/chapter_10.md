@@ -20,7 +20,9 @@ commit：5d0bf652d
 | 萊汀陣亡也會加入，成長不保留 | ghidra 0x2376A-0x2377B fd2_chapter_10_end；ghidra 0x11555-0x1155F fd2_save_runtime_char_to_template | 修改 | 原文沒有寫；先寫回名單才加入，戰場上的紀錄被丟掉 |
 | 索菲亞帶著黃金徽章加入，用於第 21 章合成天空之鑰 | ghidra 0x61EA9-0x61EC0 data_fd2_battle_character_base_table；ghidra 0x1136B-0x1136F fd2_init_runtime_char_from_base_growth；src src/field/chend2.c:279-296 | 修改 | 原說黃金徽章只在對話中揭露，沒有寫怎麼得到；角色基礎值的攜帶道具第一格是 0xD1 |
 
-## L17-25 6:2107f4acdb87
+## L17-25 6:c1041c33120f
+
+commit：2ba2dd6c9
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -29,10 +31,12 @@ commit：5d0bf652d
 | 群組 1 由事件 0x20 在第 5 回合友軍行動前放置 | ghidra 0x34BEC-0x34BEE；data FDFIELD.DAT[28]+0x03-0x05；ghidra 0x1A4C5-0x1A4C7 fd2_run_full_turn_cycle | 修改 | 同上 |
 | 紀錄 50～59 的群組是 0xFF，不會出場 | data FDFIELD.DAT[28]+0x597-0x69A；src src/rsrc/rsrc.c:482-523 fd2_place_spawn_group_and_dump_tmp | 修改 | 原稱 0xFF 是 race_id 的「保留記錄」；+0x15 是出場群組，紀錄的單位是盜賊 LV5 |
 | 只是填滿名單的空位 | repo cut_content/_index.md | 改成連結 | 正本是排除清單的 C023 |
-| AI 類別 0、2、4 與旗標 0x80 的意義 | repo program_info/battle.md；src src/include/common.h:390-406 | 改成連結 | 原用 pass_turn、aggressive_physical 等舊名稱，意義也不對 |
+| AI 類別 0、2、4 與旗標 0x80 的意義；類別 2 會先移動再攻擊 | repo program_info/battle.md；src src/include/common.h:390-406；src src/battle/btl_aisc.c:566-650 fd2_ai_score_physical_attack | 改成連結 | 原用 pass_turn、aggressive_physical 等舊名稱，意義也不對；類別 2 的評分包含走得到的格子，所以寫明移動後打得到才出擊 |
 | 單位的數值 | repo assets/enemies.md；repo assets/characters.md | 改成連結 | 原以 enemy_data 編號列出 |
 
-## L27-53 21:662ab397514b
+## L27-53 21:b64fee912f08
+
+commit：2ba2dd6c9
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -41,6 +45,7 @@ commit：5d0bf652d
 | 我方：萊汀是紀錄 41，等級 18 | data FDFIELD.DAT[28]+0x4AD-0x4C6 | 修改 | 原表沒有列 |
 | 我方單位不使用 AI 類別 | src src/battle/btl_ai.c:37-63 fd2_npc_turn_phase_team1；ghidra 0x1D80B fd2_npc_turn_phase_team1；ghidra 0x1D8BA fd2_enemy_turn_phase_team0 | 修改 | 原文沒有寫；電腦只操作友軍與敵方 |
 | 單位編號的排列 | data FDFIELD.DAT[28]+0x01；src src/rsrc/rsrc.c:422-452 fd2_load_chapter_battle_data；src src/rsrc/rsrc.c:499-514 fd2_place_spawn_group_and_dump_tmp | 修改 | 原文只寫 `chars[0x32]` 等；我方 11 格，其餘依放置的順序接在後面 |
+| 單位 6 保留給鐵諾，隊員不足時最後面的編號空著 | ghidra 0x10AE1-0x10B13 fd2_load_chapter_battle_data | 修改 | 原文沒有寫；第 14 章之前，第 6 格輪到的不是鐵諾就填成陣亡的空單位 |
 
 ## L57-83 25:4dd1a0db286f
 
@@ -55,36 +60,39 @@ commit：5d0bf652d
 | --- | --- | --- | --- |
 | 第 8 筆是第 10 章出戰前的城鎮，三家店的內容與熱鍵 | ghidra 0x62485-0x624A3 data_fd2_chapter_town_metadata_table；ghidra 0x4E4B9 fd2_get_chapter_town_metadata_entry；ghidra 0x526B9 data_fd2_chapter_no_town_flag_table；run `python tools/kb_overhaul/gen_ch_shops.py --chapter 10` | 修改 | 原列的是第 9 筆，也就是第 11 章的商店，熱鍵寫成 Shift+F10 |
 
-## L95-108 14:b96d0175485c
+## L95-109 15:ad0fbb069e54
+
+commit：2ba2dd6c9
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 勝敗條件 | repo program_info/field.md；ghidra 0x20707-0x2073C fd2_chapter_10_post_action | 改成連結 | 原在「特殊機制」與「Post-action handler」各寫一次 |
-| 兩名人質的位置，麻痺 100 回合，結尾才解除 | data FDFIELD.DAT[29]；ghidra 0x33346-0x3335E fd2_chapter_10_init；ghidra 0x2366A, 0x2367F fd2_chapter_10_end | 修改 | 原把「麻痺」寫成「麻痹」，並解釋沒有睡眠狀態；後者與這一章無關，刪去 |
+| 兩名人質的位置，麻痺 100 回合，正常情形下整場不能行動，結尾解除 | data FDFIELD.DAT[29]；ghidra 0x33346-0x3335E fd2_chapter_10_init；ghidra 0x2366A, 0x2367F fd2_chapter_10_end；ghidra 0x1A97F-0x1A9A8 fd2_tick_status_effects_and_show_messages；ghidra 0x61A90-0x61A96 data_fd2_battle_spell_effect_table；src src/spell/spelleff.c:433-475 fd2_cast_status_cure_spell | 修改 | 結尾不是唯一會解除的地方：麻痺每回合減 1，滿 100 回合就自行恢復，袪麻術也能對友軍使用，所以寫「正常情形下」。原把「麻痺」寫成「麻痹」，並解釋沒有睡眠狀態；後者與這一章無關，刪去 |
 | 援軍到了之後仍要保護人質 | ghidra 0x20716-0x20732 fd2_chapter_10_post_action | 修改 | 原寫「需保護到援軍抵達」；戰敗的檢查沒有回合條件 |
 | 兩名黑暗戰士先走到 (8,10)、(22,10) 不攻擊，第 20 回合起主動攻擊 | data FDFIELD.DAT[28]+0x9D-0xD0；data FDFIELD.DAT[29]；src src/battle/btl_ai.c:717-725 fd2_enemy_turn_action_dispatcher；ghidra 0x34C4F-0x34C67 fd2_chapter_event_handler_21__ch10_dialog_with_state | 修改 | 原事件表只寫 dialog_with_state，沒有寫改了誰 |
 | 希莉亞陣亡也以滿 HP 進入下一章 | ghidra 0x23698-0x236A2 fd2_chapter_10_end；ghidra 0x1158E-0x1159F fd2_save_runtime_char_to_template | 修改 | 原只寫「revive char[5]」，沒有寫是誰與結果 |
 | 萊汀的成長與道具消失 | repo program_info/known_bugs.md | 改成連結 | 原文沒有寫 |
 | 騎兵打倒敵人時掉落物拿不到 | repo program_info/known_bugs.md | 改成連結 | 原文沒有寫；騎兵是友軍，AI 類別 0 會主動攻擊 |
 | 地魔神死於中毒時沒有遺言 | repo program_info/known_bugs.md | 改成連結 | 原文沒有寫 |
+| 騎兵的攻擊可能讓敵人升級 | repo program_info/known_bugs.md | 改成連結 | 原文沒有寫；騎兵會主動攻擊敵人 |
 | 哈諾不在時結尾走錯人 | repo program_info/known_bugs.md | 改成連結 | 原文沒有寫 |
 | 沒有用到的大火球 | repo cut_content/story.md | 改成連結 | 原文沒有寫 |
 
-## L114-119 5:e8412c434a90
+## L115-120 5:e8412c434a90
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 開場與結尾函式的位址與大小 | ghidra 0x3332B-0x33366 fd2_chapter_10_init；ghidra 0x235F9-0x2378F fd2_chapter_10_end | 保留 |  |
 | 開場的最後兩步跳到別章的函式執行 | ghidra 0x33362 fd2_chapter_10_init；ghidra 0x3344D-0x33466 fd2_chapter_12_init；ghidra 0x33206-0x33214 fd2_chapter_07_init；ghidra 0x33140-0x33142 fd2_chapter_05_init | 修改 | 原文沒有寫 |
 
-## L123-127 5:a913dc0ef66b
+## L124-128 5:a913dc0ef66b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 開場的步驟、順序與參數 | ghidra 0x3332B-0x33362 fd2_chapter_10_init；src src/field/chinit.c:573-588 fd2_chapter_10_init | 保留 |  |
 | 視窗移到地魔神所在的地方 | data FDFIELD.DAT[29]；src src/include/gfx.h:44,66 | 修改 | 原只寫參數；地魔神在 (15,4)，在視窗的範圍內 |
 
-## L131-142 12:6b70f650b5be
+## L132-143 12:6b70f650b5be
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -94,7 +102,7 @@ commit：5d0bf652d
 | 視窗、對話、寫回名單、兩人加入、章節加 1 | ghidra 0x236A6-0x23783 fd2_chapter_10_end | 保留 |  |
 | 過場腳本 0x25：單位 5 往上走 1 格 | ghidra 0x6286C-0x6286F；ghidra 0x62D7B-0x62D7F | 修改 | 原只列編號 |
 
-## L146-156 9:287386838109
+## L147-157 9:287386838109
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -102,7 +110,7 @@ commit：5d0bf652d
 | 第 0 頁由開場、第 4、5 頁由結尾顯示 | ghidra 0x33464 fd2_chapter_12_init；ghidra 0x3320C fd2_chapter_07_init；ghidra 0x23727, 0x23762 fd2_chapter_10_end | 保留 |  |
 | 第 1～3 頁由哪個事件顯示 | ghidra 0x34BE2-0x34C15；ghidra 0x34C3F-0x34C47 fd2_chapter_event_handler_21__ch10_dialog_with_state；ghidra 0x34C71 fd2_chapter_event_handler_22__ch10_boss_defeat；ghidra 0x3491D-0x3491F | 修改 | 原把第 2、3 頁都說成地魔神戰敗的對話；第 2 頁是第 20 回合下令殺國王，只有第 3 頁是戰敗 |
 
-## L160-170 9:fcc0ec56c3ae
+## L161-171 9:fcc0ec56c3ae
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -113,7 +121,7 @@ commit：5d0bf652d
 | 事件 0x22 的內容 | ghidra 0x34C6C-0x34C71 fd2_chapter_event_handler_22__ch10_boss_defeat；ghidra 0x51C19 data_fd2_chapter_event_handler_table | 修改 | 原表沒有列 |
 | 不檢查說話的人是否還活著 | ghidra 0x34BE2-0x34C6B；src src/dialog/dialog.c:233-247 fd2_display_dialog_scene；src src/battle/btl_turn.c:166-200 fd2_find_char_by_id_or_template | 修改 | 原文沒有寫；地魔神以單位編號 0xB 指定，萊汀以角色編號指定，倒下後資料仍在 |
 
-## L174-606 422:d9c95a369410
+## L175-607 422:d9c95a369410
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
