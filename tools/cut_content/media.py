@@ -101,9 +101,8 @@ class Item(NamedTuple):
 
 
 def named(point: str) -> tuple[list[Item], list[str]]:
-    """The items the 素材 point of an entry names, and those that do not say which file or entry they are in
-    or whose range runs downwards. What stands
-    in brackets only describes."""
+    """The items the 素材 point of an entry names, and those that do not say which file or entry they are in or whose
+    range runs downwards. What stands in brackets only describes."""
     out: list[Item] = []
     stray: list[str] = []
     plain = without_brackets(point)
@@ -129,6 +128,7 @@ def named(point: str) -> tuple[list[Item], list[str]]:
         numbers, what = (m[2], m[3]) if m[2] else (m[5], m[4])
         if not spread(numbers):
             stray.append(m[0])
+            used = True
             continue
         if what in GROUPS:
             if used:
