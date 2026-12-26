@@ -1,124 +1,145 @@
 # 第 9 章 — 騎士的抉擇
 
-希莉亞與禁衛軍隊長萊汀正面交鋒；戰後揭露葛雷大臣陰謀，國王被擄。
+希莉亞帶索爾一行進城求見國王，禁衛軍隊長萊汀卻奉命率軍捉拿他們。萊汀被打敗之後，才明白自己受了葛雷的欺騙；
+葛雷派來的騎兵隨即要逮捕他，他便與眾人並肩作戰。戰後衛兵來報葛雷被殺，萊汀先進王城探查。
 
 ## 加入角色
 
-無 init 加入。End handler 復活 char[11]（ch9 init 已預初始化但 marked dead 的角色）。
+沒有。萊汀被打敗後成為由電腦操作的友軍，要到第 10 章結束時才加入隊伍（0x2377B）。
 
 ## 敵人配置
 
-本章 FDFIELD entry 25 共 37 個會生成的 spawn 記錄（另有 23 筆 race_id 0xFF 保留記錄不生成）。含初始佈署與各回合援軍波次（波次時序見 §FDFIELD event script）。
+出場紀錄在 FDFIELD.DAT 第 25 筆，共 60 筆。各出場群組的時機：
 
-| enemy_data | 敵人 | 等級 | 數量 | AI |
-|---|---|---|---|---|
-| 50 | 萊汀 | LV18 | ×1 | aggressive_physical |
-| 15 | 突擊騎兵 | LV14 | ×2 | aggressive_physical |
-| 10 | 鎧甲武士 | LV8 | ×6 | aggressive_physical |
-| 22 | 魔法師 | LV11 | ×6 | aggressive_physical |
-| 25 | 僧侶 | LV11 | ×4 | aggressive_physical |
-| 19 | 弓箭手 | LV12 | ×4 | aggressive_physical |
-| 15 | 突擊騎兵 | LV16 | ×1 | default_attacker |
-| 14 | 騎兵 | LV14 | ×4 | default_attacker |
-| 10 | 鎧甲武士 | LV10 | ×6 | default_attacker |
-| 19 | 弓箭手 | LV14 | ×2 | default_attacker |
-| 8 | 士兵 | LV5 | ×1 | default_attacker |
+- 群組 0：載入戰場時。
+- 群組 1：打倒萊汀時，由事件 0x1E 放置（0x34B19），出現在地圖上緣中央。
+- 群組 2、3：打倒萊汀之後的下一回合與再下一回合，都在敵方行動前，由事件 0x1F 放置（0x34B71），出現在地圖的左右兩側。
+- 群組 4：結尾函式放置（0x235E2），是來報信的衛兵，不參加戰鬥。
+
+紀錄 37～59 的群組是 0xFF，沒有任何函式放置，只是填滿名單的空位，見 [cut_content 的排除清單](../cut_content/_index.md#排除清單)。
+
+表中的 AI 類別 2 只攻擊打得到的對手，打不到就留在原地；0 會主動找對手攻擊；加 0x80 的會優先得到回復道具，見
+[battle.md](../program_info/battle.md#ai-類別)。打倒萊汀會改變類別，見[事件](#事件)。單位的數值見
+[enemies.md](../assets/enemies.md)。
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 |
+|---|---|---|---|---|---|
+| 0 | 0 | 萊汀 (0x76) | 18 | 1 | 2 + 0x80 |
+| 0 | 1～2 | 突擊騎兵 (0x53) | 14 | 2 | 2 |
+| 0 | 3～8 | 鎧甲武士 (0x4E) | 8 | 6 | 2 |
+| 0 | 9～14 | 魔法師 (0x5A) | 11 | 6 | 2 |
+| 0 | 15～18 | 僧侶 (0x5D) | 11 | 4 | 2 |
+| 0 | 19～22 | 弓箭手 (0x57) | 12 | 4 | 2 |
+| 1 | 23 | 突擊騎兵 (0x53) | 16 | 1 | 0 |
+| 1 | 24～27 | 騎兵 (0x52) | 14 | 4 | 0 |
+| 2 | 28～33 | 鎧甲武士 (0x4E) | 10 | 6 | 0 |
+| 3 | 34～35 | 弓箭手 (0x57) | 14 | 2 | 0 |
+| 4 | 36 | 士兵 (0x4C) | 5 | 1 | 0 |
+
+戰場上的單位編號：0～0xA 是我方隊員（鐵諾不在隊伍中時單位 6 空著，0x10AE1），0xB 是萊汀，0xC～0x21 是群組 0 的其餘敵人。
+之後的單位依出場的先後接著編號：群組 1 是 0x22～0x26，群組 2 是 0x27～0x2C，群組 3 是 0x2D～0x2E，報信的衛兵是 0x2F。
 
 ## 寶物
 
-地圖寶物（走上寶物 tile 拾取，來源 FDFIELD tile_pickup 表）：
+| 寶物 | 位置 | 種類 | 內容 |
+|---|---|---|---|
+| 0 | (6,4) | 寶箱 | 生命之實 (0x5E) |
+| 1 | (18,4) | 寶箱 | 魔力水晶 (0x5F) |
+| 2 | (12,17) | 寶箱 | 5000 元 |
+| 3 | (8,31) | 寶箱 | 回復劑 (0xC1) |
+| 4 | (16,31) | 寶箱 | 解毒劑 (0xC4) |
+| 5 | (12,9) | 埋藏 | 精靈披風 (0x82) |
 
-- 道具：生命之實 (0x5E)、魔力水晶 (0x5F)、回復劑 (0xC1)、解毒劑 (0xC4)、精靈披風 (0x82)
-- 金錢：5000
+擊倒單位：
 
-敵人掉落（擊殺帶有掉落的敵人可得）：
-
-- 道具：回復劑 (0xC1)、速度藥水 (0xC8)、紅寶石 (0xCA)、魔法水 (0xCE)
-- 金錢：1000
+| 紀錄 | 單位 | 出場群組 | 掉落 |
+|---|---|---|---|
+| 0 | 萊汀 (0x76) | 0 | 事件 0x1E |
+| 5 | 鎧甲武士 (0x4E) | 0 | 紅寶石 (0xCA) |
+| 7 | 鎧甲武士 (0x4E) | 0 | 魔法水 (0xCE) |
+| 18 | 僧侶 (0x5D) | 0 | 1000 元 |
+| 19 | 弓箭手 (0x57) | 0 | 回復劑 (0xC1) |
+| 22 | 弓箭手 (0x57) | 0 | 速度藥水 (0xC8) |
 
 ## 商店
 
-story 章，城鎮主選單提供武器店 / 道具店，另有以隱藏熱鍵（Alt+F9）開啟的神秘商店。品項（chapter_town_metadata entry 8）：
+出戰前的城鎮（`data_fd2_chapter_town_metadata_table` 第 7 筆）：
 
-- **武器店**：巨劍 (0x03)、戰鎚 (0x23)、黑暗弓 (0x2E)、巨鎚 (0x36)、鐵爪 (0x3F)、魔法皮甲 (0x87)、鱗甲 (0x92)、祭師袍 (0xA7)
-- **道具店**：草藥 (0xC0)、回復劑 (0xC1)、解毒劑 (0xC4)
-- **神秘商店（Alt+F9）**：生命之實 (0x5E)、魔力水晶 (0x5F)
+- **武器店**：巨劍 (0x03)、長戟 (0x16)、戰鎚 (0x23)、黑暗弓 (0x2E)、鐵爪 (0x3F)、魔法皮甲 (0x87)、鱗甲 (0x92)、武鬥裝 (0xAD)
+- **道具店**：藥草 (0xC0)、回復劑 (0xC1)
+- **神秘商店**（游標停在出口時按 Ctrl+F8）：再生藥 (0xC2)、魔法水 (0xCE)
 
 ## 特殊機制
 
-- **Init 強制面朝 north**：`fd2_chapter_09_init` 進入對話前，迴圈把前 11 個 char（`runtime_char_array[0..0xA]`）的 sprite facing 全設為 2 (north)，作為章首 cutscene 排隊的視覺效果。
-- **萊汀被打敗援軍出場（reinforcement state machine）**：攻略「萊汀被打敗時敵方騎兵援軍立即出現在上方」由 FDFIELD turn-event hook 觸發，落到 `fd2_chapter_event_handler_1f__ch9_reinforcement @ 0x34B5D`。此 handler 每次被觸發時，讀當前 `chapter_event_state[0x10]` 當出場群組交給 `fd2_place_spawn_group_and_dump_tmp`，讓該群組的援軍進場，接著把該 flag 遞增 1，形成一個從出場群組 0 起算、逐波推進的援軍 state machine。起始值 `chapter_event_state[0x10] = 0` 由 `fd2_init_battle_state_for_chapter @ 0x205DA` 內的 `memset(chapter_event_state, 0, 0x20)` 統一清 0（全章共用），`fd2_chapter_09_init` 本身不對此 flag 設值。
-- **勝負條件**：default — 全敵死 = 勝、索爾（char_id 0）死 = 負。
+- **勝敗條件**：只用一般判定，敵人全滅就過關，索爾陣亡就戰敗，見 [field.md](../program_info/field.md#各章的條件)。
+  萊汀成為友軍之後陣亡，不影響勝敗。
+- **打倒萊汀才會驚動全軍**：在那之前，群組 0 的敵人都留在原地，只攻擊打得到的對手；之後全部主動進攻，援軍也接連出現。
+- **援軍可以避開**：打倒萊汀之後，搶在下一批援軍出場前消滅場上所有敵人，就直接過關，還沒出場的援軍不再出現。
+- **打倒萊汀沒有經驗值**：事件函式把這一擊的經驗值清成 0（0x34B48）。
+- **原版 bug**：萊汀死於中毒時，不會變成友軍，援軍也不出現，見
+  [known_bugs.md](../program_info/known_bugs.md#5-敵人死於中毒時不處理掉落)。
+- **原版 bug**：萊汀成為友軍之後打倒的敵人，身上的道具與金錢拿不到，見
+  [known_bugs.md](../program_info/known_bugs.md#7-友軍打倒敵人時道具與金錢消失)。
+- **原版 bug**：群組 2、3 沒有都出場就過關時，結尾報信的衛兵不會走進場，見
+  [known_bugs.md](../program_info/known_bugs.md#35-結尾新登場的人沒有走進場)。
+- **原版 bug**：哈諾沒有加入隊伍時，開場走上前的不是希莉亞，見
+  [known_bugs.md](../program_info/known_bugs.md#36-哈諾沒有加入時過場走錯人)。
 
-## Handler 流程
+## 程式流程
 
-### Function 位址
+### 函式
 
-| 角色 | 位址 | 大小 |
+| 用途 | 函式 | 大小 |
 |---|---|---|
-| Init | `fd2_chapter_09_init @ 0x0003327D` | 174 B |
-| End | `fd2_chapter_09_end @ 0x000235BC` | 61 B |
-| Post-action | `fd2_check_battle_end_default_handler @ 0x000205B4` | (default) |
-| BGM (player turn) | `data_fd2_audio_per_chapter_player_turn_bgm_track[8]` | |
-| BGM (enemy turn) | `data_fd2_audio_per_chapter_enemy_turn_bgm_track[8]` | |
+| 開場 | `fd2_chapter_09_init` @ 0x3327D | 174 bytes |
+| 結尾 | `fd2_chapter_09_end` @ 0x235BC | 61 bytes |
 
-### Init handler
+結尾函式在最後跳進第 4 章的結尾函式（0x235F4 跳到 0x231C6），共用顯示第 4 頁以後的部分；這一段不算在上面的大小內。
 
-1. `fd2_init_battle_state_for_chapter`
-2. 迴圈：`runtime_char_array[0..0xA].pSprite_state[1] = 2` — 前 11 個 char 全部面朝 north
-3. `fd2_pan_cursor_and_window(6, 0)`
-4. `fd2_display_dialog_scene(page=0)` + `fd2_cutscene_event_trigger(0x23)`
-5. `fd2_display_dialog_scene(page=1)`
-6. `fd2_pan_cursor_to_char(0)` + `fd2_clear_all_chars_facing`
+### 開場函式
 
-### Dialog page 引用
+1. `fd2_init_battle_state_for_chapter` 載入戰場，放好我方隊員與群組 0。
+2. 單位 0～0xA（我方隊員）全部面向上方。
+3. `fd2_pan_cursor_and_window(6, 0)` 把視窗左上角移到 (6,0)。
+4. 顯示第 0 頁：希莉亞說交給她處理。
+5. 隱藏游標，`fd2_cutscene_event_trigger(0x23)`：單位 5（希莉亞）往上走 3 格。
+6. 顯示第 1 頁：希莉亞與萊汀談判破裂。
+7. `fd2_pan_cursor_to_char(0)` 把游標移到索爾身上，`fd2_clear_all_chars_facing` 讓所有單位面向下方。
 
-| 來源 | FDTXT entry | Pages |
+### 結尾函式
+
+1. 清除單位 0xB（萊汀）的所有旗標，所以他即使已經陣亡，也會重新出現。
+2. `fd2_pan_cursor_and_window(6, 1)` 把視窗左上角移到 (6,1)。
+3. `fd2_place_spawn_group_and_dump_tmp(4)` 讓衛兵在 (12,0) 出場，這時還在畫面外。
+4. `fd2_cutscene_event_trigger(0x24)`：單位 0x2F（衛兵）往下走 5 格。
+5. 顯示第 4 頁：衛兵報告葛雷被殺，萊汀決定先進王城。
+6. `fd2_save_runtime_char_to_template` 把戰場上的狀態寫回隊伍名單。
+7. `data_fd2_chapter_current_chapter_id` 加 1，進入第 10 章。
+
+### 對話頁的來源
+
+本章的對話是 FDTXT.DAT 第 9 筆，共 5 頁：
+
+| 頁 | 顯示的時機 | 位址 |
 |---|---|---|
-| Init | 9 | 0, 1 |
-| End | 9 | 4 |
+| 0、1 | 開場函式 | 0x332D7、0x33312 |
+| 2、3 | 打倒萊汀，事件 0x1E，兩頁之間群組 1 出場 | 0x34B0F、0x34B40 |
+| 4 | 結尾函式 | 0x231E5 |
 
-### char_id 初始化序列
+## 事件
 
-Init handler 內無 `fd2_init_runtime_char_from_base_growth` 呼叫。End handler 透過 `runtime_char_array[0xB].bFlags = 0` 復活 char[11]（非新加入；ch9 init 已預初始化但 marked dead）。
+戰場設定是 FDFIELD.DAT 第 25 筆，有兩個回合事件與一個擊倒事件，沒有踩格與調查寶物格的事件。觸發的方式見
+[field.md](../program_info/field.md#劇情事件怎麼觸發)。
 
-### Cutscene events
+| 編號 | 觸發時機 | 函式 | 做的事 |
+|---|---|---|---|
+| 0x1E | 打倒萊汀 | `fd2_chapter_event_handler_1e__ch9_laiten_defeat` @ 0x34A7A | 群組 0 的其餘敵人（0xC～0x21）改成 AI 類別 0，並排定事件 0x1F 在下一回合與再下一回合觸發。萊汀在原地復活成友軍，換成角色 0x06，HP 1，AI 類別 0 + 0x80，不再帶有掉落。顯示第 2 頁，放置群組 1，再顯示第 3 頁。最後把下一批援軍設成群組 2 |
+| 0x1F | 打倒萊汀之後的下一回合與再下一回合，敵方行動前 | `fd2_chapter_event_handler_1f__ch9_reinforcement` @ 0x34B5D | 第一次放置群組 2，第二次放置群組 3。視窗依序移到 (0,0)、(12,0)、(12,11)、(0,11)，各停 200 毫秒，讓玩家看到援軍出現的地方。沒有對話 |
 
-`0x23` (init)、`0x24` (end)。每 event 對應 `data_fd2_chapter_cutscene_event_script_ptr_table_106[event_id] @ 0x627D8` 的 walk-animation script。
-
-### Post-action handler
-
-`data_fd2_chapter_post_action_handler_table[8]` 指向 `fd2_check_battle_end_default_handler` — 全敵死 = win，索爾（char_id 0）死 = lose。攻略「萊汀被打敗時敵方騎兵援軍立即出現」由 FDFIELD event 處理，不在 post-action handler。
-
-### End handler events
-
-`fd2_chapter_09_end @ 0x235BC`：
-
-1. `runtime_char_array[0xB].bFlags = 0` — 復活 char[11]（清死亡 flag）
-2. `fd2_pan_cursor_and_window(6, 1)` + `fd2_place_spawn_group_and_dump_tmp(4)`
-3. `fd2_cutscene_event_trigger(0x24)`
-4. `fd2_display_dialog_scene(page=4)`
-5. `fd2_save_runtime_char_to_template`
-6. `current_chapter_id += 1`
-
-無 `fd2_init_runtime_char_from_base_growth` — char[11] 是 revive 而非新加入。
-
-## FDFIELD event script
-
-FDFIELD entry idx **25**（= chapter_id × 3 + 1, chapter_id = 8），entry size 1691 bytes，party_member_count = 11，char_spawn_count = 60。header layout 見 `resource_info/fdfield.md`。
-
-turn-event hook table：2 / 16 hook entries active（其餘 14 為 sentinel）：
-
-| turn | phase | event_code | handler 位址 | 語意 |
-|---|---|---|---|---|
-| 0xFF | 0 (enemy_turn_intro) | 0x1F | `0x00034B5D` | turn=0xFF dormant entry — 不會在初始 hook table 狀態下 fire |
-| 0xFF | 0 (enemy_turn_intro) | 0x1F | `0x00034B5D` | 同上 dormant entry |
-
-兩筆 hook 皆指向 `fd2_chapter_event_handler_1f__ch9_reinforcement @ 0x34B5D`（援軍 state machine，見 §特殊機制）。`fd2_fire_chapter_turn_events_for_phase` 比對 `turn == data_fd2_battle_turn_counter`，0xFF 只有第 255 回合才符合，故初始狀態下不 fire。觸發機制：兩筆 turn-event hook 初始 turn=0xFF（dormant），`fd2_chapter_event_handler_1f__ch9_reinforcement` 實際經 shared `consequence_table[0x1F]` 觸發（ch9 的 tile-step-event 表 16 筆全為 sentinel，無 ch9 專屬 tile-step handler 改寫 turn byte；arm 者為 kill-drop handler `fd2_chapter_event_handler_1e__ch9_laiten_defeat @ 0x34A7A`——萊汀陣亡時經 kill-drop 路徑改寫這兩筆 hook 的 turn byte（+3/+6），使 0x1F 下一回合 fire。故 ch9 也有執行期改寫 turn byte 的機制，只是經 kill-drop 路徑而非 tile-step，並非僅 ch27/28/29 才有）。
+事件 0x1F 的兩個項目在檔案中的回合都是 0xFF，由事件 0x1E 寫入實際的回合（0x34AB4、0x34AC5），見
+[field.md](../program_info/field.md#執行中排定的回合事件)。
 
 ## 對話
-
-對話文字共 5 pages（page 0–4），來自 FDTXT.DAT entry 9（entry = chapter_id + 1）。Init handler 引用 page 0、1，End handler 引用 page 4。
 
 ### Page 0
 
