@@ -188,10 +188,22 @@ class Unit(unittest.TestCase):
                                                "rebuild_info/records/review/static_only.tsv",
                                                "rebuild_info/records/review/_index.md",
                                                "rebuild_info/records/functions/fd2_b.md"}), {"fd2_a"})
-        # the real records: what the real specs track is counted and so never a gap; a plain function is not counted
+        # the real records, read here line by line; what the real specs track is never a gap, whether it is
+        # counted or a function a spec only adds the arguments of
+        want = {}
+        for p in sorted((REPO / Q.FUNCTION_RECORDS).glob("fd2_*.md")):
+            sec, first = None, {}
+            for ln in p.read_text(encoding="utf-8").splitlines():
+                if ln.startswith("## "):
+                    sec = ln[3:]
+                elif ln.startswith("- "):
+                    first.setdefault(sec, ln[2])
+            want[p.stem] = "是" in (first["手寫組語函式"], first["時序敏感"])
+        self.assertEqual({f: Q.counted(REPO, f) for f in want}, want)
         real = Q.tracked_functions(REPO)
         self.assertIn("fd2_blit_money_digit_sprite", real)
-        self.assertTrue(all(Q.counted(REPO, f) for f in real), sorted(f for f in real if not Q.counted(REPO, f)))
+        self.assertTrue(Q.counted(REPO, "fd2_blit_money_digit_sprite"))
+        self.assertFalse(Q.counted(REPO, "fd2_cursor_move_up"))
         self.assertEqual(Q.count_gaps(REPO, real | {"fd2_cursor_move_up"}, set()), [])
 
     def test_layer2_pending(self):
