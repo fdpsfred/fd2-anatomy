@@ -37,8 +37,8 @@ void fd2_chapter_01_end(void)
  *   - check runtime chars 5..0xA, the six allied villagers of this
  *     battlefield, for the dead flag; the scan does not stop at the first
  *     dead one;
- *   - all alive: dialog page 6, then the first player char receives a
- *     力量藥水 (ITEM_POWER_POTION); someone dead: dialog page 7 only;
+ *   - all alive: dialog page 6, then the first player unit with a free item
+ *     slot gets a 力量藥水 (ITEM_POWER_POTION); someone dead: page 7 only;
  *   - pan the view window to (0xE, 2); the characters of spawn group 4
  *     (spawn records whose spawn_group byte is 4, see
  *     fd2_place_spawn_group_and_dump_tmp) enter the battlefield;

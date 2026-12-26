@@ -1144,10 +1144,10 @@ void fd2_chapter_event_handler_19__ch7_first_time(uint32 event_arg)
  * ai_class are kept) and set entry 0x10 of the tile event fired-flag
  * array. An enemy stepping on the tile does nothing.
  *
- * Runs as idx 0x1A of the per-event handler table at 0x51B91. On the
- * tile-event path fd2_handle_tile_event_interaction passes the index of
- * the runtime_char that stepped on the tile (PUSH EBP @ 0x19510); the
- * turn-event path passes 0. The fired flag at index 0x10 of the tile
+ * Runs as idx 0x1A of the per-event handler table at 0x51B91.
+ * fd2_check_tile_event_post_action latches the event and the loop that
+ * lets a unit act then calls the handler with the runtime_char index of
+ * that unit (0x1198A-0x119A3). The fired flag at index 0x10 of the tile
  * event fired-flag array is what gates
  * fd2_chapter_event_handler_19__ch7_first_time.
  * ---------------------------------------------------------------- */
@@ -1331,10 +1331,10 @@ void fd2_chapter_event_handler_1e__ch9_laiten_defeat(uint32 event_arg)
  * (data_fd2_chapter_event_state_ptr). Its current value is
  * the spawn group handed to fd2_place_spawn_group_and_dump_tmp, then
  * it is incremented so the next call brings in the following group. The
- * view then pans to the four corners of the map in the order top-left,
- * top-right, bottom-right, bottom-left (window origins in tiles; 0xC and
- * 0xB are the right and bottom origins on the chapter 9 map), holding
- * 200 ms at each. No dialog and no state change besides the counter.
+ * view then pans to the window origins (0,0), (0xC,0), (0xC,0xB) and
+ * (0,0xB) in tiles, holding 200 ms at each. Those are the four corners of
+ * the upper part of the map; the bottom origin of the map is 0x1C, so its
+ * lower part is not shown. No dialog; only the counter changes.
  *
  * The body never reads event_arg (uniform 1-arg cdecl of the dispatch
  * table). The original reloads the pointer global after the call and

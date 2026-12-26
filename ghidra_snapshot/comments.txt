@@ -7488,8 +7488,8 @@ Steps:
   - check runtime chars 5..0xA, the six allied villagers of this
     battlefield, for the dead flag; the scan does not stop at the first
     dead one;
-  - all alive: dialog page 6, then the first player char receives a
-    力量藥水 (ITEM_POWER_POTION); someone dead: dialog page 7 only;
+  - all alive: dialog page 6, then the first player unit with a free item
+    slot gets a 力量藥水 (ITEM_POWER_POTION); someone dead: page 7 only;
   - pan the view window to (0xE, 2); the characters of spawn group 4
     (spawn records whose spawn_group byte is 4, see
     fd2_place_spawn_group_and_dump_tmp) enter the battlefield;
@@ -13661,10 +13661,10 @@ slots) to AI_CLASS_ATTACK_SEEK_ADVANCE (class 0; the flag bits of
 ai_class are kept) and set entry 0x10 of the tile event fired-flag
 array. An enemy stepping on the tile does nothing.
 
-Runs as idx 0x1A of the per-event handler table at 0x51B91. On the
-tile-event path fd2_handle_tile_event_interaction passes the index of
-the runtime_char that stepped on the tile (PUSH EBP @ 0x19510); the
-turn-event path passes 0. The fired flag at index 0x10 of the tile
+Runs as idx 0x1A of the per-event handler table at 0x51B91.
+fd2_check_tile_event_post_action latches the event and the loop that
+lets a unit act then calls the handler with the runtime_char index of
+that unit (0x1198A-0x119A3). The fired flag at index 0x10 of the tile
 event fired-flag array is what gates
 fd2_chapter_event_handler_19__ch7_first_time.
 
@@ -13775,10 +13775,10 @@ The wave counter is byte [0x10] of the per-chapter event state block
 (data_fd2_chapter_event_state_ptr). Its current value is
 the spawn group handed to fd2_place_spawn_group_and_dump_tmp, then
 it is incremented so the next call brings in the following group. The
-view then pans to the four corners of the map in the order top-left,
-top-right, bottom-right, bottom-left (window origins in tiles; 0xC and
-0xB are the right and bottom origins on the chapter 9 map), holding
-200 ms at each. No dialog and no state change besides the counter.
+view then pans to the window origins (0,0), (0xC,0), (0xC,0xB) and
+(0,0xB) in tiles, holding 200 ms at each. Those are the four corners of
+the upper part of the map; the bottom origin of the map is 0x1C, so its
+lower part is not shown. No dialog; only the counter changes.
 
 The body never reads event_arg (uniform 1-arg cdecl of the dispatch
 table). The original reloads the pointer global after the call and
@@ -14493,19 +14493,19 @@ No instruction in the original calls 0x353CC. It is entered three ways:
 === 000353da [PLATE]
 fd2_chapter_event_handler_37__ch25_first_time @ 0x353DA
 
-Chapter 25 tile event: the first time the unit at runtime_char index 0
-steps on it, unit 0x11 attacks it, and if unit 0x11 dies in that fight
-the event is used up and unit 0 receives the item drop
-ITEM_FLAME_DRAGON_SWORD.
+Chapter 25 tile event: whenever unit 0 finishes an action on the tile
+(TILE_EVENT_TRIGGER_ACTION), unit 0x11 attacks it; when unit 0x11 is
+dead after that fight the event is used up and unit 0 receives the item
+drop ITEM_FLAME_DRAGON_SWORD.
 
 Runs as idx 0x37 of the per-event handler table at 0x51B91 (the entry at
 0x51C6D); there is no direct caller. event_arg is the table's uniform
-argument, here the runtime_char index of the stepping unit. Nothing
+argument, here the runtime_char index of the unit that acted. Nothing
 happens unless it is 0 and byte 0 of the event state bytes
 (data_fd2_chapter_event_state_ptr) is still 0. Then:
   - page 0 of the current chapter text is shown;
   - fd2_play_full_combat_cinematic(0x11, event_arg) plays unit 0x11
-    attacking the stepping unit, followed by
+    attacking that unit, followed by
     fd2_play_death_animation_and_mark_dead;
   - when fd2_check_char_is_dead(0x11) reports unit 0x11 dead, consumed
     flag 0 is set to 1, the tile-event animations are stepped, the
@@ -14626,8 +14626,8 @@ left alone. An enemy stepper (team == TEAM_ENEMY) changes nothing.
 
 Runs as ch26 tile-step slot 1, idx 0x3C of the per-event handler table
 at 0x51B91 (entry 0x51C81). stepping_char_id is the table's uniform
-argument: fd2_handle_tile_event_interaction pushes the runtime_char
-index of the char that stepped on the tile (0x19510).
+argument, the runtime_char index of the unit that stepped on the tile:
+the loop that lets a unit act calls the handler (0x1198A-0x119A3).
 
 The second call's CALL, ADD ESP,0xC and RET (0x356AE) double as the
 tail of fd2_chapter_event_handler_50__ch30_ai_ctrl, which pushes its
@@ -15075,12 +15075,12 @@ fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger @ 0x35C79
   — Chapter 29 tile-step event, dispatched as idx 0x4B of the
     per-event handler table at 0x51B91 (entry 0x51CBD).
 
-Starts the chapter 29 endgame when Yuni (CHAR_YUNI) steps on the
-event tile; it draws no cinematic itself. The handler table calls
-every entry as cdecl with one argument; on the tile-step path it is
-the stepping character's index into the runtime character array.
+Starts the chapter 29 endgame when Yuni (CHAR_YUNI) finishes an action
+on the event tile (TILE_EVENT_TRIGGER_ACTION); it draws no cinematic
+itself. The handler table calls every entry as cdecl with one argument,
+here the acting character's index into the runtime character array.
 
-Nothing happens when an enemy steps on the tile, or once tile event
+Nothing happens when an enemy acts on the tile, or once tile event
 flag 0x11 is no longer 0. Otherwise:
   - any character but Yuni: open that character's speaker portrait
     box, show dialog page 0 inside it, put the portrait back to

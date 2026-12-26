@@ -351,19 +351,19 @@ void fd2_chapter_event_handler_36__ch24_cinematic(uint32 event_arg)
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_37__ch25_first_time @ 0x353DA
  *
- * Chapter 25 tile event: the first time the unit at runtime_char index 0
- * steps on it, unit 0x11 attacks it, and if unit 0x11 dies in that fight
- * the event is used up and unit 0 receives the item drop
- * ITEM_FLAME_DRAGON_SWORD.
+ * Chapter 25 tile event: whenever unit 0 finishes an action on the tile
+ * (TILE_EVENT_TRIGGER_ACTION), unit 0x11 attacks it; when unit 0x11 is
+ * dead after that fight the event is used up and unit 0 receives the item
+ * drop ITEM_FLAME_DRAGON_SWORD.
  *
  * Runs as idx 0x37 of the per-event handler table at 0x51B91 (the entry at
  * 0x51C6D); there is no direct caller. event_arg is the table's uniform
- * argument, here the runtime_char index of the stepping unit. Nothing
+ * argument, here the runtime_char index of the unit that acted. Nothing
  * happens unless it is 0 and byte 0 of the event state bytes
  * (data_fd2_chapter_event_state_ptr) is still 0. Then:
  *   - page 0 of the current chapter text is shown;
  *   - fd2_play_full_combat_cinematic(0x11, event_arg) plays unit 0x11
- *     attacking the stepping unit, followed by
+ *     attacking that unit, followed by
  *     fd2_play_death_animation_and_mark_dead;
  *   - when fd2_check_char_is_dead(0x11) reports unit 0x11 dead, consumed
  *     flag 0 is set to 1, the tile-event animations are stepped, the
@@ -573,8 +573,8 @@ void fd2_chapter_event_handler_3b__ch26_ai_ctrl(uint32 stepper_idx)
  *
  * Runs as ch26 tile-step slot 1, idx 0x3C of the per-event handler table
  * at 0x51B91 (entry 0x51C81). stepping_char_id is the table's uniform
- * argument: fd2_handle_tile_event_interaction pushes the runtime_char
- * index of the char that stepped on the tile (0x19510).
+ * argument, the runtime_char index of the unit that stepped on the tile:
+ * the loop that lets a unit act calls the handler (0x1198A-0x119A3).
  *
  * The second call's CALL, ADD ESP,0xC and RET (0x356AE) double as the
  * tail of fd2_chapter_event_handler_50__ch30_ai_ctrl, which pushes its
@@ -1156,12 +1156,12 @@ void fd2_chapter_event_handler_4a__ch29_dyn_turn_event(uint32 event_arg)
  *   — Chapter 29 tile-step event, dispatched as idx 0x4B of the
  *     per-event handler table at 0x51B91 (entry 0x51CBD).
  *
- * Starts the chapter 29 endgame when Yuni (CHAR_YUNI) steps on the
- * event tile; it draws no cinematic itself. The handler table calls
- * every entry as cdecl with one argument; on the tile-step path it is
- * the stepping character's index into the runtime character array.
+ * Starts the chapter 29 endgame when Yuni (CHAR_YUNI) finishes an action
+ * on the event tile (TILE_EVENT_TRIGGER_ACTION); it draws no cinematic
+ * itself. The handler table calls every entry as cdecl with one argument,
+ * here the acting character's index into the runtime character array.
  *
- * Nothing happens when an enemy steps on the tile, or once tile event
+ * Nothing happens when an enemy acts on the tile, or once tile event
  * flag 0x11 is no longer 0. Otherwise:
  *   - any character but Yuni: open that character's speaker portrait
  *     box, show dialog page 0 inside it, put the portrait back to
