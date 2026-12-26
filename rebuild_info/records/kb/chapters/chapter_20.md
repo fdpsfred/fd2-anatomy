@@ -35,14 +35,14 @@ commit：e94df8189
 | AI 類別 0、2、3 的意義 | repo program_info/battle.md；ghidra 0x13AEF-0x13DE0 fd2_enemy_turn_action_dispatcher | 改成連結 | 原寫成 default_attacker／aggressive_physical，名稱與意義都不對 |
 | 單位的數值 | repo assets/enemies.md | 改成連結 | 原以 enemy_data 編號列出 |
 
-## L28-57 24:f73286e07b34
+## L28-57 24:e8022b7bad4f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 敵方各列的群組、紀錄、單位、等級、數量與 AI 類別 | data FDFIELD.DAT[58]+0x83-0x42A；data FDFIELD.DAT[58]+0x515-0x76A；run 自寫腳本逐筆解出 70 筆，與表相同 | 修改 | 原把主動進攻與原地等待的同種敵人合成一列 |
 | 8 名精靈是友軍，打不到敵人時走向謝多 | data FDFIELD.DAT[58]+0x445-0x514 | 修改 | 原只稱「戰場自走」；參數 1 是角色 0x19 |
 | 謝多是我方，等級 7 | data FDFIELD.DAT[58]+0x42B-0x444 | 修改 | 原列為友軍 |
-| 單位編號的排列 | src src/rsrc/rsrc.c:422-452 fd2_load_chapter_battle_data；src src/rsrc/rsrc.c:502-514 fd2_place_spawn_group_and_dump_tmp；data FDFIELD.DAT[58]+0x01；ghidra 0x10AF6 | 修改 | 原把 0x24～0x33 寫成「沼澤怪物／死亡骷髏 group A」；那是黑暗殺手與武術家，沼澤怪物是 0x10～0x23 |
+| 單位編號的排列 | src src/rsrc/rsrc.c:422-452 fd2_load_chapter_battle_data；src src/rsrc/rsrc.c:502-514 fd2_place_spawn_group_and_dump_tmp；data FDFIELD.DAT[58]+0x01 | 修改 | 原把 0x24～0x33 寫成「沼澤怪物／死亡骷髏 group A」；那是黑暗殺手與武術家，沼澤怪物是 0x10～0x23 |
 
 ## L61-87 24:7755d534ea59
 
