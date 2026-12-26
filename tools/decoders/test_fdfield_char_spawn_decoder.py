@@ -47,10 +47,47 @@ class Encounters(unittest.TestCase):
         self.assertEqual(d["spawning_record_count"], 31)
 
     def test_the_chapter_text_calls_the_reserved_records_by_their_group(self):
+        self.assertIn("紀錄 31～59 的出場群組是 0xFF，不會出場", gen_ch_section3.chapter_section(12))
+
+    def test_only_the_treasures_on_the_map_are_listed(self):
+        # chapter 1: pickups 0-2 and 12-15 are filled, but the map has three pickup tiles, numbered 0-2;
+        # (7,13) is F8 00 00 00: tile 0xF8, attribute 0x20 (chest), number 0
+        d = gen_ch_encounters.chapter_data(BLOB, OFFSETS, 1)
+        self.assertEqual([(t["x"], t["y"], t.get("item_id"), t.get("gold")) for t in d["map_pickups"]],
+                         [(7, 13, 0xC0, None), (3, 12, None, 3000), (0, 10, None, 5000)])
+
+    def test_item_0_is_a_drop(self):
+        # chapter 4 record 0, a thief, ends 01 00 00 00 00: group 1, kind 0 (item), item 0x00; its
+        # other placed records with a drop are items 4, events 0x0C 4, dialog page 6
+        d = gen_ch_encounters.chapter_data(BLOB, OFFSETS, 4)
+        first = d["drops"][0]
+        self.assertEqual((first["idx"], first["char_id"], first["type"], first["item_id"]), (0, 0x60, "item", 0))
+
+    def test_a_drop_is_told_apart_by_its_kind(self):
+        # chapter 15: record 48 drops 03 07 00 (dialog page 7), record 58 drops 02 27 00 (event 0x27),
+        # record 33 drops CB 00 00 (no such kind)
+        d = {r["idx"]: r for r in gen_ch_encounters.chapter_data(BLOB, OFFSETS, 15)["drops"]}
+        self.assertEqual((d[48]["type"], d[48]["page"]), ("dialog", 7))
+        self.assertEqual((d[58]["type"], d[58]["handler_idx"]), ("event", 0x27))
+        self.assertEqual((d[33]["type"], d[33]["kind"]), ("invalid", 0xCB))
+
+    def test_units_of_different_spawn_groups_are_not_added_up(self):
+        # chapter 12: the orcs of level 10 are records of groups 0, 2, 3 and 4 (+0x15), so the table must not
+        # read as one starting force
         d = gen_ch_encounters.chapter_data(BLOB, OFFSETS, 12)
-        text = gen_ch_section3.fmt_chapter(d, {}, {}, {}, {"enemy": set(), "item": set()})
-        self.assertIn("另有 29 筆出場群組 0xFF 的紀錄不生成", text)
-        self.assertNotIn("race_id", text)
+        self.assertEqual([(u["char_id"], u["count"], u["records"]) for u in d["units"] if u["spawn_group"] == 3],
+                         [(0x5B, 2, [19, 20]), (0x66, 3, [21, 22, 23]), (0x58, 1, [24])])
+
+    def test_the_chapter_text_has_a_row_per_group_with_its_records(self):
+        # chapter 12: group 3 is records 19-24 (two 0x5B, three 0x66, one 0x58); record 0 (0x11, team 1) is an ally
+        text = gen_ch_section3.chapter_section(12)
+        self.assertIn("| 3 | 21～23 | 獸人 (0x66) | 15 | 3 | 0 |", text)
+        self.assertIn("| 1 | 0 | 米亞斯多德 (0x11) | 18 | 1 | 4 |", text)
+
+    def test_chests_that_run_an_event_are_listed_with_the_treasures(self):
+        # chapter 26: pickups 0-4 are 02 3A 00
+        text = gen_ch_section3.chapter_section(26)
+        self.assertEqual(text.count("| 事件 0x3A |"), 5)
 
 class LiveConsequences(unittest.TestCase):
     def test_a_drop_event_is_live_only_when_its_record_can_be_placed(self):

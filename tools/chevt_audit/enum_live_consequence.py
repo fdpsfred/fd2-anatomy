@@ -94,18 +94,23 @@ class Ref:
                 f"-> idx 0x{self.index:02X}  raw[{self.raw}]{n}")
 
 
-def map_event_numbers(blob: bytes, offsets: list[int], chapter_n: int,
-                      tile_set_id: int) -> tuple[set[int], set[int]]:
-    """(numbers on pickup tiles, numbers on other tiles) of the chapter's map."""
+def map_event_tiles(blob: bytes, offsets: list[int], chapter_n: int, tile_set_id: int):
+    """(event number, pickup bits of the tile set attribute, x, y) of every tile of the chapter's map."""
     shap = FDSHAP.read_bytes()
     attrs = fev.slice_resource(shap, fev.read_offset_table(shap), tile_set_id * 2 + 1)
     tiles = fev.slice_resource(blob, offsets, (chapter_n - 1) * 3)
     width, height = struct.unpack_from("<HH", tiles)
-    pickup, other = set(), set()
     for i in range(width * height):
         word, flags = struct.unpack_from("<HB", tiles, 4 + i * 4)
-        group = pickup if attrs[(word & TILE_ID_MASK) * 4] & PICKUP_MASK else other
-        group.add(flags & TILE_EVENT_MASK)
+        yield flags & TILE_EVENT_MASK, attrs[(word & TILE_ID_MASK) * 4] & PICKUP_MASK, i % width, i // width
+
+
+def map_event_numbers(blob: bytes, offsets: list[int], chapter_n: int,
+                      tile_set_id: int) -> tuple[set[int], set[int]]:
+    """(numbers on pickup tiles, numbers on other tiles) of the chapter's map."""
+    pickup, other = set(), set()
+    for number, pickup_bits, _x, _y in map_event_tiles(blob, offsets, chapter_n, tile_set_id):
+        (pickup if pickup_bits else other).add(number)
     return pickup, other
 
 
