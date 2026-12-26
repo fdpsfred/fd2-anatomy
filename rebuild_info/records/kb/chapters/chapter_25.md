@@ -57,15 +57,18 @@ commit：8fa9f9fec
 | 出戰前沒有城鎮與商店，只詢問要不要記錄戰況 | ghidra 0x526D1；src src/field/chtrans.c:372-407 | 修改 | 原稱「battle 章，不走 intro 商店選單」 |
 | 城鎮資料是空白的 | repo cut_content/story.md | 改成連結 | 原文沒有寫 |
 
-## L96-109 14:14893630b09d
+## L96-110 15:eb772bbc6fe4
+
+commit：803f4e096
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 勝敗條件 | repo program_info/field.md；ghidra 0x20B1E-0x20B3B fd2_chapter_25_post_action；ghidra 0x51B79 data_fd2_chapter_post_action_handler_table | 改成連結 | 原在「特殊機制」與「Post-action handler」各寫一次 |
 | 只打倒火魔神不會過關 | ghidra 0x20B1E fd2_chapter_25_post_action；ghidra 0x205C9-0x206C3 fd2_check_battle_end_condition | 修改 | 原稱火魔神為 boss，沒有說明 |
 | 四種敵人的法術 | data FDFIELD.DAT[73]+0xC4-0xC7；data FDFIELD.DAT[73]+0x31A-0x31D；data FDFIELD.DAT[73]+0x3EA-0x3ED；data FDFIELD.DAT[73]+0x4BA-0x4BD；data FDFIELD.DAT[73]+0x522-0x525；run 自寫腳本解出法術位元：龍人法師 0x0C001200，惡魔與大惡魔 0x40，地獄騎士 0x10000，火魔神 0x08 | 修改 | 原文沒有寫 |
-| 各法術的施放次數與傷害 | repo assets/spells.md；ghidra 0x61B99-0x61BA2, 0x61C7F-0x61C88, 0x61C93-0x61CA6, 0x61D33-0x61D3C | 修改 | 原文沒有寫。MP 是係數乘以等級：龍人法師 720，火魔神 475，惡魔 70，大惡魔 78，地獄騎士 68；咒殺術要 30，天火術 42，轟雷術 30，神恩術 40 |
-| 友軍龍人只會一般攻擊，各帶一瓶神聖之水，HP 剩一半以下時可能使用 | data FDFIELD.DAT[73]+0x257-0x270；data FDFIELD.DAT[73]+0x52F-0x5FE；src src/battle/btl_aisc.c:171-224 fd2_score_item_candidate；src src/battle/btl_aisc.c:407-504 fd2_ai_score_item_use | 修改 | 原文沒有寫。剩一半以下得 3 分，剩三分之一以下得 8 分，龍人有 0x80 所以乘 3，達到 6 分就可能使用 |
+| 各法術的施放次數 | repo assets/spells.md；ghidra 0x61B99-0x61BA2, 0x61C7F-0x61C88, 0x61C93-0x61CA6, 0x61D33-0x61D3C | 修改 | 原文沒有寫。MP 是係數乘以等級：龍人法師 720，火魔神 475，惡魔 70，大惡魔 78，地獄騎士 68；咒殺術要 30，天火術 42，轟雷術 30，神恩術 40 |
+| 咒殺術打我方或友軍單位，沒有魔法抗性時約 900～1000 點，龍劍士約 720～800 點 | src src/battle/btl_aisc.c:326-339 fd2_ai_score_offensive_spell；ghidra 0x1C7A8-0x1C7BC fd2_calc_magic_damage；ghidra 0x51F96-0x52005；repo assets/spells.md；repo assets/jobs.md | 修改 | 原文沒有寫。敵方施法的目標是所有不是敵方的單位；龍劍士在抗性表的值是 8，999 × 8 / 10 = 799，實際 719～798 |
+| 友軍龍人只會一般攻擊，各帶一瓶神聖之水；龍人剩一半以下、相鄰的我方單位剩三分之一以下時可能使用 | data FDFIELD.DAT[73]+0x257-0x270；data FDFIELD.DAT[73]+0x52F-0x5FE；src src/battle/btl_aisc.c:171-224 fd2_score_item_candidate；src src/battle/btl_aisc.c:407-504 fd2_ai_score_item_use | 修改 | 原文沒有寫。剩一半以下得 3 分，剩三分之一以下得 8 分（0x158B9～0x15927），達到 6 分才可能使用；龍人有 0x80，分數乘 3，所以一半以下就夠。對象是不屬於敵方的單位（0x15849～0x1584E 不反轉對象） |
 | 開場有地震演出的只有這一章 | ghidra 0x339F5, 0x33A1E, 0x33A47, 0x33A70 fd2_chapter_25_init；run 搜尋 src/ 中 `fd2_animate_screen_shake` 的呼叫處，只有第 23 章結尾、本章開場與第 29 章結尾 | 修改 | 原稱「FD2 唯一在 init 階段自製程式化 cutscene + sfx 的章節」；確定的只有畫面震動，其他呼叫者是第 23、29 章的結尾 |
 | 敵人死於中毒時沒有掉落物，第 4 頁也不顯示 | repo program_info/known_bugs.md；ghidra 0x1A941 fd2_tick_status_effects_and_show_messages | 改成連結 | 原文沒有寫 |
 | 敵人被友軍打倒時沒有道具與金錢 | repo program_info/known_bugs.md；ghidra 0x1AB95-0x1AB9C, 0x1AC7B-0x1AC82 fd2_process_battle_drop_entries | 改成連結 | 原文沒有寫；本章有會攻擊的友軍 |
@@ -75,7 +78,7 @@ commit：8fa9f9fec
 | 巴拿羅西亞不在隊伍時，第 2 頁的頭像變成索爾 | repo program_info/known_bugs.md；data FDTXT.DAT[25] | 改成連結 | 原文沒有寫；其他說話的隊員都是無條件加入的 |
 | 龍人援軍出場之前就過關時，亞齊梅吉不會走進場 | repo program_info/known_bugs.md；ghidra 0x63173-0x63177 | 改成連結 | 原文沒有寫；腳本移動的是寫死的單位 0x46 |
 
-## L113-126 12:adc1e8059070
+## L114-127 12:adc1e8059070
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -92,7 +95,7 @@ commit：8fa9f9fec
 | 寶物 0 的短劍正常遊玩拿不到 | data FDFIELD.DAT[73]+0x53-0x55；data FDFIELD.DAT[72]+0x2C-0x2F；data FDSHAP.DAT[49]+0xC0-0xC3；ghidra 0x61646-0x61889；ghidra 0x11706-0x11709 fd2_wait_for_action_target_input | 修改 | 原文沒有寫。地形類別 5，每個職業的花費都是 20，傳送也不能選花費 20 的格子 |
 | 標記為已取走之後換成劍已經拔走的圖 | ghidra 0x12263-0x122D0 fd2_tick_tile_event_animations；ghidra 0x35455-0x35458 fd2_chapter_event_handler_37__ch25_first_time；data FDSHAP.DAT[48] | 修改 | 原文沒有寫 |
 
-## L132-138 6:10ba8bda5ce1
+## L133-139 6:10ba8bda5ce1
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -100,7 +103,7 @@ commit：8fa9f9fec
 | 結尾函式的位址與大小 | ghidra 0x24DF2-0x24E7F fd2_chapter_25_end；ghidra 0x51E49 data_fd2_chapter_end_handler_table | 保留 |  |
 | 結尾函式最後跳進第 11 章與第 4 章的結尾函式 | ghidra 0x24E7B fd2_chapter_25_end；ghidra 0x237C8-0x237D0 fd2_chapter_11_end；ghidra 0x231F2-0x231F8 fd2_chapter_04_end | 修改 | 原文沒有寫 |
 
-## L142-151 9:9d90eae77d29
+## L143-152 9:9d90eae77d29
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -111,15 +114,17 @@ commit：8fa9f9fec
 | 各頁的內容 | data FDTXT.DAT[25] | 修改 | 原文沒有寫 |
 | 沒有過場走位 | src src/field/chinit.c:1094-1121 fd2_chapter_25_init | 保留 |  |
 
-## L155-163 9:b9d529f867f6
+## L156-164 9:9b4f17e0c24b
+
+commit：803f4e096
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 九個步驟的順序與參數 | ghidra 0x24DFC-0x24E7B fd2_chapter_25_end；ghidra 0x237C8-0x237D0 fd2_chapter_11_end；ghidra 0x231F2 fd2_chapter_04_end | 保留 |  |
-| 亞齊梅吉放在 (10,24)，往上走 4 格 | data FDFIELD.DAT[74]+0x146-0x14B；ghidra 0x63173-0x63177 | 修改 | 原只寫腳本編號 0x4B；腳本是 1 組、4 格、單位 0x46 往上 |
+| 亞齊梅吉放在 (10,24)，有單位時放在最近的空格，往上走 4 格 | data FDFIELD.DAT[74]+0x146-0x14B；ghidra 0x10CB7-0x10D4C fd2_init_runtime_char_for_battle；ghidra 0x63173-0x63177 | 修改 | 原只寫腳本編號 0x4B；腳本是 1 組、4 格、單位 0x46 往上 |
 | 各頁的內容 | data FDTXT.DAT[25] | 修改 | 原文沒有寫 |
 
-## L167-178 11:a6e1b178b455
+## L168-179 11:a6e1b178b455
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -128,7 +133,9 @@ commit：8fa9f9fec
 | 第 1、2、6、7 頁由開場與結尾函式顯示 | ghidra 0x339BC-0x339C4, 0x33A8F-0x33A97 fd2_chapter_25_init；ghidra 0x24E13-0x24E1B, 0x24E5A-0x24E62 fd2_chapter_25_end | 保留 |  |
 | 第 3、4 頁是聖寇拉斯與火魔神的掉落物，死於中毒時不顯示 | data FDFIELD.DAT[73]+0x99-0x9B；data FDFIELD.DAT[73]+0x52B-0x52D；ghidra 0x1AC26-0x1AC49 fd2_process_battle_drop_entries；ghidra 0x1A941 fd2_tick_status_effects_and_show_messages | 修改 | 原稱「不由任何 ch25 handler 或 post-action 引用」，沒有寫出顯示的途徑 |
 
-## L182-188 6:9500d2cef5e7
+## L183-192 8:818a22f9d37c
+
+commit：803f4e096
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -136,8 +143,9 @@ commit：8fa9f9fec
 | 觸發的方式 | repo program_info/field.md | 改成連結 | 原以 end_of_player_turn 稱呼觸發時機 |
 | 事件 0x37 的內容 | data FDFIELD.DAT[73]+0x33-0x34；ghidra 0x353F3-0x35478 fd2_chapter_event_handler_37__ch25_first_time；ghidra 0x51C6D data_fd2_chapter_event_handler_table | 修改 | 原稱第 0 頁是「火魔神被打擾的睡眠對白」；說話的是火龍，單位 0x11 |
 | 事件 0x38 的時機與內容 | data FDFIELD.DAT[73]+0x03-0x05；ghidra 0x35491-0x354D8 fd2_chapter_event_handler_38__ch25_dialog_with_state；ghidra 0x63160-0x63172；ghidra 0x1A4C5-0x1A4C7 fd2_run_full_turn_cycle | 修改 | 原只稱「對話事件」；它還放置 8 名龍人並播放走位 |
+| 龍人放置時找空格，走位不檢查終點；停下的八格，(14,47) 是第 9 名隊員的出場位置 | ghidra 0x10CB7-0x10D4C fd2_init_runtime_char_for_battle；ghidra 0x13930-0x13988 fd2_cutscene_event_trigger；ghidra 0x63160-0x63172；data FDFIELD.DAT[74]+0x116-0x145；data FDFIELD.DAT[74]+0x1D6-0x1DB | 修改 | 原文沒有寫；事件 0x38 沒有設定 0x53AFA，出場的格子加上往上 4 格算出停下的位置 |
 
-## L192-541 335:380625315f4d
+## L196-545 335:380625315f4d
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
