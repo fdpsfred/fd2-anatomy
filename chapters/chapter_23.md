@@ -1,179 +1,197 @@
 # 第 23 章 — 向天空之旅
 
-由傳送魔法失準降落到大陸西北沙漠綠洲的廢墟，眾人巧遇正在考古的武聖卡里斯與劍聖羅德曼；擊敗守護遺跡的古代機兵後，以傳送法杖啟動飛行岩，載眾人升空飛向天空（傳說中的黃金城是 page 8 提到的目的地線索，惟飛行岩實際去向連眾人亦不確定）。這是 30 章中規模最大的一章 (init 548 B、end 960 B 皆居各章之冠)，且是唯一在章內 mid-handler 重載 FDFIELD 進入第二戰場的章節。
+傳送魔法受到干擾，索爾一行落在大陸西北方沙漠綠洲中的廢墟，遇見正在考古的武聖卡里斯與將軍羅德曼。卡里斯教過索爾與亞雷斯武術，羅德曼則是約拿的老友。
+守護遺跡的古代機兵把所有人當成入侵者，眾人合力擊敗牠們。戰後希爾法以傳送法杖啟動飛行岩，一行人飛向不知名的目的地。
 
 ## 加入角色
 
-| char_id | 角色 | 加入時機 | 條件 |
-|---|---|---|---|
-| 22 (0x16) | 武聖卡里斯 | end handler | 隊伍持有「天空之鑰」(item 100) |
-| 19 (0x13) | 劍聖羅德曼 | end handler | 蜜蒂 (template id 0x12) 不在隊伍 且 戰鬥於 15 回合內結束 |
+| 角色 | 時機 | 條件 |
+|---|---|---|
+| 卡里斯 (0x16) | 開戰時就在場上，由玩家操作；結尾加入隊伍（0x247F4） | 出戰的 16 名隊員中有人帶著天空之鑰 (0x64)（0x247BC～0x247C9） |
+| 羅德曼 (0x13) | 開戰時就在場上，由玩家操作；結尾加入隊伍（0x2492B） | 蜜蒂不在隊伍名單中（0x24836～0x24842），而且在第 14 回合結束之前過關（0x248B5～0x248BC） |
+
+- **羅德曼的期限是第 14 回合**：程式要求回合數小於 15，而第 1 回合的回合數就是 1，所以到第 15 回合才過關已經來不及。第 14 回合敵方行動時首領被反擊打倒也算數，
+  因為敵方行動完回合數才加 1（0x1A5B9）。蜜蒂只要加入過隊伍，有沒有出戰、是否陣亡都一樣，羅德曼不會加入。
+- **天空之鑰要在出戰的隊員身上**：程式只看單位 0～0xF（0x24B29）。鑰匙在沒有出戰的人身上，或在戰鬥中交給卡里斯或羅德曼，都算沒有。鑰匙在第 21 章取得，
+  還會決定第 27 章之後的劇情，見 [items.md](../assets/items.md)。
+- **成長與道具**：兩人在戰鬥中得到的等級、經驗值與道具，加入時都會保留。沒有加入的人會帶走身上的道具，交給他們的東西就拿不回來。
 
 ## 敵人配置
 
-本章 FDFIELD entry 67 共 70 個會生成的 spawn 記錄。含初始佈署與各回合援軍波次（波次時序見 §FDFIELD event script）。
+出場紀錄在 FDFIELD.DAT 第 67 筆，共 70 筆。各出場群組的時機：
 
-| enemy_data | 敵人 | 等級 | 數量 | AI |
+- 群組 0：載入戰場時，是卡里斯與羅德曼。
+- 群組 1：開場的第 3 頁對話之後，由開場函式放置（0x33820），共 24 名。
+- 群組 2、3：第 15 回合敵方行動前，由事件 0x34 放置，各 6 名。
+- 群組 8、9：第 18 回合敵方行動前，由事件 0x34 放置，各 4 名。
+
+群組 4～7（紀錄 38～61）共 24 名機甲突擊兵與機甲射手永遠不會出場，見
+[known_bugs.md](../program_info/known_bugs.md#20-第-23-章有四批敵人從不出場) 與
+[cut_content/story.md](../cut_content/story.md#c077-第-23-章從不出場的四批機甲援軍)。
+
+表中的 AI 類別 0 會主動找對手攻擊；2 移動後打得到對手才出擊，否則留在原地，見 [battle.md](../program_info/battle.md#ai-類別)。單位的數值見
+[enemies.md](../assets/enemies.md)。
+
+敵方：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 數量 | AI 類別 |
+|---|---|---|---|---|---|
+| 1 | 2 | 機甲隊長 (0x74)，首領 | 22 | 1 | 2 |
+| 1 | 3～4 | 機甲守衛 (0x73) | 17 | 2 | 2 |
+| 1 | 5～11 | 機甲兵 (0x6F) | 17 | 7 | 2 |
+| 1 | 12～13 | 機甲突擊兵 (0x70) | 17 | 2 | 2 |
+| 1 | 14～25 | 機甲兵 (0x6F)，各站在一個寶箱上 | 17 | 12 | 2 |
+| 2 | 26～28 | 機甲突擊兵 (0x70) | 19 | 3 | 0 |
+| 2 | 29～31 | 機甲射手 (0x72) | 19 | 3 | 0 |
+| 3 | 32～34 | 機甲突擊兵 (0x70) | 19 | 3 | 0 |
+| 3 | 35～37 | 機甲射手 (0x72) | 19 | 3 | 0 |
+| 8 | 62～65 | 機甲突擊兵 (0x70) | 25 | 4 | 0 |
+| 9 | 66～69 | 機甲突擊兵 (0x70) | 25 | 4 | 0 |
+
+我方（由玩家操作）：
+
+| 出場群組 | 紀錄 | 單位 | 等級 | 裝備 |
 |---|---|---|---|---|
-| 48 | 機甲隊長 | LV22 | ×1 | aggressive_physical |
-| 47 | 機甲守衛 | LV17 | ×2 | aggressive_physical |
-| 43 | 機甲兵 | LV17 | ×19 | aggressive_physical |
-| 44 | 機甲射手 | LV17 | ×2 | aggressive_physical |
-| 44 | 機甲射手 | LV19 | ×6 | default_attacker |
-| 46 | 機甲突擊兵 | LV19 | ×6 | default_attacker |
-| 44 | 機甲射手 | LV21 | ×6 | default_attacker |
-| 46 | 機甲突擊兵 | LV21 | ×6 | default_attacker |
-| 44 | 機甲射手 | LV23 | ×6 | default_attacker |
-| 46 | 機甲突擊兵 | LV23 | ×6 | default_attacker |
-| 44 | 機甲射手 | LV25 | ×8 | default_attacker |
+| 0 | 0 | 卡里斯 (0x16) | 20 | 裂刃爪 (0x45)、武神護甲 (0xB1) |
+| 0 | 1 | 羅德曼 (0x13) | 20 | 流水劍 (0x08)、雷神服 (0x8F) |
 
-機甲隊長 (enemy_data 48) 為 boss，對應 runtime char 0x12（勝負判定見 §Post-action handler）。end handler 中段 `fd2_load_dat_resource("FDFIELD.DAT", 0x45)` 載入第二戰場新地圖（詳 §特殊機制）。
+戰場上的單位編號：0～0xF 是出戰編成選出的隊員，0x10 是卡里斯，0x11 是羅德曼，0x12 是首領機甲隊長，0x13～0x29 是群組 1 的其他敵人，
+0x2A～0x35 是第 15 回合的援軍，0x36～0x3D 是第 18 回合的援軍。
 
 ## 寶物
 
-地圖寶物（走上寶物 tile 拾取，來源 FDFIELD tile_pickup 表）：
+| 寶物 | 位置 | 種類 | 內容 |
+|---|---|---|---|
+| 0 | (7,19) | 寶箱 | 破魔槍 (0x1C) |
+| 1 | (6,19) | 寶箱 | 光之斧 (0x28) |
+| 2 | (6,20) | 寶箱 | 封魔弓 (0x32) |
+| 3 | (7,20) | 寶箱 | 黑暗杖 (0x3B) |
+| 4 | (14,21) | 寶箱 | 裂刃爪 (0x45) |
+| 5 | (17,29) | 寶箱 | 黑暗之衣 (0x8D) |
+| 6 | (23,29) | 寶箱 | 黑暗之衣 (0x8D) |
+| 7 | (26,21) | 寶箱 | 黑暗鱗甲 (0x98) |
+| 8 | (33,20) | 寶箱 | 黑暗鱗甲 (0x98) |
+| 9 | (34,20) | 寶箱 | 重鎧甲 (0x9F) |
+| 10 | (34,19) | 寶箱 | 天之袍 (0xAB) |
+| 11 | (33,19) | 寶箱 | 黑暗之袍 (0xAA) |
+| 12 | (30,11) | 埋藏 | 龍鱗甲 (0x9B) |
 
-- 道具：破魔槍 (0x1C)、光之斧 (0x28)、封魔弓 (0x32)、黑暗杖 (0x3B)、裂刃爪 (0x45)、黑暗之衣 (0x8D)、黑暗之衣 (0x8D)、黑暗鱗甲 (0x98)、黑暗鱗甲 (0x98)、重鎧甲 (0x9F)、天之袍 (0xAB)、黑暗之袍 (0xAA)、龍鱗甲 (0x9B)
+敵人身上沒有道具或金錢可以拿。擊倒時有反應的只有三個單位：
 
-天空之鑰 (item 0x64/100) 為跨章兌換鏈關鍵物；其取得與跨章影響見本章 §特殊機制及 `chapters/_index.md` 天空之鑰段。
+| 紀錄 | 單位 | 出場群組 | 掉落 |
+|---|---|---|---|
+| 0 | 卡里斯 (0x16) | 0 | 對話第 6 頁 |
+| 1 | 羅德曼 (0x13) | 0 | 對話第 7 頁 |
+| 2 | 機甲隊長 (0x74) | 1 | 事件 0x35 |
 
 ## 商店
 
-無章內商店（battle 章，不走 intro 商店選單）。
+本章出戰前沒有城鎮，沒有商店；只問要不要存檔，接著就選擇出戰的隊員。
 
 ## 特殊機制
 
-- **開場 cinematic (init handler)**：30 章中規模最大的開場。init 先 `fd2_mark_char_as_dead` 逐一清掉全隊 16 名角色 (i in [0, 0x10))，再由 `fd2_cast_screen_wide_spell_with_fade` 播放螢幕級傳送魔法特效，接著以 revive 過濾只復活原本 `wHP_current != 0` 的角色 (清 bFlags、面朝北)；HP=0 的角色不上場。
-- **三重 conditional join (end handler)**：
-  - `fd2_any_char_has_item(100)` 持有天空之鑰 → `fd2_init_runtime_char_from_base_growth(0x16)` 卡里斯加入；無 → 卡里斯離隊不加入 (cutscene 0x47)。
-  - `fd2_find_template_char_by_id(0x12)` 蜜蒂仍在隊伍 → `fd2_mark_char_as_dead(0x11)` 標記羅德曼欄位陣亡 (羅德曼不加入)。
-  - 蜜蒂不在 且 `data_fd2_battle_turn_counter < 0xF` (15 回合內取勝) → `fd2_init_runtime_char_from_base_growth(0x13)` 羅德曼加入；蜜蒂不在 但 ≥ 15 回合 → `fd2_mark_char_as_dead(0x11)` (羅德曼因逾時不加入)。
-- **跨章天空之鑰兌換鏈**：本章為「持鑰」的第一個分支點 (卡里斯加入)，下一個分支點在 ch27 (GOOD/BAD ending fork，進 ch28+)。天空之鑰 (item 100) 於 ch21 由 6 件物品集齊兌換取得。
-- **章內兩段戰鬥 (mid-handler FDFIELD reload)**：end handler Phase 1 判定加入並 `fd2_save_runtime_char_to_template` 後，`current_chapter_id` 由 22 遞增為 23；Phase 2 隨即以 `fd2_load_dat_resource("FDFIELD.DAT", 0x45)` (= ch24 tile_map) 與 `FDSHAP.DAT` 0x2E/0x2F 載入第二戰場，播放飛行岩起飛 cinematic。第二戰場沿用 Phase 1 已遞增的 chapter_id 23，handler 內不再二次遞增。ch23 是 30 章中唯一在章內 mid-handler reload FDFIELD 的章節 (詳 `resource_info/fdfield.md`)。
-- **勝負條件**：`fd2_chapter_23_post_action` bypass default — chars[0] 索爾 / chars[1] 希爾法 / chars[0x10] 卡里斯 / chars[0x11] 羅德曼 任一死 = 負；chars[0x12] 機甲隊長死 = 勝。
-- **援軍 reinforcement**：第 13、15、18、22 回合的 enemy_turn_intro (phase 0) 觸發 turn-event 0x34 (`fd2_chapter_event_handler_34__ch23_spawn_cutscene`)，每次播放兩段白閃出場過場（鏡頭到 (2, 0xB) 與 (0x1A, 0xB)），出場群組 = (回合 − 0xE) × 2 與其 + 1（8 位元運算，0x352EC-0x35310）。四次依序算出群組 0xFE/0xFF、2/3、8/9、0x10/0x11，本章出場紀錄只有群組 0～9，所以實際只有第 15 回合（群組 2、3：LV19 機甲射手 ×6、機甲突擊兵 ×6）與第 18 回合（群組 8、9：LV25 機甲射手 ×8）有援軍；第 13、22 回合只有鏡頭與白閃，群組 4～7（LV21、LV23 各 12 名）永遠不會出場。
+- **勝敗條件**：打倒首領機甲隊長（單位 0x12）就過關，不必消滅其他敵人。索爾、希爾法、卡里斯或羅德曼陣亡就戰敗。見
+  [field.md](../program_info/field.md#各章的條件)。
+- **希爾法必須出場**：沒有選他就不能出戰（0x31CA9），選了會排在單位 1，見 [util.md](../program_info/util.md#出戰編成畫面的工具)。
+- **首領倒下時所有敵人一起倒下**：由事件 0x35 執行，見「事件」。
+- **機甲守衛會替同伴修理**：首領前方的兩名機甲守衛各帶六個修理套件 (0x66)，附近的機兵 HP 剩三分之一以下時，牠們可能用來恢復 500 HP。
+- **原版 bug**：第 13 與第 22 回合鏡頭會移到兩個援軍的出場位置、畫面閃白，卻沒有敵人出現，見
+  [known_bugs.md](../program_info/known_bugs.md#20-第-23-章有四批敵人從不出場)。
+- **原版 bug**：首領死於中毒時仍然過關，只是不顯示第 5 頁，其他敵人也不會一起倒下，見
+  [known_bugs.md](../program_info/known_bugs.md#5-敵人死於中毒時不處理掉落)。
+- **原版 bug**：第 12 頁只在蜜蒂不在隊伍中時顯示，頁中卻有一句她的台詞，所以顯示索爾的頭像。巴拿羅西亞沒有加入隊伍時，他在第 2 與第 17 頁的台詞也一樣。見
+  [known_bugs.md](../program_info/known_bugs.md#33-說話者不在隊伍中時頭像變成索爾)。
+- **原版 bug**：第 12 頁的文字往上捲動時，第一行右端會留下 4 個點，見 [known_bugs.md](../program_info/known_bugs.md#49-對話捲動後留下殘影)。
 
-## Handler 流程
+## 程式流程
 
-### Function 位址
+### 函式
 
-| 角色 | 位址 | 大小 |
+| 用途 | 函式 | 大小 |
 |---|---|---|
-| Init | `fd2_chapter_23_init @ 0x000336A0` | 548 B (最大 init) |
-| End | `fd2_chapter_23_end @ 0x00024754` | 960 B (最大 end) |
-| Post-action | `fd2_chapter_23_post_action @ 0x00020AAF` | bypass default |
-| BGM (player turn) | `data_fd2_audio_per_chapter_player_turn_bgm_track[22]` |  |
-| BGM (enemy turn) | `data_fd2_audio_per_chapter_enemy_turn_bgm_track[22]` |  |
+| 開場 | `fd2_chapter_23_init` @ 0x336A0 | 548 bytes |
+| 結尾 | `fd2_chapter_23_end` @ 0x24754 | 960 bytes |
 
-### Init handler
+編譯器把各函式末段相同的指令合併，所以開場函式最後在 0x338BF 跳進第 15 章的開場函式（0x33594）；共用的部分不算在上面的大小內。
 
-開場 cinematic 規模最大：含 screen-wide spell visual + 16-char 全清隊 → revive HP>0 過濾。
+### 開場函式
 
-1. `fd2_init_battle_state_for_chapter`
-2. **大規模清隊**：`for i in [0, 0x10): fd2_mark_char_as_dead(i)` (16 chars 全標 dead)
-3. `fd2_pan_cursor_and_window(0xE, 0x20)`
-4. `fd2_cast_screen_wide_spell_with_fade(cursor_x+6, cursor_y+5, 10, 8)` — screen-wide cinematic spell visual
-5. **revive 過濾**：`for i in [0, 0x10): if chars[i].wHP_current != 0: chars[i].bFlags = 0; chars[i].pSprite_state[1] = 2` (face north) — 只復活原本 HP>0 的角色
-6. `fd2_composite_battle_frame` + `fd2_set_vga_palette_range_with_add(0, 0xFF, 0)` 重繪
-7. `fd2_display_dialog_scene(page=0)`
-8. `fd2_pan_cursor_and_window(0xE, 0x1D)` + `fd2_cutscene_event_trigger(0x44)`
-9. `fd2_display_dialog_scene(page=1)` + `fd2_cutscene_event_trigger(0x45)`
-10. `fd2_display_dialog_scene(page=2)` + `fd2_cutscene_event_trigger(0x46)`
-11. `fd2_display_dialog_scene(page=3)`
-12. `fd2_pan_cursor_and_window(0xE, 0xD)` + `fd2_place_spawn_group_and_dump_tmp(1)`
-13. **Palette transition**：`fd2_set_vga_palette_range_with_add(0, 0xFF, 0xFF)` (white-out) → composite → palette restore
-14. `chars[0x10].pSprite_state[1] = 2`、`chars[0x11].pSprite_state[1] = 2` (face north)
-15. `fd2_display_dialog_scene(page=4)` + `fd2_pan_cursor_to_char(0)`
+1. `fd2_init_battle_state_for_chapter` 載入戰場，放好我方隊員與群組 0。
+2. `fd2_mark_char_as_dead` 把單位 0～0xF 都標記為陣亡，讓隊員暫時從畫面上消失；這不會改變 HP。
+3. `fd2_pan_cursor_and_window(0xE, 0x20)` 把視窗左上角移到 (14,32)，`fd2_cast_screen_wide_spell_with_fade` 播放傳送的光柱，最後畫面全白。
+4. HP 不是 0 的隊員取消陣亡標記並面向上方，畫面恢復正常，等 500 ms。之前陣亡而沒有復活的隊員 HP 是 0，所以不會出現。
+5. 顯示第 0 頁：眾人發現傳送受到干擾，落在別的地方。
+6. 視窗移到 (14,29)，`fd2_cutscene_event_trigger(0x44)`：卡里斯與羅德曼面向上方，卡里斯跳一下，轉身朝下。
+7. 顯示第 1 頁，`fd2_cutscene_event_trigger(0x45)`：羅德曼跳一下，轉身朝下。
+8. 顯示第 2 頁，`fd2_cutscene_event_trigger(0x46)`：兩人一起往下走 2 格。
+9. 顯示第 3 頁：索爾與卡里斯、約拿與羅德曼相認。
+10. 視窗移到 (14,13)，`fd2_place_spawn_group_and_dump_tmp(1)` 放置群組 1，畫面閃白後機兵出現。
+11. 卡里斯（單位 0x10）與羅德曼（單位 0x11）轉向上方，顯示第 4 頁：機甲隊長宣告要殲滅入侵者。
+12. `fd2_clear_all_chars_facing` 讓所有單位面向下方，`fd2_pan_cursor_to_char(0)` 把游標移到索爾身上。
 
-### Dialog page 引用
+### 結尾函式
 
-| 來源 | FDTXT entry | Pages 順序 |
+1. `fd2_setup_chars_and_camera_for_intro` 讓畫面變暗，把單位 0～0x10 排到指定的位置與面向，羅德曼（單位 0x11）放在 (21,21) 面向上方，
+   視窗左上角移到 (14,14)，再恢復亮度。單位 0～0x10 的 x、y 與面向取自 `data_fd2_chapter_ch23_end_scene_char_pos_x_table` @ 0x522A3、
+   `data_fd2_chapter_ch23_end_scene_char_pos_y_table` @ 0x522B4 與 `data_fd2_chapter_ch23_end_scene_char_facing_table` @ 0x522C5，各 17 bytes。
+2. `fd2_any_char_has_item(0x64)` 檢查天空之鑰：
+   - 有：顯示第 8 頁，`fd2_init_runtime_char_from_base_growth(0x16)` 讓卡里斯加入隊伍名單。
+   - 沒有：顯示第 9 頁，`fd2_cutscene_event_trigger(0x47)`，卡里斯往下走 4 格離開。
+3. `fd2_find_template_char_by_id(0x12)` 查隊伍名單中有沒有蜜蒂：
+   - 有：顯示第 10 頁，`fd2_cutscene_event_trigger(0x48)`，羅德曼往下走 4 格離開；`fd2_mark_char_as_dead(0x11)` 把他從畫面上移除，再顯示第 11 頁。
+   - 沒有，回合數是 15 以上：顯示第 12 頁，羅德曼同樣走開並移除。
+   - 沒有，回合數小於 15：顯示第 13 頁，`fd2_init_runtime_char_from_base_growth(0x13)` 讓羅德曼加入隊伍名單。
+4. `fd2_save_runtime_char_to_template` 把戰場上的狀態寫回隊伍名單，包括剛加入的人；`data_fd2_chapter_current_chapter_id` 加 1，進入第 24 章。
+5. 顯示第 14 頁，等 400 ms，`fd2_play_rising_pre_cast_effect(1, 0xF, 10)` 以希爾法（單位 1）為中心播放逐漸擴大的光，
+   `fd2_animate_screen_shake(0x1E)` 讓畫面震動 30 格。
+6. 顯示第 15 頁，再重複一次同樣的光與震動。
+7. 顯示第 16 頁，等 400 ms，播放更大的光 `fd2_play_rising_pre_cast_effect(1, 0x1E, 0x10)`，接著整個畫面逐漸變白。
+8. 換成第 24 章的地圖：載入 FDFIELD.DAT 第 69 筆，以及 FDSHAP.DAT 第 46、47 筆的圖磚與圖磚屬性，`fd2_load_chapter_background_layers` 載入背景。
+   人物都留在原來的座標；這裡只是演出，沒有戰鬥。
+9. 視窗移到 (14,29)，畫面恢復正常；再移到 (14,14)，讓眾人回到畫面中。前後共播放三次 `fd2_cutscene_event_trigger(0x49)`，每次停住 15 個 tick。
+10. 顯示第 17 頁：飛行岩已經飛上天空，沒有人知道它要去哪裡。
+
+### 對話頁的來源
+
+本章的對話是 FDTXT.DAT 第 23 筆，共 18 頁，每一頁都有機會顯示。「位址」是傳入頁碼的指令：
+
+| 頁 | 顯示的時機 | 位址 |
 |---|---|---|
-| Init | 23 | 0, 1, 2, 3, 4 |
-| End Phase 1 (有天空之鑰) | 23 | 8 |
-| End Phase 1 (無天空之鑰) | 23 | 9 |
-| End Phase 1 (蜜蒂在 template) | 23 | 0xA, 0xB |
-| End Phase 1 (< 15 回合 + 蜜蒂未在) | 23 | 0xD |
-| End Phase 1 (≥ 15 回合 + 蜜蒂未在) | 23 | 0xC |
-| End Phase 2 (進第二戰場) | 23 | 0xE, 0xF, 0x10, 0x11 |
+| 0、1、2、3、4 | 開場函式 | 0x33759、0x33796、0x337C7、0x337F8、0x338AA |
+| 5 | 首領機甲隊長被打倒，事件 0x35 | 0x35342 |
+| 6 | 卡里斯被打倒，之後戰敗 | 0x1AC42 |
+| 7 | 羅德曼被打倒，之後戰敗 | 0x1AC42 |
+| 8 | 結尾函式，有天空之鑰 | 0x247E2 |
+| 9 | 結尾函式，沒有天空之鑰 | 0x24812 |
+| 10、11 | 結尾函式，蜜蒂在隊伍名單中 | 0x2485B、0x248A0 |
+| 12 | 結尾函式，蜜蒂不在，第 15 回合以後過關 | 0x248D5 |
+| 13 | 結尾函式，蜜蒂不在，第 14 回合以前過關 | 0x24919 |
+| 14、15、16、17 | 結尾函式 | 0x2494F、0x249A1、0x249ED、0x24AFD |
 
-### char_id 初始化序列
+第 6、7 頁由掉落物直接顯示，不經過事件函式。第 5～7 頁在該單位死於中毒時都不顯示（0x1A941）。
 
-Init handler 內無 `fd2_init_runtime_char_from_base_growth` 呼叫。
+## 事件
 
-End handler 中 conditional 加入：
-- char_id 22 (0x16) → 武聖卡里斯 — 若 `fd2_any_char_has_item(100)` (天空之鑰)
-- char_id 19 (0x13) → 劍聖羅德曼 — 若蜜蒂 (template id 0x12) 未在 template 且 `data_fd2_battle_turn_counter < 0xF` (< 15 回合)
+戰場設定是 FDFIELD.DAT 第 67 筆，有四個回合事件與一個擊倒單位的事件，沒有踩格與調查寶物格的事件。觸發的方式見
+[field.md](../program_info/field.md#劇情事件怎麼觸發)。
 
-End handler conditional `fd2_mark_char_as_dead(0x11)`：若蜜蒂在 template，或蜜蒂未在但 ≥ 15 回合。
+| 編號 | 觸發時機 | 函式 | 做的事 |
+|---|---|---|---|
+| 0x34 | 第 13、15、18、22 回合敵方行動前 | `fd2_chapter_event_handler_34__ch23_spawn_cutscene` @ 0x352E2 | 視窗先後移到 (2,11) 與 (26,11)，各放一個群組並閃白。編號是（回合數 − 14）× 2 與再加 1，只取 8 位元（0x352EC～0x35313）。沒有對話 |
+| 0x35 | 首領機甲隊長（紀錄 2）被打倒 | `fd2_chapter_event_handler_35__ch23_mech_boss_defeat` @ 0x35321 | 顯示第 5 頁，再由 `fd2_kill_runtime_chars_from_index_to_end(0x12)` 讓單位 0x12 以後的所有敵人倒下 |
 
-### Cutscene events
+事件 0x34 四次的結果：
 
-- Init: `0x44, 0x45, 0x46`
-- End: `0x47` (若無天空之鑰) 或 `0x48` (若蜜蒂在或錯過 15 回合)；`0x49` × 3 (進入第二戰場)
+| 回合 | 算出的群組 | 出場的敵人 |
+|---|---|---|
+| 13 | 0xFE、0xFF | 沒有 |
+| 15 | 2、3 | LV19 的機甲突擊兵與機甲射手各 6 名，當回合就會行動 |
+| 18 | 8、9 | LV25 的機甲突擊兵 8 名，當回合就會行動 |
+| 22 | 0x10、0x11 | 沒有 |
 
-每 event 對應 `data_fd2_chapter_cutscene_event_script_ptr_table_106[event_id]` 的 walk-animation script。
-
-### Post-action handler
-
-`fd2_chapter_23_post_action @ 0x00020AAF` — bypass default：
-
-- 若 chars[0]、chars[1]、chars[0x10]、chars[0x11] 任一死 → `game_event_flag = 1` (lose)
-- 若 chars[0x12] (機甲隊長) 死 → `game_event_flag = 2` (win)
-
-char[0]=索爾、char[1]=希爾法、char[0x10]=卡里斯、char[0x11]=羅德曼、char[0x12]=機甲隊長 boss。
-
-### End handler events
-
-`fd2_chapter_23_end @ 0x00024754` (960 B) — 含 3 重 conditional + scene reload 進入第二戰場：
-
-#### Phase 1 — 加入判定
-
-1. 從 `data_fd2_chapter_ch23_end_scene_char_pos_x_table`／`_y_table` 與 `..._facing_table` 讀 5 char 位置
-2. `fd2_setup_chars_and_camera_for_intro(pos_x, pos_y, facing, 0, 0x10, 0x11, 0x15, 0x15, 2, 0xE, 0xE)` 配置
-3. **Conditional 1**：`fd2_any_char_has_item(100)` (天空之鑰)
-   - 有 → `fd2_display_dialog_scene(page=8)` + `fd2_init_runtime_char_from_base_growth(0x16)` (卡里斯加入)
-   - 無 → `fd2_display_dialog_scene(page=9)` + `fd2_cutscene_event_trigger(0x47)`
-4. **Conditional 2**：`fd2_find_template_char_by_id(0x12)` (蜜蒂在 template?)
-   - 蜜蒂在 → `fd2_display_dialog_scene(page=0xA)` + `fd2_cutscene_event_trigger(0x48)` + `fd2_mark_char_as_dead(0x11)` + `fd2_display_dialog_scene(page=0xB)`
-   - 蜜蒂未在 → 子條件 `data_fd2_battle_turn_counter < 0xF` (< 15 回合)
-     - < 15 回合 → `fd2_display_dialog_scene(page=0xD)` + `fd2_init_runtime_char_from_base_growth(0x13)` (羅德曼加入)
-     - ≥ 15 回合 → `fd2_display_dialog_scene(page=0xC)` + `fd2_cutscene_event_trigger(0x48)` + `fd2_mark_char_as_dead(0x11)`
-5. `fd2_save_runtime_char_to_template` + `current_chapter_id += 1` (22 → 23)
-
-#### Phase 2 — 進入第二戰場 cinematic
-
-6. `fd2_display_dialog_scene(page=0xE)` + 400ms + `fd2_play_rising_pre_cast_effect(1, 0xF, 10)` + `fd2_animate_screen_shake(0x1E)` (第 1 次)
-7. `fd2_display_dialog_scene(page=0xF)` + 400ms + `fd2_play_rising_pre_cast_effect(1, 0xF, 10)` + `fd2_animate_screen_shake(0x1E)` (第 2 次)
-8. `fd2_display_dialog_scene(page=0x10)` + 400ms + `fd2_play_rising_pre_cast_effect(1, 0x1E, 0x10)` (第 3 次，更大範圍)
-9. **64-step palette 漸變**：`for v in [0, 0x40) step 2: fd2_set_vga_palette_range_with_add(0, 0xFF, v)` (brightness 遞增白化)
-10. **Reload battle scene**：
-    - `fd2_load_dat_resource("FDFIELD.DAT", 0x45)` → `battle_tile_map` (= ch24 tile_map，新地圖)
-    - `fd2_load_dat_resource("FDSHAP.DAT", 0x2E)` → `data_fd2_battle_scene_tile_gfx_ptr`
-    - `fd2_load_dat_resource("FDSHAP.DAT", 0x2F)` → `tile_attribute_flags_buffer`
-    - `fd2_battle_reset_tile_transient_state(battle_tile_map)`
-    - `fd2_load_chapter_background_layers`
-11. `pan(0xE, 0x1D)` + palette restore + `fd2_cutscene_event_trigger(0x49)` + `pan(0xE, 0xE)` + `fd2_cutscene_event_trigger(0x49)` × 2
-12. `fd2_display_dialog_scene(page=0x11)`
-
-第二戰場沿用 Phase 1 已遞增的 `current_chapter_id` (23)，handler 內不再二次遞增。
-
-## FDFIELD event script
-
-FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 1951 bytes，party_member_count = 16，char_spawn_count = 70。header layout 見 `resource_info/fdfield.md`。
-
-4 / 16 turn-event hooks active (其餘 12 為 sentinel)：
-
-| turn | phase | event_code | handler 位址 | 語意 |
-|---|---|---|---|---|
-| 13 | 0 (enemy_turn_intro) | 0x34 | `0x000352E2` | 出場群組 0xFE/0xFF：本章沒有這兩個群組，只有鏡頭與白閃 |
-| 15 | 0 (enemy_turn_intro) | 0x34 | `0x000352E2` | 援軍：出場群組 2、3 |
-| 18 | 0 (enemy_turn_intro) | 0x34 | `0x000352E2` | 援軍：出場群組 8、9 |
-| 22 | 0 (enemy_turn_intro) | 0x34 | `0x000352E2` | 出場群組 0x10/0x11：本章沒有這兩個群組，只有鏡頭與白閃 |
+要讓羅德曼加入，就得在第 15 回合之前過關，所以不會遇到援軍。
 
 ## 對話
-
-對話文字 18 pages 來自 FDTXT.DAT entry 23。Init handler 依序引用 page 0-4 (傳送失準降落、發現對方陣營、認出卡里斯與羅德曼、古代機兵登場宣戰)。End handler 依戰況分支引用不同對白：page 8 / 9 對應天空之鑰有無 (卡里斯加入或離隊)；羅德曼的去留有三種結局 — page 0xA+0xB (蜜蒂仍在隊伍，羅德曼婉拒並帶出蜜蒂的往事)、page 0xC (逾 15 回合，羅德曼因職守婉拒)、page 0xD (15 回合內取勝，羅德曼加入)；page 0xE-0x11 是飛行岩起飛前往天空的第二戰場 cinematic。page 5/6/7 為戰鬥中機甲隊長 (char 0x12) 被擊毀、卡里斯 (char 0x10)、羅德曼 (char 0x11) 陣亡的台詞。
 
 ### Page 0
 
