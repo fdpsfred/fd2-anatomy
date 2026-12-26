@@ -126,7 +126,7 @@ commit：7410ba7aa
 | 第 6、7 頁依鐵諾的生死由結尾顯示 | ghidra 0x23150-0x23158, 0x2319D-0x231A5 fd2_chapter_03_end | 保留 |  |
 | 第 8 頁不會顯示 | ghidra 0x32E8C-0x32FB1 fd2_chapter_03_init；ghidra 0x230F2-0x231BB fd2_chapter_03_end；ghidra 0x344C2-0x3453D fd2_chapter_event_handler_09__ch3_char_cond；data FDFIELD.DAT[7]+0x83-0x492；repo cut_content/story.md | 修改 | 原寫成戰鬥中的對白；三個函式與 40 筆掉落都沒有指到第 8 頁 |
 
-## L124-133 8:4c5d769c5451
+## L124-133 8:7712aced2456
 
 commit：7410ba7aa
 
@@ -137,7 +137,7 @@ commit：7410ba7aa
 | 事件 0x09 在第 3 回合我方行動前觸發 | data FDFIELD.DAT[7]+0x3-0x5；src src/battle/btl_turn.c:795-795,831-843 fd2_fire_chapter_turn_events_for_phase；ghidra 0x51BB5 data_fd2_chapter_event_handler_table | 修改 | 時機正確，原以 phase 的內部名稱表示 |
 | 事件的內容：放群組 2，視窗先後到北端與南端，顯示第 4 頁 | src src/field/chevt1.c:521-534 fd2_chapter_event_handler_09__ch3_char_cond；ghidra 0x344CC-0x34535 fd2_chapter_event_handler_09__ch3_char_cond | 修改 | 原只寫 char_conditional，沒有內容 |
 | 援軍從北端與南端兩路出現 | data FDFIELD.DAT[8]+0x38-0x7F | 修改 | 原文沒有寫，補上；紀錄 9～14 在 y 0～2，紀錄 15～20 在 y 23～25 |
-| 鐵諾已陣亡時整個事件都跳過 | ghidra 0x344CC-0x344D8 fd2_chapter_event_handler_09__ch3_char_cond | 修改 | 原文沒有寫，補上 |
+| 鐵諾已陣亡時整個事件都跳過，援軍與第 4、5 頁都不會出現 | ghidra 0x344CC-0x344D8 fd2_chapter_event_handler_09__ch3_char_cond；data FDFIELD.DAT[8] | 修改 | 原文沒有寫，補上；第 5 頁由打倒南端援軍中的精英戰士（紀錄 20）觸發 |
 | 在第 2 回合結束前打倒八名士兵就直接過關，看不到援軍與第 4、5 頁 | ghidra 0x205C9 fd2_check_battle_end_condition；ghidra 0x20698-0x206A6；ghidra 0x1A4D9-0x1A4E0, 0x1A4F5-0x1A4FC, 0x1A566-0x1A56D, 0x1A599-0x1A5A0, 0x1A78B-0x1A78D fd2_run_full_turn_cycle；data FDFIELD.DAT[7]+0x3-0x32 | 修改 | 原文沒有寫，補上。最後一個能行動的單位打倒最後一名敵人時也一樣：這一章沒有友軍或敵方行動前的事件會放出敵人，回合循環在結束碼的檢查就返回，走不到第 3 回合我方行動前的事件 |
 
 ## L137-416 261:512f7879b9de
