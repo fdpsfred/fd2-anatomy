@@ -43,3 +43,4 @@ Blocked by: 46, 99, 103, 104, 105, 106
 - 使用者決定（2026-12-26）：main 改成帶參數與浮點選項的調查各開一張票（第 104、105 張），在本票之前做；整局差分不加音效卡設定，維持 `rebuild_info/verification.md` 寫明的限制。
 - 第 43 張交接（工具測試補跑時的三個未做小項，由本票處理或寫明不做的理由）：`tools/frame/test_frame.py` 因目前沒有存下值與重跑值不同的引用而略過的測試，改成直接比對執行前後 Ghidra 的修改狀態；`tools/rewrite_run/plan.py` 的工作包提醒加註函式現名；`hsplit.py` 的 `defined_in` 可能混有磁碟機代號（只影響顯示）。
 - 第 99 張交接：`rebuild_info/original_compiler.md`「證據」等節的數字量自 `c7ec6828` 的 src/，不是現況；核對時以那個版本重現，不要拿現在的 src/ 比。`tools/compiler_id/_index.md` 有些說明寫了內部步驟，依 `_index.md` 的規範精簡。
+- 第 104 張交接：`tools/program_analysis/build_call_graph.py` 與 `function_audit/build_worklist.py` 的 CRT 名稱集合改了一項（`__FpAbort`），改完沒有執行。核對這兩支時從 Ghidra 取新資料實際執行一次；它們各自抄了一份相同的集合，而且假設 `workspace/` 已有資料，一併處理。
