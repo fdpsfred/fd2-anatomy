@@ -1,7 +1,7 @@
 # 106: src/ 與 Ghidra 中英文以外的文字
 
 Status: ready-for-agent
-Blocked by: 105
+Blocked by: 105, 107
 
 ## What to build
 
