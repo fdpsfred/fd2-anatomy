@@ -7,7 +7,6 @@ The tests of the build's own map read workspace/fd2_build/exe/out/fd2.map; run b
 from __future__ import annotations
 
 import json
-import re
 import sys
 import unittest
 from pathlib import Path
@@ -19,7 +18,6 @@ sys.path.insert(0, str(HERE))
 import crt_modules  # noqa: E402
 import wlink_map  # noqa: E402
 
-INVENTORY = ROOT / "rebuild_info" / "crt" / "symbol_inventory.md"
 BUILD_MAP = crt_modules.BUILD_MAP
 
 MAP = """\
@@ -58,13 +56,15 @@ class OwnBuild(unittest.TestCase):
         names = {s.name for s, _ in wlink_map.symbols(self.map_text)}
         self.assertIn("__Init_Argv", names)
 
-    def test_every_missing_module_has_a_recorded_reason(self):
-        """symbol_inventory.md lists exactly the modules this build does not link, with the cause."""
+    def test_the_game_s_float_code_brings_in_the_387_emulator(self):
+        """The original has the emulator: its game code was compiled with inline 387 instructions
+        plus the reference to the emulator's initialisation (-fpi, the compilers' default)."""
+        modules = {module for _, module in crt_modules.linked(self.map_text)}
+        self.assertLessEqual({"386inite", "dosinite", "hook387", "emu387", "d_setvec"}, modules)
+
+    def test_no_module_of_the_original_is_missing(self):
         lookup = json.loads(crt_modules.LOOKUP.read_text(encoding="utf-8"))["by_address"]
-        text = INVENTORY.read_text(encoding="utf-8")
-        section = text.split("## 重建版沒有連結的模組", 1)[1].split("\n## ", 1)[0]
-        listed = re.findall(r"^\| `(\w+)` \|", section, re.M)
-        self.assertEqual(listed, sorted(crt_modules.unlinked(lookup, self.map_text)))
+        self.assertEqual(crt_modules.unlinked(lookup, self.map_text), {})
 
 
 if __name__ == "__main__":

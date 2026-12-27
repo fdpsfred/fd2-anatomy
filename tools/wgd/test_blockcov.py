@@ -714,6 +714,30 @@ class UnitChanged(unittest.TestCase):
         self.assertIn("not run: #3@%08x" % sb[3], next(ln for ln in lines if ln.startswith(fb)))
 
 
+# --- where the loader puts the objects -------------------------------------------------------
+
+class CheckPlacement(unittest.TestCase):
+    """Placements as measured: the loader put the data object on the first page after the code
+    object; the coverage build's code object is COVT longer."""
+
+    REF = {"bases": {"1": 0x1C6000, "2": 0x205000}, "le": 0x1B6F08, "end": 0x1C5232, "above": 0x205000}
+    COV = {"bases": {"1": 0x1C6000, "2": 0x242000}, "le": 0x1B6F08, "end": 0x1C535B, "above": 0x242000}
+
+    def test_data_object_right_after_each_code_object(self):
+        B.check_placement(self.COV, self.REF)
+
+    def test_data_object_on_the_other_side_of_the_code_object(self):
+        """Below in one build and above in the other, or above but not right after the code."""
+        below = dict(self.COV, bases={"1": 0x1C6000, "2": 0x199000})
+        ref_below = dict(self.REF, bases={"1": 0x1C6000, "2": 0x199000})
+        gap = dict(self.COV, bases={"1": 0x1C6000, "2": 0x243000})
+        same_address = dict(self.COV, bases=dict(self.REF["bases"]))
+        for found, ref in ((below, self.REF), (self.COV, ref_below), (gap, self.REF), (same_address, self.REF)):
+            with self.assertRaisesRegex(B.BlockError, "physical object addresses"):
+                B.check_placement(found, ref)
+        B.check_placement(below, ref_below)
+
+
 # --- a live run ------------------------------------------------------------------------------
 
 class Live(unittest.TestCase):
@@ -746,14 +770,20 @@ class Live(unittest.TestCase):
         self.assertLessEqual(set(out["hits"]), starts)
         self.assertEqual(json.loads((self.run_dir / B.RUN_OUT).read_text(encoding="utf-8")),
                          out)
-        # placed as the reference build is: the data object at its address, the code object on
-        # the first page after the loader's tables, which begin where the reference build's do
+        # placed as the reference build is: the code object on the first page after the loader's
+        # tables, which begin where the reference build's do, and the data object at the reference
+        # build's address or, when that is the first page after the code object, on that page here
         ref = B.reference_placement()
         self.assertEqual(out["reference_bases"], ref["bases"])
         place = B.placement(B.EXE, self.ram, out["bases"])
         self.assertEqual(place["le"], ref["le"])
-        self.assertEqual({k: v for k, v in out["bases"].items() if k != "1"},
-                         {k: v for k, v in ref["bases"].items() if k != "1"})
+        after = {}
+        for q, exe in ((place, B.EXE), (ref, B.REF_EXE)):
+            code = S.le_objects(exe)[0]
+            after[exe] = q["above"]
+            self.assertEqual(q["above"], -(-(q["bases"]["1"] + code.size) // 0x1000) * 0x1000)
+        self.assertEqual(out["bases"]["2"] - (after[B.EXE] if ref["bases"]["2"] == after[B.REF_EXE] else 0),
+                         0 if ref["bases"]["2"] == after[B.REF_EXE] else ref["bases"]["2"])
         for q, exe in ((place, B.EXE), (ref, B.REF_EXE)):
             off, recs = B.fixup_records(exe)
             self.assertEqual(q["end"], q["le"] + off + len(recs))
@@ -876,20 +906,21 @@ class Live(unittest.TestCase):
         self.assertGreater(place["end"], ref["end"])
         self.assertIn(place["bases"]["1"] - ref["bases"]["1"], (0, 0x1000))
         # the code object a page higher is no difference when its own tables end there ...
-        up = {"bases": dict(ref["bases"], **{"1": ref["bases"]["1"] + 0x1000}), "le": ref["le"],
-              "end": ref["end"] + 0x1000}
+        after = 0x1000 if ref["bases"]["2"] == ref["above"] else 0      # the data object follows it
+        up = {"bases": {"1": ref["bases"]["1"] + 0x1000, "2": ref["bases"]["2"] + after},
+              "le": ref["le"], "end": ref["end"] + 0x1000, "above": ref["above"] + 0x1000}
         B.check_placement(up, ref)
         # ... the data object elsewhere, an object more, or the tables laid out from elsewhere is
-        moved = {"bases": dict(ref["bases"], **{"2": ref["bases"]["2"] + 0x1000}), "le": ref["le"], "end": ref["end"]}
+        moved = dict(ref, bases=dict(ref["bases"], **{"2": ref["bases"]["2"] + 0x1000}))
         with self.assertRaisesRegex(B.BlockError, "physical object addresses"):
             B.check_placement(moved, ref)
-        more = {"bases": dict(ref["bases"], **{"3": 0x300000}), "le": ref["le"], "end": ref["end"]}
+        more = dict(ref, bases=dict(ref["bases"], **{"3": 0x300000}))
         with self.assertRaisesRegex(B.BlockError, "physical object addresses"):
             B.check_placement(more, ref)
         with self.assertRaisesRegex(B.BlockError, "laid out from"):
             B.check_placement(dict(ref, le=ref["le"] + 0x10), ref)
-        # in the snapshot: a code object not on the first page after the tables (the data object
-        # above the code object, as with the bitmaps in DGROUP), and tables that are not there
+        # in the snapshot: a code object not on the first page after the tables, and tables that
+        # are not there
         bases = self.reader.bases(self.ram)
         for wrong in (bases["1"] + 0x1000, bases["1"] - 0x1000, bases["2"] - 0x40000):
             with self.assertRaisesRegex(B.BlockError, "not on the first page after"):

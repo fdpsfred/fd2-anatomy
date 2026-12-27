@@ -211,6 +211,12 @@ mix-loop code+data 區段（DPMI page-lock 保證 ISR ctx 不缺頁）。Layout�
 + disasm 即時取得（不在 KB 維護具體 byte range，因 layout 可隨 Ghidra
 audit 變動）。
 
+**重建版鎖定的範圍與原版不同（已知差異）**：`AIL_internal_register_mix_globals` 鎖定的是「Table A 的起點到它自己」，原版兩者
+都在程式碼物件（0x47638 到 0x495FF），範圍涵蓋兩張表與中間的全部 mixer 函式。重建版的 `ailv3.lib` 把 AIL 的資料都放在資料
+區段，資料物件又載入在程式碼物件之後（`../link/le_layout.md`「DOS/4GW 把物件載入到哪裡」），所以範圍變成從它自己到資料物件中的
+Table A，不含排在它前面的 mixer 函式。只有初始化數位音效驅動程式時才會執行；依 asm 推論，只有 DPMI 主機會把記憶體換出到磁碟的
+環境才可能有影響，沒有實測。
+
 callback 命名規約：
 
 - Table A entry [idx]: `AIL_internal_mix_finalize_<idx_2digit_hex>`

@@ -32,6 +32,7 @@ import sys
 import cid
 import compile as cc
 import micro
+import omf
 from cid import build_fd2
 
 WORK = cid.WORK / "quirks"
@@ -165,18 +166,7 @@ def _members(lib):
     """The module names (THEADR records) of an OMF library, in file order."""
     if not lib.exists():
         return None
-    data, at, names = lib.read_bytes(), 0, []
-    page = int.from_bytes(data[1:3], "little") + 3              # the library header's record
-    while at < len(data):
-        kind, n = data[at], int.from_bytes(data[at + 1:at + 3], "little")
-        if kind == 0xF1:                                         # the end of the modules
-            break
-        if kind == 0x80:
-            names.append(data[at + 4:at + 4 + data[at + 3]].decode("latin-1"))
-        at += 3 + n
-        if kind in (0x8A, 0x8B) or kind == 0xF0:                 # a module's end, the header
-            at = (at + page - 1) // page * page
-    return names
+    return [m.name for m in omf.library(lib)]
 
 
 def collect() -> dict:

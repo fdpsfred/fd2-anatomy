@@ -120,6 +120,48 @@ def _iterated(d: bytes, j: int, w: int):
     return content * repeat, j
 
 
+@dataclass
+class Module:
+    name: str           # as its THEADR record has it: a source or object path in most libraries
+    publics: list = field(default_factory=list)
+    externs: list = field(default_factory=list)
+
+
+def library(path) -> list:
+    """[Module] of an OMF library, in file order: only the symbol names are read."""
+    b = Path(path).read_bytes()
+    if b[0] != 0xF0:
+        raise OmfError("%s: not an OMF library" % path)
+    page = int.from_bytes(b[1:3], "little") + 3
+    out, i, wide = [], page, False
+    while b[i] != 0xF1:                                 # end of the modules
+        t, n = b[i], int.from_bytes(b[i + 1:i + 3], "little")
+        d = b[i + 3:i + 2 + n]
+        i += 3 + n
+        if t == 0x80:                                   # THEADR
+            out.append(Module(_name(d, 0)[0]))
+            wide = False
+        elif t == 0x88 and d[1] == 0xAA:                # "80386": offsets are 32-bit in even types
+            wide = True
+        elif t in (0x90, 0x91):                         # PUBDEF
+            _, j = _index(d, 0)
+            seg, j = _index(d, j)
+            j += 2 if seg == 0 else 0
+            while j < len(d):
+                s, j = _name(d, j)
+                _, j = _index(d, j + (4 if wide or t & 1 else 2))
+                out[-1].publics.append(s)
+        elif t == 0x8C:                                 # EXTDEF
+            j = 0
+            while j < len(d):
+                s, j = _name(d, j)
+                _, j = _index(d, j)
+                out[-1].externs.append(s)
+        elif t in (0x8A, 0x8B):                         # MODEND: the next module starts on a page
+            i = -(-i // page) * page
+    return out
+
+
 def parse(path) -> Obj:
     b = Path(path).read_bytes()
     o = Obj(str(path))

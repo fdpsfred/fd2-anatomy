@@ -1,5 +1,16 @@
-80d1d2b5389b5b7ff7c0722fefed7af20941b3b2efd4a7a481df99c93ae5a0d4
+3c9da15b3afc36946446314d3173ada28983a9bc1c8dc571def2c522d16ebba6
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-12-27 (second): the build option -fpi87 became -fpi (tools/fd2_build/build_fd2.py), so
+#   the game's floating-point objects name __init_387_emulator and the build links the 387 emulator
+#   as the original does (rebuild_info/original_compiler.md). Machine code of every game function
+#   is the same. Added: the modules EMU387(386inite, emu387), MATH387S(dosinite), CLIB3S(hook387,
+#   d_setvec), one XI and one YI record. Changed: CRT immediates that hold segment bounds, the
+#   padding after __cnvs2d and __setEFGfmt, and
+#   every address after the insertions; at run time the data object is now loaded after the code
+#   object. Gates: build with 0 warnings and the asm_align gate, whole-game differential of all 143
+#   cases on the production build and on the block-coverage build (143 agree on each), emulation
+#   differential fd2_ai_score_item_use CH02 and CH26, golden 5/5 PASS, unit tests 30/30, static
+#   review roll-call failures 0.
 # ADVANCED 2026-12-27: main takes arguments (src/life/main.c, void main(int argc, char **argv)), so
 #   the build links __Init_Argv as the original does. Machine code of every game function is the
 #   same. Added: the modules CLIB3S(argcargv) and CLIB3S(initargv), that is the function __Init_Argv,

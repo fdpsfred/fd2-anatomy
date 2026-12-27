@@ -4,7 +4,8 @@
 The original's modules come from rebuild_info/crt/lookup_9.5a.json, which matches each CRT
 function of FD2.LE to the library object it was linked from; the build's come from the Module
 lines of its wlink map. A module that holds only data has no function in the lookup and is not
-seen here. Why each listed module is missing: rebuild_info/crt/symbol_inventory.md.
+seen here. The production build should miss none; which modules only the compiler's own
+references bring in: rebuild_info/crt/symbol_inventory.md.
 
     python tools/fd2_build/crt_modules.py [MAP]      # default: the production build's map
 """
@@ -24,11 +25,15 @@ BUILD_MAP = ROOT / "workspace" / "fd2_build" / "exe" / "out" / "fd2.map"
 _LIBRARY = re.compile(r"([^\\/]+)\.LIB\((.+)\)$", re.I)
 
 
+def modules(map_text: str) -> list:
+    """[(library, module)] in the order of the map, upper and lower case as in the lookup."""
+    lines = filter(None, map(wlink_map.MODULE.match, map_text.splitlines()))
+    found = filter(None, (_LIBRARY.search(m.group(1)) for m in lines))
+    return [(m.group(1).upper(), m.group(2).lower()) for m in found]
+
+
 def linked(map_text: str) -> set:
-    """{(library, module)} of the map, upper and lower case as in the lookup."""
-    modules = filter(None, map(wlink_map.MODULE.match, map_text.splitlines()))
-    found = filter(None, (_LIBRARY.search(m.group(1)) for m in modules))
-    return {(m.group(1).upper(), m.group(2).lower()) for m in found}
+    return set(modules(map_text))
 
 
 def unlinked(by_address: dict, map_text: str) -> dict:

@@ -24,17 +24,17 @@ module's first function when it compiles for the flat memory model).
 
 fd2bb.obj has one code segment COVT (class CODE, placed after _TEXT) with the init routine, the
 handler, the variables, the start table (offsets from the lowest start), a start bitmap, the hit
-bitmap and the backup of the original bytes; they must not go to DGROUP (the data object would
-then be placed above the code object at run time, and the game takes another branch in
-AIL_internal_register_mix_globals). It declares XIB, XI, XIE in this order (it is read before the
+bitmap and the backup of the original bytes; they must not go to DGROUP (the larger data object
+could move from below the code object to above it, away from where the production build has it). It declares XIB, XI, XIE in this order (it is read before the
 library's cstart, and wlink orders segments as it first sees them) and one XI entry (near,
 priority XI_PRIORITY, after the library's entries). Exception 3 needs the DPMI exception handler
 (0203h): the protected-mode interrupt vector (0205h) does not receive INT 3.
 
 Differences from the production build: the XI entry (6 bytes) moves YI, _BSS and STACK; at run
 time the objects are placed as the production build's are (check_placement: the data object at
-the same physical address, the code object on the first page after the loader's copy of the LE
-tables, which begins at the same address; the coverage build's tables are longer, so its code
+the same physical address, or on the first page after the code object in both builds, the code
+object on the first page after the loader's copy of the LE tables, which begins at the same
+address; the coverage build's tables are longer, so its code
 object is one page higher whenever the production build's tables end within that difference of
 a page's end); the traps make a run a little longer in game time (one BIOS tick on
 ch20_end_turn) and about a fifth longer in wall time. No asm_align gate: the coverage build's
@@ -674,8 +674,9 @@ class BlockReader:
 # the first page after them (seen in the snapshots: the fixup record table, the last of them,
 # stands unchanged right below object 1 from the first snapshot to the last). So the code
 # object's physical address is the tables' address plus their length, rounded up to a page: it
-# moves by a page when the tables grow across a page boundary, whatever the code is. The data
-# object lies below both.
+# moves by a page when the tables grow across a page boundary, whatever the code is. A data
+# object is below both or on the first page after the code object (rebuild_info/link/le_layout.md);
+# COVT makes the code object longer, so in the second case it moves the data object.
 
 PAGE = 0x1000
 
@@ -703,7 +704,8 @@ def fixup_records(exe: Path) -> tuple:
 def placement(exe: Path, ram: bytes, bases: dict) -> dict:
     """Where the loader put this EXE in a snapshot: {"bases": {object number: physical address},
     "le": the address its copy of the LE header's tables is laid out from (the fixup record
-    table's address less its offset in the header), "end": the end of that copy}. The copy must
+    table's address less its offset in the header), "end": the end of that copy, "above": the
+    first page after the code object}. The copy must
     be found exactly once and the code object must begin on the first page after it. A copy
     that ends exactly on a page boundary has not been seen, so where the code object then
     begins is not known: such a run is refused."""
@@ -720,18 +722,21 @@ def placement(exe: Path, ram: bytes, bases: dict) -> dict:
     if code != -(-end // PAGE) * PAGE:
         raise BlockError("the code object is at 0x%X, not on the first page after the loader's "
                          "tables (they end at 0x%X)" % (code, end))
-    return {"bases": bases, "le": at - off, "end": end}
+    size = next(o.size for o in S.le_objects(exe) if o.number == CODE_OBJ)
+    return {"bases": bases, "le": at - off, "end": end, "above": -(-(code + size) // PAGE) * PAGE}
 
 
 def check_placement(found: dict, reference: dict) -> None:
-    """The coverage build runs where the reference build does: every object but the code object
-    at the same physical address, the loader's tables laid out from the same address, and (by
-    placement) each code object on the first page after its own tables. The code objects' own
-    addresses then differ only by what the tables' lengths make of it."""
+    """The coverage build runs where the reference build does: the loader's tables laid out from
+    the same address, (by placement) each code object on the first page after its own tables, and
+    every other object at the same physical address or, when the reference build has it on the
+    first page after the code object, on that page here too. The addresses then differ only by
+    what the lengths of the tables and of the code object make of them."""
     show = lambda d: {k: hex(v) for k, v in d.items()}
     fb, rb = found["bases"], reference["bases"]
     code = str(CODE_OBJ)
-    if set(fb) != set(rb) or any(fb[k] != rb[k] for k in fb if k != code):
+    want = {k: found["above"] if v == reference["above"] else v for k, v in rb.items()}
+    if set(fb) != set(rb) or any(fb[k] != want[k] for k in fb if k != code):
         raise BlockError("physical object addresses %s, the reference build's %s" % (show(fb), show(rb)))
     if found["le"] != reference["le"]:
         raise BlockError("the loader's tables are laid out from 0x%X, the reference build's from 0x%X"

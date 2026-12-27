@@ -92,22 +92,23 @@ CRT 模組中沒有 PUBDEF、只由同一模組呼叫的常式，在 Ghidra 各�
 不 emit C source。`lookup_9.5a.json` 的 `body_size` 量到下一個 PUBDEF 為止，包含緊接在後面的 static 常式，
 所以比 Ghidra 的函式本體大。
 
-## 重建版沒有連結的模組
+## 由編譯結果帶進來的模組
 
-原版有、重建版的 wlink map 沒有的程式庫模組如下，都由 387 模擬器帶進來。其餘 CRT 函式所在的模組重建版都有連結。
-只含資料、沒有函式的模組不在這個比對內；下表五個模組引用的符號，除了彼此的以外，重建版都有定義，所以它們沒有
-另外帶進只含資料的模組。清單由 `tools/fd2_build/crt_modules.py` 列出，同資料夾的 `test_crt_modules.py` 檢查它與
-下表一致。
+原版 CRT 函式所在的程式庫模組，重建版全部都有連結（只含資料、沒有函式的模組不在這個比對內）。由 `tools/fd2_build/crt_modules.py`
+比對，同資料夾的 `test_crt_modules.py` 檢查。多數模組由遊戲或程式庫呼叫的函式帶進來；下列兩組沒有任何遊戲函式呼叫，是編譯器在目的檔中
+加上的引用帶進來的，編譯旗標或 `main` 的宣告改變就會消失。
 
-| 模組 | 原版的函式 | 為什麼原版有 |
+387 模擬器：含浮點運算的目的檔以 `-fpi` 編譯時引用 `__init_387_emulator`（`../original_compiler.md`「浮點選項」）。
+
+| 模組 | 原版的函式 | 由誰帶進來 |
 | --- | --- | --- |
-| `386inite` | `__init_387_emulator @ 0x3CBCC`、`__fini_387_emulator @ 0x3CBD1` | 推論：原版至少有一個含浮點運算的目的檔以 `-fpi` 編譯。同一段程式以 `-fpi` 編譯會引用 `__init_387_emulator`，以 `-fpi87` 編譯不會，重建版的編譯旗標是 `-fpi87`；原版是哪些目的檔沒有逐檔確認 |
-| `d_setvec` | `_dos_setvect @ 0x4D306` | 只有 `__hook387` 呼叫（0x49975） |
-| `dosinite` | `__sys_init_387_emulator @ 0x45E36`、`__sys_fini_387_emulator @ 0x45FB6` | 只有 `386inite` 的兩個函式跳來或呼叫（0x3CBCC、0x3CBD1） |
-| `emu387` | `__int7_pl3 @ 0x49D74`、`__int7 @ 0x49D98` | 位址由 `dosinite` 的程式（0x45EC9、0x45F2F、0x45F70、0x45F80）與 `__hook387`（0x4996E）取用，裝成 7 號中斷的處理程式 |
-| `hook387` | `__hook387 @ 0x498D6`、`__unhook387 @ 0x499A5` | 只有 `dosinite` 的程式呼叫（0x45F14、0x45F20、0x4600E、0x46017） |
+| `386inite` | `__init_387_emulator @ 0x3CBCC`、`__fini_387_emulator @ 0x3CBD1` | 遊戲的目的檔 |
+| `dosinite` | `__sys_init_387_emulator @ 0x45E36`、`__sys_fini_387_emulator @ 0x45FB6` | `386inite` 的兩個函式（0x3CBCC、0x3CBD1） |
+| `hook387` | `__hook387 @ 0x498D6`、`__unhook387 @ 0x499A5` | `dosinite`（0x45F14、0x45F20、0x4600E、0x46017） |
+| `emu387` | `__int7_pl3 @ 0x49D74`、`__int7 @ 0x49D98` | `dosinite`（0x45EC9、0x45F2F、0x45F70、0x45F80）與 `__hook387`（0x4996E）取用位址，裝成 7 號中斷的處理程式 |
+| `d_setvec` | `_dos_setvect @ 0x4D306` | `__hook387`（0x49975） |
 
-`initargv`（`__Init_Argv @ 0x46114`）兩邊都有。編譯器只在 main 有參數時引用 `_argc`，把定義它的 `argcargv` 與其 XI 紀錄引用的
+命令列參數：`initargv`（`__Init_Argv @ 0x46114`）。編譯器只在 main 有參數時引用 `_argc`，把定義它的 `argcargv` 與其 XI 紀錄引用的
 `initargv` 帶進來（9.5a 的 WCC386 與 WPP386 都是如此；不論回傳型別，參數一個、兩個或三個都會引用，沒有參數就不會），所以
 原版的 main 有參數，`src/life/main.c` 也宣告了參數。
 

@@ -16,7 +16,7 @@ DOS/4GW bind stub。
   夾在資料之間、由 lib obj 逐 byte 確認的 CRT 函式（檢查工具 `tools/coverage/`）
 - `wlink_settings.md` -- 實測 `fd2.lnk` directive 與編譯旗標（遊戲檔用 WPP386、`ail/dllload.c` 用 WCC386）的唯一正典：`system
   dos4g` + `name FD2.EXE` + 顯式列 Miles AIL / CLIB3S / MATH387S / EMU387、`-s`（stack-check）
-  （load-bearing）與 `__NO_MATH_OPS`（math 函式以具名的 CRT 函式呼叫）兩個旗標政策、每條 directive 對 binary 內哪個特徵負責的
+  （load-bearing）、`-fpi`（帶進 387 模擬器）與 `__NO_MATH_OPS`（math 函式以具名的 CRT 函式呼叫）三個旗標政策、每條 directive 對 binary 內哪個特徵負責的
   證據鏈；`system dos4g` 不自動加 C runtime 的結論
 - `omf_386.md` -- Watcom Easy OMF-386 目標檔格式的 quirks（32-bit SEGDEF record type、FIXUPP
   LOCAT 10-bit offset、32-bit segment 內 4-byte fixup width），讀寫 `.obj` 共用的格式結論

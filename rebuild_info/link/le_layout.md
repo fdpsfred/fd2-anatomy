@@ -104,7 +104,7 @@ initial ESP = 0x556B0）。`_cstart_` 在 startup 早期把 PSP cmdline 與環�
 的最底端，並把字串之後的位址存進 0x52814（0x3CB46）；`__STK` 拿它當 stack 的下限（0x36CF2），所以
 有 stack 檢查的函式不會長到覆蓋這兩個字串。cmdline 之後由 `__Init_Argv` 拆成 argv
 （0x46157-0x46189），argv 陣列以 `malloc` 配置（0x46149）；這個模組的
-連結條件見 `../crt/symbol_inventory.md`「重建版沒有連結的模組」。實際 stack size = 4 KB，對應 wlink
+連結條件見 `../crt/symbol_inventory.md`「由編譯結果帶進來的模組」。實際 stack size = 4 KB，對應 wlink
 `option stack=4K`（Watcom dos4g 預設是 8K，FD2 顯式縮成 4K）。
 
 ### Object 3（FAR_DATA, 0x60000..0x634D1）
@@ -226,14 +226,20 @@ Intel Code Builder 等不同 extender 下都能定位 PSP 與環境區塊（FD2 
 
 ### DOS/4GW 把物件載入到哪裡
 
-在重建版的執行快照中實測（兩個 object 的建置，DOSBox-X 下的 DOS/4GW）：DOS/4GW 把 LE 標頭
-之後的各張表整場留在記憶體中，資料 object 在它下方，程式碼 object 從這份複本結尾之後的第一個
-分頁開始。程式碼 object 的實體位址因此是「表的起點加表的長度」進位到 4K：fixup 紀錄增減讓
-表的結尾跨過分頁邊界時，程式碼 object 就移動一個分頁，與程式碼本身的大小無關。例：表從
-0x1B6F08 排起、fixup 紀錄表結束在 0x1C3FFA 時程式碼 object 在 0x1C4000；同一份 src/ 加上區塊
-涵蓋率版的 `COVT`（表多 0x129 byte）後結束在 0x1C4123，程式碼 object 在 0x1C5000；資料 object
-兩者都在 0x199000。所以實體位址不是建置之間可以比對相等的量；`tools/wgd/blockcov.md`「載入的
-位置」的檢查比的是這個機制。
+在原版與重建版的執行快照中實測（DOSBox-X 下的 DOS/4GW）：
+
+- **程式碼 object**：DOS/4GW 把 LE 標頭之後的各張表整場留在記憶體中，程式碼 object 從這份複本結尾之後的第一個
+  分頁開始。它的實體位址因此是「表的起點加表的長度」進位到 4K：fixup 紀錄增減讓表的結尾跨過分頁邊界時，程式碼
+  object 就移動一個分頁，與程式碼本身的大小無關。例：表從 0x1B6F08 排起、fixup 紀錄表結束在 0x1C3FFA 時程式碼
+  object 在 0x1C4000；同一份 src/ 加上區塊涵蓋率版的 `COVT`（表多 0x129 byte）後結束在 0x1C4123，程式碼 object
+  在 0x1C5000。
+- **資料 object**：在表的下方（0x199000），或緊接在程式碼 object 結尾之後的第一個分頁。原版的 object 2
+  （6 個分頁）在 0x199000，object 3 排在程式碼之後（0x205000）；重建版把遊戲資料放在同一個 object，9 個分頁的建置
+  在 0x199000，10 個分頁的建置（連入 387 模擬器之後，大小 0x9150）在 0x205000。
+  這些結果與「下方剩下的空間放得下就放下方」相符，這條規則是推論，沒有另外驗證。
+
+所以實體位址不是建置之間可以比對相等的量，堆積區塊的位址也跟著不同；`tools/wgd/blockcov.md`「載入的位置」的檢查比的是
+這個機制。
 
 ### FD2.LE 位址 <-> 另一發行版 FD2.EXE 檔案 offset 對照（跨版本）
 

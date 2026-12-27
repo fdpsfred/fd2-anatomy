@@ -66,10 +66,12 @@ import wlink_map  # noqa: E402  (next to this script, also in an exported commit
 # original's game functions and its DLLLOAD.C module were compiled for
 # (rebuild_info/original_compiler.md). -i=include is C:\include = src/include
 # (the project headers); -i=F:\ailv3 is the vendor header.
-# -fp5 -fpi87: original FD2 FP model (inline raw 387 x87 instructions, no
-# emulator fixup records; matches the original codegen). NOTE -fpi87 does NOT
-# decide how sqrt()/sin()/cos() are CALLED: math.h marks them intrinsic and
-# the compiler then emits IF@D* helper calls under BOTH -fpi and -fpi87. The original
+# -fp5 -fpi: original FD2 FP model, inline 387 instructions (-fpi is also the compilers'
+# default). -fpi87 gives the same code, but only under -fpi does an object with floating-point
+# code refer to __init_387_emulator, which brings the 387 emulator into the EXE as in the original
+# (rebuild_info/original_compiler.md). NOTE neither option
+# decides how sqrt()/sin()/cos() are CALLED: math.h marks them intrinsic and
+# the C compiler then emits IF@D* helper calls under BOTH. The original
 # game code always calls the CRT functions (its IF@* stubs have zero xrefs), so
 # the intrinsics are disabled in-source with __NO_MATH_OPS (see rndscene.c).
 # NO -s: the original binary carries a stack probe (PUSH n / CALL __CHK) in
@@ -90,7 +92,7 @@ import wlink_map  # noqa: E402  (next to this script, also in an exported commit
 # default-options channel), NOT expanded inline with %CF% in build.bat: a program gets
 # at most 126 chars of command tail after %VAR% expansion, which silently drops the trailing
 # -fo= object path (this is what broke the replay build once its CF grew to 97 chars).
-CF = r"-bt=dos4g -fp5 -fpi87 -3s -zp4 -i=include -i=F:\ailv3"
+CF = r"-bt=dos4g -fp5 -fpi -3s -zp4 -i=include -i=F:\ailv3"
 
 # The two compilers of the build: the C compiler WCC386 and the C++ compiler WPP386 (a .c file
 # named on WPP386's command line is compiled as C++). Each takes its flags from the environment

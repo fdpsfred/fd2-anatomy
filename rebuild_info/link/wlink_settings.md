@@ -18,8 +18,8 @@ file lifemain.obj            # 含 main，擺第一 -> 決定模組內部名
 file <...>.obj               # 其餘全部 src .obj
 library ailv3.lib            # Miles AIL（從 libs/ailv3 連入）
 library CLIB3S.LIB           # Watcom 9.5a 標準 C runtime（stack-call ABI，配 -3s）
-library MATH387S.LIB         # x87 數學 + 387 emu init/fini + softfp
-library EMU387.LIB           # x87 FPU emulator
+library MATH387S.LIB         # x87 數學 + 387 模擬器的安裝與移除 + softfp
+library EMU387.LIB           # x87 FPU 模擬器
 option map=fd2.map           # symbol map，不影響 EXE；組語逐條比對關卡以它解析符號
 option statics               # map 也列出 static 符號（標記 s），不影響 EXE
 option verbose               # map 多一節 Module Segments（每個模組在每個區段的位址與大小），不影響 EXE
@@ -33,8 +33,8 @@ option verbose               # map 多一節 Module Segments（每個模組在�
   CLIB3S / MATH387S / EMU387 這三個 CRT lib 必須顯式 `library` 列出。遊戲只透過 `crt_*`
   wrapper、不直接呼叫 libc 時，`.obj` 內的 default-library 記錄在沒有 libpath 的環境下不會
   被解析，缺這三個 lib 就會全部 undefined。Miles AIL lib 又會引用真 libc（`strcpy` /
-  `memset` / `sprintf` / `malloc`）與 math387s/emu387 的 `__8087` / `__hook387`，所以這三個
-  CRT lib 一定要連。
+  `memset` / `sprintf` / `malloc`），遊戲含浮點運算的目的檔引用 MATH387S 的 `__CHP`、`sqrt` 與 EMU387 的
+  `__init_387_emulator`，所以這三個 CRT lib 一定要連。
 - **GRAPH.LIB 不需要**：Layer-2 src-only 建置只需 CLIB3S / MATH387S / EMU387 三個 CRT lib
   即達 0 undefined，沒有未解析的 GRAPH 符號。
 - **`ailv3.lib` 的外部符號由 src/ 解析**：程式庫引用的 `DLLLOAD.C` 模組函式（`MEM_*`、`VMM_*`、`FILE_*`）與
@@ -50,7 +50,7 @@ src-only 連結還身兼**神諭**：資料 / 函式沒補齊時它 link 不過�
 
 ```sh
 wpp386 -bt=dos4g          # build target = DOS/4G（LE format）
-       -fp5 -fpi87        # 原版 FP 模型：inline raw 387 x87 指令，無 emulator fixup record
+       -fp5 -fpi          # 原版 FP 模型：直接輸出 x87 指令，並引用 387 模擬器的初始化
        -3s                # 386 stack-call ABI（對應 CLIB3S）
        -zp4               # struct pack 4 byte
        -i=include -i=...  # header search path（src/include + vendor AIL header）
@@ -58,6 +58,8 @@ wpp386 -bt=dos4g          # build target = DOS/4G（LE format）
 
 - **不給 `-m` 選項**，也就是 flat 記憶體模型（`-mf`，兩個編譯器的預設），與原版的遊戲函式和音效程式庫的 `DLLLOAD.C` 模組相同
   （證據見 `../original_compiler.md`「記憶體模型」）。
+- **`-fpi` 不能換成 `-fpi87`**。兩者的程式碼相同，但只有 `-fpi` 讓含浮點運算的目的檔引用 `__init_387_emulator`，把
+  387 模擬器連進來；原版有連結它。依據與模擬器的作用見 `../original_compiler.md`「浮點選項」。
 - **不加任何 `-o*` 最佳化旗標**。全部 emit 函數的 asm review 都以此組態（預設最佳化）與原版
   逐指令對照通過。9.5a 不接受 `-oh` / `-ol+`（那是後續 Watcom 版本語法，會報 "Invalid
   optimization option"）。
@@ -113,8 +115,8 @@ wlink 自動把所有 `FAR_DATA` class segment group 起來變成獨立 LE objec
 | module_flags `0x200`（PM-compatible bit）| wlink dos4g 預設旗標 |
 | obj 1 base = `0x10000` | wlink dos4g 預設 code base |
 | EIP = `0x3C964` 指向 `_cstart_`（stock Watcom cstart）| 對應 Watcom 9.5a `cstart.obj _cstart_`，由 `system dos4g` 預設連入 |
-| 引用 `data_crt_emu387_*` / `__sys_init_387_emulator` / `__hook387` | 用到 math387s + emu387 lib（須顯式 `library` 連入，非 `system dos4g` 自帶）|
-| 字串 `"RATIONAL DOS/4G"` @ `0x51760`（被 `__hook387` 引用）| DOS/4G 認證字串，emu387 內 |
+| 引用 `data_crt_emu387_*` / `__sys_init_387_emulator` / `__hook387` | 用到 math387s、emu387 與 clib3s 的 `hook387`（須顯式 `library` 連入，非 `system dos4g` 自帶），由遊戲目的檔的 `__init_387_emulator` 引用帶進來|
+| 字串 `"RATIONAL DOS/4G"` @ `0x51760`（被 `__hook387` 引用）| DOS/4G 認證字串，在 CLIB3S 的 `hook387` 內 |
 | FD2.EXE 含 Watcom DOS bind stub（10424 byte）| `system dos4g` 預設打包 stub |
 
 ### `option stack=4K`
@@ -169,7 +171,7 @@ binding。
 |---|---|
 | `-bt=dos4g` | LE format + dos4g cstart |
 | 不給 `-m` 選項（flat memory model）| 原版的遊戲函式與 `DLLLOAD.C` 模組都是 flat 模型（`-mf`）的輸出（`../original_compiler.md`「記憶體模型」）。small 模型（`-ms`）沒有 binary 證據支持。兩種模型要求的程式庫相同（CLIB3S；`memcpy.obj` 的 42 byte 版本與它逐 byte 相同），目的檔可以混合連結 |
-| `-fpi87` | 大量 x87 指令 + emu387 link（純 hardware FPU 模式不會 link emu387）|
+| `-fpi`（或不給，兩者相同）| 遊戲函式直接用 x87 指令，所以不是 `-fpc`；連結了 emu387，`-fpi87` 的目的檔不會帶進它（`../original_compiler.md`「浮點選項」）|
 | `-d0` | LE debug_info=0（src-only 建置不顯式加，debug 預設關）|
 | `-zp4` | struct pack 4 byte |
 

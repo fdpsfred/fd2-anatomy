@@ -38,8 +38,7 @@ Blocked by: 46, 99, 103, 104, 105, 106
 - 第 39 張交接：核對 `resource_info/` 與 `assets/` 時發現的不符，列在 [`kb39_followups.tsv`](../kb39_followups.tsv)（`n ticket doc text`），`ticket` 是 47 的由本票處理。每則都是線索，處理前要依 asm 核對。
 - 使用者決定（2026-12-25）：同意刪除 `tools/kb_overhaul/rebase_row_addr.py`（已沒有用途，而且一執行就會改寫兩份文件），由本票處理，相對應的 `_index.md` 一併更新。
 - 第 42 張交接：`rebuild_info/ail/inventory.md`、`rebuild_info/ail/public_api_semantics.md` 各改了一句（SETSOUND 寫的是 `MDI.INI` 與 `DIG.INI`；`AIL_set_sequence_loop_count` 在轉職、復活與復活後的曲子傳 1），`rebuild_info/verification.md` 補上整局差分沒有音效卡時不涵蓋的範圍，`rebuild_info/src_map.md` 的 `fd2_game_main_loop` 移到 ui_menu 一列。其餘沒有核對。
-- 第 42 張交接：重建版與原版連結的模組有一處不同，由第 105 張處理；決定之後，下列說明要配合更正。
-  - 浮點選項：原版連結了 387 模擬器（`__init_387_emulator` 等），重建版沒有。小型編譯實驗（9.5a）中，`-fpi` 與 `-fpi87` 的程式碼逐 byte 相同，只有 `-fpi` 會引用 `__init_387_emulator` 並要求 `emu387`；由此推論原版至少有一個含浮點運算的目的檔用 `-fpi` 編譯，沒有逐檔確認，對有浮點硬體的機器有沒有影響也沒有查。`rebuild_info/link/wlink_settings.md` 把「連入 emu387」當成 `-fpi87` 的證據，方向相反。
+- 第 105 張交接：建置選項由 `-fpi87` 改成 `-fpi`，重建版與原版一樣連入 387 模擬器。依據在 `rebuild_info/original_compiler.md`「浮點選項」；`rebuild_info/link/wlink_settings.md`、`rebuild_info/crt/symbol_inventory.md`、`tools/fd2_build/_index.md` 只更正了與此有關的說法，其餘沒有核對。
 - 使用者決定（2026-12-26）：main 改成帶參數與浮點選項的調查各開一張票（第 104、105 張），在本票之前做；整局差分不加音效卡設定，維持 `rebuild_info/verification.md` 寫明的限制。
 - 第 43 張交接（工具測試補跑時的三個未做小項，由本票處理或寫明不做的理由）：`tools/frame/test_frame.py` 因目前沒有存下值與重跑值不同的引用而略過的測試，改成直接比對執行前後 Ghidra 的修改狀態；`tools/rewrite_run/plan.py` 的工作包提醒加註函式現名；`hsplit.py` 的 `defined_in` 可能混有磁碟機代號（只影響顯示）。
 - 第 99 張交接：`rebuild_info/original_compiler.md`「證據」等節的數字量自 `c7ec6828` 的 src/，不是現況；核對時以那個版本重現，不要拿現在的 src/ 比。`tools/compiler_id/_index.md` 有些說明寫了內部步驟，依 `_index.md` 的規範精簡。

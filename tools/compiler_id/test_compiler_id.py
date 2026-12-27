@@ -33,6 +33,7 @@ import omf  # noqa: E402
 import signatures  # noqa: E402
 import signedness  # noqa: E402
 import fndiff  # noqa: E402
+import fpmodel  # noqa: E402
 import units  # noqa: E402
 import strings_scan  # noqa: E402
 import survey  # noqa: E402
@@ -1020,6 +1021,31 @@ class Stretches(unittest.TestCase):
             omf.pieces(o)
 
 
+class LinkOrder(unittest.TestCase):
+    """Reads the production build (tools/fd2_build/build_fd2.py): its objects and wlink map."""
+
+    def setUp(self):
+        if not (fpmodel.BUILD / "out" / "fd2.map").is_file():
+            self.skipTest("no build: run tools/fd2_build/build_fd2.py")
+
+    def test_the_build_s_library_modules_in_the_order_of_its_map(self):
+        """wlink takes the undefined symbols in the order the objects name them; a module it
+        pulls in adds its own at the end. The rule gives every library module of the map."""
+        self.assertEqual([m.module for m in fpmodel.library_order(fpmodel.BUILD)],
+                         fpmodel.map_modules(fpmodel.BUILD))
+
+    def test_the_original_s_emulator_was_asked_for_before_dllload_c(self):
+        """In the original the emulator's module follows the startup code, which only main's
+        object asks for, and precedes the modules DLLLOAD.C asks for (in the order its object
+        names them): an object in front of DLLLOAD.C named it, not a sound or CRT library."""
+        asked = [m.module for m in fpmodel.library_order(fpmodel.BUILD) if m.by == "dllload"]
+        self.assertIn("memcpy", asked)
+        original = fpmodel.original_modules()
+        at = original.index("386inite")
+        self.assertEqual(original[at - 1], "cstart")
+        self.assertEqual(original[at + 1:at + 1 + len(asked)], asked)
+
+
 class Dosbox(unittest.TestCase):
     """Compiles inside DOSBox-X."""
 
@@ -1097,6 +1123,27 @@ class Dosbox(unittest.TestCase):
         self.assertEqual(called["C", "mathn"], named)
         self.assertEqual(called["P", "mathi"], named)
         self.assertEqual(called["P", "mathn"], named)
+
+    def test_floating_point_options(self):
+        """Among the options only -fpi, which is also what no option gives, makes an object with
+        floating-point code name the emulator's initialisation; WPP386 names it for a
+        floating-point variable alone, WCC386 does not. The instructions of -fpi and -fpi87 are
+        the same."""
+        got = fpmodel.options()
+        self.assertEqual(set(got), {(c, src, opt) for c in ("WCC386", "WPP386")
+                                    for src in ("fpcode", "fpdata", "fpnone")
+                                    for opt in ("", "-fpi", "-fpi87", "-fpc")})
+        for c in ("WCC386", "WPP386"):
+            for opt in ("", "-fpi", "-fpi87", "-fpc"):
+                self.assertFalse(got[c, "fpnone", opt].emulator, (c, opt))
+                self.assertEqual(got[c, "fpcode", opt].emulator, opt in ("", "-fpi"), (c, opt))
+                self.assertEqual(got[c, "fpdata", opt].emulator, c == "WPP386" and opt in ("", "-fpi"), (c, opt))
+                libs = {"-fpi87": ["math387s", "noemu387"], "-fpc": ["math3s"]}.get(opt, ["math387s", "emu387"])
+                for src in ("fpcode", "fpdata", "fpnone"):
+                    self.assertEqual(got[c, src, opt].libs, libs, (c, src, opt))
+            self.assertEqual(got[c, "fpcode", ""].code, got[c, "fpcode", "-fpi"].code)
+            self.assertEqual(got[c, "fpcode", "-fpi87"].code, got[c, "fpcode", "-fpi"].code)
+            self.assertNotEqual(got[c, "fpcode", "-fpc"].code, got[c, "fpcode", "-fpi"].code)
 
     def test_uninitialised_globals_order(self):
         """Neither compiler makes an uninitialised global a communal variable: both define it in
@@ -1404,7 +1451,7 @@ class Dosbox(unittest.TestCase):
         self.assertGreater(ln["flags on the line: the tail"], 126)
         self.assertFalse(ln["flags on the line: object"])
         self.assertTrue(any("E080" in m for m in ln["flags on the line: messages"]))
-        self.assertEqual(ln["flags in the variable: its length"], 197)
+        self.assertEqual(ln["flags in the variable: its length"], 195)
         self.assertTrue(ln["flags in the variable: object"])
         self.assertEqual(ln["flags in the variable: messages"], [])
         self.assertEqual(b["rename onto an existing file"], {"source still there": True, "target holds": "second"})
