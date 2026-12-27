@@ -39,9 +39,8 @@ CSTART3S.ASM 三路 signature 對映補進 le_layout.md。
 失敗（`fpeinth.obj`、`font8x8.obj` ×2）。FD2 都不連結這 3 個，對版本判定與 CRT 識別無影響，但理論完整度仍是缺口。
 解：trace OmfLoader 為何在處理完 MODEND 後仍多讀 1 byte，patch loader 或重組 .obj 結構。
 
-**#31 crt_lookup byte_match 全表 false-positive re-verification** — 已修 0x46b41（原 `_Not_Enough_Memory` 實為
-Watcom `__FpAbort`，`current_name` 更正、`verified` 標 `byte_match_disputed`、Ghidra 同步 rename），但未對全部 52 個
-`verified: byte_match` entry 做 system-wide re-verification。解：寫 audit script 把每個 byte_match entry body 內的
+**#31 crt_lookup byte_match 全表 false-positive re-verification** — 只有 0x46b41（`__FpAbort`）比對過
+字串而更正了歸屬，其餘 `verified: byte_match` 的 entry 還沒有逐一重新驗證。解：寫 audit script 把每個 byte_match entry body 內的
 hardcoded immediate（字串 / data / call target ptr）抽出，比對對應 lib `.obj` 相同 offset FIXUPP 後的真實 target，
 找其他 false positive；可作為 lookup 維護的 regression script。
 

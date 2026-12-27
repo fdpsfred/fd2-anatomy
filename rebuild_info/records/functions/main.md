@@ -3,8 +3,8 @@
 判斷者：agent
 
 ## 參數
-- 入口 ESP +4、+8 的兩個堆疊參數：唯一呼叫者 __CMain 在 0x45D80、0x45D86 推入（C 執行期的 argc、argv），呼叫後以 ADD ESP,0x8 清除；本體沒有任何讀取入口 ESP 以上堆疊位置的指令，兩個參數都沒有用到。依據：00045d80, 00045d86, 00045d8c, 00045d91, 00025bf4-00025eb6
-- 回傳值 EAX：本體沒有設定回傳值，返回時 EAX 是最後一次 int386（切回文字模式）留下的值；__CMain 在 0x45D94 推入 EAX 當 exit 的結束碼；src/ 宣告為 void main(void)。依據：00025eb1, 00025eb6, 00016f04-00016f0a, 00045d94, 00045d95
+- 入口 ESP +4、+8 的兩個堆疊參數：唯一呼叫者 __CMain 在 0x45D80、0x45D86 推入（C 執行期的 argc、argv），呼叫後以 ADD ESP,0x8 清除；本體沒有任何讀取入口 ESP 以上堆疊位置的指令，兩個參數都沒有用到。原版連結了 __Init_Argv（0x46114），而 Watcom 只在 main 有參數時引用 _argc、把這個模組帶進來（`rebuild_info/crt/symbol_inventory.md`「重建版沒有連結的模組」），所以原版的 main 有參數；個數與型別沒有證據，src/ 的 int argc、char **argv 是依 __CMain 推入的值所做的推論。依據：00045d80, 00045d86, 00045d8c, 00045d91, 00046114, 00025bf4-00025eb6
+- 回傳值 EAX：本體沒有設定回傳值，返回時 EAX 是最後一次 int386（切回文字模式）留下的值；__CMain 在 0x45D94 推入 EAX 當 exit 的結束碼；src/ 的回傳型別是 void。依據：00025eb1, 00025eb6, 00016f04-00016f0a, 00045d94, 00045d95
 
 ## 手寫組語函式
 - 否：入口是 `PUSH 0x1c` 加 `CALL __CHK` 的編譯器序言，之後是一般的 cdecl 呼叫與 `ADD ESP` 清除；結尾 JMP 進 0x16F04 與其他函式共用的 `ADD ESP,0xC`、POP EDI／ESI／EBX、RET 尾段，是 Watcom 合併結尾的產物。依據：00025bf4, 00025bf9, 00025bfe-00025c00, 00025eb6, 00016f04-00016f0a

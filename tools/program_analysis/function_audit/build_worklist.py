@@ -53,7 +53,7 @@ PUBLIC_CRT_SYMBOLS = {
     "delay",
     "__filbuf", "__get_doserrno_ptr", "__get_errno_ptr",
     "__exit", "_fpreset", "__EINVAL", "__set_EDOM", "__setEFGfmt",
-    "_Not_Enough_Memory",
+    "__FpAbort",
 }
 
 # program_info filename → group label. fd2_* fn referenced in these .md

@@ -154,7 +154,7 @@ Total entries（= `lookup_9.5a.json` 的 `by_address` 條目數）: **199**
 | `0x00046a80` | `unlink` | 36 | conflict_resolved | `c313e1089de3_unlink.obj` | CLIB3S:9.5+9.5a+9.5b+9.5c |
 | `0x00046ac9` | `utoa` | 72 | auto_threshold | `8456c2248f37_itoa.obj` | CLIB3S:9.5a+9.5b+9.5c |
 | `0x00046b11` | `itoa` | 48 | auto_threshold | `8456c2248f37_itoa.obj` | CLIB3S:9.5a+9.5b+9.5c |
-| `0x00046b41` | `_Not_Enough_Memory` | 12 | byte_match_disputed | `9d1f5c0476e0_nomem.obj` | CLIB3S:9.5+9.5a+9.5b+9.5c |
+| `0x00046b41` | `__FpAbort` | 12 | byte_match | `5710fc6418ef_noefgfmt.obj` | CLIB3S:9.5+9.5a+9.5b+9.5c |
 | `0x00046b72` | `ultoa` | 72 | auto_threshold | `aea270c9f81a_ltoa.obj` | CLIB3S:9.5a+9.5b+9.5c |
 | `0x00046bba` | `ltoa` | 48 | auto_threshold | `aea270c9f81a_ltoa.obj` | CLIB3S:9.5a+9.5b+9.5c |
 | `0x00046bea` | `toupper` | 21 | manual | `2f7b4656e340_toupper.obj` | CLIB3S:9.5+9.5a+9.5b+9.5c |

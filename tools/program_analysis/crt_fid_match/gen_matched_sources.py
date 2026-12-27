@@ -40,7 +40,7 @@ def render_rows(entries) -> list:
     lines.append("|---|---|---:|---|---|---|")
     for k, e in entries:
         addr = "0x%08x" % addr_key(k)
-        # 名稱欄用凍結的 `name`（見 #31：disputed entry 的 current_name 另記，name 欄保留正典）。
+        # 名稱欄用 `name`；Ghidra 的現用名另記在 `current_name`。
         name = e["name"]
         body = e.get("body_size", "")
         verified = e.get("verified", "")

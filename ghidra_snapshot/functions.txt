@@ -2090,7 +2090,7 @@
     var HASH:5fca6edf70:4 | /uint | addr_offset
     var Stack[-0x8]:4 | /undefined4 | sample_addr
     var Stack[-0xc]:4 | /undefined4 | sample_len
-00025bf4 | 0x2c7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl main(void)
+00025bf4 | 0x2c7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl main(int argc, char * * argv)
     var EAX:4 | /undefined4 | rand_value
     var EAX:4 | /int | play_result
     var EAX:4 | /int | play_result_b

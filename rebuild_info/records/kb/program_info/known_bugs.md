@@ -49,7 +49,9 @@ commit：df27f573e
 | 處理函式表只有 90 項，第 255 項是別的資料 | ghidra 0x1A852-0x1A85A fd2_fire_chapter_turn_events_for_phase；run 讀 Ghidra 0x51F8D 的 4 bytes 是 00 05 03 02 | 修改 | 新增；原文沒有 |
 | 在第 255 回合存檔也沒有用 | run 相關結果 R-14 (b)；ghidra 0x1A840-0x1A85A fd2_fire_chapter_turn_events_for_phase | 修改 | 新增；原文沒有 |
 
-## L100-111 8:7d9c7a7c6c35
+## L100-111 8:989af141406f
+
+commit：cee2ca3ca
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -59,8 +61,8 @@ commit：df27f573e
 | 只檢查 0，把 0xFF 當步數 | ghidra 0x14EB7 fd2_ai_walk_to_target_tile | 修改 | 新增；原文沒有 |
 | 移游標的迴圈不會結束 | ghidra 0x12D09-0x12D40 fd2_pan_cursor_to_tile_animated | 修改 | 新增；原文沒有 |
 | 三個條件；自己走到 (0,0) 的過程沒有重現 | run 相關結果 P1-132 | 修改 | 新增；原文沒有 |
-| 走的 255 步取自沒有初始化的記憶體 | ghidra 0x14BE9 fd2_ai_walk_to_target_tile；ghidra 0x134AF-0x134E2 fd2_walk_path_animation_loop；repo rebuild_info/records/exceptions/off-map-walk-heap-residue.md | 修改 | 新增；原文沒有 |
-| 終點隨 DOS 環境變數改變，重建版可能與原版不同 | run 未修改的原版：預設停在 (237,16)，`set PROMPT=` 後停在 (235,4)，重建版預設停在 (235,4)，`set AA=123456789` 後停在 (237,16) | 修改 | 新增；原文沒有 |
+| 走的 255 步取自沒有初始化的記憶體 | ghidra 0x14BE9 fd2_ai_walk_to_target_tile；ghidra 0x134AF-0x134E2 fd2_walk_path_animation_loop；run 相關結果 P1-132：把走路時的 255 個 byte 重放，得到停下的那一格 | 修改 | 新增；原文沒有 |
+| 終點隨 DOS 環境變數改變；三種環境變數下重建版都與原版停在同一格 | run 相關結果 P1-132：同一份存檔與按鍵，未修改的原版與重建版預設都停在 (237,16)，`set PROMPT=` 後都停在 (235,4)，`set AA=123456789` 後都停在 (237,16) | 修改 | 原寫重建版停的位置可能與原版不同；main 帶命令列參數之後，重建版開機時也配置 argv，三種環境都停在同一格。改連到執行紀錄 |
 
 ## L115-123 6:66e93e035e41
 

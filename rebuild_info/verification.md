@@ -134,7 +134,7 @@ golden 只證明「與上一次凍結的重建版相同」，跑的是 replay �
 - **戰敗後的標題主選單**：`fd2_title_attract_and_main_menu` 把 runtime_char 指標換成自己的 `malloc(0xA0)`
   （0x1FA78），之後不寫入，戰場人數與回合數、play-active 旗標也保留戰敗前的值。所以 runtime_char 區塊要以
   堆積區塊的可用長度為上限讀取（Watcom CLIB3S `__MemAllocator` 寫在區塊前 4 byte 的大小欄位，兩邊連結同一個
-  程式庫物件）；這 0xA0 byte 是堆積殘值，兩邊的堆積配置不同而內容不同，依例外紀錄
+  程式庫物件）；這 0xA0 byte 是堆積殘值，其中的空閒串列指標在兩支執行檔中不同，依例外紀錄
   `rebuild_info/records/exceptions/title-attract-runtime-char.md` 不比對。
 - **靜置窗口的長度**：檢查點要在窗口內拍到至少兩張相同狀態、跨過窗口中點的快照才判定（判定規則見
   `tools/wgd/output.md`「狀態與檢查點」）。DOSBox-X 的 autosave 依牆鐘最快每秒一張、turbo 下模擬時間跑得比牆鐘快數倍，所以窗口

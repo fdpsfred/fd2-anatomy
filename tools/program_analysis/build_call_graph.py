@@ -82,7 +82,7 @@ PUBLIC_CRT_SYMBOLS = {
     "__filbuf", "__get_doserrno_ptr", "__get_errno_ptr",
     # crt audit byte-match additions (Watcom CLIB / EMU387 / GRAPH public symbols)
     "__exit", "_fpreset", "__EINVAL", "__set_EDOM", "__setEFGfmt",
-    "_Not_Enough_Memory",
+    "__FpAbort",
 }
 
 CATEGORY_FILL = {

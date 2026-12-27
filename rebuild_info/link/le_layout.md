@@ -103,8 +103,9 @@ loader zero-fill。`_BSS` 的前段 `0x539EC..0x53FFF` 位於 file image 內（�
 initial ESP = 0x556B0）。`_cstart_` 在 startup 早期把 PSP cmdline 與環境區塊後的程式路徑寫在 stack
 的最底端，並把字串之後的位址存進 0x52814（0x3CB46）；`__STK` 拿它當 stack 的下限（0x36CF2），所以
 有 stack 檢查的函式不會長到覆蓋這兩個字串。cmdline 之後由 `__Init_Argv` 拆成 argv
-（0x46157-0x46189）。實際 stack size = 4 KB，對應 wlink `option stack=4K`（Watcom dos4g 預設
-是 8K，FD2 顯式縮成 4K）。
+（0x46157-0x46189），argv 陣列以 `malloc` 配置（0x46149）；這個模組的
+連結條件見 `../crt/symbol_inventory.md`「重建版沒有連結的模組」。實際 stack size = 4 KB，對應 wlink
+`option stack=4K`（Watcom dos4g 預設是 8K，FD2 顯式縮成 4K）。
 
 ### Object 3（FAR_DATA, 0x60000..0x634D1）
 

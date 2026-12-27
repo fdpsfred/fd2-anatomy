@@ -9,7 +9,7 @@
     "manual_pass": 37,
     "rejected": 3,
     "in_lookup": 199,
-    "byte_match": 56
+    "byte_match": 57
   },
   "by_address": {
     "00036cd0": {
@@ -4282,34 +4282,34 @@
       "source_summary": "CLIB3S:9.5a+9.5b+9.5c"
     },
     "00046b41": {
-      "name": "_Not_Enough_Memory",
+      "name": "__FpAbort",
       "current_name": "__FpAbort",
       "body_size": 12,
-      "source_obj": "9d1f5c0476e0_nomem.obj",
-      "verified": "byte_match_disputed",
+      "source_obj": "5710fc6418ef_noefgfmt.obj",
+      "verified": "byte_match",
       "aliases": [],
       "score": 0.0,
-      "notes": "PUSH-msg immediate 0x516cc → \"Floating-point support not loaded\\r\\n\". Semantically Watcom __FpAbort thunk (tail-calls __exit_with_msg with exit_code=1). PUSH 1 / PUSH 0x516cc / JMP __exit_with_msg byte pattern matches both nomem.obj and fpabort.obj — frozen lib `name` field reflects nomem.obj byte-match, current_name reflects true semantic. source_obj / source_libs not authoritative for this entry; needs lookup rebuild against fpabort.obj / null_fp.obj candidates from CLIB3S.",
+      "notes": "byte-level match against 5710fc6418ef_noefgfmt.obj, code (12 bytes) and CONST string (36 bytes): PUSH 1 / PUSH 0x516cc \"Floating-point support not loaded\\r\\n\" / JMP __exit_with_msg. A static of the object, without a PUBDEF; its address is the initial value of __EFG_printf and __EFG_scanf (0x537f4, 0x537f8) in the same object. nomem.obj has the same code bytes but the string \"Not enough memory\\r\\n\".",
       "source_libs": [
         {
           "version": "9.5",
           "lib": "CLIB3S",
-          "module": "nomem"
+          "module": "noefgfmt"
         },
         {
           "version": "9.5a",
           "lib": "CLIB3S",
-          "module": "nomem"
+          "module": "noefgfmt"
         },
         {
           "version": "9.5b",
           "lib": "CLIB3S",
-          "module": "nomem"
+          "module": "noefgfmt"
         },
         {
           "version": "9.5c",
           "lib": "CLIB3S",
-          "module": "nomem"
+          "module": "noefgfmt"
         }
       ],
       "source_summary": "CLIB3S:9.5+9.5a+9.5b+9.5c"
@@ -6402,9 +6402,6 @@
     "_FtoS": [
       "0004cf0b"
     ],
-    "_Not_Enough_Memory": [
-      "00046b41"
-    ],
     "_Scale": [
       "0004d4f1"
     ],
@@ -6948,6 +6945,9 @@
     ],
     "__int7_pl3": [
       "00049d74"
+    ],
+    "__FpAbort": [
+      "00046b41"
     ]
   }
 }

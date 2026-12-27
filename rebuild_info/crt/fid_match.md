@@ -5,7 +5,7 @@
 | FD2.LE 的工具鏈版本 | **Watcom C/C++ 9.5a**（DOS 32-bit DPMI）：由連結進來的 CRT 判定。遊戲函式由哪一個編譯器（WCC386 或 WPP386）產生見 `rebuild_info/original_compiler.md` |
 | 連結的 lib | **CLIB3S.LIB**（stack-call ABI）+ **EMU387.LIB** + **GRAPH.LIB** + **MATH387S.LIB** |
 | DOS extender | **DOS/4G**（FD2.LE strings 含 `RATIONAL DOS/4G`，無 Phar Lap；連結/stub/layout 機制見 `rebuild_info/link/wlink_settings.md` 與 `rebuild_info/link/le_layout.md`）|
-| 識別為 CRT 的 function | `lookup_9.5a.json` 收錄 199 筆（102 auto_threshold + 3 conflict_resolved + 37 manual + 56 byte_match + 1 byte_match_disputed）|
+| 識別為 CRT 的 function | `lookup_9.5a.json` 收錄 199 筆（102 auto_threshold + 3 conflict_resolved + 37 manual + 57 byte_match）|
 | 主資料檔 | `lookup_9.5a.json`（address ↔ Watcom symbol 對照，含 `source_libs` 欄）|
 
 完整 address ↔ symbol ↔ source_obj 對照見 `lookup_9.5a.json` 與其 generated view
@@ -84,14 +84,14 @@ ASCFONT.15），byte pattern 搜尋在 FD2.LE 內也搜不到對應 signature。
 | `auto_threshold` | FidDB score ≥ 30 且 current_name 與 matched_name 無語意衝突 | 102 |
 | `conflict_resolved` | FidDB score ≥ 30，name 衝突經行為驗證 | 3 |
 | `manual` | FidDB score < 30 / 漏抓 / callee match 等逐筆讀 disasm + callees 後 PASS | 37 |
-| `byte_match` | FIXUPP-aware byte-exact 比對全 LIB386 obj × lib func 後 PASS | 56 |
-| `byte_match_disputed` | byte_match 命中但語意 disputed（如 immediate masking 後 PUSH/PUSH/JMP 多 obj 通用）| 1 |
+| `byte_match` | FIXUPP-aware byte-exact 比對全 LIB386 obj × lib func 後 PASS | 57 |
 
 byte-match 一律 FIXUPP-aware：對 lib FIXUPP 標記的 reference 位置遮罩、遮罩外完全
 相等。當多個 hash-identical 的 helper family 無法只靠 byte 區分時，caller 路徑是
 最終 discriminator——例如 `__nmemneed` 與 `crt_equivalent_matherr_default_return_zero`
 stub byte-identical，唯一可區分的是 caller：真 `__nmemneed` 被 `_nmalloc` 呼叫，而
-0x4d8ea 的唯一 caller 是 `_matherr → matherr_default_thunk`。
+0x4d8ea 的唯一 caller 是 `_matherr → matherr_default_thunk`。遮罩掉的位址所指的內容也能區分：
+0x46B41 與 `nomem.obj` 的程式碼相同，但它推入的字串是 "Floating-point support not loaded"，所以屬於 `noefgfmt.obj`。
 
 ## 命名規範
 

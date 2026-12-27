@@ -13,18 +13,18 @@
  *
  * FD2 game entry point. __CMain pushes argc and argv (0x45D80,
  * 0x45D86) and passes the EAX left at return to exit as the DOS exit
- * code (0x45D94). The body reads neither argument and sets no return
- * value: EAX at return is whatever the final int386 (text mode) left
- * there, in the original and in this build alike, so main is declared
- * void main(void). The original ends with a JMP into the epilogue at
- * 0x16F04 that it shares with another function; this build has its own
- * ADD ESP / POP / RET epilogue, which does not change EAX.
+ * code (0x45D94). The original's main has parameters: it links
+ * __Init_Argv (0x46114), which Watcom's compilers bring in (through
+ * _argc) only for a main with parameters. Their number and types are
+ * inferred from what __CMain passes; the body reads neither. EAX at
+ * return is whatever the final int386 (text mode) left there, in the
+ * original and in this build alike, so main is void. The original ends
+ * with a JMP into the epilogue at 0x16F04 it shares with another function.
  *
- * NAMING (rebuild special case): this is literally `main`, the C entry
- * point the Watcom CRT startup calls, and the one game function exempt
- * from the `fd2_` prefix. Because the TEST build also links the test
- * runner's own main() (tests/testmain.c), genbuild compiles only this
- * file with -Dmain=fd2_main there; fd2.exe compiles it as `main`.
+ * NAMING (rebuild special case): `main` is the C entry point the CRT
+ * startup calls and the one game function exempt from the `fd2_`
+ * prefix. The TEST build has its own main() (tests/testmain.c) and
+ * compiles this file with -Dmain=fd2_main (tests/genbuild.py).
  *
  * One-time setup: AIL startup, the MIDI driver with one sequence
  * handle and the digital driver with two sample handles (each driver's
@@ -52,7 +52,7 @@
  * end code afterwards. fd2_game_main_loop's PLAY_LOOP_QUIT leaves the
  * program. On leaving: AIL shutdown and back to text mode 3.
  * ---------------------------------------------------------------- */
-void main(void)
+void main(int argc, char **argv)
 {
     int /* enum main_menu_result */ menu_result;
     int /* enum play_loop_result */ play_result;
