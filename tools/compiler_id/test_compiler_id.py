@@ -284,6 +284,31 @@ class Unit(unittest.TestCase):
         self.assertEqual(cid.loops(o.code("fd2_check_battle_end_condition"))[0], 1)
         self.assertEqual(units.ties(o).get("fd2_check_battle_end_condition"), None)
 
+    def test_original_function_ends_where_another_one_s_probe_begins(self):
+        """A function that runs on into the entry of another compiled function (one that opens with
+        its own PUSH n / CALL __CHK) ends there, as it does in an object, where the other function
+        has a symbol; one that runs on into a piece without a probe (the snapshot's cut inside one
+        compiled function) goes on through it."""
+        o = self.orig
+        img = o.img.img
+        # 0x205B4: PUSH 4 ; CALL __CHK, then the entry of fd2_check_battle_end_condition
+        self.assertEqual(o.extent("fd2_check_battle_end_default_handler"), (0x205B4, 0xA))
+        self.assertEqual(o.code("fd2_check_battle_end_default_handler").norm(), ["push 4", "call"])
+        # 0x1F87F: ADD ESP,0xC, then the entry of fd2_play_palette_fade_to_black
+        self.assertEqual(o.extent("fd2_load_and_fade_in_cinematic_image"), (0x1F81E, 0x64))
+        # 0x34BE2: PUSH n alone, then the CALL __CHK of an identical function; 0x10B43: an epilogue
+        self.assertEqual(o.extent("fd2_chapter_event_handler_20__ch10_dialog")[1],
+                         5 + o._piece("fd2_spawn_group_1_and_show_dialog_page_1")[1])
+        self.assertEqual(o.code("fd2_load_chapter_battle_data").norm()[-1], "ret")
+
+        def opens_with_probe(a):
+            n = {0x6A: 2, 0x68: 5}.get(img[a])
+            return n is not None and img[a + n] == 0xE8 \
+                and a + n + 5 + struct.unpack_from("<i", img, a + n + 1)[0] == o.chk
+        for name in o.game_functions():
+            a, sz = o.extent(name)
+            self.assertEqual([hex(e) for e in o.entries if a < e < a + sz and opens_with_probe(e)], [], name)
+
     def test_code_in_two_stretches(self):
         # entry stretch at 0x2000: xor edx,edx; jmp T      other stretch at 0x1000:
         # L: inc edx; T: cmp edx,5; jge X; call rel32; jmp L; X: ret
@@ -572,6 +597,23 @@ class Unit(unittest.TestCase):
                 self.assertEqual(set(note), regs & {"ebx"})
                 n += 1
         self.assertGreater(n, 100)
+
+    def test_library_calls_of_the_liveness_report(self):
+        """The calls to library functions, by the module the function belongs to: each CALL once, the
+        stack probe's own CALL __CHK in none (what is read after it are the prologue's PUSHes of the
+        caller's registers, not values the function keeps), and VMM_lock with DLLLOAD.C."""
+        o = self.orig
+        groups = noprobe.library_calls(o, noprobe.call_liveness(o, noprobe.probed(o)))
+        self.assertEqual(sorted(groups), ["AIL", "CRT", "DLLLOAD.C"])
+        target = lambda site: site + 5 + struct.unpack_from("<i", o.img.img, site + 1)[0]
+        sites = {g: [s for s, _caller, _regs, _note in v] for g, v in groups.items()}
+        every = sum(sites.values(), [])
+        self.assertEqual(len(every), len(set(every)))
+        self.assertNotIn(o.chk, {target(s) for s in every})
+        self.assertEqual(sites["DLLLOAD.C"], [0x25A0E])                         # CALL 0x36316
+        self.assertEqual(target(0x25A0E), o.funcs["VMM_lock"][0])
+        self.assertIn(0x1F515, sites["CRT"])        # CALL delay in the loop laid out away from its entry
+        self.assertEqual({target(s) for s in sites["CRT"]} & {o.funcs[n][0] for n in o.funcs if n.startswith("AIL_")}, set())
 
     def test_no_probe_record(self):
         rows = noprobe.read_record()
@@ -940,12 +982,17 @@ class Stretches(unittest.TestCase):
         self.assertEqual(omf.pieces(o), {"f1": [(0, 5)], "f2": [(5, 8)]})
 
     def test_jump_table_is_nobodys_code_and_is_followed(self):
-        # f1 @0: ret      @1: inc eax; ret (a case of f2's switch)      @3: nop (padding)
+        # f1 @0: ret      @1: inc eax; ret (a case of f2's switch)
+        # @3: nop, which aligns the table: nobody's code either
         # @4: dd 0x13, dd 1 (the table)      f2 @c: jmp [eax*4 + table]      @13: xor eax,eax; ret
         o = made_obj("c3" "40c3" "90" "13000000 01000000" "ff2485 04000000" "31c0 c3",
                      [("f1", 0), ("f2", 0xC)],
                      [(4, "seg", "_TEXT"), (8, "seg", "_TEXT"), (0xF, "seg", "_TEXT")])
-        self.assertEqual(omf.pieces(o), {"f1": [(0, 1), (3, 4)], "f2": [(0xC, 0x16), (1, 3)]})
+        self.assertEqual(omf.pieces(o), {"f1": [(0, 1)], "f2": [(0xC, 0x16), (1, 3)]})
+        # four unreached bytes or more in front of a table are more than its alignment needs: they stay
+        o = made_obj("c3" "31c040 c3" "90 9090" "14000000" "ff2485 08000000" "c3",
+                     [("f1", 0), ("f2", 0xC)], [(8, "seg", "_TEXT"), (0xF, "seg", "_TEXT")])
+        self.assertEqual(omf.pieces(o), {"f1": [(0, 8)], "f2": [(0xC, 0x14)]})
         # without the fixups there is no table: the bytes stay where the symbols put them
         o = made_obj("c3" "40c3" "90" "13000000 01000000" "ff2485 04000000" "31c0 c3",
                      [("f1", 0), ("f2", 0xC)])
@@ -1627,6 +1674,29 @@ class Dosbox(unittest.TestCase):
             # test, WCC386 tests at the bottom
             self.assertEqual(cid.loops(t), (1, 1) if c == "P" else (0, 1))
             self.assertEqual(micro.bodies(obj)["fd2_m_target"], t.norm())
+
+    def test_loop_stays_where_its_function_is_defined(self):
+        """micro/runlate.c: the wrapper is defined first, then another function, then the function
+        it calls. The entry of the called function is put behind the wrapper and its loop stays at
+        the place of its definition, behind the function between them: the layout the original has
+        for fd2_check_battle_end_condition. In runon.c the called function is defined first."""
+        out = micro.build("runlate", cc.BUILD_VERSION)
+        for c in "CP":
+            obj, fs = self._fns(c, name="runlate", out=out)
+            layout = sorted((lo, hi, cid.plain_name(p)) for p, v in omf.pieces(omf.parse(obj)).items()
+                            for lo, hi in v)
+            self.assertEqual([n for _lo, _hi, n in layout],
+                             ["fd2_m_wrapper", "fd2_m_target", "fd2_m_between", "fd2_m_target"], c)
+            self.assertEqual(fs["fd2_m_wrapper"].norm(), ["push 4", "call"])
+            entry = [i for i in fs["fd2_m_target"].insns() if i.address < layout[1][1]]
+            self.assertEqual(entry[-1].mnemonic, "jmp")
+            self.assertTrue(layout[3][0] <= entry[-1].operands[0].imm < layout[3][1])
+        # the original: 0x205B4 the wrapper, 0x205BE the entry, 0x205DA another function, 0x2067D the loop
+        o = self.orig
+        entry, loop = o.pieces("fd2_check_battle_end_condition")
+        between = o.funcs["fd2_init_battle_state_for_chapter"][0]
+        self.assertEqual(sum(o.extent("fd2_check_battle_end_default_handler")), entry[0])
+        self.assertTrue(entry[0] < between < loop[0])
 
     def test_phrasings_of_the_rewriters_table(self):
         """The rows of rebuild_info/original_compiler.md, "the phrasing behind the original's

@@ -148,9 +148,11 @@ class Original:
         """(address, size) of the stretch of code a call to the function starts in: the
         snapshot's body size, cut at the next function's entry (a body with stretches elsewhere
         is longer than the gap to the next entry: pieces() has them), and continued into the
-        following function while the stretch does not end in RET or JMP and that function starts
-        right after it (the snapshot splits a compiled function in two where another function
-        enters it after its first instruction)."""
+        following piece while the stretch does not end in RET or JMP and that piece starts right
+        after it (the snapshot splits a compiled function in two where another function enters it
+        after its first instruction). It is not continued into a function that opens with its own
+        stack probe: that is another compiled function, which the compiler put there because this
+        one ends by calling it, and an object ends this one at its symbol too (omf.pieces)."""
         a, sz = self._piece(name)
         by_addr = self._by_addr()
         while True:
@@ -160,9 +162,16 @@ class Original:
             if last is None or last.address + last.size != a + sz or last.mnemonic in ("ret", "retf", "jmp", "iretd"):
                 return a, sz
             nxt = by_addr.get(a + sz)
-            if nxt is None:
+            if nxt is None or self._opens_with_probe(a + sz):
                 return a, sz
             sz += self._piece(nxt)[1]
+
+    def _opens_with_probe(self, a: int) -> bool:
+        """Whether PUSH n / CALL __CHK is at address a."""
+        i = list(MD.disasm(bytes(self.img.img[a:a + 10]), a, 2))
+        return (len(i) == 2 and i[0].mnemonic == "push" and i[0].operands[0].type == x86.X86_OP_IMM
+                and i[1].mnemonic == "call" and i[1].operands[0].type == x86.X86_OP_IMM
+                and i[1].operands[0].imm == self.chk)
 
     def _by_addr(self):
         if not hasattr(self, "_addr_names"):
@@ -234,8 +243,7 @@ class Original:
 
     def pieces(self, name):
         """[(address, size)] of the function's code: extent() first, then its stretches
-        elsewhere(), ascending. (The stretches elsewhere of a function extent() continues into
-        are not added: that function's entry is where the object side ends a function too.)"""
+        elsewhere(), ascending."""
         return [self.extent(name)] + self.elsewhere(name)
 
     def holds(self, name, address: int) -> bool:

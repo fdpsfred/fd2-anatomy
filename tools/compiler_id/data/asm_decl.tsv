@@ -1,7 +1,7 @@
 # 被 C 函式呼叫的手寫組語函式：C 這一邊的宣告（判斷者的紀錄，寫下時的 src/ 與建置）。
 # sites／ebx／other：原版中帶堆疊探測的函式呼叫它的呼叫點數、其中把值留在 EBX 跨越呼叫的、把值留在 ESI／EDI／EBP 任一個的（noprobe.py live）。
 # callers 之後四欄：它的呼叫者對原版的距離總和，宣告不加與加上 modify [eax ebx ecx edx]，WCC386 與 WPP386（asmdecl.py --each；#pragma aux (cdecl) 的結果與 modify 逐列相同）。
-# fd2_update_palette_cycle_anim 一列的四個距離總和，把目的檔中排在呼叫者 fd2_composite_battle_frame 之後的跳躍表（12 條）也算成它的指令；依 omf.pieces 的切法（跳躍表不算指令），wcc_plain、wcc_modify 是 961、681（以寫下時的 src/ 重新量過），宣告前後少的一樣多，判定不變。wpp 兩欄在寫下時的 src/ 上無法以現在的工具重建（有兩個呼叫者所在的檔以 WPP386 編不過），沒有重新量。
+# 四個距離總和量自 commit 26981e16 的 src/ 加上 4455108f 的 cpp_fixes.json（tools/compiler_id/_index.md「判讀時要知道的事」），以 omf.pieces 的切法讀目的檔。
 # basis：direct＝這個函式自己的建置實驗變近；uniform＝自己的證據分不出來（建置實驗不變或變遠），依同一個組語模組的函式以同一種方式宣告歸為相同。
 func	sites	ebx	other	callers	wcc_plain	wcc_modify	wpp_plain	wpp_modify	declaration	basis	note
 fd2_ani_decoder_set_target_buffer	1	0	1	1	85	71	75	63	modify [eax ebx ecx edx]	direct	-
@@ -17,7 +17,7 @@ fd2_tile_blit_24x24_solid_color	2	0	1	2	246	236	256	244	modify [eax ebx ecx edx]
 fd2_tile_blit_24x24_dimmed_grayscale	2	0	1	2	248	234	249	219	modify [eax ebx ecx edx]	direct	-
 fd2_tile_blit_24x24_passthrough	13	0	7	11	945	817	930	784	modify [eax ebx ecx edx]	direct	-
 fd2_tile_blit_24x24_with_dialog_bg_fill	5	0	5	5	843	838	765	737	modify [eax ebx ecx edx]	direct	-
-fd2_update_palette_cycle_anim	15	0	13	14	973	693	896	604	modify [eax ebx ecx edx]	direct	-
+fd2_update_palette_cycle_anim	15	0	13	14	960	680	883	591	modify [eax ebx ecx edx]	direct	-
 fd2_clear_keyboard_buffer	61	0	36	39	4088	3585	3680	3176	modify [eax ebx ecx edx]	direct	-
 fd2_init_movement_range_floodfill	6	0	2	5	922	892	814	778	modify [eax ebx ecx edx]	direct	-
 fd2_pathfind_to_destination	5	0	4	3	491	455	492	450	modify [eax ebx ecx edx]	direct	-

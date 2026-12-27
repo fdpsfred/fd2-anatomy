@@ -438,15 +438,18 @@ def pieces(o: Obj, seg: str = "_TEXT", cut: dict = None) -> dict:
     given (a caller whose segment also holds public data gives the functions alone).
 
     The compilers do not always keep a function between its symbol and the next one: they may
-    lay a loop out in front of the function's entry, behind the RET of the function before it,
-    and they put a switch's jump table in front of the function that uses it. So, of the range
+    put a function's entry behind a function that ends by calling it and leave its loop where it
+    is defined, behind the RET of another function (in front of the entry or after it), and they
+    put a switch's jump table in front of the function that uses it. So, of the range
     functions() gives symbol S:
-      - a jump table that control flow from any symbol reads is nobody's code (it is data);
+      - a jump table that control flow from any symbol reads is nobody's code (it is data), and
+        so are the at most 3 bytes in front of it that no flow reaches (they align the table),
+        unless the S they lie behind has an indirect JMP without a table;
       - an instruction that control flow from another symbol T reaches and control flow from S
         does not is T's (reach(): relative jumps and jump tables are followed, calls are not,
         and flow that arrives at another symbol stops there);
       - everything else stays with S: its own code, an epilogue of S that other functions jump
-        into (the compilers share tails inside a module) and bytes no flow reaches (padding).
+        into (the compilers share tails inside a module) and other bytes no flow reaches.
     An instruction two other functions reach and S does not, bytes that are both a table and an
     instruction or belong to two overlapping instructions of different functions, and an
     instruction another function reaches in the range of an S that has an indirect JMP without
@@ -497,6 +500,14 @@ def pieces(o: Obj, seg: str = "_TEXT", cut: dict = None) -> dict:
                         "reached from the function at %#x and is also %s" % (
                             o.path, seg, b, home(a), t,
                             "a jump table" if owner[b] == TABLE else "code of the function at %#x" % owner[b]))
+    for t, (_ins, tables, _blind) in flow.items():  # the filler that aligns a table
+        for a in tables:
+            lo = home(a)
+            b = a
+            while lo is not None and b > lo and b - 1 not in owner:
+                b -= 1
+            if 0 < a - b < 4 and not flow[lo][2]:
+                owner.update((x, TABLE) for x in range(b, a))
     parts = {lo: [] for lo, _ in ranges}
     for lo, hi in ranges:
         b = lo

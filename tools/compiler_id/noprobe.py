@@ -22,8 +22,9 @@ checks that the record names exactly the functions `list` finds.
               sites the caller keeps a value in EBX / ESI / EDI / EBP / ECX / EDX across the call
               (a part of the register is read after the call before that part is written). The
               first lines are the same count over calls to probed functions (the baseline of an
-              ordinary prototype), to the sound library's AIL_ functions (declared cdecl by its
-              header) and to the other library functions. REG.. also lists the call sites that keep one of those registers.
+              ordinary prototype) and to library functions (library_calls: the sound library's
+              AIL_ functions, declared cdecl by its header; its DLLLOAD.C module; the CRT without
+              the stack probe's own __CHK). REG.. also lists the call sites that keep one of those registers.
   micro       compile micro/noprobe.c (C phrasings of what the unprobed functions do) with both
               compilers under micro.MATRIX and EXTRA_SETS: the direction-bit encodings of compiled
               C and of the inline assembler, the string / LOOP / PUSHAD / rotate forms that
@@ -36,6 +37,7 @@ CLI:  python noprobe.py list | forms PAS P15 ... [--micro] | dir PAS ... | dist 
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from collections import Counter, defaultdict
 
@@ -321,6 +323,31 @@ def call_liveness(orig: cid.Original, callers, why=()) -> dict:
     return out
 
 
+def dllload_functions() -> set:
+    """The functions src/ail/dllload.c defines, the sound library's DLLLOAD.C module."""
+    text = (cid.build_fd2.SRC / "ail" / "dllload.c").read_bytes().decode("latin-1").replace("\r\n", "\n")
+    names = set(re.findall(r"^[A-Za-z][^\n;=]*?\b(\w+)\([^\n;]*\)\n\{", text, re.M))
+    if not names:
+        raise SystemExit("no function definitions found in src/ail/dllload.c")
+    return names
+
+
+def library_calls(orig: cid.Original, live: dict) -> dict:
+    """{"AIL" | "DLLLOAD.C" | "CRT": call sites} of call_liveness()'s result, the calls to
+    library functions by the module the function belongs to. CALL __CHK is in none of them: the
+    registers read after it are the prologue's PUSHes of the caller's values, so it says nothing
+    about what a function keeps across a call."""
+    dll = dllload_functions()
+    out = {"AIL": [], "DLLLOAD.C": [], "CRT": []}
+    names = {a: n for n, (a, _sz) in orig.funcs.items()}
+    for target, sites in live.items():
+        n = names.get(target)
+        if n is None or cid.AA.is_game_function(n) or target == orig.chk:
+            continue
+        out["AIL" if n.startswith("AIL_") else "DLLLOAD.C" if n in dll else "CRT"] += sites
+    return out
+
+
 # ---------------------------------------------------------------- the judge's record
 
 def read_record(path=None):
@@ -603,7 +630,6 @@ def cmd_dump(orig):
 def cmd_live(orig, show=()):
     pn = probed(orig)
     live = call_liveness(orig, pn, show)
-    addr = {orig.funcs[n][0]: n for n in orig.funcs}
     pset = {orig.funcs[n][0] for n in pn}
 
     def row(label, sites, show=()):
@@ -618,11 +644,10 @@ def cmd_live(orig, show=()):
                 for r in sorted(note):
                     print("        %05x in %s: %s, %s" % (s, c, r, note[r]))
     row("calls to probed game functions", [s for t, ss in live.items() if t in pset for s in ss])
-    row("calls to AIL_ functions (the library's cdecl API)", [s for t, ss in live.items()
-                                                              if addr.get(t, "").startswith("AIL_") for s in ss])
-    row("calls to the other library functions (CRT)", [s for t, ss in live.items()
-                                                       if t in addr and not cid.AA.is_game_function(addr[t])
-                                                       and not addr[t].startswith("AIL_") for s in ss])
+    lib = library_calls(orig, live)
+    row("calls to AIL_ functions (the library's cdecl API)", lib["AIL"])
+    row("calls to the library's DLLLOAD.C module", lib["DLLLOAD.C"])
+    row("calls to CRT functions (without __CHK)", lib["CRT"])
     for n in unprobed(orig):
         a = orig.funcs[n][0]
         if a in live:
