@@ -5,13 +5,13 @@
 #include "fd2.h"
 #include <stdlib.h>
 #include <string.h>
-/* __NO_MATH_OPS: math.h must not mark sqrt/sin/cos as compiler intrinsics.
-   The original binary always calls the CRT functions (its linked-in IF@*
-   intrinsic stubs have zero xrefs); the IF@D* helpers do their sign check
-   via FTST/FSTSW/SAHF with ST(0) live across the call -- an x87 path the
-   original never executes, and one that 86Box's dynarec mis-executes
-   (sqrt returns 0.0 -> zero-count palette-remap runaway). */
-#define __NO_MATH_OPS
+/* The original calls the library function sqrt (0x3C6FC), which tests the
+   sign of its argument with integer instructions. The C++ compiler that
+   builds this file does the same. The C compiler WCC386 would call
+   IF@DSQRT instead, unless __NO_MATH_OPS is defined here: that helper tests
+   the sign with FTST, which the original never executes on this path. If
+   the test goes wrong it returns 0.0, and the palette remap of a circle
+   row is then entered with a count of 0 and runs off its buffer. */
 #include <math.h>
 
 /* ----------------------------------------------------------------

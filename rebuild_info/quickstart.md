@@ -36,7 +36,7 @@ Miles AIL audio library 從 FD2.LE 抽出、重建成 `ailv3.lib` + `ailv3.h`，
 `build_fd2.py` 自掃 `src/*.c` 全部編譯 + 連結，零 `tests/` 依賴，輸出 src-only `FD2.EXE`；退出碼 0 表示
 EXE 產出且 0 undefined。若有 undefined，`analyze_undefined.py` 把它分類成「`src/` 還缺什麼」的權威
 worklist。跑法、`fd2.lnk` 連結設定、obj 命名規則見 `tools/fd2_build/_index.md`；`fd2.lnk` 每條
-directive 與旗標政策（顯式列 CLIB3S / MATH387S / EMU387、`-s` 與 `__NO_MATH_OPS`）的唯一正典見
+directive 與旗標政策（顯式列 CLIB3S / MATH387S / EMU387、`-s`）的唯一正典見
 `link/wlink_settings.md`。
 
 ## Step 4 — golden playtest 驗證
@@ -54,7 +54,7 @@ runtime 差分）的 KB 級說明見 `verification.md`。
 
 | 要找 | 去 |
 |---|---|
-| `fd2.lnk` / 編譯旗標 / `-s` / `__NO_MATH_OPS` | `link/wlink_settings.md` |
+| `fd2.lnk` / 編譯旗標 / `-s` | `link/wlink_settings.md` |
 | LE layout / object 分布 / FD2.EXE offset 對照 | `link/le_layout.md` |
 | 等價鐵則 / Layer 1/2/3 / fall-through 模式 | `equivalence/rules.md` |
 | 四 pool 分類 / binary_artifact NOP | `equivalence/pool_classification.md` |

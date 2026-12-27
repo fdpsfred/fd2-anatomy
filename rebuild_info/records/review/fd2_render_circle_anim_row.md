@@ -17,7 +17,7 @@
 | 00021a23-00021a2b | src/gfx/rndscene.c:1043 | 行為相同 | `row` <= `cy` − `r`（有號，`JLE`）就跳回 0x21A18 做下一列 |
 | 00021a2d-00021a35 | src/gfx/rndscene.c:1043-1045 | 行為相同 | `row` >= `cy` + `r`（有號，`JGE`）就跳回 0x21A18 做下一列 |
 | 00021a37-00021a43 | src/gfx/rndscene.c:1050 | 行為相同 | `abs`（0x375E2）(`cy` − `row`)，結果留在 EAX 當 `dy` |
-| 00021a46-00021a6f | src/gfx/rndscene.c:1051 | 行為相同 | `r` × `r` − `dy` × `dy` 以 32 位元有號整數算出，`FILD` 轉浮點，以 double 推入呼叫 `sqrt`（0x3C6FC），回傳的 double 由 EDX:EAX 存進堆疊再載入。src/ 在 math.h 之前定義 `__NO_MATH_OPS`，所以同樣是呼叫函式而不是內嵌指令 |
+| 00021a46-00021a6f | src/gfx/rndscene.c:1051 | 行為相同 | `r` × `r` − `dy` × `dy` 以 32 位元有號整數算出，`FILD` 轉浮點，以 double 推入呼叫 `sqrt`（0x3C6FC），回傳的 double 由 EDX:EAX 存進堆疊再載入。重建版同樣呼叫具名的 `sqrt` |
 | 00021a72-00021a83 | src/gfx/rndscene.c:1051 | 行為相同 | 乘上 `FILD` 載入的 `scale_num`，除以 double 10.0（原版 0x501F0，`CIRCLE_ANIM_DIVISOR`），`__CHP`（0x377A4）向零取整後 `FISTP` 存成 int 的 `half_width`。src/ 寫 `(float)scale_num`，產生的仍是整數直接 `FILD`、沒有先捨入成 float，數值與原版相同 |
 | 00021a87-00021a8f | src/gfx/rndscene.c:1053-1054 | 行為相同 | `left` = `cx` − `half_width`，有號 `JGE` 0 時跳到 0x219CC |
 | 00021a95-00021a99 | src/gfx/rndscene.c:1055-1056 | 行為相同 | `left` < 0 時 `left` = 0、`left_width` = `cx`，跳到 0x219D0 接右端的比較 |

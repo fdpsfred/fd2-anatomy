@@ -1,4 +1,4 @@
-/* mathi.c with __NO_MATH_OPS defined before <math.h>, as src/ does. */
+/* mathi.c with __NO_MATH_OPS defined before <math.h>. */
 #define __NO_MATH_OPS
 #include <math.h>
 

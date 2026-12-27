@@ -72,18 +72,13 @@ wpp386 -bt=dos4g          # build target = DOS/4G（LE format）
   （低於 `_STACKLOW`、SS 同 flat selector）上呼叫，帶探測必誤發 "Stack Overflow!" 終止
   （CLIB3S 的 SS 逃生門在 flat model 下永不生效）。手寫組語函式的組語版也以
   `#pragma off/on (check_stack)` 包住、沒有探測（見下）。
-- **math 函式以具名的 CRT 函式呼叫**。`math.h` 預設 `#pragma intrinsic` 標記 sqrt/sin/cos 等。
-  WPP386 不受它影響，照樣呼叫具名函式；C 編譯器 WCC386（`-fpi` 與 `-fpi87` 皆然）會對它們 emit `IF@D*` helper call、把引數留在 ST(0) 跨
-  call 邊界（兩個編譯器的實測見 `../equivalence/rules.md`「math intrinsic 呼叫形式」）。原版遊戲碼一律呼叫 CRT `sqrt` / `sin` / `cos` named 真函數（引數走堆疊、double 以
-  EDX:EAX 回傳；遊戲碼對 `IF@*` intrinsic stub 零直接 xref）。8 個 `IF@*` stub 中只有 `IF@SQRT`
+- **math 函式以具名的 CRT 函式呼叫**。原版遊戲碼一律呼叫具名的 `sqrt` / `sin` / `cos`（引數走堆疊、double 以
+  EDX:EAX 回傳），對 `IF@*` 內部入口零直接 xref。重建版靠 WPP386 得到同樣的呼叫，不需要任何旗標或巨集；WCC386 會改呼叫 `IF@D*`，
+  要定義 `__NO_MATH_OPS` 才呼叫具名函式（`-fpi` 與 `-fpi87` 皆然），規則與原因見 `../equivalence/rules.md`「math intrinsic 呼叫形式」。8 個 `IF@*` 中只有 `IF@SQRT`
   與 `IF@DABS` 真正 0 xref；其餘六個（`IF@SIN` / `IF@COS` / `IF@TAN` / `IF@LOG` / `IF@LOG10` /
   `IF@LOG2`）各帶 1 個來自同 module stack-arg sibling wrapper 的 xref，其中 `sin` / `cos` wrapper
   被遊戲碼呼叫，故 `IF@SIN` / `IF@COS` runtime 實際會執行（`tan` / `log*` wrapper 本身 0 game
-  xref、不執行）。`IF@SQRT`（`MOV AL,3` header，fall-through 進 `__@DSQRT` 的 FTST/FSTSW/SAHF
-  負數檢查）是原版從未執行的指令路徑（兩段皆 0 xref），在 86Box-macOS dynarec
-  上會誤執行（sqrt 回傳 0.0 -> 白光柱 remap count 變 0 -> runaway page fault，見
-  `../build_test/playtest_bugs.md` F 類）。src/ 在 `#include <math.h>` 前定義
-  `__NO_MATH_OPS`，讓這些檔交給 WCC386 時也走具名呼叫（`src/gfx/rndscene.c`、`src/spell/spellcin.c`、`src/anim/anisummn.c`）。
+  xref、不執行）。
 - **`FD2_PORTABLE_C` 預設不定義**。src/ 中有兩份實作的手寫組語函式預設編成整個本體寫成
   `#pragma aux` 的組語版，執行的指令與原版逐條相同、沒有 `__CHK` 探測（ADR 0001，建置時由
   組語逐條比對關卡檢查）；加 `-DFD2_PORTABLE_C` 改編可攜 C 版，只用在不跑關卡的 C 版建置

@@ -68,22 +68,20 @@ emit 成 `>>7`（2 指令）而非原版 `/128`（6 指令），每像素少約 
 
 ### math intrinsic 呼叫形式
 
-原版遊戲碼一律呼叫 CRT `sqrt` / `sin` / `cos` 的 named 真函數（`sqrt @ 0x3c6fc`、
-`sin @ 0x3c898`、`cos @ 0x3c885`，皆被遊戲碼呼叫）。危險的是 `sqrt` 的 compiler-intrinsic
-變體 `__@DSQRT @ 0x3c738`：它在原 binary 零 xref、從未執行，其負數 domain 檢查走
-FTST/FSTSW/SAHF，而 named `sqrt` 改用整數 sign-bit 檢查 + `FSQRT`、不走這條。`math.h` 預設會把
-`sqrt` 標成 compiler intrinsic。兩個編譯器對它的反應不同：C++ 編譯器 WPP386（原版與重建版遊戲檔的編譯器）
-照樣呼叫具名的 `sqrt` / `sin` / `cos`，定不定義 `__NO_MATH_OPS` 都一樣；C 編譯器 WCC386 則改 emit
-`IF@D*` helper 的呼叫（`sqrt` 是 `CALL IF@DSQRT`，也就是 Ghidra 中的 `__@DSQRT`）—— ST(0) 跨 call 邊界、
-且走原版從未執行的 FTST/FSTSW/SAHF 路徑；86Box-macOS 的 dynarec 會誤執行這條死路徑，令
-`sqrt` 回傳 0.0、進而 `count=0` 觸發白光柱特效的 runaway page fault crash。（`sin` / `cos` 的
-named wrapper 內部本就 `CALL IF@SIN` / `IF@COS`，故那兩個 stub 有 xref、會執行，不同於零 xref
-的 `__@DSQRT`；`__NO_MATH_OPS` 讓 WCC386 對三者一併走 named call form。）兩個編譯器的實測是
-`tools/compiler_id/micro/mathi.c`、`mathn.c`，由 `tools/compiler_id/test_compiler_id.py` 的 `Dosbox` 測試固定。
+原版遊戲碼一律呼叫 CRT 具名的 `sqrt`（0x3C6FC）、`sin`（0x3C898）、`cos`（0x3C885），重建版必須相同。
 
-`src/` 在每個用到 math 的 .c 於 `#include <math.h>` 前 `#define __NO_MATH_OPS`：以 WPP386 編譯時它不改變輸出，
-但這些檔交給 WCC386（`tools/compiler_id/` 的對照建置）時也不會編出 intrinsic 呼叫。實作見 `src/anim/anisummn.c`、`src/gfx/rndscene.c`、`src/spell/spellcin.c`。
-旗標設定見 `../link/wlink_settings.md`，根因與診斷見 `../build_test/playtest_bugs.md` F 類。
+`math.h` 預設把這些函式標成 compiler intrinsic，兩個編譯器的反應不同：
+
+| 編譯器 | 呼叫 |
+|---|---|
+| C++ 編譯器 WPP386（原版與重建版的遊戲檔） | 具名的 `sqrt`、`sin`、`cos`，定不定義 `__NO_MATH_OPS` 都一樣 |
+| C 編譯器 WCC386 | `IF@DSQRT`、`IF@DSIN`、`IF@DCOS`，引數留在 ST(0)；在 `#include <math.h>` 之前定義 `__NO_MATH_OPS` 時才呼叫具名函式 |
+
+所以 src/ 不定義 `__NO_MATH_OPS`。用到 `<math.h>` 的檔（`src/anim/anisummn.c`、`src/gfx/rndscene.c`、`src/spell/spellcin.c`）若要交給 WCC386 編譯，必須先定義它。
+兩個編譯器的實測是 `tools/compiler_id/micro/mathi.c`、`mathn.c`，由 `tools/compiler_id/test_compiler_id.py` 的 `Dosbox` 測試固定。
+
+差別不只是形式：`IF@DSQRT` 以 `FTST` 檢查正負，原版沒有執行過這條路徑，模擬器的 `FTST` 有缺陷時可能當機（`../build_test/playtest_bugs.md` F 類）。
+`sin`、`cos` 沒有這個差別：具名函式本身就呼叫 `IF@SIN` 與 `IF@COS`，它們與 `IF@DSIN`、`IF@DCOS` 是同一個位址的兩個名稱。
 
 ### 手寫組語函式
 

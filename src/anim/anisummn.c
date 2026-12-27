@@ -4,10 +4,10 @@
 
 #include "fd2.h"
 #include <string.h>
-/* __NO_MATH_OPS: force sin/cos to compile as real CRT calls, matching the
-   original codegen; the IF@D* intrinsic helpers are never executed by the
-   original binary (see rndscene.c for the full rationale). */
-#define __NO_MATH_OPS
+/* The original calls the library functions sin (0x3C898) and cos (0x3C885).
+   The C++ compiler that builds this file does the same; the C compiler
+   WCC386 would call IF@DSIN and IF@DCOS directly, unless __NO_MATH_OPS is
+   defined here. */
 #include <math.h>
 
 /* ----------------------------------------------------------------

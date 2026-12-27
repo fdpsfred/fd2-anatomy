@@ -26,6 +26,7 @@
 | `tools/code_emit/build_test.py` | `build_test` | 單元測試 |
 | `tools/shared_cache/shared_cache.py` | `mainline_build` | 主線建置：持有名額，以 `spawn` 執行匯出的 commit 的 `build_fd2.py` |
 | `tools/compiler_id/compile.py` | `compiler_id` | 原版編譯器的驗證：以各版本的 WCC386／WPP386／WCL386 編譯 src/ 的副本與小型測試檔 |
+| `tools/t108_86box/build.py`、`test_build.py` | `t108_86box` | 白光柱特效當機的 86Box 檢查檔 |
 
 其餘直接啟動 DOSBox-X 的檔案列在 `exempt.tsv`。測試掃描 repo 中所有已追蹤與未追蹤
 （不含被忽略的檔案與 `legacy/`）的 `.py`、`.bat`、`.cmd`、`.ps1`、`.js`、`.sh`，不分大小寫：Python 檔中有字串常數就是執行檔

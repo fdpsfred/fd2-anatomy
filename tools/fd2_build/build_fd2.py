@@ -69,11 +69,10 @@ import wlink_map  # noqa: E402  (next to this script, also in an exported commit
 # -fp5 -fpi: original FD2 FP model, inline 387 instructions (-fpi is also the compilers'
 # default). -fpi87 gives the same code, but only under -fpi does an object with floating-point
 # code refer to __init_387_emulator, which brings the 387 emulator into the EXE as in the original
-# (rebuild_info/original_compiler.md). NOTE neither option
-# decides how sqrt()/sin()/cos() are CALLED: math.h marks them intrinsic and
-# the C compiler then emits IF@D* helper calls under BOTH. The original
-# game code always calls the CRT functions (its IF@* stubs have zero xrefs), so
-# the intrinsics are disabled in-source with __NO_MATH_OPS (see rndscene.c).
+# (rebuild_info/original_compiler.md). Neither option decides how sqrt(), sin() and cos() are
+# called; the compiler does. WPP386 calls the library functions by name, as the original's game
+# code does. WCC386 calls the IF@D* helpers math.h's intrinsic pragma stands for, unless
+# __NO_MATH_OPS is defined before <math.h>; no file it compiles here uses <math.h>.
 # NO -s: the original binary carries a stack probe (PUSH n / CALL __CHK) in
 # every function prologue; -s would strip them from the rebuild. With a 4KB
 # DGROUP stack whose bottom sits right above game globals, an unprobed
@@ -85,9 +84,6 @@ import wlink_map  # noqa: E402  (next to this script, also in an exported commit
 # gate below). -DFD2_PORTABLE_C selects the portable C versions instead (the
 # C-version build of tools/timing and tools/func_io, never gated); this script
 # and tools/fd2_play/build_replay.py must define it together or not at all.
-# NOTE: sqrt/sin/cos must compile as real CRT calls, never IF@D* intrinsics
-# (the original never executes those); enforced in-source via __NO_MATH_OPS
-# before <math.h> (rndscene.c / spellcin.c / anisummn.c), not by a CF flag.
 # Delivered via each compiler's own env var, WCC386 / WPP386 (the Watcom-native
 # default-options channel), NOT expanded inline with %CF% in build.bat: a program gets
 # at most 126 chars of command tail after %VAR% expansion, which silently drops the trailing

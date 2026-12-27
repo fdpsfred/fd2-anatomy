@@ -28,7 +28,7 @@
 | C. 資料型別號性 | 開場 scene 顯示錯亂 | cursor 螢幕座標誤宣告 `uint32`，原版是有號 `int`，比較分支號性相反 | `a9b772e` |
 | D. 熱迴圈 codegen 時序 | 商店進入腳步聲被對話音效打斷 | pose 縮放取整除法 emit 成 `>>7`（2 指令），原版有號 `/128`（6 指令）→ 過場變快、SFX 被切 | `a195696` |
 | E. 硬編絕對位址 | "File not found" 開場退出 | `fd2_load_dat_resource` 把字串位址寫死成 immediate，linker 把字串擺別處 → fopen 空檔名 | `f44a0a1` |
-| F. math intrinsic 呼叫形式 | 白光柱特效在 86Box-macOS runaway page fault | math.h intrinsic 使 sqrt() emit 成 `CALL IF@DSQRT`（原版從未執行的路徑），86Box dynarec 誤執行回 0.0 → remap count=0 下溢 | `15d32073` |
+| F. math intrinsic 呼叫形式 | 白光柱特效在 86Box-macOS runaway page fault | 遊戲檔以 WCC386 編譯，`sqrt()` 編成 `CALL IF@DSQRT`，原版呼叫具名的 `sqrt`；前者用 `FTST` 判斷正負，結果錯了就傳回 0.0 → remap count=0 下溢 | `15d32073` |
 | G. stack-probe 分佈 | 音效初始化時 "Stack Overflow!" 終止 | CRT 等價函式與音效程式庫的支援模組帶了探測，AIL ISR 在私有堆疊（低於 _STACKLOW）呼叫 get_eflags thunk → 探測誤判溢位 | `395221d7` |
 | H. 折疊基底歸錯符號 | 教會復活：清單金額正確，確認對白與實際扣款金額卻不同 | 價格讀取抄成 `inventory_full_table[job_id + 5]`（該表只有 6 元素），那其實是原版折疊基底 `0x52669` 被歸給前一個符號；linker 把兩符號隔開後讀到鄰居 dialog-id 表 | `0c3ffe12` |
 
@@ -159,36 +159,42 @@ linker 把字串擺到別處 → 這些寫死的 immediate 指到錯誤記憶體
 
 ## F. math intrinsic 呼叫形式 -- 白光柱特效在 86Box-macOS runaway page fault
 
-**症狀**：只在 86Box-macOS（Apple Silicon）dynarec 上，白光柱（filled-circle band）法術特效（治療 /
-傳送 / 第 30 章召喚共用）觸發 runaway page fault：`fd2_apply_palette_remap_run` 以 count=0 進入、
-LOOP 下溢跑到 ESI/EDI 撞未映射頁。DOSBox-X 與 86Box interpreter（關 recompiler）皆正常，原版在同一
-環境免疫。remap 迴圈體以 `#pragma aux` 對齊 byte-for-byte 後 crash 依舊 —— 腐蝕點不在迴圈，在上游。
+**症狀**：只在 86Box-macOS（Apple Silicon，開 recompiler）上，白光柱法術特效（治療、傳送、第 30 章召喚共用）當機：
+`fd2_apply_palette_remap_run` 以 count=0 進入，`LOOP` 從 0 減 1 下溢，一路寫到未映射的頁。DOSBox-X、
+86Box 的 interpreter（關 recompiler）與同一環境下的原版都正常。
 
-**根因（一句）**：math.h 預設的 intrinsic pragma 令 C 編譯器 WCC386 把 `sqrt()` emit 成 `CALL __@DSQRT`
-（`__@DSQRT @ 0x3c738`；引數留在 ST(0) 跨 call 邊界，含原版從未執行的 FTST/FSTSW/SAHF 負數檢查
-路徑）；86Box-macOS dynarec 誤執行該路徑 → sqrt 回傳 matherr DOMAIN 預設值 0.0 → half_width = 0
-→ remap count = 0 下溢。原版遊戲碼一律呼叫 named CRT `sqrt @ 0x3c6fc` 真函數（call form：整數
-sign-bit 檢查 + `FSQRT`）；其 intrinsic 變體 `IF@SQRT @ 0x3c736` / `__@DSQRT @ 0x3c738` 在原
-binary 零 xref、只隨 sqrt387/trig387 module 連帶進入、從不執行。sin/cos 的對應 intrinsic stub
-真名是 `IF@SIN @ 0x3c7cf` / `IF@COS @ 0x3c7b6`（非 `IF@DSIN` / `IF@DCOS`）；但與 sqrt 不同，
-named `sin @ 0x3c898` / `cos @ 0x3c885` 內部本就 `CALL IF@SIN` / `IF@COS`，故該 stub 在原版有
-xref、會執行（未觀察到 86Box crash），`__NO_MATH_OPS` 仍對 sin/cos 一併套用作預防。
+**根因（一句）**：當時的遊戲檔以 C 編譯器 WCC386 編譯，`sqrt()` 編成呼叫 `IF@DSQRT`，它用 x87 的 `FTST` 判斷引數的正負；
+原版呼叫的是具名的 `sqrt`（0x3C6FC），用整數指令判斷，不執行 `FTST`。`FTST` 的結果錯了，正數就會被當成負數，傳回 0.0，圓的半寬變成 0，count 也變成 0。
 
-**修法**（commit `15d32073`）：在 `#include <math.h>` 前定義 `__NO_MATH_OPS`（src/gfx/rndscene.c、
-src/spell/spellcin.c、src/anim/anisummn.c），sqrt/sin/cos 全部回到真 CRT 呼叫、與原版逐指令同形。
+**已證實的部分**：
 
-**教訓**：「同版編譯器＋同旗標」不保證呼叫形式對齊 —— header 的 intrinsic pragma 也是 codegen 的一部分。
-凡 helper 呼叫形式（intrinsic vs 真函數）偏離原版，就會把原版從未執行過的 vendor lib 程式碼帶進
-runtime，任何 emulator 對那段碼的缺陷都只咬重建版。
+- `IF@DSQRT` 是 0x3C736 的 `MOV AL,3`，接著執行 `__@DSQRT`（0x3C738）：`FTST`（0x3C73B）、`FNSTSW`、`SAHF`、`JAE`（通過就 `FSQRT`）；
+  不通過就經 `__math87_err`（0x45CC3）與 `_matherr`（0x4CCEE）報 DOMAIN 錯誤、在 stderr 印出 `Domain error in sqrt`、傳回 0.0。原版沒有任何程式引用 0x3C736 與 0x3C738。
+- 以 CPU 模擬程式庫 unicorn 執行修正前的 `fd2_render_circle_anim_row`（`tools/t108_86box/ftst_fault.py`，圓心 y=111、半徑 11、第 112 列）：`FTST` 正確時 count 是 34；把 `FTST` 的狀態改成「無法比較」（C0、C2、C3 都是 1）時
+  `__math87_err` 被呼叫、count 是 0。原版在同樣條件下 count 仍是 34，因為整個圓不執行 `FTST`。
+- 86Box 的 ARM64 recompiler，在這個 bug 發生時已發行的各版本中，`FTST` 都有缺陷：`codegen_FTST`（`src/codegen_new/codegen_backend_arm64_uops.c`，v4.0 到 v6.0 的寫法相同）以「暫存器減自己」產生用來比較的 0，
+  暫存器裡留著無限大或 NaN 時得到的是 NaN，任何數都變成「無法比較」。86Box 在 commit [`c2d835ede6`](https://github.com/86Box/86Box/commit/c2d835ede6e5f40591f87362728373eb50d8a8b9)（2026-10-16）修正，
+  註解寫明這個原因。x86-64 的 recompiler 用 `PXOR` 產生 0，interpreter 不經過這段程式，都沒有這個缺陷，與只有 Apple Silicon 開 recompiler 時當機的現象相符。
+
+**推論的部分**：當機的那一刻 `sqrt` 傳回 0.0，是由現場的暫存器反推的；是上述的 `FTST` 缺陷造成的，是由程式碼與現象相符推得的；兩者都沒有在 86Box 上直接量到，暫存器裡的無限大或 NaN 從哪裡來也不知道。
+在 86Box 上直接檢查的程式見 `tools/t108_86box/_index.md`。
+
+**與 387 模擬器無關**：`sqrt`、`IF@DSQRT` 與錯誤處理路徑的機器碼和有沒有連結模擬器無關，也都不讀協同處理器種類（0x527F4、0x527F5）。有浮點硬體時模擬器不安裝，不改中斷向量與 CR0，
+進入 `main` 時浮點單元的控制字（0x127F）、狀態字與標籤字相同（`../original_compiler.md`「浮點選項」）。修正前的 src/ 不論連不連結模擬器，畫圓的模組機器碼都相同，`FTST` 出錯時也同樣得到 count 0。
+
+**修法**：讓遊戲檔呼叫具名的 `sqrt`、`sin`、`cos`，與原版相同。這是正確的修法：它消除的是重建版與原版的差異，不是繞過 86Box 的缺陷。呼叫形式由編譯器決定：遊戲檔現在以 WPP386 編譯，它一律呼叫具名函式，
+src/ 不需要定義 `__NO_MATH_OPS`；當時以 WCC386 編譯，靠這個巨集達到同樣的結果。使用者在 86Box 上確認修正後不再當機。
+
+**count 為 0 時原版同樣會失控**：原版的 `fd2_apply_palette_remap_run`（0x4DB9C）也沒有檢查 0。`sqrt` 正確時不會發生：圓內每一列的半徑平方減距離平方至少是 1，乘上比例 12／10 或 16／10 後半寬至少是 1；
+呼叫者的半徑都大於 0，圓心的 x 都在視窗內（第幾格 ×24＋12），所以 count 至少是 2。圓心的 y 可以在視窗外（第 27 章結尾是 -8），不影響 count。
+
+**教訓**：「同版編譯器＋同旗標」不保證呼叫形式對齊，用錯編譯器（C 或 C++）或 header 的 intrinsic pragma 都會改變它。
+凡 helper 呼叫形式偏離原版，就會把原版在該處從未執行的程式庫程式碼帶進來，模擬器對那段碼的缺陷就只影響重建版。
 
 **診斷心法**（排障經驗）：對「只在單一 emulator 崩潰」的 case，歸因不能停在與崩潰點的形式相關性（迴圈
 形式差異），要沿資料流上溯到腐蝕值的產生點（count ← half_width ← sqrt 回傳值）。
 
-**驗證**：全 obj 零 IF@ 引用、map 內 IF@* 全數 unreferenced（同原版）、golden 5/5 PASS。
-**86Box 實機驗證：已由使用者實機確認修復。**
-
-**正典**：`__NO_MATH_OPS` 旗標與機制見 `../link/wlink_settings.md` 的「math intrinsic 必須停用」段；
-Layer-2 例外亦見 `../equivalence/rules.md`。
+**正典**：呼叫形式的規則見 `../equivalence/rules.md`「math intrinsic 呼叫形式」，編譯旗標見 `../link/wlink_settings.md`。
 
 ---
 
