@@ -1,7 +1,7 @@
 # 107: AIL 在程式碼區段的資料放回程式碼區段
 
 Status: ready-for-agent
-Blocked by: 105
+Blocked by: 105, 108
 
 ## What to build
 
