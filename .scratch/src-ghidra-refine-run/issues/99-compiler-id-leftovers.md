@@ -1,6 +1,6 @@
 # 99: `tools/compiler_id` 依控制流程分段之後留下的事項
 
-Status: needs-triage
+Status: ready-for-agent
 
 ## What to build
 
