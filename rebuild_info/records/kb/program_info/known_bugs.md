@@ -598,7 +598,7 @@ commit：8bf4054c8
 | 沒有標成陣亡，羅德曼有 | ghidra 0x24806-0x24833 fd2_chapter_23_end；ghidra 0x24881 fd2_chapter_23_end；ghidra 0x248FB fd2_chapter_23_end | 修改 | 新增；原文沒有 |
 | 換地圖後座標不變 | ghidra 0x24A3E-0x24ACA fd2_chapter_23_end | 修改 | 新增；原文沒有 |
 
-## L776-809 25:8e73459ddc99
+## L776-809 25:20924f212134
 
 commit：e2bc24fa6
 
@@ -614,7 +614,7 @@ commit：e2bc24fa6
 | 第 15 章第 0xA 頁責備運寶隊的是單位 0x1E，在 (31,12) | repo rebuild_info/records/dialog_speakers/entry_15.tsv；ghidra 0x34F42-0x34F6F fd2_chapter_event_handler_26__ch15_dialog；data FDFIELD.DAT[43]；data FDFIELD.DAT[44] | 修改 | 原表漏列 |
 | 第 21 章的瑪爾由事件 0x2F 第 3 頁說話，不檢查 | src src/field/chevt2.c:28-55 fd2_chapter_event_handler_2f__ch21_turn_gated；data FDTXT.DAT[21] | 修改 | 原表漏列 |
 | 卡特那正常遊玩來不及打倒；有風精之羽時第 4 回合才剛好打得到 | data FDFIELD.DAT[12]；data FDFIELD.DAT[13]；data FDFIELD.DAT[14]；repo chapters/chapter_04.md；infer 沒有實測：以移動花費計算，亞雷斯開場站在 (13,20)，到她兩格內要 32 點，四回合走 28 點，移動力 8 才剛好 32 點。第 3 回合敵方階段之前只有三次行動，要移動力 11。友軍士兵移動力 4，騎兵在這個事件才出場，都更到不了 | 修改 | 一次攻擊要打掉 240，只有高等級又連打才可能 |
-| 瑪爾正常遊玩來不及打倒 | data FDFIELD.DAT[60]；data FDFIELD.DAT[61]；infer 沒有實測：以移動花費計算，隊員到她兩格內最少要 29 點（會飛的也一樣），五格內 26 點，八格內 23 點，事件之前只有兩次行動，她的 HP 是 1440 | 修改 | 新增；原文沒有 |
+| 瑪爾正常遊玩來不及打倒 | data FDFIELD.DAT[60]；data FDFIELD.DAT[61]；infer 沒有實測：以移動花費計算，隊員到她兩格內最少要 29 點（會飛的也一樣），五格內 26 點，六格內 25 點，八格內 23 點，事件之前只有兩次行動，她的 HP 是 1440 | 修改 | 新增；原文沒有 |
 
 ## L813-817 3:8c6929ace825
 

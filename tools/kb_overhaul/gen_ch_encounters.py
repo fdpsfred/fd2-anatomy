@@ -55,7 +55,8 @@ def classify_pickup(kind: int, param: int) -> dict | None:
 
 # A spawn record only ever spawns when a chapter handler calls
 # fd2_place_spawn_group_and_dump_tmp with a group equal to
-# record.spawn_group (record +0x15). No caller in src/ passes 0xFF, and that function is the
+# record.spawn_group (record +0x15). The only call that passes 0xFF is chapter 23's event 0x34 on
+# turn 13 (computed from the turn number), and chapter 23 has no 0xFF record. That function is the
 # sole caller of fd2_init_runtime_char_for_battle, so spawn_group == 0xFF records never spawn:
 # they are reserved slots and MUST be excluded from the enemy roster.
 RESERVED_SPAWN_GROUP = 0xFF
