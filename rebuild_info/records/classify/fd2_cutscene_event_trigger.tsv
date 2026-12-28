@@ -34,7 +34,7 @@ D:00013730:1	named_const	`CUTSCENE_LIFT_ROWS * WORK_AREA_PITCH`	0001370b,0001373
 S:0001373c:R	local_array_elem	框架 −0x6C 起 32 byte 方向陣列的第 i 個元素	00013719,0001373c,0001373f	agent	[ESP+EDX]，基底 −0x6C；寫進該成員的面向	
 M:0001373f:W	struct_field	`runtime_char.facing`	00013762-00013772,0001373c,0001373f	agent	EAX = [0x53A45] + ESI×0x50（0x13762-0x13772），ESI 是成員迴圈計數；寫入方向陣列的值 【中性寫法】`runtime_char` +0x03 `facing`（uint8），陣列元素由成員迴圈計數索引：面向	
 M:00013744:R	struct_field	`runtime_char.flags`	00013762-00013772,00013744,00013748	agent	EAX 仍是該成員的 runtime_char；位元 0 成立時略過繪製 【中性寫法】`runtime_char` +0x05 `flags`（uint8），陣列元素由成員迴圈計數索引：角色旗標	
-I:00013744:1	named_const	`(int)CHARFLAG_DEAD`	00013744,00013748,0001374b	agent	TEST 後 JNZ 跳過 fd2_paint_char_sprite_at_world_pos：死亡的成員不重畫；src/ 寫成 (pChar->flags & 1) == 0 【中性寫法】`runtime_char` +0x05 `flags` 的位元 0（0x01）：死亡旗標，對應 src/ 已有的 `CHARFLAG_DEAD`；本函式的 src/ 寫成字面值 1	
+I:00013744:1	named_const	`CHARFLAG_DEAD`	00013744,00013748,0001374b	agent	TEST 後 JNZ 跳過 fd2_paint_char_sprite_at_world_pos：死亡的成員不重畫；src/ 寫成 (pChar->flags & 1) == 0 【中性寫法】`runtime_char` +0x05 `flags` 的位元 0（0x01）：死亡旗標，對應 src/ 已有的 `CHARFLAG_DEAD`；本函式的 src/ 寫成字面值 1	
 I:00013764:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 2（×4）	00013762-0001376a	agent	EAX = ESI×4，0x13767 加 ESI 得 ×5，0x1376A SHL 4 得 ×0x50	
 D:00013767:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：LEA EDX,[ESI+EAX*1] 把成員索引與索引×4 相加得 ×5	00013762-0001376a	agent	接在 0x13764 SHL 2 之後、0x1376A SHL 4 之前	
 I:0001376a:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 4（×16）	00013767,0001376a,0001376d,00013772	agent	×5 再 ×16 得 ×0x50，加上 [0x53A45] 得成員的 runtime_char	

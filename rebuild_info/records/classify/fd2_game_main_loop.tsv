@@ -27,7 +27,7 @@ M:00011905:R	struct_field	`runtime_char.race_id`	00011905,00011909,0001190c	agen
 I:00011909:1	named_const	`RACE_DRAGON`	00011909,0001190c,00011aa3	agent	相等時 JZ 到 0x11AA3 回傳 0，不能選取；+0x1F 的值域是 race_id（assets/races.md） 【中性寫法】種族編號（race_id）0x0A，龍（assets/proper_nouns.md 種族表 DRAGON，src/ 尚無對應常數）
 I:00011912:1	named_const	`TEAM_PLAYER`	000118ea,00011912,00011915,00011925	agent	不是我方時跳到 0x11925 開狀態畫面 【中性寫法】`runtime_char` +0x06 `team` 的值 `TEAM_PLAYER`（2）；src/ 寫成字面值 2
 M:00011917:R	struct_field	`runtime_char.flags`	00011917,0001191b	agent	TEST byte [EAX+5],0x80，已行動時跳到 0x11925 開狀態畫面 【中性寫法】`runtime_char` +0x05（uint8，`flags`），元素為游標格上的角色
-I:00011917:1	named_const	`(int)CHARFLAG_ACTED`	00011917,0001191b	agent	遮罩運算元：已行動位元 【中性寫法】`runtime_char` +0x05 `flags` 的位元 `CHARFLAG_ACTED`（0x80）；src/ 寫成字面值 0x80
+I:00011917:1	named_const	`CHARFLAG_ACTED`	00011917,0001191b	agent	遮罩運算元：已行動位元 【中性寫法】`runtime_char` +0x05 `flags` 的位元 `CHARFLAG_ACTED`（0x80）；src/ 寫成字面值 0x80
 M:0001191d:R	struct_field	`runtime_char.status_turns[STATUS_PARALYSIS]`	0001191d,00011921,00011923	agent	MOVZX 讀後 TEST EAX,EAX，為 0 才跳到 0x11930 開行動選單，否則落到 0x11925 開狀態畫面 【中性寫法】`runtime_char` +0x26（uint8，`status_turns`[4]），元素為游標格上的角色
 I:00011930:0	plain_value	fd2_play_sfx_with_handle 的第 3 個參數：播放次數 1	00011930,0001193a,0001193f	agent	callee 紀錄：第 3 個參數是播放次數
 I:00011932:0	named_const	`COMMON_SFX_SELECT`	00011932,00011934,0001193a	agent	callee 紀錄：第 2 個參數是音效索引；之後 0x11942 起呼叫 fd2_player_action_menu_loop 【中性寫法】0x53EEC（`data_fd2_audio_fdother_sfx_bank_buf_ptr`）音效庫中的音效索引 7（開啟角色行動選單時播放）；src/ 寫成字面值 7，沒有具名常數

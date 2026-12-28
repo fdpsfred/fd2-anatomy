@@ -11,7 +11,7 @@ M:0001ec60:R	struct_field	`runtime_char.pos_y`	0001ec4d,0001ec60,0001ec64,0001ec
 I:0001ec6a:2	named_const	`TILE_SIZE`	0001ec64,0001ec6a	agent	畫面幾何：IMUL EAX,EAX,0x18 把 (pos_y − 視窗原點 y) 換成像素 【中性寫法】戰場圖塊邊長 0x18（24 像素）：把視窗內列號換成像素 y；src/ 寫成字面值 0x18，沒有具名常數	
 M:0001ec6d:W	array_elem	參數 1 指向的 int32 座標對 +0x4：氣泡的畫面 y（像素，有號）	0001ec35,0001ec6a,0001ec6d	agent	寫入 (pos_y − 視窗原點 y)×0x18 的基準 y，之後依面向調整	
 M:0001ec70:R	struct_field	`runtime_char.facing`	0001ec70,0001ec74,0001ec77	agent	零擴展後與 2 做有號比較，小於 2（下、左）走把氣泡放在角色上方的分支，否則放在下方 【中性寫法】`runtime_char` +0x03 `facing`（uint8），陣列元素由參數 2 索引：面向（0 下、1 左、2 上、3 右）	
-I:0001ec74:1	named_const	`(int)FACING_UP`	0001ec70-0001ec77	agent	列舉值：CMP EAX,0x2 後 JGE 0x1ECA2 分成兩種放置 【中性寫法】面向值 2（向上）：小於它的下、左面向把氣泡放在角色上方；src/ 寫成字面值 2，沒有具名常數	
+I:0001ec74:1	named_const	`FACING_UP`	0001ec70-0001ec77	agent	列舉值：CMP EAX,0x2 後 JGE 0x1ECA2 分成兩種放置 【中性寫法】面向值 2（向上）：小於它的下、左面向把氣泡放在角色上方；src/ 寫成字面值 2，沒有具名常數	
 M:0001ec79:R	array_elem	參數 1 指向的 int32 座標對 +0x4：氣泡的畫面 y	0001ec79,0001ec7c-0001ec81	agent	讀回基準 y 減 0x12，判斷上移後是否超出畫面頂端	
 I:0001ec7c:1	plain_value	氣泡上移量 0x12（18 像素）：放在角色上方時 y 減 18	0001ec79-0001ec81,0001ec89	agent	y − 0x12 有號不小於 0 時寫回當新 y；畫面座標偏移，src/ 寫成字面值 0x12	
 M:0001ec83:R	array_elem	參數 1 指向的 int32 座標對 +0x4：氣泡的畫面 y（讀改寫）	0001ec81,0001ec83	agent	y − 0x12 小於 0（會超出畫面頂端）時改成 y += 5 的讀改寫，讀的一半	
