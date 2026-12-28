@@ -1,6 +1,6 @@
 # 戰場指令選單展開的逐次呼叫計數
 
-`fd2_open_cross_menu_with_slide(sprite_groups, disabled_flags)`（`src/ui_menu/menucfg.c`，原版 0x1741C）是時序敏感的一般 C 函式：4 格展開動畫之間沒有任何等待，速度完全取決於執行的指令。執行的路徑只有一個條件：游標格上有沒有單位（0x17539 與 −1 比較），有的話每格多呼叫一次 `fd2_paint_char_sprite_at_world_pos`；兩層迴圈都固定 4 次（0x17534、0x1757C）。
+`fd2_open_cross_menu_with_slide(sprite_groups, disabled_flags)`（`src/ui_menu/menucfg.c`，原版 0x1741C）是時序敏感的一般 C 函式：4 格展開動畫之間沒有任何等待，速度完全取決於執行的指令。它自己的路徑只有一個條件：游標格上有沒有單位（0x17539 與 −1 比較），有的話每格多呼叫一次 `fd2_paint_char_sprite_at_world_pos`；兩層迴圈都固定 4 次（0x17534、0x1757C）。
 
 從補拍快照 `snap/battle_field_menu.md`（CH02 戰場，指令選單開著）直接呼叫兩次，兩個參數取自快照呼叫鏈上 `fd2_settings_menu_input_step` 那次呼叫的參數，也就是選單自己的兩個陣列（`frame:` 項）：
 
@@ -9,7 +9,13 @@
 | 0 | 游標在快照中的第 21、14 格，格上沒有單位 |
 | 1 | 游標移到左邊一格（地圖第 20、14 格，視窗第 10、1 格），0 號單位在這格：每格重畫這個單位 |
 
-讀 BIOS tick 的三個函式設為 `stub`：`fd2_tick_map_anim_phases`、`fd2_composite_battle_tile_map` 與 `fd2_paint_char_sprite_at_world_pos` 的路徑取決於 tick 與計時器推進的全域，兩邊快照的值不同；後兩個與同樣設為 `stub` 的 `fd2_composite_all_chars_overlay` 各有自己的計數規格。它們都沒有回傳值，沒有分支看它們的結果。其餘的 callee（播音效、地形資訊面板、備份與還原、四角的精靈、整塊拷到畫面）照常執行並計入。函式中沒有等待 BIOS tick 的呼叫，所以不需要 `marker`。
+`fd2_tick_map_anim_phases`、`fd2_composite_battle_tile_map` 與 `fd2_paint_char_sprite_at_world_pos` 設為 `stub`，因為它們的路徑取決於 BIOS tick 與隨 tick 推進的全域，兩邊快照的值可能不同；`fd2_composite_all_chars_overlay` 逐一呼叫 `fd2_paint_char_sprite_at_world_pos`，所以也設為 `stub`。除了 `fd2_tick_map_anim_phases`，其他三個各有自己的計數規格。四個函式都沒有回傳值，沒有分支看它們的結果。函式中沒有等待 BIOS tick 的呼叫，所以不需要 `marker`。
+
+其餘的 callee（播音效、地形資訊面板、備份與還原、四角的精靈、整塊拷到畫面）照常執行並計入，其中有三處要注意：
+
+- 快照中沒有可用的音效驅動（`data_fd2_audio_sfx_driver_available_flag` 是 0），`fd2_play_sfx_with_handle` 在第一個檢查（0x25AA4）就返回，播放音效的指令不在計數內。
+- 游標的畫面 y 座標是 1，地形資訊面板不換邊（0x1AD2A、0x1AD48），換邊的兩段沒有執行到。
+- 游標格上有單位時，地形資訊面板以 `data_fd2_graphics_ambient_anim_phase` 選單位的圖（0x1AE54-0x1AE6B），圖不同，指令數就不同。這個全域隨 tick 推進，規格沒有固定它的值，也沒有放進指紋；所以只有驅動呼叫 1 的計數不同時，先比較兩邊快照中的這個值。
 
 `epilogue`：游標格上有單位時，地形資訊面板畫完 HP 後原版以 0x1AEAC 的 `JMP` 進入共用的結尾，重建版是自己的結尾（`shared_epilogue.tsv`）。
 
