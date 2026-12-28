@@ -56,12 +56,12 @@ src/ 定義的每個 struct、union、enum 以名稱找 Ghidra 中任何 categor
 | `enum-width` | src/ 把同一個 enum 標在不只一種寬度的整數上（每個 enum 一筆，列出各寬度的筆數與位置） |
 | `stale-name` | `src/include/` 的 header 註解提到的 `fd2_…`、`data_fd2_…` 名稱已不存在於 src/ 的程式碼與 `tests/` 最上層的檔案；以 `_` 結尾、後面接 `*` 或 `<`、以 `_NNN` 結尾的樣式寫法不算 |
 | `define-int` | 值是整數常數的 object-like `#define`；依 ADR 0002 應寫成 enum 常數。`data_fd2_` 別名不算 |
-| `global-no-src`／`global-no-ghidra` | Ghidra 有標籤而 src/ 沒有同名全域、src/ 有而 Ghidra 沒有；src/ 以 `#define` 寫成別名的名稱不比 |
+| `global-no-src`／`global-no-ghidra` | Ghidra 有標籤而 src/ 沒有同名全域，也沒有處置為「對應」的紀錄；src/ 有而 Ghidra 沒有；src/ 以 `#define` 寫成別名的名稱不比 |
 | `global-duplicate` | Ghidra 有不只一個同名標籤 |
 | `global-undefined`／`global-mid-data` | 標籤處沒有已定義的資料；標籤不在最上層資料的開頭 |
 | `global-type` | 標籤處資料的型別與 src/ 不同；Ghidra 的 `string` 型別不等於 `char[N]` |
 
-`global-no-src` 也會列出 src/ 有、但寫法不同的資料（例如函式中區域陣列的初值），所以完整執行即使其他項目都對齊，仍會因這些標籤以結束碼 1 結束。它們的歸宿記在 `rebuild_info/records/data/`（處置是「對應」），由 [`tools/data_rollcall/`](../data_rollcall/_index.md) 點名；本工具不讀那些紀錄。看到 `global-no-src` 時，要處理的只有不在那些紀錄中的標籤。
+有些標籤的資料在 src/ 有別的寫法（例如函式中區域陣列的初值、字面值），所以沒有同名全域。判斷者把它們記在 `rebuild_info/records/data/`，在「Ghidra 標籤」表中的處置是「對應」；位址與名稱都與那一列相同的標籤不報 `global-no-src`，只在執行時印出個數。改了名、換了位址、沒有紀錄或處置是別種的標籤照樣列出。紀錄本身由 [`tools/data_rollcall/`](../data_rollcall/_index.md) 點名。
 
 ## 比對項目：資料的註解
 

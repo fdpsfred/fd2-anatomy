@@ -63,8 +63,6 @@ sys.path.insert(0, str(REPO / "tools" / "ghidra_align"))
 import ghidra_align as ga  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "ghidra_slot"))
 import ghidra_slot  # noqa: E402
-sys.path.insert(0, str(REPO / "tools" / "data_rollcall"))
-import data_rollcall as DR  # noqa: E402
 
 SCRIPT = HERE / "GhidraSync.java"
 IDLE_POLLS = 3      # polls without analysis before a script is sent: it starts a moment after the change
@@ -274,16 +272,12 @@ def type_global_rows(facts: Path, src_root: Path) -> dict[tuple, "ga.Diff"]:
 
 
 def mapped_labels(repo: Path = REPO) -> set[tuple[str, str]]:
-    """(address, label) of the Ghidra labels the data object records keep although src/ has no global of
-    that name: the 對應 rows of their label tables (the initial value of a local array, a literal)."""
-    out = set()
-    for p in sorted((repo / DATA_RECORDS).glob("*.md")):
-        lines = list(enumerate(p.read_text(encoding="utf-8").splitlines(), 1))
-        fails: list[str] = []
-        rows = DR.table_rows(lines, DR.TABLE_HEAD, DR.TABLE_COLS, p.name, fails)
-        if fails:
-            raise SystemExit("; ".join(fails))
-        out |= {(cells[0], cells[1]) for _, cells in rows or [] if cells[2] == "對應"}
+    """ghidra_align.mapped_labels of the data object records in repo; a table that cannot be read
+    ends the command."""
+    errs: list[str] = []
+    out = ga.mapped_labels(repo / DATA_RECORDS, errs)
+    if errs:
+        raise SystemExit("; ".join(errs))
     return out
 
 

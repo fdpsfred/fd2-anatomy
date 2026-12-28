@@ -4,7 +4,8 @@
 
 Runs AlignFacts.java in the live Ghidra (FD2.LE open, Ghidra MCP on 127.0.0.1:8089) into an
 emptied output directory (default workspace/ghidra_align/), parses the function definitions and
-headers in src/, reads the judge records in rebuild_info/records/ghidra/, compares and writes
+headers in src/, reads the judge records in rebuild_info/records/ghidra/ and the label tables in
+rebuild_info/records/data/, compares and writes
 report.tsv (scope name where kind detail). Prints the count of every kind; --list also prints every
 row. Exit 1 when there is any difference or any record error.
 
@@ -33,6 +34,7 @@ WORKSPACE = REPO / "workspace"
 WORK = WORKSPACE / "ghidra_align"
 SRC = REPO / "src"
 RECORDS = REPO / "rebuild_info" / "records" / "ghidra"
+DATA_RECORDS = REPO / "rebuild_info" / "records" / "data"
 BUILD_SCRIPT = REPO / "tools" / "fd2_build" / "build_fd2.py"
 GHIDRA = "http://127.0.0.1:8089"
 PROGRAM = "FD2.LE"
@@ -1644,7 +1646,28 @@ def compare_types(gtypes: dict[str, list[GType]], st: SrcTypes) -> list["Diff"]:
     return diffs
 
 
-def compare_globals(grows: list[dict], st: SrcTypes) -> list["Diff"]:
+def mapped_labels(rec_dir: Path, errs: list[str]) -> set[tuple[str, str]]:
+    """(address, label) of the Ghidra labels whose datum a judge recorded as written another way in
+    src/ (the initial value of a local array, a literal): the 對應 rows of the label tables of the
+    data records. A table that cannot be read goes to errs. tools/data_rollcall/ checks the records
+    themselves (judge, review, basis)."""
+    # imported here: only a full run needs it, and it puts several tool folders on sys.path
+    sys.path.insert(0, str(REPO / "tools" / "data_rollcall"))
+    import data_rollcall as dr
+    files = sorted(p for p in rec_dir.glob("*.md") if p.name != "_index.md")
+    if not files:
+        errs.append(f"{rec_dir.as_posix()}: no data records")
+    out = set()
+    for p in files:
+        lines = list(enumerate(p.read_text(encoding="utf-8").splitlines(), 1))
+        rows = dr.table_rows(lines, dr.TABLE_HEAD, dr.TABLE_COLS, f"data/{p.name}", errs)
+        out |= {(cells[0], cells[1]) for _, cells in rows or [] if cells[2] == "對應"}
+    return out
+
+
+def compare_globals(grows: list[dict], st: SrcTypes,
+                    mapped: set[tuple[str, str]] | frozenset = frozenset()) -> list["Diff"]:
+    """mapped: the (address, label) pairs that need no src/ global of the name (mapped_labels)."""
     diffs: list[Diff] = []
 
     def d(name: str, where: str, kind: str, detail: str = "") -> None:
@@ -1663,7 +1686,8 @@ def compare_globals(grows: list[dict], st: SrcTypes) -> list["Diff"]:
         gs, rs = src.get(name), by_name.get(name)
         if not gs:
             for r in rs:
-                d(name, r["addr"], "global-no-src")
+                if (r["addr"], name) not in mapped:
+                    d(name, r["addr"], "global-no-src")
             continue
         s = gs[0]
         where = f"{s.path}:{s.line}"
@@ -2246,12 +2270,13 @@ class Result:
     errs: list[str]
     gtypes: dict = field(default_factory=dict)   # Ghidra types by name (full runs)
     grows: list = field(default_factory=list)    # Ghidra data_fd2_ labels (full runs)
+    mapped: set = field(default_factory=set)     # mapped_labels (full runs)
 
 
 def analyze(facts_dir: Path, src_root: Path = SRC, rec_dir: Path = RECORDS,
-            partial: bool = False) -> Result:
-    """Compares the facts in facts_dir with src_root and the records in rec_dir. A partial run
-    compares functions only."""
+            partial: bool = False, data_rec_dir: Path = DATA_RECORDS) -> Result:
+    """Compares the facts in facts_dir with src_root and the records in rec_dir and data_rec_dir.
+    A partial run compares functions only."""
     funcs, instrs = load_facts(facts_dir)
     src = parse_src(src_root)
     errs: list[str] = []
@@ -2263,18 +2288,19 @@ def analyze(facts_dir: Path, src_root: Path = SRC, rec_dir: Path = RECORDS,
         if b["func"] in funcs or not partial:
             diffs.append(Diff(b["func"] or "-", b["addr"], "error-bookmark",
                               f"{b['category']}: {b['comment']}"))
-    gtypes, grows = {}, []
+    gtypes, grows, mapped = {}, [], set()
     if not partial:
         gtypes, grows = load_type_facts(facts_dir)
         diffs += compare_types(gtypes, src.types)
         diffs += compare_enum_widths(src)
         diffs += stale_header_names(src_root)
-        diffs += compare_globals(grows, src.types)
+        mapped = mapped_labels(data_rec_dir, errs)
+        diffs += compare_globals(grows, src.types, mapped)
         diffs += compare_global_headers(src.types)
         diffs += compare_data_comments(read_facts_tsv(facts_dir / "data_comments.tsv"),
                                        read_facts_tsv(facts_dir / "labels.tsv"), src.types,
                                        src_identifiers(src_root))
-    return Result(funcs, src, kept, no_src, diffs, errs, gtypes, grows)
+    return Result(funcs, src, kept, no_src, diffs, errs, gtypes, grows, mapped)
 
 
 def run(out_dir: Path, only: list[str] | None, show_all: bool) -> int:
@@ -2306,6 +2332,8 @@ def run(out_dir: Path, only: list[str] | None, show_all: bool) -> int:
         print(f"src/ types: {len(st.types)}; Ghidra types (outside /_le): "
               f"{sum(len(v) for v in gtypes.values())}; src/ data_fd2_ globals: {n_globals}; "
               f"Ghidra data_fd2_ labels: {len(grows)}")
+        n_mapped = sum((r["addr"], r["name"]) in res.mapped and r["name"] not in st.globals for r in grows)
+        print(f"labels without a src/ global, recorded as written another way in src/: {n_mapped}")
         tdiffs = [x for x in diffs if x.scope != "func"]
         tcounts = collections.Counter(x.kind for x in tdiffs)
         print(f"types, constants, globals and data comments with a difference: {len({x.name for x in tdiffs})}")

@@ -42,7 +42,7 @@ commit：7658b2e1a
 | 三個反編譯項目只看名稱沒有提交到資料庫的變數 | repo tools/ghidra_align/ghidra_align.py:1973-1975；repo tools/ghidra_align/AlignFacts.java:181-183 | 修改 | 原本只有 local-auto 寫明；另外兩項的條件相同，補上 |
 | 條件式跳躍上的 CALL_RETURN 沒有呼叫參考，不列入目標的 Callers | ghidra 0x22AEF fd2_apply_status_effect_with_anim；ghidra 0x1DF58 fd2_animate_floating_damage_queue；repo tools/ghidra_align/AlignFacts.java:149-153；run 查 Ghidra 的交叉參考：帶 CALL_RETURN 的 JNZ（0x22AEF）到 0x1DF58 的參考類型是 CONDITIONAL_JUMP，收集到的呼叫者清單沒有這個函式 | 保留 | |
 
-## L40-62 22:bec77364aa30
+## L40-62 22:6db9c15734f6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -58,15 +58,15 @@ commit：7658b2e1a
 | enum-undefined、enum-width（每個 enum 一筆） | repo tools/ghidra_align/ghidra_align.py:1630-1633,2084-2086,2203-2210 | 保留 | |
 | stale-name 的範圍與不算的寫法 | repo tools/ghidra_align/ghidra_align.py:2160-2200 | 保留 | |
 | define-int；依 ADR 0002；別名不算 | repo tools/ghidra_align/ghidra_align.py:1635-1643；repo docs/adr/0002-enum-names-fixed-width-storage.md | 保留 | |
-| global-no-src、global-no-ghidra；別名不比 | repo tools/ghidra_align/ghidra_align.py:1653-1667,1679-1681 | 修改 | 補上：src/ 以 #define 寫成別名的名稱，兩項都不比 |
+| global-no-src、global-no-ghidra；別名不比 | repo tools/ghidra_align/ghidra_align.py；run `python tools/ghidra_align/test_ghidra_align.py MappedLabels InjectedTypes RealTypeFacts`，42 項 OK | 修改 | 補上：src/ 以 #define 寫成別名的名稱兩項都不比；有「對應」處置的標籤不報 global-no-src |
 | global-duplicate、global-undefined、global-mid-data | repo tools/ghidra_align/ghidra_align.py:1682-1690；repo tools/ghidra_align/AlignFacts.java:283-303 | 保留 | |
 | global-type；string 不等於 char[N] | repo tools/ghidra_align/ghidra_align.py:1691-1694；repo tools/ghidra_align/AlignFacts.java:436-451 | 保留 | |
 
-## L64-64 1:e0f52eb52328
+## L64-64 1:d130c12499e8
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| global-no-src 含 src/ 以別的寫法保存的資料，完整執行因此以 1 結束；歸宿記在 data/ 紀錄，由 data_rollcall 點名 | repo tools/ghidra_align/ghidra_align.py:1663-1667,2321；repo tools/data_rollcall/data_rollcall.py:100；repo rebuild_info/records/data/object2_00051ee5.md；run 拿完整比對的報告逐筆對照 data/ 紀錄的標籤表：全部差異都是 global-no-src，每一個標籤的處置都是「對應」 | 修改 | 新增；原文沒有說明，讀者會以為這些差異都要修 |
+| 處置為「對應」、位址與名稱都相同的標籤不報 global-no-src，其餘照樣列出；紀錄由 data_rollcall 點名 | repo tools/ghidra_align/ghidra_align.py；repo tools/data_rollcall/data_rollcall.py；repo rebuild_info/records/data/object2_00051ee5.md；run `python tools/ghidra_align/test_ghidra_align.py MappedLabels InjectedTypes RealTypeFacts`，42 項 OK；run `python tools/ghidra_align/ghidra_align.py --out <workspace 下的目錄>`，238 個標籤列為「recorded as written another way in src/」，零差異，exit 0 | 修改 | 新增；工具原本不讀這些紀錄，會把它們全部列成差異 |
 
 ## L68-81 13:a80cefb2cf83
 

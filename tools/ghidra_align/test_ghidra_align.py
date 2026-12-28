@@ -971,6 +971,14 @@ def independent_globals(root: Path) -> set[str]:
     return names
 
 
+def independent_mapped() -> set[tuple[str, str]]:
+    """(address, label) of the rows with the disposition 對應 in rebuild_info/records/data/, by a plain regex."""
+    out = set()
+    for p in (ga.REPO / "rebuild_info" / "records" / "data").glob("*.md"):
+        out |= set(re.findall(r"^\| ([0-9a-f]{8}) \| (\w+) \| 對應 \|", p.read_text(encoding="utf-8"), re.M))
+    return out
+
+
 def ghidra_desc(sdesc: str) -> str:
     """The Ghidra descriptor a src descriptor asks for: enum comments become sized enums."""
     return re.sub(r"[su](\d+)\{(\w+)\}", r"enum:\2:\1", sdesc)
@@ -1091,7 +1099,9 @@ class RealTypeFacts(unittest.TestCase):
         gnames = {r["name"] for r in self.grows}
         src_names = independent_globals(ga.SRC)
         aliases = {m.name for m in self.st.macro_list if m.name.startswith("data_fd2_")}
-        self.assertEqual(self.by_kind("global-no-src"), gnames - src_names - aliases)
+        no_src = {(r["addr"], r["name"]) for r in self.grows if r["name"] not in src_names | aliases}
+        self.assertEqual({(x.where, x.name) for x in self.tdiffs if x.kind == "global-no-src"},
+                         no_src - independent_mapped())
         self.assertEqual(self.by_kind("global-no-ghidra"), src_names - gnames - aliases)
         self.assertEqual(self.by_kind("type-missing"), set(self.st.types) - set(self.gtypes))
         # define-int against an independent scan of the object-like #defines: every one reported is
@@ -1443,6 +1453,14 @@ class InjectedTypes(unittest.TestCase):
         save_facts(self.d, "globals.tsv", gr + [dict(row, addr="00060000"), dict(row, name="data_fd2_zz_new")])
         self.assertEqual(self.kinds(G), ["global-duplicate"])
         self.assertEqual(self.kinds("data_fd2_zz_new"), ["global-no-src"])
+        rec = self.d / "data_records"
+        MappedLabels.write(rec, "| 00060000 | data_fd2_zz_other | 刪除 |  | 00012345 |")
+        MappedLabels.write(rec, f"| {row['addr']} | data_fd2_zz_new | 對應 | `x` | 00012345 |", "b.md")
+        res = ga.analyze(self.d, self.src_root, self.rec, data_rec_dir=rec)
+        self.assertEqual(res.errs, [])
+        self.assertEqual([x for x in res.diffs if x.name == "data_fd2_zz_new" and x.scope == "global"], [])
+        MappedLabels.write(rec, "| 00060000 | data_fd2_zz_other | 刪除 |  |")
+        self.assertEqual(len(ga.analyze(self.d, self.src_root, self.rec, data_rec_dir=rec).errs), 1)
         save_facts(self.d, "globals.tsv", [r for r in gr if r["name"] != G])
         self.assertEqual(self.kinds(G), ["global-no-ghidra"])
 
@@ -1603,6 +1621,68 @@ class TypeParsing(unittest.TestCase):
         self.assertEqual(ga.pragma_pack("#pragma pack(push, 2)", 1, stack, 4), 2)
         self.assertEqual(ga.pragma_pack("#pragma pack(pop)", 2, stack, 4), 1)
         self.assertEqual(ga.pragma_pack("#pragma aux x modify [eax]", 1, stack, 4), 1)
+
+
+class MappedLabels(unittest.TestCase):
+    """Labels without a src/ global that a data record keeps as written another way (no Ghidra)."""
+    HEAD = ("# x\n\n判斷者：agent\n\n## Ghidra 標籤\n\n| 位址 | 標籤 | 處置 | src/ 寫法 | 依據 |\n"
+            "| --- | --- | --- | --- | --- |\n")
+
+    @classmethod
+    def write(cls, d: Path, rows: str, name: str = "a.md") -> None:
+        d.mkdir(parents=True, exist_ok=True)
+        (d / name).write_text(cls.HEAD + rows + "\n", encoding="utf-8")
+
+    def setUp(self):
+        self.d = TEST / f"m_{self._testMethodName}"
+        shutil.rmtree(self.d, ignore_errors=True)
+        (self.d / "src").mkdir(parents=True)
+        (self.d / "src" / "a.c").write_text("int data_fd2_a;\n", encoding="utf-8")
+        self.st = ga.parse_src(self.d / "src").types
+
+    def kinds(self, labels: list[tuple[str, str]], mapped) -> list[tuple[str, str, str]]:
+        rows = [{"name": n, "addr": a, "primary": "1", "data": "top", "data_addr": a, "type": "s4", "length": "4"}
+                for a, n in labels]
+        return [(x.where, x.name, x.kind) for x in ga.compare_globals(rows, self.st, mapped)]
+
+    def test_only_the_recorded_label_at_its_address(self):
+        a = ("00050000", "data_fd2_a")
+        labels = [a, ("00050010", "data_fd2_b"), ("00050020", "data_fd2_c"), ("00050030", "data_fd2_b")]
+        self.assertEqual(self.kinds(labels, {("00050010", "data_fd2_b")}),
+                         [("00050030", "data_fd2_b", "global-no-src"), ("00050020", "data_fd2_c", "global-no-src")])
+        self.assertEqual(len(self.kinds(labels, set())), 3)
+
+    def test_a_recorded_label_with_a_src_global_is_still_compared(self):
+        rows = [{"name": "data_fd2_a", "addr": "00050000", "primary": "1", "data": "top",
+                 "data_addr": "00050000", "type": "u1", "length": "1"}]
+        got = ga.compare_globals(rows, self.st, {("00050000", "data_fd2_a")})
+        self.assertEqual([x.kind for x in got], ["global-type"])
+        self.assertEqual([x.kind for x in ga.compare_globals([], self.st, {("00050000", "data_fd2_a")})],
+                         ["global-no-ghidra"])
+
+    def test_only_the_disposition_written_another_way(self):
+        rows = [f"| 000500{i:x}0 | data_fd2_l{i} | {disp} | `x` | 00012345 |" for i, disp in
+                enumerate(("對應", "同名", "外部", "拆開", "刪除"), 1)]
+        self.write(self.d / "data", "\n".join(rows))
+        errs: list[str] = []
+        self.assertEqual(ga.mapped_labels(self.d / "data", errs), {("00050010", "data_fd2_l1")})
+        self.assertEqual(errs, [])
+
+    def test_bad_table_and_missing_directory_are_errors(self):
+        self.write(self.d / "data", "| 00050010 | data_fd2_b | 對應 | `x` |")
+        errs: list[str] = []
+        self.assertEqual(ga.mapped_labels(self.d / "data", errs), set())
+        self.assertEqual(len(errs), 1)
+        errs = []
+        self.assertEqual(ga.mapped_labels(self.d / "none", errs), set())
+        self.assertEqual(len(errs), 1)
+
+    def test_real_records(self):
+        errs: list[str] = []
+        got = ga.mapped_labels(ga.DATA_RECORDS, errs)
+        self.assertEqual(errs, [])
+        self.assertEqual({x for x in got if re.fullmatch(r"[0-9a-f]{8}", x[0])}, independent_mapped())
+        self.assertGreater(len(got), 0)
 
 
 def snapshot_data_comments() -> dict[tuple[str, str], str]:
