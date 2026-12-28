@@ -28,14 +28,16 @@ commit：ba4f583b5
 | 完整點名的指令 | run `python tools/rollcall/rollcall.py --overlap --transcribed --records rebuild_info/records --complete classify,functions,review --out workspace/kb47_rollcall/c`，exit 0，failures 0（文件上的指令只差輸出目錄是預設值） | 修改 | 原來第一個指令不加任何選項，現在執行會以 exit 1 結束（5 筆紀錄與封閉事實重疊）；另外列出各階段的完成條件。現在統一為三個選項都加的完整點名 |
 | 指定紀錄目錄與輸出目錄的指令 | run 同上，`--records` 與 `--out` 都有給；repo tools/rollcall/rollcall.py:880-902 | 修改 | 補上 `--overlap --transcribed` |
 
-## L22-28 7:6ec14b6b2bd8
+## L22-28 7:19cbb47fee79
+
+commit：61068403e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| --complete 的三種值、逗號分隔、可重複；不加時只檢查已有的紀錄 | repo tools/rollcall/rollcall.py:90,786-797,884-896；run `python tools/rollcall/rollcall.py --overlap --transcribed --complete classify,functions --complete review --out workspace/kb47_rollcall/a`，exit 0；run `python tools/rollcall/rollcall.py --complete nosuch`，exit 2 並列出三種值 | 修改 | 改成選項表，補上可以重複給 |
+| --complete 的三種值、逗號分隔、可重複；不加時只檢查已有的紀錄 | repo tools/rollcall/rollcall.py:90,786-797,885-897；run `python tools/rollcall/rollcall.py --overlap --transcribed --complete classify,functions --complete review --out workspace/kb47_rollcall/a`，exit 0；run `python tools/rollcall/rollcall.py --complete nosuch`，exit 2 並列出三種值 | 修改 | 改成選項表，補上可以重複給 |
 | 正式紀錄不加 --overlap 會失敗 | run `python tools/rollcall/rollcall.py --out workspace/kb47_rollcall/b`，exit 1，failures 5，全部是 closed fact fact_direct_addr; closed facts are not recorded | 修改 | 原來寫成「詞彙設計修正資料定義之後」才用的階段性選項；那個修正早已完成，現在每次點名都要加 |
 | --transcribed 要求 named_const 的 target 整筆是 src/ 寫法 | repo tools/rollcall/rollcall.py:104-105,704-710；run `python tools/rollcall/rollcall.py --overlap --transcribed --complete classify,functions --complete review --out workspace/kb47_rollcall/a`，要求 7729 筆、符合 7729 筆 | 修改 | 同上，去掉「轉錄之後」的階段說明 |
-| --records、--out 的預設值，--out 必須在 workspace/ 底下 | repo tools/rollcall/rollcall.py:76-78,143-150,882-883；run `python tools/rollcall/rollcall.py --out tools/rollcall/zz`，ValueError，沒有建立資料夾 | 保留 | |
+| --records、--out 的預設值，--out 必須是 workspace/ 底下的資料夾，不能是 workspace/ 本身 | repo tools/rollcall/rollcall.py:76-78,143-150,883-884；run `python tools/rollcall/rollcall.py --out tools/rollcall/zz` 與 `--out workspace`，都是 ValueError，沒有建立或清空資料夾 | 修改 | 原來沒有說 workspace/ 本身也不行；現在的程式會拒絕它 |
 
 ## L30-34 5:6b5567df0b4c
 
@@ -49,21 +51,26 @@ commit：ba4f583b5
 
 ## L38-50 11:4225d11669fa
 
+commit：61068403e
+
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 編碼、換行、分隔與位址寫法 | repo tools/rollcall/rollcall.py:860-877；repo tools/rollcall/RollcallFacts.java:99-102,178-184 | 修改 | 原寫「全部是 tab 分隔」，但 report.txt 不是；改成只指 `.tsv` |
+| 編碼、換行、分隔與位址寫法 | repo tools/rollcall/rollcall.py:861-878；repo tools/rollcall/RollcallFacts.java:99-102,178-184 | 修改 | 原寫「全部是 tab 分隔」，但 report.txt 不是；改成只指 `.tsv` |
 | 同樣的狀態重複執行，輸出逐 byte 相同 | run `diff -r workspace/kb47_rollcall/a workspace/kb47_rollcall/c`，沒有差異 | 保留 | |
-| report.txt 的內容 | repo tools/rollcall/rollcall.py:809-857 | 保留 | |
-| 加上 --overlap 時，重疊的 key 同時算進封閉事實與已記錄 | commit 087471f37；repo tools/rollcall/test_rollcall.py | 修改 | 未記錄的欄位原本把重疊的 key 扣兩次而出現負數，工具已改成數兩者都沒有的 key |
-| 五個 .tsv 的欄名與意義 | repo tools/rollcall/rollcall.py:565-597,760-778,867-877；repo tools/rollcall/RollcallFacts.java:10-31,79-102,110-130；run 讀完整點名輸出的五個 .tsv，欄名相同，且有 RET 後繼為空、JZ 有兩個後繼、CALL 接下一條的例子 | 保留 | |
+| report.txt 的內容 | repo tools/rollcall/rollcall.py:809-858 | 保留 | |
+| 加上 --overlap 時，重疊的 key 同時算進封閉事實與已記錄 | commit 087471f37；repo tools/rollcall/rollcall.py:822-836；repo tools/rollcall/test_rollcall.py:433-438；run `python tools/rollcall/rollcall.py --complete classify,functions,review --overlap --transcribed --out workspace/kb47_rollcall/a`，memory 的全集 6897、封閉 4106、已記錄 2796、未記錄 0，重疊 5 筆 | 修改 | 未記錄的欄位原本把重疊的 key 扣兩次而出現負數，工具已改成數兩者都沒有的 key |
+| 五個 .tsv 的欄名與意義 | repo tools/rollcall/rollcall.py:565-597,760-778,868-878；repo tools/rollcall/RollcallFacts.java:10-31,79-102,110-130；run 讀完整點名輸出的五個 .tsv，欄名相同，且有 RET 後繼為空、JZ 有兩個後繼、CALL 接下一條的例子 | 保留 | |
 | evidence/ 是重新收集的 tools/evidence/ 輸出 | repo tools/rollcall/rollcall.py:143-150；repo tools/evidence/evidence.py:91-114 | 保留 | |
 | 測試以這個表核對欄名 | repo tools/rollcall/test_rollcall.py:142-156 | 修改 | 新增；改這一節的格式會讓測試失敗，要讓改文件的人知道 |
 
-## L54-58 4:75babfe55e15
+## L54-58 4:d668184d7d43
+
+commit：61068403e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 測試需要的環境與輸出位置 | repo tools/rollcall/test_rollcall.py:5-16,31-32,40-49,98-109,119-121 | 修改 | 原來沒有寫需要遊戲檔，也沒有寫正式紀錄要先點名通過 |
+| 測試的指令，執行約 20 分鐘 | run `python tools/rollcall/test_rollcall.py`，exit 0，82 項全部通過，沒有略過，1339 秒 | 修改 | 新增執行時間 |
 
 ## 刪除
 

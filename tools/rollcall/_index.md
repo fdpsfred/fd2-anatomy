@@ -25,7 +25,7 @@ python tools/rollcall/rollcall.py --overlap --transcribed --records DIR --out DI
 | `--overlap` | 允許直接位址的封閉事實保留逐筆歸類紀錄，但紀錄要寫出它的對象（[規則](checks.md#與資料定義修正的重疊)）。正式紀錄中有這種紀錄，不加這個選項就會失敗 |
 | `--transcribed` | 要求每筆 `named_const` 的 `target` 整筆都是 src/ 寫法（[規則](checks.md#named_const-的-src-寫法)） |
 | `--records DIR` | 紀錄目錄，預設 `rebuild_info/records/` |
-| `--out DIR` | 輸出目錄，預設 `workspace/rollcall/`；必須在 `workspace/` 底下，否則拋例外 |
+| `--out DIR` | 輸出目錄，預設 `workspace/rollcall/`；必須是 `workspace/` 底下的資料夾，不能是 `workspace/` 本身，否則拋例外 |
 
 - 每次執行先清空輸出目錄，再重新收集全部事實，不沿用任何既有資料。
 - 報告同時印出來，失敗的項目列在最後；有任何失敗就以 exit 1 結束。腳本沒有在 FD2.LE 上跑完時拋例外。
@@ -55,4 +55,4 @@ python tools/rollcall/rollcall.py --overlap --transcribed --records DIR --out DI
 python tools/rollcall/test_rollcall.py
 ```
 
-除了執行 `rollcall.py` 需要的環境，還需要真實遊戲檔與 Python 套件 `capstone`，而且正式紀錄本身要點名通過。輸出寫到 `workspace/rollcall/test/`。
+除了執行 `rollcall.py` 需要的環境，還需要真實遊戲檔與 Python 套件 `capstone`，而且正式紀錄本身要點名通過。輸出寫到 `workspace/rollcall/test/`。執行約 20 分鐘。
