@@ -59,8 +59,9 @@
 //   G:<a>        the 4-byte value read directly from static address a
 //   A:<a>        a 4-byte constant that an LE fixup inside the instruction stores (a static address)
 //   O:<ins>:<x>  an opaque value defined at instruction ins (anything not modelled)
-//   J:<ins>      an induction term made where paths join at ins with constants that differ
-//                (coef = gcd of the differences, c reduced into [0, coef))
+//   J:<ins>:<r>  an unknown integer: how often a path stepped register r before ins, a place where
+//                paths join with constants that differ (coef = gcd of the differences, c reduced
+//                into [0, coef)). Each register has its own, so two of them never cancel out
 //   STK          a value derived from ESP
 // Modelled instructions: MOV LEA ADD SUB INC DEC SHL IMUL XOR, through their p-code ops COPY,
 // INT_ADD, INT_SUB, INT_MULT by a constant, INT_LEFT by a constant, INT_ZEXT / INT_SEXT 4->8,
@@ -69,10 +70,10 @@
 // register write, every register-pointer LOAD and POP gives a fresh O term; after a CALL every
 // general register is a fresh O term; an instruction entered from outside the body (a flow from
 // another function, or a fall-through from outside) starts with every register TOP. Joins: equal
-// forms stay; forms differing only in c add or merge a J term; anything else is TOP. A state is
-// joined with the one stored before for the same instruction, so the J term made at a loop head
-// meets the form without it at the next instruction and becomes TOP: registers stepped in a loop
-// come out TOP, and no J term is left in the output.
+// forms stay; forms differing only in c get the J term; anything else is TOP. The J terms are found
+// by repeating the pass over the function from its entry: a state is set once per pass, by the first
+// path to reach the instruction, and every other path into it must fit; what does not fit sets or
+// lowers the J coefficient there, or makes it TOP, for the next pass. The last pass has no misfit.
 import ghidra.app.decompiler.*;
 import ghidra.app.script.GhidraScript;
 import ghidra.program.model.address.*;
@@ -1018,20 +1019,26 @@ public class EvidenceFacts extends GhidraScript {
 		return new V(m, a.c * k, false);
 	}
 
-	private static V join(V a, V b, String jid) {
-		if (a == null) return b;
-		if (b == null) return a;
-		if (a.top || b.top) return V.TOP;
-		if (a.equals(b)) return a;
-		TreeMap<String, Long> ta = new TreeMap<>(a.t), tb = new TreeMap<>(b.t);
-		long ja = ta.containsKey(jid) ? ta.remove(jid) : 0, jb = tb.containsKey(jid) ? tb.remove(jid) : 0;
-		if (!ta.equals(tb)) return V.TOP;
-		long g = gcd(gcd(ja, jb), a.c - b.c);
+	/** The form a, reaching a join with J term jid of coefficient g: a without its own jid term, plus
+	 *  g * jid, the constant reduced. g = null leaves the form alone, 0 is TOP. */
+	private static V atJoin(V a, String jid, Long g) {
+		if (g == null || a.top) return a;
 		if (g == 0) return V.TOP;
-		long c = Math.floorMod(a.c, g);
-		if (Math.floorMod(b.c, g) != c) return V.TOP;
-		ta.put(jid, g);
-		return new V(ta, c, false);
+		TreeMap<String, Long> t = new TreeMap<>(a.t);
+		t.put(jid, g);
+		return new V(t, Math.floorMod(a.c, g), false);
+	}
+
+	/** Whether every value of b is a value of the form a held at a join with J term jid: null when it
+	 *  is, else the J coefficient that would hold both (0 = none, TOP). */
+	private static Long misfit(V a, V b, String jid) {
+		if (a.top || a.equals(b)) return null;
+		if (b.top) return 0L;
+		TreeMap<String, Long> ta = new TreeMap<>(a.t), tb = new TreeMap<>(b.t);
+		Long ja = ta.remove(jid), jb = tb.remove(jid);
+		if (!ta.equals(tb)) return 0L;
+		long have = ja == null ? 0 : ja, g = gcd(gcd(have, jb == null ? 0 : jb), a.c - b.c);
+		return g == Math.abs(have) ? null : g;
 	}
 
 	private String gpOf(Varnode v) {
@@ -1151,36 +1158,68 @@ public class EvidenceFacts extends GhidraScript {
 			Instruction pv = listing.getInstructionBefore(a);
 			if (pv != null && !body.contains(pv.getAddress()) && successors(pv).contains(a)) ext.add(a);
 		}
-		Map<Address, Map<String, V>> inS = new HashMap<>();
-		Map<String, V> entry = new HashMap<>(), top = new HashMap<>();
-		for (String g : GP) { entry.put(g, V.term("O:entry:" + g)); top.put(g, V.TOP); }
-		inS.put(f.getEntryPoint(), entry);
-		for (Address a : ext) inS.put(a, new HashMap<>(top));
-		Deque<Address> wq = new ArrayDeque<>(new TreeSet<>(inS.keySet()));
+		Map<String, V> top = new HashMap<>();
+		for (String g : GP) top.put(g, V.TOP);
+		TreeSet<Address> roots = new TreeSet<>(ext);
+		roots.add(f.getEntryPoint());
+		List<Address> order = reversePostorder(roots, byA);
+		Map<String, Long> coef = new HashMap<>();   // J term -> its coefficient, 0 = the register is TOP there
+		Map<Address, Map<String, V>> inS;
 		int iters = 0;
-		while (!wq.isEmpty()) {
-			Address a = wq.poll();
-			Instruction ins = byA.get(a);
-			if (ins == null) continue;
-			if (++iters > 2000000) throw new IllegalStateException("no fixed point in " + fnName);
-			Map<String, V> out = step(ins, inS.get(a), null, null);
-			for (Address s : successors(ins)) {
-				if (!byA.containsKey(s)) continue;
-				Map<String, V> cur = inS.get(s);
-				Map<String, V> nw = new HashMap<>();
-				boolean changed = cur == null;
-				for (String g : GP) {
-					V j = join(cur == null ? null : cur.get(g), out.get(g), "J:" + s);
-					nw.put(g, j);
-					if (cur != null && !j.equals(cur.get(g))) changed = true;
-				}
-				if (changed) { inS.put(s, nw); wq.add(s); }
+		boolean again;
+		do {   // ends: every further pass adds a coefficient or replaces one by a proper divisor or 0
+			again = false;
+			inS = new HashMap<>();
+			Map<String, V> entry = new HashMap<>();
+			for (String g : GP) {
+				String jid = "J:" + f.getEntryPoint() + ":" + g;
+				entry.put(g, atJoin(V.term("O:entry:" + g), jid, coef.get(jid)));
 			}
-		}
+			inS.put(f.getEntryPoint(), entry);
+			for (Address a : ext) inS.put(a, top);
+			for (Address a : order) {
+				Instruction ins = byA.get(a);
+				iters++;
+				Map<String, V> out = step(ins, inS.get(a), null, null);
+				for (Address s : successors(ins)) {
+					if (!byA.containsKey(s)) continue;
+					Map<String, V> cur = inS.get(s);
+					boolean first = cur == null;
+					if (first) inS.put(s, cur = new HashMap<>());
+					for (String g : GP) {
+						String jid = "J:" + s + ":" + g;
+						if (first) cur.put(g, atJoin(out.get(g), jid, coef.get(jid)));
+						Long k = misfit(cur.get(g), out.get(g), jid);
+						if (k != null) { coef.put(jid, k); again = true; }
+					}
+				}
+			}
+		} while (again);
 		int reached = 0;
 		for (Instruction ins : list) if (inS.containsKey(ins.getAddress())) reached++;
 		row(funcs, fnName, f.getEntryPoint(), list.size(), reached, ext.size(), iters);
 		return inS;
+	}
+
+	/** The instructions reached from roots, each after one of its predecessors (but the roots). */
+	private static List<Address> reversePostorder(Collection<Address> roots, Map<Address, Instruction> byA) {
+		LinkedList<Address> order = new LinkedList<>();
+		Set<Address> seen = new HashSet<>();
+		for (Address root : roots) {
+			if (!seen.add(root)) continue;
+			Deque<Address> at = new ArrayDeque<>();
+			Deque<Iterator<Address>> rest = new ArrayDeque<>();
+			at.push(root);
+			rest.push(successors(byA.get(root)).iterator());
+			while (!at.isEmpty()) {
+				if (!rest.peek().hasNext()) { order.addFirst(at.pop()); rest.pop(); continue; }
+				Address s = rest.peek().next();
+				if (!byA.containsKey(s) || !seen.add(s)) continue;
+				at.push(s);
+				rest.push(successors(byA.get(s)).iterator());
+			}
+		}
+		return order;
 	}
 
 	private String terms(V v) {

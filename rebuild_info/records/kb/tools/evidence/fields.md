@@ -64,16 +64,19 @@ commit：90e028f01
 | --- | --- | --- | --- |
 | via 的四個值 | repo tools/evidence/evidence.py:377-385 | 保留 | |
 
-## L78-91 12:5f26885e6d97
+## L78-91 12:d93dd7236710
+
+commit：916776a2c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 在函式本體內抽象解譯，不進入呼叫；多個形式的寫法 | repo tools/evidence/EvidenceFacts.java:1131-1182；repo tools/evidence/evidence.py:386-392 | 保留 | |
-| 各種項的意思與拆解欄 | repo tools/evidence/EvidenceFacts.java:1019-1033,1106-1129,1152-1156；repo tools/evidence/evidence.py:149-164 | 修改 | 補上 O:entry: 的意思，並標出每種項在哪一欄 |
-| terms 是 G／A 項的描述 | repo tools/evidence/EvidenceFacts.java:1184-1191 | 保留 | |
-| 追蹤的指令與產生新 O 項的情形 | repo tools/evidence/EvidenceFacts.java:92-93,1058-1104 | 保留 | |
-| TOP 與 UNREACHED | repo tools/evidence/EvidenceFacts.java:1137-1156,1241-1256 | 修改 | 補上 UNREACHED |
-| 迴圈中遞增的指標一律是 TOP，輸出沒有 J 項，例 0x134F7 | repo tools/evidence/EvidenceFacts.java:1019-1033,1159-1177；ghidra 0x134EE, 0x134F5, 0x134F7, 0x134FB, 0x134FF, 0x13505；run `python tools/evidence/evidence.py --out workspace/evidence_kb47`，M:000134f7:W 的形式是 TOP，addr_raw.tsv 中 J: 出現 0 次 | 修改 | 原寫只差常數的形式合併成 J 項，讀者會以為迴圈指標看得出來源。實際上 J 項在下一條指令就與先前的狀態合併成 TOP，沒有一筆留下來 |
+| 在函式本體內抽象解譯，不進入呼叫；多個形式的寫法 | repo tools/evidence/EvidenceFacts.java；repo tools/evidence/evidence.py:386-392 | 保留 | |
+| 各種項的意思與拆解欄 | repo tools/evidence/EvidenceFacts.java；repo tools/evidence/evidence.py:149-164 | 修改 | 補上 O:entry: 的意思，並標出每種項在哪一欄；J 項的寫法加上暫存器，同一處會合的兩個暫存器各有自己的未知整數 |
+| terms 是 G／A 項的描述 | repo tools/evidence/EvidenceFacts.java | 保留 | |
+| 追蹤的指令與產生新 O 項的情形 | repo tools/evidence/EvidenceFacts.java | 保留 | |
+| TOP 與 UNREACHED | repo tools/evidence/EvidenceFacts.java | 修改 | 補上 UNREACHED，並提醒 TOP 不等於沒有來源 |
+| J 項的意思與限制，例 0x134F7 | ghidra 0x134EE, 0x134F5, 0x134F7, 0x134FB, 0x134FF, 0x13505；run `python tools/evidence/test_evidence.py Collection InjectedErrors Guards`，47 項中 46 項通過、1 項略過，其中 test_a_pointer_stepped_in_a_loop_keeps_its_source 核對這個形式；run 另寫的解譯器以隨機資料與隨機分支執行遊戲檔的指令，170 筆由 TOP 變成有形式的存取，每一筆算出的位址都符合形式 | 修改 | 原寫會產生 J 項，但 EvidenceFacts.java 把新狀態與同一指令先前的狀態合併，J 項一產生就變成 TOP，輸出一筆都沒有。已修正程式，文件補上 J 項不說明起點、方向與次數 |
+| 分支選出的 3、0xF、0x17 寫成 4*J 與常數 3 | ghidra 0x2D3B3, 0x2D3C3, 0x2D3CA, 0x2D3CF, 0x2D3E0, 0x2D3E4, 0x2D3E9, 0x2D3EB, 0x2D3ED；run `python tools/evidence/test_evidence.py Collection InjectedErrors Guards`，test_a_choice_of_constants_and_a_counter_both_stay_in_the_form 通過 | 修改 | 新增；說明常數為什麼與指令中的不同 |
 
 ## L95-102 6:25117e848bd7
 

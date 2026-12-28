@@ -289,6 +289,24 @@ class Collection(unittest.TestCase):
                 n += 1
         self.assertTrue(n)
 
+    def test_a_pointer_stepped_in_a_loop_keeps_its_source(self):
+        # fd2_clear_all_chars_facing: MOV EAX,[0x00053a45] before the loop, then MOV byte ptr
+        # [EAX + 0x3],0x0 at 0x134f7 and ADD EAX,0x50 before the loop head 0x134ff
+        x = {r["key"]: r for r in self.addr}["M:000134f7:W"]
+        terms, c = E.parse_form(x["form"]) or ({}, None)
+        step = {t: k for t, k in terms.items() if t.startswith("J:000134ff")}
+        self.assertEqual((terms.get("G:00053a45"), list(step.values()), len(terms), c), (1, [0x50], 2, 3), x)
+
+    def test_a_choice_of_constants_and_a_counter_both_stay_in_the_form(self):
+        # fd2_load_chapter_shop_item_ids: EDI is 3, 0xf or 0x17 where the branches meet at 0x2d3cf
+        # (all 3 more than a multiple of 4), EDX counts up from 0 at the loop head 0x2d3e0, and
+        # 0x2d3ed reads [0x00054137] + EDI + EDX
+        x = {r["key"]: r for r in self.addr}["M:0002d3ed:R"]
+        terms, c = E.parse_form(x["form"]) or ({}, None)
+        steps = {t.split(":")[1]: k for t, k in terms.items() if t.startswith("J:")}
+        self.assertEqual((terms.get("G:00054137"), steps, len(terms), c),
+                         (1, {"0002d3cf": 4, "0002d3e0": 1}, 3, 3), x)
+
     def test_push_slots_agree_with_the_decompiler_mostly(self):
         # the PUSH slot is found by counting dwords; the decompiler's CALL input is the
         # independent view, and every disagreement is listed in the report
