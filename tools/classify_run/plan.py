@@ -1,9 +1,11 @@
-"""Plan one run of the stage-1 workflow: the units, their order and which are already committed.
+"""The units of the universe classification (stage 1), their order and which are already committed.
 
     python tools/classify_run/plan.py [--out DIR]
 
-Run before every launch (and every relaunch) of tools/classify_run/classify.wf.js, with Ghidra open
-(FD2.LE, Ghidra MCP on 127.0.0.1:8089). Into the emptied output directory (default
+Every unit is classified and committed; tools/rewrite_run/plan.py calls plan() for the same units
+(after_vocabulary=True). The command line roll-calls without --overlap, so it stops at step 1 while
+rebuild_info/records/ holds a record of a key that became a direct-address closed fact. Needs Ghidra
+open (FD2.LE, Ghidra MCP on 127.0.0.1:8089). Into the emptied output directory (default
 workspace/classify_run/plan/, must be inside workspace/):
 
 1. the roll-call of rebuild_info/records/ (tools/rollcall/, collected afresh into rollcall/); any
@@ -13,12 +15,14 @@ workspace/classify_run/plan/, must be inside workspace/):
 3. tools/worklist/ with those groups into worklist/ (its checks must pass);
 4. units.wf.js: a workflow script that returns the units of worklist/units.tsv in processing order
    (n, unit, level, members, deps), the units already committed (unit.py done), the worklist
-   directory and the total. classify.wf.js loads it with workflow({scriptPath}).
+   directory and the total. A unit whose naming function was renamed since keeps its first name
+   (tools/rewrite_run/rename_log.py), also in deps and in the file names of worklist/units/.
 
 A committed unit that is not a unit of this worklist stops the plan: the units changed under
-committed work. The exception is a unit the retired log names (tools/rewrite_run/rename_log.py:
-its function turned out to be library code and is no game function any more); a retired unit that
-is still a unit of the worklist stops the plan too. Nothing here classifies anything.
+committed work. The exceptions are a unit that more_groups put into a larger unit, and a unit the
+retired log names (tools/rewrite_run/rename_log.py: its function turned out to be library code and
+is no game function any more); a retired unit that is still a unit of the worklist stops the plan
+too. Nothing here classifies anything.
 """
 from __future__ import annotations
 
@@ -61,7 +65,7 @@ def plan(out: Path, after_vocabulary: bool = False, more_groups=None,
          renames: list[tuple[str, str]] | None = None,
          retired: list[tuple[str, str]] | None = None) -> dict:
     """after_vocabulary: roll-call the records the way they are roll-called after the vocabulary
-    design (--overlap --transcribed), for tools/rewrite_run/plan.py; stage 1 itself runs without.
+    design (--overlap --transcribed), for tools/rewrite_run/plan.py; the command line runs without.
     more_groups: called with the roll-call's facts, returns further groups for tools/worklist/ (a
     judge's record read by the caller: tools/rewrite_run/plan.py's register-state groups). A
     committed stage-1 unit that now lies inside the unit of such a group is not a stray.

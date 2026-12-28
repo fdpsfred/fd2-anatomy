@@ -5,16 +5,19 @@
     python tools/classify_run/unit.py commit --unit U --members F1,F2,... --n n --total N --summary TEXT [--redo]
     python tools/classify_run/unit.py done
 
-The workflow of stage 1 hands one unit (a function or a group, tools/worklist/) to one judge. This
-tool gives the judge what the roll-call needs from the unit and nothing else; it never writes or
-changes a record:
+Stage 1 gave one unit (a function or a group, tools/worklist/) to one judge; every unit is committed
+now. This tool gives the judge what the roll-call needs from the unit and nothing else; it never
+writes or changes a record. tools/rewrite_run/ and tools/data_design/unit.py import commit_lock
+(and UNIT_NAME, ATTRIBUTION) from here:
 
 - todo: the keys of the members that are not closed facts (each needs a classification record)
   and the stack-address copies of the members (each must be cited), computed on every run by
   tools/rollcall/;
 - check: the roll-call of the members' records alone (a copy of them, so the half-written records
   of other units in the working tree never take part), plus completeness of the unit: every member
-  has its function-level judgment, and a classification record when it has a key to judge;
+  has its function-level judgment, and a classification record exactly when it has a key to judge.
+  The roll-call runs without --overlap: a member with a record of a key that became a
+  direct-address closed fact fails here;
 - commit: check, then commit exactly the members' record files under a lock shared by every judge
   (several judges commit into one working tree), with the trailer "Classify-Unit: <unit>"; --redo
   commits a unit already committed once more after its records were reviewed (no commit when the
