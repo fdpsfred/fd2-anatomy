@@ -61,6 +61,7 @@ commit：90e028f01
 | --- | --- | --- | --- |
 | `test_english_check.py` 需要 Ghidra，而且快照要是目前內容的匯出 | repo tools/english_check/test_english_check.py:515-550,593-686 | 修改 | 補上快照的條件：測試把收集的文字與 `ghidra_snapshot/` 逐項比較，Ghidra 改了而沒有重新匯出就會失敗 |
 | 輸出目錄與清空的方式，兩支測試不要同時執行 | repo tools/english_check/test_english_check.py:24,859-861；repo tools/english_check/test_list_text.py:16-26 | 修改 | 原寫每次先清空；整個目錄只由 `test_english_check.py` 清空，另一支只清自己的子目錄，同時跑會被清掉 |
+| 兩支測試的指令 | run `python tools/english_check/test_english_check.py`，36 項全部通過、exit 0，約 105 秒，再執行 `python tools/english_check/test_list_text.py`，3 項全部通過、exit 0 | 保留 | |
 
 ## 刪除
 
