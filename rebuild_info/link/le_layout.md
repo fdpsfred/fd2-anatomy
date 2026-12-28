@@ -1,269 +1,251 @@
 # FD2.LE 的 LE binary layout
 
-FD2.LE 是 DOS 32-bit Linear Executable，由 Watcom C/C++ 9.5a 編譯、以 DOS/4GW
-protected-mode extender 在 386 以上環境執行。本文件是 FD2.LE 靜態結構的唯一正典：
-LE header、object table、DGROUP/FAR_DATA 內部排列、page map、fixup section、以及外層
-FD2.EXE 的包裝方式。對應的 `wlink` 連結命令重建寫在 `wlink_settings.md`；程式從 entry
-point 開始的 startup 與遊戲主迴圈流程寫在 `../../program_info/overview.md`。
+FD2.LE 是原版 `FD2.EXE` 中的 DOS 32-bit Linear Executable 模組（346,650 byte，不含外層 stub），由 DOS/4GW
+在 386 以上的處理器以保護模式執行。本文件是它靜態結構的正本：LE header、object table、各 object 的內部排列、
+page map、fixup section、外層 `FD2.EXE` 的包裝，以及 DOS/4GW 執行時把各 object 載入到哪裡。
 
-原始 LE 模組（不含外層 stub）約 346,650 byte。
+重建版的連結設定見 [`wlink_settings.md`](wlink_settings.md)；從進入點到遊戲主迴圈的流程見
+[`overview.md`](../../program_info/overview.md)；原版的編譯器見 [`original_compiler.md`](../original_compiler.md)。
 
 ## LE Header
 
 | 欄位 | 值 | 說明 |
 |---|---|---|
-| signature | `'LE'` | Linear Executable（不是 LX）。Watcom 9.5a wlink `system dos4g` 的預設格式 |
+| signature | `'LE'` | Linear Executable（不是 LX）。Watcom 9.5a 的 wlink 在 `system dos4g` 之下指定的格式 |
 | cpu_type | 2 | i386 |
-| os_type | 1 | OS/2（LE format 規範要求；DOS/4GW 模組仍標 OS/2）|
-| module_flags | `0x00000200` | bits 17:15 = 0 -> Program / executable；bits 9:8 = 2 -> PM-compatible（wlink dos4g 預設旗標）|
-| page_size | 0x1000 (4096) | 標準 LE page |
-| num_pages | 71 | 全 71 個 data page（檔內 70 個全 page + 1 個 0x4D2 byte 尾 page）|
-| last_page_size | 0x4D2 (1234) | object 3 尾 page 有效 byte 數 |
+| os_type | 1 | OS/2；DOS/4GW 的模組也標這個值 |
+| module_flags | `0x00000200` | bits 17:15 = 0：可執行程式；bits 9:8 = 2：與 PM 相容。重建版的 wlink 不加任何選項也產生同一個值 |
+| page_size | 0x1000 (4096) | |
+| num_pages | 71 | 檔內 70 個完整的 page 加 1 個 0x4D2 byte 的尾 page |
+| last_page_size | 0x4D2 (1234) | object 3 尾 page 的有效 byte 數 |
 | autodata_obj | 2 | DGROUP = object 2 |
-| EIP_obj / EIP | 1 / 0x2C964 | 啟動位址 = 0x10000 + 0x2C964 = `0x3C964`（`_cstart_`）|
-| ESP_obj / ESP | 2 / 0x56B0 | 初始 ESP = 0x50000 + 0x56B0 = `0x556B0`（object 2 頂端）|
-| stack_size (header) | 0 | LE header 欄位沒用，stack 包在 DGROUP 內，實際大小 4K（見下文）|
-| heap_size (header) | 0 | LE header 欄位沒用，heap 由 DOS/4GW DPMI 動態 alloc |
-| import_mod_count | 0 | 沒有 DLL imports（全走 INT 21h / DPMI INT 31h call）|
-| resource_table_count | 0 | 無 resource section |
-| resident_name | `"f2"` (ordinal 0) | 模組內部名 = 「f2」（來自主 .obj 的 basename），與外部檔名 FD2.LE 不同 |
-| entry_table | empty | 無 exported entry point |
-| debug_info | 0 | 無 debug section（連結時未開 `debug all`，或事後 `wstrip`）|
-| nonresident_name | 0 | 無 |
+| EIP_obj / EIP | 1 / 0x2C964 | 進入點 = 0x10000 + 0x2C964 = `0x3C964`（`_cstart_`）|
+| ESP_obj / ESP | 2 / 0x56B0 | 初始 ESP = 0x50000 + 0x56B0 = `0x556B0`（object 2 的結尾）|
+| stack_size | 0 | 沒有使用；stack 是 DGROUP 內的一個區段，見「Stack 與命令列字串重疊」|
+| heap_size | 0 | 沒有使用；在 DOS/4GW 下，CRT 的 heap 以 DPMI 的 INT 31h AX=0501h 配置（`crt_dpmi_alloc_memory` 的 0x3D465）|
+| data_pages_off | 0x10E00 | 從 `FD2.EXE` 的檔頭起算，等於從 LE header 起算的 0xE548。`fd2_game_files/FD2.LE` 這個單獨的檔案中寫的是 0xE548，這是它與 `FD2.EXE` 的 LE 部分唯一的不同 |
+| import_mod_count | 0 | 沒有 import |
+| resource_table_count | 0 | 沒有 resource |
+| resident_name | `"f2"` (ordinal 0) | 模組名稱，見下文 |
+| entry_table | 空 | 沒有 export |
+| debug_info | 0 | 沒有除錯資料 |
+| nonresident_name | 0 | 沒有 |
+
+模組名稱 `f2` 與檔名 FD2 不同。wlink 取輸出檔的主檔名當模組名稱，與第一個目的檔的名稱無關：重建版以 `lifemain.obj`
+為第一個目的檔，輸出 `FD2.EXE` 時名稱是 `FD2`，輸出 `FD2RP.EXE` 時是 `FD2RP`。由此推論原版連結時的輸出檔叫 `f2`，之後才改名；
+1995 年初版的模組名稱也是 `f2`。
 
 ## Object Table（3 objects）
 
-| obj | base | virtual_size | flags | 內容 | wlink 對應 |
-|---|---|---|---|---|---|
-| 1 | `0x10000` | `0x3EBD9`（256985 B / ~257 KB）| R+X+Preload+32-bit | `_TEXT`（CGROUP）-- 全部 code | `format LE` / `system dos4g` 預設 |
-| 2 | `0x50000` | `0x56B0`（22192 B / ~22 KB）| R+W+Preload+32-bit | DGROUP = _DATA + CONST + _BSS + STACK | autodata，由 wlink 自動 group |
-| 3 | `0x60000` | `0x34D2`（13522 B）| R+W+Preload+32-bit | FAR_DATA / 非 DGROUP 大型 data tables | 由 source-level segment rename 推到自己的 group |
+| obj | base | virtual_size | flags | 內容 |
+|---|---|---|---|---|
+| 1 | `0x10000` | `0x3EBD9`（256,985 byte）| 可讀、可執行、preload、32-bit | 程式碼（`BEGTEXT` 與 `_TEXT`）|
+| 2 | `0x50000` | `0x56B0`（22,192 byte）| 可讀寫、preload、32-bit | DGROUP：`_NULL`、`CONST`、`CONST2`、`_DATA`、`XI`、`YI`、`_BSS`、`STACK` |
+| 3 | `0x60000` | `0x34D2`（13,522 byte）| 可讀寫、preload、32-bit | 不屬於 DGROUP 的遊戲資料 |
 
-三個 object 的 base 與 virtual_size 與 Ghidra 段界一致（`.object1: 0x10000..0x4EBD8`、
-`.object2: 0x50000..0x556AF`、`.object3: 0x60000..0x634D1`）。Object 2 與 object 3 中間有
-0xA950 byte 的 unused 虛擬地址空間（wlink 對每個 group 對齊到 64K 邊界）。
+三個 object 的範圍就是 Ghidra 的 `.object1`（0x10000..0x4EBD8）、`.object2`（0x50000..0x556AF）與 `.object3`
+（0x60000..0x634D1）。每個 object 從 64 KB 的邊界開始，所以 object 2 與 object 3 之間有 0xA950 byte 沒有使用的位址。
 
-### 不能用位址範圍判斷 function 屬於哪一類
+### Object 1（程式碼，0x10000..0x4EBD8）
 
-Object 1 是連續的一整塊 code，內部把三類來源的 function **互相交錯擺放**，沒有清楚的
-library / 遊戲分區：FD2 自寫遊戲邏輯、Watcom CRT helper、Miles AIL library 三類函式散布
-於整個 object 1。可觀察到某些區段某一類較密集（例如 `0x37000..0x3C2E6` 是 AIL 函式較密集
-的段落，`__CHK @ 0x36CD7` 附近是 CRT helper 較密集的段落），但每個密集段內部仍混入其他類別。
-
-因此判別任一 function 屬於哪類，**不能依 address range**，只能看：function 名稱前綴
-（`AIL_*` / `crt_*` / `crt_equivalent_*` / 已命名的 `fd2_*` game function）、callee 模式、
-以及字串引用。四 pool 的分類法與各 pool 的判別規則見 `../equivalence/pool_classification.md`。
-
-### Object 1（_TEXT, 0x10000..0x4EBD8）
-
-全部是 code。code 區內混四個 pool：fd2 / ail / crt / binary_artifact，路由規則見
-`../equivalence/pool_classification.md`。Object 1 內也存放部分由 Watcom CRT（MATH387 系列）
-emit 的「const data 嵌在 code segment」table -- 例如
-`data_crt_emu387_internal_constant_database_174b @ 0x49A06`、
-`data_crt_emu387_ea_dispatch_table @ 0x49AB4`、
-`data_crt_trig387_sin_octant_dispatch_table @ 0x3C796`。這些 const 屬 Watcom 9.5a 提供的
-lib obj，不是 FD2 自寫。
-
-Object 1 的每一條指令都屬於某個 Ghidra 函式；不屬於任何函式的只有對齊填充、CRT／AIL 的常數表與
-跳躍表、字串，以及少數未定義 byte，全部遊戲程式碼都在遊戲函式內。逐段內容與判斷見
-`code_coverage.md`；compiler NOP 與 linker 對齊填充的分類見 `../equivalence/pool_classification.md`。
-
-### Object 2（DGROUP, 0x50000..0x556AF）
-
-從低位址到高位址依 Watcom 預設 DGROUP 順序排列：
-
-```
-0x50000..0x50003    _NULL              (CRT 啟動模組的 __nullarea，4 B)
-0x50004..0x51803    CONST              (字串常數與浮點常數：遊戲函式的 "rb"/"wb"/"FD2.SAV"/"FDICON.B24"/
-                                        "FD2.TMP"/"Out of Memory ..." 等 @ 0x50004..0x502EC、DLLLOAD.C 模組的
-                                        "LX" @ 0x502F0、Miles AIL 的 @ 0x502F4..0x516CB、CRT 的 @ 0x516CC 起)
-0x51804..0x51A0B    CONST2             (0x208 B，全部是 CRT 的唯讀表：asctime 的月份與星期名稱、_IsTable、__diyr、
-                                        __dilyr、_HugeValue、_BigPow10Table；沒有遊戲資料)
-0x51A0C..0x539EB    _DATA、XI、YI      (遊戲帶初值的全域與唯讀表 @ 0x51A0C..0x52793，其中 0x52754..0x5275F 是
-                                        AIL 的三個變數；CRT 與 AIL 的可寫資料 @ 0x52794 起：iomode/scanf/printf
-                                        ptr、math name table、tzname 等；XI／YI 初始化與結束常式表 @ 0x539A0..0x539EB)
-0x539EC..0x546AF    _BSS               (3268 B；FD2/CRT/AIL 未初始化的全域，_cstart_ 在 0x3CB52-0x3CB6C 清成 0)
-0x546B0..0x556AF    STACK + cmdline    (4096 B，與 cstart cmdline buffer 重疊使用，見下節)
-                                        ^ Initial ESP = 0x556B0 (top exclusive)
-```
-
-遊戲的資料都在 `_DATA` 與 `_BSS`：原版的編譯器 WPP386 把 `const` 陣列與帶初值的全域一樣放進 `_DATA`，不放 `CONST2`
-（`../original_compiler.md`「記憶體模型」），所以遊戲的唯讀表（例如 0x52539..0x52752 的 44 張小表）排在可寫全域之間，`CONST2`
-只剩 CRT 的表。`CONST2` 的範圍由程式庫模組的內容得出：CLIB3S 的 `asctime` 模組在 `CONST2` 的 0x39 byte 在 0x51804，
-`istable` 的 257 byte（`_IsTable`）在 0x51840，`timeutil` 的（`__diyr` 起）在 0x51944；前一個模組 `nan_inf` 的字串在 `CONST`
-（0x517FC～0x51803）。結尾 0x51A0B 接上遊戲第一個帶初值的全域（0x51A0C）。各範圍的內容逐一記在 `../records/data/` 的 `object2_*` 紀錄。
-
-LE 檔案實際存了 4 個 page（16384 B = 0x4000）of object 2，剩下的 0x16B0 byte（5808 B）由 LE
-loader zero-fill。`_BSS` 的前段 `0x539EC..0x53FFF` 位於 file image 內（檔內全 0）；
-`0x54000..0x556AF`（`_BSS` 的後 1712 B 與 4096 B 的 stack）在檔內不存在，由 loader 補 0。
-
-#### Stack 與 cmdline buffer 重疊
-
-`data_crt_program_stack_4kb @ 0x546B0` 就是 4 KB 的程式 stack（`0x546B0..0x556AF`，
-initial ESP = 0x556B0）。`_cstart_` 在 startup 早期把 PSP cmdline 與環境區塊後的程式路徑寫在 stack
-的最底端，並把字串之後的位址存進 0x52814（0x3CB46）；`__STK` 拿它當 stack 的下限（0x36CF2），所以
-有 stack 檢查的函式不會長到覆蓋這兩個字串。cmdline 之後由 `__Init_Argv` 拆成 argv
-（0x46157-0x46189），argv 陣列以 `malloc` 配置（0x46149）；這個模組的
-連結條件見 `../crt/symbol_inventory.md`「由編譯結果帶進來的模組」。實際 stack size = 4 KB，對應 wlink
-`option stack=4K`（Watcom dos4g 預設是 8K，FD2 顯式縮成 4K）。
-
-### Object 3（FAR_DATA, 0x60000..0x634D1）
-
-非 DGROUP 的獨立 data group。內容全為 FD2 工程師寫的初始化遊戲資料 + 一小部分 runtime state：
+開頭 16 byte 是 CRT 啟動模組的 `BEGTEXT`，其餘是 `_TEXT`。各類函式的位置如下，類別的定義與判別規則見
+[`pool_classification.md`](../equivalence/pool_classification.md)：
 
 | 範圍 | 內容 |
 |---|---|
-| `0x60000..0x6017C` | 雜項：palette cycle state、pathfind state、sprite blit dims |
+| 0x10010..0x360FE | 遊戲函式 |
+| 0x360FF..0x36AE6 | 音效程式庫隨附的 `DLLLOAD.C` 模組（開頭 8 byte 是它的資料）|
+| 0x36AE7..0x36CCE | 遊戲函式（ANI 解碼器）|
+| 0x36CCF..0x4DB83 | 程式庫：CRT 與 Miles AIL 的模組互相交錯，中間有對齊填充 |
+| 0x4DB84..0x4EBD8 | 遊戲函式，全部是手寫組語函式 |
+
+遊戲函式只出現在三段連續的範圍內，但 CRT 與 AIL 不能用位址範圍分開：例如 0x3783C..0x3C6F8 是 AIL，
+0x3C6FC..0x3E721 是 CRT，0x3E724 起又是 AIL。判斷一個函式屬於哪一類，要看它的名稱與內容，不要只看位址。
+
+object 1 不全是指令，另有常數表、跳躍表、字串與對齊填充；逐段的內容見 [`code_coverage.md`](code_coverage.md)。
+
+### Object 2（DGROUP, 0x50000..0x556AF）
+
+從低位址到高位址：
+
+```
+0x50000..0x50003    _NULL     CRT 啟動模組的 __nullarea
+0x50004..0x51803    CONST     字串與浮點常數：
+                                0x50004..0x502EC  遊戲（"rb"、"wb"、"FD2.SAV"、"Out of Memory !!!" 等）
+                                0x502F0..0x502F2  DLLLOAD.C 模組的 "LX"
+                                0x502F4..0x516CB  Miles AIL
+                                0x516CC..0x51803  CRT
+0x51804..0x51A0B    CONST2    0x208 byte，全部是 CRT 的唯讀資料：asctime 的月份與星期名稱、_IsTable、
+                              __diyr、__dilyr、_HugeValue、_BigPow10Table 等
+0x51A0C..0x539AF    _DATA     帶初值的資料：
+                                0x51A0C..0x52752  遊戲的全域與唯讀表
+                                0x52754..0x5275F  DLLLOAD.C 模組的三個變數
+                                0x52760..0x52791  遊戲（ANI 解碼器）
+                                0x52794..0x539AF  CRT 與 AIL，互相交錯
+0x539B0..0x539DF    XI        CRT 的初始化常式表，8 筆
+0x539E0..0x539EB    YI        CRT 的結束常式表，2 筆
+0x539EC..0x546AF    _BSS      3268 byte，遊戲、CRT 與 AIL 沒有初值的資料；啟動時清成 0（0x3CB52-0x3CB6C）
+0x546B0..0x556AF    STACK     4096 byte；初始 ESP 是結尾的下一個位址 0x556B0
+```
+
+遊戲的唯讀表在 `_DATA` 而不在 `CONST2`，與可寫的全域排在一起，因為原版的編譯器 WPP386 把 `const` 陣列放進 `_DATA`
+（[`original_compiler.md`](../original_compiler.md)「記憶體模型」）。各範圍的內容逐一記在 [`records/data/`](../records/data/_index.md) 的 `object2_*` 紀錄；
+初始化與結束常式表的各筆見 [`symbol_inventory.md`](../crt/symbol_inventory.md)。
+
+檔案中有 object 2 的 4 個 page（0x4000 byte），其餘 0x16B0 byte（5808 byte）由 LE loader 填 0。`_BSS` 的前段
+0x539EC..0x53FFF 在檔案內，內容全是 0；0x54000..0x556AF（`_BSS` 的後 1712 byte 與 4096 byte 的 stack）不在檔案內。
+
+#### Stack 與命令列字串重疊
+
+`data_crt_program_stack_4kb @ 0x546B0` 是 4 KB 的程式 stack（0x546B0..0x556AF）。`_cstart_` 把 PSP 中的命令列與環境區塊之後的
+程式路徑複製到 stack 的最底端，並把字串之後的位址存進 0x52814（0x3CB46）；`__STK` 拿它當 stack 的下限（0x36CF2），所以
+有 stack 檢查的函式不會長到覆蓋這兩個字串。之後 `__Init_Argv` 以 `malloc` 配置一塊記憶體（0x46149），把命令列複製過去並拆成 argv
+（0x46157-0x46189）；這個模組的連結條件見 [`symbol_inventory.md`](../crt/symbol_inventory.md)「由編譯結果帶進來的模組」。
+
+4 KB 就是 CRT 啟動模組自己定義的 `STACK` 區段大小（Watcom 9.5a 的 `CSTART3S.ASM`，`STACK_SIZE` 是 1000h）。重建版不下
+`option stack`，wlink 產生的也是 4096 byte，所以原版的大小不需要額外的連結選項就能得到。
+
+### Object 3（0x60000..0x634D1）
+
+object 3 全部是遊戲的資料，大部分是唯讀的資料表，另有少量執行期的狀態：
+
+| 範圍 | 內容 |
+|---|---|
+| `0x60000..0x6017C` | 色盤循環動畫的狀態與顏色表、路徑搜尋的狀態、一個繪圖函式的寬度暫存 |
 | `0x6017D..0x60180` | 沒有任何引用的 4 個 0（src/ 沒有對應的定義）|
 | `0x60181..0x602AC` | `data_fd2_ui_password_answer_table`（100 筆 × 3 byte = 300 byte；存取函式沒有呼叫者）|
-| `0x602AD..0x615FD` | `data_fd2_battle_item_effect_table`（215 entries × 23 byte = 4945 byte）|
+| `0x602AD..0x615FD` | `data_fd2_battle_item_effect_table`（215 × 23 = 4945 byte）|
 | `0x615FE..0x61645` | `data_fd2_battle_class_promotion_data_table`（36 × 2 = 72 byte）|
 | `0x61646..0x61889` | `data_fd2_battle_movement_cost_table`（29 × 20 = 580 byte）|
 | `0x6188A..0x61954` | `data_fd2_battle_job_allowed_items_table`（29 × 7 = 203 byte）|
 | `0x61955..0x619A8` | `data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21`（21 × 4 = 84 byte）|
-| `0x619A9..0x619FC` | `data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b`（byte[84]；緊接 spell_effect_table，無對齊）|
-| `0x619FD..0x61AF8` | `data_fd2_battle_spell_effect_table`（36 × 7）|
-| `0x61AF9..0x61DA0` | `data_fd2_battle_enemy_data_table`（68 × 10）|
-| `0x61DA1..0x620A0` | `data_fd2_battle_character_base_table`（32 × 24）|
+| `0x619A9..0x619FC` | `data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b`（84 byte，上一張表指向這裡）|
+| `0x619FD..0x61AF8` | `data_fd2_battle_spell_effect_table`（36 × 7 = 252 byte）|
+| `0x61AF9..0x61DA0` | `data_fd2_battle_enemy_data_table`（68 × 10 = 680 byte）|
+| `0x61DA1..0x620A0` | `data_fd2_battle_character_base_table`（32 × 24 = 768 byte）|
 | `0x620A1..0x6238C` | `data_fd2_battle_character_growth_table`（68 × 11 = 748 byte）|
-| `0x6238D..0x626B2` | `data_fd2_chapter_town_metadata_table`（26 × 31 = 806 byte，各章商店/hotkey metadata）|
+| `0x6238D..0x626B2` | `data_fd2_chapter_town_metadata_table`（26 × 31 = 806 byte）|
 | `0x626B3..0x627A2` | `data_fd2_battle_spell_learning_table`（20 × 12 = 240 byte）|
-| `0x627A3..0x627C4` | `data_fd2_graphics_glyph_blit_state` + RNG seed |
-| `0x627D8..0x6297F` | `data_fd2_chapter_cutscene_event_script_ptr_table_106`（106 × 4 = 424 byte，無尾端對齊）|
-| `0x62980..0x634D1` | 106 個 cutscene script blob 連續排放（共 2898 byte，緊接表尾，entry 0 = 0x62980），至 object 3 結尾 |
+| `0x627A3..0x627D7` | 繪圖函式的暫存狀態（從 `data_fd2_graphics_glyph_blit_state` 起）、亂數種子 `data_fd2_shared_rng_seed @ 0x627B8`、`data_fd2_graphics_shimmer_offset_table_16b @ 0x627C8` |
+| `0x627D8..0x6297F` | `data_fd2_chapter_cutscene_event_script_ptr_table_106`（106 × 4 = 424 byte）|
+| `0x62980..0x634D1` | 106 段劇情動作的資料，依指標表的次序連續排放（共 2898 byte）|
 
-Object 3 混了大資料表（4945 B item table）與小狀態變數（30 B sprite blit state），
-**不能用 size threshold 解釋**。最合理的 source-level 結構是：FD2 工程師在這些 source
-file 顯式把 segment 改名到 `FAR_DATA` class，wlink 自動把所有 `FAR_DATA` class segment
-group 起來變成 object 3（重建做法見 `wlink_settings.md`）。
+表與表之間沒有對齊填充。
 
-Object 3 內的 pointer table（cutscene script ptr table、weapon attack anim ptr table）含
-889 byte 的 internal fixup record，由 LE loader 在 load time 把 relocation base 加進去。
+這些資料為什麼自成一個 object，可以由引用者推論：程式碼中指向 object 3 的 139 筆 fixup 全部在 0x4DB84 之後的手寫組語函式內，
+沒有一筆在編譯器產生的函式內；C 的程式要用這些表時，都經過 `fd2_get_item_effect_entry` 這類組語寫的存取函式。所以 object 3 應該是這些
+手寫組語原始檔自己的資料區段，它沒有歸入 DGROUP，wlink 就把它放進另一個 object。這是推論，執行檔中沒有留下區段名稱。
+重建版不重現這個 object，遊戲資料全部在 DGROUP 內。
 
-## Page Map / Fixup Section / Data Pages
+## 檔案中的排列
 
-| 區段 | file offset | size | 內容 |
+offset 從 LE header 起算：
+
+| 區段 | offset | 大小 | 內容 |
 |---|---|---|---|
-| LE header | `0x00..0xC3` | 196 B | 上表所有欄位 |
-| Object Table | `0xC4..0x10B` | 72 B (3×24) | 3 個 object descriptor |
-| Object Page Map | `0x10C..0x227` | 284 B (71×4) | 每 page：3-byte BE page# + 1-byte flag（全 LEGAL=0）|
-| Resident Name Table | `0x228..0x22D` | 6 B | `"f2"` (ordinal 0) + terminator |
-| Entry Table | `0x22E` | 1 B | terminator（無 export）|
-| Fixup Page Table | `0x22F..0x34E` | 288 B (72×4) | 每 page 開頭的 fixup record offset |
-| Fixup Record Table | `0x34F..0xE378` | 57386 B | 大量 fixup record（obj1=54004 B、obj2=2493 B、obj3=889 B）|
-| Padding | `0xE379..0xE547` | 463 B | data_pages_off 對齊到 file boundary |
-| Data Pages | `0xE548..0x54A19` | 287954 B (70×4096 + 1×1234) | obj1 63 page + obj2 4 page + obj3 4 page（尾 page 1234 B）|
+| LE header | `0x00..0xC3` | 196 byte | 上表的欄位 |
+| Object Table | `0xC4..0x10B` | 72 byte (3×24) | 3 個 object |
+| Object Page Map | `0x10C..0x227` | 284 byte (71×4) | 每個 page 是 3 byte 的 big-endian page 編號加 1 byte 的旗標 |
+| Resident Name Table | `0x228..0x22D` | 6 byte | `"f2"` (ordinal 0) 與結束記號 |
+| Entry Table | `0x22E` | 1 byte | 結束記號 |
+| Fixup Page Table | `0x22F..0x34E` | 288 byte (72×4) | 每個 page 的 fixup 紀錄從哪裡開始，最後一項是紀錄表的長度 |
+| Fixup Record Table | `0x34F..0xE378` | 57,386 byte | object 1 佔 54,004、object 2 佔 2,493、object 3 佔 889 byte |
+| Import 的兩張表 | `0xE379` | 1 byte | 沒有 import，只有一個 0；fixup section 到這裡結束 |
+| 填充 | `0xE37A..0xE547` | 462 byte | 全是 0，讓 data page 從 `FD2.EXE` 的 0x10E00（512 的倍數）開始 |
+| Data Pages | `0xE548..0x54A19` | 287,954 byte (70×4096 + 1234) | object 1 有 63 個 page，object 2 與 object 3 各 4 個 |
 
-全部 71 page 的 page-map flag 都是 `LEGAL`（0）-- 沒用 iterated/RLE compressed
-（`ITERATED=1`）、沒用 zero-fill 標記（`INVALID=2` / `ZEROED=3`）。zero-fill 區域
-（`0x54000..0x556AF`）是靠「virtual_size > file pages × page_size」自動補 0，不靠 page flag。
+71 個 page 的旗標都是 0（一般的 page），編號依序是 1 到 71；沒有壓縮的 page，也沒有以旗標標成填 0 的 page。0x54000..0x556AF
+會填 0，是因為 object 2 的 virtual_size 大於它在檔案中的 page。
 
 ## Fixup 統計
 
-- 全部 7944 筆 fixup 的 source byte 均為 `0x07`（single-source 32-bit offset，flat memory
-  model 標準）；無 `0x17`（alias bit）、無 `0x27`（source list）-- wlink 未產生任何多-source
-  批次紀錄。
-- Target type 全為 `internal ref`（low 2 bits = 00，共 7944 筆）-- 沒有 imported by name /
-  ordinal（與 `import_mod_count=0` 一致）。
-- Internal ref 的 source->target object 分布：obj1->obj2 = 6752（主流 ~85%，code 參照 DGROUP
-  data）、obj1->obj1 = 641（data pointer 嵌在 code 內的 const）、obj2->obj1 = 249（DGROUP data
-  內的 function pointer table 指回 code）、obj1->obj3 = 139、obj3->obj3 = 127（cutscene script
-  ptr table 106 + weapon-anim ptr table 21，皆 obj3 內部自我參照；127 × 7 byte = 889，與上表
-  obj3 fixup 大小一致）、obj2->obj2 = 36。無 obj2<->obj3 交叉、無 obj3->obj1。
-- Ghidra 的 FD2.LE relocation 表保有全部 7944 筆 fixup（依所在區塊：`.object1` 7532、`.object2`
-  285、`.object3` 127），可用來精確判定指令立即數是不是位址：立即數佔指令最後 4 byte、且被一筆
-  fixup 蓋住者即為位址。遊戲函式中這樣的立即數共 371 筆。反過來，VGA 顯示記憶體（`0xA0000` 起）
-  與 BIOS 資料區（`0x41A`、`0x46C` 等）是實體位址常數，沒有 fixup。
+- 全部 7944 筆的 source type 都是 `0x07`（32-bit offset），沒有一筆紀錄帶多個 source。
+- 全部都是模組內部的參照。
+- 有 4 個 fixup 跨在兩個 page 的交界（0x10FFF、0x38FFD、0x3AFFD、0x48FFE），在兩個 page 各記一次，所以不同的位址是 7940 個。
+
+| 來源 → 目標 | 筆數 | 內容 |
+|---|---|---|
+| object 1 → 2 | 6752 | 程式碼引用 DGROUP 的資料 |
+| object 1 → 1 | 641 | 全部在 CRT 與 AIL 的範圍內，例如跳躍表與取函式位址的指令 |
+| object 1 → 3 | 139 | 手寫組語函式引用 object 3 |
+| object 2 → 1 | 249 | 函式指標：228 筆指向遊戲函式（分派表），21 筆指向 CRT |
+| object 2 → 2 | 36 | CRT 資料中指向其他資料的指標 |
+| object 3 → 3 | 127 | 劇情動作的指標表 106 筆、武器攻擊動畫的指標表 21 筆 |
+
+Ghidra 的 relocation 表保有全部 7944 筆，可以用來判定指令中的立即數是不是位址：立即數佔指令的最後 4 byte，而且那個位置有
+fixup，就是位址。VGA 顯示記憶體（`0xA0000` 起）與 BIOS 資料區（`0x41A`、`0x46C` 等）是實體位址常數，沒有 fixup。
 
 ## 入口點
 
-LE loader 把三個 object 載到 linear 0x10000 / 0x50000 / 0x60000，套用 fixup section 對
-internal ref 加上 relocation base，zero-fill object 2 的 0x54000..0x556AF，然後設
-CS:EIP = obj1:0x2C964 = `0x3C964`、SS:ESP = obj2:0x56B0 = `0x556B0`，JMP 到 entry。
+進入點 `0x3C964` 是 Watcom CRT 的 `_cstart_`，不是遊戲的程式。它依序做下列事情：
 
-Entry `0x3C964` 是 stock Watcom 9.5a `_cstart_`（由 `system dos4g` 從 cstart.obj 連入，非
-FD2 自寫）。`_cstart_` 做 DPMI host / extender 偵測、cmdline 與環境變數解析、BSS zero-init、
-執行 XI 初始化常式表（`__InitRtns`；純 C 的連結也有這張表，FD2 的 8 筆都是 CRT 的函式），再進 `__CMain` 呼叫 `main`。逐步的 startup 流程與
-其後的遊戲主迴圈（`main` -> AIL 初始化 -> 載入資源 -> 章節迴圈）見
-`../../program_info/overview.md`。
+1. 記下 stack 的頂端與 DOS 版本，判斷是哪一種 DOS extender（0x3C9FA-0x3CAB3），把結果存進
+   `data_crt_dos_extender_variant_id @ 0x52832`。
+2. 複製命令列與程式路徑，並在環境變數中找 `NO87=`。
+3. 把 `_BSS` 清成 0。
+4. 呼叫 `__InitRtns` 執行初始化常式表，再進入 `__CMain`，由它呼叫 `main`。
 
-## 與 LE 規範的對齊驗證
+之後的流程見 [`overview.md`](../../program_info/overview.md)。
 
-- `loader_section_size = 0xE2B6` matches `fixup_section_off + fixup_section_size - obj_table_off` = `0x22F + 0xE14B - 0xC4`
-- `data_pages_off = 0xE548` matches end of fixup section + 463 byte alignment padding
-- `virtual_size(obj 1) = 0x3EBD9` matches code area Ghidra `.object1: 0x10000..0x4EBD8`
-- `virtual_size(obj 2) = 0x56B0` matches `.object2: 0x50000..0x556AF`（initial ESP = 0x556B0 = top+1）
-- `virtual_size(obj 3) = 0x34D2` matches `.object3: 0x60000..0x634D1`（= 3×4096 + 1234）
-- `last_page_size = 0x4D2` matches obj 3 尾 page 有效 byte 數
-- Page map flag 全 LEGAL + virtual_size > file_pages×page_size 兩個訊號合在一起 -> obj 2
-  zero-fill 區從 0x54000 開始
+判斷 extender 的方式是先呼叫 INT 21h AH=30h（EBX 是 `'PHAR'`），看傳回的 EAX 高 16 位元，再視需要呼叫 INT 21h AX=FF00h、DX=78h：
+
+| 條件 | Extender | 存進 0x52832 的值 |
+|---|---|---|
+| EAX 高 16 位元是 `'DX'`（0x4458）| Phar Lap | 版本號（BL 的 ASCII 數字減 0x30）|
+| EAX 高 16 位元是 `'BC'`（0x4243）| Intel Code Builder | 9 |
+| 都不是，而且 AX=FF00h 傳回的 AL 不是 0 | DOS/4G | 1 |
+| 都不是，而且 AX=FF00h 傳回的 AL 是 0 | Ergo OS/386 | 0 |
+
+原版走的是 DOS/4G 這一條：在 DOSBox-X 中以隨附的 `DOS4GW.EXE` 執行原版，記憶體快照中 0x52832 的值是 1。
 
 ## FD2.EXE 包裝
 
-`fd2_game_files/FD2.EXE`（357074 byte）= 10424 byte MZ-format DOS bind stub + FD2.LE 模組
-（從 file offset 0x28B8 開始）。
+`fd2_game_files/FD2.EXE`（357,074 byte）= 10,424 byte 的 MZ 格式 stub 加 LE 模組，LE 模組從 offset 0x28B8 開始（MZ header 的 `e_lfanew`）。
 
-- MZ stub 的 strings 含 `DOS4GPATH` / `dos4gw.exe` / `dos4g.exe` / `WATCOM C Run-Time
-  system code is provided ... (c) Copyright by WATCOM Systems Inc. 1988-1992`。
-- 行為：使用者在 DOS 直接執行 FD2.EXE -> MZ stub 找 `DOS4GPATH` env var 或 PATH 上的
-  `dos4gw.exe` / `dos4g.exe` -> `EXEC` 它並把 FD2.EXE 自己當第一個 argument 傳入。
-- DOS/4GW.EXE（244716 byte，獨立檔）接管後讀 FD2.EXE 內部的 LE 模組（從 e_lfanew = 0x28B8
-  開始），做 protected mode setup + load LE。
-- 此 stub 是 Watcom 9.5a wlink `system dos4g` 預設打包進去的「small loader stub」，不是把
-  整個 DOS/4GW.EXE 嵌進來。
-- Stub 的 MZ header：pages=21, last_page=178, hdrsize=6 para（96 byte），CS:IP=0000:0210,
-  SS:SP=028B:0800, n_relocs=6。SHA-1 = `b3abb6da8acecec47dae9b3a454aa5aad88c3d16`。
+- stub 是 Watcom 9.5a 附的 `WSTUB.EXE`（`system dos4g` 的設定中寫了 `stub=wstub.exe`）：程式本體逐 byte 相同，wlink 把 header 從
+  64 byte 改成 96 byte 以寫入 `e_lfanew`，並在結尾補 6 個 0。重建版的 stub 與原版逐 byte 相同。
+- stub 的行為（Watcom 附的原始碼 `WSTUB.C`）：先找 `dos4gw.exe`，找不到再找 `dos4g.exe`，兩者都依序查 `DOS4GPATH` 與 `PATH` 兩個環境變數；
+  然後執行它，把 `FD2.EXE` 的路徑與原本的命令列當參數傳入。
+- `DOS4GW.EXE`（244,716 byte）是獨立的檔案，不在 `FD2.EXE` 內；它載入 `FD2.EXE` 中的 LE 模組並切換到保護模式。
+- MZ header：pages=21、last_page=178、header 6 個 paragraph（96 byte）、CS:IP=0000:0210、SS:SP=028B:0800、relocation 6 筆。
+  stub 的 SHA-1 是 `b3abb6da8acecec47dae9b3a454aa5aad88c3d16`。
 
-開發者只需把 FD2.EXE 和 DOS4GW.EXE 都放在遊戲目錄，user 執行 FD2.EXE 即可。
+執行遊戲時，把 `FD2.EXE` 與 `DOS4GW.EXE` 放在同一個遊戲目錄即可。
 
 ### DOS/4GW 是什麼
 
-DOS/4GW 是 Tenberry Software 的 32-bit protected-mode extender（Rational DOS/4G 家族的
-Watcom 綁定版）。它把 16-bit DOS BIOS 與 32-bit flat memory model 接起來，讓 FD2 能以單一
-平坦定址空間直接讀寫 BIOS data area（例如 `0x40:0x1A` 的鍵盤 buffer pointer），並用 DPMI
-INT 31h 動態配置記憶體。`_cstart_` 的 extender 偵測就是為了在 DOS/4G、Phar Lap 386|DOS、
-Intel Code Builder 等不同 extender 下都能定位 PSP 與環境區塊（FD2 走 DOS/4G 這條路徑）。
+DOS/4GW 是 Rational Systems 的 32-bit 保護模式 DOS extender，隨 Watcom C/C++ 附送；遊戲附的 `DOS4GW.EXE` 與 Watcom 9.5a 的
+`BIN/DOS4GW.EXE` 是同一個檔案。它讓程式在單一的平坦位址空間中執行，並提供 DOS（INT 21h）與 DPMI（INT 31h）服務。
+因此遊戲可以直接以線性位址讀寫 BIOS 資料區，例如鍵盤緩衝區的指標 0x41A（0x10630、0x4E033）。
 
 ### DOS/4GW 把物件載入到哪裡
 
-在原版與重建版的執行快照中實測（DOSBox-X 下的 DOS/4GW）：
+以下是在 DOSBox-X 中執行原版與重建版，從記憶體快照量得的結果：
 
-- **程式碼 object**：DOS/4GW 把 LE 標頭之後的各張表整場留在記憶體中，程式碼 object 從這份複本結尾之後的第一個
-  分頁開始。它的實體位址因此是「表的起點加表的長度」進位到 4K：fixup 紀錄增減讓表的結尾跨過分頁邊界時，程式碼
-  object 就移動一個分頁，與程式碼本身的大小無關。例：表從 0x1B6F08 排起、fixup 紀錄表結束在 0x1C3FFA 時程式碼
-  object 在 0x1C4000；同一份 src/ 加上區塊涵蓋率版的 `COVT`（表多 0x129 byte）後結束在 0x1C4123，程式碼 object
-  在 0x1C5000。
-- **資料 object**：在表的下方（0x199000），或緊接在程式碼 object 結尾之後的第一個分頁。原版的 object 2
-  （6 個分頁）在 0x199000，object 3 排在程式碼之後（0x205000）；重建版把遊戲資料放在同一個 object，實測 9 個分頁時
-  在 0x199000，10 個分頁時在 0x205000。
+- **程式碼 object**：DOS/4GW 把 LE header 之後的各張表整場留在記憶體中，程式碼 object 從這份複本結尾之後的第一個 4 KB 分頁開始。
+  例如原版的表結束在 0x1C526A，程式碼 object 在 0x1C6000。fixup 紀錄增減而讓表的結尾跨過分頁邊界時，程式碼 object 就移動一個分頁，
+  與程式碼本身的大小無關。例如重建版的一次建置中，表結束在 0x1C3FFA，程式碼 object 在 0x1C4000；同一份 src/ 的區塊涵蓋率版
+  的表多 0x129 byte，結束在 0x1C4123，程式碼 object 在 0x1C5000。
+- **資料 object**：在這份複本的下方（0x199000），或緊接在程式碼 object 結尾之後的第一個分頁。原版的 object 2（6 個分頁）在 0x199000，
+  object 3（4 個分頁）在程式碼之後的 0x205000。重建版只有一個資料 object，9 個分頁時在 0x199000，10 個分頁時在 0x205000。
   這些結果與「下方剩下的空間放得下就放下方」相符，這條規則是推論，沒有另外驗證。
 
-所以實體位址不是建置之間可以比對相等的量，堆積區塊的位址也跟著不同；`tools/wgd/blockcov.md`「載入的位置」的檢查比的是
-這個機制。
+所以不同建置的實體位址不一定相同，heap 區塊的位址也跟著不同；`tools/wgd/` 的檢查如何處理這一點，見
+[`blockcov.md`](../../tools/wgd/blockcov.md)「載入的位置」。
 
-### FD2.LE 位址 <-> 另一發行版 FD2.EXE 檔案 offset 對照（跨版本）
+### 1995 年初版的檔案 offset
 
-另有一組把 FD2.LE 內大型資料表對應到另一個 FD2 發行版 FD2.EXE 檔案 offset 的
-對照，供跨版本定位遊戲資料（例如共用的存檔編輯器）使用。兩組 object 用不同的對應偏移：
+要在 1995 年初版的 `FD2.EXE`（509,158 byte，內含 DOS/4GW，不在本 repo）中找同一筆資料時，把 Ghidra 位址加上固定的差：
 
-| 位址段 | FD2.LE 位址 | 另一版 FD2.EXE file offset |
+| Ghidra 位址 | 加上 | 說明 |
 |---|---|---|
-| object 2 小資料表（job_magic_resist / job_crit 等 u8/u32 array）| `0x00051xxx` | `0x76xxx`..`0x77xxx` |
-| object 3 大資料表（item / spell / character / enemy / growth / cutscene）| `0x00060xxx`..`0x00063xxx` | `0x792xx`..`0x7Bxxx` |
+| 0x51A0C..0x52362 | 0x25014 | |
+| 0x52363..0x52634 | 0x25121 | 在初版中比本版後移 0x10D byte |
+| 0x52635..0x52741 | 0x24D42 | 在初版中比本版前移 0x2D2 byte |
+| 0x52742..0x53FFF | 0x25014 | |
+| 0x60000..0x634D1 | 0x19014 | 整個 object 3 與本版逐 byte 相同 |
 
-此表指向一個**與本專案 Ghidra 分析對象（FD2.LE）不同的 FD2.EXE 發行版**，未在本專案內獨立
-複核，故僅作跨版本參考、不是 FD2.LE 自身的 file offset。可驗證且有價值的結論是：Watcom 把
-「含巨量靜態資料的 struct」放進 object 3（FAR_DATA initialization image），把「簡單的 u8/u32
-array」留在 object 2 與 CONST 字串混放 -- 這正是上面兩組 object 用不同對應偏移的原因，也與
-object table 觀察一致。
+object 2 中間的兩段在兩個版本中次序對調，所以差不是同一個數字；其餘的差來自兩個 object 在檔案中的起點。除了指向程式碼的指標，表中各範圍的
+內容與本版相同。`CONST` 的字串與浮點常數（0x5022B 起的一段）排列也不同，不能套用這張表。
 
-## 與其他 KB 文件交互
-
-- wlink 連結命令重建與編譯旗標：`wlink_settings.md`
-- 工具鏈（CRT）版本與 lib 構成：`../crt/fid_match.md`；原版的編譯器：`../original_compiler.md`
-- 四 pool 分類法與 binary_artifact padding 事實：`../equivalence/pool_classification.md`
-- object 1 的函式涵蓋與不屬於任何函式的逐段內容：`code_coverage.md`
-- Watcom Easy OMF-386 格式 quirks：`omf_386.md`
-- entry point 之後的 startup 與遊戲主迴圈：`../../program_info/overview.md`
-- DOS/4G hook `__hook387 @ 0x498D6`（body 內於 `0x49955` 引用字串 `RATIONAL DOS/4G` @ `0x51760`）負責 387
-  emulator 對 DOS/4G extender 的 INT vector hooking
+本版 `FD2.EXE` 與 `FD2.LE` 的換算見 [`assets/tables/_index.md`](../../assets/tables/_index.md)「位址換算成檔案 offset」。
