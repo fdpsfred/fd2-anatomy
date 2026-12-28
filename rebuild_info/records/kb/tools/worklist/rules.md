@@ -9,12 +9,14 @@ commit：c4349225f
 | --- | --- | --- | --- |
 | 本文件的內容範圍 | repo tools/worklist/worklist.py:228-248,291-362,445-541 | 修改 | 新文件；內容原在 _index.md 的「處理單位」「處理順序」「檢查」三節 |
 
-## L7-17 9:595169e6b241
+## L7-17 9:d02bbb4a9ac9
+
+commit：c77d60c3f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 先併強制的組，再合併成環的單位；單位名稱是入口位址最低的成員 | repo tools/worklist/worklist.py:291-329 | 保留 | |
-| fragment：片段與走到它入口的函式 | repo tools/worklist/worklist.py:228-232；repo tools/frame/frame.py | 保留 | |
+| 先併強制的組，再合併成環的單位；單位名稱是入口位址最低的成員 | repo tools/worklist/worklist.py:291-329；run `python tools/worklist/worklist.py --out DIR`，每個單位的名稱都是入口最低的成員 | 保留 | |
+| fragment：片段與走到它入口的函式 | repo tools/worklist/worklist.py:228-232；repo tools/frame/frame.py:223-243；repo tools/frame/rules.md:41-49 | 修改 | 意思不變；片段的定義搬到 tools/frame/rules.md，連結跟著改 |
 | ani：分派函式把游標放在 ESI，每個處理函式都讀取並推進 ESI | ghidra 0x36CAF-0x36CBC fd2_ani_decoder_decode_frame_bytes；ghidra 0x36AE7 fd2_ani_decoder_chunk_palette_fill_byte；ghidra 0x36B07-0x36B0C fd2_ani_decoder_chunk_palette_load_literal；ghidra 0x36B27 fd2_ani_decoder_chunk_palette_load_rle；ghidra 0x36B51 fd2_ani_decoder_chunk_palette_load_run_pairs；ghidra 0x36B8A fd2_ani_decoder_chunk_pixels_fill_byte；ghidra 0x36BC4 fd2_ani_decoder_chunk_pixels_copy_literal；ghidra 0x36BE9 fd2_ani_decoder_chunk_pixels_decode_rle；ghidra 0x36C13 fd2_ani_decoder_chunk_sparse_set_byte；ghidra 0x36C2C fd2_ani_decoder_chunk_sparse_set_run_byte；ghidra 0x36C56 fd2_ani_decoder_chunk_sparse_copy_literal | 修改 | 意思不變；去掉規劃票的編號 |
 | group、self-call | repo tools/worklist/worklist.py:242-243,317,327 | 保留 | |
 | cycle：成環的例子 | repo tools/worklist/worklist.py:309-326；ghidra 0x1AC1A fd2_process_battle_drop_entries；ghidra 0x34F96 fd2_chapter_event_handler_27__ch15_eye_gem_drop；ghidra 0x35039 fd2_chapter_event_handler_29__ch17_eye_gem_drop；ghidra 0x352BC fd2_chapter_event_handler_33__ch22_teleport_staff_drop；ghidra 0x35470 fd2_chapter_event_handler_37__ch25_first_time | 修改 | 原寫環「只由 indirect 的保守候選構成」；回來的那條邊是直接 CALL，所以改成要靠 indirect 候選才成立，並寫明是四個處理函式 |

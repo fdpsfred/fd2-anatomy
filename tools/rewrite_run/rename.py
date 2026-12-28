@@ -11,7 +11,7 @@ The reviewer changes the meaning; this script only carries one name to another, 
 identifier, everywhere it is written (it decides nothing, and refuses when NEW is already used):
 
 - src/ (every file) and tests/ (every text file except the two function lists below; the file
-  tests/emu/OLD.md, rebuild_info/records/kb/tests/emu/OLD.md is renamed too);
+  tests/emu/OLD.md, rebuild_info/records/kb/tests/emu/OLD.md are renamed too);
 - rebuild_info/records/ (every file except requests/, whose records state both names of a rename
   and stay as written; the files named after a function, classify/OLD.tsv, functions/OLD.md,
   review/OLD.md, emulation/OLD.md, are renamed too);
