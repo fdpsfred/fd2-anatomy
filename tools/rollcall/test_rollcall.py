@@ -322,8 +322,8 @@ class Injecting(Base):
 
 
 class TrialRecords(Injecting):
-    """The trial's 19 injected errors (planning ticket 02 section 7), on the trial records, and the new
-    checks of the classification records."""
+    """The 19 injected errors of the trial (test_01 to test_19), on the trial records, and the other checks
+    of the classification records."""
 
     def test_untouched_records_pass(self):
         self.assertEqual(self.roll(self.clean).fails, [])

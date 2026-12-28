@@ -8,7 +8,7 @@ into OUT/facts/), computes the closed facts from them on every run, and checks t
 classification of every universe key (classify/<func>.tsv), the function-level judgments
 (functions/<func>.md) and the static review records (review/<func>.md). Exit 1 when any check
 fails. The record formats are in rebuild_info/records/_index.md; the checks are in
-tools/rollcall/_index.md.
+tools/rollcall/checks.md.
 
 The roll-call only checks that every item has a judge's record and that the records are well formed
 and point at real instructions. It never fills in, changes or judges a decision, and the closed
@@ -203,7 +203,7 @@ def facts_from(out: Path, ef: dict[str, list[dict]], eres: evidence.Result, esum
 # closed facts
 
 def direct_access_fact(r: dict) -> bool:
-    """The three conditions of the direct-address closed fact (tools/rollcall/_index.md) on one
+    """The three conditions of the direct-address closed fact (tools/rollcall/checks.md) on one
     access (an addr_raw.tsv row): a label at the address (a stored label, or a dynamic symbol at
     +0), no other symbol inside the accessed bytes (stored, or dynamic at +k, k >= 1), not inside a
     defined data item that starts elsewhere."""
