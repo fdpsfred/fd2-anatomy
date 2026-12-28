@@ -7,21 +7,24 @@ commit：a94799b60
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 五個子指令與參數 | repo tools/wgd/cases.py；run `python tools/wgd/cases.py list`，143 個案例，exit 0；run `python tools/wgd/cases.py run --help`，旗標與文件相同；run `python tools/wgd/cases.py select fd2_calc_magic_damage --fixed fd2_calc_magic_damage --run --jobs 3`，12 個案例，10 個一致，ch30_macro_1、ch30_macro_2 到牆鐘時限，exit 1 | 保留 | |
+| 五個子指令與參數 | repo tools/wgd/cases.py；run `python tools/wgd/cases.py list`，143 個案例，exit 0；run `python tools/wgd/cases.py run --help`，旗標與文件相同；run `python tools/wgd/cases.py select fd2_calc_magic_damage --fixed fd2_calc_magic_damage --run --jobs 3`，12 個案例，10 個一致，ch30_macro_1、ch30_macro_2 到牆鐘時限，exit 1；run `python tools/wgd/cases.py run ch01_new_game --cov --changes workspace/code_compare/compare/compare.json --cycles "fixed 20000"`，3/3 一致並留下涵蓋結果，exit 0；run `python tools/wgd/test_cases.py -k Macro -k EndTurn -k Selection -k BlockLists -k CaseTable`，19 項通過，含 `merge-lists` 與 `rename` 的寫入 | 保留 | |
 | `list` 列出的內容 | repo tools/wgd/cases.py；run `python tools/wgd/cases.py list`，每行是案例、存檔、排程、長度與函式數 | 修改 | 新增；原來只有指令，沒說印出什麼 |
 
-## L17-25 8:4388d884b9e9
+## L17-25 8:3ec6cebc4f68
+
+commit：611ec9ae1
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 從目前 src/ 建置，每個案例跑一次並比對 | repo tools/wgd/cases.py；run `python tools/wgd/cases.py run ch01_new_game --both`，先建置，3 個檢查點全部判定且一致，exit 0 | 保留 | |
 | 案例名稱與 `--all` 擇一 | repo tools/wgd/cases.py；run `python tools/wgd/cases.py run`，報錯 give case names or --all，exit 2；commit 57c44b3fd | 修改 | 補上限制。完整案例集 143 個一致的結果見該 commit |
 | `--cov` 改跑區塊涵蓋率版並留下涵蓋結果 | repo tools/wgd/cases.py；run `python tools/wgd/cases.py select fd2_calc_magic_damage --fixed fd2_calc_magic_damage --run --jobs 3`，一致的 10 個案例印出 result block list | 保留 | |
-| `--changes` 要與 `--cov` 一起用；新建置不是目前 src/ 的建置時開跑前報錯 | repo tools/wgd/cases.py；repo tools/wgd/blockcov.py；run `python tools/wgd/cases.py run ch01_town --changes x.json`，報錯 --changes needs --cov，exit 2 | 保留 | 建置後、執行案例前比對 EXE 的 sha256 |
+| `--changes` 要與 `--cov` 一起用；新建置不是目前 src/ 的建置時開跑前報錯 | repo tools/wgd/cases.py；repo tools/wgd/blockcov.py；run `python tools/wgd/cases.py run ch01_town --changes x.json`，報錯 --changes needs --cov，exit 2；run `python tools/wgd/cases.py run ch01_new_game --cov --changes workspace/code_compare/compare/compare.json --cycles "fixed 20000"`，印出 changed blocks 並寫出 `changed_blocks.json`，exit 0；commit 902d16941 | 保留 | 建置後、執行案例前比對 EXE 的 sha256。這次比對沒有改變的函式，回報是空的；有改變時的實測（改寫 `fd2_check_party_has_char_id`，回報 partial）見該 commit |
 | 原版預設取快取；`--both` 重跑而不讀寫快取 | repo tools/wgd/cases.py；run `python tools/wgd/cases.py run ch01_new_game --both`，來源印出 run | 保留 | |
 | `--jobs` 的計算方式、名額限制、`--cycles` 必須是 fixed | repo tools/wgd/cases.py；repo tools/wgd/dosrun.py | 修改 | 新增；原來只在指令列出旗標，沒有說明 |
 | 結束碼；一個案例失敗不影響其他案例；不判定不算不一致 | repo tools/wgd/cases.py；repo tools/wgd/wgd.py | 修改 | 補上不判定的檢查點不影響結束碼，只看結束碼會漏看 |
-| 牆鐘時限由鍵數決定、無法用選項改；到時限時判為不一致且不留涵蓋結果 | repo tools/wgd/dosrun.py；repo tools/wgd/cases.py；run `python tools/wgd/cases.py select fd2_calc_magic_damage --fixed fd2_calc_magic_damage --run --jobs 3`，機器同時有其他負載時 ch30_macro_1（2015 鍵）1307 秒、ch30_macro_2（2047 鍵）1323 秒中止，之前的檢查點都一致，正式建置沒有其他負載時分別是 239 與 273 秒跑完 | 修改 | 新增；這種不一致來自逾時而不是行為，原文沒有說明，容易誤判 |
+| 牆鐘時限由鍵數決定、無法用選項改；到時限時判為不一致且不留涵蓋結果 | repo tools/wgd/dosrun.py；repo tools/wgd/cases.py；run `python tools/wgd/cases.py select fd2_calc_magic_damage --fixed fd2_calc_magic_damage --run --jobs 3`，ch30_macro_1（2015 鍵）1307 秒、ch30_macro_2（2047 鍵）1323 秒中止，中止時分別讀到第 1963 與 1479 鍵、仍在前進，之前判定的檢查點都一致，兩個案例都沒有留下涵蓋結果；run `python tools/wgd/cases.py run ch30_macro_1 ch30_macro_2 --jobs 1`，正式建置 337 與 403 秒跑完，41/41、42/42 一致，exit 0 | 修改 | 新增；原文沒有說明逾時也會判為不一致，容易誤判。那兩次區塊涵蓋率版為什麼慢到逾時沒有確認，正文不寫 |
+| 同時跑太多 DOSBox-X 會慢到時限；要單獨重跑再判斷 | commit c6e2983d9；repo tools/dosbox_slots/_index.md | 修改 | 新增；那次量測同時 8 個時有 2 個案例超過牆鐘上限 |
 | 每個案例印的一行與兩個輸出檔 | repo tools/wgd/cases.py；run `python tools/wgd/cases.py run ch01_new_game --both`，印出 original run、ticks 2605、agree 3/3 | 修改 | 補上長度的單位、判定的檢查點數，以及 `--cov` 時另外印的三項 |
 
 ## L29-34 5:b87dc2ffefa4
@@ -32,7 +35,7 @@ commit：a94799b60
 | 函式的三種來源，檔案一行一個 | repo tools/wgd/cases.py；run `python tools/wgd/cases.py select --file 名單.txt`，兩個函式加一行註解，挑出 ch26_end_turn，exit 0；run `python tools/wgd/cases.py select --changes workspace/code_compare/compare/compare.json`，exit 0 | 修改 | 補上 `#` 開頭的行會略過 |
 | CRT 與 vendor 函式不參與挑選 | repo tools/wgd/cases.py；run `python tools/wgd/cases.py select strlen fd2_calc_magic_damage`，strlen 仍列為沒有案例進入 | 修改 | 原寫一律不參與；只有 `--changes` 會先濾掉，自己寫在命令列的仍會列出 |
 | `--fixed` 加最短的 12 個案例 | repo tools/wgd/cases.py；run `python tools/wgd/cases.py select fd2_calc_magic_damage --fixed fd2_calc_magic_damage --run --jobs 3`，挑出 12 個案例 | 修改 | 補上這些函式本身也算指定函式，不必再寫一次 |
-| `--run` 以 `run --cov` 的方式跑；沒有案例但有 `--changes` 時照樣建置並回報 | repo tools/wgd/cases.py | 修改 | 補上結束碼 |
+| `--run` 以 `run --cov` 的方式跑；沒有案例但有 `--changes` 時照樣建置並回報 | repo tools/wgd/cases.py；run `python tools/wgd/cases.py select --changes workspace/code_compare/compare/compare.json --run`，挑出 0 個案例，仍建置並印出 changed blocks，exit 0；run `python tools/wgd/cases.py select fd2_calc_magic_damage --fixed fd2_calc_magic_damage --run --jobs 3`，有兩個案例不一致時 exit 1 | 修改 | 補上結束碼 |
 | 沒有案例進入的函式另列；沒有名單的案例印出名稱 | repo tools/wgd/cases.py | 保留 | |
 
 ## L38-38 1:53e757675ad8
