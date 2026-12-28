@@ -6,7 +6,7 @@ Runs EnumerateUniverse.java in the live Ghidra (FD2.LE open, Ghidra MCP on 127.0
 an emptied output directory (default workspace/universe/), derives the keys, checks them against
 the operand census, writes universe.tsv and prints the report. Exit 1 when any check fails.
 
-Keys (one per decision; rules in tools/universe/_index.md):
+Keys (one per decision; rules in tools/universe/rules.md):
   M:<instr>:<R|W>   non-stack memory access (LOAD/STORE with no stack base, or a direct address)
   S:<instr>:<R|W>   explicit stack memory operand
   I:<instr>:<op>    immediate operand
@@ -20,7 +20,7 @@ Checks (instruction facts only, no classification):
      the ABSR/ABSW row of its address), or is a
      flow target (Ghidra operand type CODE);
   3. every stack LOAD/STORE is owned by an operand that has the S row of that direction, or is
-     owned by no operand in an instruction that itself writes ESP (implicit PUSH/POP/CALL/RET);
+     owned by no operand in an instruction that itself writes ESP (implicit PUSH/POP/CALL/RET/PUSHAD/POPAD);
   4. every S row owns a stack LOAD/STORE of its direction and agrees with the census (a stack
      operand owning that direction); every owned LOAD/STORE has the stack base of its operand;
   5. the direction of every S operand equals Ghidra's operand reference type;
@@ -89,7 +89,7 @@ def enumerate_fresh(out_dir: Path) -> str:
     """Empties out_dir, then fills it with raw.tsv and operands.tsv from Ghidra. out_dir must be
     inside workspace/, so a mistyped --out cannot delete anything else."""
     out_dir = out_dir.resolve()
-    if not out_dir.is_relative_to(WORKSPACE):
+    if WORKSPACE not in out_dir.parents:
         raise ValueError(f"output directory must be inside {WORKSPACE}: {out_dir}")
     shutil.rmtree(out_dir, ignore_errors=True)
     console = run_enumerator(out_dir)

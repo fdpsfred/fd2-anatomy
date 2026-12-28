@@ -22,7 +22,7 @@
 //   DISP          an address operand of an instruction with no memory access (in this program
 //                 only LEA); ord = operand index, size = number of scalars, consts = scalars.
 //   SLOAD/SSTORE  an explicit stack memory operand read / written; ord = operand index,
-//                 size = access size. The implicit accesses of PUSH / POP / CALL / RET belong to
+//                 size = access size. The implicit accesses of PUSH / POP / CALL / RET / PUSHAD / POPAD belong to
 //                 no operand and get no row (they stay LOAD / STORE rows with is_stack = 1).
 //   owner is empty on every row that is not LOAD / STORE.
 //

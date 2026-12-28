@@ -7,8 +7,8 @@ emptied output directory (default workspace/coverage/), checks the facts and wri
 Exit 1 when any check fails.
 
 A game function is one whose name starts with "fd2_", or "main" (the naming rule of CLAUDE.md;
-the same set as tools/universe/). Rules and the meaning of each check are in
-tools/coverage/_index.md.
+the same set as tools/universe/). Definitions and the meaning of each check are in
+tools/coverage/rules.md.
 
 Checks (closed facts; a failure means some game code may lie outside the functions):
   1. the LE object table has an executable object, and each executable object is exactly one
@@ -83,7 +83,7 @@ def collect_fresh(out_dir: Path) -> str:
     console output. out_dir must be inside workspace/, so a mistyped --out cannot delete anything
     else. Raises when the script did not run on FD2.LE, did not complete, or left a file out."""
     out_dir = out_dir.resolve()
-    if not out_dir.is_relative_to(WORKSPACE):
+    if WORKSPACE not in out_dir.parents:
         raise ValueError(f"output directory must be inside {WORKSPACE}: {out_dir}")
     shutil.rmtree(out_dir, ignore_errors=True)
     resp = post_script(out_dir.as_posix())
