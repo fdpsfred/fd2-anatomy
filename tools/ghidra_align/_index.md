@@ -57,4 +57,4 @@ python tools/ghidra_align/ghidra_align.py --src-only [--only A,B]   # 只做不�
 python tools/ghidra_align/test_ghidra_align.py [類別 ...]
 ```
 
-需要 Ghidra 開著 FD2.LE；只跑 `SrcParsing TypeParsing MappedLabels`（解析 src/ 與讀 `data/` 紀錄的部分）時不需要。輸出寫到 `workspace/ghidra_align/test/`，重跑時清掉舊的；指定類別或測試名時各用自己的 `test_<雜湊>/`，所以不同的類別可以同時跑。測試進行中不要執行沒有 `--out` 的完整比對或 `--only`：它們會清空整個 `workspace/ghidra_align/`，連測試的輸出一起刪掉。
+需要 Ghidra 開著 FD2.LE，狀態與 `ghidra_snapshot/` 相同（測試會拿兩者比對）；只跑 `SrcParsing TypeParsing MappedLabels`（解析 src/ 與讀 `data/` 紀錄的部分）時不需要。輸出寫到 `workspace/ghidra_align/test/`，重跑時清掉舊的；指定類別或測試名時各用自己的 `test_<雜湊>/`，所以不同的類別可以同時跑。測試進行中不要執行沒有 `--out` 的完整比對或 `--only`：它們會清空整個 `workspace/ghidra_align/`，連測試的輸出一起刪掉。

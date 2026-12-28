@@ -25,7 +25,7 @@ run_ghidra_script(
 
 ## 輸出
 
-每個檔案的開頭有 `#` 註解說明欄位，欄位以 `|` 分隔。大多是一行一筆；函式的 storage 與區域變數、型別的欄位與成員，以縮排的行接在所屬的那一筆之後，註解則是一則一個區塊。
+每個檔案的開頭有 `#` 註解說明內容，欄位以 `|` 分隔；`program.txt` 的識別與筆數、enum 的成員寫成「名稱 = 值」。大多是一行一筆；函式的 storage 與區域變數、型別的欄位與成員，以縮排的行接在所屬的那一筆之後，註解則是一則一個區塊。
 
 | 檔案 | 內容 |
 | --- | --- |
@@ -33,7 +33,7 @@ run_ghidra_script(
 | `functions.txt` | 每個 function 的位址、本體大小、呼叫慣例、簽章來源、stack purge、thunk／noreturn 等旗標、function tag、簽章、custom storage 配置、已命名的區域變數 |
 | `comments.txt` | plate、pre、post、EOL、repeatable 註解全文 |
 | `data_types.txt` | struct、union、enum、typedef、function definition 的定義、struct 與 union 的欄位註解、型別的說明 |
-| `labels.txt` | 標籤的位址、來源、是否為 primary、含 namespace 的名稱 |
+| `labels.txt` | 標籤的位址、符號種類、來源、是否為 primary、含 namespace 的名稱 |
 | `data.txt` | 每一筆 defined data 的位址、大小、型別、主要符號名與其來源 |
 | `bookmarks.txt` | 全部 bookmark |
 
@@ -54,7 +54,7 @@ fixup 標籤已從 FD2.LE 刪除，所以筆數是 0；不是 0 就表示有這�
 另外有兩種內容也不列出：
 
 - 自動命名的符號（`DAT_`、`LAB_`）、內建型別，以及指標與陣列型別，因為它們不帶判斷。`data.txt` 仍逐筆列出 defined data，所以對某個位址套用型別或改名都會出現在 diff 裡。
-- reference、指令的 flow override、equate、enum 成員的註解。只改這些內容時快照不會變，要另外記錄。
+- 指令本身（反組譯的結果）、reference、指令的 flow override、equate、變數與 enum 成員的註解。只改這些內容時快照不會變（函式的本體大小跟著改變時除外），要另外記錄。
 
 ## 匯出時機
 

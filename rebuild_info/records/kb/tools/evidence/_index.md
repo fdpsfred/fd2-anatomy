@@ -29,11 +29,11 @@ commit：90e028f01
 | 執行不到一分鐘，別的工具在用 Ghidra 時先排隊 | repo tools/evidence/evidence.py:80-88；run `python tools/evidence/evidence.py --out workspace/evidence_kb47` 兩次，52 秒與 33 秒 | 修改 | 原寫「約 20 秒（含 641 個函式的反編譯）」；現在是 632 個函式，時間也較長，而且原來沒有提到排隊 |
 | 可以直接執行 EvidenceFacts.java，兩個參數必填，別的 program 拋例外 | repo tools/evidence/EvidenceFacts.java:109-118,182-188；run 不給參數執行 EvidenceFacts.java，拋例外並印出 arguments: <output directory> <universe raw.tsv> | 修改 | 補上這樣只得到事實檔，證據檔要由 evidence.py 產生 |
 
-## L28-45 16:6fba916f3b04
+## L28-45 16:3d708d552767
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| UTF-8、LF、tab 分隔、第一行欄名、位址 8 位小寫十六進位 | repo tools/evidence/evidence.py:548-560；repo tools/evidence/EvidenceFacts.java:213-227 | 保留 | |
+| 全部是 UTF-8、LF；`.tsv` 以 tab 分隔、第一行是欄名、位址 8 位小寫十六進位，`report.txt` 是文字 | repo tools/evidence/evidence.py:548-560；repo tools/evidence/EvidenceFacts.java:213-227 | 修改 | 原寫全部的檔都是 tab 分隔、有欄名；`report.txt` 是一般文字，沒有欄名 |
 | 重複執行全部輸出逐 byte 相同 | run `python tools/evidence/evidence.py --out workspace/evidence_kb47` 兩次，14 個檔逐一以 cmp 比較，只有 report.txt 因兩次之間改了一行說明文字而不同 | 保留 | |
 | imm.tsv、addr.tsv、groups.tsv、links.tsv 的欄名與順序 | repo tools/evidence/evidence.py:183-188,338-400,403-447 | 修改 | 欄名不變；addr.tsv 多個形式的寫法搬到 fields.md |
 | report.txt 的內容 | repo tools/evidence/evidence.py:457-542 | 修改 | 原來逐項列出報告的段落，縮成使用者會用到的部分 |

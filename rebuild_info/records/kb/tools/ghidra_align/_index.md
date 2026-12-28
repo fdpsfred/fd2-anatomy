@@ -69,11 +69,12 @@ commit：10bb091b7
 | AlignFacts.java 只讀不改 | repo tools/ghidra_align/AlignFacts.java:1-2 | 保留 | |
 | 其餘檔案 | repo tools/ghidra_align/kinds.md；repo tools/ghidra_align/src_side.md；repo tools/ghidra_align/test_ghidra_align.py | 修改 | 清單原本缺 kinds.md 與 src_side.md |
 
-## L56-60 4:7eeb860795aa
+## L56-60 4:3cd2f89d83dc
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | SrcParsing、TypeParsing 與 MappedLabels 不需要 Ghidra，其他類別需要 | repo tools/ghidra_align/test_ghidra_align.py:98-104,246-255,683-932,976-988,1123-1125,1467-1600,1619-1628 | 修改 | 補上新的類別 MappedLabels |
+| 需要 Ghidra 的類別要求狀態與 ghidra_snapshot/ 相同 | repo tools/ghidra_align/test_ghidra_align.py:30,47-81,118,128,158,1007-1025,1688-1692,1752-1759 | 修改 | 新增的條件；Ghidra 改了而沒有重新匯出快照時測試會失敗 |
 | 輸出位置與 test_<雜湊>/ | repo tools/ghidra_align/test_ghidra_align.py:28-30,98-102 | 修改 | 原寫「每次先清空」；清空整個資料夾的只有 RealFacts，其他類別各清自己的子資料夾，改寫成重跑時清掉舊的 |
 | 測試中不要執行沒有 --out 的完整比對或 --only | repo tools/ghidra_align/ghidra_align.py:33,64-73,2364；repo tools/ghidra_align/test_ghidra_align.py:30 | 修改 | 新增；測試的輸出在 workspace/ghidra_align/ 底下，預設的執行會清空整個資料夾 |
 | 測試指令 | run `python tools/ghidra_align/test_ghidra_align.py`，163 項 OK，exit 0，約 11 分鐘；run `python tools/ghidra_align/test_ghidra_align.py MappedLabels InjectedTypes RealTypeFacts`，42 項 OK；run `python tools/ghidra_align/test_ghidra_align.py SrcParsing TypeParsing`，31 項 OK | 保留 | |

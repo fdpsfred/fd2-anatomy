@@ -21,28 +21,28 @@ commit：7658b2e1a
 | 拋例外或收集中途失敗時不建立目錄、不寫檔 | repo tools/ghidra_snapshot/ExportGhidraSnapshot.java:62-90 | 修改 | 原寫「先在記憶體收齊才開始寫檔」的內部步驟，改寫成使用者看得到的結果 |
 | HTTP 呼叫時程式名要放 query string，JSON body 裡的會被忽略 | run `POST /run_ghidra_script`，body 的 program 寫不存在的程式仍在 FD2.LE 上執行；run `POST /run_ghidra_script?program=nope.LE`，Program not found | 修改 | 從「測試」一節搬來；這是執行工具的注意事項，去掉測試怎麼檢查的說明 |
 
-## L28-40 11:2bd7750280e5
+## L28-40 11:ae5f8df9d991
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 開頭的 # 註解、\| 分隔，以及哪些檔不是一行一筆 | repo tools/ghidra_snapshot/ExportGhidraSnapshot.java:127-128,167-188,197-222,230-300；repo ghidra_snapshot/functions.txt；repo ghidra_snapshot/comments.txt | 修改 | 原寫「每行一筆」，不對：註解是一則一個區塊，函式與型別有縮排的附屬行 |
+| 開頭的 # 註解、\| 分隔，以及哪些檔不是一行一筆 | repo tools/ghidra_snapshot/ExportGhidraSnapshot.java:127-128,167-188,197-222,230-300；repo ghidra_snapshot/functions.txt；repo ghidra_snapshot/comments.txt | 修改 | 原寫「每行一筆」，不對：註解是一則一個區塊，函式與型別有縮排的附屬行；`program.txt` 的識別與筆數、enum 成員是「名稱 = 值」 |
 | program.txt 的內容 | repo tools/ghidra_snapshot/ExportGhidraSnapshot.java:100-123；repo ghidra_snapshot/program.txt | 修改 | 補上檔案格式 |
 | functions.txt 的內容 | repo tools/ghidra_snapshot/ExportGhidraSnapshot.java:125-193 | 修改 | 意思不變；依實際欄位順序排列，「具名」改成「已命名」 |
 | comments.txt 的內容 | repo tools/ghidra_snapshot/ExportGhidraSnapshot.java:195-226 | 保留 | |
 | data_types.txt 的內容 | repo tools/ghidra_snapshot/ExportGhidraSnapshot.java:228-304 | 修改 | 原寫「完整定義」，但 enum 成員的註解沒有匯出；補上型別的說明文字 |
-| labels.txt 的內容 | repo tools/ghidra_snapshot/ExportGhidraSnapshot.java:306-333 | 修改 | 補上位址與是否為 primary；哪些標籤不列移到「不列出的內容」 |
+| labels.txt 的內容 | repo tools/ghidra_snapshot/ExportGhidraSnapshot.java:306-333 | 修改 | 補上位址、符號種類與是否為 primary；哪些標籤不列移到「不列出的內容」 |
 | data.txt 的內容 | repo tools/ghidra_snapshot/ExportGhidraSnapshot.java:335-353 | 修改 | 補上符號名的來源 |
 | bookmarks.txt 是全部 bookmark | repo tools/ghidra_snapshot/ExportGhidraSnapshot.java:355-371 | 保留 | |
 | 重複匯出逐 byte 相同，UTF-8、LF、沒有時間戳，.gitattributes 固定 eol=lf | run `run_ghidra_script` 三次匯出到不同目錄，七個檔案逐 byte 相同，沒有 CR；repo tools/ghidra_snapshot/ExportGhidraSnapshot.java:376-386；repo .gitattributes:1-3 | 修改 | 意思不變；去掉排序與 CRLF 正規化的內部步驟，併進「輸出」 |
 
-## L44-57 10:cdfb1d811000
+## L44-57 10:54c69012c8ab
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 三類 fixup 產物的判定方式與筆數名稱 | repo tools/ghidra_snapshot/ExportGhidraSnapshot.java:52-56,206-224,239-253,317-331；repo ghidra_snapshot/program.txt；run `search_data_types`（fixup），型別在 /_le/_fixup/ 底下 | 修改 | 意思不變；標籤不看來源的說明併進表格 |
 | fixup 標籤已刪除，筆數是 0 | commit b74430088；run `run_ghidra_script`，counts.excluded.loaderFixupLabels = 0 | 修改 | 原來只在測試的說明提到，改成說明這個數字怎麼看 |
 | 自動命名的符號、內建型別、指標與陣列型別不列出；data.txt 仍逐筆列出 | repo tools/ghidra_snapshot/ExportGhidraSnapshot.java:239-246,312-316,335-353 | 修改 | 原寫「由內建型別衍生的指標、陣列」；程式略過所有指標與陣列型別，不只內建型別的 |
-| reference、flow override、equate、enum 成員的註解不在快照中 | repo tools/ghidra_snapshot/ExportGhidraSnapshot.java:100-371 | 修改 | 新增；七個段落都沒有讀這些內容，使用者不能以快照沒變推斷它們沒變 |
+| 指令本身、reference、flow override、equate、變數與 enum 成員的註解不在快照中；函式只有本體大小 | repo tools/ghidra_snapshot/ExportGhidraSnapshot.java:100-371 | 修改 | 新增；七個段落都沒有讀這些內容，使用者不能以快照沒變推斷它們沒變 |
 
 ## L61-64 4:de1f10255142
 

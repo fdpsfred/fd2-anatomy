@@ -25,7 +25,7 @@ python tools/evidence/evidence.py --out DIR  # 輸出到 workspace/ 底下的其
 
 ## 輸出（`workspace/evidence/`）
 
-全部是 UTF-8、LF、tab 分隔，第一行是欄名；位址欄是 8 位小寫十六進位。同一個 Ghidra 狀態重複執行，全部輸出逐 byte 相同。各欄的意義見 [`fields.md`](fields.md)。
+全部是 UTF-8、LF。`.tsv` 以 tab 分隔，第一行是欄名，位址欄是 8 位小寫十六進位；`report.txt` 是給人讀的文字。同一個 Ghidra 狀態重複執行，全部輸出逐 byte 相同。各欄的意義見 [`fields.md`](fields.md)。
 
 | 檔案 | 內容 |
 | --- | --- |

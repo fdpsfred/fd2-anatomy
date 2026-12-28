@@ -20,7 +20,7 @@ commit：90e028f01
 | fact_ret_n，目前遊戲函式中沒有 | repo tools/evidence/EvidenceFacts.java:293；run `python tools/evidence/evidence.py --out workspace/evidence_kb47`，fact_ret_n 0 筆，也沒有任何 RET 的立即數 | 保留 | |
 | 0x34D68 的 PUSH 0x28 接 JMP 0x34BE7 不算緊接，使用點是 param:__CHK#0 | ghidra 0x34D68, 0x34D6D, 0x34BE7；run `python tools/evidence/evidence.py --out workspace/evidence_kb47`，I:00034d68:0 是 arg、param:__CHK#0 | 保留 | |
 
-## L22-38 13:1aefb7b17554
+## L22-38 13:8fa7c8859863
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -28,7 +28,7 @@ commit：90e028f01
 | direct | repo tools/evidence/EvidenceFacts.java:345-361,522-593 | 保留 | |
 | near：後面兩條指令之內，CMP 允許差 1 | repo tools/evidence/EvidenceFacts.java:595-624 | 保留 | |
 | fallback | repo tools/evidence/EvidenceFacts.java:626-665 | 保留 | |
-| reg 系列的追蹤方式 | repo tools/evidence/EvidenceFacts.java:798-834,868-938 | 修改 | 補上暫存器參數與返回時的 EAX 也算讀取；暫存器重疊的細節是內部步驟，已在程式註解 |
+| reg 系列的追蹤方式 | repo tools/evidence/EvidenceFacts.java:798-834,868-938 | 修改 | 補上暫存器參數與返回時的 EAX 也算讀取，以及只記最先找到的讀取者（`regUse()` 找到一個就返回）；暫存器重疊的細節是內部步驟，已在程式註解 |
 | none 多半是併成乘法或除法的位移量 | ghidra 0x1036F, 0x10374, 0x107A4；run `python tools/evidence/evidence.py --out workspace/evidence_kb47`，1042 筆 none 中 SHL 781、SAR 161、SHR 44 | 修改 | 原來只寫乘法；SAR 是有號除法的一部分，也占一成多 |
 | 停在某條指令時 how 在冒號後寫原因 | repo tools/evidence/EvidenceFacts.java:716,721,727,732,761,764,885,929；run `python tools/evidence/evidence.py --out workspace/evidence_kb47`，17 筆 reg:read-by-… | 修改 | 新增；輸出有這種值，原來沒有說明 |
 | 比對常數的規則 | repo tools/evidence/EvidenceFacts.java:363-382 | 保留 | |
@@ -46,7 +46,7 @@ commit：90e028f01
 | op:<p-code>，例如 0x4E010 | repo tools/evidence/EvidenceFacts.java:572；ghidra 0x4E010, 0x4E016；run `python tools/evidence/evidence.py --out workspace/evidence_kb47`，I:0004e010:1 是 op:CALLOTHER、沒有主體 | 修改 | 新增；輸出有這種值，原來沒有列出 |
 | unmatched | repo tools/evidence/EvidenceFacts.java:347,360 | 保留 | |
 
-## L58-70 12:ac3c5123d978
+## L58-70 12:166949303eb7
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -55,7 +55,7 @@ commit：90e028f01
 | m:g、m:f、m:b、ret、local 的寫法 | repo tools/evidence/EvidenceFacts.java:386-417,434-463,465-506 | 保留 | |
 | ptr: 主體 | repo tools/evidence/EvidenceFacts.java:507；run `python tools/evidence/evidence.py --out workspace/evidence_kb47`，有 ptr:b、ptr:f、ptr:g 三種 | 修改 | 新增；輸出有將近四百筆，原來沒有說明 |
 | 沒有身分的主體 | repo tools/evidence/evidence.py:68-71；repo tools/evidence/EvidenceFacts.java:444,468,490,657 | 修改 | 原寫 stack；實際寫法是 stack:<函式> 與 m:stack，另有 const |
-| [] 是以變數索引的陣列元素，多個來源以直線分隔 | repo tools/evidence/EvidenceFacts.java:449-453,498-506 | 修改 | 補上 [] 的意思 |
+| [] 是陣列元素或前進了整數個元素的指標，不寫索引；多個來源以直線分隔 | repo tools/evidence/EvidenceFacts.java:449-453,498-506；ghidra 0x134EE, 0x134FB, 0x134FF；run `python tools/evidence/evidence.py`，I:000134fb:1 的主體含 ptr:f:runtime_char[] | 修改 | 補上 [] 的意思；程式對每個指標加索引的運算都加 []，不看索引是變數或常數 |
 | 參數、欄位與型別只是待驗證的說法；函式以參數接收欄位位移時會標錯，例 0x210D8 | ghidra 0x210C8, 0x210CE, 0x210D0, 0x210D8；run `python tools/evidence/evidence.py --out workspace/evidence_kb47`，edges.tsv 在 0x210D8 的主體是 m:f:runtime_char.pos_x[] | 修改 | 原來只寫「已知在欄位選擇器處會錯」，沒有說明欄位選擇器是什麼，補上實例 |
 
 ## L74-74 1:a4bc6e874a78
