@@ -22,10 +22,11 @@ code_compare result whose newer build is the current src/) then reports, per cha
 whether this run's cases ran its changed blocks (blockcov.changed_report), to
 workspace/wgd/changed_blocks.json.
 
-The committed block lists, tests/wgd/blocks/<case>.txt, are written only by `merge-lists` (the
-merge queue): it writes the block lists of a results directory into this checkout's lists,
+The committed block lists, tests/wgd/blocks/<case>.txt, take results only through `merge-lists` (the
+merge queue and the milestones): it writes the block lists of a results directory into this checkout's lists,
 touching no other case, then consumes the results. A
-worktree hands its results directory over and commits no list.
+worktree hands its results directory over and commits no result to the lists. `rename` renames a
+function in them.
 
 `select` reads the committed block lists and picks the set of cases that together enter every
 given function at the least total length (an exact weighted set cover, scipy.optimize.milp).
@@ -494,11 +495,12 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("list", help="the cases and whether each has a block list")
-    p = sub.add_parser("run", help="run cases on the original and the rebuild, then compare")
+    p = sub.add_parser("run", help="run cases on the rebuild and compare them with the original")
     p.add_argument("case", nargs="*")
     p.add_argument("--all", action="store_true")
     p.add_argument("--cov", action="store_true",
-                   help="run the block-coverage build; write the block lists")
+                   help="run the block-coverage build; write the block lists to the results "
+                        "directory")
     p.add_argument("--changes", type=Path, metavar="COMPARE.json",
                    help="with --cov: report whether the changed blocks of this code_compare "
                         "result ran")
