@@ -16,7 +16,7 @@ BIOS 資料區：兩次呼叫前的 tick 寫成 0x1234 與 0x1240，讓兩次呼
 | `malloc` | 回傳測試緩衝區 0 | 0x200E4 的圖塊指標表，0x4000 byte，放得下 |
 | `free` | 無 | 與上兩列成對 |
 | `fd2_read_tile_attribute_at_pos` | 無 | 屬於別的單位；寫出的圖塊編號只變成指標的位移（0x20103-0x2011B），不影響路徑 |
-| `fd2_blit_scaled_tile_map_view` | 無 | 屬於別的單位，沒有逐次計數的規格，所以本規格的計數不包括每格縮放地圖所花的指令；它只寫工作畫面，沒有使用回傳值 |
+| `fd2_blit_scaled_tile_map_view` | 無 | 計數由 [`blit_scaled_tile_map_view.md`](blit_scaled_tile_map_view.md) 負責；它只寫工作畫面，沒有使用回傳值 |
 | `fd2_fill_screen_rect_with_byte` | 把 0x41C 的 word 寫成 0x20 | 屬於別的單位；效果代表重畫期間按下一個鍵，理由見上 |
 | `int386` | 無 | `INT 16h` 不能模擬；讀出的鍵沒有被使用（0x202FF 之後不讀 REGS） |
 | `fd2_composite_battle_frame` | 無 | 屬於別的單位；離開前重畫戰場，沒有使用回傳值 |
