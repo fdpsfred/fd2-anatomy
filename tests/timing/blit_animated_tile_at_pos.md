@@ -1,11 +1,11 @@
 # 重畫蓋住角色的圖塊的逐次呼叫計數
 
-`fd2_blit_animated_tile_at_pos(buf, tile_x, tile_y)`（`src/gfx/blittile.c`，原版 0x12AC6）是時序敏感的一般 C 函式：唯一的呼叫者 `fd2_redraw_terrain_tiles_under_chars`（0x129EC）在每個畫格畫完全部角色之後，對每個角色所在格、上方一格與行走方向的格各呼叫一次。
+`fd2_blit_animated_tile_at_pos(buf, tile_x, tile_y)`（`src/gfx/blittile.c`，原版 0x12AC6）是時序敏感的一般 C 函式：唯一的呼叫者 `fd2_redraw_terrain_tiles_under_chars`（0x129EC）在角色畫完之後，對每個沒有死亡、不是飛行單位的角色，以它所在的格與上方一格各呼叫一次；角色正在行走（+4 byte 不是 0）時，再對行走方向的一格（上、下）或兩格（左、右）各呼叫一次。戰場的每個畫格都會經 `fd2_composite_all_chars_overlay`（0x127D9）執行它。
 
 驅動：
 
-- 從 30 章的兩種計時快照各呼叫一次 `fd2_redraw_terrain_tiles_under_chars()`，傳入的座標就是快照中每個角色的位置，目的緩衝區是戰場畫面工作區。
-- 之後直接呼叫五次，座標落在視窗外，各走一條提早返回的路徑（0x12ADE、0x12AF3、0x12B03、0x12B19；最後一次的 y 是 `原點 y − 1`：原點 y 大於 0 時通過五個檢查、讀視窗上方一列的格；原點 y 為 0 時才走 0x12B24 的 `tile_y < 0`，60 張計時快照的原點 y 都大於 0，所以這條返回路徑沒有被計數到，由靜態 review 負責）。
+- 從 30 章的兩種計時快照各呼叫一次 `fd2_redraw_terrain_tiles_under_chars()`，傳入的座標取自快照中角色的位置，目的緩衝區是戰場畫面工作區。
+- 之後直接呼叫五次，座標落在視窗外。前四次各走一條提早返回的路徑（0x12ADE、0x12AF3、0x12B03、0x12B19）。最後一次的 y 是 `原點 y − 1`，只有原點 y 為 0 時才會在 0x12B24 因 `tile_y < 0` 返回；60 張計時快照的原點 y 都大於 0，所以它通過五個檢查，讀的是視窗上方一列的格。
 - 再對視窗內的 13 × 8 格各直接呼叫一次（x = 原點 x + 0～12、y = 原點 y + 0～7）。角色腳下的格只有少數帶 `TILE_ATTR_OVER_CHARS`，這一組讓每張快照的整個視窗都被讀過：帶 `TILE_ATTR_ANIM_STEP_2` 的圖塊（0x12B61-0x12B69）、原色繪製（0x12BE2-0x12BF5），以及顯示移動範圍時範圍內蓋住角色的圖塊走的換色繪製（0x12BF6-0x12C05）。讀的是快照中載入的地圖與圖塊屬性。
 
 兩個繪圖函式 `fd2_tile_blit_24x24_passthrough` 與 `fd2_tile_blit_24x24_with_remap_table` 設為 `stub`：它們是各自的處理單位，這份規格只數本函式自己的指令（含兩個 `CALL` 與之後的收尾）。
@@ -20,9 +20,9 @@
 
 不列入的輸入：
 
-- tile map 該格的圖塊編號與 +3 byte、圖塊屬性的 0x08 與 0x80（0x12B5C、0x12B6B、0x12BDA 的三個分支）：內容由同一份存檔與同一串按鍵決定，同一張快照兩邊相同（快照的狀態檢查含帶標記的格數），座標相同讀到的就是同一格。
+- tile map 該格的圖塊編號與 +3 byte、圖塊屬性的 0x08 與 0x80（0x12B5C、0x12B6B、0x12BDA 的三個分支）：內容由同一份存檔與同一串按鍵決定，同一張快照兩邊相同（快照的狀態檢查含帶標記的格數）。換算格子用的地圖寬度（0x12B2E）也相同，所以座標相同讀到的就是同一格。
 - `data_fd2_graphics_tile_anim_flip_flag`（0x12B61-0x12B69）與 `data_fd2_battle_tile_map_anim_frame_counter`（0x12B80-0x12B98）：隨 BIOS tick 推進、兩邊快照常常不同，但它們只算進圖塊編號與換色表位址，沒有分支看它們；繪圖函式不執行，所以也不影響計數。
-- 視窗的寬與高（0x51A87、0x51A8B）是唯讀常數。
+- 視窗的寬與高（0x51A87、0x51A8B）固定是 13 與 8，沒有程式寫入它們。
 
 函式中沒有等待 BIOS tick 的呼叫，所以不需要 `marker`。
 
@@ -144,4 +144,18 @@ stub fd2_tile_blit_24x24_with_remap_table
 track fd2_blit_animated_tile_at_pos arg0:x arg1:v arg2:v mem:data_fd2_battle_view_window_origin_x+0:4 mem:data_fd2_battle_view_window_origin_y+0:4
 ```
 
-結果（30 章兩種快照，每張 109 次直接呼叫，加上每個角色 2～4 次）：兩邊各 11560 次呼叫、10430 種共同指紋，計數全部相等。每次呼叫的指令數（含 `__CHK`）與路徑：22、26、30、35 是四個視窗邊界的提早返回，54 是沒有 `TILE_ATTR_OVER_CHARS` 的返回，89 是原色繪製，90 是換色繪製，92 與 93 是帶 `TILE_ATTR_ANIM_STEP_2` 的原色與換色繪製。
+沒有計數到的情形，由靜態 review 負責：
+
+- `tile_y < 0` 的返回（0x12B24）：理由如上。
+- 帶 `TILE_ATTR_ANIM_STEP_2` 但沒有 `TILE_ATTR_OVER_CHARS` 的圖塊：60 張快照中讀到的格都沒有這種組合。
+
+結果：每張快照有 109 次直接呼叫，快照中沒有角色在行走，所以經 `fd2_redraw_terrain_tiles_under_chars` 的呼叫是每個符合條件的角色 2 次。60 張合計兩邊各 11560 次呼叫、10430 種共同指紋，計數全部相等。每次呼叫的指令數（含 `__CHK`）與路徑：
+
+| 指令數 | 路徑 |
+| --- | --- |
+| 22、26、30、35 | 依序是左、右、上、下四個視窗邊界的提早返回 |
+| 54 | 沒有 `TILE_ATTR_OVER_CHARS` 的返回 |
+| 89 | 原色繪製 |
+| 90 | 換色繪製 |
+| 92 | 帶 `TILE_ATTR_ANIM_STEP_2` 的原色繪製 |
+| 93 | 帶 `TILE_ATTR_ANIM_STEP_2` 的換色繪製 |
