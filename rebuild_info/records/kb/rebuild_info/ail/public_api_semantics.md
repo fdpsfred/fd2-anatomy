@@ -30,16 +30,19 @@ commit：a9440f727
 | 緩衝區 280 bytes，檔名在 +0x80，設定在 +0x100（涵蓋 L22-27） | ghidra 0x410A2-0x410B2 AIL_internal_install_DIG_INI_inner；ghidra 0x3F5C8-0x3F5D6 AIL_internal_API_read_INI_inner | 修改 | 原來的範例沒有檢查 `AIL_API_read_INI` 的傳回值；失敗時它不寫入緩衝區，直接安裝會用到沒有初始化的內容 |
 | `AIL_install_DIG_INI` 內部就是這兩步 | ghidra 0x41082 AIL_internal_install_DIG_INI_inner；ghidra 0x410B2 AIL_internal_install_DIG_INI_inner | 修改 | 原文只說路線 A「推薦」，沒有說兩者的關係 |
 
-## L33-40 6:6ef1a019c991
+## L33-41 6:f6edc8bad02d
+
+commit：c3610b4c7
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 依序試傳入的設定、環境變數、內建的每一組，第一組通過的採用 | ghidra 0x40A8E-0x40BC3 AIL_internal_dig_driver_setup_full；ghidra 0x43914-0x43A4B AIL_internal_mdi_driver_setup_full | 修改 | 原寫 INI 的 −1 觸發驅動程式從 `BLASTER` 解析；環境變數只在傳入的設定檢查不通過時才用 |
-| 沒有指定的欄位換成內建的第一組預設值；數位音效是負值，音樂是小於 1 | ghidra 0x4082B-0x40887 AIL_internal_dig_apply_io_parms；ghidra 0x4368A-0x436EC AIL_internal_mdi_apply_io_parms | 修改 | 同上，−1 不是換成 `BLASTER` 的值 |
+| 每一組沒有指定的欄位都換成內建的第一組預設值；數位音效是負值，音樂是小於 1 | ghidra 0x4082B-0x40887 AIL_internal_dig_apply_io_parms；ghidra 0x4368A-0x436EC AIL_internal_mdi_apply_io_parms；ghidra 0x40AAE, 0x40AFB, 0x40B79 AIL_internal_dig_driver_setup_full；ghidra 0x43936, 0x43983, 0x43A01 AIL_internal_mdi_driver_setup_full | 修改 | 同上，−1 不是換成 `BLASTER` 的值；三種來源都經過同一個函式，所以每一組都會補 |
+| 內建的各組要偏好設定 16 是 1 才嘗試，`AIL_startup` 設成 1，遊戲沒有更改 | ghidra 0x40B29 AIL_internal_dig_driver_setup_full；ghidra 0x439B1 AIL_internal_mdi_driver_setup_full；ghidra 0x3FA27-0x3FA2B AIL_internal_init_runtime_defaults；run 用腳本掃描 0x10010～0x37830 對公開函式的呼叫，沒有 `AIL_set_preference` | 修改 | 原來沒有寫這個前提 |
 | 環境變數的名稱由驅動程式指定，Sound Blaster 系列是 `BLASTER` | ghidra 0x3F8E3-0x3F958 AIL_internal_get_IO_environment_inner；data SB16.DIG+0x506；data SBPRO.DIG+0x506；data SBLASTER.DIG+0x506 | 保留 | |
 | 全部不通過時的訊息；遊戲照常進行而沒有音效 | ghidra 0x40BC9-0x40BF9 AIL_internal_dig_driver_setup_full；ghidra 0x51310；ghidra 0x25C37-0x25C63 main | 修改 | 原寫 IRQ 不符時沒有任何錯誤（silent fail）；實際上安裝失敗、傳回 0，並寫下錯誤訊息 |
 
-## L42-49 6:6ec99e7f6ffe
+## L43-50 6:6ec99e7f6ffe
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -50,7 +53,7 @@ commit：a9440f727
 | `SB16.DIG` 從 `BLASTER` 只讀 `A` | data SB16.DIG+0x7D5-0x82B | 修改 | 原寫 `IN` 必須匹配；這個驅動程式不讀 `I` |
 | `SBPRO.DIG` 與 `SBLASTER.DIG` 讀 `A`、`I`、`D`；DSP 4.00 以上仍以 mixer 為準 | data SBPRO.DIG+0x7A0-0x8BC；data SBLASTER.DIG+0x7EF-0x922 | 修改 | 原文把三個驅動程式當成相同的行為 |
 
-## L53-66 12:48784022d105
+## L54-67 12:48784022d105
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -61,7 +64,7 @@ commit：a9440f727
 | 名稱不分大小寫，`;` 開頭是註解 | ghidra 0x46BFF strnicmp；ghidra 0x3F44C AIL_internal_API_read_INI_inner | 修改 | 原文沒有寫 |
 | 失敗傳回 0 而且不寫入緩衝區，成功傳回 1 | ghidra 0x3F34E-0x3F356 AIL_internal_API_read_INI_inner；ghidra 0x3F58F-0x3F5D8 AIL_internal_API_read_INI_inner | 修改 | 原文沒有寫 |
 
-## L70-73 3:96bc66ad2152
+## L71-74 3:96bc66ad2152
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -69,7 +72,7 @@ commit：a9440f727
 | 文字模式與 320×200 約 70 Hz，640×480 約 60 Hz；1 秒約 `AIL_delay(70)` | ext 標準 VGA 時序：25.175 MHz ÷ 800 點 ÷ 449 行 = 70.1 Hz，28.322 MHz ÷ 900 點 ÷ 449 行 = 70.1 Hz，25.175 MHz ÷ 800 點 ÷ 525 行 = 59.9 Hz；ghidra 0x25D66-0x25D7B main | 修改 | 原寫每次約 16.67 ms（60 Hz）、1 秒是 `AIL_delay(60)`；遊戲用的模式 0x13 是 70 Hz |
 | 遊戲不呼叫，只有程式庫內部使用 | ghidra 0x43DE4 AIL_internal_mdi_driver_setup_full；ghidra 0x42B37 AIL_internal_sequence_silence_active_notes；ghidra 0x4093C AIL_internal_dig_driver_teardown | 修改 | 原文沒有寫；這三處就是全部的呼叫者 |
 
-## L77-84 7:6a762de2ff15
+## L78-85 7:6a762de2ff15
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -81,7 +84,7 @@ commit：a9440f727
 | `AIL_sample_status` 意義相同 | ghidra 0x41240-0x4124B AIL_internal_sample_status_inner；ghidra 0x40E7F AIL_internal_dig_driver_setup_full；ghidra 0x4119C AIL_internal_init_sample_inner；ghidra 0x413D3 AIL_internal_start_sample_inner；ghidra 0x4142E AIL_internal_stop_sample_inner；ghidra 0x4144E AIL_internal_resume_sample_inner | 修改 | 原文沒有寫 |
 | 遊戲不呼叫這兩個函式 | ghidra 0x3AECC AIL_sequence_status；ghidra 0x397D4 AIL_sample_status | 修改 | 原文沒有寫；前者沒有任何引用，後者只有程式庫內部呼叫 |
 
-## L88-92 4:3366915d21d7
+## L89-93 4:3366915d21d7
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -89,7 +92,7 @@ commit：a9440f727
 | `AIL_start_sequence` 設回 1，要在它之後呼叫 | ghidra 0x44459 AIL_internal_start_sequence_inner；ghidra 0x42EB3 AIL_internal_sequence_reset_state；ghidra 0x25A32-0x25A8C fd2_set_bgm_track_with_fade | 修改 | 原文沒有寫這個次序上的限制 |
 | 轉職、復活與復活之後的音樂傳 1，其餘傳 0 | src src/ui_menu/promote.c:558 fd2_run_class_promotion_menu_main；ghidra 0x30FF1-0x31006 | 保留 | |
 
-## L96-110 13:1010faeb1f9b
+## L97-111 13:1010faeb1f9b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -102,7 +105,7 @@ commit：a9440f727
 | 取樣是沒有檔頭的原始資料 | ghidra 0x25ADC-0x25B18 fd2_play_sfx_with_handle；run 解出 FDOTHER.DAT 第 0x1F、0x30、0x4D、0x50 筆的全部取樣，開頭都沒有檔頭，各取樣的 byte 平均值在 122～132，符合無號 8 位元 | 保留 | |
 | 音效庫的格式 | repo resource_info/fdother.md | 改成連結 | 原文自成一節，只提到第 0x1F 筆；音效庫有很多個，格式的正本在 `fdother.md`「音效庫」 |
 
-## L114-125 10:0549ce9c433a
+## L115-126 10:0549ce9c433a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

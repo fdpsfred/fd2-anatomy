@@ -18,11 +18,13 @@ commit：cb9be7560
 | H 由 `ch07_town_menu` 案例驗證，兩邊金錢相同 | commit af9353828；commit a3acb81f7 | 修改 | 原來沒有說明 H 的依據 |
 | 建置與定位流程的正本 | repo rebuild_info/build_test/workflow.md | 改成連結 | 原來是反引號檔名，改成 Markdown 連結 |
 
-## L12-16 4:dfe9cdf60f90
+## L12-16 4:0c23485368a8
+
+commit：c3610b4c7
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 使用者與 AI 的分工 | commit 329ca2a | 保留 |  |
+| 使用者與 AI 的分工 | commit 329ca2a | 修改 | 只把「實機 playtest 除錯」改寫成中文，分工不變 |
 
 ## L20-30 11:6e8733e631fd
 
@@ -144,12 +146,15 @@ commit：cb9be7560
 | 模擬器在有浮點硬體時不安裝 | repo rebuild_info/original_compiler.md | 改成連結 | 原來重述控制字等細節，留在正本 |
 | 有沒有連結模擬器，錯誤時長度都是 0 | run `python tools/t108_86box/ftst_fault.py`：GAMEA 與 GAMEB 都是 0 | 保留 |  |
 
-## L135-139 4:85aae1a72313
+## L135-139 4:29e46ed39f66
+
+commit：c3610b4c7
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 修法是呼叫具名函式，WPP386 一律如此 | repo tools/compiler_id/micro/mathi.c；src src/gfx/rndscene.c:11-15 | 修改 | 刪去當時的巨集做法 |
-| 長度至少是 2 | ghidra 0x219CA-0x21A99 fd2_render_circle_anim_row；run `python tools/t108_86box/ftst_fault.py`：圓心在視窗內的 40007 列，最小是 2 | 修改 | 加上「圓心的 x 在視窗內時」這個條件；刪去第 27 章結尾的例子 |
+| 圓心的 x 都是格數 × 24 + 12 | ghidra 0x218C4-0x218D3 fd2_play_rising_pre_cast_effect；ghidra 0x21EC6-0x21ED0 fd2_play_variant_b_slide_pre_effect；ghidra 0x222EA-0x222F4 fd2_animate_warp_teleport_char；ghidra 0x24632-0x2463A fd2_cast_screen_wide_spell_with_fade；run 用腳本列出 `fd2_render_circle_anim_row` 的 3 個呼叫與 `fd2_render_filled_circle_band_anim` 的 6 個呼叫，圓心 x 都來自這四個函式 | 修改 | 原寫「都在視窗內（第幾格 ×24＋12）」；在不在視窗內改成長度的條件 |
+| 這一格在視窗內時長度至少是 2 | ghidra 0x219CA-0x21A99 fd2_render_circle_anim_row；run `python tools/t108_86box/ftst_fault.py`：圓心 x 取 12、156、300 共 40007 列，最小是 2 | 修改 | 刪去第 27 章結尾的例子 |
 
 ## L141-145 4:99b3a915952b
 

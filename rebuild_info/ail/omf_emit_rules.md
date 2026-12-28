@@ -4,7 +4,8 @@
 連結器只會回報找不到的符號，不知道內容與排列對不對；錯了要到執行時才會跳到錯的位址或讀寫錯的資料。所以改動後要以 `verify_lib.py` 與原版逐項比對
 （[`verification.md`](../verification.md)「改到 AIL 程式庫或連結的排列」）。
 
-它有兩種模式：正式的 `ailv3.lib` 用 `--mode modules`，每個原版的模組一個目的檔；備用的 `--mode per-item`（不給參數時的預設）每個函式、每筆資料各一個目的檔。
+它有兩種模式：正式的 `ailv3.lib` 用 `--mode modules`，每個原版的模組一個目的檔；備用的 `--mode per-item`（不給參數時的預設）每個函式、每筆資料各一個目的檔，
+只有落在另一筆資料裡的標籤，以及必須緊接在 `data_ail_isr_private_stack_gap_8b` 後面的 `data_ail_isr_saved_caller_ss`，放在那一筆資料的目的檔中。
 沒有特別說明的規約兩種模式都適用。
 
 ## R-1: 區段用 Watcom 的名稱與類別
@@ -43,8 +44,9 @@
 
 ## R-5: 資料結尾的下一個位址也要有標籤
 
-`VMM_lock_range(p1, p2)` 的兩端都算在鎖定的範圍內，程式庫鎖定資料時卻多半以最後一個變數結尾的下一個位址當 `p2`。那個位址通常是下一筆資料的起點，
-引用就用那筆資料的名稱；如果那裡沒有程式庫的資料，就用前一筆資料的標籤 `L_<資料>_alt_<大小>`。例如 `AIL_internal_register_mix_globals` 的 `p2` 是
+`VMM_lock_range(p1, p2)` 的兩端都算在鎖定的範圍內，但程式庫直接以它鎖定資料的兩處，都以最後一個變數結尾的下一個位址當 `p2`。
+那裡有程式庫的資料時，引用就用那筆資料的名稱：`AIL_internal_register_state_globals` 的 `p2` 是 0x53604（0x3F0F6），
+用 `data_ail_driver_timer_isr_reentry_guard`。沒有時用前一筆資料的標籤 `L_<資料>_alt_<大小>`：`AIL_internal_register_mix_globals` 的 `p2` 是
 0x538C0（0x49604），那裡已經是 CRT 的資料，所以用 `L_ail_mix_pitch_int_plus_one_alt_4`。
 
 因此 `_record_mid_data()` 的條件包含等號：`d_addr < tgt_addr <= d_addr + d_size`。

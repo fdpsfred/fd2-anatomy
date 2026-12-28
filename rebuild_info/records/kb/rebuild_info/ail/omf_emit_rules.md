@@ -3,15 +3,18 @@
 判斷者：agent
 commit：a9440f727
 
-## L1-8 6:9f7e04318005
+## L1-9 7:f12dfa31cc28
+
+commit：c3610b4c7
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 工具把 AIL 寫成 OMF 目的檔，要遵守這些規約 | repo tools/ail_extract/bin_to_omf.py:1-36 | 保留 |  |
 | 連結器只回報找不到的符號；改動後以 `verify_lib.py` 比對 | repo tools/ail_extract/verify_lib.py:1-22；repo rebuild_info/verification.md；run `python tools/ail_extract/verify_lib.py --exe workspace/fd2_build/exe/out/FD2.EXE --map workspace/fd2_build/exe/out/fd2.map`，結束碼 0 | 修改 | 原寫違反任何一條都沒有警告，並列出三種執行時的症狀；少了 PUBDEF 時連結器會警告，三種症狀沒有紀錄可查 |
-| 兩種模式，不給參數時是 per-item | repo tools/ail_extract/bin_to_omf.py:923-931；repo tools/ail_extract/_index.md | 修改 | 原來沒有說規約屬於哪一種模式 |
+| 兩種模式，不給參數時是 per-item | repo tools/ail_extract/bin_to_omf.py:918-924；repo tools/ail_extract/_index.md | 修改 | 原來沒有說規約屬於哪一種模式 |
+| per-item 模式中不另外產生目的檔的兩種資料 | repo tools/ail_extract/bin_to_omf.py:163-224,969-972；ghidra 0x535F4 data_ail_isr_private_stack_gap_8b；ghidra 0x535FC data_ail_isr_saved_caller_ss | 修改 | 原來沒有寫這兩種例外 |
 
-## L10-22 9:8b75cb2ceef8
+## L11-23 9:8b75cb2ceef8
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -19,7 +22,7 @@ commit：a9440f727
 | 後三個列進 `DGROUP`；與遊戲、CRT 的同名區段接在一起 | run 用腳本解析六個目的檔的每一筆紀錄：GRPDEF 的內容；run 讀 fd2.map 的 Module Segments，六個模組的區段都排在遊戲與 CRT 的同名區段之間；ghidra 0x502F4；ghidra 0x54158 | 修改 | 原寫自訂的段名會落入獨立的 selector，使 DS 的位址不對。沒有證據，目的檔的 fixup 也都以 `FLAT` 為準，改寫成查得到的理由 |
 | per-item 模式只用 `_TEXT`、`_DATA`，對齊 dword，沒有初值的資料寫成 0 | repo tools/ail_extract/bin_to_omf.py:393,636-637,670-683；repo tools/ail_extract/omf_writer.py:219-235；run `python tools/ail_extract/test_modules.py`，8 項通過 | 修改 | 原來沒有說表格只適用於 modules 模式 |
 
-## L24-28 4:d641dadbe325
+## L25-29 4:d641dadbe325
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -27,14 +30,14 @@ commit：a9440f727
 | 由 `_cstart_` 清成 0，範圍是 `_edata` 到 `_end` | ghidra 0x3CB52-0x3CB6C；ext Watcom 9.5a 的 SRC/STARTUP/386/CSTART3S.ASM 第 485～486 行 | 保留 |  |
 | 沒有列進 `DGROUP` 的區段會被放進另一個物件 | infer 原版的 object 3 只由手寫組語函式引用，看來是沒有歸入 DGROUP 的區段，沒有以連結器實測 | 修改 | 原寫會成為獨立的 selector，使 dos4gw 不斷配置記憶體而讓 DOSBox-X 卡死。這個現象沒有留下任何紀錄，改成標明推論的說法 |
 
-## L30-35 4:b8e2349a4447
+## L31-36 4:b8e2349a4447
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | FIXUPP32 的 4 byte 要填 0 | repo tools/ail_extract/bin_to_omf.py:899-901；run 用腳本解析六個目的檔的每一筆紀錄：location type 全是 9，3015 筆 fixup 的位置都是 0 | 保留 |  |
 | 連結器把目標位址加到原有的值上；自我相對的再減下一個 byte 的位址 | run 用腳本比對遊戲目的檔的 fixup 與 FD2.EXE：149 筆存有非 0 值的絕對 fixup，結果都是符號位址加該值，存 0 的 5182 筆自我相對與 4673 筆絕對 fixup 也都符合 | 保留 |  |
 
-## L37-42 4:501f36d56440
+## L38-43 4:501f36d56440
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -42,16 +45,18 @@ commit：a9440f727
 | 命名的寫法 | repo tools/ail_extract/bin_to_omf.py:262-263,279-280；run 用腳本解析六個目的檔的每一筆紀錄，標籤沒有大寫的位移，也沒有補 0 | 保留 |  |
 | 函式的標籤有三個來源，資料的有兩個 | repo tools/ail_extract/bin_to_omf.py:226-249,309-315 | 修改 | 原寫三個來源同時適用於函式與資料；資料的標籤不取自 midfn |
 
-## L44-50 5:e372d20ebccc
+## L47-52 5:893f4008e629
+
+commit：c3610b4c7
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 兩端都算在內 | ghidra 0x3629D-0x3629F VMM_lock_range；src src/ail/dllload.c:296-299 VMM_lock | 修改 | 原稱這個位址是「不含在內的終點」；函式計算長度時加 1，終點也會鎖到 |
-| 多半以下一個位址當 `p2`，那裡有資料時用那筆的名稱 | ghidra 0x3F0F6-0x3F100 AIL_internal_register_state_globals；repo tools/ail_extract/bin_to_omf.py:338-359 | 修改 | 原寫呼叫者以起點加大小當 `p2`；原版寫的是固定的位址 |
+| 直接以它鎖定資料的有兩處，都以下一個位址當 `p2`；那裡有資料時用那筆的名稱 | run 用腳本列出程式庫中目標是 0x36284 的 10 個 `CALL` 與它們的參數：兩處鎖資料，八處鎖程式碼；ghidra 0x3F0F6-0x3F100 AIL_internal_register_state_globals；repo tools/ail_extract/bin_to_omf.py:339-359 | 修改 | 原寫呼叫者以起點加大小當 `p2`；原版寫的是固定的位址 |
 | mixer 的例子 | ghidra 0x49604-0x4960E AIL_internal_register_mix_globals；ghidra 0x538C0 data_crt_math_function_name_ptr_table；run 用腳本解析六個目的檔的每一筆紀錄：這是唯一用到的結尾標籤 | 修改 | 原來沒有舉例 |
 | 條件包含等號 | repo tools/ail_extract/bin_to_omf.py:269-282 | 保留 |  |
 
-## L52-57 4:54a155ab6fbd
+## L54-59 4:54a155ab6fbd
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -59,7 +64,7 @@ commit：a9440f727
 | 少了 PUBDEF 時連結器會警告，建置失敗 | ext Watcom 9.5a 的 WLINK.EXE 內的訊息「%S is an undefined reference」；repo tools/fd2_build/test_build_fd2.py:206-217；repo tools/fd2_build/build_fd2.py:274-293,397-421 | 修改 | 原寫連結器不會提示，執行檔留下錯的位移；連結器有這個警告 |
 | `ailv3.h` 只宣告公開函式 | repo tools/ail_extract/gen_ailv3_h.py:199-204；repo libs/ailv3/ailv3.h | 保留 |  |
 
-## L59-78 14:c537fd7005fb
+## L61-80 14:c537fd7005fb
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -72,7 +77,7 @@ commit：a9440f727
 | 0x53604 由兩個相鄰的模組引用 | ghidra 0x3F0F6 AIL_internal_register_state_globals；ghidra 0x3F217-0x3F25B AIL_internal_driver_timer_isr；run 用腳本列出它的 6 筆 fixup：`ail_low` 1 筆、`ail_drv` 5 筆；run 讀 fd2.map，兩個模組的 `_DATA` 相接 | 保留 |  |
 | per-item 不保證次序 | repo tools/ail_extract/bin_to_omf.py:21-25 | 保留 |  |
 
-## L80-85 4:0a693e750b13
+## L82-87 4:0a693e750b13
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -80,7 +85,7 @@ commit：a9440f727
 | 沒有判定的跨模組 rel32 會失敗 | repo tools/ail_extract/bin_to_omf.py:858-862 | 修改 | 原來沒有寫 |
 | fixup 不可跨兩筆 LEDATA | repo tools/ail_extract/bin_to_omf.py:905-917；run 用腳本解析六個目的檔的每一筆紀錄，沒有跨越的；run 用腳本檢查 per-item 模式的切點，也沒有跨越的 | 保留 |  |
 
-## L87-95 6:39233837398e
+## L89-97 6:39233837398e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -89,7 +94,7 @@ commit：a9440f727
 | per-item 模式以標籤連接 | repo tools/ail_extract/bin_to_omf.py:445-447,461-478 | 保留 | 原稱「方法 B」，命名規約與 R-4 重複，合併到 R-4 |
 | FIXUPP32 的目標方法與 frame | repo tools/ail_extract/bin_to_omf.py:581-586,910-914；run 用腳本解析六個目的檔的每一筆紀錄：每筆都是目標方法 6、frame 為 `FLAT` | 保留 |  |
 
-## L97-102 4:5f628b185012
+## L99-104 4:5f628b185012
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -97,7 +102,7 @@ commit：a9440f727
 | 原版的 CRT 是 9.5a | repo rebuild_info/crt/fid_match.md | 改成連結 | 原來直接寫結論，沒有連到正本 |
 | CRT 資料的名稱換法，只用到 `_IsTable` | repo tools/ail_extract/bin_to_omf.py:369-376；ghidra 0x51840 data_crt_IsTable；run `python tools/ail_extract/test_modules.py`，8 項通過 | 保留 |  |
 
-## L104-110 6:094d14bc40fa
+## L106-112 6:094d14bc40fa
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
