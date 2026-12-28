@@ -1,46 +1,41 @@
 # 等價鐵則與分類參考
 
-`src/` 是已可用 Watcom C/C++ 9.5a 編譯、通過遊玩測試的重建成品，是本專案的 ground
-truth。本檔記錄 `src/` 已滿足、且維護時必須繼續守住的**等價鐵則**，以及從 Ghidra
-把 FD2.LE 對映回 C source 時需要的**結構分類知識**（fall-through 模式、字串 / 資料 emit
-規則）。與 pool 分類、Watcom ABI 相關的細節分別以單向引用指向 `pool_classification.md`
-與 `watcom_abi.md`，本檔不重述。
+`src/` 是以 Watcom C/C++ 9.5a 編譯的重建版原始碼，行為以原版執行檔為正解。本檔記錄維護 `src/` 時必須守住的**等價鐵則**，
+以及從 Ghidra 把 FD2.LE 對映回 C 原始碼時需要的**結構分類知識**（函式之間的順序落入、字串與資料的寫法）。
+pool 分類見 `pool_classification.md`，呼叫慣例見 `watcom_abi.md`。
 
 ## 等價層級
 
-重建後 re-link 出的 binary 依三層 invariant 判定等價，每層適用範圍與驗證手段不同。
+重建後連結出的執行檔依三個層級判定等價，每層的適用範圍與驗證手段不同。
 
 ### Layer 1：specification-exact（最低保證，全範圍）
 
-re-link 出的 .EXE 在 DOSBox-X 內的外顯行為必須與原 FD2.LE 完全一致：
+重建版的外顯行為必須與原版執行檔一致（「行為一致」的定義見 `GLOSSARY.md`）：
 
-- 30 章劇情的對話 / 過場 / 戰鬥流程
-- FD2.SAV byte-level 兼容（讀原版存檔可繼續、新存的存檔原版可讀）
-- BGM / SFX 觸發時機與曲目選擇
-- 螢幕 pixel output（同一 input scancode 序列下，每一 frame 的 mode13h buffer 內容相同）
+- 30 章劇情的對話、過場與戰鬥流程
+- `FD2.SAV` 逐 byte 相容：讀原版的存檔可以繼續玩，重建版的存檔原版也能讀
+- 音樂與音效的觸發時機與曲目選擇
+- 畫面輸出：相同的起始狀態與輸入畫出相同的畫面
+
+各項由哪一種驗證手段負責、涵蓋到哪裡，見 [`verification.md`](../verification.md#各手段的分工)「各手段的分工」。
 
 ### Layer 2：functionally-exact（所有以 C source 重建的 function）
 
-以 C source 重建的 function 分兩類：game-logic 的 `fd2_*`，以及行為等價於 Watcom CRT
-但 byte 不 match 任一 lib obj 的 `crt_equivalent_*`（具名清單見 `../crt/symbol_inventory.md`；
-各類的即時數量以 Ghidra `list_functions` / `get_function_count` 取得，本檔不硬編）。每個這類
-function 在「相同 input register / stack / memory state」下執行完，必須產出「相同的 return
-value / register state / 寫入 memory 的 bytes」。
+`src/` 重建的函式有三類：遊戲函式（`fd2_*` 與 `main`）；行為等價於 Watcom CRT、但 byte 不符合任一程式庫目的檔的
+`crt_equivalent_*`（清單見 [`symbol_inventory.md`](../crt/symbol_inventory.md)）；音效程式庫隨附的 `DLLLOAD.C` 模組（`src/ail/dllload.c`）。
+每個函式在相同的輸入（暫存器、堆疊、記憶體）下執行完，回傳值與寫入記憶體的內容必須相同；呼叫者看得到的暫存器依函式的呼叫慣例。
 
-不要求 instruction 級 byte 相同 —— register allocation / instruction selection / scheduling
-由 source 結構 + 編譯器旗標決定。重建的 C source 結構與原 1998 年 FD2 source 不同，即使用同版
-Watcom 9.5a，部分 function 也會 emit 出不同的 instruction sequence，仍屬 Layer 2 等價。
-**但下列三種情形是例外，`src/` 必須對齊原版 codegen，見「Layer 2 的三個例外」。**
+不要求指令逐 byte 相同：暫存器配置、指令選擇與排列由原始碼的寫法與編譯選項決定，而重建的 C 寫法不會與原本的原始碼完全相同，
+所以用同一套編譯器仍有部分函式編出不同的指令，這仍屬 Layer 2 等價。
+**下列三種情形是例外，`src/` 必須對齊原版的指令，見「Layer 2 的三個例外」。**
 
-驗證手段：對 pure-compute leaf function（damage 計算 / softfp / decoder helper / hash /
-checksum）跑 emulator 雙邊 trace（原 FD2.LE vs 重建版），對相同 input 比對 final state。
+驗證手段是靜態 review 與函式級模擬差分，哪些函式要做哪一種見 [`verification.md`](../verification.md#改動-src-後的驗證關卡)「改動 src/ 後的驗證關卡」。
 
 ### Layer 3：byte-exact（不追求）
 
-本專案不追求 byte-exact。register allocation、fall-through 的 C 表達方式、function 排列
-順序（由 linker 決定）、alignment padding（由 wlink 策略決定）等差異，使 byte-exact 既不
-切實際也無必要。對 `link_vendor_lib` pool（ail + crt lookup-resolved），byte-exact 是同版
-vendor lib 直接 link 的自然副產物，不需額外努力。
+本專案不追求整支執行檔逐 byte 相同：暫存器配置、共用結尾在 C 的表達方式、函式與資料的排列、對齊填充都會不同。
+直接從 9.5a 程式庫連結的 CRT 函式與原版相同是連結的自然結果，不需要另外處理；音效程式庫 `ailv3.lib` 是從原版抽出重組的，
+它與原版相同由 `tools/ail_extract/verify_lib.py` 檢查。
 
 ## Layer 2 的三個例外（必須對齊原版 codegen）
 
@@ -51,14 +46,13 @@ vendor lib 直接 link 的自然副產物，不需額外努力。
 
 功能等價的 codegen 簡化（例如有號 `/128` 化簡為算術 `>>7`，因 in-bounds guard 保證
 `src >= 0` 時結果相同）會改變指令數。時序敏感函式（定義見 `GLOSSARY.md`，典型是每個畫格都執行、
-每 frame 處理數萬像素的縮放 / blit 迴圈）的牆鐘執行時間隨指令數變動，一旦縮短就破壞遊戲隱性的時序平衡。
+每格處理數萬像素的縮放與繪圖迴圈）的執行時間隨指令數變動，一旦縮短就破壞遊戲隱性的時序平衡。
 哪些一般 C 函式是時序敏感，由判斷者讀 asm 逐個認定（函式層級判斷的「時序敏感」一節），證據是
 `tools/timing/` 列出的「這個函式在哪些等 BIOS tick 的畫格迴圈中被呼叫」。
 
-實證（商店進入腳步聲被對話音效打斷）：`fd2_blit_scaled_town_picture` 的 pose 縮放除法若
-emit 成 `>>7`（2 指令）而非原版 `/128`（6 指令），每像素少約 4 指令，過場從約 0.93 秒縮到
-約 0.80 秒，短於固定 0.9 秒的商店腳步聲 SFX（AIL DMA real-time、不隨 DOSBox cycles），
-導致後續 SFX 的 `AIL_stop_sample` 把腳步聲切掉。`src/gfx/blittile.c` 的
+實證（進入商店的腳步聲被對話音效打斷）：`fd2_blit_scaled_town_picture` 的縮放除法若編成 `>>7`（2 條指令）而不是原版的有號
+`/128`（6 條指令，0x2FC67～0x2FC73），每個像素少約 4 條指令，當時量到過場從約 0.93 秒縮到約 0.80 秒，短於固定約 0.9 秒的
+腳步聲（由音效卡 DMA 依真實時間播放，不隨 DOSBox 的 cycles 改變），下一個音效的 `AIL_stop_sample` 就把腳步聲切掉。`src/gfx/blittile.c` 的
 `fd2_blit_scaled_town_picture` 因此保留有號除法（`/ SCALED_BLIT_FP_PIXEL`，除數 128）。詳見 `../build_test/playtest_bugs.md` D 類。
 
 時序敏感函式以逐次呼叫計數驗收：同一組驅動呼叫在原版與重建版各自的計時快照上逐指令模擬，同一函式、
@@ -74,19 +68,19 @@ emit 成 `>>7`（2 指令）而非原版 `/128`（6 指令），每像素少約 
 
 | 編譯器 | 呼叫 |
 |---|---|
-| C++ 編譯器 WPP386（原版與重建版的遊戲檔） | 具名的 `sqrt`、`sin`、`cos`，定不定義 `__NO_MATH_OPS` 都一樣 |
-| C 編譯器 WCC386 | `IF@DSQRT`、`IF@DSIN`、`IF@DCOS`，引數留在 ST(0)；在 `#include <math.h>` 之前定義 `__NO_MATH_OPS` 時才呼叫具名函式 |
+| C++ 編譯器 WPP386（原版與重建版的遊戲函式） | 具名的 `sqrt`、`sin`、`cos`，定不定義 `__NO_MATH_OPS` 都一樣 |
+| C 編譯器 WCC386 | `IF@DSQRT`、`IF@DSIN`、`IF@DCOS`；在 `#include <math.h>` 之前定義 `__NO_MATH_OPS` 時才呼叫具名函式 |
 
 所以 src/ 不定義 `__NO_MATH_OPS`。用到 `<math.h>` 的檔（`src/anim/anisummn.c`、`src/gfx/rndscene.c`、`src/spell/spellcin.c`）若要交給 WCC386 編譯，必須先定義它。
 兩個編譯器的實測是 `tools/compiler_id/micro/mathi.c`、`mathn.c`，由 `tools/compiler_id/test_compiler_id.py` 的 `Dosbox` 測試固定。
 
-差別不只是形式：`IF@DSQRT` 以 `FTST` 檢查正負，原版沒有執行過這條路徑，模擬器的 `FTST` 有缺陷時可能當機（`../build_test/playtest_bugs.md` F 類）。
-`sin`、`cos` 沒有這個差別：具名函式本身就呼叫 `IF@SIN` 與 `IF@COS`，它們與 `IF@DSIN`、`IF@DCOS` 是同一個位址的兩個名稱。
+差別不只是形式：`IF@DSQRT`（0x3C736）以 `FTST` 檢查正負，原版沒有任何程式引用它，模擬器的 `FTST` 有缺陷時可能當機（`../build_test/playtest_bugs.md` F 類）。
+`sin`、`cos` 沒有這個差別：具名函式本身就呼叫 `IF@SIN`（0x3C7CF）與 `IF@COS`（0x3C7B6），它們與 `IF@DSIN`、`IF@DCOS` 是同一個位址的兩個名稱。
 
 ### 手寫組語函式
 
 原版有少數遊戲函式不是編譯器產生的（定義見 `GLOSSARY.md`）。辨識起點是沒有 `PUSH n / CALL __CHK`
-堆疊探測開頭（編譯器產生的 FD2 函式必有；原版的編譯器見 `rebuild_info/original_compiler.md`），再由判斷者逐一讀 asm 確認不是編譯器產生的，寫在函式層級判斷的
+堆疊探測開頭（編譯器產生的完整遊戲函式都有；原版的編譯器見 `../original_compiler.md`），再由判斷者逐一讀 asm 確認不是編譯器產生的，寫在函式層級判斷的
 「手寫組語函式」一節；不要求字串指令等特徵。沒有堆疊探測的遊戲函式有 91 個，其中 68 個是手寫組語，其餘是編譯器合併相同結尾留下的片段；逐一的判定、以及「編譯器產不出」的每一條依據對 WPP386 與 WCC386 的驗證（暫存器間指令的編碼、
 `LODS`／`STOS`／`LOOP`／`PUSHAD`／`ROL` 等指令形式、與關掉探測的可攜 C 的距離）見 `../original_compiler.md`「沒有堆疊探測的函式」。
 手寫組語函式全部位於兩段連續的位址：ANI 解碼段（`0x36AE7`～`0x36CCE`），以及從 `0x4DB84` 到程式碼結尾的最末段（該段每個函式都沒有 `__CHK`）。
@@ -96,10 +90,10 @@ emit 成 `>>7`（2 指令）而非原版 `/128`（6 指令），每像素少約 
 - 每個手寫組語函式有兩份實作。預設編譯的是整個本體寫成 `#pragma aux` 的組語版，執行的指令序列與原版逐條相同、
   沒有 `__CHK` 開頭（本體只有一條 `RET` 的 `fd2_noop_ret_pad` 沒有區段：關掉堆疊探測的空本體編譯出來就是那一條 `RET`）；加 `FD2_PORTABLE_C` 才編譯的是可攜 C 版，用來閱讀。正式建置與 replay 建置的巨集設定必須相同。
   組語版照原版以絕對位址讀寫 BIOS 資料區，replay 建置也是同一段指令：`BIOS_TICK_WORD` 的虛擬時鐘只換得掉 C 的讀取。
-  讀 tick（`0x46C`）的手寫組語函式只有 `fd2_read_bios_midnight_tick`，唯一的呼叫者是色盤循環 `fd2_update_palette_cycle_anim`，
+  讀 BIOS tick（`0x46C`）的手寫組語函式只有 `fd2_read_bios_midnight_tick`，唯一的呼叫者是色盤循環 `fd2_update_palette_cycle_anim`，
   所以 replay 建置中色盤循環的相位跟著真實時鐘走、這兩次讀取也不推進虛擬時鐘；受影響的只有 VGA DAC 的循環色與色盤循環自己的
-  兩個全域（畫格索引與上次的 tick），都不在 golden 比對的內容裡（`../verification.md`「playthrough golden」）。可攜 C 版寫
-  `BIOS_TICK_WORD`。
+  兩個全域（畫格索引與上次的 tick），都不在 golden 比對的內容裡（`../verification.md`「playthrough golden」）。可攜 C 版經
+  `BIOS_TICK_WORD` 讀取。
 - 兩份實作共用一份英文標頭與所屬子系統 header 中的原型宣告。被 C 函式呼叫的手寫組語函式，宣告一律加
   `#pragma aux <函式> modify [eax ebx ecx edx];`：原版的呼叫者從不把值留在 EBX 跨越這些呼叫，原始碼的宣告就是如此
   （`../original_compiler.md`「手寫組語函式在 C 這一邊的宣告」）；不用 `cdecl` 關鍵字，它會改變連結用的符號名稱。
@@ -134,15 +128,15 @@ emit 成 `>>7`（2 指令）而非原版 `/128`（6 指令），每像素少約 
   `../../tests/func_io/_index.md`「規格的寫法」。
 
 src/ 的 68 個手寫組語函式都依這個規則寫成兩份實作，就是 `tests/asm_align/functions.tsv` 的 `asm` 列：預設編譯組語版，
-加 `FD2_PORTABLE_C` 才是 C 版，兩支建置腳本都不定義這個巨集。
+加 `FD2_PORTABLE_C` 才是 C 版，正式建置與 replay 建置都不定義這個巨集，只有 replay 的涵蓋率版定義它。
 
 **為什麼不能只用可攜 C。** 可攜 C 版不滿足上面「時序敏感函式」的要求：原版以一條 `REP STOSB` / `REP MOVSB`
-處理一整段像素，可攜 C 版逐像素 4～6 條指令，另加 `__CHK` 開頭。以第 0 章戰場起點快照逐指令計數，手寫組語函式全部
-編譯成可攜 C 版的建置與原版相比：`fd2_composite_battle_frame(0)`（待命時每個 BIOS tick 一次）原版 123722 條指令 + 81346 次字串重複，
+處理一整段像素，可攜 C 版逐像素 4～6 條指令，另加 `__CHK` 開頭。以下的數字量自手寫組語函式還只有可攜 C 版時的 `src/`
+（commit `77e0fc1c2`，片頭動畫是 `d2dcdfcb6`），不是目前的 `src/`。以第 1 章戰場待命的快照逐指令計數，與原版相比：`fd2_composite_battle_frame(0)`（待命時每個 BIOS tick 一次）原版 123722 條指令 + 81346 次字串重複，
 可攜 C 的建置 521149 條 + 14976 次，其中 `fd2_tile_blit_24x24_passthrough` 從 103938 + 63824 變成 484146 + 0，
 `fd2_rle_blit_sprite` 從 4280 + 2546 變成 20535 + 0；走路動畫每格同比例變慢。畫格以 BIOS tick 為節拍，
 重繪變慢會延後畫格相位、超過一個 tick 的預算時每格多佔一個 tick：同一串輸入在固定 20000 cycles 下
-整段慢約 1.5%，7800 cycles 下慢約 7.4%（走路一步 19 → 25 tick），遊戲狀態仍與原版逐 byte 相同。
+整段慢約 1.5%，7800 cycles 下慢約 7.4%（走路一步 19 → 25 tick），兩邊比對的亂數種子與全部 runtime_char 仍逐 byte 相同。
 片頭 ANI 動畫也較晚結束：可攜 C 版的解碼函式改用 CRT `memcpy`／`memset` 與逐 byte 迴圈，
 以真實 `ANI.DAT` 的片頭 51 格逐格模擬解碼，原版 1,381,903 條指令 + 441,897 次字串重複，可攜 C 版 6,459,514 條
 + 146,667 次，兩者輸出逐格相同。
@@ -151,52 +145,44 @@ src/ 的 68 個手寫組語函式都依這個規則寫成兩份實作，就是 `
 
 ### E-2：字串常數的份數
 
-兩個編譯器對重複的字串常數處理不同（`../original_compiler.md`「字串常數的份數」，小型測試由 `tools/compiler_id/test_compiler_id.py` 固定）：
+兩個編譯器對重複的字串常數處理不同（`../original_compiler.md`「一、字串常數的份數」，小型測試由 `tools/compiler_id/test_compiler_id.py` 固定）：
 
 - **WPP386**（原版與重建版遊戲檔的編譯器）不合併：同一個模組、甚至同一個函式裡，同一個字串每用一次就存一份。
 - **WCC386**（`ail/dllload.c`）在同一個 `.obj` 內只存一份，但**不跨 `.obj` 去重**。
 
-所以原版的資料區有多份相同的字串。`src/` 對應做法：每個使用處各寫自己的字串 literal，不做整個 source-tree 的全域字串 pool，
-也不為了省空間把重複的 literal 改成共用的具名全域；vendor `.obj` 的多 copy 字串由 `link_vendor` 自動帶入，FD2 source 不重新 declare。
+所以原版的資料區有多份相同的字串。`src/` 對應做法：每個使用處各寫自己的字串 literal，不做整個原始碼樹的共用字串表，
+也不為了省空間把重複的 literal 改成共用的具名全域；音效程式庫內重複的字串隨 `ailv3.lib` 連結進來，`src/` 不另外宣告。
 
-FD2.LE 觀察到的多 copy 字串：
+FD2.LE 中重複的字串：
 
-| 字串                                         | 位址                        | 來源                                           |
-| -------------------------------------------- | --------------------------- | ---------------------------------------------- |
-| `"Out of timer handles\n"`                   | 0x5128c + 0x51580           | install_driver.OBJ + mdi_driver_setup.OBJ      |
-| `"Unrecognized digital audio file type\n"`   | 0x51428 + 0x5146d           | allocate_file_sample.OBJ + set_sample_file.OBJ |
-| `" Out of Memory !!!\n"`                     | 0x50004 + 0x50023 + 0x50037 | 同一個遊戲函式 `fd2_load_save_and_init_engine` 的三處使用（0x10051、0x101B9、0x102E9） |
-| `"rb"`、`"FD2.SAV"`、`"FDICON.B24"` 等      | 見 `../original_compiler.md` | 遊戲函式每次 `fopen` 各一份                    |
+| 字串 | 位址 | 使用者 |
+| --- | --- | --- |
+| `"Out of timer handles\n"` | 0x5128C、0x51580 | `AIL_internal_install_driver_inner`、`AIL_internal_mdi_driver_setup_full` |
+| `"Unrecognized digital audio file type\n"` | 0x51428、0x5146D | `AIL_internal_allocate_file_sample_inner`、`AIL_internal_set_sample_file_inner` |
+| `" Out of Memory !!!\n"` | 0x50004、0x50023、0x50037 | 同一個遊戲函式 `fd2_load_save_and_init_engine` 的三處使用（0x10051、0x101B9、0x102E9） |
+| `"rb"`、`"FD2.SAV"`、`"FDICON.B24"` 等 | 份數見 `../original_compiler.md` | 遊戲函式每次 `fopen` 各一份 |
 
-### E-3：Sub-string anchor（指向字串內部 offset 的指標）
+### E-3：相鄰的字串常數各寫各的
 
-Ghidra 的一個 string item 有時涵蓋相鄰的幾個字串常數，caller 的引用就落在 item 內部的 offset（非 item start），典型例：
-
-- `"FD2.SAV\0rb\0"` 的 `"rb\0"` 部分（fopen mode）被另外當 mode 字串 PUSH：它們是相鄰的兩個 literal
-- `"IO_ADDR\0IRQ\0"` 的 `"IRQ\0"` 部分被 strnicmp 取來當 INI key 比對（AIL 的 vendor 模組）
-
-`src/` 直接寫該子字串自己的 literal，不為子字串另 emit 獨立的 named global。
+原版的字串常數一個接一個排列，例如 0x5026C 起是 `"rb"`、`"FD2.SAV"`、`"wb"`、`"FD2.SAV"`。指令引用的位址即使緊接在另一個字串
+之後，它也是自己的字串常數，不是前一個字串的一部分；`src/` 直接在使用處寫那個 literal，不另外定義具名全域。
 
 ### E-3b：絕對位址引用一律改 symbol（禁 hardcoded immediate）
 
-原版 code 常以絕對位址 immediate 常數引用字串 / 資料（例如把某 `.DAT` 檔名字串的位址直接
-寫死成 `push 0x51a4d`）。Layer 2 不追求 byte-exact、linker 會自由擺放資料，所以**任何寫死的
+原版的指令以絕對位址引用字串與資料（例如 0x1F84D 的 `PUSH 0x51A4D` 推入檔名字串的位址），載入時由 fixup 重定位。Layer 2 不追求 byte-exact、linker 會自由擺放資料，所以**任何寫死的
 絕對位址在 rebuild 都會指錯**。`src/` 必須把這類引用改成 **symbol 引用**，讓 linker 自己
 填正確位址。
 
-實證（"File not found" 開場退出）：`fd2_load_dat_resource` 若把原版字串位址寫死成 immediate，
-rebuild linker 把字串擺到別處 → `fopen` 拿到空檔名失敗、開場就退出；修法是把 hardcoded 字串
-位址全改 symbol。這條與 E-2 / E-3 的 string-pool 處理同源 —— 字串一律以 source-level literal /
+實證（"File not found" 開場退出）：呼叫 `fd2_load_dat_resource` 時若把原版檔名字串的位址寫死成常數，
+連結器把字串擺到別處，`fopen` 就拿到空檔名而失敗，開場就退出；修法是把寫死的字串
+位址全部改成 symbol。這條與 E-2 / E-3 的 string-pool 處理同源 —— 字串一律以 source-level literal /
 named symbol 引用，絕不以絕對位址 immediate 引用。詳見 `../build_test/playtest_bugs.md` E 類。
 
 ## 資料相鄰性與 layout 鐵則
 
-Watcom 對已初始化 / 已定義的 global 按 source declaration order 連續排列，不會自動插
-alignment padding；混合 type（byte / word / dword / pointer / array）自然 byte-pack。x86
-unaligned MOV 完全合法，所以 4-byte global 落在非 4-byte-aligned 位址（例如
+遊戲檔的編譯器 WPP386 把同一個檔定義的全域依定義的先後連續排列，不插對齊填充。x86 允許不對齊的存取，所以 4-byte global 落在非 4-byte-aligned 位址（例如
 `data_fd2_animation_ani_decoder_dst_buf @ 0x52762`，`0x52762 % 4 = 2`）runtime 正常。`src/`
-對這類 global 直接 emit 一般 typed 宣告（`uint32 name;`），不需要 `#pragma pack`、byte-stream
-bit-cast 或 wlink ORDER。
+對這類全域直接寫一般的型別宣告，不需要 `#pragma pack` 或 wlink 的排列指示。
 
 ### 相鄰性不變式（必守）
 
@@ -209,19 +195,19 @@ punning，一律 emit 成單一的真 array / struct，不可拆成多個 scalar
 以 WCC386 編譯的檔（`ail/dllload.c`）因此不能假設相鄰；遊戲檔以 WPP386 編譯，相鄰性取決於定義的順序，
 把被當成一體存取的資料宣告成一個 array / struct，才不會因為搬動定義而讓 reader 的 `[1]` / `[2]` 讀到鄰居 global。
 
-實證（炙焰刀施法平移 crash）：`fd2_animate_bg_scroll_right_transition` 用 `bg_layer[idx % 3]` 把
-三個 BG layer 指標當 `uint32[3]`。emit 成三個獨立 scalar、以 WCC386 編譯時被反序擺放，
-reader 讀到鄰居 garbage 指標 → 餵 `fd2_rle_blit_sprite` wild read → protected-mode fault。
-`src/` 因此把它 emit 成真 array `uint32 data_fd2_battle_special_cinematic_bg_layers[3];`
-（`src/anim/anicine.c`）。同理，28-byte `union REGS` INT scratch 必 emit 成單一 struct，不可
-拆成獨立 `uint8` 全域。Ghidra 端同步成 `dword[N]` / 對應 struct 型別，並用 wlink map
+實證（炙焰刀施法平移 crash）：`fd2_animate_bg_scroll_right_transition` 以畫格編號除以 3 的餘數索引
+0x5410B 起的三個背景圖層指標（0x29CB4～0x29CC2）。寫成三個獨立的全域、以 WCC386 編譯時被反序擺放，
+讀到的是鄰居的指標 → 餵 `fd2_rle_blit_sprite` wild read → protected-mode fault。
+`src/` 因此把它定義成一個陣列 `data_fd2_battle_special_cinematic_bg_layers[CINEMATIC_BG_LAYER_COUNT]`
+（`src/anim/anicine.c`）。同理，INT 呼叫共用的 28 byte `union REGS`（`data_fd2_input_int16_regs`，0x53A8D）必須是單一的 union，不可
+拆成獨立的 `uint8` 全域。Ghidra 端同步成對應的陣列或結構型別，並用 wlink map
 （`tools/fd2_build/build_fd2.py` 每次建置輸出的 `out/fd2.map`）驗證實際 layout。詳見 `../build_test/playtest_bugs.md` B 類。
 
 ### Boundary-merge 不變式
 
 當多個鄰接的 Ghidra-auto-split data items 實際是 caller 以 copy loop / array 索引取用的
 **單一** struct / array 時，Ghidra 端須用 `apply_data_type(clear_existing=true)` 把 boundary
-合併為單一 semantic item，`src/` 端 emit 為單一 `static <type> name[N] = {...};`，不為被合併
+合併為單一 semantic item，`src/` 端定義成單一的陣列或結構，不為被合併
 掉的 sub-items 各自 emit 宣告。此不變式與上面相鄰性不變式同源：C 標準保證 array element /
 struct member 升序相鄰，把「被當成連續記憶體取用」的區段 emit 成單一 aggregate 才能保證 layout。
 判斷準則是 caller 端的取用形態（copy loop / index / struct punning），不是 Ghidra 的自動切分。
@@ -238,107 +224,81 @@ linker 自由擺放後就會讀到不相干的資料。有兩種來源，都必�
 C 就指向錯誤的符號。判準是：**還原出的索引最大值若超出宣告元素數，基底就是被歸錯了** ——
 要沿 `折疊基底 + stride * k == 真表起點` 解出真正的符號與 `- k` 索引再 emit。
 
-實證（教會復活收費）：`fd2_run_revive_menu_main` 的確認/扣款價若照字面抄成
+實證（教會復活收費）：`fd2_run_revive_menu_main`（0x30EE1）的確認與扣款價若照字面抄成
 `data_fd2_dialog_shop_inventory_full_dialog_text_id_table[job_id + 5]`（該表只有 6 個元素），
 症狀是清單顯示的價格正確、確認對白與實際扣款卻是另一個金額 —— 原版這裡與清單渲染
-`fd2_render_revive_members_grid` 讀同一個位址所以兩者必定一致，rebuild 把兩個符號隔開
-0x2E4 bytes 之後就改讀鄰居的 dialog-id 表。正解是與清單端同表同索引的
+`fd2_render_revive_members_grid`（0x30B5A）讀同一個位址，所以兩者必定一致；重建版的兩個符號不相鄰，就改讀到鄰居的 dialog-id 表。正解是與清單端同表同索引的
 `data_fd2_ui_per_job_revive_cost_table[job_id - 1]`。
 
 **(b) 宣告元素數短於索引定義域。** 表的宣告長度必須涵蓋 reader 索引變數的完整值域，不能只
 取 Ghidra 依「下一個符號起點」推出的 extent。實證：`data_fd2_battle_job_crit_rate_table` 由
-傷害計算以 `table[job_id - 1]` 讀取，job_id 最大 0x1C（沼澤怪 Dakuse 會物理攻擊）需要索引
-27，宣告成 `[27]` 就會讀到鄰居；正解是 `[28]` 並補上該筆值 0 —— 平行的
-職業魔法抗性表（0x51F96，28 項）在索引 27 有實值 7，佐證定義域就是 28。
+傷害計算以 `table[job_id - 1]` 讀取（0x1EE0C、0x2A0E5）。職業編號最大是 0x1C，沼澤怪物與達克塞兩個不同的單位都用它，需要索引
+27，宣告成 `[27]` 就會讀到鄰居；正解是 `[28]`，最後一筆的值是 0（0x523B6）。平行的
+職業魔法抗性表（0x51F96，28 項）在索引 27 的值是 7，佐證定義域就是 28。
 
-(a) 可用 `tools/oob_index_audit/scan_oob_index.py` 對整個 `src/` 做靜態掃描。(b) 需要 reader
+(a) 可用 `tools/oob_index_audit/scan_oob_index.py` 對整個 `src/` 做靜態掃描；宣告的元素數不是數字（例如 enum 常數）的陣列，工具解析不出大小，列在 `UNKNOWN_SIZE`，要自己核對。(b) 需要 reader
 索引變數的值域知識，掃描器無法判定，只能逐一從 disasm 與平行表確認。
 
 兩者都**不能靠 eqcheck 把關**：改動落在 fixup site 與其 fixup record 上，而 eqcheck 的 RELOC
-層在比對前正好會把這兩處塗白，換掉 fixup 指向的符號會被判成 PASS[RELOC]。這類修正要用
-WDISASM 反組譯 `.obj`、直接讀出 fixup 的符號名來驗證（見 `../../tools/src_refine/_index.md`）。
+層在比對前正好會把這兩處塗白，換掉 fixup 指向的符號會被判成 PASS[RELOC]。這類修正要在 DOSBox-X 內用
+WDISASM 反組譯 `.obj`、直接讀出 fixup 的符號名來驗證（做法見 `../build_test/workflow.md`）。
 
-## Fall-through 六模式
+## 函式之間的順序落入（fall-through）
 
-Ghidra 把每段連續 bytes 當獨立 Function entity，但原 binary 有多處「prev function 末尾
-fall-through 進 next function entry」的結構。重建時不能把 Ghidra 的 Function entity 直接當
-C function 逐一輸出，否則會破壞 fall-through 語意。這些 fall-through 分六種模式，`src/` 對
-每種的處理如下。
+Ghidra 把每段程式碼當成獨立的 Function，但原版有多處「前一個函式結尾沒有 `RET` 或 `JMP`，直接接著執行下一個函式」的結構。
+遊戲函式中的這種結構是編譯器合併相同程式碼的結果（`../original_compiler.md`「編譯單位」）。重建時不能把 Ghidra 的每個 Function
+直接當成一個 C 函式逐一輸出，否則會破壞這種關係。依成因分成下列模式。
 
-### 模式 A：SHARED EPILOGUE STUB
+### 模式 A：共用結尾
 
-prev function 末尾無 RET，直接 fall-through 進一個 RET-only 的共用 epilogue（純 stack
-cleanup + RET），其他 function 也以 tail-JMP 進同一 epilogue；典型是 free-wrapper epilogue
-（`CALL free; ADD ESP,4; RET`）。`src/` 不把 epilogue 獨立 emit 成 C function，而是把它的
-stack-cleanup / free 效果直接 reproduce 在每個 source function 末尾（多為一句 return，或一個
-plain `free()` call）。共用 epilogue fragment 的完整具名清單見 `watcom_abi.md`。實作範例見
-`src/anim/anicombt.c` 的 "reproduced here as the return" 與 `src/anim/aniend.c` 的
-"the plain call below is the functional equivalent" 註解。
+前一個函式落入一段以 `RET` 結束的共用結尾，其他函式也以 `JMP` 進入同一段。結尾有的只清理堆疊與還原暫存器（例如
+`fd2_noop_stub_b43`，0x10B43），有的另含一兩個動作：`fd2_chapter_event_handler_34__ch23_spawn_cutscene` 落入 0x35318 的最後一次呼叫，
+`fd2_chapter_event_handler_36__ch24_cinematic` 落入 `fd2_delay_400ms`（0x353CC）的最後一次等待。`src/` 在每個函式的結尾各自寫出那段結尾的效果，
+沒有別的效果時就是函式返回。這些片段的清單見 `watcom_abi.md`「Shared epilogue / out-of-line tail」。
 
-### 模式 B：MULTIPLE ENTRY POINTS / SHARED BODY
+### 模式 B：最後一個呼叫變成落入
 
-兩個 function 共用同一段邏輯主體，以不同 entry 做不同 setup 後 JMP 進共用 body。典型：
-`fd2_play_palette_fade_to_black` 在 binary 內是 shared-body wrapper（把 counter XOR 成 0 後
-JMP 進 darken loop，而該 loop body 實際 living inside `fd2_load_and_fade_in_cinematic_image`）。
-`src/` 把每個 entry 各 emit 成獨立 standalone function，各自 reproduce 共用 body 的行為
-（Watcom 重生等價的 standalone loop）。實作見 `src/gfx/palette.c`。
+函式的最後一個動作是呼叫另一個函式，編譯器省去 `CALL` 與 `RET`，直接接著執行它。實例是 `fd2_load_and_fade_in_cinematic_image`
+在 0x1F87F 之後落入 `fd2_play_palette_fade_to_black`（0x1F882）；後者另有許多 `CALL` 進入，是完整的函式。它的迴圈排在入口之前的
+0x1F503～0x1F524，入口把計數歸零後跳進迴圈的判斷（0x1F88D、0x1F88F）。Ghidra 把這段迴圈算進前一個函式的本體。
+`src/` 把兩者各寫成完整的函式（`src/gfx/palette.c`）。
 
-### 模式 C：HEADER-ONLY ENTRY
+### 模式 C：只有開頭的入口
 
-prev function 只做少量 header 工作（pre-PUSH 幾個常數當 args、推 frame_size），fall-through
-進真正做事的 next function。典型：四個 chapter event handler
-（`fd2_chapter_event_handler_18__ch7_captain_defeat` / `_20__ch10_dialog` /
-`_34__ch23_ai_ctrl` / `_36__ch24_cinematic`）。`src/` 把每個 header-only entry 各 emit 成一般
-C function；原版「prev 與 next 各自 PUSH 不同 frame_size 給 `__CHK`」的 prologue 差異在
-Layer 2 無關緊要 —— 編譯器會為每個 function 各自注入自己的 `__CHK` stack-probe prologue，
-功能等價成立。body 內被其他 handler 借用的共用 entry point 一律 reproduce inline 在各
-consumer。實作見 `src/field/chevt1.c`（handler 18/20）與 `src/field/chevt2.c`（handler 34/36）。
+前一個函式只有堆疊探測開頭的一部分，接著落入真正的本體：
 
-### 模式 D：DEAD FALL-THROUGH
+| 入口 | 它自己的指令 | 落入 |
+| --- | --- | --- |
+| `fd2_check_battle_end_default_handler`（0x205B4） | `PUSH 4`、`CALL __CHK` | `fd2_check_battle_end_condition` |
+| `fd2_chapter_event_handler_18__ch7_captain_defeat`（0x348FC） | `PUSH 0x28`、`CALL __CHK` | `fd2_show_dialog_page_3` |
+| `fd2_chapter_event_handler_20__ch10_dialog`（0x34BE2） | `PUSH 0x28` | `fd2_spawn_group_1_and_show_dialog_page_1`（第一條指令是 `CALL __CHK`） |
 
-prev function 末尾的 fall-through 在執行流上死掉（結尾是不返回的指令，或條件分支把控制流
-全帶回別處）。典型是 Watcom CRT noreturn 家族：`_exit` / `__exit` / `__exit_with_msg`（結尾
-INT 21h AH=4Ch DOS terminate 不返回）+ `_cstart_`（entry 2B JMP，後接 Watcom 版權字串 data，
-fall-through 路徑物理不可達）。`src/` 把 prev 與 next 各自 emit 成一般 C function；dead 路徑
-就是 dead，行為不變。
+`src/` 把每個入口寫成完整的 C 函式，呼叫本體或重寫相同的動作（`src/battle/btl_turn.c`、`src/field/chevt1.c`）；編譯器會替每個函式產生自己的堆疊探測。
 
-### 模式 E：DATA TABLE FRAGMENT
+### 模式 D：走不到的落入
 
-function 之間的 byte 區段其實是 data table（jump table / 常數表 / align fill），被 Ghidra
-自動分析誤判 disassemble 成 code。這些區段已全部在 Ghidra mark 成對應 data 型別、不再以
-Function entity 存在，重建時 iterate function 自然跳過。switch jump table 由 Watcom 9.5a
-自行從 C 的 `switch` 生成、align pad 由 wlink 重新對齊、CRT MATH387S 常數池走 `link_vendor`。
-這些 fragment 的具名清單與 data 型別見 `pool_classification.md`。
+前一個函式的最後一條指令不會返回，後面只是剛好接著另一個函式。實例都在 CRT：`_exit` 以呼叫 `__exit` 結束，
+`__exit_with_msg` 以 `INT 21h`（`AH=4Ch`，結束程式）結束。這些函式從 Watcom 的程式庫連結，`src/` 不寫。
 
-> **遊戲端 codegen 佐證**：全 binary 僅 63 個 indirect JMP，全部落在 CRT（57，全在 `__int7`）/
-> AIL（6，含 dpmi use32 save/restore 兩個 register-indirect `JMP EDX`/`ECX` thunk），
-> **遊戲端 0 個**——FD2 的遊戲 `switch` 一律編成 if/else 鏈、不生 compiler jump table；章節與
-> 施法的 function-pointer dispatch 表走 indirect CALL（非 JMP，見 `watcom_abi.md` §dispatch callees）。
-> 故模式 E 的 jump-table fragment 只出現在 CRT 段。全 binary indirect-JMP / orphan-code audit 工具與
-> 結論見 `tools/program_analysis/jump_table_audit/`。
+### 模式 E：程式碼之間的資料
 
-### 模式 F：STATE-MACHINE INIT-ENTRY
-
-prev function 是 state-machine 的「初次進入 setup」（初始化某 reg 為 0），fall-through 進以該
-reg 當 state 的 loop body（用完一輪 JMP 回自己）。唯一案例是 AIL voc dispatcher（init EBP=0
-→ loop with state in EBP）。此 function 屬 vendor AIL driver，走 `link_vendor_lib` 從靜態 lib
-連結，不 emit C source。
+程式碼段中夾有跳躍表、常數與對齊填充，它們在 Ghidra 是資料，不是 Function。跳躍表只出現在程式庫：全部 69 條間接 `JMP` 中
+CRT 有 63 條（`__int7` 62 條、`IF@SIN` 1 條），AIL 有 6 條，遊戲函式是 0 條；遊戲程式的函式指標表一律以間接 `CALL` 呼叫
+（見 `watcom_abi.md`「Function-pointer dispatch table callees 的 signature」）。程式碼段中不屬於任何函式的範圍見 [`code_coverage.md`](../link/code_coverage.md#不屬於任何函式的範圍)。
 
 ## 結構性不變式
 
-重建出的 source 還必須滿足（與 binary 等價無關的結構要求）：
+重建出的原始碼還必須滿足：
 
-1. **0 個 `vendor_*` / `FUN_*` 殘留名** —— 所有 emit 的 function 都有 best-effort 邏輯名稱。
-2. **fall-through chain 全部以 explicit C 控制流表達** —— 不依賴 C 檔內 function 之間的
-   declaration 順序（Watcom 不保證 source 順序 = link 順序）。
-3. **DATA TABLE FRAGMENT 不 emit 為 function** —— 已全部 mark 為 data，重建時自動跳過（見模式 E）。
+1. **沒有 `vendor_*`、`FUN_*` 這種自動或暫時的名稱**，每個函式都有依用途取的名稱。
+2. **順序落入全部以明確的 C 控制流表達**，不靠原始檔中函式的先後。唯一依賴先後的是跳進另一個函式本體的手寫組語跳躍
+   （寫法見 `../src_conventions.md`「手寫組語函式的兩份實作」）。
 
 ## 引用
 
-- pool 分類（四 pool、`binary_artifact` NOP/padding、wlink align fill、data-table fragment
-  型別）：`pool_classification.md`
+- pool 分類（四 pool、`binary_artifact` NOP 與連結器的對齊填充）：`pool_classification.md`
 - Watcom ABI（三種 cc、`__CHK`、dispatch 簽名、共用 epilogue fragment 清單）：`watcom_abi.md`
 - `crt_equivalent_*` 具名清單：`../crt/symbol_inventory.md`
-- 四種驗證手段（eqcheck / FD2_REPLAY / playthrough golden / 原版差分）：`../verification.md`
-- 各實證 bug（音效 clobber / 相鄰性 / 型別正確性 / 時序 / 硬編位址 / math intrinsic /
-  stack-probe）：`../build_test/playtest_bugs.md`
+- 驗證手段與改動 `src/` 後的關卡：`../verification.md`
+- 各實證 bug（音效的暫存器破壞、相鄰性、資料號性、時序、寫死的位址、math intrinsic、
+  堆疊探測、折疊基底）：`../build_test/playtest_bugs.md`
