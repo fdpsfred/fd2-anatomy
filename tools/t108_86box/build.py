@@ -26,7 +26,7 @@ sys.path[:0] = [str(HERE.parent / "dosbox_slots"), str(HERE.parent / "fd2_build"
 import build_fd2  # noqa: E402  (this checkout's: the Watcom path)
 import dosbox_slots  # noqa: E402
 
-REDIRECTOR = "[dos]\nnetwork redirector=false\n[autoexec]"  # DOSBox-X would take over drive letters
+REDIRECTOR = "[dos]\nnetwork redirector=false\n[autoexec]"  # with it on, WLINK stops with Error(2010): stdaux
 
 
 def load_old_build(tree):

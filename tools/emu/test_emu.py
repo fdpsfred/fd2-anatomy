@@ -569,6 +569,7 @@ class GhidraRunTest(unittest.TestCase):
                 for mode, both in (("both", True), ("first", False), ("cached", False)):
                     out = TEST / "out" / "cache" / mode / p.stem
                     rep = run_kept(spec, chs, SNAP, out, both=both)
+                    self.assertTrue(rep["ok"], rep)
                     got[mode] = (rep.pop("original"), json.loads(json.dumps(rep)),
                                  (out / ("ch%02d.orig.tsv" % CH)).read_bytes())
                 self.assertEqual(got["both"][0], "run")

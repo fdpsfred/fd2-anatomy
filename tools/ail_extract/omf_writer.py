@@ -268,8 +268,7 @@ class OmfModule:
         return encode_record(REC_COMENT, payload)
 
     def _build_lnames(self) -> bytes:
-        # All names in one LNAMES record (max 1024 bytes per record; if too
-        # many, split — but AIL .obj never crosses that).
+        # All names in one LNAMES record; the AIL objects have only a few.
         payload = b"".join(enc_name(n) for n in self.lnames[1:])  # skip [0] sentinel
         # Actually we need LNAMES indexes to be 1-based; lnames[0] = "" is the
         # sentinel; emit lnames[1..] one by one and the first emitted gets idx 1.
@@ -300,8 +299,8 @@ class OmfModule:
     def _build_extdef(self) -> bytes:
         if not self.extdefs:
             return b""
-        # Chunk into ≤1024-byte records (wlib 9.5a has small per-record
-        # buffer; over-large EXTDEF causes 'Unexpected end of file').
+        # Keep each record at 1000 bytes: wlib 9.5a reads an EXTDEF of 4200 bytes and fails
+        # on one of 5000 ('Unexpected end of file'), so 1000 is well inside its limit.
         out = b""
         chunk = b""
         for name in self.extdefs:
@@ -318,15 +317,14 @@ class OmfModule:
                                     pubs: list[PubDef]) -> bytes:
         """Emit PUBDEF32 records for (group=0, seg_idx) combination.
 
-        Splits into multiple records if the single-record payload would
-        exceed ~1000 bytes. wlib 9.5a (v3.0) has a smaller record-buffer limit
-        than the OMF spec's 64KB; a single huge PUBDEF32 (with hundreds of
+        Splits into multiple records of at most 1000 bytes. wlib 9.5a (v3.0) has a
+        smaller record limit than the OMF spec's 64KB: it reads a PUBDEF32 of 4100 bytes
+        and fails on one of 6000. A single huge PUBDEF32 (with hundreds of
         symbols, as a module of the AIL library has) causes wlib to misparse subsequent
         bytes as empty-named symbols and eventually 'Unexpected end of
         file'. Splitting keeps each record well below the limit.
         """
-        # wlib 9.5a has small per-record buffer; cap each PUBDEF32 body
-        # at ~1000 bytes. Each entry = 1 (name len) + name + 4 (offset) +
+        # Each entry = 1 (name len) + name + 4 (offset) +
         # 1-2 (type) ≈ 40-100 bytes. Chunk by accumulated payload size.
         out = b""
         # base group=0, base seg, type_idx=0 (no type)
