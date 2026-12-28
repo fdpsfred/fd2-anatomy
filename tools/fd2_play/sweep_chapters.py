@@ -5,7 +5,7 @@ For each chapter_id 0..29: synthesize a CONTINUE save at that chapter
 (gen_scenario), load it with CONTINUE, capture one checkpoint, and report whether it
 loaded the right chapter without a DOSBox fault/hang. CONTINUE goes through
 fd2_load_save_and_init_engine: the chapter's map is loaded with chapter 1's units and
-tileset, and no chapter init handler runs. Chapter ids 7 and 22 hang on a black screen,
+tileset, and no chapter init handler runs. Chapter ids 7 and 22 hang while loading,
 in the original too: their maps use tile numbers past chapter 1's tileset inside the view
 (tests/play/harness.md). A full sweep therefore exits 1.
 

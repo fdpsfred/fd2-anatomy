@@ -16,7 +16,7 @@ Nothing is listed by hand: the scope is read from the test sources and the build
 
 The change touches the scope when an affected function (code_compare.affected_functions: code
 differs, only the newer build has it, refers to a differing data segment) is a tested function,
-when a differing, added or removed data segment is a table, or when a suite file names an fd2_ /
+when a differing or added data segment is a table, or when a suite file names an fd2_ /
 data_fd2_ symbol that the newer build does not have (the test no longer matches the build: it
 was renamed or removed, so build_test.py must show it).
 
