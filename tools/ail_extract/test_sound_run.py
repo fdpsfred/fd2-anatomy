@@ -27,6 +27,17 @@ class HaltedCopy(unittest.TestCase):
                          [(CALL, 0xE8, 0xEB), (CALL + 1, 0x5F, 0xFE)])
 
 
+class Configuration(unittest.TestCase):
+    def test_no_snapshot_is_due_while_dos_starts(self):
+        # a save that fails then opens a message box, and DOSBox-X waits for it until it is killed
+        with tempfile.TemporaryDirectory() as d:
+            text = R.write_conf(Path(d)).read_text(encoding="latin-1")
+        interval = int(next(line for line in text.splitlines() if line.startswith("autosave=")).split("=")[1].split()[0])
+        self.assertGreaterEqual(interval, 10)
+        self.assertIn("sbtype=sb16", text)
+        self.assertLess(text.index(R.BLASTER), text.index("\nKEYINJ.COM\n"))
+
+
 class Arguments(unittest.TestCase):
     def test_the_two_pushes_before_a_call_read_from_memory(self):
         # push 0x1f95ff / push 0x1d7638 / call, as loaded 0x1b0000 above the link address

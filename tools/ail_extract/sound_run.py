@@ -49,6 +49,20 @@ ISR_STACK = "data_ail_isr_private_stack_gap_8b"     # its last bytes; the stack 
 SOUND_CARD = "[sblaster]\nsbtype=sb16\nsbbase=220\nirq=5\ndma=1\nhdma=5\nmixer=true\n"
 BLASTER = "set BLASTER=A220 I5 D1 H5 P330 T6"
 JMP_SELF = b"\xeb\xfe"
+# Wall seconds between snapshots. A save fails now and then while DOS starts, in the first two
+# seconds; without -silent DOSBox-X then opens a message box and stands still until it is closed.
+SNAPSHOT_INTERVAL = 10
+
+
+def write_conf(run_dir: Path) -> Path:
+    """dosrun's configuration with the sound card, BLASTER set in front of the first command."""
+    conf = dosrun.write_conf(run_dir, "fixed 20000", True, SNAPSHOT_INTERVAL, True)
+    text = conf.read_text(encoding="latin-1")
+    first = "\nKEYINJ.COM\n"
+    if first not in text:
+        raise SystemExit("dosrun's configuration does not start with KEYINJ.COM")
+    conf.write_text(SOUND_CARD + "\n" + text.replace(first, "\n" + BLASTER + first), encoding="latin-1")
+    return conf
 
 
 def halted_copy(exe: Path, address: int, out: Path) -> None:
@@ -112,12 +126,7 @@ class Side:
         snapshot, one at a time. Not with -silent: DOSBox-X then has no sound card."""
         run_dir = OUT / self.tag / kind
         dosrun.stage(run_dir, exe, SAV, keyinj.parse(sched))
-        conf = dosrun.write_conf(run_dir, "fixed 20000", True, 1, True)
-        text = conf.read_text(encoding="latin-1")
-        first = "\nKEYINJ.COM\n"
-        if first not in text:
-            raise SystemExit("dosrun's configuration does not start with KEYINJ.COM")
-        conf.write_text(SOUND_CARD + "\n" + text.replace(first, "\n" + BLASTER + first), encoding="latin-1")
+        conf = write_conf(run_dir)
         with dosbox_slots.slot("ail") as slot:
             proc = slot.popen(["-conf", str(conf)], cwd=str(run_dir),
                               stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
