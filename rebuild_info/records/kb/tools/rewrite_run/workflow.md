@@ -50,7 +50,7 @@ commit：c4349225f
 | 交接次數、重派一次、第 6 次 `ghidra_down` 放棄 | repo tools/rewrite_run/rewrite.wf.js:276-315,419-437；run 測試模式：交接 6 次的單位做完，7 次的被放棄 | 修改 | 補上 `ghidra_down` 的上限 |
 | 唯讀呼叫與詞彙補充請求 | repo tools/rewrite_run/rewrite.wf.js:141-142,295-305 | 修改 | 補上唯一的例外：已通過的請求紀錄明文授權的 header 改動 |
 
-## L52-55 4:fcf2a339e262
+## L52-55 4:1d41bd21eaa3
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -58,7 +58,7 @@ commit：c4349225f
 | 對齊者不改 src/ | repo tools/rewrite_run/rewrite.wf.js:173-181 | 保留 | |
 | 每個請求一位審核者，先於對齊，與合併輪流；header 的授權改動 | repo tools/rewrite_run/rewrite.wf.js:81-87,183-194,332,368-384 | 修改 | 補上請求先於等待對齊的單位 |
 | 審核推翻意義時的處理 | repo tools/rewrite_run/rewrite.wf.js:190,319-326,396-408,431 | 保留 | |
-| 等著記錄「不需要改動」的單位不會再派，新的重看要求還會被算作已處理 | repo tools/rewrite_run/rewrite.wf.js:338-349,401-403；repo tools/rewrite_run/rewrite_common.py:155-166；run 測試模式：u1 的審核把正在等重看確認的 u2 列進 redo，u2 沒有再被改寫，狀態是 verified，同樣的情形而 u2 是一般送件時，u2 走完佇列後再改寫一次 | 修改 | 新增；這是腳本的缺陷，使用的人要自己補一次 `revisit` |
+| 等著記錄「不需要改動」的單位被翻案時不記錄，直接重新派工 | commit 087471f37；repo tools/rewrite_run/rewrite_common.py:155-166；run test_rewrite_wf.py，32 項 OK，拿掉這個處理時對應的測試失敗 | 修改 | 腳本原本不會再派它，已修正 |
 
 ## L59-68 6:0d6551c9dd7c
 
@@ -77,21 +77,21 @@ commit：c4349225f
 | 里程碑的時機，通過才繼續 | repo tools/rewrite_run/rewrite.wf.js:196-199,463-481；repo rebuild_info/verification.md | 修改 | 里程碑改成連結 |
 | 實際的合併數通常超過倍數 | repo tools/rewrite_run/rewrite.wf.js:464-472；run 測試模式：全部 496 個單位從頭做，`milestone` 100，里程碑在合併數 296、312、496 時執行 | 修改 | 新增；等待期間合併的單位也計入 |
 
-## L80-82 2:097e3418bcb4
+## L80-82 2:e5c661d1b851
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 等對齊做完再檢查與重啟，只重啟一次 | repo tools/rewrite_run/rewrite.wf.js:201-204,260-271,306,421 | 修改 | 原寫「agent 回報」；只有改寫者與對齊者的回報會觸發 |
-| 其他角色的 `ghidra_down` 各被當成什麼 | repo tools/rewrite_run/rewrite.wf.js:303,343-347,353-364,384,476-479 | 修改 | 新增；共用的提示要求每個角色都回報 `ghidra_down`，腳本卻只處理兩個角色 |
+| 任何 agent 回報時，等對齊做完再檢查與重啟，只重啟一次 | commit 087471f37；run test_rewrite_wf.py，32 項 OK | 修改 | 腳本原本只處理改寫者與對齊者 |
+| 恢復後再派一次，每一步最多 6 次；重啟失敗時標成 `stopped` | commit 087471f37 | 修改 | 新增；審核、合併、重看確認、里程碑原本被當成退回、放棄或失敗 |
 
-## L86-88 2:79d296d7c584
+## L84-86 2:79d296d7c584
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 回傳的欄位 | repo tools/rewrite_run/rewrite.wf.js:91-95,250,498-505 | 修改 | 補上 `merged`、`aligned`、`total` |
 | 不能讀時鐘或取亂數；label 由 `run_report.py` 解析 | repo tools/rewrite_run/rewrite.wf.js:44-47；repo tools/rewrite_run/run_report.py:40-67；repo tools/rewrite_run/test_rewrite_wf.py:16-17,177-180 | 保留 | |
 
-## L92-96 4:d43bc67779bb
+## L90-94 4:d43bc67779bb
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -100,7 +100,7 @@ commit：c4349225f
 | 等待的種類與同一個 checkout 占著名額的情形 | repo tools/rewrite_run/run_report.py:42-53,192-233,250-307 | 保留 | |
 | 等待時間的來源 | repo tools/rewrite_run/run_report.py:330-344；repo tools/rewrite_run/rewrite_common.py:236-238 | 修改 | 新增 |
 
-## L100-106 5:6d326e319333
+## L98-104 5:6d326e319333
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -109,7 +109,7 @@ commit：c4349225f
 | 不改 Ghidra：試跑的寫入回滾 | repo tools/rewrite_run/ghidra_sync.py:3-12；repo tools/rewrite_run/GhidraSync.java | 保留 | |
 | 輸出檔與先後，只列事實 | repo tools/rewrite_run/census.py:99-114,141-167；run `python tools/rewrite_run/census.py --out DIR`，產生 summary.txt、units.tsv、members.tsv 與 detail/ | 保留 | |
 
-## L110-119 8:f0c738f154b1
+## L108-117 8:f0c738f154b1
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
