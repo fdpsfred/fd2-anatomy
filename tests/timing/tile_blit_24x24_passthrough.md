@@ -16,8 +16,8 @@
 
 這份規格沒有走到的情形：
 
-- 以隔點填色結束的列（0x4DF1F 的 `JMP`）：FDICON.B24 與 FDSHAP.DAT 的圖塊都沒有。
-- 命令減過頭而使剩餘欄數繞回的列：FDICON.B24 與 FDSHAP.DAT 的圖塊都沒有。
+- 以隔點填色結束的列（0x4DF1F 的 `JMP`）：FDICON.B24、FDSHAP.DAT 的圖塊與游標圖（FDOTHER.DAT 第 1 項）都沒有。
+- 命令減過頭而使剩餘欄數繞回的列：FDICON.B24、FDSHAP.DAT 的圖塊與游標圖（FDOTHER.DAT 第 1 項）都沒有。
 
 指紋：
 

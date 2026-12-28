@@ -11,13 +11,13 @@ commit：4dfd5c7a1
 | 什麼時候要跑、怎樣算通過 | repo rebuild_info/verification.md | 改成連結 | 原來在這裡另寫一套 merge gate 規則，與 verification.md 不一致（見「刪除」） |
 | 有哪些測試、建置設定由哪支腳本產生 | repo tests/_index.md | 改成連結 | 原來在這裡重述測試架構、where.py 與 genbuild.py 的用法 |
 
-## L7-13 5:74ea3745c38a
+## L7-13 5:3718c5a7b499
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 指令與旗標 | repo tools/code_emit/build_test.py:199-213；run `python tools/code_emit/build_test.py`，exit 0，gate_pass 為 true，30 項通過、0 項失敗；run `python tools/code_emit/build_test.py --help`，旗標與文件相同 | 修改 | 原來沒有完整的指令，也沒有寫 --poll 與 --changed |
 | 編譯整個 src/ 與全部測試檔、連結、執行，結果印成 JSON 並寫到 last_build.json | repo tools/code_emit/build_test.py:435-460；repo tests/genbuild.py:122-165 | 修改 | 補上 last_build.json |
-| 每次從頭編譯，開始時清空 tests/OUT，所以不能同時跑兩份 | repo tools/code_emit/build_test.py:249-264 | 修改 | 新增不能同時跑的限制；兩份會互相刪掉對方的輸出 |
+| 每次從頭編譯，開始時刪掉 tests/OUT 中遊戲檔以外的檔案，所以不能同時跑兩份 | repo tools/code_emit/build_test.py:249-264 | 修改 | 新增不能同時跑的限制；兩份會互相刪掉對方的輸出 |
 | 需要 DOSBox-X 與 Watcom，後者的位置可用 WATCOM 指定 | repo tools/code_emit/build_test.py:67-76,310 | 修改 | 新增 |
 
 ## L15-17 3:b5a4a4761c04

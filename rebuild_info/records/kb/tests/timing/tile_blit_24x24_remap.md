@@ -24,7 +24,7 @@ commit：61a35d758
 | --- | --- | --- | --- |
 | `composite_battle_frame.md` 從 30 章的移動範圍快照呼叫整格重繪並追蹤這個函式，不保證走到每一種命令 | repo tests/timing/composite_battle_frame.md:21-25；ghidra 0x12239-0x12261, 0x121EC-0x121F8 fd2_composite_battle_tile_map | 修改 | 檔名改成連結；畫哪個圖塊由地圖的格子決定 |
 | 函式不讀遊戲狀態，只用一張已載入換色表的 CH02 待命快照 | ghidra 0x4DCC6-0x4DD51 fd2_tile_blit_24x24_remap；src src/life/main.c:97-100 main | 保留 | 換色表在 `main` 開頭就載入 |
-| `dat` 讀進的 bytes 與 `fd2_load_dat_resource` 載入的相同 | repo tools/timing/timing.py:411-421；src src/rsrc/rsrc.c:33-69 fd2_load_dat_resource | 保留 | |
+| `dat` 讀進的 bytes 與 `fd2_load_dat_resource` 載入的相同 | repo tools/timing/timing.py:420-431；src src/rsrc/rsrc.c:33-69 fd2_load_dat_resource | 保留 | |
 | 圖塊 N 的位址是表的起點加位移表第 N 項；圖塊表 7 的 9、12、3、86 號是 0x1576、0x1BD2、0xA08、0x704B，圖塊表 25 的 38 號是 0x455F | ghidra 0x121F4-0x121F8 fd2_composite_battle_tile_map；src src/include/gfx.h:586-594；data FDSHAP.DAT[14]；data FDSHAP.DAT[50]；run 自寫腳本讀位移表，五個值都相同 | 修改 | 加上圖塊表 25 的圖塊 38 |
 | 目的緩衝區是另一個測試緩衝區 | repo tests/timing/tile_blit_24x24_remap.md；repo tools/timing/spec.md | 保留 | |
 

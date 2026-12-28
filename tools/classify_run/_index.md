@@ -5,7 +5,7 @@
 | 檔案 | 內容 | 誰在用 |
 | --- | --- | --- |
 | `plan.py` | `plan()`：點名、依共用尾段併組、以 [`tools/worklist/`](../worklist/_index.md) 排出單位與順序，並找出已 commit 的單位 | [`tools/rewrite_run/plan.py`](../rewrite_run/workflow.md) |
-| `unit.py` | 一個單位的待判斷清單、檢查與 commit；多個行程共用的檔案鎖 `commit_lock()` 也在這裡 | `plan.py`；`tools/rewrite_run/` 用它的檔案鎖與單位名稱規則；`tools/data_design/unit.py` 用它的檔案鎖與 commit 署名 |
+| `unit.py` | 一個單位的待判斷清單、檢查與 commit；多個行程共用的檔案鎖 `commit_lock()` 也在這裡 | `plan.py`；`tools/rewrite_run/` 用它的檔案鎖與單位名稱規則；`tools/data_design/unit.py` 用它的檔案鎖與 commit 署名；`tools/src_ghidra_refine/proto_asmalign_build.py` 用它的檔案鎖 |
 | `test_plan.py`、`test_unit.py` | 測試 | |
 
 紀錄改動之後的檢查是整批點名，指令見 [`rebuild_info/verification.md`](../../rebuild_info/verification.md)，不是這裡的 `unit.py check`。

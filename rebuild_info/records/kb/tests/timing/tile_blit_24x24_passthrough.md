@@ -20,10 +20,10 @@ commit：61a35d758
 | 一格重繪中畫圖塊與單位精靈的呼叫，由 `composite_battle_frame.md` 以 30 章的兩種計時快照計數 | repo tests/timing/composite_battle_frame.md；src src/gfx/rndscene.c:92-114 fd2_composite_battle_frame；ghidra 0x1220C fd2_composite_battle_tile_map；ghidra 0x1295A fd2_paint_char_sprite_at_world_pos | 保留 | 加上連結 |
 | 函式不讀遊戲狀態，只用一張 CH02 待命快照直接呼叫，確保四種命令都走到 | ghidra 0x4DEDA-0x4DF4B fd2_tile_blit_24x24_passthrough；run 以自寫的 Unicorn 腳本從原版 CH02 待命快照執行規格的 9 個驅動呼叫：四種命令的處理都走到 | 修改 | 選的不再只有精靈，補上圖塊 |
 | 畫單位精靈的呼叫者從精靈快取取串流 | ghidra 0x1292C-0x1295A fd2_paint_char_sprite_at_world_pos；ghidra 0x1CCFA-0x1CD0D fd2_composite_chars_with_spell_effect_overlay；ghidra 0x1AE65-0x1AE86 fd2_render_terrain_info_hud_panel | 修改 | 原來只列後兩個，像是只有它們；其他呼叫者（0x1295A、0x1DB36、0x2D05A、0x31FE5）也從快取取，改成舉例並補上最主要的一個 |
-| 精靈快取由 `fd2_load_map_sprites_to_cache` 從 FDICON.B24 讀入，與 `dat` 讀進的單張 bytes 相同 | ghidra 0x11019-0x111B9 fd2_load_map_sprites_to_cache；repo tools/timing/timing.py:411-421 | 保留 | |
+| 精靈快取由 `fd2_load_map_sprites_to_cache` 從 FDICON.B24 讀入，與 `dat` 讀進的單張 bytes 相同 | ghidra 0x11019-0x111B9 fd2_load_map_sprites_to_cache；repo tools/timing/timing.py:420-431 | 保留 | |
 | 目的緩衝區是另一個測試緩衝區 | repo tests/timing/tile_blit_24x24_passthrough.md；repo tools/emu/emu.py:89-90 | 保留 | |
 | 呼叫者傳的列距是 0x1C8、0x140、0x18 三種 | ghidra 0x31F63, 0x31FD2 fd2_render_recruitment_select_screen；ghidra 0x13A1E fd2_convert_battle_tiles_to_24px；ghidra 0x1294B fd2_paint_char_sprite_at_world_pos；ghidra 0x12787 fd2_blit_24x24_at_window_relative_pos；ghidra 0x2D01E fd2_render_town_screen；src src/include/gfx.h:47 | 修改 | 0x1C8 原寫「戰場工作區」，城鎮畫面也用同一塊工作區；招募畫面補上第二處 0x31FD2。由參數轉傳列距的呼叫者，逐一看過它們的呼叫端，傳的也只有這些值 |
-| 戰場圖塊以 `dat` 讀進整個圖塊表，bytes 與遊戲載入的相同 | repo tools/timing/timing.py:411-421；src src/rsrc/rsrc.c:33-69 fd2_load_dat_resource；data FDSHAP.DAT[50] | 修改 | 新增 |
+| 戰場圖塊以 `dat` 讀進整個圖塊表，bytes 與遊戲載入的相同 | repo tools/timing/timing.py:420-431；src src/rsrc/rsrc.c:33-69 fd2_load_dat_resource；data FDSHAP.DAT[50] | 修改 | 新增 |
 
 ## L7-15 8:83cf162946de
 
@@ -38,14 +38,14 @@ commit：61a35d758
 | 第 26 章的圖塊 38 在位移 0x455F、429 bytes，四種命令都有，一個隔點填色的長度是 2；這種圖塊共 5 個 | ghidra 0x4DF17-0x4DF19 fd2_tile_blit_24x24_passthrough；data FDSHAP.DAT[50]+0x455F；data FDSHAP.DAT[56]；data FDSHAP.DAT[58]；run 自寫腳本解碼 FDICON.B24 與 FDSHAP.DAT 的 33 份圖塊表；run 以自寫的 Unicorn 腳本從原版 CH02 待命快照執行規格的 9 個驅動呼叫：0x4DF19 的 `LOOP` 兩個方向都走到 | 修改 | 新增；原來列為沒有走到的情形 |
 | 圖塊 38 在第 26 章地圖的初始內容中有 7 格 | run 自寫腳本讀原版 CH26 待命快照的地圖，編號 38 的有 7 格 | 修改 | 新增 |
 
-## L17-20 3:de66c1bce1a9
+## L17-20 3:189aea92661d
 
 commit：61a35d758
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 以隔點填色結束的列，兩個檔都沒有 | ghidra 0x4DF1B-0x4DF1F fd2_tile_blit_24x24_passthrough；run 以自寫的 Unicorn 腳本從原版 CH02 待命快照執行規格的 9 個驅動呼叫：沒有執行到的只有 0x4DF1F；run 自寫腳本解碼兩個檔的全部圖像，沒有一個隔點填色在列尾 | 保留 |  |
-| 剩餘欄數繞回的列，兩個檔都沒有 | ghidra 0x4DF07-0x4DF09, 0x4DF1B-0x4DF1D, 0x4DF2E-0x4DF30, 0x4DF3D-0x4DF3F fd2_tile_blit_24x24_passthrough；run 自寫腳本：兩個檔每列的命令都剛好扣到 24 欄 | 修改 | 原來只寫 FDICON.B24，補上 FDSHAP.DAT |
+| 以隔點填色結束的列，單位精靈、戰場圖塊與游標圖都沒有 | ghidra 0x4DF1B-0x4DF1F fd2_tile_blit_24x24_passthrough；run 以自寫的 Unicorn 腳本從原版 CH02 待命快照執行規格的 9 個驅動呼叫：沒有執行到的只有 0x4DF1F；run 自寫腳本解碼兩個檔的全部圖像，沒有一個隔點填色在列尾；ghidra 0x1279C fd2_blit_24x24_at_window_relative_pos；data FDOTHER.DAT[1]；run 自寫腳本解碼游標圖 20 張，沒有隔點填色 | 修改 | 補上游標圖，它也由這個函式畫 |
+| 剩餘欄數繞回的列，單位精靈、戰場圖塊與游標圖都沒有 | ghidra 0x4DF07-0x4DF09, 0x4DF1B-0x4DF1D, 0x4DF2E-0x4DF30, 0x4DF3D-0x4DF3F fd2_tile_blit_24x24_passthrough；run 自寫腳本：兩個檔與游標圖（data FDOTHER.DAT[1]，20 張）每列的命令都剛好扣到 24 欄 | 修改 | 原來只寫 FDICON.B24，補上 FDSHAP.DAT 與游標圖 |
 
 ## L22-26 4:ba377cad0546
 

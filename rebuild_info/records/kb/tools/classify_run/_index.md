@@ -12,12 +12,12 @@ commit：23cb72da4
 | 程式仍被其他工具引用，不能刪除 | repo tools/rewrite_run/plan.py:56-72,448-450；repo tools/rewrite_run/rewrite_common.py:14-16,84-88；repo tools/data_design/unit.py:73-76,293,483,488 | 修改 | 新增；這是一次性流程工具，判斷要不要刪的結果是保留 plan.py 與 unit.py，刪除 classify.wf.js（理由見「刪除」） |
 | 不寫也不修改紀錄，Ghidra 只讀 | repo tools/classify_run/unit.py:95-109,148-160,221-265；repo tools/classify_run/plan.py:62-116 | 保留 | |
 
-## L5-9 5:31e7cf4ff6ba
+## L5-9 5:3d7b57f35ed1
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | plan() 點名、併共用尾段、排單位與順序、找出已 commit 的單位；由 tools/rewrite_run/plan.py 使用 | repo tools/classify_run/plan.py:44-50,62-116；repo tools/rewrite_run/plan.py:448-450 | 修改 | 原寫「每次啟動 workflow 前執行」；該 workflow 已沒有單位可派，現在的使用者是 rewrite_run |
-| unit.py 的內容與使用者：檔案鎖、單位名稱規則、commit 署名 | repo tools/classify_run/unit.py:52,56-61,187-218；repo tools/rewrite_run/rewrite_common.py:84-88；repo tools/rewrite_run/merge_queue.py:132；repo tools/data_design/unit.py:293,483,488 | 修改 | 補上被誰引用；原來看不出現在還有誰在用 |
+| unit.py 的內容與使用者：檔案鎖、單位名稱規則、commit 署名 | repo tools/classify_run/unit.py:52,56-61,187-218；repo tools/rewrite_run/rewrite_common.py:84-88；repo tools/rewrite_run/merge_queue.py:132；repo tools/data_design/unit.py:293,483,488；repo tools/src_ghidra_refine/proto_asmalign_build.py:63-73 | 修改 | 補上被誰引用；原來看不出現在還有誰在用 |
 | 兩份測試 | repo tools/classify_run/test_plan.py:1-8；repo tools/classify_run/test_unit.py:1-10 | 保留 | |
 
 ## L11-11 1:e7bb9c5d615d

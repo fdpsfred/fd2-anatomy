@@ -10,7 +10,7 @@ python tools/code_emit/build_test.py [--only SUBSTRING] [--timeout 300] [--poll 
 
 在 DOSBox-X 內編譯整個 `src/` 與全部測試檔，連結成 `TEST.EXE` 並執行，結果以 JSON 印出，同時寫到 `workspace/emit_drive/last_build.json`。每次都從頭編譯。需要 DOSBox-X 與 Watcom（位置可用環境變數 `WATCOM` 指定）。
 
-所有執行共用 `tests/OUT/`，開始時會清空它，所以同一個 checkout 不能同時跑兩份。
+所有執行共用 `tests/OUT/`，開始時會刪掉其中遊戲檔以外的檔案，所以同一個 checkout 不能同時跑兩份。
 
 | 旗標 | 作用 |
 |---|---|
