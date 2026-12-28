@@ -827,11 +827,9 @@ class RunTest(unittest.TestCase):
 
     def test_asm_steps_equal_and_c_steps_differ(self):
         # printed only, but the hand-assembly build executes the original's instructions
-        # (fd2_ani_decoder_set_target_buffer, each ANI case's first call, is no hand assembly)
         for name, rep in self.reports.items():
-            skip = 1 if name == "ani_decode" else 0
             for k, r in rep["compare"]["asm"].items():
-                self.assertEqual(r["steps"][0][skip:], r["steps"][1][skip:], "%s %s" % (name, k))
+                self.assertEqual(r["steps"][0], r["steps"][1], "%s %s" % (name, k))
         # the production build runs src/'s assembly versions: the same counts; the portable C
         # versions run more instructions on every case
         for k, r in self.reports["battle_frame_blits"]["compare"]["rebuild"].items():
