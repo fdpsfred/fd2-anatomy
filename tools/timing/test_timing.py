@@ -51,7 +51,7 @@ LIVE = {}
 SPECS = sorted((REPO / "tests" / "timing").glob("*.md"))
 SPECS = [p for p in SPECS if p.name != "_index.md"]
 # the specs that start from the battle snapshots: the CH02 counts below run on them; a spec on a
-# state snapshot taken to order is tested by tools/state_snap/test_state_snap.py
+# state snapshot taken to order is counted by no test here: run it with `timing.py count`
 BATTLE_SPECS = [p for p in SPECS if all(
     st in T.STATES for st, _ in T.parse_spec(p.read_text(encoding="utf-8"), str(p)).snapshots)]
 

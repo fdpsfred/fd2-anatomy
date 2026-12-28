@@ -3,13 +3,14 @@ snapshot specs, their checks and the original's cache (state_snap.py), the timin
 need (the frame: argument term, snapshot SPEC lines in timing, func_io and emu), and
 the step-1 measurement's bookkeeping (reach.py).
 
-    python tools/state_snap/test_state_snap.py -k Unit    # no DOSBox-X, no Ghidra
+    python tools/state_snap/test_state_snap.py -k Unit    # runs no DOSBox-X, no Ghidra
     python tools/state_snap/test_state_snap.py            # also real takes and counts
 
 The unit tests build their snapshots by hand: a code object with CALL instructions whose return
 addresses sit on a stack together with stale ones, globals the checks read, and a BIOS data area.
 The original's cache is kept in a temporary FD2_CACHE and the take replaced by one that writes
-files. The live test takes tests/timing/snap/battle_field_menu.md on the original (into a cache
+files; its fingerprint reads the DOSBox-X executable and the versions of clang and ld.lld, so both
+must be installed. The live test takes tests/timing/snap/battle_field_menu.md on the original (into a cache
 namespace of its own, emptied at start and end) and on the rebuild built from src/, counts
 fd2_close_cross_menu_with_slide from it on both sides, and opens it from tools/emu and
 tools/func_io; it needs DOSBox-X, Watcom, LLVM and Ghidra with FD2.LE open.

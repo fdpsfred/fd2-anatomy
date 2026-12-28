@@ -5,8 +5,8 @@ snapshot taken to order (state_snap.py).
 
 Every function a judge's record (rebuild_info/records/functions/) calls timing-sensitive or a
 calculation function is tracked (tools/timing, fingerprint seq) while the original runs, from each
-of its battle snapshots (every chapter, both states), the per-tick work of the loop the game rests in (REACH), and every
-count spec of tests/timing. A function counts as entered when CallCount.java logs a call of it (a
+of its battle snapshots (every chapter, both states), the per-tick work of the loop the game rests
+in (REACH), and every count spec of tests/timing that starts from battle snapshots only. A function counts as entered when CallCount.java logs a call of it (a
 returned one, or one still open when the driver stopped): the per-function instruction counts are
 not used, since they credit each instruction to the nearest entry below it and Watcom functions
 jump into epilogues shared with other functions. Then NoCallers.java tells which of them the
@@ -128,8 +128,8 @@ def entered(out_dir: Path) -> dict:
 
 
 def reach(chs: list, out_dir: Path = WORK / "reach") -> dict:
-    """Run the per-tick drivers on the original's battle snapshots, and every count spec of
-    tests/timing on the original, each tracking every timing-sensitive and calculation function;
+    """Run the per-tick drivers on the original's battle snapshots, and every count spec
+    existing_specs() gives on the original, each tracking every timing-sensitive and calculation function;
     -> {source: {function: [snapshots it was entered in]}}."""
     out_dir.mkdir(parents=True, exist_ok=True)
     targets = sorted(fn for fn, k in judged().items() if k & {"timing", "calc"})

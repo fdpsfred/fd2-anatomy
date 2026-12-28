@@ -17,8 +17,8 @@ snapshot is named after the spec's path in the repository (snap_name); a tool's 
 that path.
 
 Usage:
-  python tools/state_snap/state_snap.py take SPEC.md [--sides orig,rebuild]
-  python tools/state_snap/state_snap.py check SPEC.md [--sides orig,rebuild]
+  python tools/state_snap/state_snap.py take SPEC.md... [--sides orig,rebuild]
+  python tools/state_snap/state_snap.py check SPEC.md... [--sides orig,rebuild]
 """
 from __future__ import annotations
 
