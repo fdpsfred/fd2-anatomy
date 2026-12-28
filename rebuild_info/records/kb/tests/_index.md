@@ -47,12 +47,12 @@ commit：7eeffd694
 | 檔名 8.3；接近 1000 行時分成數字結尾的檔 | repo tests/naming.py:4-5,22-28；repo tests/where.py:24,52-85 | 修改 | 新增；`where.py` 的訊息叫人來這裡看分檔的做法，原來沒有寫 |
 | 新增或移除 .c 檔後用 `genbuild.py --apply`；不加時不寫入 | repo tests/genbuild.py:238-262；run `python tests/genbuild.py`：64 個 src 檔、3 個測試檔、exit 0；run 以 `genbuild.gen_all()` 比對四個檔，產生的內容與現況完全相同 | 修改 | 原只提測試檔，新增 src 檔也要執行 |
 
-## L41-57 16:99f9ea056075
+## L41-56 15:9776870ac7e6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | testmain.c 與 testglob.c 的用途 | repo tests/testmain.c；repo tests/testglob.c；run 測試建置的連結輸出有 70 個 redefinition 警告，都是 testglob.c 的替身 | 修改 | 刪去連結警告的說明，正本在 tools/code_emit/build_test.md |
-| testharn.h、blitprob.h 的用途；其他標頭沒有檔案引用 | repo tests/include/testharn.h；repo tests/testglob.c:4-8；run 在 repo 搜尋各標頭的 #include，只有這兩個被引用 | 修改 | 原只列 testharn.h |
+| testharn.h、blitprob.h 的用途 | repo tests/include/testharn.h；repo tests/testglob.c:4-8 | 修改 | 原只列 testharn.h |
 | genbuild.py 產生哪些內容 | repo tests/genbuild.py:1-24,217-246 | 修改 | 原把 genbuild、naming、where 三支並列成產生建置檔的程式；只有 genbuild 會產生，另兩支各有用途 |
 | naming.py、where.py 的用途 | repo tests/naming.py:1-6；repo tests/where.py:88-98；run `python tests/where.py nope.c`：exit 1 | 修改 | 同上一列 |
 | build.bat 與 test.lnk | repo tests/build.bat；repo tests/test.lnk | 修改 | 原沒有自己的一列 |

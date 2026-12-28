@@ -35,12 +35,6 @@ def runner_name(domain, stem, part, nparts):
     return 'run_%s_%s%s_tests' % (domain, stem, suffix)
 
 
-def fixhdr(domain):
-    """8.3-safe basename stem (<=8 chars) for a domain's shared fixture header.
-    e.g. 'battle' -> 'battlfix' (battlfix.h)."""
-    return domain[:5] + 'fix'
-
-
 def obj_stem(fstem, reserved):
     """A unique <=8-char object stem for a test leaf filename stem. Trailing
     digits (split parts) are preserved so anisumm1/anisumm2 stay distinct.

@@ -44,7 +44,6 @@ python tools/code_emit/build_test.py
 | `testglob.c` | 連結用的替身函式與共用的全域變數 |
 | `include/testharn.h` | 測試用的巨集（`RUN_TEST`、`ASSERT_EQ` 等） |
 | `include/blitprob.h` | `testglob.c` 使用的探測圖塊 |
-| `include/` 的其他標頭 | 沒有檔案引用的舊測試資料 |
 | `genbuild.py` | 掃描 `src/` 與 `tests/`，產生 `build.bat`、`test.lnk`、`testmain.c` 中呼叫測試的兩段，以及 `dosbox.conf` 中設定編譯器的各行。這些內容不要手改 |
 | `naming.py` | `genbuild.py` 與 `where.py` 共用的命名規則 |
 | `where.py` | 查 `src/` 的檔對應哪個測試檔；`src/` 下沒有的檔會拒絕 |

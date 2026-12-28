@@ -74,14 +74,14 @@ class Unit(unittest.TestCase):
         suites = ["battle/btlrng.c", "save/savechk.c"]
         paths = ["src/include/battle.h", "src/include/sub/x.h", "src/battle/battle.c",
                  "tests/testglob.c", "tests/testmain.c", "tests/battle/btlrng.c",
-                 "tests/include/battlfix.h", "tests/build.bat", "tests/dosbox.conf",
+                 "tests/include/testharn.h", "tests/build.bat", "tests/dosbox.conf",
                  "tests/test.lnk", "tests/genbuild.py",
                  "tests/timing/fd2_x.md", "tests/emu/fd2_y.md", "tests/play/a.c",
                  "tests/_index.md", "rebuild_info/records/review/fd2_x.md", "tools/x.py"]
         self.assertEqual(U.test_build_inputs(paths, suites),
                          ["src/include/battle.h", "src/include/sub/x.h",
                           "tests/battle/btlrng.c", "tests/build.bat", "tests/dosbox.conf",
-                          "tests/genbuild.py", "tests/include/battlfix.h", "tests/test.lnk",
+                          "tests/genbuild.py", "tests/include/testharn.h", "tests/test.lnk",
                           "tests/testglob.c", "tests/testmain.c"])
         self.assertEqual(U.test_build_inputs(["src/battle/battle.c"], suites), [])
 

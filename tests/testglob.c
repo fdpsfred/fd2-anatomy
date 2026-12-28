@@ -79,15 +79,15 @@ uint32 g_sfx_last_handle = 0;
  * the normal play path) -> that is the host-observable per-call counter
  * (g_play_sfx_with_handle_calls / g_dlg_blink_calls). On the normal path it
  * then calls AIL_set_sample_address(handle, base+off(id), end(id)-off(id)):
- * caller tests stage a sfx bank (audiofix_make_bank) whose per-id offsets are
- * laid out so that length == sfx_id and start == base + off(id). The spy
+ * a sfx bank whose per-id offsets give length == sfx_id lets the spy read the
+ * id back. The spy
  * therefore records the recovered sfx id in g_sfx_last_id / g_sfx_id_log (the
  * captured length) and the resolved sample start in g_sfx_last_arg_a. The
  * loop_count argument is recovered from AIL_set_sample_loop_count
- * (g_sfx_last_arg_c). See audiofix.h for the exact (triangular) offset layout.
+ * (g_sfx_last_arg_c).
  *
  * Gate note: a caller test that wants the SFX to actually fire must enable the
- * two driver flags + clear the cinematic flag; audiofix_enable_sfx() does this. */
+ * two driver flags + clear the cinematic flag. */
 int g_ail_stop_sample_calls = 0;
 int g_ail_init_sample_calls = 0;
 int g_ail_set_sample_addr_calls = 0;
@@ -1269,10 +1269,7 @@ int g_cast_status_cure_calls = 0;
  * increment it now). */
 int g_cast_status_via_d1b_calls = 0;
 /* fd2_render_mini_char_status_panel @ 0x18c6d: now emitted for real in
- * src/gfx/rndstat.c and linked. Its callers' tests (fd2_flash_char_hit_sprite
- * in tests/battle/battle2.c) drive the real painter via the shared mini-panel
- * fixture (tests/include/minipfix.h) and observe the forwarded buf/char through
- * the real background blit + sleep-indicator digit, so no stub/spy is kept. */
+ * src/gfx/rndstat.c and linked, so no stub/spy is kept. */
 /* fd2_tick_walk_step_footstep_sfx: now in anim.c */
 /* fd2_run_full_turn_cycle: now emitted in src/battle/btl_turn.c */
 /* fd2_enemy_turn_action_dispatcher: now in btl_ai.c */
@@ -1574,10 +1571,7 @@ void bf_capture_tilemap(void)
 
 /* fd2_settings_menu_input_step is now a real emitted function
  * (src/ui_menu/menucfg.c); its former stub and the g_settings_* seam variables
- * were removed. Tests that drive a menu loop (fd2_game_options_menu_loop,
- * fd2_field_command_menu_loop) now stage real scancodes into the BIOS keyboard
- * ring via tests/include/menufix.h, so the real input-step path (which reads
- * the key through the real fd2_wait_input_with_dialog_repaint) runs end to end.
+ * were removed.
  * fd2_open_cross_menu_with_slide / fd2_close_cross_menu_with_slide
  * are likewise real; tests observe g_blitsetup_calls (16 corner blits each) to
  * confirm the dialog opened/closed. */
