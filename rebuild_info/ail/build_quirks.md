@@ -1,37 +1,43 @@
-# AIL 相關的 build / runtime quirks
+# 音效程式庫的建置與執行陷阱
 
-AIL audio driver 與 AIL `.obj` 重組專屬的 Watcom 9.5a / DOSBox-X 陷阱。重建任何 FD2 object 共通的
-低階 toolchain 陷阱（宣告的位置 / 8.3 檔名 / batch / rename / DOS4GW 啟動 / 符號定義兩次）見
-`../build_test/toolchain_quirks.md`。
+重組 AIL 程式庫的目的檔，以及在 DOSBox-X 中執行使用 AIL 的程式時要注意的事。編譯、連結任何目的檔都會遇到的陷阱見
+[`toolchain_quirks.md`](../build_test/toolchain_quirks.md)。
 
-## BLASTER env 必須匹配 SB conf IRQ
+## 模擬音效卡的設定
 
-DOSBox-X SB16 IRQ 由 `[sblaster] irq=N` 決定。AIL SB-class driver 在
-`AIL_install_DIG_INI` 走 BLASTER env autodetect（INI 內 IRQ=-1）。
-`BLASTER` 的 `IN` 必須匹配 conf IRQ，否則 PCM playback silent fail。
+遊戲的 `DIG.INI` 指定 `SB16.DIG` 與 I/O 位址 0x220，所以 DOSBox-X 要模擬 Sound Blaster 16，位址也是 0x220：
 
 ```
-[sblaster] sbtype=sb16 sbbase=220 irq=5 dma=1 hdma=5
-set BLASTER=A220 I5 D1 H5 P330 T6
+[sblaster]
+sbtype=sb16
+sbbase=220
+irq=5
+dma=1
+hdma=5
 ```
 
-86Box 等其他 emulator 的 IRQ 可能不同（如 IRQ 7），調整 BLASTER 的 `I` 即可。
-（API 層的 IRQ autodetect 行為見 `public_api_semantics.md`。）
+`irq`、`dma`、`hdma` 不必配合 `BLASTER` 環境變數：`SB16.DIG` 直接從音效卡讀出 IRQ 與 DMA，而且上面的 I/O 位址通過檢查時，程式庫不會去讀
+`BLASTER`。模擬的 IRQ 是 5 時，`BLASTER` 寫 `I5` 或 `I7` 都實測有聲音（`python tools/snd_kbd_diag/run_sfxdiag.py 7`，參數是 `BLASTER` 的 `I`）。
+設定的完整來源與檢查方式見 [`public_api_semantics.md`](public_api_semantics.md#硬體設定的來源)。
 
-## DOSBox-X 對 AIL_DEBUG long path 不友善
+DOSBox-X 以 `-silent` 執行時沒有音效卡，兩個安裝函式都傳回 0。要測試音效就不能加這個參數。
 
-AIL_startup 兩條路徑（`getenv("AIL_DEBUG")` 有無設定）都會呼叫
-`AIL_internal_init_runtime_defaults`，它最後跳到 `AIL_internal_install_timer_isr`，透過 `INT 21h ax=2508h` 安裝 master timer ISR
-（`AIL_internal_timer_isr_master @ 0x3e73e`，掛 INT 08 vector）並 program PIT——此步**非
-log-path 專屬**。set `AIL_DEBUG` 的 long path **額外**開 log 檔、並用
-`AIL_internal_register_timer_inner`（非 INT 21h）註冊一個 100Hz soft log timer
-（callback `AIL_internal_log_timer_tick @ 0x378e0`）。DOSBox-X DPMI host 在 long path 的
-額外 log timer / log I/O 活動上觸發 GP fault（master ISR 本身兩路都裝、short path 亦有）。
+## `AIL_DEBUG` 的呼叫紀錄
 
-解法：不 set `AIL_DEBUG` env，AIL_startup 走 short path（仍裝 master ISR，只跳過 log timer
-與 log 檔活動）。
+把環境變數 `AIL_DEBUG` 設成檔名，程式庫就會把公開函式的呼叫寫進這個檔案；再設 `AIL_SYS_DEBUG` 會連內部的呼叫也寫。寫入的條件見
+[`inventory.md`](inventory.md#公開函式的-log)。兩種設定都實測過：在 DOSBox-X 中安裝驅動程式、播放音效都正常，可以用來查音效的問題。
 
-## wlib 9.5a record buffer 限制
+有沒有設定，`AIL_startup` 都會呼叫 `AIL_internal_init_runtime_defaults`（0x3F959），由 `AIL_internal_install_timer_isr`（0x3E92C）安裝計時器中斷的處理函式
+`AIL_internal_timer_isr_master`（0x3E73E）。有設定而且檔案打得開時，只多了寫檔，以及一個 100 Hz 的計時器：它呼叫 `AIL_internal_log_timer_tick`（0x378E0），
+計算紀錄中的時間。
 
-wlib 9.5a 對 EXTDEF / PUBDEF32 record buffer 有 ~1KB 限制。
-`omf_writer.py` 對 payload ≥1000B 自動切多個 record（AIL `.obj` 重組 pipeline 用）。
+## WLIB 的紀錄長度上限
+
+WLIB 9.5a 不能處理太長的 OMF 紀錄。以內容長度不同的紀錄實測：
+
+| 紀錄 | 成功的最大長度 | 失敗的最小長度 | 失敗時 |
+|---|---|---|---|
+| EXTDEF | 4200 bytes | 5000 bytes | `Error! Unexpected end of file encountered`，不產生程式庫 |
+| PUBDEF32 | 4100 bytes | 6000 bytes | 先出現 `Redefinition of symbol` 警告，也不產生程式庫 |
+
+兩個長度之間沒有測。`tools/ail_extract/omf_writer.py` 把這兩種紀錄的內容切成每筆最多 1000 bytes，遠低於上限。
