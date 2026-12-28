@@ -43,7 +43,7 @@ commit：3d0dad371
 | `from` 的每個不同呼叫是一個案例，一個函式一行，三種參數處理，每個參數都要列 | repo tools/func_io/func_io.py:154-165,316-342；run 以原版 CH02 顯示移動範圍快照跑 `battle_frame_blits.md` 的 `log`，記到 128 次呼叫，去掉重複並加上變體後是 96 個案例 | 保留 | |
 | `vary` 只能用在 `value` 參數，從 0 起算，每個值各跑一次 | repo tools/func_io/func_io.py:166-169,237-242,344-347；run 同上，每個 `fd2_rle_blit_sprite` 案例都多出 `arg5` 的兩個變體 | 保留 | |
 
-## L30-42 12:98d471bca012
+## L30-42 12:948d5dde7cf5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -54,7 +54,7 @@ commit：3d0dad371
 | `call` 的參數只能是數字與 `bufN` 相加 | repo tools/func_io/func_io.py:118,214-217,262-264；run `parse_spec` 拒絕 `call f &x` | 保留 | |
 | `bda` 的範圍 | repo tools/timing/timing.py:272-291；run `parse_spec` 接受 0x400 與 0x4FF，拒絕 0x3FF 與跨出 0x4FF 的兩個 byte | 保留 | |
 | `set` 只接受 `data_fd2_` 開頭，整段在該全域內 | repo tools/timing/timing.py:292-310；run `parse_spec` 拒絕 `set foo 1`，`set_address` 在原版、`rebuild`、`c` 三邊都接受 `data_fd2_shared_rng_seed` 的 2 bytes、拒絕 40 bytes | 保留 | |
-| `ani` 逐格寫入原始資料並以（區塊數, 緩衝區）呼叫；沒有原始資料的畫格不寫入，照樣呼叫 | repo tools/func_io/func_io.py:220-223,372-378；repo tools/timing/timing.py:424-441 | 修改 | 補上沒有原始資料的畫格怎麼處理 |
+| `ani` 逐格寫入原始資料並以（區塊數, 緩衝區）呼叫；沒有原始資料的畫格不寫入，照樣呼叫 | repo tools/func_io/func_io.py:220-223,372-378；repo tools/timing/timing.py:424-441 | 修改 | 補上沒有原始資料的畫格怎麼處理，以及編號從 0 起算（`ani_frames` 讀 編號×4+6 的位移） |
 
 ## L44-44 1:a5e01c188d63
 

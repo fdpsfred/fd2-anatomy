@@ -45,13 +45,13 @@ commit：2bd9a0c0d
 | 堆疊與程式碼區的讀寫不記錄 | repo tools/func_io/func_io.py:497-514；repo tools/func_io/FuncIo.java:78-81,97,107 | 修改 | 原來沒寫，補上比對不到的範圍 |
 | 寫到 RAM 之後而不在宣告的緩衝區內不會被發現 | repo tools/func_io/FuncIo.java:107,129-133；repo tools/func_io/func_io.py:519-522 | 修改 | 原來沒寫；這種寫入既不進寫入清單，也不在任何雜湊範圍內 |
 
-## L25-32 7:caf281257a1d
+## L25-32 7:edfdf8fc23c5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 這些情形讓案例失敗，印出時以 `!` 開頭 | repo tools/func_io/func_io.py:718-735,811-812 | 修改 | 原寫都是因為輸入不同或不明；第一列是呼叫沒有執行完，不是輸入的問題 |
 | `ran N/M calls`：各狀態的意思，後面的呼叫不執行 | repo tools/func_io/FuncIo.java:242-248,304-323,332；repo tools/func_io/func_io.py:698-701；repo tools/func_io/test_func_io.py:277-303 | 修改 | 原寫「有 `IN` 的函式」無法驗收；只有執行到才會停，而且 `INT` 也一樣 |
-| `read N buffer bytes` 的原因 | repo tools/func_io/FuncIo.java:92-96；repo tools/func_io/func_io.py:349-357,518-522,702-703；repo tools/func_io/test_func_io.py:255-259 | 修改 | 補上 `file` 的檔案不夠長也會發生 |
+| `read N buffer bytes` 的原因 | repo tools/func_io/FuncIo.java:92-96；repo tools/func_io/func_io.py:349-357,518-522,702-703；repo tools/func_io/test_func_io.py:255-259 | 修改 | 補上 `file` 的檔案不夠長，以及讀到 RAM 之後、不屬於任何宣告緩衝區的位址也會發生 |
 | `read RAM no name covers`：BIOS 資料區以 `bda` 提供，堆積改用緩衝區 | repo tools/func_io/func_io.py:366-369,443-457,722-724；repo tools/func_io/test_func_io.py:224-239 | 修改 | 補上訊息最多列出 6 個位址 |
 | `input`：兩邊的遊戲資料不同，以 `set` 寫入或宣告 `pointer` | repo tools/func_io/func_io.py:481-494,725-734；repo tools/func_io/test_func_io.py:731-758 | 修改 | 補上只有一邊讀時與另一邊快照中的值比 |
 

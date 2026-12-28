@@ -27,7 +27,7 @@
 | 訊息 | 處理 |
 | --- | --- |
 | `ran N/M calls, status …` | `maxsteps`：等 tick 的迴圈，或上限不夠；`swi`、`io`：執行到 `INT` 或 `IN`，模擬器沒有東西能回應，會執行到它們的函式無法用這個工具驗收；`fault`、`error`：模擬器做不到的指令或存取。後面的呼叫不執行 |
-| `read N buffer bytes the case did not provide` | `copy`、`snap` 的長度或 `file` 的檔案不夠長，或讀了 `empty` 緩衝區中還沒寫入的部分 |
+| `read N buffer bytes the case did not provide` | `copy`、`snap` 的長度或 `file` 的檔案不夠長，讀了 `empty` 緩衝區中還沒寫入的部分，或讀到 RAM 之後、不屬於任何宣告緩衝區的位址 |
 | `read RAM no name covers: …` | 讀到沒有名稱的位址，最多列出 6 個。是 BIOS 資料區就以 `bda` 提供；是快照中的堆積時，把那個指標改成緩衝區 |
 | `input 名稱+位移: … \| …` | 兩邊的遊戲資料不同；只有一邊讀時，與另一邊快照中的值比。由計時器推進的以 `set` 寫入；是指標的宣告 `pointer` |
 
