@@ -1,8 +1,9 @@
 """Worktrees and the merge queue of stage 3.
 
     python tools/rewrite_run/merge_queue.py worktree add    --unit U [--mainline main] [--path DIR]
-    python tools/rewrite_run/merge_queue.py worktree remove --unit U [--force]
-    python tools/rewrite_run/merge_queue.py submit --unit U [--behavior-fix] [--static-only FUNC=REASON]...
+    python tools/rewrite_run/merge_queue.py worktree remove --unit U [--mainline main] [--force]
+    python tools/rewrite_run/merge_queue.py worktree procs  --unit U [--path DIR]
+    python tools/rewrite_run/merge_queue.py submit --unit U [--mainline main] [--behavior-fix] [--static-only FUNC=REASON]...
                                                    [--layer2-pending FUNC=CALLEE]... [--gates-rerun]
     python tools/rewrite_run/merge_queue.py merge  --unit U [--mainline main] [--main-dir DIR] [--worktree DIR]
     python tools/rewrite_run/merge_queue.py times  [--by unit|step]
@@ -11,7 +12,7 @@
 
 worktree add makes the unit's git worktree (default <repo>/../fd2-anatomy-wt/<U>) on branch
 rewrite/<U> at the mainline tip; remove takes it away with the branch (a branch not merged into the
-mainline only with --force).
+mainline only with --force); procs lists the processes still running in it (exit 1 when there is one).
 
 submit (in the worktree, when the rewriter's gates passed and everything is committed): builds this
 checkout (tools/fd2_build/build_fd2.py, the assembly alignment gate included), compares it with the
