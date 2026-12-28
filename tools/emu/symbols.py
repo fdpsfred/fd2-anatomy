@@ -7,8 +7,9 @@ names every byte inside it (inner labels lose: the containing data wins); a labe
 defined data names the bytes up to the next item. A rebuild's table comes from its wlink map
 (segment number = LE object number): code-object symbols are functions, the others data items,
 each extending to the next symbol of its object but never past the length the original's defined
-data of the same name has (file-level statics are not in a map, so the gap after a symbol may hold
-a table the map does not name).
+data of the same name has (the map also lists file-level statics, marked `s`; MAP_SYM leaves them
+out, and constants the compiler generated are in no map, so the gap after a symbol may hold a table
+this table does not name).
 """
 from __future__ import annotations
 
