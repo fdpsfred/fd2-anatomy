@@ -309,7 +309,7 @@ Ghidra 的 `battle_tile_mask`、`equipped_slot_result`、`melee_rule`、`weapon_
 | local:fd2_recompute_runtime_char_total_stats:slot_iter | 0x8 | 1 | (int)INVENTORY_SLOT_COUNT | 0001149b-000114aa | 逐格迴圈上限（有號 JGE） |
 | m:b:param:fd2_compute_combat_panel_screen_pos#0+0x0 | 0x13f | 1 | (int)SCREEN_WIDTH - 1 | 0001ec8c-0001ec98 | 氣泡右緣與畫面最右一欄比較（有號 JLE） |
 | m:b:param:fd2_compute_combat_panel_screen_pos#0+0x4 | 0xc7 | 1 | (int)SCREEN_HEIGHT - 1 | 0001eca2-0001ecb5 | 氣泡下緣與畫面最下一列比較（有號 JLE） |
-| m:b:ptr:f:runtime_char[]+0x3 | 0x2 | 1 | (int)FACING_UP | 0001ec70-0001ec77 | 面向小於向上（向下、向左）時氣泡放在角色上方（有號 JGE） |
+| m:b:ptr:f:runtime_char[]+0x3 | 0x2 | 1 | FACING_UP | 0001ec70-0001ec77 | 面向小於向上（向下、向左）時氣泡放在角色上方（有號 JGE） |
 | m:b:ptr:f:runtime_char[]+0x8 | 0x1c | 1 | CHAR_DAKSE | 0001effe-0001f005 | 攻擊方 char_id 是達克塞時也加等級，與 0x2A239 相同 |
 | m:f:battle_tile.flags | 0x1f | 1 | BATTLE_TILE_EVENT_MASK | 00012e6d-00012e79 | 格事件編號遮罩 |
 | m:f:battle_tile.tile_word | 0x3 | 1 | BATTLE_TILE_ID_MASK | 00012e67-00012e76 | 圖塊編號遮罩 0x3FF（編譯器只對高 byte AND 0x3） |
@@ -363,7 +363,7 @@ Ghidra 的 `battle_tile_mask`、`equipped_slot_result`、`melee_rule`、`weapon_
 | I:0001df19:1 | MELEE_DISTANCE | abs(X 差)+abs(Y 差) 必須等於 1：近身攻擊的距離 |
 | I:0001df2c:1 | EQUIPPED_SLOT_NONE | fd2_find_equipped_item_by_kind 找不到符合的已裝備格時的回傳值 −1 |
 | I:0001df4b:1 | (int)MELEE_DISTANCE | 武器 range_min 與近身距離比較：反擊要求等於、普通攻擊要求不大於（有號 JG） |
-| I:0001ec74:1 | (int)FACING_UP | 面向小於向上（向下、向左）時氣泡放在角色上方（有號 JGE） |
+| I:0001ec74:1 | FACING_UP | 面向小於向上（向下、向左）時氣泡放在角色上方（有號 JGE） |
 | I:0001ec91:1 | (int)SCREEN_WIDTH - 1 | 氣泡右緣與畫面最右一欄比較（有號 JLE） |
 | I:0001eca8:1 | (int)SCREEN_HEIGHT - 1 | 氣泡下緣與畫面最下一列比較（有號 JLE） |
 | I:0001ee50:1 | WEAPON_POISON_TURNS_SPREAD | 武器中毒回合數的取值個數，亂數有號取餘數的除數 |
