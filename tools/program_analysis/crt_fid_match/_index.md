@@ -18,6 +18,8 @@ python tools/program_analysis/crt_fid_match/gen_matched_sources.py --check
 
 `--stdout` 把內容印在畫面上，不寫檔。
 
+「沒有列入的程式庫函式」一節取自 `data/unlisted_functions.json`。其中的位址與名稱和 `ghidra_snapshot/functions.txt` 不符，或函式已經列在 `lookup_9.5a.json` 時，三種用法都列出不符的項目並 exit 1，不寫檔。
+
 ## 檔案
 
 準備目的檔（`.obj`）：
@@ -49,7 +51,8 @@ python tools/program_analysis/crt_fid_match/gen_matched_sources.py --check
 | `find_crt_to_nongame_calls.py` | 列出已辨識的 CRT 函式所呼叫、但不在對照表中的函式，用來找出漏掉或認錯的項目 |
 | `data/observations_all.json` | 判斷者讀組語後寫下的觀察紀錄，`build_final_lookup.py` 的輸入 |
 | `gen_matched_sources.py` | 產生來源表，見上一節 |
-| `test_crt_fid_match.py` | 準備目的檔的腳本與 `find_crt_to_nongame_calls.py` 的測試，讀 Watcom 9.5a 的程式庫，不需要 Ghidra |
+| `data/unlisted_functions.json` | 沒有列入來源表的程式庫函式，`gen_matched_sources.py` 的輸入 |
+| `test_crt_fid_match.py` | 準備目的檔的腳本、`find_crt_to_nongame_calls.py` 與 `gen_matched_sources.py` 的測試，讀 Watcom 9.5a 的程式庫，不需要 Ghidra |
 
 ## 重新辨識的步驟
 

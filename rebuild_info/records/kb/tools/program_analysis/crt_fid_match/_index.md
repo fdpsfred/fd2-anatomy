@@ -10,13 +10,18 @@ commit：3d0dad371
 | 資料夾的用途與結論所在的文件 | repo tools/program_analysis/crt_fid_match/ghidra_scripts/FidQuery.java；repo tools/program_analysis/crt_fid_match/gen_matched_sources.py；repo rebuild_info/crt/fid_match.md | 修改 | 原寫「分兩段：建資料庫、產出可信的對照表」；資料夾還負責產生來源表，而且產出的不是正式的對照表 |
 | 腳本不能重新產生現在的 `lookup_9.5a.json` | repo tools/program_analysis/crt_fid_match/build_final_lookup.py；run 以現有的 9.5a 查詢結果重跑 build_crt_lookup.py 與 build_final_lookup.py，得到 127 筆，都在正式檔中，正式檔有 204 筆，多 77 筆，重跑的輸出只有 name、current_name、score、body_size、source_obj、verified、aliases 七欄 | 修改 | 原寫 build_final_lookup.py 產出最終對照表，每筆的 verified 可以是 byte_match；腳本從來不寫 byte_match，也不寫 source_libs、source_summary、notes |
 
-## L7-19 9:4ef76e88dc7a
+## L7-21 10:1b67c56c1028
+
+commit：be492d71e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 重新產生、`--check`、`--stdout`，說明文字也在產生器裡 | repo tools/program_analysis/crt_fid_match/gen_matched_sources.py；run `gen_matched_sources.py --check`，印出一致，exit 0，`--stdout` 印出全文。不一致時 exit 1 是看程式碼 | 修改 | 原寫「表格內容全由 JSON 產生」；說明文字寫在腳本的 HEAD、TAIL、NOTES，要改文字就改腳本 |
+| 重新產生、`--check`、`--stdout`，說明文字也在產生器裡 | repo tools/program_analysis/crt_fid_match/gen_matched_sources.py；run `gen_matched_sources.py --check`，印出一致，exit 0，`--stdout` 印出全文。不一致時 exit 1 是看程式碼 | 修改 | 原寫「表格內容全由 JSON 產生」；說明文字寫在腳本的 HEAD、UNLISTED_TEXT、NOTES，要改文字就改腳本 |
+| 沒有列入的函式取自資料檔，與快照或對照資料檔不符時 exit 1、不寫檔 | repo tools/program_analysis/crt_fid_match/gen_matched_sources.py；repo tools/program_analysis/crt_fid_match/data/unlisted_functions.json；repo tools/program_analysis/crt_fid_match/test_crt_fid_match.py；run `python tools/program_analysis/crt_fid_match/test_crt_fid_match.py`，名稱不符與已列入的情形都通過 | 修改 | 新增；這些函式原來寫死在腳本中，沒有核對 |
 
-## L21-52 26:f739441eb4ee
+## L23-55 27:de6841020c44
+
+commit：be492d71e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -24,9 +29,10 @@ commit：3d0dad371
 | 五支 Ghidra 腳本的參數與用途 | repo tools/program_analysis/crt_fid_match/ghidra_scripts/FidImportBatch.java；repo tools/program_analysis/crt_fid_match/ghidra_scripts/FidAnalyzeAll.java；repo tools/program_analysis/crt_fid_match/ghidra_scripts/FidPopulate.java；repo tools/program_analysis/crt_fid_match/ghidra_scripts/FidQuery.java；repo tools/program_analysis/crt_fid_match/ghidra_scripts/FidWipeFolder.java | 修改 | 原來沒有寫參數；補上 |
 | `FD2.LE` 的語言是 `x86:LE:32:watcom` | run Ghidra MCP `get_current_program_info`，language 是 x86:LE:32:watcom | 保留 | |
 | 整理查詢結果的腳本與資料檔 | repo tools/program_analysis/crt_fid_match/compare_results.py；repo tools/program_analysis/crt_fid_match/build_crt_lookup.py；repo tools/program_analysis/crt_fid_match/build_final_lookup.py；repo tools/program_analysis/crt_fid_match/find_crt_to_nongame_calls.py；repo tools/program_analysis/crt_fid_match/data/observations_all.json | 修改 | 原來沒有列 data/ 中的檔案；補上，步驟移到後面的章節 |
-| `test_crt_fid_match.py` 的用途與需要的東西 | repo tools/program_analysis/crt_fid_match/test_crt_fid_match.py；run `python tools/program_analysis/crt_fid_match/test_crt_fid_match.py`，5 項通過 | 修改 | 新增的測試 |
+| `data/unlisted_functions.json` 的內容與用途 | repo tools/program_analysis/crt_fid_match/data/unlisted_functions.json；repo tools/program_analysis/crt_fid_match/gen_matched_sources.py | 修改 | 新增的資料檔 |
+| `test_crt_fid_match.py` 的用途與需要的東西 | repo tools/program_analysis/crt_fid_match/test_crt_fid_match.py；run `python tools/program_analysis/crt_fid_match/test_crt_fid_match.py`，11 項通過，不需要 Ghidra | 修改 | 新增的測試 |
 
-## L54-82 23:a0e47aaeaa52
+## L57-85 23:a0e47aaeaa52
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -37,7 +43,7 @@ commit：3d0dad371
 | `--in-place` 與 `--out-dir` 的差別，`--out-dir` 會寫出全部的 `.obj` | repo tools/program_analysis/crt_fid_match/omf_patch_segdef.py | 修改 | 原來沒有寫 |
 | 沒有收入 `CLIB3R` | repo rebuild_info/crt/lookup_9.5a.json；run source_libs 中只出現 CLIB3S、MATH387R、MATH387S、MATH3R、MATH3S、EMU387 | 修改 | 原來沒有說明來源不含 CLIB3R |
 
-## L84-90 5:3f3a71fb2194
+## L87-93 5:3f3a71fb2194
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -46,7 +52,7 @@ commit：3d0dad371
 | `FidImportBatch.java` 會略過已經有的檔案 | repo tools/program_analysis/crt_fid_match/ghidra_scripts/FidImportBatch.java；ext Ghidra 12.1.2 的 Loaded.save（沿用匯入檔的檔名）；run 在 Ghidra 中先匯入編號 0～3 的 4 個，再執行 0～9，匯入 6 個、略過 4 個，第三次執行匯入 0 個、略過 10 個 | 修改 | 原來沒有寫；腳本現在以 `<key>.obj` 判斷是否已存在 |
 | `FidQuery.java` 會移除使用者加入的 `.fidb` | repo tools/program_analysis/crt_fid_match/ghidra_scripts/FidQuery.java；ext Ghidra 12.1.2 的 FidFileManager.getUserAddedFiles 與 removeUserFile | 修改 | 原來沒有寫；結束時只恢復啟用狀態，不會加回清單 |
 
-## L92-118 20:b75f4fe91d58
+## L95-121 20:b75f4fe91d58
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -56,7 +62,7 @@ commit：3d0dad371
 | `REJECT` 的作用、理由的去處、只對低分的項目有效 | repo tools/program_analysis/crt_fid_match/build_final_lookup.py；run 重跑時 4 筆被排除，理由都在 verify_rejected_debug.md 的內容中 | 修改 | 原寫可以覆寫 PASS 的結果，理由寫在 notes；程式只在低分的清單檢查 REJECT，被排除的項目不在對照表中，也就沒有 notes |
 | 沒有觀察紀錄的低分項目也會收錄 | repo tools/program_analysis/crt_fid_match/build_final_lookup.py | 修改 | 原寫腳本依觀察紀錄決定收錄與否；程式找不到紀錄時照樣收錄成 manual |
 
-## L120-130 7:bc2ba2e70f10
+## L123-133 7:bc2ba2e70f10
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

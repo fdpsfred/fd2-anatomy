@@ -4,7 +4,9 @@
 
 Needs neither Ghidra nor any Watcom program. Writes to workspace/crt_fid_match_test/, which it
 clears first."""
+import contextlib
 import hashlib
+import io
 import json
 import os
 import shutil
@@ -101,6 +103,60 @@ class Callees(unittest.TestCase):
             with self.assertRaises(SystemExit) as e:
                 f.main()
         self.assertIn("limit", str(e.exception))
+
+
+class MatchedSources(unittest.TestCase):
+    """gen_matched_sources.py: the library functions the table leaves out (data/unlisted_functions.json)
+    against the Ghidra snapshot and the lookup file."""
+
+    def setUp(self):
+        import gen_matched_sources as g
+        self.g = g
+        self.unlisted = json.loads(g.UNLISTED.read_text(encoding="utf-8"))
+
+    def check(self, unlisted):
+        """Exit code of --check with the data file replaced, and what it printed to stderr."""
+        path = OUT / "unlisted.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(unlisted, ensure_ascii=False), encoding="utf-8")
+        err = io.StringIO()
+        with mock.patch.object(self.g, "UNLISTED", path), mock.patch.object(sys, "argv", ["gen", "--check"]), \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+            return self.g.main(), err.getvalue()
+
+    def test_the_document_is_up_to_date(self):
+        self.assertEqual(self.check(self.unlisted), (0, ""))
+
+    def test_a_name_ghidra_does_not_have_there_is_reported(self):
+        for part in (self.unlisted["functions"][0], self.unlisted["static_example"]):
+            old, part["name"] = part["name"], "crt_other_name"
+            rc, err = self.check(self.unlisted)
+            self.assertEqual(rc, 1)
+            self.assertIn(part["address"], err)
+            self.assertIn(old, err)                         # the name Ghidra has
+            part["name"] = old
+
+    def test_an_address_that_is_no_function_start_is_reported(self):
+        self.unlisted["functions"][0]["address"] = "0x36DE5"
+        rc, err = self.check(self.unlisted)
+        self.assertEqual(rc, 1)
+        self.assertIn("0x36DE5", err)
+
+    def test_a_function_the_table_already_lists_is_reported(self):
+        ba = json.loads(self.g.LOOKUP.read_text(encoding="utf-8"))["by_address"]
+        names = self.g.ghidra_names()
+        addr = next(a for a in ba if int(a, 16) in names)
+        self.unlisted["functions"][0].update(address="0x%X" % int(addr, 16), name=names[int(addr, 16)])
+        rc, err = self.check(self.unlisted)
+        self.assertEqual(rc, 1)
+        self.assertIn("0x%X" % int(addr, 16), err)
+
+    def test_the_count_in_the_text_is_the_number_of_rows(self):
+        gone = self.unlisted["functions"].pop()
+        text = self.g.render_unlisted(self.unlisted)
+        self.assertIn("下列四個函式", text)
+        self.assertNotIn(gone["name"], text)
+        self.assertEqual(self.check(self.unlisted)[0], 1)   # the document has the fifth
 
 
 if __name__ == "__main__":

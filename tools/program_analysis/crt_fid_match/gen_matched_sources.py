@@ -4,23 +4,30 @@
 從 rebuild_info/crt/lookup_9.5a.json 的 by_address 生成
 rebuild_info/crt/matched_function_sources.md 的 generated view：一張逐列表
 （每個 FD2.LE CRT function 對應到含 matching obj 的 Watcom lib 與版本）加一張
-依程式庫與版本的彙總表。表格由 JSON 產生，說明文字在本檔的 HEAD、TAIL、NOTES，勿手改產生的文件。
+依程式庫與版本的彙總表。表格由 JSON 產生，說明文字在本檔的 HEAD、UNLISTED_TEXT、NOTES，勿手改產生的文件。
+
+沒有列入上表的程式庫函式取自 data/unlisted_functions.json，它們的位址與名稱每次都與
+ghidra_snapshot/functions.txt 核對；不一致，或已經列在 lookup_9.5a.json 時，印出不一致的
+項目並 exit 1，不產生內容。
 
 正典計數以 lookup_9.5a.json 的 by_address 條目數為準。
 
 用法:
     python gen_matched_sources.py           # 寫回 rebuild_info/crt/matched_function_sources.md
     python gen_matched_sources.py --stdout   # 印到 stdout（供 diff）
-    python gen_matched_sources.py --check     # 只比對現檔是否與重生結果一致（CI/regression）
+    python gen_matched_sources.py --check     # 只核對資料並比對現檔是否與重生結果一致
 """
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 LOOKUP = REPO_ROOT / "rebuild_info" / "crt" / "lookup_9.5a.json"
 OUT = REPO_ROOT / "rebuild_info" / "crt" / "matched_function_sources.md"
+UNLISTED = Path(__file__).resolve().parent / "data" / "unlisted_functions.json"
+SNAPSHOT = REPO_ROOT / "ghidra_snapshot" / "functions.txt"
 
 
 def addr_key(k: str) -> int:
@@ -105,23 +112,49 @@ HEAD = """\
 | source lib(s) / versions | 含有這個目的檔的程式庫與版本，例如 `CLIB3S:9.5+9.5a`；`MATH387R+S` 是 `MATH387R` 與 `MATH387S` 的簡寫 |
 """
 
-TAIL = """\
+UNLISTED_TEXT = """\
 ## 沒有列入的程式庫函式
 
-下列五個函式也來自程式庫模組，但 Ghidra 用的是自訂的名稱，所以沒有列入上表。四個版本的程式碼都相同，其中
+下列{count}個函式也來自程式庫模組，但 Ghidra 用的是自訂的名稱，所以沒有列入上表。四個版本的程式碼都相同，其中
 `exit.obj` 的內容 9.5 與 9.5a 相同、9.5b 與 9.5c 相同。
 
 | 位址 | Ghidra 的名稱 | 目的檔 | 在目的檔中 |
 | --- | --- | --- | --- |
-| 0x36DE3 | `crt_equivalent_atexit_default_stub` | CLIB3S `exit.obj` | `__null_int23_exit` |
-| 0x3D26E | `crt_equivalent_fpe_default_handler` | CLIB3S `crwdata.obj` | 沒有公開名稱，是同一模組 `__FPE_handler` 的初值 |
-| 0x4CBCE | `crt_fpu_state_noop` | CLIB3S `save8087.obj` | 沒有公開名稱，是同一模組 `__Save8087` 與 `__Rest8087` 的初值 |
-| 0x4D340 | `crt_equivalent_matherr_default_thunk` | MATH387S `__mtherr.obj` | `__matherr` |
-| 0x4D8EA | `crt_equivalent_matherr_default_return_zero` | MATH387S `matherr.obj` | `matherr` |
+{rows}
 
 模組內沒有公開名稱的 static 常式（Ghidra 中多以 `crt_` 開頭）也不在表中，它們隨所屬模組連結，見
-[`symbol_inventory.md`](symbol_inventory.md)。`__int7` 內部的 `crt_emu387_int7_trig_worker_4c630 @ 0x4C630` 也是這一類。
+[`symbol_inventory.md`](symbol_inventory.md)。`{static[inside]}` 內部的 `{static[name]} @ {static[address]}` 也是這一類。
 """
+CHINESE_DIGITS = "零一二三四五六七八九"
+
+
+def ghidra_names() -> dict:
+    """{位址: 函式名}，取自 Ghidra 快照的 functions.txt。"""
+    names = {}
+    for line in SNAPSHOT.read_text(encoding="utf-8").splitlines():
+        if line[:1] not in ("#", " "):
+            fields = line.split(" | ")
+            names[int(fields[0], 16)] = re.search(r"(\S+)\(", fields[-1]).group(1)
+    return names
+
+
+def unlisted_problems(unlisted, names, ba) -> list:
+    """沒有列入上表的函式的資料與 Ghidra 快照、對照資料檔不一致的地方。"""
+    listed = {addr_key(k) for k in ba}
+    out = []
+    for f in unlisted["functions"] + [unlisted["static_example"]]:
+        addr = addr_key(f["address"])
+        if names.get(addr) != f["name"]:
+            out.append(f"{f['address']} {f['name']}：Ghidra 快照中這個位址是 {names.get(addr, '（不是函式起點）')}")
+        if addr in listed:
+            out.append(f"{f['address']} {f['name']}：已經列在 {LOOKUP.name}")
+    return out
+
+
+def render_unlisted(unlisted) -> str:
+    rows = [f"| {f['address']} | `{f['name']}` | {f['obj']} | {f['in_obj']} |" for f in unlisted["functions"]]
+    return UNLISTED_TEXT.format(count=CHINESE_DIGITS[len(rows)], rows="\n".join(rows), static=unlisted["static_example"])
+
 
 NOTES = """\
 ## 讀表說明
@@ -136,8 +169,8 @@ NOTES = """\
 """
 
 
-def build(entries, ba) -> str:
-    return "\n".join([HEAD.format(total=len(ba)), *render_rows(entries), "", TAIL,
+def build(entries, ba, unlisted) -> str:
+    return "\n".join([HEAD.format(total=len(ba)), *render_rows(entries), "", render_unlisted(unlisted),
                       *render_aggregate(entries), "", NOTES])
 
 
@@ -148,7 +181,12 @@ def main():
     args = ap.parse_args()
 
     entries, ba = load_entries()
-    text = build(entries, ba)
+    unlisted = json.loads(UNLISTED.read_text(encoding="utf-8"))
+    problems = unlisted_problems(unlisted, ghidra_names(), ba)
+    if problems:
+        print(f"{UNLISTED.name} 的內容不一致：", *problems, sep="\n  ", file=sys.stderr)
+        return 1
+    text = build(entries, ba, unlisted)
 
     if args.check:
         cur = OUT.read_text(encoding="utf-8") if OUT.exists() else ""
