@@ -2,14 +2,16 @@
 
     python tools/key_timing/test_key_timing.py [-k Unit]
 
-Unit needs nothing. SlowFunction needs DOSBox-X, Watcom and LLVM: it builds two variants of a
-copy of src/ and runs a short CH01 battle schedule on them. Both variants report, on entry to
-FUNCTION, the keys the injector counts as read and the head of the BIOS keyboard buffer (a line
-on port E9h, as readlog.S does); the slow one then also spins in an empty loop. Both then wait
-for the next tick, so that what follows starts at the same point of a tick in both: a delay that
-is not a whole number of ticks also moves the keys after it across tick edges (_index.md). So which keys go through FUNCTION is known from the
-running game itself, not from the timing: the keys the tool lists between the two variants must
-be exactly those. Output goes to workspace/key_timing_test/, emptied first.
+Unit and UnitResults need no DOSBox-X, Watcom or LLVM and write only to a temporary folder.
+SlowFunction needs DOSBox-X, Watcom and LLVM: it builds two variants of a copy of src/ and runs a
+short CH01 battle schedule on them. Both variants report, on entry to FUNCTION, the keys the
+injector counts as read and the head of the BIOS keyboard buffer (a line on port E9h, as readlog.S
+does); the slow one then also spins in an empty loop. Both then wait for the next tick, so that
+what follows starts at the same point of a tick in both: a delay that is not a whole number of
+ticks also moves the keys after it across tick edges (measurement.md). So which keys go through
+FUNCTION is known from the running game itself, not from the timing: the keys the tool lists
+between the two variants must be exactly those. Output goes to workspace/key_timing_test/, emptied
+first.
 """
 from __future__ import annotations
 
@@ -21,8 +23,10 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -79,6 +83,125 @@ class Unit(unittest.TestCase):
             lines = KT.schedule_lines(text)
             self.assertEqual(lines, sorted(lines), path)
             self.assertEqual(len(lines), len(keyinj.parse(text).keys), path)
+
+
+class UnitResults(unittest.TestCase):
+    """Reading results back and the exit codes, on run.json files written to a temporary folder."""
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name)
+        patch = mock.patch.object(KT, "WORK", self.tmp / "work")
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def main(self, *args):
+        """Exit code and output of one command line."""
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            try:
+                code = KT.main(list(args))
+            except SystemExit as e:
+                code = e.code if isinstance(e.code, int) else 1     # as the interpreter exits
+        return code, out.getvalue()
+
+    def case(self, save="battle/ch01.sav"):
+        """The case ch01_new_game on a copy of its schedule, which a test may edit."""
+        sched = self.tmp / "case.sched"
+        if not sched.exists():
+            shutil.copyfile(REPO / "tests" / "wgd" / "ch01_new_game.sched", sched)
+        return cases.Case("ch01_new_game", REPO / "tests" / "saves" / save, sched)
+
+    def record(self, tag, case):
+        """run_side with a stand-in for DOSBox-X, which logs every key read as soon as typed."""
+        def popen(args, **kw):
+            tick, lines = 0, []
+            for k, (delay, _) in enumerate(keyinj.parse(case.sched.read_text("utf-8")).keys):
+                tick += max(delay, 1)
+                lines.append("Bochs port E9h: FD2KEY %04x %08x\n" % (k + 1, tick))
+            (KT.WORK / case.name / tag / "dosbox.log").write_text("".join(lines))
+            return mock.Mock(poll=mock.Mock(return_value=0))
+        slot = mock.MagicMock()
+        slot.return_value.__enter__.return_value.popen = popen
+        def stage(run_dir, *args):
+            run_dir.mkdir(parents=True, exist_ok=True)
+
+        with mock.patch.object(KT.dosrun, "stage", stage), \
+                mock.patch.object(KT, "assemble"), mock.patch.object(KT, "write_conf"), \
+                mock.patch.object(KT.dosbox_slots, "slot", slot), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(KT.run_side(case, tag, KT.dosrun.ORIGINAL_EXE)["ended"], "done")
+
+    def test_edited_schedule_is_not_comparable(self):
+        case = self.case()
+        self.record("orig", case)
+        self.record("rebuild", case)
+        text = case.sched.read_text("utf-8")
+        case.sched.write_text("# a comment changes no key\n" + text, "utf-8")
+        self.assertEqual(self.main("compare", "ch01_new_game")[0], 0)
+        self.assertIn("+500 g", text)
+        case.sched.write_text(text.replace("+500 g", "+400 g"), "utf-8")
+        for cmd in ("compare", "slowest"):
+            code, out = self.main(cmd, "ch01_new_game")
+            self.assertEqual(code, 2, (cmd, out))
+            self.assertIn("schedule was changed after the run", out)
+        self.record("rebuild", case)            # one side run again: still not the same keys
+        self.assertEqual(self.main("compare", "ch01_new_game")[0], 2)
+        self.record("orig", case)
+        self.assertEqual(self.main("compare", "ch01_new_game")[0], 0)
+
+    def test_different_saves_are_not_comparable(self):
+        self.record("orig", self.case())
+        self.record("rebuild", self.case("battle/ch02.sav"))
+        code, out = self.main("compare", "ch01_new_game")
+        self.assertEqual(code, 2, out)
+        self.assertIn("different saves", out)
+
+    def test_result_without_digests_is_not_comparable(self):
+        for tag in ("orig", "rebuild"):
+            self.record(tag, self.case())
+        path = KT.WORK / "ch01_new_game" / "orig" / "run.json"
+        whole = json.loads(path.read_text("utf-8"))
+        for name in ("keys_sha256", "save_sha256"):
+            path.write_text(json.dumps({k: v for k, v in whole.items() if k != name}), "utf-8")
+            for cmd in ("compare", "slowest"):
+                code, out = self.main(cmd, "ch01_new_game")
+                self.assertEqual(code, 2, (cmd, out))
+                self.assertIn("does not record", out)
+
+    def test_missing_schedule_is_not_comparable(self):
+        case = self.case()
+        self.record("orig", case)
+        case.sched.unlink()
+        code, out = self.main("slowest", "ch01_new_game")
+        self.assertEqual(code, 2, out)
+        self.assertIn("no schedule", out)
+
+    def test_missing_result_is_not_comparable(self):
+        for args in (("compare", "ch01_new_game", "--a", "orig", "--b", "nosuch"),
+                     ("slowest", "ch01_new_game", "--tag", "nosuch")):
+            code, out = self.main(*args)
+            self.assertEqual(code, 2, out)
+            self.assertIn("no result", out)
+
+    def test_unknown_case_is_2(self):
+        for args in (("diff", "nosuch"), ("run", "nosuch", "--tag", "t"),
+                     ("compare", "nosuch"), ("slowest", "nosuch")):
+            code, out = self.main(*args)
+            self.assertEqual(code, 2, (args, out))
+            self.assertIn("nosuch", out)
+
+    def test_failed_build_is_2_and_shows_its_output(self):
+        def build():
+            print("the message of the compiler")
+            raise SystemExit("build_fd2 failed")
+        with mock.patch.object(cases, "build_rebuild", build), \
+                mock.patch.object(KT, "run_side") as run_side:
+            code, out = self.main("diff", "ch01_new_game")
+        self.assertEqual(code, 2, out)
+        self.assertIn("the message of the compiler", out)
+        self.assertIn("build_fd2 failed", out)
+        run_side.assert_not_called()
 
 
 def variant(name, spin):

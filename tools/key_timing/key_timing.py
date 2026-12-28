@@ -18,8 +18,9 @@ BIOS ticks; no host clock is involved, and the ticks leave the guest through the
 The k-th key does the same thing on both sides only while the two games agree; that is what the
 whole-game differential (tools/wgd/) of the same case proves, not this tool.
 
-Exit code of compare and diff: 0 no key differs, 1 some key differs, 2 not comparable (a run did
-not read every key, or the runs differ in schedule or cycles).
+Exit code of compare and diff: 0 no key differs, 1 some key differs, 2 not comparable (no result,
+a run that failed or did not read every key, a schedule edited after the run, runs that differ in
+schedule, save or cycles, an unknown case, a rebuild that does not build).
 """
 from __future__ import annotations
 
@@ -152,12 +153,14 @@ def run_side(case: cases.Case, tag: str, exe: Path, cycles: str = CYCLES, turbo:
              timeout: int | None = None) -> dict:
     """One side of a case into WORK/<case>/<tag>/: run.json (settings and the tick each key was
     read on). DOSBox-X is stopped once every key is read. No save-state is taken: taking one
-    shifts the emulated time of what follows (_index.md)."""
+    shifts the emulated time of what follows (measurement.md)."""
     if not cycles.startswith("fixed "):
         raise ValueError("cycles must be fixed (e.g. %r)" % CYCLES)
     run_dir = WORK / case.name / tag
     sched = keyinj.parse(case.sched.read_text(encoding="utf-8"))
-    dosrun.stage(run_dir, exe, case.save_for_run(WORK / "saves" / tag), sched)
+    save = case.save_for_run(WORK / "saves" / tag)
+    save_sha256 = hashlib.sha256(save.read_bytes()).hexdigest()
+    dosrun.stage(run_dir, exe, save, sched)
     assemble(run_dir / "game" / "READLOG.COM")
     conf = write_conf(run_dir, cycles, turbo)
     log = run_dir / "dosbox.log"
@@ -183,7 +186,8 @@ def run_side(case: cases.Case, tag: str, exe: Path, cycles: str = CYCLES, turbo:
             proc.kill()
             proc.wait()
     meta = {"exe": str(exe), "exe_sha256": hashlib.sha256(exe.read_bytes()).hexdigest(),
-            "schedule": str(case.sched), "cycles": cycles, "turbo": turbo, "ended": ended,
+            "schedule": str(case.sched), "keys_sha256": keys_digest(sched),
+            "save_sha256": save_sha256, "cycles": cycles, "turbo": turbo, "ended": ended,
             "wall": round(wall, 1), "keys": len(sched.keys), "reads": ticks}
     (run_dir / "run.json").write_text(json.dumps(meta), encoding="utf-8")
     shutil.rmtree(run_dir / "game", ignore_errors=True)
@@ -192,9 +196,25 @@ def run_side(case: cases.Case, tag: str, exe: Path, cycles: str = CYCLES, turbo:
     return meta
 
 
+def keys_digest(sched: keyinj.Schedule) -> str:
+    """What the injector types and when: a change of a comment or of the layout does not count."""
+    return hashlib.sha256(sched.payload()).hexdigest()
+
+
 def load(case: str, tag: str) -> tuple[dict, list[Key], keyinj.Schedule]:
-    meta = json.loads((WORK / case / tag / "run.json").read_text(encoding="utf-8"))
+    path = WORK / case / tag / "run.json"
+    if not path.is_file():
+        raise NotComparable("%s/%s: no result (%s)" % (case, tag, path))
+    meta = json.loads(path.read_text(encoding="utf-8"))
+    if not {"keys_sha256", "save_sha256"} <= meta.keys():
+        raise NotComparable("%s/%s does not record its schedule and save (run by an older version); "
+                            "run it again" % (case, tag))
+    if not Path(meta["schedule"]).is_file():
+        raise NotComparable("%s/%s: no schedule %s" % (case, tag, meta["schedule"]))
     sched = keyinj.parse(Path(meta["schedule"]).read_text(encoding="utf-8"))
+    if meta["keys_sha256"] != keys_digest(sched):
+        raise NotComparable("%s/%s: the schedule was changed after the run (%s); run it again" % (
+            case, tag, meta["schedule"]))
     try:
         return meta, waits(meta["reads"], sched), sched
     except NotComparable as e:
@@ -208,6 +228,8 @@ def compare(case: str, a: str, b: str) -> int:
         (ma, ka, sched), (mb, kb, _) = load(case, a), load(case, b)
         if ma["schedule"] != mb["schedule"]:
             raise NotComparable("%s and %s ran different schedules" % (a, b))
+        if ma["save_sha256"] != mb["save_sha256"]:
+            raise NotComparable("%s and %s ran different saves" % (a, b))
         if ma["cycles"] != mb["cycles"]:
             raise NotComparable("%s ran at %s, %s at %s" % (a, ma["cycles"], b, mb["cycles"]))
     except NotComparable as e:
@@ -251,7 +273,8 @@ def pick(names: list[str]) -> list[cases.Case]:
     table = cases.read_cases()
     unknown = [n for n in names if n not in table]
     if unknown:
-        raise SystemExit("not in tests/wgd/cases.tsv: " + ", ".join(unknown))
+        print("not in tests/wgd/cases.tsv: " + ", ".join(unknown), file=sys.stderr)
+        raise SystemExit(2)
     return [table[n] for n in names]
 
 
@@ -259,8 +282,13 @@ def diff(names: list[str], sides: list[str], jobs: int, cycles: str = CYCLES) ->
     picked = pick(names)
     exe = None
     if "rebuild" in sides:
-        with contextlib.redirect_stdout(io.StringIO()):
-            exe, _ = cases.build_rebuild()
+        log = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(log):
+                exe, _ = cases.build_rebuild()
+        except (Exception, SystemExit) as e:
+            print("%sthe rebuild was not built: %r" % (log.getvalue(), e), flush=True)
+            return 2
     failed = set()
     with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
         futures = {}
@@ -281,7 +309,11 @@ def diff(names: list[str], sides: list[str], jobs: int, cycles: str = CYCLES) ->
 
 
 def slowest(case: str, tag: str, count: int) -> int:
-    _, keys, sched = load(case, tag)
+    try:
+        _, keys, sched = load(case, tag)
+    except NotComparable as e:
+        print(e, flush=True)
+        return 2
     for k in sorted(range(len(keys)), key=lambda k: -keys[k].wait)[:count]:
         print("key %5d %-6s after %-6s wait %4d, read on tick %d" % (
             k, key_name(sched.keys[k][1]), key_name(sched.keys[k - 1][1]) if k else "-",
