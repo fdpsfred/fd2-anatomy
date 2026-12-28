@@ -11,7 +11,7 @@ commit：0b0f442aa
 | 單位以排單位時一個成員的名稱命名，成員改名後單位名稱不變 | repo tools/worklist/worklist.py:151-170,309,361；repo tools/classify_run/plan.py:95-103；repo tools/rewrite_run/rename_log.py:105-112 | 修改 | 原來只寫「以其中一個成員命名」；補上改名後不變，否則會找不到 worktree 與工作包 |
 | 關卡見 verification.md | repo rebuild_info/verification.md:177 | 保留 | 改成 Markdown 連結 |
 
-## L5-11 6:383319653610
+## L5-12 7:20ec6f719df5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -20,15 +20,16 @@ commit：0b0f442aa
 | 直接改到已對齊的函式時用 `ghidra_sync.py apply` | repo rebuild_info/verification.md:586-599；repo tools/rewrite_run/ghidra_sync.py:421-478；run `python tools/rewrite_run/ghidra_sync.py apply --unit fd2_wait_one_bios_tick --members fd2_wait_one_bios_tick --dry`，印出 `dry run: nothing applied`，結束碼 0 | 修改 | 新增；步驟只連到正本 |
 | 重產區塊涵蓋名單之後用 `static_only.py check` | repo tools/rewrite_run/static_only.py:9-25,118-147；repo rebuild_info/verification.md:520,529 | 修改 | 新增；名單在里程碑重產，里程碑不只用在改寫流程 |
 | `detached.py` 是一般用途 | repo tools/rewrite_run/detached.py:1-24 | 修改 | 新增；它執行任何指令，不讀單位或佇列 |
-| `rename_log.py` 供 `tools/rollcall/` 與 `tools/classify_run/` 使用 | repo tools/rollcall/rollcall.py:70-71；repo tools/classify_run/plan.py:39,93-106 | 修改 | 新增；這支檔案不能隨改寫流程結束而刪除 |
+| `merge_queue.py attribution set` 設定的署名也供兩支 `unit.py` 的 `commit` 使用 | repo tools/classify_run/unit.py；repo tools/data_design/unit.py；repo tools/rewrite_run/rewrite_common.py | 修改 | 新增；原來沒有列出 |
+| `rename_log.py` 供 `tools/rollcall/`、`tools/data_rollcall/` 與 `tools/classify_run/` 使用，只有最後一個讀退出紀錄 | repo tools/rollcall/rollcall.py:70-71；repo tools/data_rollcall/data_rollcall.py；repo tools/classify_run/plan.py:39,93-106 | 修改 | 新增；這支檔案不能隨改寫流程結束而刪除 |
 
-## L15-19 5:212604ac6e49
+## L16-20 5:212604ac6e49
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 三份文件各自涵蓋的工作 | repo tools/rewrite_run/workflow.md；repo tools/rewrite_run/queues.md；repo tools/rewrite_run/problems.md | 修改 | 檔名改成連結；補上 `detached.py` 與「只做靜態 review」清單在哪一份 |
 
-## L23-34 10:dfcc2c37ae36
+## L24-35 10:dfcc2c37ae36
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -36,7 +37,7 @@ commit：0b0f442aa
 | 五條指令的語法 | repo tools/rewrite_run/merge_queue.py:801-803；repo tools/rewrite_run/plan.py:501-513；repo tools/rewrite_run/problems.py:274-298；repo tools/rewrite_run/run_report.py:326-332；run `python tools/rewrite_run/problems.py reports` 與 `python tools/rewrite_run/merge_queue.py attribution show`，結束碼 0 | 保留 | |
 | 中斷後重跑 `plan.py` 就能接續；換 session 要重設署名；對齊被放棄的單位要先做 | repo tools/rewrite_run/plan.py:471-484；repo tools/rewrite_run/rewrite_common.py:189-199；repo tools/rewrite_run/workflow.md:43-69 | 修改 | 補上兩個例外；原來讀起來像是重跑就一定能接續 |
 
-## L38-51 14:efddc78f0faf
+## L39-52 14:efddc78f0faf
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -45,7 +46,7 @@ commit：0b0f442aa
 | `merge_queue.py`、`ghidra_sync.py`、`GhidraSync.java`、`static_only.py` 的用途；Java 腳本的格式寫在它的開頭 | repo tools/rewrite_run/merge_queue.py:1-59；repo tools/rewrite_run/ghidra_sync.py:1-45；repo tools/rewrite_run/GhidraSync.java:1-30；repo tools/rewrite_run/static_only.py:1-25 | 修改 | `static_only.py` 補上可以增刪清單的列 |
 | `problems.py`、`rename.py`、`rename_log.py`、`rewrite_common.py` 的用途 | repo tools/rewrite_run/problems.py:1-47；repo tools/rewrite_run/rename.py:1-41；repo tools/rewrite_run/rename_log.py:1-24,80-94；repo tools/rewrite_run/rewrite_common.py:22-75,78-128,189-231,234-291 | 修改 | 退出紀錄只有讀的函式，由人手寫，原寫「讀寫」；`rewrite_common.py` 補上署名與待補第 2 層清單，說明欄原來是空的 |
 
-## L55-63 7:579fd62bb898
+## L56-64 7:579fd62bb898
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -54,7 +55,7 @@ commit：0b0f442aa
 | 需要外部工具的測試以獨立的 process 執行 | repo tools/rewrite_run/detached.py:6-9 | 修改 | 補上用 `detached.py` 執行 |
 | 改了哪支工具跑哪個測試 | repo tools/rewrite_run/test_rewrite_wf.py:19-22；repo tools/rewrite_run/test_ghidra_sync.py:1-11；repo tools/rewrite_run/test_rename.py:157-205；repo tools/rewrite_run/test_problems.py:195-260；run `python tools/rewrite_run/test_rewrite_wf.py`、`test_ghidra_sync.py`、`test_rename.py`、`test_problems.py`，都是 OK，沒有略過的測試 | 修改 | 補上沒有同名測試的 `GhidraSync.java`、`rename_log.py`、`rewrite_common.py` |
 
-## L65-73 9:81efaed19dce
+## L66-74 9:81efaed19dce
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

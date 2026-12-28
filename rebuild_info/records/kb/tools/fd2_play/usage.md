@@ -67,11 +67,11 @@ commit：10bb091b7
 | --- | --- | --- | --- |
 | 各旗標與預設值 | repo tools/fd2_play/run_play.py:137-162 | 修改 | 補上 `--hang-stall`、`--poll` 與預設值 |
 
-## L39-48 9:99cb61d147d3
+## L39-48 9:cfeccfc434f2
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 結束碼 | repo tools/fd2_play/run_play.py:262-262 | 保留 | |
+| 結束碼 | repo tools/fd2_play/run_play.py | 修改 | 補上 1：找不到執行檔或場景檔時在執行之前就停止 |
 | `failure_mode` 的各個值 | repo tools/fd2_play/run_play.py:180-207,221-258 | 修改 | 原文只列 `script_fail` |
 
 ## L52-60 8:c093c27aa4c8

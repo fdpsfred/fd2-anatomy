@@ -8,7 +8,8 @@
 - `ghidra_sync.py apply`：直接改了已對齊函式的標頭註解、簽章或參數名稱之後，把改動寫進 Ghidra（步驟見 [`verification.md`「不經合併佇列的改動」](../../rebuild_info/verification.md#不經合併佇列的改動)）。
 - `static_only.py check`：重產區塊涵蓋名單之後，核對「只做靜態 review」清單。
 - `detached.py`：以獨立的 process 執行耗時的建置、關卡與測試。
-- `rename_log.py`：`tools/rollcall/` 與 `tools/classify_run/` 用它讀改名紀錄與退出紀錄。
+- `rename_log.py`：`tools/rollcall/`、`tools/data_rollcall/` 與 `tools/classify_run/` 用它讀改名紀錄，`tools/classify_run/` 另外用它讀退出紀錄。
+- `merge_queue.py attribution set`：`tools/classify_run/unit.py` 與 `tools/data_design/unit.py` 的 `commit` 用它設定的[署名](queues.md#署名)，沒有設定就拒絕。
 
 ## 要做某件事時讀哪一份
 

@@ -36,7 +36,7 @@
 | `--hang-stall N` | `HB.TXT` 多少秒沒有變化就當成停住，預設 20 |
 | `--poll N` | 檢查間隔的秒數，預設 2 |
 
-結束碼 0 是腳本跑完，2 是沒有跑完；畫面與狀態對不對由 `compare.py` 判斷。`run.json` 的 `failure_mode`：
+結束碼 0 是腳本跑完，2 是沒有跑完，1 是找不到 `FD2RP.EXE` 或場景檔（不寫 `run.json`）；畫面與狀態對不對由 `compare.py` 判斷。`run.json` 的 `failure_mode`：
 
 | 值 | 意思 |
 | --- | --- |

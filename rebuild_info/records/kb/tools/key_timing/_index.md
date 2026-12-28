@@ -29,7 +29,7 @@ commit：f67121bdb
 | compare 的參數（第 18 行） | repo tools/key_timing/key_timing.py；run `python tools/key_timing/key_timing.py compare ch01_new_game --a orig --b rebuild`，exit 0，印出總數 | 保留 | |
 | slowest 的參數與預設（第 19 行） | repo tools/key_timing/key_timing.py；run `python tools/key_timing/key_timing.py slowest ch01_new_game --tag orig --count 20`，exit 0，列出 20 鍵 | 保留 | |
 
-## L22-26 5:3afe63f39fec
+## L22-26 5:9410ec9ec418
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -39,9 +39,10 @@ commit：f67121bdb
 | cycles 越低，指令數的差別越容易跨過 tick 邊界 | run 算術：一個 BIOS tick 約 54.9 ms，7800 cycles/ms 時約 42.8 萬個 cycle，N 越小一個 tick 含的 cycle 越少 | 保留 | |
 | diff、compare 的結束碼 | repo tools/key_timing/key_timing.py；repo tools/key_timing/test_key_timing.py；run `python tools/key_timing/test_key_timing.py -k Unit`，12 項通過；run `python tools/key_timing/key_timing.py diff ch01_macro_1 ch02_macro_2 ch26_macro_1 ch30_macro_2`，有鍵不同，exit 1；run `compare ch01_new_game --a orig --b nosuch`、`diff nosuch`，都是 exit 2 並印出原因 | 修改 | 原寫 2 只有「有鍵沒讀完，或排程、cycles 不同」；補上其他無法比較的情形。找不到結果、案例不存在、建置失敗原來會以 1 結束，與「有鍵不同」混淆，工具已改成 2 |
 | run、slowest 的結束碼 | repo tools/key_timing/key_timing.py；run `run nosuch --tag x`、`slowest nosuch`，都是 exit 2 | 修改 | 原來沒有寫 |
+| 每個指令與測試都需要 `capstone` 與 `keystone-engine` | repo tools/key_timing/key_timing.py；repo tools/wgd/cases.py；repo tools/wgd/blockcov.py；repo tools/asm_align/asm_align.py；run 只 import `key_timing`，`capstone` 與 `keystone` 都已載入 | 修改 | 新增；`key_timing.py` 匯入 `cases.py`，連帶載入這兩個套件 |
 | 需要的工具；名額 | repo tools/key_timing/key_timing.py；repo tools/wgd/keyinj.py；repo tools/dosbox_slots/dosbox_slots.py | 修改 | 原寫一律需要 DOSBox-X、Watcom 與 LLVM；Watcom 只有建置重建版時用到，compare 與 slowest 都不需要 |
 
-## L30-34 4:02000d18fce2
+## L30-34 4:f05fd5b1cf17
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

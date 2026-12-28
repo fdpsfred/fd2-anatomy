@@ -23,7 +23,7 @@ python tools/key_timing/key_timing.py slowest 案例 [--tag orig] [--count 20]
 - `compare`、`slowest` 只讀既有的執行結果；`T1`、`T2` 是 `run` 的 `--tag`，或 `diff` 的 `orig`、`orig2`、`rebuild`。同一個案例以同一個 tag 再跑一次會蓋掉前一次的結果。
 - `diff`、`run` 可以用 `--cycles` 改 cycles，要寫成 `"fixed N"`，預設 `"fixed 7800"`。cycles 越低，指令數的差別越容易跨過 tick 邊界而被看見。
 - `diff`、`compare` 的結束碼：0 沒有鍵不同、1 有鍵不同、2 無法比較（找不到執行結果、有鍵沒讀完、某一邊執行失敗、執行後改過排程、兩次執行的排程、存檔或 cycles 不同、案例名稱不存在，或重建版建置失敗），原因會印出來。`run` 讀完全部的鍵是 0，沒讀完或案例名稱不存在是 2。`slowest` 找不到可用的結果時是 2。
-- `diff` 與 `run` 需要 DOSBox-X 與 LLVM，含 `rebuild` 時還需要 Watcom；同時執行數另外受 [`tools/dosbox_slots/`](../dosbox_slots/_index.md) 的名額限制。
+- `diff` 與 `run` 需要 DOSBox-X 與 LLVM，含 `rebuild` 時還需要 Watcom；每個指令與測試（包括 `-k Unit`）都要有 Python 套件 `capstone` 與 `keystone-engine`，因為一載入就用到。同時執行數另外受 [`tools/dosbox_slots/`](../dosbox_slots/_index.md) 的名額限制。
 
 ## 測試
 
@@ -31,4 +31,4 @@ python tools/key_timing/key_timing.py slowest 案例 [--tag orig] [--count 20]
 python tools/key_timing/test_key_timing.py [-k Unit]
 ```
 
-全部的測試需要 DOSBox-X、Watcom 與 LLVM，輸出在 `workspace/key_timing_test/`，開始時先清空；`-k Unit` 都不需要。
+全部的測試需要 DOSBox-X、Watcom 與 LLVM，輸出在 `workspace/key_timing_test/`，開始時先清空；`-k Unit` 都不需要這三項。

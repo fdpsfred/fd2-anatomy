@@ -18,14 +18,14 @@ commit：f67121bdb
 | 清掉而重送時從第一次送出算起 | repo tools/wgd/keyinj.S:80-83；repo tools/key_timing/key_timing.py | 保留 | |
 | 編號從 0 起算 | repo tools/key_timing/key_timing.py | 保留 | |
 
-## L11-15 5:61d8a0ef8c63
+## L11-15 5:5ad696e35e66
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 單位是 tick，沒跨過邊界的差別看不到 | repo tools/key_timing/readlog.S:22-56；repo tools/key_timing/key_timing.py | 保留 | |
 | 處理時間的差不是整數個 tick 時，緊接在後的鍵可能多差 1 tick | repo tools/key_timing/test_key_timing.py；ghidra 0x13460-0x13487 fd2_wait_one_bios_tick | 保留 | |
 | 在延遲之內做完就量不到 | repo tools/key_timing/key_timing.py；repo tools/wgd/keyinj.S:97-103 | 修改 | 原寫靜置前那一鍵一律量不到；處理時間超過延遲時仍量得到，補上條件 |
-| 等待迴圈輪流檢查緩衝區與 tick，tick 前進 1 或 2 就重畫或走一步動畫 | ghidra 0x11AB3-0x11AF5 fd2_wait_for_input_with_idle；ghidra 0x12DB8-0x12DE4 fd2_wait_for_input_v2；ghidra 0x18BAB-0x18C68 fd2_wait_input_with_status_panel_repaint；ghidra 0x16CF3-0x16DA6 fd2_wait_for_input_dialog_with_blink；ghidra 0x2D901-0x2D9A1 fd2_wait_input_with_town_menu_blink；ghidra 0x10620-0x10651 fd2_check_keyboard_buffer_nonempty | 修改 | 原寫「先看緩衝區、再看 tick（tick 變了就重畫）」；城鎮選單的迴圈是先看 tick 再看緩衝區，它與對話的迴圈要滿 2 tick 才走一步 |
+| 等待迴圈輪流檢查緩衝區與 tick，tick 前進 1 或 2、城鎮的地點選單前進 4 就重畫或走一步動畫 | ghidra 0x11AB3-0x11AF5 fd2_wait_for_input_with_idle；ghidra 0x12DB8-0x12DE4 fd2_wait_for_input_v2；ghidra 0x18BAB-0x18C68 fd2_wait_input_with_status_panel_repaint；ghidra 0x16CF3-0x16DA6 fd2_wait_for_input_dialog_with_blink；ghidra 0x2D901-0x2D9A1 fd2_wait_input_with_town_menu_blink；ghidra 0x10620-0x10651 fd2_check_keyboard_buffer_nonempty；ghidra 0x2CDC6-0x2CE10 fd2_chapter_transition_menu | 修改 | 原寫「先看緩衝區、再看 tick（tick 變了就重畫）」；城鎮選單的迴圈是先看 tick 再看緩衝區，它與對話的迴圈要滿 2 tick 才走一步，地點選單要滿 4 tick |
 | 十字選單的迴圈每圈都重畫 | ghidra 0x178AD-0x1797D fd2_wait_input_with_dialog_repaint | 修改 | 原寫「或每圈都重畫」，沒說是哪一個；補上函式名 |
 | 差一條指令就可能讓後面的鍵翻轉；`NOP` 的 125 個鍵；原版對重建版約 100 個 | commit a152046a6；run `python tools/key_timing/key_timing.py diff ch01_macro_1 ch02_macro_2 ch26_macro_1 ch30_macro_2`，102 個鍵不同，全部差 1 tick，重建版慢 47、快 55，各案例長度最多差 9 tick | 修改 | 原寫 103 個；現在的重建版是 102 個，會隨重建版改變，改成約數。刪去「這個相位不會重新對齊」：等 tick 的迴圈會把較大的差別對齊，這句說得太絕對 |
 | 翻轉的差幾乎都是 1 tick、兩個方向都有、整局長度幾乎不變 | commit a152046a6；run `python tools/key_timing/key_timing.py diff ch01_macro_1 ch02_macro_2 ch26_macro_1 ch30_macro_2`，102 個鍵不同，全部差 1 tick，重建版慢 47、快 55，各案例長度最多差 9 tick | 保留 | 當時 140 個不同的鍵中 139 個差 1 tick，重建版慢 65、快 75，各案例的差加總最多 6 tick |
