@@ -24,7 +24,7 @@ commit：093b98526
 | --- | --- | --- | --- |
 | 需要 Ghidra 開著 FD2.LE，服務在 127.0.0.1:8089 | repo tools/data_evidence/data_evidence.py:5-7,63-71；repo tools/universe/universe.py | 保留 |  |
 | 兩個指令：預設輸出位置與 `--out` | repo tools/data_evidence/data_evidence.py:49-50,425-434；run `python tools/data_evidence/data_evidence.py --out workspace/data_evidence_kb47`，exit 0，failures 0（預設指令只差輸出目錄是 workspace/data_evidence） | 保留 |  |
-| 先清空輸出目錄、重新收集全部事實；目錄不在 workspace/ 底下就拋例外 | repo tools/data_evidence/data_evidence.py:74-78,119-126；run `python tools/data_evidence/data_evidence.py --out` 指到 repo 外的目錄，ValueError、exit 1 | 保留 |  |
+| 先清空輸出目錄、重新收集全部事實；目錄不在 workspace/ 底下就拋例外 | repo tools/data_evidence/data_evidence.py:74-78,119-126；run `python tools/data_evidence/data_evidence.py --out` 指到 repo 外的目錄，ValueError、exit 1；commit 933f75775 | 保留 | 文字不變；這個 commit 讓 workspace/ 本身也不能當輸出目錄 |
 | 報告同時印出，檢查失敗 exit 1，失敗項目在最後 | repo tools/data_evidence/data_evidence.py:401-403,425-434 | 保留 |  |
 | 腳本沒有在 FD2.LE 上跑完時拋例外 | repo tools/data_evidence/data_evidence.py:81-97 | 修改 | 原來逐項寫 HTTP 端點、query string 與回應中的 `Program:` 行，是內部步驟，只留使用者看得到的結果 |
 | 執行不到一分鐘，別的工具在用 Ghidra 時先排隊 | repo tools/data_evidence/data_evidence.py:70；run `python tools/data_evidence/data_evidence.py --out workspace/data_evidence_kb47` 兩次，53 秒與 33 秒 | 修改 | 原寫「約 25 秒」；現在比較久，而且原來沒有提到排隊 |
@@ -53,6 +53,7 @@ commit：093b98526
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 測試需要的環境、輸出位置、略過的情形 | repo tools/data_evidence/test_data_evidence.py:5-8,29-43,156-161,367-378 | 修改 | 原來沒有寫需要遊戲檔 |
+| 測試指令；只開 FD2.LE 時略過「拒絕其他程式」 | run `python tools/data_evidence/test_data_evidence.py`，exit 0，30 項中通過 29 項、略過 1 項（test_other_program_refused） | 保留 |  |
 | 預設輸出目錄的執行會清掉測試的輸出 | repo tools/data_evidence/data_evidence.py:50,122-123；repo tools/data_evidence/test_data_evidence.py:40 | 修改 | 新增；測試目錄在預設輸出目錄裡面，同時執行會互相破壞 |
 
 ## 刪除
