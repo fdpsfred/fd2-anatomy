@@ -49,7 +49,7 @@ public class ExportGhidraSnapshot extends GhidraScript {
 
 	private static final String EXPECTED_PROGRAM = "FD2.LE";
 
-	// Artifacts the LE loader generates from the relocation table, one per fixup site.
+	// Artifacts the LE loader generates from the relocation table.
 	// They are import output rather than analysis results, so they are counted but not listed.
 	private static final Pattern FIXUP_LABEL = Pattern.compile("fix_off32_[0-9a-f]{8}");
 	private static final Pattern FIXUP_COMMENT = Pattern.compile("fixup to -> [0-9a-f]{8}");
@@ -60,7 +60,7 @@ public class ExportGhidraSnapshot extends GhidraScript {
 	@Override
 	public void run() throws Exception {
 		if (!EXPECTED_PROGRAM.equals(currentProgram.getName())) {
-			// The default output path is version controlled, so exporting another program
+			// The usual output directory is version controlled, so exporting another program
 			// would overwrite the snapshot with an unrelated binary's state.
 			throw new IllegalStateException("current program is " + currentProgram.getName()
 				+ ", expected " + EXPECTED_PROGRAM);

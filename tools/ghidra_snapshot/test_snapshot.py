@@ -27,7 +27,7 @@ SNAPSHOT = REPO / "ghidra_snapshot"
 WORK = REPO / "workspace" / "ghidra_snapshot"
 GHIDRA = "http://127.0.0.1:8089"
 
-# The seven files the tool is specified to write (ADR 0004).
+# The seven files the exporter writes.
 FILES = {"program.txt", "functions.txt", "comments.txt", "data_types.txt",
          "labels.txt", "data.txt", "bookmarks.txt"}
 
