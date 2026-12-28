@@ -75,10 +75,10 @@ commit：a5515c60d
 | `tile_y < 0` 的返回沒有計數到，由靜態 review 負責 | ghidra 0x12B1F-0x12B24 fd2_blit_animated_tile_at_pos；repo rebuild_info/records/review/fd2_blit_animated_tile_at_pos.md；run 自寫腳本：11560 次呼叫沒有一次走到 | 修改 | 只搬位置：原來夾在驅動的說明中 |
 | 帶 STEP_2 而沒有 OVER_CHARS 的圖塊沒有計數到 | ghidra 0x12B5C-0x12B6E fd2_blit_animated_tile_at_pos；repo rebuild_info/records/review/fd2_blit_animated_tile_at_pos.md；run 自寫腳本：7410 次沒有 OVER_CHARS 的返回都不帶 STEP_2 | 修改 | 新增；原來沒有寫這種組合沒被涵蓋（它會是 57 條指令） |
 
-## L152-161 9:76cc6b088bf1
+## L152-161 9:5133b357de38
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 每張 109 次直接呼叫；角色的呼叫每個 2 次，沒有角色在行走 | run 自寫腳本：60 張共 2510 個符合條件的角色，行走中的 0 個 | 修改 | 原寫「每個角色 2～4 次」；快照中沒有行走的角色，所以都是 2 次 |
-| 11560 次呼叫、10430 種指紋 | run 自寫腳本依 asm 重算原版的 60 張快照：109 × 60 + 2 × 2510 = 11560 次，指紋 10430 種 | 保留 | |
+| 11560 次呼叫；不同的指紋逐張計算再相加是 10430 種 | run 自寫腳本依 asm 重算原版的 60 張快照：109 × 60 + 2 × 2510 = 11560 次，每張各自不同的指紋相加是 10430 種，60 張放在一起是 5106 種；repo tools/timing/timing.py | 修改 | 原寫「60 張合計 10430 種指紋」，會讀成 60 張放在一起有這麼多種；工具是逐張比對後相加 |
 | 各路徑的指令數 22、26、30、35、54、89、90、92、93 | ghidra 0x12AC6-0x12C0C fd2_blit_animated_tile_at_pos；ghidra 0x36CD7-0x36D06 | 保留 | 逐條數過；`__CHK` 連同 `PUSH` 與 `CALL` 是 13 條，替身不計指令 |
