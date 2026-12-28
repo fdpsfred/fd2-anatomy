@@ -16,7 +16,7 @@
 | 不執行的函式 | 效果 | 理由 |
 | --- | --- | --- |
 | `fd2_wait_n_bios_ticks`（`marker`） | 無 | 等 BIOS tick 前進，模擬器中 tick 不會動 |
-| `malloc` | 回傳測試緩衝區 0 | 0x1CD41 配置 0x25680 bytes 的工作區備份；原版快照的 heap 中最大的空閒區塊不到這個大小，CRT 要以 INT 31h 向 DOS extender 要記憶體，模擬器會停在那裡。回傳值沒有檢查，位址是哪裡不影響路徑 |
+| `malloc` | 回傳測試緩衝區 0 | 0x1CD41 配置 0x25680 bytes 的工作區備份；原版快照的 heap 中最大的空閒區塊不到這個大小，CRT 要以 INT 31h 向 DOS extender 要記憶體，模擬器會停在那裡。回傳值沒有檢查。`memmove` 依來源與目的位址的先後選擇路徑（0x373D2-0x373DD），測試緩衝區在兩邊都位於工作區之後，所以走同一條路徑 |
 | `free` | 無 | 釋放上一列的區塊（0x1CEE8 跳到 0x1C4BC 的共用結尾）；替身給的測試緩衝區不是 heap 的區塊 |
 
 `memmove`、`fd2_tile_blit_24x24_with_tint_offset`、`fd2_blit_rectangle` 都照常執行並計入。

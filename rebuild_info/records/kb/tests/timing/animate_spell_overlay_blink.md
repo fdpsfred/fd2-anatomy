@@ -37,12 +37,13 @@ commit：3793f758c
 | 視窗原點只當成比較與減法的輸入 | ghidra 0x1CE31-0x1CE60, 0x1CE64, 0x1CE79 fd2_animate_spell_overlay_blink | 保留 | |
 | (22, 13) 與 (10, 16) 是游標捲動不到的原點 | ghidra 0x11C12-0x11C31 fd2_cursor_move_right；ghidra 0x11BB3-0x11BD2 fd2_cursor_move_down；run 讀原版 CH02 待命快照：地圖 27 × 21 格 | 修改 | 原寫「不保證移動得到」；查證後可以確定移動不到，最遠是 (14, 13) |
 
-## L16-20 5:cb9b8d9ca1a4
+## L16-20 5:446d28e3fe11
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 等 tick 的函式不執行：模擬器中 tick 不會動 | ghidra 0x17AC4-0x17ADD fd2_wait_n_bios_ticks；repo tools/timing/spec.md | 保留 | |
 | `malloc` 配置 0x25680 bytes；快照的 heap 不夠，CRT 要以 INT 31h 要記憶體 | ghidra 0x1CD3C-0x1CD41 fd2_animate_spell_overlay_blink；ghidra 0x36D26 _nmalloc；ghidra 0x3D51E-0x3D57E __ExpandDGROUP；ghidra 0x3D461-0x3D465 crt_dpmi_alloc_memory；run 讀原版 CH02 待命快照的 heap：15 個空閒區塊，最大 0x24874 bytes | 修改 | 原寫「不夠時」是條件句；實際讀快照確定不夠 |
+| 測試緩衝區在工作區之後，`memmove` 在兩邊走同一條路徑 | ghidra 0x373D2-0x373DD memmove；repo tests/timing/animate_spell_overlay_blink.md | 修改 | 原寫位址不影響路徑；來源在目的之前時 `memmove` 多執行 3 條指令 |
 | 回傳值沒有檢查，位址不影響路徑 | ghidra 0x1CD46-0x1CD59, 0x1CDAA, 0x1CEC8 fd2_animate_spell_overlay_blink | 保留 | |
 | `free` 釋放備份 | ghidra 0x1CEE4-0x1CEE8 fd2_animate_spell_overlay_blink；ghidra 0x1C4BC | 修改 | 補上是跳到共用結尾才呼叫，以及不執行的理由：替身給的位址不是 heap 的區塊 |
 
