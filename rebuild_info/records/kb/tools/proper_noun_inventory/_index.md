@@ -10,7 +10,9 @@ commit：c5b4e09a3
 | 從遊戲檔解出名稱表、與知識庫比對、與人工撰寫的識別字表合併，產生 `assets/proper_nouns.md` | repo tools/proper_noun_inventory/extract_names.py:103-139；repo tools/proper_noun_inventory/compare_kb.py:72-92；repo tools/proper_noun_inventory/render_table.py:56-127；repo assets/proper_nouns.md:9 | 保留 | |
 | 要改識別字、既有寫法或備註，改 `data/proper_nouns.tsv` 後重新產生 | repo tools/proper_noun_inventory/render_table.py:33,59-62,110-127 | 修改 | 新增：原來沒有說明對照表不可直接改，直接改的內容會在下次產生時消失 |
 
-## L7-13 7:987f4bb8b6a6
+## L7-13 7:ea419254da64
+
+commit：7eeffd694
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -20,7 +22,7 @@ commit：c5b4e09a3
 | `compare_kb.py` 比對六份 `assets/` 文件，輸出 `kb_compare.json` | repo tools/proper_noun_inventory/compare_kb.py:47-54,57-69,72-92；run `python tools/proper_noun_inventory/compare_kb.py --enemy-base 0x61AF9`，exit 0 | 保留 | |
 | 有差異仍以 0 結束；沒有列出的空白名稱也算差異 | repo tools/proper_noun_inventory/compare_kb.py:80-92；run `python tools/proper_noun_inventory/compare_kb.py --enemy-base 0x61AF9`，道具 15、法術 1、職業 1 筆差異，都是空白名稱，exit 0 | 修改 | 新增：不說明的話，看到差異筆數會以為知識庫寫錯 |
 | `render_table.py` 先檢查，有一項不通過就列出原因、以 1 結束、不寫檔 | repo tools/proper_noun_inventory/render_table.py:63-95；run 以改壞的識別字表（地名改錯字、識別字重複、職業編號改成 1D）呼叫 `render_table.main()`，列出五項錯誤並結束，沒有寫檔 | 修改 | 原來逐項列出檢查內容，並寫「`kb_compare.json` 的每筆差異都記錄在既有寫法欄」；不正確，知識庫沒有列出的編號不檢查。檢查項目移到程式開頭的說明並改正 |
-| 測試需要真實遊戲檔 | repo tools/proper_noun_inventory/test_proper_noun_inventory.py:26-56 | 修改 | 原寫測試的對象；索引不寫測試內容，改寫執行的條件 |
+| 測試需要真實遊戲檔與 `ghidra_snapshot/`；對照表與重新產生的結果不同時會失敗 | repo tools/proper_noun_inventory/test_proper_noun_inventory.py；repo ghidra_snapshot/data.txt；run `python tools/proper_noun_inventory/test_proper_noun_inventory.py`，6 項通過，只改 `proper_nouns.tsv` 而不更新對照表時，對照表那一項失敗 | 修改 | 原寫測試的對象；改寫執行的條件，並說明改了識別字表卻沒有更新對照表時會被測試發現。敵方資料表的位址改由快照查出，所以需要快照 |
 | `data/proper_nouns.tsv` 是識別字的正本，人工撰寫 | repo tools/proper_noun_inventory/render_table.py:6,33；repo tools/proper_noun_inventory/data/proper_nouns.tsv | 保留 | |
 
 ## L17-23 7:6f169c28b377
@@ -47,4 +49,4 @@ commit：c5b4e09a3
 | 後面的讀前面的輸出，輸出都在 `workspace/proper_noun_inventory/` | repo tools/proper_noun_inventory/extract_names.py:37,105；repo tools/proper_noun_inventory/compare_kb.py:23,77,91；repo tools/proper_noun_inventory/render_table.py:32,57-58,125 | 保留 | |
 | `--enemy-base` 必填、十六進位、從 Ghidra 的符號查 | repo tools/proper_noun_inventory/compare_kb.py:74-75；ghidra 0x61AF9 data_fd2_battle_enemy_data_table；run 不給 `--enemy-base` 執行 `compare_kb.py`，exit 2 | 保留 | |
 | 用來檢查 `assets/enemies.md` 每一列的位址，不符的筆數印在 `enemy stride errors` | repo tools/proper_noun_inventory/compare_kb.py:24-25,67-68,90；ghidra /fd2/table/enemy_data；ghidra 0x10D99-0x10DAC fd2_init_runtime_char_for_battle；run 位址給 0x61AFA 時印出 68，給 0x61AF9 時印出 0 | 修改 | 補上這個參數的用途 |
-| `proper_nouns.md` 原樣複製為 `assets/proper_nouns.md` | repo tools/proper_noun_inventory/render_table.py:125-127；run 把產生的檔案與 `assets/proper_nouns.md` 比較，除了換行字元（CRLF 與 LF）之外相同 | 保留 | |
+| `proper_nouns.md` 原樣複製為 `assets/proper_nouns.md` | repo tools/proper_noun_inventory/render_table.py；run 三支依序執行並複製之後，兩個檔案的每個 byte 都相同（換行都是 LF） | 保留 | |

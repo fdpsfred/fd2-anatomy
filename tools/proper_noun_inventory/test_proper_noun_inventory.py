@@ -12,6 +12,7 @@ import re
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -21,6 +22,8 @@ import render_table  # noqa: E402
 
 REPO = HERE.parents[1]
 OUT = REPO / "workspace" / "proper_noun_inventory" / "test"
+SNAPSHOT = REPO / "ghidra_snapshot" / "data.txt"
+ENEMY_TABLE = "data_fd2_battle_enemy_data_table"
 
 
 def tables() -> dict:
@@ -28,6 +31,13 @@ def tables() -> dict:
     with contextlib.redirect_stdout(io.StringIO()):
         extract_names.main(["--out", str(out)])
     return json.loads(out.read_text(encoding="utf-8"))["tables"]
+
+
+def enemy_base() -> int:
+    """The address of the enemy data table, from the exported Ghidra data items."""
+    rows = [r.split(" | ") for r in SNAPSHOT.read_text(encoding="utf-8").splitlines()]
+    [address] = [r[0] for r in rows if len(r) > 3 and r[3] == ENEMY_TABLE]
+    return int(address, 16)
 
 
 class Names(unittest.TestCase):
@@ -41,12 +51,32 @@ class KnowledgeBase(unittest.TestCase):
     def test_the_name_lists_of_the_knowledge_base_are_those_of_the_game(self):
         # the lists are complete, except for the names of ids that only have a blank page
         game = tables()
-        kb, stride_errors = compare_kb.kb_tables(0x61AF9)
+        kb, stride_errors = compare_kb.kb_tables(enemy_base())
         self.assertEqual(stride_errors, [])
         for kind in ("character", "unit", "race", "job", "item", "spell"):
             with self.subTest(kind=kind):
                 self.assertEqual({i: n for i, n in kb[kind].items() if n},
                                  {r["id"]: r["name"].strip() for r in game[kind] if r["name"].strip()})
+
+
+def generated() -> bytes:
+    """The table that the three programs make from the real files."""
+    tables()
+    with (mock.patch.object(compare_kb, "WS", OUT), mock.patch.object(render_table, "WS", OUT),
+          contextlib.redirect_stdout(io.StringIO())):
+        compare_kb.main(["--enemy-base", f"{enemy_base():x}"])
+        render_table.main()
+    return (OUT / "proper_nouns.md").read_bytes()
+
+
+class Table(unittest.TestCase):
+    def test_the_generated_table_has_lf_line_ends(self):
+        self.assertNotIn(b"\r", generated())
+
+    def test_the_table_of_the_knowledge_base_is_the_generated_one(self):
+        # as text: git may check the committed file out with CRLF
+        committed = (REPO / "assets" / "proper_nouns.md").read_text(encoding="utf-8")
+        self.assertEqual(generated().decode("utf-8").replace("\r\n", "\n"), committed)
 
 
 class Places(unittest.TestCase):

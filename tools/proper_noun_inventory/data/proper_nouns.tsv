@@ -27,7 +27,7 @@ character	18	SYLPHA		自訂拼寫
 character	19	SHEDO		自訂拼寫
 character	1A	SAINT_KOLAS		自訂拼寫；聖 意譯
 character	1B	BANAROSIA		自訂拼寫
-character	1C	DAKSE	KB: Dakuse (rebuild_info/equivalence/rules.md)	自訂拼寫
+character	1C	DAKSE		自訂拼寫
 character	1D	AZIMEGI		自訂拼寫；對白與結局另作亞奇梅吉
 character	1E	GAIA		西方原名
 character	1F	WARD		西方原名
@@ -38,7 +38,7 @@ unit	47	LEOPARDFOLK_ALLY		只以友軍出場（ch15）
 unit	48	ELF_ALLY		只以友軍出場（ch13,20,21）
 unit	49	DRAGONKIN_ALLY		遊戲名稱為龍人；只以友軍出場（ch25）
 unit	4A	DEMON_UNUSED		沒有任何出場紀錄；與 6D 同名
-unit	4B	SYSTEM_SPEAKER		名稱頁空白；只在序章第二個場景出場一筆；頭像是系統對話（結束回合、存檔、讀檔、離開戰場、出擊、錯誤訊息）的說話者
+unit	4B	SYSTEM_SPEAKER		名稱頁空白；只在序章第二個場景出場一筆；頭像是系統對話（結束回合、存檔、讀檔、離開戰場、進入戰場、錯誤訊息）的說話者
 unit	4C	SOLDIER
 unit	4D	ELITE_WARRIOR
 unit	4E	ARMORED_WARRIOR
@@ -374,7 +374,7 @@ spell	11	MAGIC_BLADE		95 初版名稱為攻擊術
 spell	12	MAGIC_ARMOR		95 初版名稱為防禦術
 spell	13	HASTE		95 初版名稱為速度術
 spell	14	CURE_POISON
-spell	15	CURE_PARALYSIS	KB: 祛麻 (program_info/spell.md)	遊戲字模為袪麻術
+spell	15	CURE_PARALYSIS		遊戲字模為袪麻術
 spell	16	SILENCE
 spell	17	TELEPORT
 spell	18	DRAGON_BREAKER		劍技（索爾）

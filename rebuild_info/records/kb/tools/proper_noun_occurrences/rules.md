@@ -18,7 +18,7 @@ commit：97fe92807
 | 寫法的限制 | repo tools/proper_noun_occurrences/proper_noun_occurrences.py:162-166；run 以 `parse_existing` 解析 `src: /x`、`src: x(y)`，都拋 ValueError | 保留 | |
 | 識別字欄的格式 | repo tools/proper_noun_occurrences/proper_noun_occurrences.py:100-102 | 修改 | 原寫「大寫識別字」，補上數字與底線 |
 | 不符合、欄數不符、找不到表格都拋例外 | repo tools/proper_noun_occurrences/proper_noun_occurrences.py:75-77,85-86,101-105,125,132,155-166 | 修改 | 補上欄數與找不到表格兩種 |
-| 來源與位置不限制搜尋範圍 | repo tools/proper_noun_occurrences/proper_noun_occurrences.py:416-426；run `proper_noun_occurrences.py --out workspace/<目錄>`，來源只寫 `rules.md` 的 Dakuse 在其他檔案也列出 | 保留 | |
+| 來源與位置不限制搜尋範圍 | repo tools/proper_noun_occurrences/proper_noun_occurrences.py:416-426；run `python tools/proper_noun_occurrences/test_proper_noun_occurrences.py`，名稱表的位置只寫一兩個檔案，結果列出的每一處仍與搜尋 src/、Ghidra、知識庫全部內容的結果相同 | 保留 | |
 | 出現在多列的寫法合併，`entries` 列出全部的列 | repo tools/proper_noun_occurrences/proper_noun_occurrences.py:396-402,416-418 | 保留 | |
 
 ## L19-29 10:b7745cf9b195

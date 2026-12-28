@@ -9,7 +9,7 @@
 | `extract_names.py` | 從 `FDTXT.DAT` entry 0 解出角色、單位、種族、職業、道具、法術、章號標題、章節副標的名稱表（字模對照 `assets/text/glyph_table.md`），輸出 `names.json`；夾在這些名稱表之間、有文字的其他頁列在其中的 `gap_pages`。`--out` 可改輸出的檔案 |
 | `compare_kb.py` | 把 `assets/{characters,enemies,items,spells,jobs,races}.md` 的編號與名稱逐筆和 `names.json` 比對，輸出 `kb_compare.json`。有差異時照樣以 0 結束，要看印出的 `diff` 筆數；知識庫沒有列出的空白名稱也算在內 |
 | `render_table.py` | 合併 `names.json` 與 `data/proper_nouns.tsv`，產生 `proper_nouns.md`。會先檢查編號、識別字、地名與 `kb_compare.json`，有一項不通過就列出原因、以 1 結束，不寫檔；檢查項目見程式開頭的說明 |
-| `test_proper_noun_inventory.py` | 本工具的測試，需要真實遊戲檔 |
+| `test_proper_noun_inventory.py` | 本工具的測試，需要真實遊戲檔與 `ghidra_snapshot/`；`assets/proper_nouns.md` 與重新產生的結果不同時會失敗 |
 | `data/proper_nouns.tsv` | 識別字的正本，人工撰寫 |
 
 ## `data/proper_nouns.tsv` 的欄位

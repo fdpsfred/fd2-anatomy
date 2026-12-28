@@ -4,9 +4,12 @@
     python tools/proper_noun_occurrences/test_proper_noun_occurrences.py
 
 ghidra_snapshot/ must be the export of the current Ghidra state. Output goes to
-workspace/proper_noun_occurrences/test/, emptied first. The parsed existing-writing cells are checked by rebuilding each cell from its parts,
-the matcher with worked examples, and the real run with an independent search (one regex per
-form over the raw files) and the committed Ghidra snapshot (ghidra_snapshot/).
+workspace/proper_noun_occurrences/test/, emptied first. The parsed existing-writing cells are
+checked by rebuilding each cell from its parts, the matcher with worked examples, and the run over
+the real src/, Ghidra and knowledge base with an independent search (one regex per form over the
+raw files) and the committed Ghidra snapshot (ghidra_snapshot/). That run reads a name table of
+the test (LIVE_TABLE), because the real one lists only the writings still to be corrected, which
+can be none.
 """
 from __future__ import annotations
 
@@ -16,6 +19,7 @@ import shutil
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import proper_noun_occurrences as po  # noqa: E402
@@ -58,6 +62,41 @@ TABLE = """# t
 | 北山道 | `NORTH_MOUNTAIN_ROAD` | src: Bei Shan Dao (chtab2.c) | 描述性 |
 """
 
+# Writings that src/, Ghidra and the knowledge base really have: Latin and Chinese ones, two that
+# differ in case only, one that starts another, one that two rows list, and places in comments,
+# code, strings, function names and an ADR. Every location is a file that has the writing.
+LIVE_TABLE = """# names
+
+## 角色（char_id 0x00–0x1F）
+
+共 2 筆。
+
+| id | 中文名 | 識別字 | src／知識庫既有寫法 | 備註 |
+|---|---|---|---|---|
+| 0x03 | 哈瓦特 | `HAWAT` | src: Hawat / hawat (src/field/chevt1.c) | HAWAT |
+| 0x06 | 萊汀 | `LAITEN` | src: laiten (src/field/chevt1.c, src/include/field.h); KB: laiten (chapters/chapter_09.md) | laiten |
+
+## 敵我軍單位（char_id 0x44–0x87）
+
+共 4 筆。
+
+| id | 中文名 | 識別字 | src／知識庫既有寫法 | 備註 |
+|---|---|---|---|---|
+| 0x66 | 獸人 | `ORC` | src: orc (src/field/chevt1.c) |  |
+| 0x67 | 獸人隊長 | `ORC_CAPTAIN` | src: orc captain (src/field/chevt1.c) |  |
+| 0x7B | 水魔神 | `WATER_FIEND` | src: 魔神 (src/field/chevt1.c); KB: 魔神 (GLOSSARY.md) |  |
+| 0x7C | 風魔神 | `WIND_FIEND` | KB: 魔神 (assets/enemies.md) |  |
+
+## 其他
+
+共 2 筆。
+
+| 中文名 | 識別字 | src／知識庫既有寫法 | 備註 |
+|---|---|---|---|
+| 密碼 | `PASSWORD` | src: password (src/table/table.c) |  |
+| 執行期角色 | `RUNTIME_CHAR` | KB: runtime char (docs/adr/0003-classify-universe-before-vocabulary.md) |  |
+"""
+
 
 class Parse(unittest.TestCase):
     def test_examples(self):
@@ -94,10 +133,8 @@ class Parse(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 po.parse_existing(bad)
 
-    def test_round_trip_real_table(self):
-        """Every non-empty cell of the real table parses, and its parts rebuild the cell."""
-        entries = po.load_entries()
-        self.assertTrue(entries)
+    def check_round_trip(self, entries: list[po.Entry]):
+        """Every non-empty cell parses, and its parts rebuild the cell."""
         for e in entries:
             with self.subTest(entry=e.label):
                 parts = po.parse_existing(e.existing)
@@ -105,6 +142,19 @@ class Parse(unittest.TestCase):
                 for f in po.forms_of(parts):
                     self.assertIn(f, e.existing)
                     self.assertEqual(f, f.strip())
+
+    def test_round_trip_live_table(self):
+        entries = po.load_entries(write(fresh("round_trip") / "names.md", LIVE_TABLE))
+        self.assertEqual(len(entries), LIVE_TABLE.count("| `"))
+        self.check_round_trip(entries)
+
+    def test_real_table(self):
+        """Every row of the real table is read, and the cells that are filled in parse. The list
+        may be empty: it holds only the writings still to be corrected."""
+        counts = [int(n) for n in re.findall(r"^共 (\d+) 筆。$", po.NAMES.read_text(encoding="utf-8"), re.M)]
+        self.assertTrue(counts)
+        self.assertEqual(len(list(po.table_rows(po.NAMES))), sum(counts))
+        self.check_round_trip(po.load_entries())
 
     def test_load_entries(self):
         d = fresh("load")
@@ -375,11 +425,16 @@ class Live(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.out = TEST / "live"
-        cls.status = po.run(cls.out)
+        cls.table = write(TEST / "live_names.md", LIVE_TABLE)
+        cls.entries = po.load_entries(cls.table)
+        # the default knowledge-base files, and the table itself as in the real run
+        kb_files = po.kb_files
+        with mock.patch.object(po, "kb_files", lambda repo: [*kb_files(repo), cls.table]):
+            cls.status = po.run(cls.out, names=cls.table)
         cls.rows = read_tsv(cls.out / "occurrences.tsv")
         cls.forms = [r[0] for r in read_tsv(cls.out / "forms.tsv")[1:]]
         cls.idents = collections.defaultdict(set)
-        for e in po.load_entries():
+        for e in cls.entries:
             for f in po.forms_of(po.parse_existing(e.existing)):
                 cls.idents[f].add(e.ident)
         cls.texts = ec.read_texts(cls.out / "ghidra" / "texts.tsv")
@@ -401,7 +456,8 @@ class Live(unittest.TestCase):
         self.assertTrue(all(len(r) == len(po.OCC_COLS) for r in self.rows))
         self.assertTrue(all(r[4] == {"src": "3", "ghidra": "3", "kb": "4"}[r[3]] for r in self.rows[1:]))
         self.assertLessEqual({r[1] for r in self.rows[1:]}, {"exact", "ident", "variant"})
-        cells = [e.existing for e in po.load_entries()]
+        cells = [e.existing for e in self.entries]
+        self.assertTrue(cells)
         self.assertEqual(set(self.forms), {f for c in cells for f in po.forms_of(po.parse_existing(c))})
         counts = collections.Counter((r[0], r[3]) for r in self.rows[1:])
         counts.update((r[0], r[1]) for r in self.rows[1:])
@@ -411,9 +467,32 @@ class Live(unittest.TestCase):
             self.assertEqual(r[2:], [str(counts[(r[0], c)]) for c in forms[0][2:]])
 
     def test_known_occurrences(self):
-        """Every cell is a writing still to be corrected, so the sides it names have it."""
-        found = {(r[0], r[3]) for r in self.rows[1:]}
-        for e in po.load_entries():
+        """Every writing of the table is found in each file that its cell names, and the run has
+        places of every class on every side."""
+        found = {(r[0], r[5].rsplit(":", 2)[0]) for r in self.rows[1:] if r[3] != "ghidra"}
+        for e in self.entries:
+            for part in po.parse_existing(e.existing):
+                for path in part.loc.split(", "):
+                    for form in part.forms:
+                        with self.subTest(form=form, path=path):
+                            self.assertIn((form, path), found)
+        self.assertEqual({(r[3], r[1]) for r in self.rows[1:]},
+                         {(side, cls) for side in po.SIDES for cls in po.MATCH_CLASSES})
+        kinds = collections.defaultdict(set)
+        for r in self.rows[1:]:
+            kinds[r[3]].add(r[6])
+        self.assertLessEqual({"comment", "code", "string"}, kinds["src"])
+        self.assertLessEqual({"comment:PLATE", "symbol:Function"}, kinds["ghidra"])
+        self.assertEqual(kinds["kb"], {"md", "adr"})
+
+    def test_real_table_writings_are_still_there(self):
+        """Every cell of the real table is a writing still to be corrected, so the sides it names
+        have it. Nothing to check when no cell is filled in."""
+        entries = po.load_entries()
+        own = po.owners(entries)
+        m = po.Matcher(list(own), {f: [e.ident for e in es] for f, es in own.items()})
+        found = {(h.form, h.side) for h in po.scan_src(m)[0] + po.scan_kb(m, po.kb_files())[0]}
+        for e in entries:
             for source, side in (("src:", "src"), ("KB:", "kb")):
                 if source in e.existing:
                     with self.subTest(existing=e.existing):
@@ -421,6 +500,7 @@ class Live(unittest.TestCase):
 
     def test_src_matches_independent_search(self):
         mine = self.by_file("src")
+        self.assertTrue(mine)
         kinds = {(r[5], r[0]): r[6] for r in self.rows[1:] if r[3] == "src"}
         files = sorted(x for x in po.SRC.rglob("*") if x.is_file())
         self.assertGreater(len(files), 60)
@@ -441,12 +521,14 @@ class Live(unittest.TestCase):
 
     def test_kb_matches_independent_search(self):
         mine = self.by_file("kb")
+        self.assertTrue(mine)
         kinds = {r[6] for r in self.rows[1:] if r[3] == "kb" and r[5].startswith("docs/adr/")}
-        self.assertLessEqual(kinds, {"adr"})
+        self.assertEqual(kinds, {"adr"})
         files = sorted({p for p in po.REPO.glob("*.md")}
-                       | {p for d in po.KB_DIRS for p in (po.REPO / d).rglob("*.md")})
+                       | {p for d in po.KB_DIRS for p in (po.REPO / d).rglob("*.md")}
+                       | {self.table})
         self.assertEqual(set(mine) - {p.relative_to(po.REPO).as_posix() for p in files}, set())
-        table = po.NAMES.relative_to(po.REPO).as_posix()
+        table = self.table.relative_to(po.REPO).as_posix()
         for p in files:
             rel = p.relative_to(po.REPO).as_posix()
             text = p.read_text(encoding="utf-8").replace("\r\n", "\n")
@@ -454,10 +536,13 @@ class Live(unittest.TestCase):
             if rel == table:
                 # drop the places inside the existing-writing cells, found by the cell text itself
                 lines = text.split("\n")
-                for e in po.load_entries():
+                for e in self.entries:
                     a = lines[e.line - 1].index("| " + e.existing + " |") + 2
-                    for k in [k for k in want if k[0] == e.line and a < k[1] <= a + len(e.existing)]:
+                    inside = [k for k in want if k[0] == e.line and a < k[1] <= a + len(e.existing)]
+                    self.assertTrue(inside)
+                    for k in inside:
                         del want[k]
+                self.assertTrue(want)  # the other columns are searched
             with self.subTest(file=rel):
                 self.assertEqual(mine.get(rel, collections.Counter()), want)
         self.assertIn(table, [p.relative_to(po.REPO).as_posix() for p in files])
@@ -474,6 +559,7 @@ class Live(unittest.TestCase):
         for (addr, typ), text in ec_test().snapshot_comments().items():
             for (line, _, f, c), n in self.search(text).items():
                 snap[(f"comment:{typ}", addr, str(line), f, c)] += n
+        self.assertTrue(snap)
         self.assertEqual(collections.Counter({k: v for k, v in mine.items() if k[0].startswith("comment:")}), snap)
         # function names against the committed snapshot
         names = {}
@@ -486,7 +572,7 @@ class Live(unittest.TestCase):
             for (_, _, f, c), n in self.search(name).items():
                 snap_f[("symbol:Function", addr, "1", f, c)] += n
         self.assertEqual(collections.Counter({k: v for k, v in mine.items() if k[0] == "symbol:Function"}), snap_f)
-        self.assertTrue(names)  # the snapshot was read; no name has to hold a writing of the list
+        self.assertTrue(snap_f)
 
 
 def ec_test():

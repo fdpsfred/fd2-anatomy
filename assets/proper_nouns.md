@@ -5,7 +5,7 @@
 - 中文名一律照遊戲字模：角色、單位、種族、職業、道具、法術、章節副標取自遊戲檔 FDTXT.DAT entry 0 名稱表，地名與組織取自對白、結局文字與章節副標。
 - 章節的中文名是存檔格顯示的場景副標，也就是本專案的章名；攻略本另有三章寫法不同，對照見 `chapters/_index.md`「章名的出處」。
 - 「識別字」欄只列識別字本體，類別前綴（如 `ITEM_`）與 enum 寫法見 `rebuild_info/src_conventions.md`「命名」。
-- 「src／知識庫既有寫法」欄記錄還留在 src/ 或知識庫、與名稱表或本表不一致的寫法，是待修正清單。格式為以「; 」分隔的段落，每段是可省略的「來源: 」、以「 / 」分隔的寫法、可省略的「 (位置)」與可省略的「，」開頭附註；每種寫法在 src/、Ghidra、知識庫的出現位置由 `tools/proper_noun_occurrences/` 列出。
+- 「src／知識庫既有寫法」欄記錄還留在 src/ 或知識庫、與名稱表或本表不一致的寫法，是待修正清單；空白表示沒有要修正的寫法。格式為以「; 」分隔的段落，每段是可省略的「來源: 」、以「 / 」分隔的寫法、可省略的「 (位置)」與可省略的「，」開頭附註；每種寫法在 src/、Ghidra、知識庫的出現位置由 `tools/proper_noun_occurrences/` 列出。
 - 本檔由 `tools/proper_noun_inventory/render_table.py` 產生，識別字的正本是 `tools/proper_noun_inventory/data/proper_nouns.tsv`。
 
 ## 角色（char_id 0x00–0x1F）
@@ -42,7 +42,7 @@
 | 0x19 | 謝多 | `SHEDO` |  | 自訂拼寫 |
 | 0x1A | 聖寇拉斯 | `SAINT_KOLAS` |  | 自訂拼寫；聖 意譯 |
 | 0x1B | 巴拿羅西亞 | `BANAROSIA` |  | 自訂拼寫 |
-| 0x1C | 達克塞 | `DAKSE` | KB: Dakuse (rebuild_info/equivalence/rules.md) | 自訂拼寫 |
+| 0x1C | 達克塞 | `DAKSE` |  | 自訂拼寫 |
 | 0x1D | 亞齊梅吉 | `AZIMEGI` |  | 自訂拼寫；對白與結局另作亞奇梅吉 |
 | 0x1E | 蓋亞 | `GAIA` |  | 西方原名 |
 | 0x1F | 渥德 | `WARD` |  | 西方原名 |
@@ -60,7 +60,7 @@
 | 0x48 | 精靈 | `ELF_ALLY` |  | 只以友軍出場（ch13,20,21） |
 | 0x49 | 龍人 | `DRAGONKIN_ALLY` |  | 遊戲名稱為龍人；只以友軍出場（ch25） |
 | 0x4A | 惡魔 | `DEMON_UNUSED` |  | 沒有任何出場紀錄；與 6D 同名 |
-| 0x4B | （空白） | `SYSTEM_SPEAKER` |  | 名稱頁空白；只在序章第二個場景出場一筆；頭像是系統對話（結束回合、存檔、讀檔、離開戰場、行軍、錯誤訊息）的說話者 |
+| 0x4B | （空白） | `SYSTEM_SPEAKER` |  | 名稱頁空白；只在序章第二個場景出場一筆；頭像是系統對話（結束回合、存檔、讀檔、離開戰場、進入戰場、錯誤訊息）的說話者 |
 | 0x4C | 士兵 | `SOLDIER` |  |  |
 | 0x4D | 精英戰士 | `ELITE_WARRIOR` |  |  |
 | 0x4E | 鎧甲武士 | `ARMORED_WARRIOR` |  |  |
@@ -424,7 +424,7 @@
 | 0x12 | 魔鎧術 | `MAGIC_ARMOR` |  | 95 初版名稱為防禦術 |
 | 0x13 | 風行術 | `HASTE` |  | 95 初版名稱為速度術 |
 | 0x14 | 解毒術 | `CURE_POISON` |  |  |
-| 0x15 | 袪麻術 | `CURE_PARALYSIS` | KB: 祛麻 (program_info/spell.md) | 遊戲字模為袪麻術 |
+| 0x15 | 袪麻術 | `CURE_PARALYSIS` |  | 遊戲字模為袪麻術 |
 | 0x16 | 封咒術 | `SILENCE` |  |  |
 | 0x17 | 傳送術 | `TELEPORT` |  |  |
 | 0x18 | 破龍擊 | `DRAGON_BREAKER` |  | 劍技（索爾） |

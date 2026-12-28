@@ -102,7 +102,7 @@ def main():
            "攻略本另有三章寫法不同，對照見 `chapters/_index.md`「章名的出處」。",
            "- 「識別字」欄只列識別字本體，類別前綴（如 `ITEM_`）與 enum 寫法見 `rebuild_info/src_conventions.md`「命名」。",
            "- 「src／知識庫既有寫法」欄記錄還留在 src/ 或知識庫、與名稱表或本表不一致的寫法，"
-           "是待修正清單。格式為以「; 」分隔的段落，每段是可省略的「來源: 」、"
+           "是待修正清單；空白表示沒有要修正的寫法。格式為以「; 」分隔的段落，每段是可省略的「來源: 」、"
            "以「 / 」分隔的寫法、可省略的「 (位置)」與可省略的「，」開頭附註；"
            "每種寫法在 src/、Ghidra、知識庫的出現位置由 `tools/proper_noun_occurrences/` 列出。",
            "- 本檔由 `tools/proper_noun_inventory/render_table.py` 產生，"
@@ -123,7 +123,7 @@ def main():
                 out.append(f"| 0x{i:02X} | {zh} | `{r['ident']}` | {r['existing']} | {r['note']} |")
         out.append("")
     dst = WS / "proper_nouns.md"
-    dst.write_text("\n".join(out), encoding="utf-8")
+    dst.write_text("\n".join(out), encoding="utf-8", newline="\n")
     print(f"all checks passed; {len(entries)} rows -> {dst}")
 
 

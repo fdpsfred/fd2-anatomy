@@ -3,7 +3,9 @@
 判斷者：agent
 commit：d43c3ca74
 
-## L3-9 6:f218cda47c45
+## L3-9 6:b86ada4c1ea9
+
+commit：7eeffd694
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -13,11 +15,11 @@ commit：d43c3ca74
 | 章節的中文名是存檔格顯示的副標 | src src/gfx/rndmenu.c:690 fd2_render_save_slot_grid；data FDTXT.DAT[0] | 保留 | |
 | 攻略本有三章寫法不同，對照見 `chapters/_index.md`「章名的出處」 | repo .claude/skills/fd2-knowledge/data/chapters/chapter_01.md:1；repo .claude/skills/fd2-knowledge/data/chapters/chapter_22.md:1；repo .claude/skills/fd2-knowledge/data/chapters/chapter_30.md:1；repo chapters/_index.md:93-106 | 保留 | 30 份攻略的標題都與副標比對過，只有這三章不同 |
 | 識別字欄不含類別前綴，前綴與 enum 寫法見 `src_conventions.md`「命名」 | src src/include/common.h:412-523；repo rebuild_info/src_conventions.md:13-17 | 保留 | |
-| 既有寫法欄是還留在 src/ 或知識庫、與名稱表或本表不一致的寫法，是待修正清單 | run 在 src/ 與知識庫搜尋欄中每一種寫法；repo tools/proper_noun_occurrences/proper_noun_occurrences.py | 修改 | 原來還列著 src/ 註解中已經改掉或本來就正確的寫法；只留還要改的 |
+| 既有寫法欄是還留在 src/ 或知識庫、與名稱表或本表不一致的寫法，是待修正清單；空白表示沒有要修正的寫法 | run 在 src/ 與知識庫搜尋欄中每一種寫法；repo tools/proper_noun_occurrences/proper_noun_occurrences.py | 修改 | 原來還列著 src/ 註解中已經改掉或本來就正確的寫法；只留還要改的。補上空白的意思 |
 | 欄的格式，以及出現位置由 `tools/proper_noun_occurrences/` 列出 | repo tools/proper_noun_occurrences/proper_noun_occurrences.py | 保留 | |
 | 本檔由 `render_table.py` 產生，識別字的正本是 `proper_nouns.tsv` | repo tools/proper_noun_inventory/render_table.py；repo tools/proper_noun_inventory/data/proper_nouns.tsv | 保留 | |
 
-## L13-48 35:cf299bf1ced8
+## L13-48 35:bd6afbd718ad
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -28,12 +30,12 @@ commit：d43c3ca74
 | 萊汀沒有要改的既有寫法；同名敵方單位是 0x76 | ghidra 0x34A7A fd2_chapter_event_handler_1e__ch9_laiten_defeat；data FDTXT.DAT[0]；src src/include/common.h:419,505 | 修改 | 刪去 laiting：函式已改名為 laiten |
 | 塞可邦勒在對白與結局另作賽可邦勒、賽可邦德 | data FDTXT.DAT[15]；data FDTXT.DAT[16]；data FDTXT.DAT[17]；data FDTXT.DAT[31] | 修改 | 原來只寫對白；結局第 24、27 頁也這樣寫 |
 | 蜜蒂在失敗條件、對白與結局作密蒂 | data FDTXT.DAT[0]；data FDTXT.DAT[16]；data FDTXT.DAT[17]；data FDTXT.DAT[23]；data FDTXT.DAT[31] | 修改 | 原來沒有寫失敗條件（第 0 筆第 628 頁） |
-| 達克塞：`rules.md` 寫成 Dakuse | repo rebuild_info/equivalence/rules.md:252 | 修改 | 刪去 src/ 的 btltab.c，那裡已經沒有這個寫法 |
+| 達克塞沒有要改的既有寫法 | run 在 src/ 與知識庫搜尋 Dakuse，除了核對紀錄之外是 0 處 | 修改 | 刪去 Dakuse：src/ 的 btltab.c 與 `rebuild_info/equivalence/rules.md` 都已經沒有這個寫法 |
 | 亞齊梅吉在對白與結局另作亞奇梅吉 | data FDTXT.DAT[25]；data FDTXT.DAT[26]；data FDTXT.DAT[31] | 修改 | 原來只寫對白；結局第 41 頁也這樣寫 |
 | 其餘角色沒有要改的既有寫法 | run 在 src/ 搜尋 Lancelot、Yuni、Sophia、Shan、Sumeti、Mitti、Sara，只剩註解中的正確名稱，Sumeti 已不存在 | 修改 | 刪去這些寫法與「沿用 src」：它們是正確的英文名，或已經改掉 |
 | `proper_noun_occurrences` 列在本表的各處都是正確的識別字或正確的中文名 | run 逐列看過 occurrences.tsv 中位置在本檔的每一處 | 保留 | 例如 `SHORT_SWORD` 中的 Sword、女村民與男村民，都是別的名詞的正確寫法 |
 
-## L52-123 71:a44ab77d9c2e
+## L52-123 71:92967074f87d
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -47,7 +49,7 @@ commit：d43c3ca74
 | 0x4A 惡魔沒有任何出場紀錄 | data FDFIELD.DAT+0x0-0x3B5E0 | 修改 | 原寫「30 章」未使用；結局地圖與序章兩張地圖也沒有 |
 | 0x44 與 0x4C、0x45 與 0x52、0x46 與 0x4F、0x4A 與 0x6D 同名 | data FDTXT.DAT[0] | 保留 | |
 | 0x4B 名稱頁空白，只在序章第二個場景出場一筆 | data FDTXT.DAT[0]；data FDFIELD.DAT[94]；src src/field/chinit.c:119 fd2_chapter_01_init | 保留 | |
-| 0x4B 的頭像是系統對話的說話者：結束回合、存檔、讀檔、離開戰場、行軍、錯誤訊息 | src src/ui_menu/menu.c:132；src src/ui_menu/menufld.c:277,360,395；src src/field/chtrans.c:377,581；src src/ui_menu/promote.c:834；src src/life/main.c:402 fd2_load_save_and_init_engine；src src/util/misc.c:198 fd2_require_char_id_in_active_party | 修改 | 原來漏了結束回合與讀檔；「章節轉換」其實是存檔與出擊的詢問 |
+| 0x4B 的頭像是系統對話的說話者：結束回合、存檔、讀檔、離開戰場、進入戰場、錯誤訊息 | src src/ui_menu/menu.c:64-68,132；src src/ui_menu/menufld.c:277,360,395；src src/field/chtrans.c:377,581；src src/ui_menu/promote.c:834；src src/life/main.c:402 fd2_load_save_and_init_engine；src src/util/misc.c:198 fd2_require_char_id_in_active_party | 修改 | 原來漏了結束回合與讀檔；「章節轉換」其實是存檔與「要進入戰場嗎？」的詢問。「行軍」的詢問由編號 0 的單位說話，不是系統，所以不列 |
 | 0x67 獸人隊長沒有要改的既有寫法 | ghidra 0x34CCC fd2_chapter_event_handler_25__ch12_orc_captain_defeat | 修改 | 刪去 orc_leader：函式已改名為 orc_captain；0x66 的 orc 是正確的識別字，也刪去 |
 | 火龍在第 25 章是友軍、第 29 章是敵軍 | data FDFIELD.DAT[73]；data FDFIELD.DAT[85] | 保留 | |
 | 0x70 是機甲突擊兵、0x72 是機甲射手 | data FDTXT.DAT[0] | 修改 | 刪去要改的寫法，五章的文件原本互換，已改正 |
@@ -98,7 +100,7 @@ commit：84e714f53
 | 勒皮沒有單位攜帶、沒有拾取點，商店也不賣 | data FDFIELD.DAT+0x0-0x3B5E0；run 讀出 data_fd2_chapter_town_metadata_table 與 data_fd2_battle_character_base_table，都沒有 0xB9 | 修改 | 補上商店 |
 | 「勒」推測為「鞣」之誤 | infer 名稱是硬皮、青色硬皮、龍鱗之後的皮革類護甲，「鞣皮」才說得通，但整個 FDTXT.DAT 沒有「鞣」字，無法證實 | 修改 | 原寫「推測」，改寫成「推論」並保留「未證實」 |
 
-## L402-441 39:4b61cbfee3d3
+## L402-441 39:b8c9f42d6bea
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -111,7 +113,7 @@ commit：84e714f53
 | 淒煌斬是羅德曼的劍技 | data FDFIELD.DAT[67] | 保留 | 升級學不到；第 23 章羅德曼的出場紀錄帶著這個法術的 bit |
 | 行動術讓行動過的人再次行動 | src src/spell/spelleff.c:995-1003 | 保留 | |
 | 0x1F 的名稱頁空白；0x20～0x23 是召喚 | data FDTXT.DAT[0]；src src/include/common.h:597-604 | 保留 | |
-| 法術只剩袪麻術的「祛麻」要改 | repo program_info/spell.md；run 在 src/ 搜尋 earthquake、heal、Haste、teleport，都是正確的英文名或一般用語 | 修改 | 刪去這些寫法與「沿用 src」 |
+| 法術沒有要改的既有寫法 | run 在 src/ 與知識庫搜尋「祛麻」，只剩核對紀錄與 `GLOSSARY.md` 列為應避免的寫法；run 在 src/ 搜尋 earthquake、heal、Haste、teleport，都是正確的英文名或一般用語 | 修改 | 刪去這些寫法與「沿用 src」；「祛麻」在 `program_info/spell.md` 已經改正，也刪去 |
 
 ## L445-478 33:39f42185e1ad
 
