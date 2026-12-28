@@ -1,18 +1,23 @@
 # 原色 24 × 24 圖塊繪製的逐次呼叫計數
 
-`fd2_tile_blit_24x24_passthrough(src, dst, stride)`（`src/gfx/blittile.c`，原版 0x4DEDA）把 24 × 24 的 RLE 精靈照原色畫進緩衝區。執行的指令只取決於命令串流（0x4DEF2-0x4DF3F 依命令 byte 分派、以長度計數 `REP STOSB`／`LOOP`／`REP MOVSB`、以剩餘欄數決定換列；列數固定 24，0x4DEEE、0x4DF43）；目的緩衝區與列距只決定寫入的位址（0x4DEE3、0x4DEE6-0x4DEE9、0x4DF41），不影響路徑。
+`fd2_tile_blit_24x24_passthrough(src, dst, stride)`（`src/gfx/blittile.c`，原版 0x4DEDA）把 24 × 24 的 RLE 精靈照原色畫進緩衝區。執行的指令只取決於命令串流（0x4DEF2-0x4DF3F 依命令 byte 分派、以長度計數 `REP STOSB`／`LOOP`／`REP MOVSB` 或移動 EDI、以 BH 的剩餘欄數決定換列）；列數固定 24（0x4DEEE、0x4DF43）；目的緩衝區與列距只決定寫入的位址（0x4DEE3、0x4DEE6-0x4DEE9、0x4DF41），不影響路徑。
 
-戰場圖塊與角色精靈在一格戰場重繪中的呼叫由 `composite_battle_frame.md` 以 30 章的兩種計時快照計數；這份規格以直接呼叫補上四種命令都要走到的要求。函式不讀遊戲狀態，只用一張能執行程式碼的快照（CH02 待命）。呼叫者中 `fd2_composite_chars_with_spell_effect_overlay`（0x1CD0D）與 `fd2_render_terrain_info_hud_panel`（0x1AE86）從精靈快取取串流，精靈快取的內容由 `fd2_load_map_sprites_to_cache` 從 FDICON.B24 讀入，所以以 `dat` 把 FDICON.B24 的單張精靈讀進測試緩衝區，與快取中那一張的 bytes 相同；目的緩衝區是另一個測試緩衝區。列距取呼叫者會傳的三種值：0x1C8（`WORK_AREA_PITCH`，戰場工作區）、0x140（`SCREEN_PITCH`，招募畫面 0x31F63）、0x18（`TILE_SIZE`，`fd2_convert_battle_tiles_to_24px` 建立的圖塊庫 0x13A1E）。
+戰場一格重繪中畫圖塊與單位精靈的呼叫，由 [`composite_battle_frame.md`](composite_battle_frame.md) 以 30 章的兩種計時快照計數；這份規格直接呼叫選定的精靈，確保四種命令都走到。函式不讀遊戲狀態，只用一張能執行程式碼的快照（CH02 待命）。畫單位精靈的呼叫者（例如 `fd2_paint_char_sprite_at_world_pos` 的 0x1295A、`fd2_composite_chars_with_spell_effect_overlay` 的 0x1CD0D、`fd2_render_terrain_info_hud_panel` 的 0x1AE86）從精靈快取取串流，精靈快取的內容由 `fd2_load_map_sprites_to_cache` 從 FDICON.B24 讀入，所以以 `dat` 把 FDICON.B24 的單張精靈讀進測試緩衝區，與快取中那一張的 bytes 相同；目的緩衝區是另一個測試緩衝區。列距取呼叫者會傳的三種值：0x1C8（`WORK_AREA_PITCH`，工作區）、0x140（`SCREEN_PITCH`，招募畫面 0x31F63、0x31FD2）、0x18（`TILE_SIZE`，`fd2_convert_battle_tiles_to_24px` 建立的圖塊庫 0x13A1E）。
 
-FDICON.B24 的精靈每列的命令都剛好扣到 24 欄，沒有減過頭的列。選的 6 張涵蓋每一條路徑：
+選的 6 張精靈（數字是在檔中的編號，從 0 起算）涵蓋 FDICON.B24 走得到的每一條分支：
 
 - 精靈 1：連續填色、字面複製與跳過；
-- 精靈 48、61：長度 24 的字面複製與連續填色；
-- 精靈 72：四種命令都有，含 8 個隔點填色，另以列距 0x140 與 0x18 各畫一次；
+- 精靈 48：含一個長度 24 的字面複製；
+- 精靈 61：含一個長度 24 的連續填色；
+- 精靈 72：四種命令都有，含 8 個長度 1 的隔點填色，另以列距 0x140 與 0x18 各畫一次；
 - 精靈 468：全部透明，每列一個長度 24 的跳過；
-- 精靈 218：肖像第 0～2 張中最長的 504 bytes。
+- 精靈 218：504 bytes，是每個單位面向下方的三張（12 張中的第 0～2 張）裡最長的。
 
-真實資料沒有走到的情形：減過頭而繞回的列、長度大於 1 的隔點填色。
+這份規格沒有走到的情形：
+
+- 長度大於 1 的隔點填色（0x4DF19 的 `LOOP` 跳回）：FDICON.B24 沒有這種命令，但本函式也畫的戰場圖塊有，FDSHAP.DAT 第 50、56、58 項（第 26、29、30 章的圖塊表）共 5 個，長度都是 2。`fd2_convert_battle_tiles_to_24px` 會畫圖塊表的每一張圖塊，所以在這三章執行時會走到。
+- 以隔點填色結束的列（0x4DF1F 的 `JMP`）：FDICON.B24 與 FDSHAP.DAT 的圖塊都沒有。
+- 命令減過頭而使剩餘欄數繞回的列：FDICON.B24 與 FDSHAP.DAT 的圖塊都沒有。
 
 指紋：
 
