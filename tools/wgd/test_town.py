@@ -6,7 +6,7 @@ Needs DOSBox-X, Watcom and LLVM like test_wgd.py. Every run builds the rebuild (
 --map), then into an emptied workspace/wgd/test_town/ probes CH02 on the original and runs three
 town cases on the original and on the rebuild: CH02 (story chapter, no deployment screen), CH17
 (story chapter, deployment screen with a Right run) and CH23 (battle chapter, deployment screen);
-nothing is assumed to exist there. About three minutes.
+nothing is assumed to exist there.
 
 The schedules are checked against key lists written out here by hand from the path in town.py's
 docstring and against keyinj.py's own checkpoint rule; the slots and party sizes against each

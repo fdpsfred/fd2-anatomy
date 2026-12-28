@@ -5,8 +5,7 @@ partial-block and CASE rows of the exception records (wgd.load_exceptions, wgd.f
 
 Needs DOSBox-X, Watcom and LLVM like test_wgd.py. Every run builds the rebuild (build_fd2.py
 --map), then into an emptied workspace/wgd/test_newgame/ probes the new-game path on the original
-and on the rebuild and runs the case on both; nothing is assumed to exist there. About four
-minutes.
+and on the rebuild and runs the case on both; nothing is assumed to exist there.
 
 The schedule is checked against a key list written out here by hand from the path in newgame.py's
 docstring and against keyinj.py's own checkpoint rule; the battlefield against the CH01

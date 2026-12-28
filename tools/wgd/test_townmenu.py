@@ -6,7 +6,7 @@ town-menu rows of tests/wgd/cases.tsv and tests/wgd/town_menu/.
 Needs DOSBox-X, Watcom and LLVM like test_wgd.py. Every run builds the rebuild (build_fd2.py
 --map), then into an emptied workspace/wgd/test_townmenu/ runs ch02_town_menu (a plain town save)
 and ch07_town_menu (the derived save with two dead members) on the original and on the rebuild;
-nothing is assumed to exist there. About three minutes.
+nothing is assumed to exist there.
 
 The schedules are checked by replaying their keys through a place-menu and service-menu model
 written here from src/field/chtrans.c and src/ui_menu/chintro.c, not through townmenu.py's own
