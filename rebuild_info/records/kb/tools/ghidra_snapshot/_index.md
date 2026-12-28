@@ -57,7 +57,7 @@ commit：7658b2e1a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 測試的指令、環境、輸出位置與略過的一項 | repo tools/ghidra_snapshot/test_snapshot.py:23-61,123-133,148-153 | 修改 | 寫明輸出資料夾；補上不要同時執行兩份、快照須已 stage 或 commit |
+| 測試的指令、環境、輸出位置與略過的一項 | repo tools/ghidra_snapshot/test_snapshot.py:23-61,123-133,148-153；run `python tools/ghidra_snapshot/test_snapshot.py`，exit 0，9 項中 8 項通過，拒絕其他程式的 1 項略過 | 修改 | 寫明輸出資料夾；補上不要同時執行兩份、快照須已 stage 或 commit |
 
 ## 刪除
 
