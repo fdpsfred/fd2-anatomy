@@ -1,110 +1,112 @@
 # pool 分類
 
-FD2.LE 內每個 function 都歸入四個 pool 之一：`ail` / `crt` / `fd2` /
-`binary_artifact`。分類由 `tools/program_analysis/build_call_graph.py` 的
-`categorise()` 依「命名前綴 + CRT lookup 命中 + `PUBLIC_CRT_SYMBOLS` 集合」決定。
+FD2.LE 的每個函式都歸入四個 pool 之一：`ail`、`crt`、`fd2`、`binary_artifact`。分類依函式在 Ghidra 中的名稱決定，
+規則寫在 `tools/program_analysis/build_call_graph.py` 的 `categorise()`；名稱不符合任何一條規則時，它會拋出 `ValueError`。
+`main` 屬於 `fd2`，但是 `categorise()` 還沒有這一條，遇到 `main` 會拋出例外。
 
-判別**不能用 address range**：四個 pool 的 function 在 `.object1` 內互相交錯，
-CRT 與 game code 並非各佔連續區段（跨類別 interleave 的成因見
-`../link/le_layout.md`）。唯一可靠的判別依據是命名前綴，輔以 caller/callee 與
-byte 內容。各 pool 的即時數量一律用 Ghidra 依前綴 dump（見下表指令），本檔不固定
-數字。
+不能只看位址分類。遊戲函式雖然集中在三段連續的範圍，CRT 與 AIL 的模組卻互相交錯，`binary_artifact` 又夾在 AIL 的函式之間。
+各範圍見 [`le_layout.md`](../link/le_layout.md)「Object 1」。替還沒有命名的函式決定 pool 時，要看它的呼叫者、被呼叫者與 byte 內容。
 
 ## 四個 pool
 
-| pool | 命名前綴 | 內容 | 即時 count |
-|---|---|---|---|
-| `ail` | `AIL_*` | Miles AIL3DIG / AIL3MDI 音訊 static lib 的 mixer / sequencer / driver wrapper / ISR helper / DPMI thunk | `search_functions_enhanced(name_pattern="^AIL_", regex=true)` 的 `total` |
-| `crt` | `crt_equivalent_*` / `L$*` / Watcom 真符號 / `PUBLIC_CRT_SYMBOLS` | Watcom 9.5a C runtime（CLIB3S + MATH387S + EMU387 + GRAPH） | 全體扣除其他三個 pool |
-| `fd2` | `fd2_*`（外加 `main`） | FD2 工程師自寫的 game logic / glue / dispatch / wrapper / dead code | `search_functions_enhanced(name_pattern="^fd2_", regex=true)` 的 `total`，再加 `main` |
-| `binary_artifact` | `binary_artifact_*` | Watcom compiler 在 function 之間插入的 alignment NOP padding，0 caller、永不執行 | `search_functions_enhanced(name_pattern="^binary_artifact_", regex=true)` 的 `total` |
+| pool | 名稱 | 內容 |
+|---|---|---|
+| `ail` | `AIL_*`，以及 `DLLLOAD.C` 模組的原廠名稱（`MEM_*`、`VMM_*`、`DLL_*`、`FILE_*`） | Miles 音效程式庫 AIL，與它以原始碼隨附的支援模組 |
+| `crt` | Watcom 的符號名稱、`crt_*`（含 `crt_equivalent_*`）、`L$*`、`L_*`、`IF@*`、`__*` | Watcom 9.5a 的 C 執行期程式庫：CLIB3S、MATH387S、EMU387 |
+| `fd2` | `fd2_*` 與 `main` | 遊戲自己的函式 |
+| `binary_artifact` | `binary_artifact_*` | 編譯器在函式之間插入的對齊填充，不會執行 |
+
+要列出一個 pool 的函式，用 Ghidra MCP 查名稱。`name_pattern` 比對的是名稱中的一段文字，不是正規表示式，所以結果要再挑出開頭符合的：
+
+```
+mcp__ghidra__search_functions(name_pattern="AIL_", limit=1000)
+mcp__ghidra__search_functions(name_pattern="fd2_", limit=1000)
+mcp__ghidra__search_functions(name_pattern="binary_artifact_", limit=1000)
+```
+
+`crt` 是全部函式扣掉其他三個 pool。
 
 ## ail pool
 
-Miles AIL 音訊函式庫（AIL3DIG digital / AIL3MDI MIDI）在 FD2.LE 內的全部
-function，涵蓋 mixer、sequencer、driver wrapper、ISR helper 與 DPMI thunk。
-AIL 的 register clobber 契約見 `../ail/calling_convention.md`。
+程式庫的函式清單、命名與模組見 [`inventory.md`](../ail/inventory.md)，暫存器的保存規則見
+[`calling_convention.md`](../ail/calling_convention.md)。`DLLLOAD.C` 模組由 `src/ail/dllload.c` 編譯，不在 `ailv3.lib` 內；
+其餘的 `ail` 函式都由 `ailv3.lib` 連結。
 
 ## crt pool
 
-Watcom 9.5a C runtime（CLIB3S + MATH387S + EMU387 + GRAPH）在 FD2.LE 內的全部
-function。命名分三類：
+沒有任何函式來自 Watcom 的繪圖程式庫 GRAPH。名稱分成三類：
 
-- **Watcom 真符號** — byte-match Watcom lib obj 或語意 1:1 對應者，使用 Watcom
-  原名（`malloc` / `memset` / `fopen` / `_nmalloc` / `__filbuf` / `IF@COS` /
-  `__CHK` / `L$1_*` 等），address ↔ symbol 對照存於 `../crt/lookup_9.5a.json`
-  （human-readable view 為 `../crt/matched_function_sources.md`）。
-- **`crt_equivalent_*`** — 行為等價於 Watcom CRT，但 byte 不 match 任一 lib obj
-  版本，必須以 FD2 source 端 emit 一個等價 C function。
-- **`PUBLIC_CRT_SYMBOLS`** — hard-coded 在 `build_call_graph.py` 的 Watcom 公開
-  符號 fast-path，用於 Ghidra 已還原公開符號但未進 lookup 的情形。
+- **Watcom 的符號**：在程式庫的目的檔中找到對應的函式，沿用 Watcom 的名稱（`malloc`、`_nmalloc`、`__filbuf`、`IF@COS`、`__CHK` 等）。
+  目的檔中沒有公開名稱的，另外取 `L$1_*` 這類名稱。位址與符號的對照存於 `rebuild_info/crt/lookup_9.5a.json`，
+  可以閱讀的版本是 [`matched_function_sources.md`](../crt/matched_function_sources.md)。
+- **`crt_*`**：程式庫模組內的 static 常式，沒有 Watcom 的名稱，名稱依行為取，隨所屬的模組連結進來。`__CmpBigInt` 中取得常數表位址的兩小段程式
+  以 `L_*` 命名，也是同一類。
+- **`crt_equivalent_*`**：四個預設的處理常式。它們在原版中也是 Watcom 程式庫的內容，見下表。重建版已經連結這些模組，
+  另外又在 `src/crt/crt.c` 定義了同樣的四個函式；這四份沒有任何地方引用，不影響行為。
 
-`crt_equivalent_*` 具名清單，以及
-EMU387 `__int7` 內部 subroutine（含 `FSIN`、`FCOS`、`FSINCOS`、`FPTAN` 共用的軟體模擬 worker）的
-歸屬，一律以 `../crt/symbol_inventory.md` 為正典。
+| 位址 | 名稱 | 程式庫中的內容 |
+|---|---|---|
+| 0x36DE3 | `crt_equivalent_atexit_default_stub` | CLIB3S 的 `exit` 模組的 `__null_int23_exit` |
+| 0x3D26E | `crt_equivalent_fpe_default_handler` | CLIB3S 的 `crwdata` 模組的程式碼（1 byte 的 `RET`），`__FPE_handler` 的初值指向它 |
+| 0x4D340 | `crt_equivalent_matherr_default_thunk` | MATH387S 的 `__mtherr` 模組的 `__matherr` |
+| 0x4D8EA | `crt_equivalent_matherr_default_return_zero` | MATH387S 的 `matherr` 模組的 `matherr` |
+
+`categorise()` 除了看前綴，也查 `rebuild_info/crt/lookup_9.5a.json` 的名稱與 `build_call_graph.py` 內的清單 `PUBLIC_CRT_SYMBOLS`。
+新認出的 Watcom 公開符號如果沒有上述前綴，也還沒有收進對照表，就要加進這份清單。
+
+各函式的細節，以及 387 模擬器內三角函數共用的常式歸在哪裡，見 [`symbol_inventory.md`](../crt/symbol_inventory.md)。
 
 ## fd2 pool
 
-FD2 工程師自寫的 function：載檔 / 存檔、章節 init/end/post_action handler、
-spell handler、戰鬥流程、AI 控制、地圖渲染、portrait / sprite blit、
-FDFIELD / FDSHAP / FDOTHER / FDTXT 資源解碼、cursor / menu、chapter event
-handler，以及一批 shared-epilogue / tail-JMP stub（`fd2_noop_stub_*`）。C 進入點 `main` 依
-CRT 契約保留原名，歸此 pool。
+遊戲自己的函式，包括以 C 寫的與手寫組語的，也包括沒有任何呼叫者的。`fd2_noop_stub_*` 是編譯器合併相同結尾留下的片段：
+內容只有調整堆疊、還原暫存器與返回，由別的遊戲函式落入或跳入。C 的進入點 `main` 依 CRT 的約定保留原名。
 
-## Entry / startup / exit
+執行檔的進入點 `_cstart_` 與呼叫 `main` 的 `__CMain` 屬於 `crt`，由程式庫連結。從進入點到 `main` 的流程見
+[`overview.md`](../../program_info/overview.md)。
 
-DOS LE entry + Watcom CRT startup + FD2 main 的 chain（`_cstart_ @ 0x3C964` →
-`__CMain` → `main`）見 `program_info/overview.md`。pool 歸屬上，`_cstart_` 與
-`__CMain` 屬 crt pool（stock Watcom vendor code，link vendor lib 解析），`main`
-屬 fd2 pool。
-
-## binary_artifact pool（NOP / padding 事實）
-
-`binary_artifact_*` 是 Watcom 工具鏈在 `_TEXT` segment 內插入的 padding，被 Ghidra
-建為 Function entity 但 0 caller、永不執行。它們在 Watcom 9.5a 重新 compile + wlink
-重新 link 時自動重生，不需在 source 端寫。
+## binary_artifact pool 與對齊填充
 
 ### Compiler alignment NOP（`binary_artifact_align_nop_<addr>`）
 
-Watcom 9.5a compiler 為了讓 hot function 的 entry 對齊 16-byte 邊界，在 function
-之間插入多位元組 NOP 指令當 padding。常見 encoding：
+編譯器把函式的進入點對齊到 16 byte 時，在前一個函式之後填入沒有作用的指令。FD2.LE 中只有 AIL 的兩段有這種填充，範圍見
+[`inventory.md`](../ail/inventory.md)「函式之間的對齊填充」。它們在 Ghidra 中建成函式，沒有任何引用，前面的指令也不會落入，所以不會執行。
+少數填充在 Ghidra 中分成連續的兩三個函式。
 
-- `8d 80 00 00 00 00` = `LEA EAX,[EAX]`（6-byte NOP）
-- `8d 40 00` = `LEA EAX,[EAX+0]`（3-byte NOP）
-- `8d 92 00 00 00 00` = `LEA EDX,[EDX+0x00000000]`（6-byte NOP）
-- `8b c0` = `MOV EAX,EAX`（2-byte NOP）
-- `8b c9` = `MOV ECX,ECX`（2-byte NOP）
-- `8b d2` = `MOV EDX,EDX`（2-byte NOP）
-- `8b db` = `MOV EBX,EBX`（2-byte NOP）
-- `90` = `NOP`（1-byte）
+一段填充長 1 到 15 byte，每 6 byte 一組，剩下的不足 6 byte 自成一組。第一組與第三組用 EAX 的編碼，第二組用 EDX 的編碼：
 
-這些位置都緊貼下一個 function 的 entry，且自身 0 caller。建為獨立 Function entity
-是為了滿足「`.object1` 每個 instruction byte 都歸屬於一個 function 或 align_fill」
-這個不變式（由 `tools/coverage/` 檢查，逐段事實見 `../link/code_coverage.md`）。`categorise()` 用名稱前綴 `binary_artifact_` 直接把它們歸 binary_artifact
-pool。
-
-### Wlink segment alignment fill（`data_align_<addr>`，非 Function entity）
-
-`wlink` 把不同 obj 的 `_TEXT` segment 接在一起時做 segment 邊界對齊（通常 16-byte），
-用 default fill byte `0x00` 補齊。這與 compiler-emit 的 NOP 來源不同，兩者對照：
-
-| 屬性 | `binary_artifact_align_nop_*`（compiler） | `data_align_*`（linker） |
+| 長度 | EAX 的編碼 | EDX 的編碼 |
 |---|---|---|
-| 來源 | Watcom 編譯器在 obj 內 function 之間插入 | wlink 把 obj 拼起來時補 segment 邊界 |
-| 內容 | 有效的 NOP 指令（`90` / `89 c0` / `8d 40 00` …） | 純 `0x00` byte |
-| 可 disassemble | 是（decoded as NOP） | 否（`00` 與下個 instruction 互相 overlap） |
-| Ghidra 表示 | Function entity | Data byte + label（非 Function entity） |
-| 四 pool 歸屬 | `binary_artifact` | 不在 four-pool 範圍 |
+| 6 | `8D 80 00 00 00 00`（`LEA EAX,[EAX+0]`） | `8D 92 00 00 00 00`（`LEA EDX,[EDX+0]`） |
+| 5 | `8D 40 00 8B C9`（`LEA EAX,[EAX+0]`、`MOV ECX,ECX`） | `8D 52 00 8B DB`（`LEA EDX,[EDX+0]`、`MOV EBX,EBX`） |
+| 4 | `8D 44 20 00`（`LEA EAX,[EAX+0]`） | `8D 54 22 00`（`LEA EDX,[EDX+0]`） |
+| 3 | `8D 40 00`（`LEA EAX,[EAX+0]`） | `8D 52 00`（`LEA EDX,[EDX+0]`） |
+| 2 | `8B C0`（`MOV EAX,EAX`） | `8B D2`（`MOV EDX,EDX`） |
+| 1 | `90`（`NOP`） | `90`（`NOP`） |
 
-`data_align_*` label 用 `list_globals(name_substring="data_align_")` 即時列出，分布於
-`.object1`（0x36ccf..0x4db62）與 `.object2`（0x523b6..0x54157）兩段。此 label 集
-內容混雜：wlink segment 邊界 `0x00` fill、inter-function zero pad、`__int7` 內部
-NOP pad、`.object2` data alignment 都用同一命名。它們都不屬 four-pool 範圍。
+Watcom 9.5a 的編譯器 `WCC386.EXE` 與 `WPP386.EXE` 內就有這張編碼表，所以這些填充是編譯器產生的，不是手寫的。
+`ailv3.lib` 照原樣保留這些 byte，`src/` 不必處理。
 
-### DPMI INT vector dispatch table（非獨立 function）
+### 連結時的對齊填充（`data_align_<addr>`，不是函式）
 
-Watcom CRT 在 protected mode 下用 `_DoINTR_ @ 0x4657B`（893B body）切回 real mode
-觸發 `INT N`。body 內部含 256 個 3-byte `INT NN; RET` stub，但這 256 段 byte 都是
-`_DoINTR_` body 的內部位元組，**不是**獨立 Function entity（`search_functions("crt_dpmi_int")`
-回 0）。`_DoINTR_` 本身透過 byte-match audit 歸 lookup 真名（`../crt/lookup_9.5a.json`），
-以 vendor lib 解析，不需在 source 端另寫這 256 個 stub。
+連結器把各個目的檔的區段接在一起時，依下一個區段要求的對齊（2、4 或 16 byte）補 `00`。這種填充在 Ghidra 中是資料或未定義的 byte，
+不屬於任何 pool。標籤多半是 `data_align_*`，另有三個是 `align_fill_*`。用下列查詢列出 `data_align_*`：
+
+```
+mcp__ghidra__list_globals(name_substring="data_align_")
+```
+
+`data_align_*` 這個名稱也用在別的填充上，下列幾個不是連結器補的 `00`：
+
+- `data_align_40354_lea_nop_pad_12b`、`data_align_41558_lea_nop_pad_8b`：AIL 的跳躍表與下一個函式之間的編譯器填充，編碼與上表相同。
+- `data_align_49d95`（`87 DB 90`）：`emu387` 模組內 `__int7_pl3` 與 `__int7` 之間的填充。
+- `data_align_nop*_within_int7_at_*`：`__int7` 本體內的 `NOP`。
+
+object 1 中不屬於任何函式的每一段是什麼，見 [`code_coverage.md`](../link/code_coverage.md)。
+
+## 軟體中斷的 stub 表
+
+0x465F8..0x468F7 是 256 段各 3 byte 的程式，第 N 段是 `INT N` 加 `RET`（`INT 3` 用 1 byte 的編碼，再補一個 `NOP`）。
+它是 CLIB3S 的 `int386xa` 模組的一部分，在 Ghidra 中屬於 `crt_dointr_invoke` @ 0x465C5 的本體，不是 256 個獨立的函式。
+
+遊戲以 `int386` 觸發軟體中斷時，最後由 `crt_int386x_invoke` @ 0x46557 依中斷編號算出 stub 的位址並推入堆疊，載入暫存器後以 `RET` 跳過去。
+同一個模組的 `_DoINTR_` @ 0x4657B 經 `crt_dointr_invoke` 使用同一張表，但是 FD2.LE 中沒有任何函式呼叫 `_DoINTR_`。
