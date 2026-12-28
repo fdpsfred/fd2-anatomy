@@ -3408,7 +3408,7 @@
         "L$1"
       ],
       "score": 0.0,
-      "notes": "Anonymous static helper inside chk8087.obj's 23-byte leading static (no PUBDEF). FD2's 12+11 byte split corresponds to lib bytes [0..11] (FSTENV) and [12..22] (FLDENV). Caught by manual byte-comparison; byte_match_audit reported size-mismatch (looking for 12/11-byte PUBDEFs)."
+      "notes": "Anonymous static helper inside chk8087.obj's 23-byte leading static (no PUBDEF). FD2's 12+11 byte split corresponds to lib bytes [0..11] (FSAVE) and [12..22] (FRSTOR). Caught by manual byte-comparison; byte_match_audit reported size-mismatch (looking for 12/11-byte PUBDEFs)."
     },
     "00046097": {
       "name": "L$2_chk8087_load_fpu_env",
@@ -3443,7 +3443,7 @@
         "L$2"
       ],
       "score": 0.0,
-      "notes": "Anonymous static helper inside chk8087.obj's 23-byte leading static (no PUBDEF). FD2's 12+11 byte split corresponds to lib bytes [0..11] (FSTENV) and [12..22] (FLDENV). Caught by manual byte-comparison; byte_match_audit reported size-mismatch (looking for 12/11-byte PUBDEFs)."
+      "notes": "Anonymous static helper inside chk8087.obj's 23-byte leading static (no PUBDEF). FD2's 12+11 byte split corresponds to lib bytes [0..11] (FSAVE) and [12..22] (FRSTOR). Caught by manual byte-comparison; byte_match_audit reported size-mismatch (looking for 12/11-byte PUBDEFs)."
     },
     "000460a2": {
       "name": "__init_8087",

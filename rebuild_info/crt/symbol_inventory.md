@@ -15,7 +15,8 @@
 | Watcom 原名，例如 `malloc`、`_nmalloc`、`__filbuf`、`IF@COS`、`__CHK` | 目的檔中有公開名稱（PUBDEF）的函式；例外是 `__FpAbort`，它沒有公開名稱 |
 | `L$N_<模組>_<用途>`，例如 `L$1_stk_save_ss`、`L$1_sprintf_put_char`、`L$1_ioexit_close_streams_with_mask` | 沒有公開名稱、但收錄在 `lookup_9.5a.json` 的模組內常式 |
 | `crt_*`，例如 `crt_fopen_into_stream` | 其他沒有公開名稱的常式，見「模組內的 static 常式」 |
-| `crt_equivalent_*` | 四個也來自程式庫、但 Ghidra 沒有使用原名的函式，見下一節 |
+| `L_CmpBigInt_*` | `i64tos` 模組中 `__CmpBigInt` 取得常數表位址的兩小段程式（0x4DA53、0x4DB08） |
+| `crt_equivalent_*` | 四個預設的處理常式，也來自程式庫，但 Ghidra 用自訂的名稱，見下一節 |
 
 下列兩組函式位在 CRT 函式的附近，但不屬於 CRT：
 
@@ -35,7 +36,7 @@
 | --- | --- | --- | --- |
 | 0x36DE3 | `crt_equivalent_atexit_default_stub` | `RET` | 結束時呼叫的三個函式指標 `data_crt_exit_hook_1_fnptr`（0x527D8）、`data_crt_exit_hook_2_fnptr`（0x527DC）、`data_crt_exit_hook_3_fnptr`（0x527E0）的初值。`exit` 呼叫前兩個（0x36DE7、0x36DED），`_exit` 呼叫後兩個（0x36DF9、0x36DFF）。原版沒有指令改寫這三個指標 |
 | 0x3D26E | `crt_equivalent_fpe_default_handler` | `RET` | 浮點例外處理函式指標 `data_crt_sigfpe_handler_fnptr`（0x5283C）的初值，由 `__FPE_exception_`（0x4D3D7）與 `__int7`（0x49FEB）呼叫。原版沒有指令改寫這個指標，所以浮點例外到這裡直接返回 |
-| 0x4CBCE | `crt_fpu_state_noop` | `RET` | 儲存與還原浮點單元狀態的兩個函式指標（0x539A0、0x539A4）的初值；有浮點單元時 `__init_8087` 改寫成真正的常式（0x460AB、0x460B5） |
+| 0x4CBCE | `crt_fpu_state_noop` | `RET` | 儲存與還原浮點單元狀態的兩個函式指標（0x539A0、0x539A4）的初值。旗標 `data_crt_real_coprocessor_type`（0x527F5）不是 0 時，`__init_8087` 會把它們改寫成真正的常式（0x460AB、0x460B5），但 `__chk8087` 呼叫它之前先把這個旗標清成 0（0x460E1），另一個會進入它的 `_fpreset`（0x460CB）沒有任何引用，所以原版執行時不會改寫。也沒有指令讀取這兩個指標 |
 | 0x4D340 | `crt_equivalent_matherr_default_thunk` | `JMP 0x4D8EA` | 數學錯誤處理函式指標 `data_crt_matherr_user_handler_fnptr`（0x539A8）的初值。`_matherr` 呼叫它（0x4CCF9），回傳 0 表示沒有處理，`_matherr` 就印出錯誤訊息並設定 `errno` |
 | 0x4D8EA | `crt_equivalent_matherr_default_return_zero` | 回傳 0 | 上一列跳到的目標 |
 
@@ -90,9 +91,9 @@
 
 ## 模組內的 static 常式
 
-CRT 模組中有些常式沒有公開名稱，在 Ghidra 各是一個 `crt_*` 函式，例如 `fopen` 模組的 `crt_fopen_into_stream @ 0x36EBC`、
+CRT 模組中有些常式沒有公開名稱，也沒有收錄在 `lookup_9.5a.json`，在 Ghidra 多半各是一個 `crt_*` 函式，例如 `fopen` 模組的 `crt_fopen_into_stream @ 0x36EBC`、
 `prtf` 模組的 `crt_format_dispatch_one_spec @ 0x3E2C9`、`dosinite` 模組的 `crt_emu387_install @ 0x45E67`。名稱依 asm 的行為取，
-不是 Watcom 的原名。它們隨所屬的模組連結，不需要在 `src/` 定義。
+不是 Watcom 的原名。`__int7` 內部的常式除了 0x4C630 以外都沒有另外建成函式，算在 `__int7` 的本體裡。這些常式隨所屬的模組連結，不需要在 `src/` 定義。
 
 `lookup_9.5a.json` 的 `body_size` 把緊接在公開函式後面的 static 常式也算進去，所以可能比 Ghidra 的函式本體大；算法與例外見
 [`matched_function_sources.md`](matched_function_sources.md) 的欄位說明。
@@ -118,7 +119,7 @@ CRT 模組中有些常式沒有公開名稱，在 Ghidra 各是一個 `crt_*` �
 `__Init_Argv @ 0x46114`，帶進 `initargv` 模組。`main` 沒有參數時不引用 `_argc`，這兩個模組就不會連結。原版有 `__Init_Argv`，
 所以原版的 `main` 有參數，`src/life/main.c` 也宣告了參數。
 
-## 三角函數 worker 歸屬（正典）
+## 387 模擬器的三角函數常式
 
 `crt_emu387_int7_trig_worker_4c630 @ 0x4C630`（503 byte）是 387 模擬器中 `FSIN`、`FCOS`、`FSINCOS`、`FPTAN` 共用的計算常式。
 它以 ESI 選擇函數，由三個入口設定：

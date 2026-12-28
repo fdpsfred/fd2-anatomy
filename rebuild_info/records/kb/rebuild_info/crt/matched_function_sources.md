@@ -37,7 +37,7 @@ commit：b9c9cb667
 | 每列的程式庫與版本 | run 以自己寫的 OMF 解析程式讀四個版本 LIB386 與 LIB386/DOS 的全部 .LIB、.OBJ，逐列對 SHA-256、PUBDEF 與 FD2.LE 的程式碼；ext WATCOM 9.5、9.5a、9.5b、9.5c 的 LIB386 | 修改 | 上述五列原來多列了內容不同的版本或程式庫：`__GETDS` 只在 9.5、9.5a，`_SetMaxPrec` 也是，`_set_matherr` 沒有 9.5c；`_cstart_` 列刪去來源檔與同模組函式的附註 |
 | verified 欄 | repo rebuild_info/crt/lookup_9.5a.json；repo tools/program_analysis/crt_fid_match/build_final_lookup.py；run 統計 lookup：auto_threshold 102、conflict_resolved 3、manual 37、byte_match 57，加上新增五列 | 保留 |  |
 
-## L232-241 9:66a0156267a1
+## L232-241 9:801a436bc4eb
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
