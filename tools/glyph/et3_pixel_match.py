@@ -1,6 +1,6 @@
 """ET3 STDFONT.15 + ASCFONT.15 pixel-match glyph identifier — for each FD2
 chinese_font_sheet glyph (1bpp 16x16), find the closest matching ET3 font
-glyph and emit a CSV of glyph_id -> Big5 character + confidence.
+glyph and emit a CSV of glyph_id -> character (UTF-8) + confidence.
 
 Strategy:
     1. Parse ET3 STDFONT.15 (13094 x 16x15 bitmaps).
@@ -109,9 +109,8 @@ def build_et3_stdfont_index_table(num_slots: int) -> list[tuple[int, int]]:
         out.append((0xF9, tail))
     for tail in range(0xA1, 0xD6):
         out.append((0xF9, tail))
-    # idx 13053..13093 = 41 ETEN extension chars = cp950 0xF9D6..0xF9FE
-    # (NOT PUA, NOT standard Big5). '裏' (U+88CF) lives at 0xF9D8 here -- leaving
-    # these as (0,0) made glyph_id 0x02FD decode to '?' and corrupted glyph_table.
+    # idx 13053..13093 = 41 ETEN extension chars = cp950 0xF9D6..0xF9FE, outside
+    # standard Big5. The game uses one of them: glyph_id 0x02FD is '裏' (0xF9D8).
     for tail in range(0xD6, 0xFF):
         out.append((0xF9, tail))
     while len(out) < num_slots:
