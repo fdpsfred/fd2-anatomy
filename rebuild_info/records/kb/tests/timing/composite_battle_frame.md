@@ -10,11 +10,11 @@ commit：bdd6dcfad
 | 從 30 章的兩種計時快照各呼叫一次 `fd2_composite_battle_frame(0)`；檔案與位址 | ghidra 0x11CAC-0x11D3F fd2_composite_battle_frame；src src/gfx/rndscene.c:92-119 fd2_composite_battle_frame；repo tests/timing/composite_battle_frame.md；run 以 `parse_spec` 解析：60 張快照、1 個 `call`、參數 0 | 修改 | 補上原版位址與「各」 |
 | 依序推進動畫相位與調色盤循環、畫圖塊、游標、角色與遮住角色的地形、地形資訊面板，再拷到 VGA | ghidra 0x11CB7-0x11D36 fd2_composite_battle_frame；ghidra 0x127C2-0x127D9 fd2_composite_all_chars_overlay；ghidra 0x1297D fd2_tick_map_anim_phases；ghidra 0x4DFCC fd2_update_palette_cycle_anim | 修改 | 原來只寫「調色盤動畫」與「所有角色精靈」；漏了推進動畫相位與畫完角色後重畫的地形，而且死亡或視窗外的角色不畫 |
 
-## L5-7 3:b2de2f62d83b
+## L5-7 3:c2771ee2d50a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| passthrough 畫範圍外的圖塊、游標、角色精靈、遮住角色的地形，以及面板中的圖塊與單位精靈；兩種快照都會走到 | ghidra 0x1220C fd2_composite_battle_tile_map；ghidra 0x1279C fd2_blit_24x24_at_window_relative_pos；ghidra 0x1295A fd2_paint_char_sprite_at_world_pos；ghidra 0x12BE9 fd2_blit_animated_tile_at_pos；ghidra 0x1ADC4, 0x1AE86 fd2_render_terrain_info_hud_panel；run 自寫腳本讀 60 張原版快照：游標都在視窗內、每張都有視窗內的單位、兩種快照都有單位旁的遮蓋地形是未標記的格 | 修改 | 原寫這個函式只畫一般圖塊，角色精靈與游標由 `fd2_rle_blit_sprite` 畫，不對 |
+| passthrough 畫範圍外的圖塊、游標、角色精靈、遮住角色的地形，以及面板中的圖塊與單位精靈；兩種快照都會走到 | ghidra 0x1220C fd2_composite_battle_tile_map；ghidra 0x1279C fd2_blit_24x24_at_window_relative_pos；ghidra 0x1295A fd2_paint_char_sprite_at_world_pos；ghidra 0x12BE9 fd2_blit_animated_tile_at_pos；ghidra 0x1ADC4, 0x1AE0A-0x1AE47, 0x1AE86 fd2_render_terrain_info_hud_panel；run 自寫腳本讀 60 張原版快照：游標都在視窗內、30 張待命快照的游標位置都沒有單位、30 張移動範圍快照的游標都在 0 號單位（我方）上、每張都有視窗內的單位、兩種快照都有單位旁的遮蓋地形是未標記的格 | 修改 | 原寫這個函式只畫一般圖塊，角色精靈與游標由 `fd2_rle_blit_sprite` 畫，不對；並寫明面板的單位精靈只有移動範圍快照會走到 |
 | `fd2_rle_blit_sprite` 在這個畫格中只用來畫地形資訊面板的底圖、加減號圖示與數字 | ghidra 0x1AD72-0x1AD86, 0x1ADE4, 0x1AE02, 0x1AEA4 fd2_render_terrain_info_hud_panel；ghidra 0x1AEBC-0x1AEF8, 0x1AF14 fd2_render_signed_modifier_with_icon；ghidra 0x18822, 0x18879 fd2_render_decimal_number_to_buffer；ghidra 0x168AC fd2_blit_indexed_sprite_rle；run 自寫腳本讀 60 張原版快照：面板的兩個顯示旗標都是 1 | 修改 | 原寫它畫角色精靈與游標；查它的全部 37 個呼叫位置，這個畫格走得到的只有這三處 |
 | `remap` 只有移動範圍快照會走到；依 `range_mark` 是否為 0xFF 選函式 | ghidra 0x121FA-0x12220 fd2_composite_battle_tile_map；src src/gfx/rndscene.c:1392-1540 fd2_composite_battle_tile_map；run 自寫腳本讀 60 張原版快照的視窗：待命都沒有標記的格，移動範圍各有 9～54 格 | 修改 | 補上欄位名稱 `range_mark` 與位址，意思不變 |
 

@@ -33,12 +33,12 @@ commit：b0790f8ed
 | 重畫的工作量隨 tick 與動畫相位改變；沒有回傳值 | ghidra 0x1297D-0x129EB fd2_tick_map_anim_phases；ghidra 0x1209F-0x120B1 fd2_composite_battle_tile_map；ghidra 0x4DFCE-0x4DFDE fd2_update_palette_cycle_anim；src src/gfx/rndscene.c:92-119 fd2_composite_battle_frame | 保留 |  |
 | 它畫的內容由哪些規格計數 | repo tests/timing/composite_battle_tile_map.md；repo tests/timing/composite_battle_frame.md；repo tests/timing/scroll_static_bg_down.md | 修改 | 原寫全部內容由前兩份計數；`composite_battle_frame.md` 只追蹤三個手寫組語繪製函式，圖塊層的規格又不執行捲動函式，所以分開寫明並補上背景捲動的規格，改成連結 |
 
-## L15-17 3:4222a10cea9c
+## L15-17 3:27e1b2f79557
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 沒有參數，本體沒有分支讀取全域，只呼叫一次，所以沒有指紋項 | ghidra 0x24C1E-0x24D21 fd2_chapter_24_end；repo tools/timing/spec.md | 保留 |  |
-| 計入的兩個函式有取決於快照內容的分支，但兩邊快照的調色盤、戰場單位與名冊相同 | ghidra 0x11D93-0x11D97, 0x11DBB-0x11DBF, 0x11DE3-0x11DEB fd2_set_vga_palette_range；ghidra 0x11519-0x11570 fd2_save_runtime_char_to_template；run 自寫腳本比對原版與重建版的 CH24 待命快照：調色盤 768 bytes、20 個戰場單位、28 名隊員的 bytes 全部相同 | 修改 | 原文只說本體沒有分支，沒有解釋計入的函式為什麼不需要指紋；補上 |
+| 計入的兩個函式有取決於快照內容的分支，但兩邊快照的調色盤、戰場單位與名冊相同 | ghidra 0x11D93-0x11D97, 0x11DBB-0x11DBF, 0x11DE3-0x11DEB fd2_set_vga_palette_range；ghidra 0x11519-0x11570, 0x11572-0x115AC fd2_save_runtime_char_to_template；ghidra 0x114A0-0x114DE fd2_recompute_runtime_char_total_stats；run 自寫腳本比對原版與重建版的 CH24 待命快照：調色盤 768 bytes、20 個戰場單位、28 名隊員的 bytes 全部相同 | 修改 | 原文只說本體沒有分支，沒有解釋計入的函式為什麼不需要指紋；補上，包括存回名冊時看狀態旗標與裝備旗標的分支，這些旗標都在單位的 80 bytes 內 |
 
 ## L19-26 8:9501da227953
 

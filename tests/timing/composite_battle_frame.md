@@ -2,7 +2,7 @@
 
 從 30 章的兩種計時快照各呼叫一次 `fd2_composite_battle_frame(0)`（`src/gfx/rndscene.c`，原版 0x11CAC），重繪戰場的一個畫格，追蹤其中三個手寫組語函式的每次呼叫。這個函式依序推進動畫相位與調色盤循環、以 `fd2_composite_battle_tile_map` 畫圖塊、畫游標、畫角色與遮住角色的地形、畫地形資訊面板，最後把整塊畫面拷到 VGA。
 
-- `fd2_tile_blit_24x24_passthrough`：兩種快照都會走到，畫範圍外的圖塊（0x1220C）、游標（0x1279C）、角色精靈（0x1295A）、遮住角色的地形（0x12BE9），以及地形資訊面板中的圖塊與單位精靈（0x1ADC4、0x1AE86）。
+- `fd2_tile_blit_24x24_passthrough`：兩種快照都會走到，畫範圍外的圖塊（0x1220C）、游標（0x1279C）、角色精靈（0x1295A）、遮住角色的地形（0x12BE9），以及地形資訊面板中的圖塊與單位精靈（0x1ADC4、0x1AE86）。其中面板的單位精靈只有移動範圍快照會畫：待命快照的游標都不在單位上（0x1AE0A-0x1AE12），移動範圍快照的游標都在我方單位上。
 - `fd2_rle_blit_sprite`：兩種快照都會走到，只用來畫地形資訊面板：底圖（0x1AD86）、加減號圖示（0x1AEF8）與數字（0x168AC）。
 - `fd2_tile_blit_24x24_remap`：只有移動範圍快照會走到。`fd2_composite_battle_tile_map` 依每格的 `range_mark`（`battle_tile` 的 byte +3）選繪製函式，不是 `0xFF` 的格子（顯示中的移動範圍）走 `remap`（0x121FA-0x12220）。
 

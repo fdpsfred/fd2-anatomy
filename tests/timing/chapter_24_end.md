@@ -14,7 +14,7 @@
 
 | 函式 | 指紋 | 理由 |
 | --- | --- | --- |
-| `fd2_chapter_24_end` | 無 | 沒有參數，本體也沒有分支讀取全域，而且只呼叫一次。計入的函式有取決於快照內容的分支：`fd2_set_vga_palette_range` 把減成負數的顏色分量改成 0（0x11D93-0x11D97、0x11DBB-0x11DBF、0x11DE3-0x11DEB），`fd2_save_runtime_char_to_template` 逐一比對戰場單位與隊伍名冊（0x11519-0x11570）。它們讀的調色盤、戰場單位與名冊，在兩邊的 CH24 待命快照中內容相同，所以不必列入指紋 |
+| `fd2_chapter_24_end` | 無 | 沒有參數，本體也沒有分支讀取全域，而且只呼叫一次。計入的函式有取決於快照內容的分支：`fd2_set_vga_palette_range` 把減成負數的顏色分量改成 0（0x11D93-0x11D97、0x11DBB-0x11DBF、0x11DE3-0x11DEB），`fd2_save_runtime_char_to_template` 逐一比對戰場單位與隊伍名冊（0x11519-0x11570），複製後再依單位的狀態旗標決定是否補滿 HP（0x11592-0x1159F），並由 `fd2_recompute_runtime_char_total_stats` 逐格判斷道具是否已裝備（0x114AD-0x114B0）。它們讀的調色盤、戰場單位與名冊，在兩邊的 CH24 待命快照中內容相同，所以不必列入指紋 |
 
 ```timing
 snapshots idle 24
