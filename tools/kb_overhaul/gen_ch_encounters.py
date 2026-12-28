@@ -12,7 +12,8 @@ Built on the byte-verified decoders in tools/decoders/:
         0xFF   = no drop
     A pickup counts only when a pickup tile of the map carries its number.
 
-Output: workspace/kb_overhaul/encounters/chNN.json. Which function places a spawn group is not in the
+Output: workspace/kb_overhaul/encounters/chNN.json with --write-json; without it the records are only
+checked. Which function places a spawn group is not in the
 data; the chapter's init, end and event functions say it.
 
 Enforced for every chapter: the units and the reserved records add up to the record count, so no
@@ -53,9 +54,9 @@ def classify_pickup(kind: int, param: int) -> dict | None:
     return {"type": "invalid", "kind": kind}
 
 
-# A spawn record only ever spawns when a chapter handler calls
-# fd2_place_spawn_group_and_dump_tmp with a group equal to
-# record.spawn_group (record +0x15). The only call that passes 0xFF is chapter 23's event 0x34 on
+# A spawn record only ever spawns when fd2_place_spawn_group_and_dump_tmp is called with a group
+# equal to record.spawn_group (record +0x15): group 0 when the battle is loaded, the others from
+# the chapter's init, end and event functions. The only call that passes 0xFF is chapter 23's event 0x34 on
 # turn 13 (computed from the turn number), and chapter 23 has no 0xFF record. That function is the
 # sole caller of fd2_init_runtime_char_for_battle, so spawn_group == 0xFF records never spawn:
 # they are reserved slots and MUST be excluded from the enemy roster.

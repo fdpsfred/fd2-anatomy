@@ -1,5 +1,6 @@
 """Format per-chapter 商店 markdown for chapters/chapter_NN.md from the shop lists of
-data_fd2_chapter_town_metadata_table (chapter_town_metadata_entry in src/include/table.h).
+data_fd2_chapter_town_metadata_table (chapter_town_metadata_entry in src/include/table.h);
+data_fd2_chapter_no_town_flag_table says which chapters have no town.
 
 Both tables are read from the original FD2.LE; item names are the pages of FDTXT.DAT entry 0.
 Which entry belongs to which chapter, and the hidden hotkey of the mystery shop, are explained in
