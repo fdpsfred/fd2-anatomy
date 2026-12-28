@@ -1,26 +1,16 @@
 # tools/rsrc_unresolved/
 
-關閉 `open_issues.md` 舊 [資源檔格式未解] 諸項時所用的 ground-truth 分析工具，
-對真實遊戲檔（`fd2_game_files/`）逐項驗證，結論已整合進 `resource_info/`。可作為
-這些資源格式結論的 regression 工具重跑。
+從 `src/` 查 FDOTHER.DAT 的哪些條目有地方載入。格式與各條目的用途以 [`resource_info/fdother.md`](../../resource_info/fdother.md) 為準。
 
-## 檔案
+| 檔案 | 用途 |
+| --- | --- |
+| `verify_dead.py` | 列出 `src/` 載入 FDOTHER.DAT 的每一處與它的編號，檢查[列為沒有使用的](../../resource_info/fdother.md#沒有使用的內容) 0x60、0x61、0x62 有沒有載入處 |
+| `test_verify_dead.py` | `verify_dead.py` 的測試 |
 
-- `analyze.py` — 一次跑完 5 項驗證，輸出 JSON 到 `workspace/rsrc_unresolved/`：
-  - FDOTHER 29 個 nested sub-archive、176 sub-entry 的內容分類（RLE sprite vs
-    8-bit PCM 樣本 vs VGA palette），及 12 個 confirmed-dead outer idx 的內容 dump。
-  - ANI.DAT 9 entry 的 0xAD 檔頭（AFM 工具 banner + 320×200 描述子）與 per-frame
-    8-byte header 各欄位（`+4..+7` 恆 0 驗證）、frame 逐一 walk 對齊 entry size。
-  - FDSHAP tile-attribute 表 33 個 entry 的 byte `+1`（0..5）/ `+2`（0..0x37）/ `+3`
-    （恆 0）值域統計。
-  - TAI.DAT 56 entry 的 placeholder（16）與 RLE sprite（40）round-trip 分類。
+```bash
+python tools/rsrc_unresolved/verify_dead.py        # 沒有選項；三筆中有任何一筆被載入時 exit 1
+python tools/rsrc_unresolved/test_verify_dead.py
+```
 
-  LLLLLL 容器解析與 RLE 4-op 解碼重用 `tools/decoders/`（`rle_decode_sized`）；
-  所有位址／計數皆由 binary 現場解出，不從 KB 硬編。
-
-- `verify_dead.py` — 從 `src/` 找出每一個載入 FDOTHER.DAT 的地方，確認 `resource_info/fdother.md` 列為沒有使用的
-  0x60、0x61、0x62 沒有任何載入點。
-
-## 資料儲放
-
-- output：`workspace/rsrc_unresolved/*.json`（scratch，KB 不引用）。
+兩支都只讀 `src/`。寫成數字或 enum 常數的編號，以及程式中 `TABLES` 列出的編號表，會拿來比對；寫成變數或算式的編號只列出來。
+最後列印的變數值是逐一看過呼叫者得到的固定文字，`src/` 改了這些呼叫時要重新確認。

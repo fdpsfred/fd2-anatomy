@@ -1,17 +1,27 @@
-"""Independently re-verify (against the C source, the strongest oracle) that the
-3 FDOTHER outer idx listed as unused in resource_info/fdother.md truly have no
-loader reference: enumerate EVERY fd2_load_dat_resource(...) call that loads
-FDOTHER and every idx-dispatch table that feeds an FDOTHER index, then check the
-candidates appear in none (as literal, computed expr, or table value)."""
+"""Look for a load of the 3 FDOTHER.DAT entries listed as unused in
+resource_info/fdother.md: list every fd2_load_dat_resource(...) call in src/ that
+loads FDOTHER.DAT with the entries it can load.
+
+An index written as a number or an enum fdother_resource constant, and the values
+of the tables in TABLES, are compared with the candidates. An index that is a
+variable or an expression is only printed: read its values at the callers. The
+note at the end of the output is what they were found to be.
+
+Usage: python tools/rsrc_unresolved/verify_dead.py   (exit 1 when a candidate is loaded)
+"""
 from __future__ import annotations
-import glob
 import re
+import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-DEAD = {0x60, 0x61, 0x62}
+UNUSED = {0x60, 0x61, 0x62}
 FN = "filename_fdother_dat"
 CALL = "fd2_load_dat_resource("
+# local arrays whose elements are FDOTHER.DAT indices: (source file, array)
+TABLES = (("audio/audio.c", "fdother_index"), ("spell/spellcin.c", "sfx_bank_index"),
+          ("field/chtrans.c", "town_picture_resource"), ("anim/anispell.c", "player_side_sprites"),
+          ("anim/anispell.c", "enemy_sprites"), ("anim/anispell.c", "sfx_banks"))
 
 
 def split_top(s: str):
@@ -70,108 +80,62 @@ def fdother_enum() -> dict:
     return out
 
 
+def read(path: Path) -> str:
+    """A source file without its comments."""
+    return re.sub(r"/\*.*?\*/", "", path.read_text(encoding="utf-8", errors="replace"), flags=re.S)
+
+
+def value(text: str, enum: dict):
+    """The number a literal or an enum constant stands for, None for anything else."""
+    text = re.sub(r"^\(uint32\)\s*", "", text.strip())
+    if re.fullmatch(r"0x[0-9a-fA-F]+|\d+", text):
+        return int(text, 0)
+    return enum.get(text)
+
+
+def collect():
+    """({index: [where it is loaded]}, {(file, index expression with no fixed value)})."""
+    enum, loads, exprs = fdother_enum(), {}, set()
+    for path in sorted((REPO / "src").rglob("*.c")):
+        for call in find_calls(read(path)):
+            if FN not in call:
+                continue
+            expr = " ".join(split_top(call)[2].split())
+            idx = value(expr, enum)
+            if idx is None:
+                exprs.add((path.name, expr))
+            else:
+                loads.setdefault(idx, []).append("%s: %s" % (path.name, expr))
+    for file, name in TABLES:
+        m = re.search(r"uint8\s+%s\[\d+\]\s*=\s*\{([^}]*)\}" % name, read(REPO / "src" / file))
+        if not m:
+            raise SystemExit("table %s not found in src/%s" % (name, file))
+        for item in filter(None, (x.strip() for x in m.group(1).split(","))):
+            idx = value(item, enum)
+            if idx is None:
+                raise SystemExit("table %s: element %r is not an enum fdother_resource constant" % (name, item))
+            loads.setdefault(idx, []).append("%s: %s[]" % (Path(file).name, name))
+    return loads, exprs
+
+
 def main():
-    srcs = glob.glob(str(REPO / "src" / "**" / "*.c"), recursive=True)
-    sites = []
-    for f in srcs:
-        txt = Path(f).read_text(encoding="utf-8", errors="replace")
-        for buf in find_calls(txt):
-            if FN in buf:
-                parts = split_top(buf)
-                idx = parts[2].strip() if len(parts) >= 3 else "?"
-                sites.append((Path(f).name, idx))
-
-    lits, nonlits = set(), []
-    for f, idx in sites:
-        m = re.fullmatch(r"(?:\(uint32\)\s*)?(0x[0-9a-fA-F]+|\d+)", idx)
-        if m:
-            lits.add(int(m.group(1), 0))
-        else:
-            nonlits.append((f, " ".join(idx.split())))
-
-    print(f"FDOTHER load sites: {len(sites)}")
-    print("literal load indices:", sorted(hex(x) for x in lits))
-    print("non-literal index exprs:")
-    for f, idx in sorted(set(nonlits)):
-        print(f"   {idx:52s} [{f}]")
-
-    # The idx-dispatch tables that feed FDOTHER indices (from fdother.md), read
-    # their actual initialiser values straight out of the .c sources.
-    tbl_vals = {}
-    # the FIGANI SFX bank indices are the initial value of a local array of
-    # fd2_load_figani_sfx_bank (the original keeps them at 0x525D6); the
-    # initialisers are enum fdother_resource constants, resolved through rsrc.h
-    txt = (REPO / "src" / "audio" / "audio.c").read_text(encoding="utf-8", errors="replace")
-    m = re.search(r"uint8\s+fdother_index\[6\]\s*=\s*\{([^}]*)\}", txt)
-    if m:
-        enum = fdother_enum()
-        names = [x.strip() for x in m.group(1).split(",") if x.strip()]
-        unknown = [n for n in names if n not in enum]
-        if unknown:
-            print("   !! fdother_index initialisers not in enum fdother_resource:", unknown)
-        else:
-            tbl_vals["fd2_load_figani_sfx_bank:fdother_index"] = [enum[n] for n in names]
-    else:
-        print("   !! fdother_index not found in src/audio/audio.c")
-    # the summon SFX bank indices are the initial value of a local array of
-    # fd2_execute_summon_spell_cast (the original keeps them at 0x5255B)
-    txt = (REPO / "src" / "spell" / "spellcin.c").read_text(encoding="utf-8", errors="replace")
-    m = re.search(r"uint8\s+sfx_bank_index\[4\]\s*=\s*\{([^}]*)\}", txt)
-    if m:
-        tbl_vals["fd2_execute_summon_spell_cast:sfx_bank_index"] = [
-            int(x, 0) for x in re.findall(r"0x[0-9a-fA-F]+|\d+", m.group(1))]
-    else:
-        print("   !! sfx_bank_index not found in src/spell/spellcin.c")
-    # the town picture resources are the initial value of a local array of
-    # fd2_chapter_transition_menu (the original keeps them at 0x526D7); the
-    # initialisers are enum fdother_resource constants, resolved through rsrc.h
-    txt = (REPO / "src" / "field" / "chtrans.c").read_text(encoding="utf-8", errors="replace")
-    m = re.search(r"uint8\s+town_picture_resource\[3\]\s*=\s*\{([^}]*)\}", txt)
-    if m:
-        enum = fdother_enum()
-        names = [x.strip() for x in m.group(1).split(",") if x.strip()]
-        unknown = [n for n in names if n not in enum]
-        if unknown:
-            print("   !! town_picture_resource initialisers not in enum fdother_resource:", unknown)
-        else:
-            tbl_vals["fd2_chapter_transition_menu:town_picture_resource"] = [enum[n] for n in names]
-    else:
-        print("   !! town_picture_resource not found in src/field/chtrans.c")
-    print("\nidx-dispatch table values (feed FDOTHER index):")
-    all_tbl = set()
-    for name, vals in tbl_vals.items():
-        print(f"   {name} = {[hex(v) for v in vals]}")
-        all_tbl |= set(vals)
-
-    # Function-local const tables that feed an FDOTHER load index (invisible to a
-    # binary immediate-search: copied .rodata->stack, byte-indexed by spell_id).
-    # fd2_play_spell_cast_sequence @ anispell.c.
-    local_tbls = {
-        "player_side_sprites": [18, 19, 26, 39, 22, 24, 32, 37, 28],
-        "enemy_sprites": [20, 21, 27, 43, 23, 25, 33, 38, 30, 44],
-        "sfx_banks": [82, 82, 83, 84, 85, 86, 87, 88, 89, 90],
-    }
-    print("\nfunction-local const tables feeding FDOTHER loads (spell-cast cinematic):")
-    for name, vals in local_tbls.items():
-        print(f"   {name} = {[hex(v) for v in vals]}")
-        all_tbl |= set(vals)
-
-    print("\n=== VERDICT per candidate dead idx ===")
-    for d in sorted(DEAD):
-        why = []
-        if d in lits:
-            why.append("LITERAL-LOAD")
-        if d in all_tbl:
-            for name, vals in list(local_tbls.items()) + list(tbl_vals.items()):
-                if d in vals:
-                    why.append(f"table:{name}")
-        print(f"   0x{d:02X}: {'*** LIVE via ' + ', '.join(why) + ' ***' if why else 'DEAD confirmed (no literal load, absent from every dispatch/local table)'}")
-
-    print("\nnote: remaining variable exprs (image1_idx={0x64,0x4B}, palette_idx={0x63,0x4C},")
-    print("      fdother_idx={0x1D,0x3F,0x0C,0x10,0xF,0x37}, iVar4+0x45=0x45..0x49,")
-    print("      spell_id+0x21=0x41..0x44, idx_base(+1)=chapter-bg set) bounded by callers;")
+    loads, exprs = collect()
+    print("loaded by a constant or a table:")
+    for idx in sorted(loads):
+        print("   0x%02X  %s" % (idx, "; ".join(sorted(set(loads[idx])))))
+    print("\nvariables and expressions (not compared):")
+    for file, expr in sorted(exprs):
+        print("   %-50s [%s]" % (expr, file))
+    print("\nvalues of the variables, from their callers (fixed text):")
+    print("      image1_idx={0x64,0x4B}, palette_idx={0x63,0x4C} [anicine.c], {0x00,0x63} [rsrc.c],")
+    print("      scratch={0x0C,0x1D,0x3F}, i=the sprite tables [anispell.c], i+0x45=0x45..0x49,")
+    print("      spell_id+0x21=0x41..0x44, half_idx={0x10,0x23,0x28,0x2E} and the next one;")
     print("      none reaches 0x60/0x61/0x62.")
+    print("\ncandidates:")
+    for idx in sorted(UNUSED):
+        print("   0x%02X: %s" % (idx, "LOADED by " + "; ".join(loads[idx]) if idx in loads else "no load found"))
+    return 1 if UNUSED & set(loads) else 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
