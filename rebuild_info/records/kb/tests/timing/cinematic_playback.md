@@ -52,7 +52,7 @@ commit：925cbca26
 | 0x205AF 的 `JMP 0x19518` | ghidra 0x205AF fd2_play_ani_file_animation_sequence；ghidra 0x19518-0x19522；repo tests/timing/shared_epilogue.tsv | 保留 |  |
 | 原版直接接上淡出，重建版以一條 `JMP` 進入 | ghidra 0x1F87A-0x1F87F fd2_load_and_fade_in_cinematic_image；repo tests/timing/shared_epilogue.tsv；run 以 `tools/timing/timing.py` 的 epilogue_marks 核對兩邊的快照：重建版正好有一條這樣的 `JMP` | 保留 |  |
 
-## L24-28 5:0ab206a7f000
+## L24-28 5:da2672de8d14
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
