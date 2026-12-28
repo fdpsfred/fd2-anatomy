@@ -182,6 +182,36 @@ class LayoutTest(unittest.TestCase):
                      LIVE["syms"]["rebuild"].addr(L.GETDS))
 
 
+class SideTest(unittest.TestCase):
+    def test_a_snapshot_is_checked_before_use(self):
+        """The state is read again from the RAM and must be the chapter's idle state and the one
+        recorded at snap time; the EXE must be this side's."""
+        spec = emu.Spec("fd2_calc_magic_damage", snapshots=[CH])
+        for name in emu.SIDES:
+            src = SNAP / name
+            self.assertEqual(side(name, spec).exe_sha1, emu.sha1(
+                emu.dosrun.ORIGINAL_EXE if name == "orig" else src / "FD2.EXE"))
+            info = json.loads((src / "idle_ch02.json").read_text(encoding="utf-8"))
+            wrong_facts = dict(info, facts=dict(info["facts"], bios_tick=info["facts"]["bios_tick"] + 1))
+            for what, state, ch, js, said in (
+                    ("facts", "idle", CH, wrong_facts, "does not hold its state"),
+                    ("another state", "range", CH, None, "does not hold its state"),
+                    ("another chapter", "idle", CH + 1, info, "does not hold its state"),
+                    ("another EXE", "idle", CH, dict(info, exe_sha1="0" * 40), "another EXE")):
+                with self.subTest(side=name, what=what):
+                    d = TEST / "side"
+                    shutil.rmtree(d, ignore_errors=True)
+                    (d / name).mkdir(parents=True)
+                    if name != "orig":
+                        shutil.copyfile(src / "FD2.EXE", d / name / "FD2.EXE")
+                    base = d / name / ("idle_ch%02d" % ch)
+                    shutil.copyfile(src / ("%s_ch02.ram.gz" % state), Path(str(base) + ".ram.gz"))
+                    js = js or json.loads((src / ("%s_ch02.json" % state)).read_text(encoding="utf-8"))
+                    Path(str(base) + ".json").write_text(json.dumps(js), encoding="utf-8")
+                    with self.assertRaisesRegex(RuntimeError, said):
+                        emu.Side(name, ch, LIVE["syms"][name], spec, d)
+
+
 class SpecTest(unittest.TestCase):
     def test_committed_specs(self):
         specs = [p for p in sorted((REPO / "tests" / "emu").glob("*.md")) if p.name != "_index.md"]

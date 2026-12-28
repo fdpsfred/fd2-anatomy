@@ -39,7 +39,6 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
-import gzip
 import json
 import re
 import shutil
@@ -81,8 +80,8 @@ CALLCOUNT = HERE / "CallCount.java"
 
 # the snapshot states and their checks live in tools/emu/battlesnap.py, shared with emu and func_io
 STATES, STATE_KEYS = B.STATES, B.STATE_KEYS
-read_state, check_state = B.read_state, B.check_state
-schedule_text, sha1 = B.schedule_text, B.sha1
+check_state = B.check_state
+schedule_text = B.schedule_text
 
 
 def snap_name(state: str, ch: int) -> str:
@@ -471,20 +470,9 @@ class Snap:
             self.ram, self.layout, info = SS.verify(state, side, base, exe, syms)
             self.facts = info["facts"]
             return
-        base = snap_dir / side / snap_name(state, ch)
-        self.ram_path = Path(str(base) + ".ram.gz")
-        info = json.loads(Path(str(base) + ".json").read_text(encoding="utf-8"))
-        if info["exe_sha1"] != sha1(exe):
-            raise RuntimeError("%s %s: taken with another EXE; snap again" % (side, base.name))
-        self.layout = L.Layout.from_json(info["objects"])
-        with gzip.open(self.ram_path) as f:
-            self.ram = f.read()
-        self.facts = read_state(self.ram, self.layout, syms)
-        bad = check_state(self.facts, state, ch)
-        if self.facts != info["facts"]:
-            bad.append("facts differ from those recorded at snap time")
-        if bad:
-            raise RuntimeError("%s %s does not hold its state: %s" % (side, base.name, "; ".join(bad)))
+        self.ram_path = snap_dir / side / (snap_name(state, ch) + ".ram.gz")
+        self.ram, self.layout, info = B.open_checked(side, state, ch, exe, syms, snap_dir)
+        self.facts = info["facts"]
 
     def lin(self, name: str) -> int:
         alias = E.CRT_ALIAS.get(name)       # CRT names: the original's, or any build's map

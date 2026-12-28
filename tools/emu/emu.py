@@ -12,7 +12,8 @@ tools/timing and tools/func_io; emu starts from the idle one (<side>/idle_chNN.r
 the battle's first wait right after loading the save. The original's come from the shared cache
 (battlesnap.original), taken only when it has none for the current inputs. The rebuild's
 snapshots belong to the EXE and map copied into workspace/emu/snap/rebuild/; snapping a different
-rebuild discards the old ones. Both sides of a chapter must hold the same game state.
+rebuild discards the old ones. Both sides of a chapter must hold the same game state. Every
+snapshot is checked again before use (battlesnap.open_checked, state_snap.verify).
 
 Run: both sides are emulated by EmuRun.java on the FD2.LE program, which only supplies the
 language: the snapshot's whole RAM is loaded, so the code that runs is the snapshot's. Names are
@@ -46,7 +47,6 @@ from __future__ import annotations
 import argparse
 import bisect
 import concurrent.futures
-import gzip
 import hashlib
 import json
 import re
@@ -396,13 +396,13 @@ class Side:
                 name, snap_label(chapter), snap_path(snap_dir, name, chapter, "").parent,
                 "take it with tools/state_snap/state_snap.py take"
                 if isinstance(chapter, str) else "run `emu.py snap` first"))
-        info = json.loads(snap_path(snap_dir, name, chapter, ".json").read_text(encoding="utf-8"))
-        if isinstance(chapter, str):            # checked against its own spec before use
-            exe = dosrun.ORIGINAL_EXE if name == "orig" else snap_dir / name / "FD2.EXE"
-            SS.verify(chapter, name, SS.SNAP / name / snap_label(chapter), exe, syms)
-        self.layout = L.Layout.from_json(info["objects"])
-        with gzip.open(self.ram_path) as f:
-            self.ram = f.read()
+        # checked before use: a state snapshot against its own spec, a chapter's as the idle state
+        exe = dosrun.ORIGINAL_EXE if name == "orig" else snap_dir / name / "FD2.EXE"
+        if isinstance(chapter, str):
+            self.ram, self.layout, info = SS.verify(
+                chapter, name, SS.SNAP / name / snap_label(chapter), exe, syms)
+        else:
+            self.ram, self.layout, info = B.open_checked(name, "idle", chapter, exe, syms, snap_dir)
         self.exe_sha1 = info["exe_sha1"]
         self.blocks = []                    # (start, end, owner), sorted
         for o in spec.owners:
@@ -805,15 +805,13 @@ def run_function(spec: Spec, chs: list, snap_dir: Path = SNAP, out_dir: Path | N
     syms = {"orig": osyms,
             "rebuild": Y.load_map(snap_dir / "rebuild" / "fd2.map", snapshot.le_objects(reb_exe),
                                   osyms)}
-    exe_sha = {"orig": sha1(dosrun.ORIGINAL_EXE), "rebuild": sha1(reb_exe)}
+
     reports = {}
     for ch in chs:
         sides, raw, how = {}, {}, None
         for s in SIDES:
             side = Side(s, ch, syms[s], spec, snap_dir)
-            if side.exe_sha1 != exe_sha[s]:
-                raise RuntimeError("%s %s: the snapshot was taken with another EXE; snap again"
-                                   % (s, out_label(ch)))
+
             sides[s] = side
             out = out_dir / ("%s.%s.tsv" % (out_label(ch), s))
             job = out_dir / ("%s.%s.job" % (out_label(ch), s))

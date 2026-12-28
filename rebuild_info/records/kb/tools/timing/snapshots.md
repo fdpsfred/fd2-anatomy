@@ -26,14 +26,15 @@ commit：cf616e4d9
 | 判定為穩定、通過重定位驗證與狀態檢查才寫出，兩張缺一不可 | repo tools/emu/battlesnap.py:153-192；repo tools/wgd/decode.py:81-115；repo tools/emu/layout.py:87-132 | 保留 | 改成連結 |
 | 狀態檢查的項目 | repo tools/emu/battlesnap.py:81-122 | 修改 | 「帶 marker 的格數」改成「帶移動範圍標記的格數」 |
 
-## L14-14 1:a35157402c6d
+## L14-14 1:f8eb9845d05b
+
+commit：ff7ee21ca
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| `count` 與 `func_io.py run` 使用前重做狀態檢查，並核對紀錄的狀態與 EXE | repo tools/timing/timing.py:446-477；repo tools/func_io/func_io.py:755-757；run 以改過的快照副本開啟：EXE 的 SHA-1 不同、紀錄的狀態不同、把 `idle` 當成 `range` 三種都被拒絕，沒有改的副本接受 | 修改 | 原寫三個工具都這樣檢查 |
-| 重定位驗證只在拍攝時做 | repo tools/emu/battlesnap.py:176；repo tools/timing/timing.py:469 | 修改 | 原寫「重做同一個檢查」，會以為連重定位驗證也重做；使用時直接採用紀錄中的物件配置 |
-| `emu.py run` 對戰場快照只核對 EXE | repo tools/emu/emu.py:390-406,808-816；run 紀錄的狀態被改過的副本，`emu.py` 的 `Side` 照樣開啟 | 修改 | 新增；原寫每次使用前都重做檢查，`tools/emu` 沒有做 |
-| 被拒絕的兩種訊息，要重新 `snap` | repo tools/timing/timing.py:467-477；repo tools/emu/emu.py:814-816 | 修改 | 補上用同一個工具重拍；三個工具的快照目錄不同 |
+| `timing.py count`、`func_io.py run` 與 `emu.py run` 使用前重做狀態檢查，並核對紀錄的狀態與 EXE | repo tools/emu/battlesnap.py；repo tools/timing/timing.py；repo tools/emu/emu.py；repo tools/func_io/func_io.py:775-777；run `test_emu.py SideTest` 與 `test_timing.py StateTest.test_snap_refuses`：紀錄的狀態被改過、狀態或章不符、EXE 的 SHA-1 不同的副本都被拒絕，沒有改的快照接受 | 保留 | |
+| 重定位驗證只在拍攝時做 | repo tools/emu/battlesnap.py:173；repo tools/timing/timing.py:469 | 修改 | 原寫「重做同一個檢查」，會以為連重定位驗證也重做；使用時直接採用紀錄中的物件配置 |
+| 被拒絕的兩種訊息，要重新 `snap` | repo tools/emu/battlesnap.py；repo tools/timing/timing.py:467-477；run `test_emu.py SideTest` 核對兩種訊息的文字 | 修改 | 補上用同一個工具重拍；三個工具的快照目錄不同 |
 
 ## L18-23 6:625934d74664
 

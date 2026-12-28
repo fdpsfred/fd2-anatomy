@@ -70,10 +70,10 @@ READ = (snapshot.CHAPTER, snapshot.TURN, snapshot.ACTIVE, TILE_MAP, TILE_GFX)
 # (src/save/save.c) sets to 0xFF in every cell when no range is shown.
 MAP_HEADER, CELL, MARK_OFF, NO_MARK = 4, 4, 3, 0xFF
 RAM_SIZE = snapshot.MEMSIZE_MB << 20
-# Top-level definitions of this file that only fetch and keep the original's snapshots: they are
-# not part of the fingerprint, so changing them keeps the kept snapshots.
+# Top-level definitions of this file that only fetch, keep or open the original's snapshots: they
+# are not part of the fingerprint, so changing them keeps the kept snapshots.
 NOT_RUN = ("NAMESPACE", "ORIG", "CACHED_MARKER", "NOT_RUN", "cache_key", "payload",
-           "reader_layout", "original_inputs", "original", "snap_side")
+           "reader_layout", "original_inputs", "original", "snap_side", "open_checked")
 
 
 # --- state -----------------------------------------------------------------------------------
@@ -120,6 +120,26 @@ def check_state(st: dict, state: str, ch: int) -> list:
     elif state == "range" and st["marked"] == 0:
         bad.append("no cell marked with the range shown")
     return bad
+
+
+def open_checked(side: str, state: str, ch: int, exe: Path, syms: Y.Symbols,
+                 snap_dir: Path) -> tuple:
+    """(RAM, Layout, info) of a side's snapshot, checked before use: taken with exe, holding
+    `state` of chapter ch, its facts those recorded at snap time. Raises RuntimeError."""
+    base = snap_dir / side / snap_name(state, ch)
+    info = json.loads(Path(str(base) + ".json").read_text(encoding="utf-8"))
+    if info["exe_sha1"] != sha1(exe):
+        raise RuntimeError("%s %s: taken with another EXE; snap again" % (side, base.name))
+    lay = L.Layout.from_json(info["objects"])
+    with gzip.open(str(base) + ".ram.gz") as f:
+        ram = f.read()
+    facts = read_state(ram, lay, syms)
+    bad = check_state(facts, state, ch)
+    if facts != info["facts"]:
+        bad.append("facts differ from those recorded at snap time")
+    if bad:
+        raise RuntimeError("%s %s does not hold its state: %s" % (side, base.name, "; ".join(bad)))
+    return ram, lay, info
 
 
 # --- taking a snapshot -----------------------------------------------------------------------

@@ -11,7 +11,7 @@
 
 快照要判定為穩定、通過重定位驗證（[`tools/emu/original_cache.md`](../emu/original_cache.md#重定位驗證)）與狀態檢查才寫出，兩張缺一不可。狀態檢查：章節、第 1 回合、play-active、已讀鍵數、戰場地圖與圖塊圖形指標，以及地圖中帶移動範圍標記的格數（待命時為 0，顯示範圍時大於 0）。
 
-`count` 與 `func_io.py run` 每次使用前重做狀態檢查，並要求讀出的狀態與拍攝時的紀錄相同、拍攝用的 EXE 等於該邊現在的 EXE；重定位驗證只在拍攝時做。`emu.py run` 對戰場快照只核對 EXE。被拒絕時（訊息含 `taken with another EXE` 或 `does not hold its state`）用同一個工具重新 `snap`。
+`timing.py count`、`func_io.py run` 與 `emu.py run` 每次使用前重做狀態檢查，並要求讀出的狀態與拍攝時的紀錄相同、拍攝用的 EXE 等於該邊現在的 EXE；重定位驗證只在拍攝時做。被拒絕時（訊息含 `taken with another EXE` 或 `does not hold its state`）用同一個工具重新 `snap`。
 
 ## 邊
 
