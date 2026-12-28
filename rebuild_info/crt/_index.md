@@ -1,28 +1,20 @@
 # rebuild_info/crt/
 
-FD2.LE 內 Watcom 9.5a CRT 的符號 inventory 與 rebuild EXTDEF 對照（rebuild
-toolchain 用 9.5a，與原 binary 同版）。
+原版 `FD2.LE` 中的 Watcom 執行期程式庫（CRT）：版本、每個函式來自哪個程式庫模組、在 Ghidra 中怎麼命名。
 
-## 文件
+| 檔案 | 內容 |
+| --- | --- |
+| [`fid_match.md`](fid_match.md) | 原版連結的是哪一版 Watcom 程式庫、用到哪幾個程式庫檔、判斷的依據，以及 `lookup_9.5a.json` 的欄位說明 |
+| [`symbol_inventory.md`](symbol_inventory.md) | CRT 函式的命名約定、`crt_equivalent_*` 各是什麼、啟動與結束的常式表、模組內的 static 常式、由編譯結果帶進來的模組（387 模擬器、命令列參數）、三角函數共用的計算常式、同一功能的多個進入點 |
+| [`matched_function_sources.md`](matched_function_sources.md) | 以位址查 CRT 函式來自哪個目的檔，以及哪些程式庫與版本有相同的目的檔。由 `lookup_9.5a.json` 產生，不要手改 |
+| `lookup_9.5a.json` | 位址與 CRT 函式名稱的對照資料，可以用位址或名稱查詢，供程式讀取；名稱與 Ghidra 的函式名稱相同 |
 
-- `fid_match.md` — 工具鏈（CRT）版本結論（Watcom 9.5a / CLIB3S+EMU387+GRAPH+MATH387S /
-  DOS/4G）、lib 構成、9.5a 版本判定要點、`lookup_9.5a.json` schema 與 verified
-  來源分布、命名規範。識別 pipeline 細節見
-  `tools/program_analysis/crt_fid_match/_index.md`。
-- `symbol_inventory.md` — CRT 命名約定（Watcom 真符號 / `crt_equivalent_*`），以及必須在
-  `src/` 以 C 重寫的 `crt_equivalent_*` 具名清單、CRT 初始化／結束常式表、三角函數 worker 歸屬、static-link duplicates、由編譯結果帶進來的模組（387 模擬器、命令列參數）。
+改過 `lookup_9.5a.json` 之後要重新產生 `matched_function_sources.md`，指令見
+[`tools/program_analysis/crt_fid_match/_index.md`](../../tools/program_analysis/crt_fid_match/_index.md)「更新來源表」。
 
-## Lookup 資料
+## 相關文件
 
-- `lookup_9.5a.json` — 行為驗證後的 address ↔ Watcom CRT symbol 對照表。
-  `by_address` / `by_name` 雙向索引，`source_libs` 欄記錄每個 obj 在 Watcom
-  9.5/9.5a/9.5b/9.5c × 各 lib 的 appearances；命名規則為「lookup `name` 與
-  Ghidra function 名 byte-identical」。收錄的 CRT function 數即該檔 `by_address`
-  的條目數（現值見 `fid_match.md` 的識別結論）。
-- `matched_function_sources.md` — 由 `lookup_9.5a.json` 的 `source_libs` 欄產生的
-  generated view，把每個 address 對應到含 matching obj 的 Watcom lib / 版本，供
-  build pipeline 決定哪個 .obj 該 EXTDEF 哪個 lib 解析。重生方式見
-  `tools/program_analysis/crt_fid_match/_index.md`。
-
-FidQuery raw 輸出（`matches_9.5a.json`）屬 pipeline intermediate，不入 git。fidb
-對照組與 FidQuery 結果的重生見 `tools/program_analysis/crt_fid_match/_index.md`。
+- 重建版連結哪些程式庫：[`wlink_settings.md`](../link/wlink_settings.md)
+- 辨識 CRT 函式的腳本與步驟：[`tools/program_analysis/crt_fid_match/_index.md`](../../tools/program_analysis/crt_fid_match/_index.md)
+- 逐 byte 比對程式庫模組的工具：[`tools/program_analysis/crt_callee_match/_index.md`](../../tools/program_analysis/crt_callee_match/_index.md)
+- 列出原版用到、重建版卻沒有連結的 CRT 模組：[`tools/fd2_build/usage.md`](../../tools/fd2_build/usage.md)「比對程式庫模組：crt_modules.py」
