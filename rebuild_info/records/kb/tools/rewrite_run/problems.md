@@ -7,7 +7,7 @@ commit：3d0dad371
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 九個子命令與旗標 | repo tools/rewrite_run/problems.py:274-324；run 九個子命令都在一個自建的小 repo 執行過（以 `problems.main` 呼叫，回報、署名與 repo 都換成測試用的），行為與說明相同 | 保留 |  |
+| 九個子命令與旗標 | repo tools/rewrite_run/problems.py:274-324；run 九個子命令都在一個自建的小 repo 執行過（以 `problems.main` 呼叫，回報、署名與 repo 都換成測試用的），行為與說明相同；run `python tools/rewrite_run/test_problems.py`，13 項 OK、結束碼 0 | 保留 |  |
 | `reports`、`check`、`affected` 對本專案的執行 | run `python tools/rewrite_run/problems.py reports`，印出全部回報；run `python tools/rewrite_run/problems.py check`，印 `no open problem, no unit to look at again`，結束碼 0；run `python tools/rewrite_run/problems.py affected --fix dda01231f1` 每個單位一行，有 `yes`、`no`、`unknown` 三種 | 保留 |  |
 | 哪些可以在任何 worktree 執行；`--unit`、`--role` 各是一個詞 | repo tools/rewrite_run/problems.py:83-104,302-304 | 修改 | 原寫只有 `report` 可以；`reports` 讀的也是共用快取。補上兩個旗標只收一個詞 |
 | 哪些指令自己 commit、要先設定署名 | repo tools/rewrite_run/problems.py:136-160,220-264；repo tools/rewrite_run/rewrite_common.py:221-230 | 修改 | 原寫「會改帳本的指令」；`kb` 改的是待修正清單，不是帳本，也會 commit，改成逐一列出 |
@@ -41,29 +41,34 @@ commit：3d0dad371
 | 已合併、已對齊的條件 | repo tools/rewrite_run/rewrite_common.py:129-137,163-166；repo tools/rewrite_run/test_problems.py:75-116,172-181 | 保留 |  |
 | 重看要求何時算處理過；已在佇列中的送件不算 | repo tools/rewrite_run/rewrite_common.py:132-135,155-162；repo tools/rewrite_run/test_problems.py:95-115 | 保留 |  |
 
-## L41-58 12:d465512c0af4
+## L41-58 12:9cae257bef58
+
+commit：f0a938c02
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 兩種用法與旗標 | repo tools/rewrite_run/rename.py:223-238；run 在小 repo 以 `rename.main` 執行 `--ghidra skip`，結束碼 0，沒有給名稱時印出用法並以 2 結束 | 保留 |  |
-| 預設 `apply`、`skip`、`probe` 與 `--repo` 的作用 | repo tools/rewrite_run/rename.py:187-206,228-233；repo tools/rewrite_run/GhidraSync.java:11-13,87-110 | 修改 | 原來只寫 `skip` 不動 Ghidra、`probe` 是測試用；補上預設值、`--probe-out` 必填、`probe` 只回滾 Ghidra 而檔案仍然會改，以及 `--repo` |
-| `--list` 的格式與 `text` | repo tools/rewrite_run/rename.py:191,209-220；repo tools/rewrite_run/test_rename.py:111-133 | 保留 |  |
-| `--list` 有一個被拒就全部不改 | repo tools/rewrite_run/rename.py:92-115,178-206；repo tools/rewrite_run/test_rename.py:117-123 | 修改 | 原寫「全有或全無」；檢查不過時確實一個都不改，但檔案改了之後 Ghidra 那一步仍可能失敗，檔案不會自動還原 |
-| 由誰、在什麼時候執行 | repo tools/rewrite_run/rewrite.wf.js:191；commit 87b9b4433 | 修改 | 原寫一律由審核者在 Ghidra 對齊佇列的時段執行；沒有 workflow 在跑時的改名也用它，所以限定為 workflow 執行中 |
-| 取代的範圍、改名紀錄、請求紀錄維持原文 | repo tools/rewrite_run/rename.py:51-64,92-127,154-165；repo tools/rewrite_run/GhidraSync.java:333-394；run 在小 repo 執行後，`src/`、`tests/`、紀錄與改名紀錄都改了 | 修改 | 補上兩種函式名單（區塊涵蓋名單、golden 函式名單）也會改 |
-| 四種紀錄與 `tests/emu/` 的規格一併改檔名 | commit 087471f37；run test_rename.py -k emulator_test_file，OK | 修改 | 工具原本不改 `tests/emu/` 的檔名，也不列出 |
-| 結束碼 2 的情形 | repo tools/rewrite_run/rename.py:78-80,97-115,179-184,197-199,239-241；repo tools/rewrite_run/GhidraSync.java:369；run 在小 repo 測新名已有人用、目標檔已存在，都是 2 而且檔案不變 | 修改 | 只在列舉前加「例如」：名稱不合法、同一個名稱給兩次、清單格式錯也是 2 |
-| 結束碼 1 的情形 | repo tools/rewrite_run/rename.py:194-206,242-244；run 在小 repo 把 Ghidra 的位址換成連不上的埠，拋例外而且檔案不變 | 修改 | 原寫一定是檔案改了之後才失敗；先試跑 Ghidra，連不上時在改檔案之前就以例外結束 |
-| `left` 的意思與處理 | repo tools/rewrite_run/rename.py:130-151,251-252；repo tools/rewrite_run/test_rename.py:73-94；repo tools/rewrite_run/rewrite.wf.js:191 | 保留 |  |
-| 不存檔、不 commit，之後的步驟 | repo tools/rewrite_run/rename.py:168-206；repo tools/rewrite_run/GhidraSync.java:14；repo tools/rewrite_run/rewrite.wf.js:191；repo tools/data_design/_index.md:5-14 | 修改 | 補上重新建置；點名原來也指到 `tools/data_design/_index.md`，那裡沒有寫點名，改連到 `tools/rollcall/_index.md` |
+| 兩種用法與旗標 | repo tools/rewrite_run/rename.py:226-241；run 在小 repo 以 `rename.main` 執行 `--ghidra skip`，結束碼 0，沒有給名稱時印出用法並以 2 結束 | 保留 |  |
+| 預設 `apply`、`skip`、`probe` 與 `--repo` 的作用 | repo tools/rewrite_run/rename.py:190-209,231-236；repo tools/rewrite_run/GhidraSync.java:11-13,87-110；run `python tools/rewrite_run/test_rename.py`（整支，包括要用 Ghidra 與建置的 Live），7 項 OK、結束碼 0 | 修改 | 原來只寫 `skip` 不動 Ghidra、`probe` 是測試用；補上預設值、`--probe-out` 必填、`probe` 只回滾 Ghidra 而檔案仍然會改，以及 `--repo` |
+| `--list` 的格式與 `text` | repo tools/rewrite_run/rename.py:194,212-223；repo tools/rewrite_run/test_rename.py:121-143 | 保留 |  |
+| `--list` 有一個被拒就全部不改 | repo tools/rewrite_run/rename.py:96-118,181-209；repo tools/rewrite_run/test_rename.py:127-133 | 修改 | 原寫「全有或全無」；檢查不過時確實一個都不改，但檔案改了之後 Ghidra 那一步仍可能失敗，檔案不會自動還原 |
+| 由誰、在什麼時候執行 | repo tools/rewrite_run/rewrite.wf.js:192；commit 87b9b4433 | 修改 | 原寫一律由審核者在 Ghidra 對齊佇列的時段執行；沒有 workflow 在跑時的改名也用它，所以限定為 workflow 執行中 |
+| 取代的範圍、改名紀錄、請求紀錄維持原文 | repo tools/rewrite_run/rename.py:54-68,96-130,157-168；repo tools/rewrite_run/GhidraSync.java:333-394；run 在小 repo 執行後，`src/`、`tests/`、紀錄與改名紀錄都改了；run `python tools/rewrite_run/test_rename.py`（整支，包括要用 Ghidra 與建置的 Live），7 項 OK、結束碼 0 | 修改 | 補上兩種函式名單（區塊涵蓋名單、golden 函式名單）也會改 |
+| 四種紀錄與 `tests/emu/` 的規格一併改檔名 | repo tools/rewrite_run/rename.py:54-55,113-125；repo tools/rewrite_run/test_rename.py:73-81；commit 087471f37；run `python tools/rewrite_run/test_rename.py`（整支，包括要用 Ghidra 與建置的 Live），7 項 OK、結束碼 0 | 修改 | 工具原本不改 `tests/emu/` 的檔名，也不列出 |
+| 核對紀錄的檔名一併改 | repo tools/rewrite_run/rename.py；run `python tools/rewrite_run/test_rename.py` 中搬 tests/emu/ 規格的一項，規格與它在 `records/kb/` 的核對紀錄都改名 | 修改 | 原來沒有寫 |
+| 結束碼 2 的情形 | repo tools/rewrite_run/rename.py:82-84,99-118,181-187,200-202,242-244；repo tools/rewrite_run/GhidraSync.java:369；run 在小 repo 測新名已有人用、目標檔已存在，都是 2 而且檔案不變 | 修改 | 只在列舉前加「例如」：名稱不合法、同一個名稱給兩次、清單格式錯也是 2 |
+| 結束碼 1 的情形 | repo tools/rewrite_run/rename.py:197-209,245-247；run 在小 repo 把 Ghidra 的位址換成連不上的埠，拋例外而且檔案不變 | 修改 | 原寫一定是檔案改了之後才失敗；先試跑 Ghidra，連不上時在改檔案之前就以例外結束 |
+| `left` 的意思與處理 | repo tools/rewrite_run/rename.py:133-154,254-255；repo tools/rewrite_run/test_rename.py:83-104；repo tools/rewrite_run/rewrite.wf.js:192 | 保留 |  |
+| 不存檔、不 commit，之後的步驟 | repo tools/rewrite_run/rename.py:171-209；repo tools/rewrite_run/GhidraSync.java:14；repo tools/rewrite_run/rewrite.wf.js:192；repo tools/data_design/_index.md:5-14；repo tools/rollcall/_index.md | 修改 | 補上重新建置；點名原來也指到 `tools/data_design/_index.md`，那裡沒有寫點名，改連到 `tools/rollcall/_index.md` |
 
-## L62-66 4:b789778f14a6
+## L62-66 4:212448eda654
+
+commit：f0a938c02
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 檔案、欄位、順序、由 rename.py 加列 | repo tools/rewrite_run/rename_log.py:30-31,89-94；repo tools/rewrite_run/rename.py:123-126 | 保留 |  |
-| 單位維持原來的名稱，成員名單是新名 | repo tools/rewrite_run/rename_log.py:8-9,105-111；repo tools/classify_run/plan.py:95-103；repo tools/rewrite_run/rewrite.wf.js:191 | 保留 |  |
-| 點名時換回 checkout 的寫法；合併時換成新名 | repo tools/rollcall/rollcall.py:152-154；repo tools/rewrite_run/rename_log.py:134-161；repo tools/rewrite_run/merge_queue.py:687-732 | 保留 |  |
+| 檔案、欄位、順序、由 rename.py 加列 | repo tools/rewrite_run/rename_log.py:30-31,89-94；repo tools/rewrite_run/rename.py:126-129 | 保留 |  |
+| 單位維持原來的名稱，成員名單是新名 | repo tools/rewrite_run/rename_log.py:8-9,105-111；repo tools/classify_run/plan.py:91-101；repo tools/rewrite_run/rewrite.wf.js:192 | 保留 |  |
+| 點名時換回 checkout 的寫法；合併時換成新名 | repo tools/rollcall/rollcall.py:152-154；repo tools/data_rollcall/data_rollcall.py:129-132；repo tools/rewrite_run/rename_log.py:134-161；repo tools/rewrite_run/merge_queue.py:688-733；run `python tools/rewrite_run/test_problems.py`，13 項 OK，其中一項測換回舊名 | 修改 | 補上資料點名 `tools/data_rollcall/`，它收集自己的事實之後也做同樣的轉換 |
 | 依順序對應、只能在結尾加列 | repo tools/rewrite_run/rename_log.py:97-122 | 保留 |  |
 | 紀錄對不上時拒絕 | repo tools/rewrite_run/rename_log.py:114-145；repo tools/rewrite_run/test_problems.py:255-265 | 修改 | 原寫「worktree 的紀錄不是主線紀錄的開頭時」拒絕；worktree 只是比主線多幾列時不拒絕，兩邊各有對方沒有的列才拒絕 |
 

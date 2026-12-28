@@ -47,7 +47,7 @@ python tools/rewrite_run/rename.py --list 檔 [同樣的選項]
 
 詞彙補充請求通過、header 與資料物件紀錄的定義改完之後執行；workflow 執行中由審核者在 Ghidra 對齊佇列的時段執行。它以完整識別字取代 `src/`、`tests/`（包括區塊涵蓋名單與 golden 函式名單）、`rebuild_info/records/` 與 Ghidra（名稱與註解）中的舊名，並記進改名紀錄。請求紀錄（`requests/`）維持原文。
 
-`rebuild_info/records/` 的 `classify/`、`functions/`、`review/`、`emulation/` 中以函式名為檔名的紀錄，以及 `tests/emu/` 中以函式名為檔名的規格一併改名。
+`rebuild_info/records/` 的 `classify/`、`functions/`、`review/`、`emulation/` 中以函式名為檔名的紀錄，以及 `tests/emu/` 中以函式名為檔名的規格與它的知識庫核對紀錄（`rebuild_info/records/kb/tests/emu/`）一併改名。
 
 `--ghidra` 預設 `apply`；`skip` 不動 Ghidra；`probe` 是測試用，改完收集 Ghidra 的事實到 `--probe-out`（必填）再回滾 Ghidra，檔案仍然會改。`--repo` 改別的 checkout 的檔案，預設是工具所在的這一個。
 
@@ -62,7 +62,7 @@ python tools/rewrite_run/rename.py --list 檔 [同樣的選項]
 `.scratch/src-ghidra-refine-run/phase3_renames.tsv`（`old new`，依改名的順序）由 `rename.py` 加列。
 
 - **單位名稱不變**：成員函式改名後，單位、worktree、分支、工作包與 trailer 仍用原來的名稱，只有成員名單是新名。
-- **還沒接上改名的 worktree**：Ghidra 已是新名而 worktree 的紀錄是舊名，點名時 `tools/rollcall/` 會把名稱換回這個 checkout 的寫法再比對；合併時，工具把 worktree 的結果換成新名再寫進主線的名單。
+- **還沒接上改名的 worktree**：Ghidra 已是新名而 worktree 的紀錄是舊名，點名時 `tools/rollcall/` 與 `tools/data_rollcall/` 會把名稱換回這個 checkout 的寫法再比對；合併時，工具把 worktree 的結果換成新名再寫進主線的名單。
 - 對應依紀錄的順序進行，所以只能在結尾加列。worktree 與主線的紀錄各有對方沒有的列時，工具拒絕，要先接上主線；worktree 只是多出幾列（在裡面試改名）時不受影響。
 
 ## 退出紀錄
