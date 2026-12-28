@@ -43,7 +43,7 @@ python tools/compiler_id/compile.py status                  # 每個 tag 的目�
 python tools/compiler_id/wppcheck.py                        # 編譯：src/ 與 tests/ 的每個 .c
 ```
 
-- `--compilers` 是 `C`、`P`、`K`、`Q` 的組合，預設 `KQ`，用於 `src` 與 `options`；`--sets 1,15` 只編譯指定編號的選項組，不給就是全部 24 組，每組約 2 分鐘。
+- `--compilers` 是 `C`、`P`、`K`、`Q` 的組合，預設 `KQ`，用於 `src` 與 `options`；`--sets 1,15` 只編譯指定編號的選項組，不給就是全部 24 組，兩個編譯器每組約 3 分鐘。
 - `wppcheck.py` 使用正式建置給 WPP386 的旗標，不連結。內文提到 `FD2_REPLAY` 或 `FD2_PORTABLE_C` 的 src/ 檔另外定義該巨集再各編譯一次，`tests/play/` 一律定義 `FD2_REPLAY`；不檢查正式建置交給 C 編譯器的 `ail/dllload.c`。有任何錯誤或警告就以 1 結束。
 
 ### 比較函式
@@ -115,7 +115,7 @@ python tools/compiler_id/asmdecl.py --rollcall              # 核對 data/asm_de
 
 - `forms` 加 `--micro` 時要先執行過 `noprobe.py micro`。
 - 兩個 `rollcall` 有問題時以 1 結束。
-- `asmdecl.py` 加 `--no-build` 時只重新計算上次的結果；`--each` 後面可以給函式名，只做那幾個。
+- `asmdecl.py` 加 `--no-build` 時只重新計算上次的結果；`--each` 後面可以給函式名，只做那幾個。`--each` 要兩個編譯器都編得過 src/ 的遊戲檔，現在會停在 `field/chend2.c`（見「判讀時要知道的事」）。
 
 ### 個別主題
 
@@ -141,6 +141,7 @@ python tools/compiler_id/traces.py runtime          # 或 init、tables、repeat
 - **編不過的檔**：src/ 只保證正式建置的編譯器能編譯。
   - `field/chend2.c` 在區塊中間宣告變數，WCC386 編不過。`survey.py` 把它列在「files … does not compile」，`asmdecl.py --each` 與讀 `K` 建置的 `noprobe.py` 遇到它就停下。
   - `ail/dllload.c` 以 WPP386 編不過。它沒有遊戲函式，`survey.py` 同樣列出它，`asmdecl.py --each` 與 `noprobe.py` 略過它。
+  - `anim/anidec.c`、`gfx/blitspr.c`、`table/table.c` 的內嵌組語，Watcom 9.5 的兩個編譯器都編不過（`K0S`、`Q0S` 缺這三個檔）；9.5a 到 9.5c 都可以。
 - **以兩個編譯器比較整份 src/**：用 `git worktree add` 取出 `c7ec6828`，以那個版本自己的 `compile.py` 編譯，再以現在的 `cid.object_functions` 讀目的檔、以那個版本的快照（`cid.Original(functions=…)`）讀原版。`rebuild_info/original_compiler.md` 中比較兩個編譯器的數字就是這樣量的。
 - **數字隨 src/ 改變**：距離量的是「src/ 以某個編譯器編譯」與原版的差，src/ 的寫法本身就會讓它偏向某一邊。`data/nearer_wcc.tsv` 是寫下它時的紀錄，`explain.py --rollcall` 會列出之後多出或消失的函式。
 - **`data/asm_decl.tsv` 的距離**量自 `26981e16` 的 src/。那份 src/ 有 17 個檔以 WPP386 編不過，要先套用 `4455108f` 的 `tools/compiler_id/data/cpp_fixes.json`（42 處宣告與型別的改法）。`4455108f` 的 `asmdecl.py --each` 會自己套用，它產生的目的檔再以現在的 `cid.object_functions` 讀。

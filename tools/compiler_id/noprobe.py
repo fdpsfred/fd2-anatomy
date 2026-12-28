@@ -574,7 +574,7 @@ def cmd_micro(build):
     sets = micro_sets()
     print("%d option sets x 2 compilers: %d cells compiled" % (len(sets), len(cells)))
     for f in failed:
-        print("did not compile:", f)
+        print("did not compile, or not read:", f)
     for c in "CP":
         tot, inl, allforms = Counter(), Counter(), Counter()
         for (cc_, k), fs in cells.items():
