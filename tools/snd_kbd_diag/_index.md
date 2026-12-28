@@ -1,15 +1,22 @@
-# tools/snd_kbd_diag/ — 實機 playtest debug 的診斷工具
+# tools/snd_kbd_diag/ — 音效初始化與播放的診斷
 
-把 src-only 連出的 FD2.EXE 放進完整遊戲環境跑、對照原版發現的問題（鍵盤、音效、開場
-scene）的診斷腳本。中間檔一律寫 `workspace/snd_kbd_diag/`。`_BSS` 的 layout map（看 symbol 實際擺放）由
-`tools/fd2_build/build_fd2.py` 每次建置輸出（`out/fd2.map`，見 `tools/fd2_build/_index.md`）。
+在 DOSBox-X 中以小程式重現遊戲的 AIL 初始化與音效播放，用錄音判斷音效程式庫有沒有真的發出聲音，不需要執行 `FD2.EXE`，也不必有人聽。
 
 | 檔案 | 用途 |
 |---|---|
-| `sfxdiag.c` + `run_sfxdiag.py` | 以 WCC386 加 `-bt=dos4g -3s -ms -zp4`+ 同一份 ailv3.lib，加上從 src/ 編譯的 `dllload.c`（經 `tools/ail_extract/src_pool.py` 的 `stage()`），重現 FD2 的 AIL 初始化（`install_DIG_INI`），印 driver handle / error、播一個 FDOTHER[0x1F] SFX 並輪詢 `AIL_sample_status`。`run_sfxdiag.py` 複用 ail_extract 的 SB16/BLASTER 環境（`irq=5` + `BLASTER ... I5`）。 |
+| `run_sfxdiag.py` | 編譯並執行 `sfxdiag.c`、錄音，印出執行紀錄與錄音的分析 |
+| `sfxdiag.c` | 測試程式：依遊戲的順序安裝音樂與音效的驅動程式，再依序播放 `FDOTHER.DAT[0x1F]` 的 8 個音效 |
 
-## 已得結論
+## 跑法
 
-- 鍵盤失效 + sfx_driver_flag 被清零 = union REGS scratch 被拆散 → 已修（`input.h`/`main.c`/`input.c`）。
-- "File not found" 開場退出 = 9 處 `fd2_load_dat_resource` 用 hardcoded 字串位址 → 已修（改 symbol）。
-- 音效全靜音（SFX 啞、BGM 正常）根因 = 跨 vendor 呼叫的暫存器 clobber：AIL 宣告缺 clobber pragma，`-3s` 下 `AIL_init_sample` 破壞 EBX → `AIL_set_sample_address` 拿到垃圾 bank 位址 → 全 SFX 靜音；已修（commit `e8dc10e`，詳 `rebuild_info/build_test/playtest_bugs.md` A 條）。
+```bash
+python tools/snd_kbd_diag/run_sfxdiag.py       # BLASTER 的 IRQ 寫 I5，與模擬的音效卡相同
+python tools/snd_kbd_diag/run_sfxdiag.py 7     # 改寫成 I7，模擬的音效卡仍是 IRQ 5
+```
+
+- 需要 DOSBox-X、Watcom 9.5a（路徑可用環境變數 `WATCOM` 覆寫）、遊戲檔，以及 `workspace/ail_extract/out/` 的 `ailv3.lib` 與 `ailv3.h`（由 [`tools/ail_extract/`](../ail_extract/_index.md) 的步驟 6、7 產生）。
+- 會開 DOSBox-X 視窗，最多等 150 秒。它不經 [DOSBox-X 的共用名額](../dosbox_slots/_index.md)：名額滿的時候仍會多開一個，所以不要與大量使用 DOSBox-X 的工作同時執行。
+- 看輸出的最後一行：`SOUND PRESENT` 是錄到聲音，`SILENT` 是錄音沒有聲音，`NO WAV captured` 是沒有錄音。編譯失敗或沒有聲音時結束碼仍是 0，不能用結束碼判斷。
+- 輸出在 `workspace/snd_kbd_diag/sfxdiag_stage/`，每次執行都先清空：編譯紀錄 `build.log`、執行紀錄 `SFXDIAG.LOG`、`captures/` 下的錄音。
+
+音效卡的設定見 [音效程式庫的建置與執行陷阱](../../rebuild_info/ail/build_quirks.md#模擬音效卡的設定)；已經解過的音效與鍵盤問題見 [實機 playtest 解過的 rebuild bug](../../rebuild_info/build_test/playtest_bugs.md)。
