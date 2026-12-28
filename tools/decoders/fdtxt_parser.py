@@ -55,7 +55,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
 import shared_cache  # noqa: E402  (where the real game files are)
 from typing import Optional
 
-# tools/decoders/fdtxt_parser.py -> decoders -> tools -> fd2_reverse
+# tools/decoders/fdtxt_parser.py -> decoders -> tools -> repo root
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FDTXT_PATH = shared_cache.game_dir() / "FDTXT.DAT"
 GLYPHS_PATH = REPO_ROOT / "assets" / "tables" / "glyph_id_to_character.csv"

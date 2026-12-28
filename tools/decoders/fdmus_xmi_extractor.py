@@ -1,7 +1,7 @@
 """FDMUS.DAT XMI extractor + IFF chunk inspector — extracts the Miles XMIDI
 sequences stored in each FDMUS entry as IFF FORM/XDIR chunks.
 
-FDMUS layout (verified by hex peek):
+FDMUS layout:
     idx 1, 3, 4, 6, 8, 10..19  XMI sequences (size 562..12784 bytes)
     idx 0, 2, 5, 7, 9          3-byte placeholders (' \\r\\n')
 
@@ -23,7 +23,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
 import shared_cache  # noqa: E402  (where the real game files are)
 
-# tools/decoders/fdmus_xmi_extractor.py -> decoders -> tools -> fd2_reverse
+# tools/decoders/fdmus_xmi_extractor.py -> decoders -> tools -> repo root
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FDMUS_PATH = shared_cache.game_dir() / "FDMUS.DAT"
 DEFAULT_OUT_DIR = REPO_ROOT / "workspace" / "decoders" / "fdmus"

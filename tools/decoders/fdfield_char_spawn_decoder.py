@@ -1,26 +1,26 @@
 """FDFIELD.DAT char_spawn_records decoder — decodes the per-chapter character
-spawn table embedded in each chapter's tile_event_data_table entry.
+spawn table embedded in each chapter's chapter_battle_setup (src/include/field.h).
 
-Each tile_event entry layout:
-    +0..+2       header (shap_id_byte, party_member_count, active_char_count)
+Each chapter_battle_setup layout:
+    +0..+2       header (tile_set_id, party_slot_count, spawn_record_count)
     +3..+0x32    16 x 3-byte turn-event hooks
     +0x33..+0x52 16 x 2-byte tile-step-event hooks (handler_idx, trigger)
-    +0x53..+0x82 16 x 3-byte tile_pickup table (kind, param_lo, param_hi)
-    +0x83..      char_spawn_records (x active_char_count, stride 0x1A)
+    +0x53..+0x82 16 x 3-byte pickup table (kind, param_lo, param_hi)
+    +0x83..      char_spawn_records (x spawn_record_count, stride 0x1A)
 
 char_spawn_record (0x1A bytes; derived from fd2_init_runtime_char_for_battle @ 0x10C50):
     +0x00 team               (0=enemy, 1=NPC, 2=player)
-    +0x01 char_id            (<0x44 = player class; >=0x44 = enemy class)
+    +0x01 char_id            (<0x44 = stats from the character tables; >=0x44 = from the enemy table)
     +0x02 ai_tile_event      (tile event looted by AI class 5)
     +0x04 level
-    +0x05..+0x0C inventory slots (0x05==0xFF means slot 0 special)
+    +0x05..+0x0C item ids (0xFF = empty; +0x05 == 0xFF moves +0x06 into slot 0)
     +0x0D..+0x10 spell_bitmap (4 bytes)
     +0x11 ai_class+flags     (low 4 = ai_class 0..11; high 4 = flags)
     +0x12 ai_param1          (target char_id for AI class 3, 9; destination x for 4, 7, 10)
     +0x13 ai_param2          (destination y for AI class 4, 7, 10)
     +0x15 spawn_group        (placed when the group equals the one requested)
-    +0x16 pickup_kind
-    +0x17..+0x18 pickup_param (u16 LE)
+    +0x16 drop kind        (printed as pickup_kind)
+    +0x17..+0x18 drop param (u16 LE)
 
 CLI:
     python tools/decoders/fdfield_char_spawn_decoder.py --chapter 1
@@ -34,7 +34,7 @@ import re
 import sys
 from pathlib import Path
 
-# tools/decoders/fdfield_char_spawn_decoder.py -> decoders -> tools -> fd2_reverse
+# tools/decoders/fdfield_char_spawn_decoder.py -> decoders -> tools -> repo root
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))

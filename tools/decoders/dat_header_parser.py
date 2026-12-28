@@ -1,7 +1,7 @@
 """Generic FD2 DAT archive header parser — reads the LLLLLL container format
 shared by FDFIELD/FDTXT/FDSHAP/FDOTHER/DATO/FDMUS/FIGANI/BG/TAI/ANI/TITLE.
 
-DAT layout (verified across all 11 archives):
+DAT layout:
 
     +0x00     6 bytes      signature = b"LLLLLL"  (0x4C * 6)
     +0x06     N x u32 LE   offset[]               (last is sentinel = file size)
@@ -21,8 +21,8 @@ Usage:
 
 CLI:
     python tools/decoders/dat_header_parser.py --list                # all DATs
-    python tools/decoders/dat_header_parser.py --file FDOTHER.DAT    # one file
-    python tools/decoders/dat_header_parser.py --file FDFIELD.DAT --entries
+    python tools/decoders/dat_header_parser.py --file fd2_game_files/FDOTHER.DAT    # one file
+    python tools/decoders/dat_header_parser.py --file fd2_game_files/FDFIELD.DAT --entries
 """
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
 import shared_cache  # noqa: E402  (where the real game files are)
 
-# tools/decoders/dat_header_parser.py -> decoders -> tools -> fd2_reverse
+# tools/decoders/dat_header_parser.py -> decoders -> tools -> repo root
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 SIGNATURE_LEN = 6
@@ -117,7 +117,7 @@ def parse_dat_header(path: Path) -> dict:
 
 
 def read_dat_entry(path: Path, idx: int) -> bytes:
-    """Extract entry idx as raw bytes (no copying of full file metadata)."""
+    """Extract entry idx as raw bytes."""
     raw = path.read_bytes()
     if raw[:SIGNATURE_LEN] != EXPECTED_SIG:
         raise ValueError(f"{path}: signature mismatch")
@@ -134,7 +134,7 @@ def main() -> int:
     p = argparse.ArgumentParser(description=__doc__)
     g = p.add_mutually_exclusive_group(required=True)
     g.add_argument("--list", action="store_true",
-                   help="parse every known DAT under the repo root and print a summary")
+                   help="parse every known DAT in the game-files folder and print a summary")
     g.add_argument("--file", type=str,
                    help="parse one specific DAT file (relative to repo root or absolute)")
     p.add_argument("--entries", action="store_true",
@@ -144,7 +144,7 @@ def main() -> int:
     args = p.parse_args()
 
     if args.list:
-        print(f"# Scanning {len(DAT_FILES)} DAT files under {REPO_ROOT}")
+        print(f"# Scanning {len(DAT_FILES)} DAT files under {shared_cache.game_dir()}")
         print(f"{'file':14s} {'size':>10s} {'header':>8s} {'N(u32)':>8s} "
               f"{'entries':>8s} {'min':>7s} {'max':>8s}")
         for fname in DAT_FILES:

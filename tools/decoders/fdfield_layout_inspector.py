@@ -28,7 +28,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
 import shared_cache  # noqa: E402  (where the real game files are)
 
-# tools/decoders/fdfield_layout_inspector.py -> decoders -> tools -> fd2_reverse
+# tools/decoders/fdfield_layout_inspector.py -> decoders -> tools -> repo root
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FDFIELD_PATH = shared_cache.game_dir() / "FDFIELD.DAT"
 DEFAULT_OUT_PATH = REPO_ROOT / "workspace" / "decoders" / "fdfield_layout" / "report.json"
@@ -106,7 +106,7 @@ def cmd_all(want_json: bool, out_path: Path | None) -> int:
     total_chars = sum(e.get("spawn_record_count", 0)
                       for e in parsed_entries)
 
-    print(f"FDFIELD entry layout proof (33 chapters):")
+    print(f"FDFIELD battle setups (30 chapters, the ending map and 2 prologue maps):")
     print(f"  Size 0x83 + N*0x1A exact match     : {total_size_match}/33")
     print(f"  Size match with +1 reserved record : {total_size_match_reserved}/33")
     print(f"  Size mismatch                      : {total_size_mismatch}/33")
@@ -170,7 +170,7 @@ def main() -> int:
     p = argparse.ArgumentParser(description=__doc__)
     g = p.add_mutually_exclusive_group(required=True)
     g.add_argument("--all", action="store_true",
-                   help="inspect all 33 chapters")
+                   help="inspect all 33 battle setups")
     g.add_argument("--chapter", type=int,
                    help="inspect one chapter (1..30) and print JSON")
     p.add_argument("--json", action="store_true",

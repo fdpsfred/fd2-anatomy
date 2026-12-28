@@ -1,10 +1,11 @@
-"""BG.DAT + TAI.DAT decoder — extracts the 320x100 RLE background image
-from BG entry 0 and inspects TAI/BG entry sizes.
+"""BG.DAT + TAI.DAT decoder — extracts the RLE background image of one BG
+entry and inspects TAI/BG entry sizes.
 
-BG.DAT entry 0 layout:
-    +0x00  u16 LE  width   (= 320)
-    +0x02  u16 LE  height  (= 100)
-    +0x04  RLE-encoded 320x100 background image
+BG.DAT entry layout:
+    +0x00  u16 LE  width   (320 in most entries)
+    +0x02  u16 LE  height  (100 in most entries)
+    +0x04  RLE-encoded background image
+Ten entries are a blank 10x3 placeholder.
 
 CLI:
     python tools/decoders/bg_tai_decoder.py --list
@@ -21,7 +22,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
 import shared_cache  # noqa: E402  (where the real game files are)
 
-# tools/decoders/bg_tai_decoder.py -> decoders -> tools -> fd2_reverse
+# tools/decoders/bg_tai_decoder.py -> decoders -> tools -> repo root
 REPO_ROOT = Path(__file__).resolve().parents[2]
 BG_PATH = shared_cache.game_dir() / "BG.DAT"
 TAI_PATH = shared_cache.game_dir() / "TAI.DAT"

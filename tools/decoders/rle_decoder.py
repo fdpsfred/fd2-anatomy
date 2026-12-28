@@ -2,14 +2,13 @@
 distinct stream formats; this module decodes both.
 
 (1) fd2_rle_blit_sprite  -> rle_decode / rle_decode_sized
-    Used by FDOTHER sprites, FIGANI, BG, FDICON, and the FDSHAP battle-tile
-    sheets (each tile a command-only 24x24 stream). All verified by round-trip
-    render. Details below.
+    Used by some FDOTHER sprites, FIGANI, BG, TAI, FDICON, and the FDSHAP
+    battle-tile sheets (each tile a command-only 24x24 stream). Details below.
 
 (2) fd2_decode_dialog_pixel_byte  -> dialog_pixel_decode
     A different run encoding for portrait pixels: a byte <= 0xC0 is one literal
     pixel; a byte b in 0xC1..0xFF starts a run of the FOLLOWING byte's value,
-    length (b-0xC1)+1 (1..63). Used by DATO portraits and dialog portraits.
+    length (b-0xC1)+1 (1..63). Used by DATO portraits and some FDOTHER images.
 
 Ground truth for (1): fd2_rle_blit_sprite @ 0x4E63D. A command byte's high 2
 bits select the op; the low 6 bits are len-1, so len = (cmd & 0x3F) + 1:
@@ -23,8 +22,9 @@ bits select the op; the low 6 bits are len-1, so len = (cmd & 0x3F) + 1:
 Decoding is the passthrough case (palette_op = 0xFFFFFFFF); the translucent /
 silhouette palette ops of fd2_rle_blit_sprite are blit-time recolour effects,
 not part of the stored pixels, so they are irrelevant to extracting a sprite.
-A tight decode uses stride == width, so the 2D row loop collapses to a flat
-pixel cursor (row_advance = stride - width = 0).
+A tight decode uses stride == width, and every row of the shipped images ends
+exactly at the width, so the 2D row loop collapses to a flat pixel cursor
+(row_advance = stride - width = 0).
 
 Two framings occur in the data; the RLE COMMAND format is identical in both:
   * self-describing  -- stream = [width u16 LE][height u16 LE][commands]
@@ -36,8 +36,8 @@ Two framings occur in the data; the RLE COMMAND format is identical in both:
                         24x24 stream). Use rle_decode.
 
 Output is raw 8bpp indexed pixels; palette decoding is the caller's job
-(FDOTHER[0] is the 768-byte 6-bit VGA base palette; FDOTHER[0x65] is the ending
-palette). load_vga_palette_6bit + write_ppm_color render indexed -> RGB.
+(FDOTHER[0] is the 768-byte 6-bit VGA base palette; FDOTHER[0x65] is the palette
+of the title attract scroll panel). load_vga_palette_6bit + write_ppm_color render indexed -> RGB.
 
 Usage:
     from rle_decoder import rle_decode, rle_decode_sized, write_pgm_indexed

@@ -30,7 +30,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
 import shared_cache  # noqa: E402  (where the real game files are)
 
-# tools/decoders/dato_decoder.py -> decoders -> tools -> fd2_reverse
+# tools/decoders/dato_decoder.py -> decoders -> tools -> repo root
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DATO_PATH = shared_cache.game_dir() / "DATO.DAT"
 DEFAULT_OUT_DIR = REPO_ROOT / "workspace" / "decoders" / "dato"
