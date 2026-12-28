@@ -21,11 +21,11 @@ commit：d00989110
 | 32 個狀態互不相同，17 次加法捨去進位，左旋移出的 3 個位元 8 種組合都出現 | run 自寫腳本從 0x5885 照 asm 遞推 32 步：起點加 32 個結果共 33 個值互不相同，相加超過 0xFFFF 的有 17 次，相加後最高 3 個位元 8 種都有 | 修改 | 新增：說明 32 次呼叫走到了哪些運算情形 |
 | 全部 65536 個種子由第 2 層的模擬差分走過，比對的是正式建置的組語版，不是 C 版 | repo rebuild_info/records/emulation/fd2_advance_rng_state.md:14-19；repo tools/emu/emu.py:87；repo tools/fd2_build/build_fd2.py:81-84；src src/battle/battle.c:88-107 | 修改 | 原寫「種子的每一個值由第 2 層的模擬差分涵蓋」，會讓人以為這份規格驗收的 C 版也被取遍；模擬差分預設用正式建置，它不定義 `FD2_PORTABLE_C`，跑的是組語版 |
 
-## L7-7 1:a99805bdafe9
+## L7-7 1:d257188d09a0
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 回傳值比全部 32 位元，因為呼叫者以整個 EAX 做有號除法 | ghidra 0x2D894-0x2D89E fd2_wait_input_with_town_menu_blink；repo tools/func_io/func_io.py:624-637 | 保留 | |
+| 回傳值比全部 32 位元，因為多數呼叫者以整個 EAX 做有號除法 | ghidra 0x2D894-0x2D89E fd2_wait_input_with_town_menu_blink；ghidra 0x2C99C-0x2C9A1 fd2_play_final_chapter_30_ending；ghidra 0x25DA7 main；repo tools/func_io/func_io.py:624-637 | 修改 | 原寫「呼叫者」，會讀成全部都這樣；第 30 章結局只取低 5 位元，`main` 不用回傳值 |
 | 寫回的種子由工具依名稱比對，另以 `global` 在案例結束後讀出 | repo tools/func_io/func_io.py:459-479；repo tools/func_io/func_io.py:516-536；repo tools/func_io/func_io.py:707-717 | 保留 | |
 
 ## L9-46 38:06c0e64831d1
