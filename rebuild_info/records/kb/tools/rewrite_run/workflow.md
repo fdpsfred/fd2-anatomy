@@ -111,9 +111,11 @@ commit：c4349225f
 
 ## L108-117 8:f0c738f154b1
 
+commit：0b0f442aa
+
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 建置、關卡與測試以它執行；`run` 的行為；`exit=` 列；`++` | repo tools/rewrite_run/detached.py:35-75,77-91,114-144；repo tools/rewrite_run/rewrite.wf.js:156；run 結束碼 3 的指令，`run` 以 3 結束、LOG 最後一行 exit=3；run 三個指令以 `++` 相接而第二個以 4 結束，第三個沒有執行，結束碼 4 | 保留 | |
-| 結束碼 124 與 `wait` | repo tools/rewrite_run/detached.py:29,98-111,125,141-143；run `--timeout 2` 執行 6 秒的指令，結束碼 124，再以 `wait` 等到 0 | 保留 | |
-| 結束碼 125 只有 `run` 查得出來 | repo tools/rewrite_run/detached.py:98-111,135；run 引號不成對的指令，`run` 結束碼 125，之後 `wait --timeout 7` 結束碼 124 | 修改 | 補上 `wait` 沒有行程編號，不會回 125 |
-| 環境變數不會傳給指令 | repo tools/rewrite_run/detached.py:31-32,69-70；run 先在 shell 匯出一個變數，再以 `run` 印出它，得到 None | 修改 | 新增；以環境變數改變工具行為的人會以為有生效 |
+| 建置、關卡與測試以它執行；`run` 的行為；`exit=` 列；`++` | repo tools/rewrite_run/detached.py:36-76,79-92,116-146；repo tools/rewrite_run/rewrite.wf.js:158；run 結束碼 3 的指令，`run` 以 3 結束、LOG 最後一行 exit=3；run 三個指令以 `++` 相接而第二個以 4 結束，第三個沒有執行，結束碼 4；run `python tools/rewrite_run/test_detached.py`，OK；repo tools/rewrite_run/test_detached.py:54-59 | 保留 | 指令的最後一行沒有換行時，結束碼也會寫在自己的一行 |
+| 結束碼 124 與 `wait` | repo tools/rewrite_run/detached.py:30,100-113,127,143-145；run `--timeout 2` 執行 6 秒的指令，結束碼 124，再以 `wait` 等到 0 | 保留 | |
+| 結束碼 125 只有 `run` 查得出來 | repo tools/rewrite_run/detached.py:100-113,134-142；run 引號不成對的指令，`run` 結束碼 125，之後 `wait --timeout 7` 結束碼 124 | 修改 | 補上 `wait` 沒有行程編號，不會回 125 |
+| 環境變數不會傳給指令 | repo tools/rewrite_run/detached.py:32-33,70-72；run 先在 shell 匯出一個變數，再以 `run` 印出它，得到 None | 修改 | 新增；以環境變數改變工具行為的人會以為有生效 |
