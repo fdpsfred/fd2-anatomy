@@ -26,7 +26,9 @@ commit：cf616e4d9
 | status（第 14 行） | repo tools/ghidra_slot/ghidra_slot.py:271-273；run `python tools/ghidra_slot/ghidra_slot.py status`，exit 0，有人使用時印 held、閒置的暫存快取印 free，後面是資料夾 | 修改 | 原來只列出指令名稱，沒有完整的指令與說明 |
 | waits（第 15 行） | repo tools/ghidra_slot/ghidra_slot.py:268-278；run `python tools/ghidra_slot/ghidra_slot.py waits`，exit 0，每個工具一列，欄為 taken、total_wait_s、max_wait_s、total_held_s | 修改 | 同上 |
 | waits --by worktree --since（第 16 行） | repo tools/ghidra_slot/ghidra_slot.py:268-269；run `python tools/ghidra_slot/ghidra_slot.py waits --by worktree --since 2026-12-27`，exit 0，每個 checkout 一列，`--by slot` 被拒絕，exit 2 | 修改 | 同上 |
-| Unit、Scan 不需要 Ghidra，Live 需要（第 17 到 19 行） | repo tools/ghidra_slot/test_ghidra_slot.py:60-74,196-237,240-284 | 保留 | |
+| Unit 不需要 Ghidra（第 17 行） | repo tools/ghidra_slot/test_ghidra_slot.py:60-77；run `python tools/ghidra_slot/test_ghidra_slot.py -k Unit`，8 項 OK，exit 0，10 秒 | 保留 | |
+| Scan 不需要 Ghidra，檢查送腳本的工具都經過名額（第 18 行） | repo tools/ghidra_slot/test_ghidra_slot.py:196-237；run `python tools/ghidra_slot/test_ghidra_slot.py -k Scan`，2 項 OK，exit 0，4 秒 | 保留 | |
+| 全部，另含需要 Ghidra 的 Live（第 19 行） | repo tools/ghidra_slot/test_ghidra_slot.py:240-284；run `python tools/ghidra_slot/test_ghidra_slot.py`，11 項 OK（Unit 8、Scan 2、Live 1），exit 0，86 秒 | 保留 | |
 
 ## L22-22 1:3619c4ffd7bb
 
