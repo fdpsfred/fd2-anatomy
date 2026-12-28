@@ -53,16 +53,16 @@ python tools/wgd/cases.py list
 python tools/wgd/test_<名稱>.py [-k 類別]
 ```
 
-改了哪支工具就跑對應的測試。除了標明不需要的，都需要 DOSBox-X、Watcom 與 LLVM，並從目前的 src/ 建置；除了 `test_wgd.py` 與 `test_srcsize.py`，都需要 `capstone` 與 `keystone-engine`。執行結果寫到 `workspace/wgd/` 底下各測試自己的資料夾，每次先清空，所以同一支測試不要同時跑兩份；建置寫到共用的 `workspace/fd2_build/exe/`（`test_blockcov.py` 是 `workspace/wgd/blockcov/`），也不要與其他建置同時跑。
+改了哪支工具就跑對應的測試。除了標明不需要的，都需要 DOSBox-X、Watcom 與 LLVM，並從目前的 src/ 建置；除了 `test_wgd.py` 與 `test_srcsize.py`，都需要 `capstone` 與 `keystone-engine`。執行結果寫到 `workspace/wgd/` 底下各測試自己的資料夾，每次先清空，所以同一支測試不要同時跑兩份；建置寫到共用的 `workspace/fd2_build/exe/`（`test_blockcov.py` 是 `workspace/wgd/blockcov/`），也不要與其他建置同時跑。表中的時間是大約值，機器忙時會更久。
 
 | 測試 | 涵蓋 | 需要與時間 |
 | --- | --- | --- |
-| `test_wgd.py` | 排程、送鍵、快照解碼、穩定判定、比對；也測 `run_original.py` | 約 1 分鐘 |
-| `test_cases.py` | 戰場排程、例外紀錄、挑選、名單、案例表 | 另需 `scipy`，約 2 分鐘；`-k Macro`、`EndTurn`、`Selection`、`BlockLists`、`CaseTable` 不跑 DOSBox-X，幾秒 |
-| `test_town.py` | 城鎮到戰場 | 約 3 分鐘 |
-| `test_newgame.py` | CH01 新遊戲、例外紀錄的格式 | 約 4 分鐘 |
-| `test_townmenu.py` | 城鎮選單巨集、陣亡衍生存檔 | 約 3 分鐘 |
-| `test_origcache.py` | 原版結果快取 | 約 6 分鐘，名額上限大於 4 時直接失敗；`-k Unit` 不執行 DOSBox-X，但仍需要 LLVM，約半分鐘 |
-| `test_blockcov.py` | 區塊涵蓋率版 | 每次都建置兩支 EXE，加 `-k` 也一樣；另需 `unicorn` |
+| `test_wgd.py` | 排程、送鍵、快照解碼、穩定判定、比對；也測 `run_original.py` | 約 2 分鐘 |
+| `test_cases.py` | 戰場排程、例外紀錄、挑選、名單、案例表 | 另需 `scipy`，約 2 分鐘；`-k Macro`、`EndTurn`、`Selection`、`BlockLists`、`CaseTable` 不跑 DOSBox-X，約 10 秒 |
+| `test_town.py` | 城鎮到戰場 | 約 5 分鐘 |
+| `test_newgame.py` | CH01 新遊戲、例外紀錄的格式 | 約 7 分鐘 |
+| `test_townmenu.py` | 城鎮選單巨集、陣亡衍生存檔 | 約 9 分鐘 |
+| `test_origcache.py` | 原版結果快取 | 約 7 分鐘，名額上限大於 4 時直接失敗；`-k Unit` 不執行 DOSBox-X，但仍需要 LLVM，約 1 分鐘 |
+| `test_blockcov.py` | 區塊涵蓋率版 | 約 18 分鐘；每次都建置兩支 EXE，加 `-k` 也一樣；另需 `unicorn` |
 | `test_srcsize.py` | `srcsize.py` | 不需要 DOSBox-X、Watcom 與 LLVM |
 | `test_field_survey.py` | `field_survey.py` | 不需要 DOSBox-X、Watcom 與 LLVM |
