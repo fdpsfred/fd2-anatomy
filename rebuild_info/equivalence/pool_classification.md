@@ -2,7 +2,7 @@
 
 FD2.LE 的每個函式都歸入四個 pool 之一：`ail`、`crt`、`fd2`、`binary_artifact`。分類依函式在 Ghidra 中的名稱決定，
 規則寫在 `tools/program_analysis/build_call_graph.py` 的 `categorise()`；名稱不符合任何一條規則時，它會拋出 `ValueError`。
-`main` 屬於 `fd2`，但是 `categorise()` 還沒有這一條，遇到 `main` 會拋出例外。
+`main` 沒有 `fd2_` 前綴，但也屬於 `fd2`。
 
 不能只看位址分類。遊戲函式雖然集中在三段連續的範圍，CRT 與 AIL 的模組卻互相交錯，`binary_artifact` 又夾在 AIL 的函式之間。
 各範圍見 [`le_layout.md`](../link/le_layout.md)「Object 1」。替還沒有命名的函式決定 pool 時，要看它的呼叫者、被呼叫者與 byte 內容。
@@ -51,8 +51,8 @@ mcp__ghidra__search_functions(name_pattern="binary_artifact_", limit=1000)
 | 0x4D340 | `crt_equivalent_matherr_default_thunk` | MATH387S 的 `__mtherr` 模組的 `__matherr` |
 | 0x4D8EA | `crt_equivalent_matherr_default_return_zero` | MATH387S 的 `matherr` 模組的 `matherr` |
 
-`categorise()` 除了看前綴，也查 `rebuild_info/crt/lookup_9.5a.json` 的名稱與 `build_call_graph.py` 內的清單 `PUBLIC_CRT_SYMBOLS`。
-新認出的 Watcom 公開符號如果沒有上述前綴，也還沒有收進對照表，就要加進這份清單。
+`categorise()` 除了看前綴，也查 `rebuild_info/crt/lookup_9.5a.json` 的名稱。
+新認出的 Watcom 公開符號如果沒有上述前綴，就要收進這份對照表。
 
 各函式的細節，以及 387 模擬器內三角函數共用的常式歸在哪裡，見 [`symbol_inventory.md`](../crt/symbol_inventory.md)。
 

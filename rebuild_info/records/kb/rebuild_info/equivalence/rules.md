@@ -17,11 +17,11 @@ commit：57c44b3fd
 | 重建版外顯行為與原版一致的四項 | repo GLOSSARY.md；src src/save/save.c:75-90 | 修改 | 原寫每一 frame 的 mode13h buffer 都相同；時序容許有紀錄的差異，改成相同起始狀態與輸入畫出相同畫面 |
 | 各項的驗證手段 | repo rebuild_info/verification.md | 改成連結 | 補上連結，原來沒有寫 |
 
-## L24-32 7:7557921b1b16
+## L24-32 7:b497e0d5d694
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| src/ 重建的函式有三類 | repo tools/program_analysis/build_call_graph.py:171-181；src src/crt/crt.c:9-12；src src/ail/dllload.c:1-22 | 修改 | 原寫兩類，漏掉音效程式庫隨附的 `DLLLOAD.C` 模組；`main` 也是遊戲函式 |
+| src/ 重建的函式有三類；`crt_equivalent_*` 也是程式庫的內容 | repo tools/program_analysis/build_call_graph.py:83-96；repo rebuild_info/equivalence/pool_classification.md；src src/crt/crt.c:9-12；src src/ail/dllload.c:1-22 | 修改 | 原寫兩類，漏掉音效程式庫隨附的 `DLLLOAD.C` 模組；原寫 `crt_equivalent_*` 的 byte 不符合任何程式庫目的檔，實際四個都與程式庫模組相同 |
 | crt_equivalent_* 的清單 | ghidra 0x36DE3 crt_equivalent_atexit_default_stub；ghidra 0x3D26E crt_equivalent_fpe_default_handler；ghidra 0x4D340 crt_equivalent_matherr_default_thunk；ghidra 0x4D8EA crt_equivalent_matherr_default_return_zero；repo rebuild_info/crt/symbol_inventory.md | 改成連結 | 清單留在正本；刪去怎麼取得數量的說明 |
 | 相同輸入下回傳值與寫入的記憶體相同 | repo rebuild_info/verification.md | 修改 | 原寫暫存器狀態也全部相同；暫存器配置不同時不會相同，改成依呼叫慣例 |
 | 不要求指令逐 byte 相同 | repo rebuild_info/original_compiler.md:23-25 | 修改 | 原寫「原 1998 年 FD2 source」；1998 是合輯版的年份，不是原始碼的年份 |
@@ -32,7 +32,7 @@ commit：57c44b3fd
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 不追求整支執行檔逐 byte 相同 | repo docs/adr/0001-handwritten-asm-functions-as-inline-asm.md | 保留 |  |
-| CRT 由程式庫連結；ailv3.lib 從原版抽出重組，由 verify_lib.py 檢查 | repo tools/program_analysis/build_call_graph.py:171-181；repo tools/ail_extract/verify_lib.py；repo rebuild_info/verification.md:552-571 | 修改 | 原寫 AIL 也是同版廠商程式庫直接連結的副產物；重建版用的 `ailv3.lib` 是從原版抽出重組的 |
+| CRT 由程式庫連結；ailv3.lib 從原版抽出重組，由 verify_lib.py 檢查 | repo tools/program_analysis/build_call_graph.py:83-96；repo tools/ail_extract/verify_lib.py；repo rebuild_info/verification.md:552-571 | 修改 | 原寫 AIL 也是同版廠商程式庫直接連結的副產物；重建版用的 `ailv3.lib` 是從原版抽出重組的 |
 
 ## L42-51 8:efa08f0688aa
 
@@ -151,12 +151,12 @@ commit：57c44b3fd
 | WPP386 依定義的先後連續排列全域、不插填充 | repo tools/compiler_id/test_compiler_id.py:1148-1169；run 以目前建置的 `fd2.map` 比對 src/ 各檔定義的 317 個全域：每個檔的已初始化與未初始化全域都依定義的先後排列 | 修改 | 原寫 Watcom 都是如此；WCC386 對未初始化全域不是。刪去 `uint32` 的寫法例子，src/ 用的是指標型別 |
 | data_fd2_animation_ani_decoder_dst_buf 在不對齊的位址 | ghidra 0x52762 data_fd2_animation_ani_decoder_dst_buf；src src/anim/anidec.c:55-61 data_fd2_animation_ani_decoder_dst_buf | 保留 |  |
 
-## L189-204 15:6219563c8e46
+## L189-204 15:abbf402d183c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 相鄰的全域當陣列用時要定義成一個陣列或結構 | repo tools/compiler_id/test_compiler_id.py:1148-1169；repo tools/compiler_id/micro/bss.c；repo tools/compiler_id/micro/bssdecl.c | 保留 |  |
-| 炙焰刀的實證 | ghidra 0x29CB4-0x29CC2 fd2_animate_bg_scroll_right_transition；commit 329ca2abb；src src/anim/anicine.c:55-64 data_fd2_battle_special_cinematic_bg_layers | 修改 | 原寫宣告成 `uint32 …[3]`；src/ 現在是 `uint8 *` 陣列，元素數寫常數 |
+| 熾炎刀的實證 | ghidra 0x29CB4-0x29CC2 fd2_animate_bg_scroll_right_transition；commit 329ca2abb；src src/anim/anicine.c:55-64 data_fd2_battle_special_cinematic_bg_layers | 修改 | 原寫宣告成 `uint32 …[3]`；src/ 現在是 `uint8 *` 陣列，元素數寫常數；法術正名是熾炎刀 |
 | 28 byte 的 union REGS | ghidra 0x53A8D data_fd2_input_int16_regs；src src/include/input.h:66-68；commit 4ca8ad0 | 保留 |  |
 | 以 wlink map 驗證排列 | repo tools/fd2_build/build_fd2.py | 保留 |  |
 

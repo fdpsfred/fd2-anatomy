@@ -41,14 +41,14 @@ commit：f9e18c141
 | 分類與引用它的檔案 | repo tools/fd2_build/analyze_undefined.py:49-105 | 保留 | |
 | 連結設定、三個程式庫、ailv3.lib 的外部符號 | repo rebuild_info/link/wlink_settings.md | 改成連結 | 原來重述 system dos4g 不會自動帶進程式庫、不下 FAR_DATA 等內容 |
 
-## L39-42 3:be3ab9402ab7
+## L39-42 3:77b3f5bce360
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 複製整個遊戲資料夾，在複本中換上建置的 FD2.EXE | repo tools/wgd/dosrun.py:35-46；repo tools/fd2_play/run_play.py:49-69 | 修改 | 原寫把產出的 FD2.EXE 複製到 fd2_game_files/FD2.EXE。那裡必須是未修改的原版，照做會讓差分測試的正解變成重建版 |
 | fd2_game_files/FD2.EXE 是差分測試的正解 | repo tools/wgd/dosrun.py:28-29；run `sha256sum`，fd2_game_files/FD2.EXE（357074 byte）與建置的 FD2.EXE 不同 | 修改 | 新增的警告，理由同上 |
 | 遊戲執行時在所在的資料夾寫入存檔與暫存檔 | repo tools/wgd/dosrun.py:31-32；repo tools/fd2_play/run_play.py:55-58 | 修改 | 新增；說明為什麼要用複本 |
-| BLASTER 要與音效卡設定一致 | repo rebuild_info/ail/build_quirks.md | 改成連結 | 實跑需要的設定，原來沒有指到 |
+| 音效需要的模擬音效卡設定 | repo rebuild_info/ail/build_quirks.md；run python tools/snd_kbd_diag/run_sfxdiag.py 5 與 7，BLASTER 的 I 是 5 或 7 都有聲音 | 修改 | 原寫 `BLASTER` 要與音效卡設定一致，不成立 |
 
 ## L46-62 12:09f963208dac
 
@@ -64,17 +64,17 @@ commit：f9e18c141
 | 每次建置都輸出 map，可看全域的次序與相鄰 | repo tools/fd2_build/build_fd2.py:203-224,436；run 讀正式建置的 fd2.map，列出每個符號的位址 | 保留 | |
 | 靠 map 驗證過的實例 | commit 329ca2abb；commit 4ca8ad0e4；repo rebuild_info/build_test/playtest_bugs.md | 改成連結 | 原寫「炙焰刀 array 反序、union REGS 相鄰」；法術的正名是熾炎刀 |
 
-## L66-73 7:785c84736437
+## L66-73 7:541a56b943a4
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| build_test.py 的旗標、欄位與判定 | repo tools/code_emit/_index.md | 改成連結 | 原來重述紀錄檔的注入方式、掃描的字串與三種訊號的細節 |
+| build_test.py 的旗標、欄位與判定 | repo tools/code_emit/build_test.md | 改成連結 | 原來重述紀錄檔的注入方式、掃描的字串與三種訊號的細節 |
 | 編譯、連結並執行，結果以 JSON 印出 | repo tools/code_emit/build_test.py:189-204,433-458 | 保留 | |
 | 三種結束訊號，都沒有時到 --timeout | repo tools/code_emit/build_test.py:308-344；commit 9a9e2e71c | 修改 | 原來沒有寫逾時 |
 | 不要加等待、重試或分段執行 | repo tools/code_emit/build_test.py:8-13 | 修改 | 原寫「無 stale-cache / DPMI-OOM 問題，不要加 copy→rename / sleep / 兩段式 session」；改成一般的說法 |
 | 存取錯誤可能讓 DOSBox-X 跳出視窗而停住，dosbox_fault 取自紀錄檔 | repo tools/code_emit/build_test.py:122-127,389-410；commit b6d7f1308 | 修改 | 原以已退役的 cinematic 測試說明；改成一般的說法 |
 | 遊戲檔從 fd2_game_files/ 複製到 tests/OUT/ | repo tools/code_emit/build_test.py:79-102,257-258 | 修改 | 原來列出 11 個檔名並寫「reviewer checklist 強制」；檔名以工具為準，那份 checklist 屬於已完成、不再執行的 workflow |
-| 必須讀真檔，不能造假檔或刪除真檔 | repo tools/code_emit/build_test.py:79-91；repo tools/code_emit/emit_review.wf.js:143 | 保留 | |
+| 必須讀真檔，不能造假檔或刪除真檔 | repo tools/code_emit/build_test.py:79-91 | 保留 | |
 
 ## L77-79 3:b7de21077b20
 

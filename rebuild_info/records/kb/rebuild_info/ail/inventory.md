@@ -34,7 +34,7 @@ commit：57c44b3fd
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 列出全部函式的查詢與比對方式 | run `mcp__ghidra__search_functions(name_pattern="AIL_")` 有結果，`limit=1000` 時一次列完，另含一個名稱中間有 `ail_` 的遊戲函式；run 原來的 `search_functions(name_pattern="^AIL_")` 式樣（正規表示式）回報 No functions matching | 修改 | 原來的兩條指令用正規表示式，實跑查不到任何函式；這個工具比對的是名稱中的一段文字 |
-| `categorise()` 把 `AIL_` 與 `DLLLOAD.C` 的函式歸入 `ail` | repo tools/program_analysis/build_call_graph.py:154-156 | 修改 | 原來沒說 `DLLLOAD.C` 的函式也歸這一類，會誤以為 `ail` 就等於程式庫 |
+| `categorise()` 把 `AIL_` 與 `DLLLOAD.C` 的函式歸入 `ail` | repo tools/program_analysis/build_call_graph.py:84-85 | 修改 | 原來沒說 `DLLLOAD.C` 的函式也歸這一類，會誤以為 `ail` 就等於程式庫 |
 
 ## L39-48 7:fc45307c4288
 
@@ -165,11 +165,11 @@ commit：57c44b3fd
 | 範圍跨出一個模組的呼叫有五個，都是資料，多出的變數與原版相同 | ghidra 0x53604 data_ail_driver_timer_isr_reentry_guard；ghidra 0x543D0 data_ail_audio_mix_isr_current_half_buf_idx；ghidra 0x538A0 data_ail_mix_format_flags；run 以 `bin_to_omf.py` 的模組邊界檢查 80 個範圍，剛好五個跨出 | 保留 |  |
 | mixer 的範圍靠兩個 `reference` | repo rebuild_info/link/wlink_settings.md | 改成連結 | 原來在這裡重述連結設定 |
 
-## L211-217 5:45b347d5bfc1
+## L211-217 5:8428decf8cfd
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 程式庫內部的引用與 `L_*_alt_*` | repo rebuild_info/ail/omf_emit_rules.md | 改成連結 | 原來沒有連到規約 |
+| 程式庫內部的引用與 `L_*_alt_*` | repo rebuild_info/ail/omf_emit_rules.md；run 數程式庫目的檔的 `_alt_` 標籤：26 個都是同一目的檔內的絕對引用，25 個指到函式中間、1 個指到資料結尾 | 修改 | 原寫跨目的檔、跳到函式中間的引用；補上連到規約 |
 | 對 `DLLLOAD.C` 的引用由 src/ 解析 | repo rebuild_info/ail/calling_convention.md | 改成連結 | 原來是純文字路徑 |
 | 對 CRT 的引用由 CLIB3S 解析 | repo tools/ail_extract/ail_fixups_synth.jsonl；repo rebuild_info/link/wlink_settings.md | 保留 |  |
 | 建置步驟見工具文件 | repo tools/ail_extract/_index.md | 改成連結 | 原來是純文字路徑 |
@@ -192,3 +192,4 @@ commit：57c44b3fd
 | AIL_SYS_DEBUG | 環境變數的名稱（字串在 0x5031D），不是程式的識別字 |
 | AIL_switch_stack | 標頭檔 `AIL.H` 宣告、原版沒有的函式，正文就是在說它不存在 |
 | AIL_restore_stack | 標頭檔 `AIL.H` 宣告、原版沒有的函式，正文就是在說它不存在 |
+| AIL_DEBUG | 程式庫讀取的環境變數名稱，不是識別字；字串在 0x50313 |

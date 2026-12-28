@@ -51,7 +51,7 @@ commit：93a3aa607
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| `AIL_` 是音效程式庫，`MEM_`、`VMM_`、`DLL_`、`FILE_` 是 `DLLLOAD.C` 模組 | repo tools/program_analysis/build_call_graph.py:77-85；ghidra 0x36107-0x36AE6；src src/ail/dllload.c:177,296,425,635 | 保留 | |
+| `AIL_` 是音效程式庫，`MEM_`、`VMM_`、`DLL_`、`FILE_` 是 `DLLLOAD.C` 模組 | repo tools/program_analysis/build_call_graph.py:76-85；ghidra 0x36107-0x36AE6；src src/ail/dllload.c:177,296,425,635 | 保留 | |
 | 三個全域與參數、區域變數用原廠名稱 | src src/ail/dllload.c:52-55；ghidra 0x52754 disk_err；ghidra 0x52758 MEM_alloc；ghidra 0x5275C MEM_free；src src/ail/dllload.c:4-14 | 修改 | 原來沒有寫含大寫的區域變數改成小寫 |
 | CRT 用 Watcom 原名或 `crt_` | repo rebuild_info/crt/symbol_inventory.md；ghidra 0x45D4B __CMain；ghidra 0x465C5 crt_dointr_invoke | 改成連結 | 原寫 `crt_`／`crt_equivalent_` 就是 CRT 層；CRT 大部分的函式用 Watcom 原名，沒有這兩個前綴 |
 

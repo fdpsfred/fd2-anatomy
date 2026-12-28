@@ -39,7 +39,7 @@ python tools/fd2_build/analyze_undefined.py      # 有 undefined symbol 時，�
 把 `fd2_game_files/` 整個複製到另一個資料夾，再用建置出來的 `FD2.EXE` 取代複本中的同名檔案，由使用者在 DOSBox-X 中從複本執行。
 不要直接取代 `fd2_game_files/FD2.EXE`：它是未修改的原版，差分測試以它的執行結果為正解。遊戲執行時也會在所在的資料夾寫入存檔與暫存檔。
 
-音效需要 `BLASTER` 環境變數與模擬的音效卡設定一致，見 [BLASTER 的設定](../ail/build_quirks.md#blaster-env-必須匹配-sb-conf-irq)。
+要有音效，模擬的音效卡必須是 Sound Blaster 16、I/O 位址 0x220，見 [模擬音效卡的設定](../ail/build_quirks.md#模擬音效卡的設定)。
 
 ## 目的檔反組譯比對（找 codegen / layout bug 的主力）
 
@@ -63,7 +63,7 @@ python tools/fd2_build/analyze_undefined.py      # 有 undefined symbol 時，�
 
 ## 單元測試的執行與判讀
 
-單元測試由 `tools/code_emit/build_test.py` 編譯、連結並執行，結果以 JSON 印出。旗標、各欄位與判定方法見 [`tools/code_emit/`](../../tools/code_emit/_index.md)。判讀時要知道三件事：
+單元測試由 `tools/code_emit/build_test.py` 編譯、連結並執行，結果以 JSON 印出。旗標、各欄位與判定方法見 [`build_test.md`](../../tools/code_emit/build_test.md)。判讀時要知道三件事：
 
 - **怎麼算結束**：`DONE.TXT` 出現、DOSBox-X 結束，或記錄目前測試名稱的 `HB.TXT` 停止更新，三者之一發生就結束；都沒有發生時，到 `--timeout` 的秒數為止。
   輸出不完整時要找出原因，不要加上等待、重試或分段執行。

@@ -21,8 +21,8 @@ pool 分類見 `pool_classification.md`，呼叫慣例見 `watcom_abi.md`。
 
 ### Layer 2：functionally-exact（所有以 C source 重建的 function）
 
-`src/` 重建的函式有三類：遊戲函式（`fd2_*` 與 `main`）；行為等價於 Watcom CRT、但 byte 不符合任一程式庫目的檔的
-`crt_equivalent_*`（清單見 [`symbol_inventory.md`](../crt/symbol_inventory.md)）；音效程式庫隨附的 `DLLLOAD.C` 模組（`src/ail/dllload.c`）。
+`src/` 重建的函式有三類：遊戲函式（`fd2_*` 與 `main`）；四個 `crt_equivalent_*`，它們在原版中也是 Watcom 程式庫的內容
+（清單見 [`symbol_inventory.md`](../crt/symbol_inventory.md)）；音效程式庫隨附的 `DLLLOAD.C` 模組（`src/ail/dllload.c`）。
 每個函式在相同的輸入（暫存器、堆疊、記憶體）下執行完，回傳值與寫入記憶體的內容必須相同；呼叫者看得到的暫存器依函式的呼叫慣例。
 
 不要求指令逐 byte 相同：暫存器配置、指令選擇與排列由原始碼的寫法與編譯選項決定，而重建的 C 寫法不會與原本的原始碼完全相同，
@@ -195,7 +195,7 @@ punning，一律 emit 成單一的真 array / struct，不可拆成多個 scalar
 以 WCC386 編譯的檔（`ail/dllload.c`）因此不能假設相鄰；遊戲檔以 WPP386 編譯，相鄰性取決於定義的順序，
 把被當成一體存取的資料宣告成一個 array / struct，才不會因為搬動定義而讓 reader 的 `[1]` / `[2]` 讀到鄰居 global。
 
-實證（炙焰刀施法平移 crash）：`fd2_animate_bg_scroll_right_transition` 以畫格編號除以 3 的餘數索引
+實證（熾炎刀施法平移時當機）：`fd2_animate_bg_scroll_right_transition` 以畫格編號除以 3 的餘數索引
 0x5410B 起的三個背景圖層指標（0x29CB4～0x29CC2）。寫成三個獨立的全域、以 WCC386 編譯時被反序擺放，
 讀到的是鄰居的指標 → 餵 `fd2_rle_blit_sprite` wild read → protected-mode fault。
 `src/` 因此把它定義成一個陣列 `data_fd2_battle_special_cinematic_bg_layers[CINEMATIC_BG_LAYER_COUNT]`

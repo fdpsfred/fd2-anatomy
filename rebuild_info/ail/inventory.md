@@ -210,7 +210,7 @@ DPMI 以 4 KB 的頁為單位鎖定，所以範圍頭尾兩頁中的其他內容
 
 連結時外部符號由誰解析：
 
-- 程式庫內部的引用在 `ailv3.lib` 內解析。跨目的檔、跳到函式中間的引用使用 `L_<函式>_alt_<位移>` 符號（[`omf_emit_rules.md`](omf_emit_rules.md)）。
+- 程式庫內部的引用在 `ailv3.lib` 內解析。指到函式中間或資料結尾的絕對引用使用 `L_<名稱>_alt_<位移>` 符號（[`omf_emit_rules.md`](omf_emit_rules.md)）。
 - 對 `DLLLOAD.C` 模組的引用由 `src/ail/dllload.c` 解析（清單見 [`calling_convention.md`](calling_convention.md)「由 src/ 定義的符號」）。
 - 對 CRT 的函式與資料的引用由 Watcom 9.5a 的 CLIB3S 解析。
 

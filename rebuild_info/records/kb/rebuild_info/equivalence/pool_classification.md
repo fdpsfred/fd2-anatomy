@@ -3,27 +3,27 @@
 判斷者：agent
 commit：0b6ff9c86
 
-## L3-5 3:1adfcb77ea79
+## L3-5 3:cd190162b34c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 四個 pool，由 `categorise()` 依名稱決定，不合規則就拋 `ValueError` | repo tools/program_analysis/build_call_graph.py:171-185；run 以 `categorise()` 分類 Ghidra 全部 1411 個函式，1410 個得到 pool | 修改 | 原寫依「前綴 + lookup 命中 + 清單」；細節移到 crt 一節，補上不合規則時的行為 |
-| `main` 屬於 fd2，`categorise()` 遇到它會拋例外 | repo tools/program_analysis/build_call_graph.py:171-185；run `categorise("main")`，拋出 ValueError；src src/life/main.c:55-55 main | 修改 | 原來只說 main 歸 fd2，實際執行時工具不認得它 |
+| 四個 pool，由 `categorise()` 依名稱決定，不合規則就拋 `ValueError` | repo tools/program_analysis/build_call_graph.py:83-96；run 以 `categorise()` 分類 Ghidra 全部 1411 個函式，每個都得到 pool | 修改 | 原寫依「前綴 + lookup 命中 + 清單」；細節移到 crt 一節，補上不合規則時的行為 |
+| `main` 沒有前綴，也屬於 fd2 | repo tools/program_analysis/build_call_graph.py:88-89；src src/life/main.c:55-55 main | 保留 | |
 
 ## L7-8 2:5b441b70b8d1
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 遊戲函式在三段連續範圍，CRT 與 AIL 互相交錯 | ghidra 0x10010 fd2_load_save_and_init_engine；ghidra 0x36AE7 fd2_ani_decoder_chunk_palette_fill_byte；ghidra 0x4DB84 fd2_get_password_answer_entry；repo rebuild_info/link/le_layout.md；run 依位址排列全部函式並標上 pool，遊戲函式是三段，CRT 分成六段、夾在 AIL 之間 | 修改 | 原寫四個 pool 全部互相交錯；遊戲函式沒有與別的 pool 交錯 |
-| 還沒命名的函式看呼叫者、被呼叫者與 byte 內容 | repo tools/program_analysis/build_call_graph.py:171-185 | 保留 | |
+| 還沒命名的函式看呼叫者、被呼叫者與 byte 內容 | repo tools/program_analysis/build_call_graph.py:83-96 | 保留 | |
 
 ## L12-17 6:1d7b3d6fe723
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| ail 的名稱含 `DLLLOAD.C` 模組 | repo tools/program_analysis/build_call_graph.py:163-173；repo tools/ail_extract/src_pool.py:14-21；ghidra 0x36107 DLL_read | 修改 | 原來只寫 `AIL_*`，漏掉 `DLLLOAD.C` 模組；又把 AIL3DIG、AIL3MDI 當成程式庫名稱，那是驅動程式檔的識別字串 |
-| crt 的名稱與所屬程式庫 | repo tools/program_analysis/build_call_graph.py:178-184；repo rebuild_info/crt/lookup_9.5a.json；run 統計 lookup 204 筆的 `source_libs`，只有 CLIB3S、MATH387、EMU387 這幾個程式庫（3 筆同時也在 MATH3R、MATH3S） | 修改 | 原來列了 GRAPH，沒有任何函式來自它；補上 `crt_*`、`L_*`、`IF@*`、`__*` 前綴 |
-| fd2 是遊戲函式與 `main` | repo tools/program_analysis/build_call_graph.py:176-177；src src/life/main.c:55-55 main | 保留 | |
+| ail 的名稱含 `DLLLOAD.C` 模組 | repo tools/program_analysis/build_call_graph.py:76-85；repo tools/ail_extract/src_pool.py:14-21；ghidra 0x36107 DLL_read | 修改 | 原來只寫 `AIL_*`，漏掉 `DLLLOAD.C` 模組；又把 AIL3DIG、AIL3MDI 當成程式庫名稱，那是驅動程式檔的識別字串 |
+| crt 的名稱與所屬程式庫 | repo tools/program_analysis/build_call_graph.py:90-95；repo rebuild_info/crt/lookup_9.5a.json；run 統計 lookup 204 筆的 `source_libs`，只有 CLIB3S、MATH387、EMU387 這幾個程式庫（3 筆同時也在 MATH3R、MATH3S） | 修改 | 原來列了 GRAPH，沒有任何函式來自它；補上 `crt_*`、`L_*`、`IF@*`、`__*` 前綴 |
+| fd2 是遊戲函式與 `main` | repo tools/program_analysis/build_call_graph.py:88-89；src src/life/main.c:55-55 main | 保留 | |
 | binary_artifact 是編譯器的對齊填充，不會執行 | run 列出 94 個 `binary_artifact_*` 的 byte 與引用，全是填充指令，沒有任何引用 | 保留 | |
 
 ## L19-27 7:7402b1abd15e
@@ -31,7 +31,7 @@ commit：0b6ff9c86
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 列出一個 pool 的指令，結果要再挑開頭 | run `mcp__ghidra__search_functions(name_pattern="AIL_", limit=1000)`，有結果，但也列出 `fd2_score_item_candidate_tail_15983`；run `mcp__ghidra__search_functions(name_pattern="fd2_", limit=1000)`，列出 fd2_ 函式；run `mcp__ghidra__search_functions(name_pattern="binary_artifact_", limit=1000)`，94 筆 | 修改 | 原寫 `search_functions_enhanced(..., regex=true)` 的 total，實跑回 0 |
-| crt 是其餘的函式 | repo tools/program_analysis/build_call_graph.py:171-185 | 保留 | |
+| crt 是其餘的函式 | repo tools/program_analysis/build_call_graph.py:83-96 | 保留 | |
 
 ## L31-33 3:c7cb972bc140
 
@@ -39,7 +39,7 @@ commit：0b6ff9c86
 | --- | --- | --- | --- |
 | 清單、命名與模組見 inventory.md | repo rebuild_info/ail/inventory.md | 改成連結 | 原來列舉 mixer、sequencer 等內容，正本已有 |
 | 暫存器的保存規則見 calling_convention.md | repo rebuild_info/ail/calling_convention.md | 改成連結 | 原來是純文字路徑 |
-| `DLLLOAD.C` 由 src/ 編譯，其餘由 ailv3.lib 連結 | repo tools/program_analysis/build_call_graph.py:188-198；src src/ail/dllload.c:76-86 DLL_read；repo libs/ailv3/ailv3.lib | 修改 | 原來沒有寫 |
+| `DLLLOAD.C` 由 src/ 編譯，其餘由 ailv3.lib 連結 | repo tools/program_analysis/build_call_graph.py:99-108；src src/ail/dllload.c:76-86 DLL_read；repo libs/ailv3/ailv3.lib | 修改 | 原來沒有寫 |
 
 ## L37-45 8:0d22020b6c22
 
@@ -56,11 +56,11 @@ commit：0b6ff9c86
 | --- | --- | --- | --- |
 | 四個函式對應的模組與符號 | ghidra 0x36DE3 crt_equivalent_atexit_default_stub；ghidra 0x3D26E crt_equivalent_fpe_default_handler；ghidra 0x4D340 crt_equivalent_matherr_default_thunk；ghidra 0x4D8EA crt_equivalent_matherr_default_return_zero；ext Watcom 9.5a 目的檔：exit 的 __null_int23_exit 是 C3，crwdata 的 _TEXT 是 C3，__mtherr 是 E9 加位移，matherr 是 55 89 E5 31 C0 5D C3 | 修改 | 新增的表；原來沒有寫它們是哪些模組 |
 
-## L54-57 3:9a1e47b513d5
+## L54-57 3:4ca0db983e8c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 也查 lookup 名稱與 `PUBLIC_CRT_SYMBOLS`，何時要加進清單 | repo tools/program_analysis/build_call_graph.py:65-94,146-157,178-184 | 保留 | |
+| 也查 lookup 名稱，何時要加進 lookup | repo tools/program_analysis/build_call_graph.py:67-73,90-95 | 修改 | 工具內另一份清單 `PUBLIC_CRT_SYMBOLS` 已取消，只查 lookup |
 | 函式細節與三角函數共用常式的歸屬見 symbol_inventory.md | repo rebuild_info/crt/symbol_inventory.md；ghidra 0x4C630 crt_emu387_int7_trig_worker_4c630 | 改成連結 | 原來是純文字路徑 |
 
 ## L61-62 2:4a150c101688
