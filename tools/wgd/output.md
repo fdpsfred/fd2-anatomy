@@ -16,11 +16,11 @@ python tools/wgd/wgd.py compare --case C --a T1 --b T2 [--keep-snapshots]
 
 ## 輸出
 
-每次執行寫到 `workspace/wgd/<案例>/<tag>/`，開跑時清空。`run` 的 tag 由 `--tag` 指定；其他指令中原版是 `orig`，正式建置是 `rebuild`，`cases.py` 的 `--cov` 是 `cov`，`blockcov.py verify` 是 `blockcov`。跑過的重建版 EXE 與 map 留在 `<tag>_exe/`。
+每次執行寫到 `workspace/wgd/<案例>/<tag>/`，開跑時清空。`run` 與 `settle_check.py run-original` 的 tag 由 `--tag` 指定，`blockcov.py timing` 用 `time_reference`（參考建置）與 `time_blockcov`；其他指令中原版是 `orig`，正式建置是 `rebuild`，`cases.py` 的 `--cov` 是 `cov`，`blockcov.py verify` 是 `blockcov`。跑過的重建版 EXE 與 map 留在 `<tag>_exe/`。
 
 | 檔案 | 內容 |
 | --- | --- |
-| `run.json` | 設定；`ended`：`done`（讀完全部鍵，之後又過了至少 500 tick）、`exited`（在那之前 DOSBox-X 就自己結束）、`timeout`；`done_tick`：最後一個鍵被讀走的 BIOS tick，也就是案例長度，沒有讀完時是 `null`；每張快照的已讀鍵數、tick、純量與區塊摘要 |
+| `run.json` | 設定；`ended`：`done`（讀完全部鍵，之後又過了至少 500 tick）、`exited`（在那之前 DOSBox-X 就自己結束）、`timeout`；`done_tick`：最後一個鍵被讀走的 BIOS tick，也就是案例長度，沒有拍到讀完全部鍵之後的快照時是 `null`；每張快照的已讀鍵數、tick、純量與區塊摘要 |
 | `checkpoints.json` | 每個檢查點的判定（`status`）、結尾狀態相同的快照張數（`settled_snaps`）與 tick 範圍（`ticks`）、靜置窗口（`window`：起點與送鍵的 tick，排程結尾沒有下一鍵，送鍵是 `null`）、不算的快照張數（`late_snaps`）、代表快照（`rep`）、完整狀態（`state`）。沒有快照可用的檢查點只有判定 |
 | `cached.json` | 有這個檔表示這一邊取自原版結果快取，沒有快照與 `keylog.bin` |
 | `blocks.json` | 只有區塊涵蓋率版：執行過的區塊（[`blockcov.md`](blockcov.md)） |
@@ -35,7 +35,7 @@ python tools/wgd/wgd.py compare --case C --a T1 --b T2 [--keep-snapshots]
 
 - 純量：亂數種子、章節（`chapter_id`，從 0 起算）、戰鬥結束碼、回合、play-active 旗標；隊伍人數、金錢、地形 HUD／速度／BGM／音效旗標、戰場單位數；游標世界座標與畫面座標、視窗原點、AI 的物理／魔法／道具最佳分數。
 - `RUNCHAR_ALLOC`：runtime_char 指標所指堆積區塊的可用長度，指標為 0 時是 0。標題畫面會把這個指標換成另一塊較小的配置而不改戰場單位數（`fd2_title_attract_and_main_menu`，0x1FA5C～0x1FA80），所以要靠它分辨，例如戰敗後回到標題時（[`rebuild_info/verification.md`](../../rebuild_info/verification.md)「戰敗後的標題主選單」）。
-- 堆積區塊：`RUNCHAR`（戰場單位數 × 0x50，不超過 `RUNCHAR_ALLOC`）、`ROSTER`（隊伍名單）、`CONSUMED`（章節事件狀態：拾取點是否已取、事件是否已觸發與進行到第幾步）、`TILEEVT`（章節戰場設定：回合事件、地圖格事件、拾取物與出場單位）、`TILEMAP`（地圖尺寸與每格的資料）。指標為 0 時是空的。
+- 堆積區塊：`RUNCHAR`（戰場單位數 × 0x50，不超過 `RUNCHAR_ALLOC`）、`ROSTER`（隊伍名單）、`CONSUMED`（章節事件狀態：拾取點是否已取、事件是否已觸發與進行到第幾步，第 29 章另存一個單位編號）、`TILEEVT`（章節戰場設定：回合事件、地圖格事件、拾取物與出場單位）、`TILEMAP`（地圖尺寸與每格的資料）。指標為 0 時是空的。
 
 不比對畫面、聲音與執行速度。
 

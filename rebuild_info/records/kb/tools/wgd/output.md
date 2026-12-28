@@ -15,18 +15,18 @@ commit：631082835
 | `diff` 與 `compare` 的結束碼；不判定不算不一致 | repo tools/wgd/wgd.py；run `python tools/wgd/wgd.py compare --case 案例複本 --a orig --b cov`，7 個檢查點一致時 exit 0，改動其中一個狀態後 exit 1；run `python tools/wgd/wgd.py diff --case C --sav tests/saves/battle/ch01.sav --sched tests/wgd/end_turn/ch01.sched`，7 個檢查點都判定且一致，exit 0 | 保留 |  |
 | `run` 逾時也以 0 結束 | repo tools/wgd/wgd.py | 修改 | 新增；只看結束碼會以為執行成功 |
 
-## L19-19 1:eddd1b3b505a
+## L19-19 1:b1756a434372
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 輸出位置，開跑時清空；重建版的 EXE 與 map 留在 `<tag>_exe/` | repo tools/wgd/wgd.py；repo tools/wgd/dosrun.py；run `python tools/wgd/wgd.py diff --case C --sav tests/saves/battle/ch01.sav --sched tests/wgd/end_turn/ch01.sched`，寫出 orig、rebuild 兩個資料夾，EXE 與 map 在 rebuild_exe/ | 保留 |  |
-| 各指令使用的 tag | repo tools/wgd/wgd.py；repo tools/wgd/cases.py；repo tools/wgd/blockcov.py；run `python tools/wgd/wgd.py diff --case C --sav tests/saves/battle/ch01.sav --sched tests/wgd/end_turn/ch01.sched`，tag 是 orig 與 rebuild；run `python tools/wgd/wgd.py run --case C --tag o2 --sav tests/saves/battle/ch01.sav --sched tests/wgd/end_turn/ch01.sched`，tag 是指定的 o2 | 修改 | 補上 `run` 的 tag 由 `--tag` 指定，不是固定名稱 |
+| 各指令使用的 tag | repo tools/wgd/wgd.py；repo tools/wgd/cases.py；repo tools/wgd/blockcov.py；run `python tools/wgd/wgd.py diff --case C --sav tests/saves/battle/ch01.sav --sched tests/wgd/end_turn/ch01.sched`，tag 是 orig 與 rebuild；run `python tools/wgd/wgd.py run --case C --tag o2 --sav tests/saves/battle/ch01.sav --sched tests/wgd/end_turn/ch01.sched`，tag 是指定的 o2；repo tools/wgd/settle_check.py | 修改 | 補上 `run` 與 `settle_check.py run-original` 的 tag 由 `--tag` 指定，以及 `blockcov.py timing` 使用的兩個 tag，這些都不是固定的 `orig`、`rebuild` |
 
-## L21-28 8:abd615e70128
+## L21-28 8:af5d71acf452
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| `run.json` 的內容 | repo tools/wgd/dosrun.py；repo tools/wgd/decode.py；run `python tools/wgd/wgd.py run --case C --tag o2 --sav tests/saves/battle/ch01.sav --sched tests/wgd/end_turn/ch01.sched`，`ended` 是 done，`done_tick` 是 6353，讀完全部鍵後又過了 533 tick | 修改 | `done` 原寫「讀完全部鍵」，實際還要再過至少 500 tick；補上沒有讀完時 `done_tick` 是 `null` |
+| `run.json` 的內容 | repo tools/wgd/dosrun.py；repo tools/wgd/decode.py；run `python tools/wgd/wgd.py run --case C --tag o2 --sav tests/saves/battle/ch01.sav --sched tests/wgd/end_turn/ch01.sched`，`ended` 是 done，`done_tick` 是 6353，讀完全部鍵後又過了 533 tick | 修改 | `done` 原寫「讀完全部鍵」，實際還要再過至少 500 tick；補上 `done_tick` 只從讀完全部鍵之後的快照取得，沒有這種快照時是 `null` |
 | `checkpoints.json` 的內容 | repo tools/wgd/decode.py；run `python tools/wgd/wgd.py run --case C --tag o2 --sav tests/saves/battle/ch01.sav --sched tests/wgd/end_turn/ch01.sched`，結尾檢查點 559 的 `window` 是 6353 與 null，其餘各有起點與送鍵的 tick | 修改 | 補上欄位名稱、代表快照、排程結尾的送鍵 tick 是 `null`，以及沒有快照的檢查點只有判定 |
 | `cached.json` | repo tools/wgd/origcache.py | 修改 | 補上取自快取時也沒有 `keylog.bin` |
 | `blocks.json` | repo tools/wgd/blockcov.py；repo tools/wgd/cases.py | 保留 |  |
@@ -56,12 +56,12 @@ commit：631082835
 | 標題畫面換掉指標而不改戰場單位數 | ghidra 0x1FA5C-0x1FA80 fd2_title_attract_and_main_menu；ghidra 0x53BEB data_fd2_battle_runtime_char_count | 修改 | 原寫只有戰敗後的標題；每次進標題畫面都會換，開機時也一樣。補上函式與位址。寫入戰場單位數的只有 0x1029A、0x1099A、0x1100B，都不在標題流程 |
 | 詳細說明在 verification.md | repo rebuild_info/verification.md | 保留 |  |
 
-## L38-40 2:7eecfe1b0678
+## L38-40 2:69c9cbdbc18e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | `RUNCHAR` 的長度、`ROSTER` 是隊伍名單、指標為 0 時是空的 | repo tools/wgd/snapshot.py；src src/life/main.c:120 | 保留 |  |
-| `CONSUMED` 是章節事件狀態 | ghidra 0x190F1；ghidra 0x19246-0x1924B；src src/field/chevt2.c:768-782 | 修改 | 原寫「事件已觸發旗標」；它也記錄拾取點是否已取，有些章節用它計數（事件進行到第幾步） |
+| `CONSUMED` 是章節事件狀態 | ghidra 0x190F1；ghidra 0x19246-0x1924B；src src/field/chevt2.c:768-782；ghidra 0x35DD6-0x35DE3 | 修改 | 原寫「事件已觸發旗標」；它也記錄拾取點是否已取，有些章節用它計數（事件進行到第幾步），第 29 章的事件把剛放置的三個單位中第一個的編號存進 +0x15 |
 | `TILEEVT` 是章節戰場設定 | src src/include/field.h:115-118；src src/rsrc/rsrc.c:359-361；data FDFIELD.DAT[1] | 修改 | 原寫「地圖事件表」；這塊是 FDFIELD.DAT 每章的第 2 筆，除了地圖格事件還有回合事件、拾取物與出場單位 |
 | `TILEMAP` | repo tools/wgd/snapshot.py；data FDFIELD.DAT[0] | 修改 | 補上開頭的地圖尺寸也在比對範圍；30 章的長度都是 4 + 寬 × 高 × 4 |
 | 不比對畫面、聲音與執行速度 | repo tools/wgd/wgd.py；repo tools/wgd/snapshot.py | 保留 |  |
