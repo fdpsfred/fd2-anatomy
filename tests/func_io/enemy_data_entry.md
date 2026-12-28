@@ -1,8 +1,8 @@
 # 敵方資料表查表
 
-`fd2_get_enemy_data_entry(idx)`（`src/table/table.c`）回傳 `data_fd2_battle_enemy_data_table` 第 `idx` 筆的位址（0x4E505 `MOV EDX,0xA`、0x4E50A `MUL EDX`、0x4E50C `LEA EDX,[0x61AF9]`、0x4E512 `ADD EAX,EDX`）。函式不讀記憶體，輸入只有參數，取自 CH01 待命快照。
+`fd2_get_enemy_data_entry(idx)`（`src/table/table.c`）回傳 `data_fd2_battle_enemy_data_table` 第 `idx` 筆的位址（0x4E502 讀參數、0x4E505 `MOV EDX,0xA`、0x4E50A `MUL EDX`、0x4E50C `LEA EDX,[0x61AF9]`、0x4E512 `ADD EAX,EDX`）。函式只算位址，不讀表的內容，也不讀其他遊戲資料；結果只取決於參數，所以只用 CH01 待命一張快照。
 
-沒有緩衝區。參數是表的全部 68 個索引（0～67；四個呼叫者都傳角色編號減 `UNIT_ID_BASE`，先以有號的 `CMP …,0x44`／`JL` 擋掉下限：0x10D99-0x10DAC、0x1C8A7-0x1C8B4、0x1EFDF-0x1EFE8、0x2A216-0x2A21F），每個一個案例；本體沒有分支，只有一條路徑，全部涵蓋。
+沒有緩衝區。參數是表的全部 68 個索引（0～67），每個一個案例；本體沒有分支，只有一條路徑，全部涵蓋。原版的四個呼叫者都先以有號的 `CMP …,0x44`／`JL` 略過小於 `UNIT_ID_BASE`（0x44）的編號，再傳編號減 `UNIT_ID_BASE`：0x10D99-0x10DAC 用出場紀錄的 `char_id`，0x1C8A7-0x1C8B4、0x1EFDF-0x1EFE8、0x2A216-0x2A21F 用單位的 `form_id`。呼叫者與函式都不檢查上限。
 
 回傳值是指標，以 `returns ... pointer` 比記號：兩邊都指向敵方資料表的同一位移（第 `idx` 筆是 +10 × `idx`）才算相等。
 
