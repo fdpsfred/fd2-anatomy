@@ -4,9 +4,9 @@
 
 The judge writes, in the check record of the document, which table it is, where its data is and how
 each column follows from the data (section `## 比對 <name>`, kind = "table"; format in _index.md next
-to this file). Addresses, entry counts and field offsets come from Ghidra when the script runs, the
-bytes from the original FD2.LE or the game file. Exit code 1 when a cell differs, a row is missing,
-extra or repeated, or a column has neither a rule nor a reason.
+to this file). Addresses, entry counts and field offsets of program data come from Ghidra when the
+script runs, the bytes from the original FD2.LE or the game file. Exit code 1 when a cell differs, a
+row is missing, extra or repeated, a rule cannot be applied, or no rule is found.
 """
 from __future__ import annotations
 
