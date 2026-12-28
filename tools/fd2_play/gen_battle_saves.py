@@ -11,7 +11,8 @@ not by editing bytes:
 
   CH01           title -> START (NEW GAME) -> prologue -> battlefield
   CH02..CH30     title -> LOAD -> pick the town-save slot holding that chapter
-                 -> town / battle-chapter menus -> chapter init -> battlefield
+                 -> town menu, or save prompt -> sortie screen -> chapter init
+                 -> battlefield
 
 then, on the battlefield at turn 1, the cursor is moved onto an empty tile and
 the field menu writes the live-state battle save (Save/Load -> Save -> Yes).
@@ -22,8 +23,8 @@ Town saves (one FD2.SAV per four chapters, see tests/saves/_index.md) are the
 starting point for CH02..CH30. Which slot holds which chapter is read from
 the slot's own chapter byte, never assumed from the file name.
 
-The per-chapter dispatch (story chapter with a town radio menu vs battle
-chapter with a save prompt + deployment screen) is read live from the original
+Whether a chapter has a town (town menu) or none (save prompt + deployment
+screen; chapters 23-25 and 28-30) is read live from the original
 binary's data_fd2_chapter_no_town_flag_table (located through the
 symbol's address comment in its src/include/ declaration, read from
 fd2_game_files/FD2.LE).
@@ -86,7 +87,7 @@ SKIP_INTRO = [ENTER] * 3           # title attract -> main menu (START at top)
 # "record the battle?"; Enter answers Yes (cursor 0) and writes FD2.SAV.
 SAVE_ON_FIELD = ["TOEMPTY", "CAP", ENTER, ENTER, LEFT, ENTER, ENTER, "CAP"]
 
-# Battle chapters (category != 0) open with "save to slot 0?"; Yes enters
+# Chapters without a town (category != 0) open with "save to slot 0?"; Yes enters
 # fd2_save_current_state_to_slot, whose slot selector repeats until Esc, so
 # the prompt is cancelled with Esc and the deployment screen follows.
 #
@@ -96,14 +97,14 @@ SAVE_ON_FIELD = ["TOEMPTY", "CAP", ENTER, ENTER, LEFT, ENTER, ENTER, "CAP"]
 # logs the refusal's parameter (required char_id + 1) to PARAM.TXT, and the
 # next attempt starts the run at that member (deploy_start).
 #
-# Story-chapter town radio menu: Left steps the cursor 0 -> 1 -> 2 (exit to
+# Town menu of the other chapters: Left steps the cursor 0 -> 1 -> 2 (exit to
 # battle). The first key after the town fades in is discarded by the game's
 # own fd2_clear_keyboard_buffer after the fade, hence three presses.
 TOWN_TO_EXIT = [LEFT] * 3
 
 
 def chapter_category_table():
-    """30-byte per-chapter category table read from the original binary."""
+    """30-byte per-chapter no-town flag table read from the original binary."""
     m = re.search(r"data_fd2_chapter_no_town_flag_table\b[^\n]*?/\*\s*(0x[0-9A-Fa-f]+)",
                   header_text())
     if not m:

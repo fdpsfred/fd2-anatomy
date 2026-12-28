@@ -8,11 +8,12 @@ self-test against the stock save):
   - checksum : u32 sum of bytes[0 .. len-5]  (fd2_save_compute_checksum @ 0x4dbb9)
 
 A jump save = the stock save decrypted, chapter_id byte (+0x30C5) set to the
-target, checksum recomputed (+0x59C7), re-encrypted. CONTINUE then quick-loads
-chapter N (its FDFIELD map + the stock party roster) -> lets each chapter's
-init/render be exercised without playing through. Party positions come from the
-stock save, so this is for init/render/loader coverage (P2), not for asserting a
-correct per-chapter roster (that needs the play-through mother-chain).
+target (and slot 0's, see make_jump), checksum recomputed (+0x59C7), re-encrypted. CONTINUE
+then loads chapter N's FDFIELD map with everything else (units, view, battle setup, tileset)
+still chapter 1's, without running the chapter's init handler
+(fd2_load_save_and_init_engine). So this exercises a chapter's map loading and drawing, not
+its correct battle; tests/saves/battle/ has the real battle starts. Limits:
+tests/play/harness.md.
 
 Usage:
   python tools/fd2_play/gen_scenario.py --validate
@@ -29,11 +30,12 @@ ROOT = Path(__file__).resolve().parents[2]
 SAV_SIZE = 0x59CB
 OFF_CHAPTER = 0x30C5
 OFF_CKSUM = 0x59C7
-# CONTINUE slot array (see resource_info/save_format.md): 4 slots of 0xA28
-# bytes at +0x312B; each slot's chapter byte sits at slot+0xA00. The main-menu
-# CONTINUE path (fd2_main_menu_dispatcher) reads chapter/roster from a SLOT and
-# then runs the chapter INIT handler, whereas the quick-load path reads
-# OFF_CHAPTER from the main body and resumes the saved battle without init.
+# Slot array (see resource_info/save_format.md): 4 slots of 0xA28 bytes at
+# +0x312B; each slot's chapter byte sits at slot+0xA00. The title menu's LOAD
+# (fd2_main_menu_dispatcher) reads chapter/roster from a SLOT, goes through the
+# town menu or the sortie screen and then runs the chapter INIT handler, whereas
+# its CONTINUE reads OFF_CHAPTER from the main body and resumes the saved battle
+# without init.
 OFF_SLOTS = 0x312B
 SLOT_SIZE = 0xA28
 SLOT_CHAPTER = 0xA00
@@ -77,9 +79,9 @@ def validate(stock_enc):
 
 
 def make_jump(stock_enc, chapter):
-    """Patch BOTH chapter bytes: the main body one (quick-load path resumes
-    the saved battle at chapter N) and CONTINUE slot 0's (CONTINUE path runs
-    chapter N's init handler with slot 0's roster)."""
+    """Patch BOTH chapter bytes: the main body one (CONTINUE resumes the saved
+    battle at chapter N) and slot 0's (LOAD runs chapter N's init handler with
+    slot 0's roster)."""
     plain = bytearray(crypt(stock_enc))
     plain[OFF_CHAPTER] = chapter & 0xFF
     plain[OFF_SLOTS + SLOT_CHAPTER] = chapter & 0xFF

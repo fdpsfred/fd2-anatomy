@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
 """build_replay.py -- build the FD2 replay/capture EXE (FD2RP.EXE).
 
-Same toolchain + ABI flags as the production build (tools/fd2_build/build_fd2.py)
-so the game codegen under test is identical -- the ONLY differences are:
+Same toolchain + ABI flags as the production build (tools/fd2_build/build_fd2.py).
+The differences:
   - adds -DFD2_REPLAY, which turns on the gated hooks in src/ (life/main.c,
-    input/input.c, anim/aniend.c, save/save.c) and pulls in the guest harness.
+    input/input.c, anim/aniend.c, save/save.c) and makes BIOS_TICK_WORD
+    (src/include/common.h) read the harness's virtual clock. The functions with a hook
+    and those that read BIOS_TICK_WORD therefore have other machine code than in FD2.EXE.
   - also compiles + links tests/play/*.c (replay.c, capture.c), the deterministic
     input driver + checkpoint dumper. These never enter the production EXE.
   - keeps the real `main` entry (no -Dmain): the replay EXE has no testmain.c, so
     src/life/main.c is the C entry just like production.
+  - the link directive has no `reference` lines (build_fd2.REFERENCES), so the library
+    modules may be placed in another order.
 
 After a clean link it checks that no public symbol of the map has a C++ name and that no
 module compiled from src/ has a data symbol in the code object (as the production build
@@ -66,7 +70,7 @@ CRT_LIBS = [r"D:\LIB386\DOS\CLIB3S.LIB",
             r"D:\LIB386\MATH387S.LIB",
             r"D:\LIB386\DOS\EMU387.LIB"]
 
-# main first (determines module name). main.c -> lifemain (avoids `main` obj stem
+# main first, as in build_fd2.py. main.c -> lifemain (avoids `main` obj stem
 # clash with the C entry symbol), matching build_fd2.py.
 OBJ_OVERRIDE = {"life/main.c": "lifemain"}
 MAIN_OBJ = "lifemain"
@@ -173,8 +177,8 @@ def parse_undefined(txt):
 
 
 # The coverage build: -ep makes every function call __PRO from its prologue. FD2_PORTABLE_C: the
-# hand-assembly functions (fd2_save_compute_checksum, fd2_save_crypt_buffer,
-# fd2_apply_palette_remap_run) are a frameless C wrapper around #pragma aux assembly that builds
+# hand-assembly functions (fd2_save_compute_checksum, fd2_save_crypt_buffer and the others with
+# two versions in src/) are a frameless C wrapper around #pragma aux assembly that builds
 # its own frame and reads its arguments at [ebp+8]; -ep gives the wrapper a frame of its own, so
 # the assembly would read the return address as its first argument. Their portable C versions
 # are used instead.

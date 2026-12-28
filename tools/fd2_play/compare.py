@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """compare.py -- compare FD2 replay checkpoint dumps against a reference.
 
-Surfaces the two oracle comparisons the plan calls for:
+Two kinds of dump are compared; the lists of dump files must also be the same:
   - framebuffer (FBnn.BIN): Hamming distance = differing bytes / total. The
     mode-13h buffer holds palette INDICES, so an exact match (0 diff) is the
     expected result for a deterministic rendering checkpoint; --fb-tol allows a

@@ -3,14 +3,14 @@
 that says where the real game files are.
 
 Location  : %USERPROFILE%\\Documents\\fd2-anatomy-cache, or the value of FD2_CACHE. Always returned
-            as an absolute path, because DOSBox-X does not expand %USERPROFILE%.
+            as an absolute path.
 Entries   : <root>/<namespace>/<key>/<fingerprint id>/ holds the payload files and entry.json.
             The fingerprint is the sha256 of every input the caller names; an entry is found only
             under the fingerprint of the inputs given at lookup, so a changed or missing input
             means "not there" and the caller produces the result again. Nothing here assumes the
             cache already exists.
 Writing   : the payload is written to a temporary sibling directory and renamed into place after
-            entry.json is complete. An interrupted write leaves only a temporary directory, which
+            entry.json is complete. A killed writer leaves only a temporary directory, which
             is never read. An entry is never modified after the rename, so readers and writers in
             several worktrees do not disturb each other; of two writers of the same entry the
             first rename wins and the other discards its copy.

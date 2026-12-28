@@ -143,7 +143,7 @@ def main():
                          "scenario name); use distinct names to keep two runs for "
                          "a determinism diff")
     ap.add_argument("--timeout", type=int, default=120,
-                    help="backstop seconds (compile-phase style hang), counted from when "
+                    help="backstop seconds, counted from when "
                          "the DOSBox-X slot is held (tools/dosbox_slots/)")
     ap.add_argument("--poll", type=int, default=2)
     ap.add_argument("--hang-stall", type=int, default=20,

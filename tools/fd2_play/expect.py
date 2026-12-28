@@ -5,19 +5,22 @@ Predicts the exact physical-attack damage a scenario must produce, then checks
 it against the captured result. The prediction is a faithful port of the
 binary's player-attack damage path:
 
-  fd2_execute_combat_hit_cinematic @ 0x29... : one RNG draw for the 3%
+  fd2_execute_combat_hit_cinematic @ 0x2939D : one RNG draw for the 3%
       double-strike bonus, then per strike ->
   fd2_calculate_combat_hit_outcome  @ 0x29F72 : the physical formula
       (terrain AP/DP modifiers, weapon-class branch, hit roll, crit roll
       that halves DP, jitter roll), and the cinematic applies oc.damage to
       the defender's hp_current.
 
-driven by the SAME RNG step as the game (fd2_advance_rng_state @ 0x4E893:
+Not ported: the extra strike of a double-attack weapon (special_type 3). Terrain is not
+captured, so a stat that any terrain modifier would change makes the check fail.
+
+Driven by the SAME RNG step as the game (fd2_advance_rng_state @ 0x4E893:
 seed = ROL16(seed + 0x9014, 3)) starting from the scenario's fixed seed.
 
 Sources, per project rules:
   - The RNG step, the formula control flow, and the runtime_char field offsets are
-    verified from Ghidra / src (not copied from KB prose).
+    taken from Ghidra / src (not copied from KB prose).
   - All expected-value DATA (item weapon class, job crit rate, terrain
     modifier tables) is read LIVE from the original binary fd2_game_files/FD2.LE
     via a parsed LE virtual->file mapping -- nothing is hardcoded from the KB.
@@ -53,13 +56,13 @@ LE_FILE = shared_cache.game_dir() / "FD2.LE"
 # every VALUE is read live from FD2.LE / the captures.
 ADDR_ITEM_TABLE = 0x602AD   # item_effect[215], 23 bytes/entry (table.h)
 ADDR_CRIT_TABLE = 0x5239B   # job_crit_rate_table[28], 1 byte/entry
-ADDR_TILE_AP_MOD = 0x51A12  # tile_attr_mv_modifier_table[6], int32 (AP %)
-ADDR_TILE_DP_MOD = 0x51A2A  # tile_attr_def_modifier_table[6], int32 (DP %)
+ADDR_TILE_AP_MOD = 0x51A12  # tile_attr_ap_modifier_table[6], int32 (AP %)
+ADDR_TILE_DP_MOD = 0x51A2A  # tile_attr_dp_modifier_table[6], int32 (DP %)
 ITEM_STRIDE = 23
 # item_effect field offsets (table.h): fd2_get_item_effect_entry returns
 # &table[id] (table_base + id*23), so the offsets off its returned pointer are
 # the struct offsets.
-ITEM_SPECIAL_TYPE = 9       # special_type: 02=poison 03=double 04=crit bonus
+ITEM_SPECIAL_TYPE = 9       # special_type: 02=poison 03=double attack 04=crit bonus
 ITEM_SPECIAL_CHANCE = 10    # special_chance
 
 # runtime_char field offsets (common.h)
@@ -152,7 +155,7 @@ def u16(rec, o):
 
 
 def equipped_weapon_id(rec):
-    """First equipped (flag bit 0x40) physical (id < 0x80) inventory slot id,
+    """Item id of the first equipped (flag bit 0x40) weapon-class (id < 0x80) slot,
     matching fd2_find_equipped_item_by_kind(idx, kind=0). -1 if none."""
     for slot in range(8):
         flag = rec[OFF_INV + slot * 2]
@@ -198,7 +201,8 @@ def calc_hit_outcome(seed, atk, dfn, le, ap_mod, dp_mod):
         seed = lfsr(seed)                       # poison proc roll
         if seed % 100 < wpn_chance:
             seed = lfsr(seed)                   # poison value
-    # weapon_class == 3 sets a double_hit flag (no RNG); class 0/1 nothing.
+    # weapon_class == 3 sets double_hit_flag (no RNG), for which the cinematic adds one
+    # strike; that strike is not predicted here. The other classes do nothing here.
 
     miss, crit, damage = 1, 0, 0
     seed = lfsr(seed)                           # HIT roll

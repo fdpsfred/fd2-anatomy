@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""sweep_chapters.py -- P2 chapter-init smoke sweep over all 30 chapters.
+"""sweep_chapters.py -- load a jump save of every chapter and see whether it runs.
 
 For each chapter_id 0..29: synthesize a CONTINUE save at that chapter
-(gen_scenario), quick-load it, capture one checkpoint, and report whether it
-loaded the right chapter without a DOSBox fault/hang. This proves every chapter's
-FDFIELD/FDSHAP loader + init path runs headless -- the P2 acceptance question
-("does any chapter's loader trip a wild access"). It does NOT bless per-chapter
-goldens (party is the stock roster, not the correct per-chapter one); that is the
-play-through mother-chain's job. A faulting chapter is a real bug to root-cause.
+(gen_scenario), load it with CONTINUE, capture one checkpoint, and report whether it
+loaded the right chapter without a DOSBox fault/hang. CONTINUE goes through
+fd2_load_save_and_init_engine: the chapter's map is loaded with chapter 1's units and
+tileset, and no chapter init handler runs. Chapter ids 7 and 22 hang on a black screen,
+in the original too: their maps use tile numbers past chapter 1's tileset inside the view
+(tests/play/harness.md). A full sweep therefore exits 1.
 
 Usage: python tools/fd2_play/sweep_chapters.py [--chapters 0-29] [--timeout 150]
+Exit : 0 if every chapter swept loaded clean, 1 otherwise.
 """
 import argparse
 import json

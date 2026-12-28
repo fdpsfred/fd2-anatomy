@@ -2,7 +2,7 @@
 """st_dump.py -- decode an FD2 replay STnn.BIN capture into readable fields.
 
 The capture format (tests/play/capture.c): 16 little-endian int32 key globals,
-then party_count x 0x50-byte runtime_char records. This tool prints the header
+then the 0x50-byte runtime_char records, one per unit and at most 64. This tool prints the header
 and a per-unit table (offsets from src/include/common.h runtime_char).
 
 Usage:
@@ -15,7 +15,7 @@ from pathlib import Path
 
 HDR_WORDS = 16
 HDR_NAMES = [
-    "chapter_id", "event_flag", "turn", "party_count", "gold",
+    "chapter_id", "end_code", "turn", "unit_count", "gold",
     "cur_wx", "cur_wy", "cur_sx", "cur_sy", "view_ox", "view_oy",
     "rng_seed", "ai_phys", "ai_spell", "ai_item", "reserved",
 ]
