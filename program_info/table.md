@@ -48,7 +48,7 @@
 | `fd2_get_class_promotion_data_entry` @ 0x4E48D | `data_fd2_battle_class_promotion_data_table` @ 0x615FE | 36 × 2 | 轉職後的 `form_id`（0x20～0x43），函式會減 0x20 | [`class_promotion.md`](../assets/tables/class_promotion.md) |
 | `fd2_get_spell_learning_entry` @ 0x4E4A2 | `data_fd2_battle_spell_learning_table` @ 0x626B3 | 20 × 12 | 成長表的 `spell_learning_idx`（0～19） | [`spell_learning.md`](../assets/tables/spell_learning.md) |
 | `fd2_get_chapter_town_metadata_entry` @ 0x4E4B9 | `data_fd2_chapter_town_metadata_table` @ 0x6238D | 26 × 31 | 從 0 起算的 `chapter_id`（1～26，即第 2～27 章），函式會減 1 | [`chapter_town_metadata.md`](../assets/tables/chapter_town_metadata.md) |
-| `fd2_get_char_growth_entry` @ 0x4E4D1 | `data_fd2_battle_character_growth_table` @ 0x620A1 | 68 × 11 | `form_id`（0x00～0x43） | [`character_growth.md`](../assets/tables/character_growth.md) |
+| `fd2_get_char_growth_entry` @ 0x4E4D1 | `data_fd2_battle_character_growth_table` @ 0x620A1 | 68 × 11 | `form_id`（0x00～0x43）；函式不檢查，敵人升級時會傳入 0x44 以上而讀到表外，見 [`known_bugs.md`](known_bugs.md#13-友軍攻擊使敵人升級) | [`character_growth.md`](../assets/tables/character_growth.md) |
 | `fd2_get_char_base_entry` @ 0x4E4E8 | `data_fd2_battle_character_base_table` @ 0x61DA1 | 32 × 24 | `char_id`（0x00～0x1F） | [`character_base.md`](../assets/tables/character_base.md) |
 | `fd2_get_enemy_data_entry` @ 0x4E4FF | `data_fd2_battle_enemy_data_table` @ 0x61AF9 | 68 × 10 | 單位編號減 0x44（0x00～0x43），由呼叫者先減 | [`enemy_data.md`](../assets/tables/enemy_data.md) |
 | `fd2_get_spell_effect_entry` @ 0x4E516 | `data_fd2_battle_spell_effect_table` @ 0x619FD | 36 × 7 | `spell_id`（0x00～0x23） | [`spell_effect.md`](../assets/tables/spell_effect.md) |

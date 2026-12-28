@@ -166,11 +166,11 @@ commit：84e714f53
 | 0x6238D，26 × 31 bytes | src src/table/chtab3.c:52 data_fd2_chapter_town_metadata_table；ghidra 0x6238D-0x626B2 data_fd2_chapter_town_metadata_table | 保留 |  |
 | 傳入從 0 起算的 `chapter_id`，函式會減 1，對應第 2～27 章 | ghidra 0x4E4BC-0x4E4CD fd2_get_chapter_town_metadata_entry；ghidra 0x2CD16-0x2CD1C fd2_chapter_transition_menu | 修改 | 原寫索引是「1-based 章號」減 1；`chapter_id` 從 0 起算，減 1 是因為第 1 章沒有對應的筆 |
 
-## L51-51 1:4238ec699b50
+## L51-51 1:e6e3aeed7b85
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 0x620A1，68 × 11 bytes，索引是 `form_id` | src src/table/btltab3.c:681 data_fd2_battle_character_growth_table；ghidra 0x620A1-0x6238C data_fd2_battle_character_growth_table；ghidra 0x1E2F8-0x1E2FD fd2_process_xp_and_level_up_for_char | 保留 |  |
+| 0x620A1，68 × 11 bytes，索引是 `form_id` | src src/table/btltab3.c:681 data_fd2_battle_character_growth_table；ghidra 0x620A1-0x6238C data_fd2_battle_character_growth_table；ghidra 0x1E2F8-0x1E2FD fd2_process_xp_and_level_up_for_char；ghidra 0x4E4D1 fd2_get_char_growth_entry；repo program_info/known_bugs.md | 修改 | 補上函式不檢查範圍，敵人升級時讀到表外 |
 
 ## L52-52 1:0c224fb7179c
 
