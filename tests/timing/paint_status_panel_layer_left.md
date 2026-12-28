@@ -35,5 +35,3 @@ call fd2_paint_status_panel_layer_left 5 buf1 buf0
 call fd2_paint_status_panel_layer_left 0xFFFFFFF5 buf1 buf0
 track fd2_paint_status_panel_layer_left arg0:v arg1:a arg2:a
 ```
-
-結果：兩邊各 11 次呼叫、11 種共同指紋，計數全部相等（合計 43459 條指令，含 `memmove`；字串重複 15222 次）。
