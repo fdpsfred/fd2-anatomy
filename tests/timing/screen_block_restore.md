@@ -2,11 +2,11 @@
 
 `fd2_restore_screen_block_from_buffer`（0x4E92C）與 `fd2_restore_block_loop`（0x4E954）在 `src/gfx/blitspr.c`，把 `fd2_save_screen_block_to_buffer` 存下的區塊（`saved_screen_block_header` 加寬 × 高 byte 像素）放回原來的表面。設定函式把檔頭的寬、高存進 `data_fd2_graphics_blit_width`、`data_fd2_graphics_blit_row_count`（0x4E935、0x4E93D），以 ESI、EDI、EBP 傳像素、目的與列距呼叫複製迴圈（0x4E94C）。執行的指令與字串重複次數只取決於寬與高：高是列計數（0x4E956、0x4E96A），寬是每列 `REP MOVSB` 的重複次數（0x4E95D、0x4E965）。檔頭的位移、像素的值、目的位址與列距都不影響路徑：位移在 0x4E947、列距在 0x4E968，都只加到 EDI。
 
-每次還原之前，驅動先以遊戲產生這種區塊的 `fd2_save_screen_block_to_buffer` 把快照中工作區的內容存進測試緩衝區，再以相同的表面與列距還原；遊戲還原時用的表面與列距也就是存下時的那一組。三種尺寸如下：
+每次還原之前，驅動先以遊戲產生這種區塊的 `fd2_save_screen_block_to_buffer` 把快照中工作區的內容存進測試緩衝區，再以相同的表面與列距還原；遊戲還原時用的表面與列距也就是存下時的那一組。位移與 [`screen_block_save.md`](screen_block_save.md) 相同，其中兩個的列與遊戲不同，說明見該檔。三種尺寸如下：
 
 | 寬 × 高 | 表面與列距 | 來源 |
 | --- | --- | --- |
-| 87 × 20 | 工作區的戰場視窗，`WORK_AREA_PITCH`（0x1C8） | 回合數橫幅蓋住的範圍（0x1052E-0x1054C、0x1A6AD-0x1A6CB） |
+| 87 × 20 | 工作區的戰場視窗，`WORK_AREA_PITCH`（0x1C8） | 回合數橫幅的尺寸與欄（0x1052E-0x1054C、0x1A6AD-0x1A6CB） |
 | 75 × 14 | 工作區的戰場視窗，`WORK_AREA_PITCH`（0x1C8） | 階段橫幅蓋住的範圍（0x1F439-0x1F461） |
 | 0x136 × 0x56 | 工作區開頭當成 320 寬的表面，`SCREEN_PITCH`（0x140） | 對話框開啟動畫存下的一層（`WIDE_PANEL_WIDTH` × `DIALOG_BAND_HEIGHT`，0x16705-0x16712）；遊戲中的表面是畫面 0xA0000 |
 

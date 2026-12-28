@@ -30,7 +30,7 @@
 
 | 函式 | 指紋 | 理由 |
 | --- | --- | --- |
-| `fd2_render_town_menu_panels` | 位移表的內容（16 bytes）、`mode` 的值、入口時的面板畫格、角色圖示的動畫計數、游標、捲動位移、項目數與隊員數 | 分支看模式（0x2DA49、0x2DA88、0x2DA8D、0x2DA96、0x2DB48）、畫格的奇偶（0x2DA10）、計數（0x2DA1F、0x2DBEE）、捲動位移與項目數（0x2DAAE、0x2DAFD、0x2DB51、0x2DB92、0x2DBDE）；畫格與游標另外決定畫哪張精靈（0x2DA4D-0x2DA60、0x2DAC5、0x2DB13、0x2DB5A、0x2DBA8）。模式 3 的 `fd2_render_party_roster_grid` 還看隊員數，它與捲動位移決定格數（0x2EAB5-0x2EADB）。位移表只加進目的位址（0x2DA72-0x2DA7B），不影響路徑 |
+| `fd2_render_town_menu_panels` | 位移表的內容（16 bytes）、`mode` 的值、入口時的面板畫格、角色圖示的動畫計數、游標、捲動位移、項目數與隊員數 | 分支看模式（0x2DA49、0x2DA88、0x2DA8D、0x2DA96、0x2DB48）、畫格的奇偶（0x2DA10）、計數（0x2DA1F、0x2DBEE）、捲動位移與項目數（0x2DAAE、0x2DAFD、0x2DB51、0x2DB92、0x2DBDE）；畫格與游標另外決定畫哪張精靈（0x2DA4D-0x2DA60、0x2DAC5、0x2DB13、0x2DB5A、0x2DBA8）。模式 3 的 `fd2_render_party_roster_grid` 也看計數（0x2EAA9），以隊員數與捲動位移決定格數（0x2EAB5-0x2EADB），以游標決定哪一格的名字換顏色（0x2EBC4-0x2EBCE）。位移表只加進目的位址（0x2DA72-0x2DA7B），不影響路徑 |
 
 繪圖函式與 `fd2_render_party_roster_grid` 都照常執行並計入。名單格子畫名字的每次呼叫，原版在結尾以 0x164E3 的 `JMP` 進入別的函式本體內相同的結尾，重建版有自己的結尾，以 `epilogue`（`shared_epilogue.tsv` 的紀錄）排除這一條。
 

@@ -45,13 +45,13 @@ commit：a5515c60d
 | 模式 3 的三列：畫 6、6、5 格與可以捲動的方向 | ghidra 0x2DA96-0x2DB03 fd2_render_town_menu_panels；ghidra 0x2EAB5-0x2EADB fd2_render_party_roster_grid | 保留 | 隊員 11 人，位移 0、4、6 |
 | 模式 2 的四列：截斷、計數 3 改用編號 1 的圖像、箭頭 | ghidra 0x2DB51-0x2DC4E fd2_render_town_menu_panels | 修改 | 只改用詞：「肖像」改成「角色圖示」；「畫格 1」改成「編號 1 的圖像」，避免與面板畫格混淆 |
 
-## L29-33 4:4831269d9fa2
+## L29-33 4:3d23ef6f0165
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 分支看模式、畫格的奇偶、計數、捲動位移與項目數 | ghidra 0x2DA10, 0x2DA1F, 0x2DA49, 0x2DA88, 0x2DA8D, 0x2DA96, 0x2DAAE, 0x2DAFD, 0x2DB48, 0x2DB51, 0x2DB92, 0x2DBDE, 0x2DBEE fd2_render_town_menu_panels | 保留 | |
 | 畫格與游標決定畫哪張精靈 | ghidra 0x2DA4D-0x2DA60, 0x2DAC5, 0x2DB13, 0x2DB5A, 0x2DBA8 fd2_render_town_menu_panels | 修改 | 原來只列上方箭頭的 0x2DAC5，補上下方箭頭與模式 2 的位址 |
-| 名單格子的格數由隊員數與捲動位移決定 | ghidra 0x2EAB5-0x2EADB fd2_render_party_roster_grid | 修改 | 原寫只由隊員數決定；0x2EACB-0x2EAD9 也看捲動位移 |
+| 名單格子也看計數，格數由隊員數與捲動位移決定，游標決定哪一格的名字換顏色 | ghidra 0x2EAA1-0x2EAAE, 0x2EAB5-0x2EADB, 0x2EBB7-0x2EBCE fd2_render_party_roster_grid | 修改 | 原寫只由隊員數決定格數；0x2EACB-0x2EAD9 也看捲動位移，並補上計數與游標的分支 |
 | 位移表只加進目的位址 | ghidra 0x2DA72-0x2DA7B fd2_render_town_menu_panels；ghidra 0x4E9E4 fd2_blit_sprite_with_stride_setup | 修改 | 新增；原來指紋列了位移表卻沒有寫理由 |
 
 ## L35-35 1:6913491d678e

@@ -24,7 +24,7 @@ commit：61a35d758
 | 死亡掉落的收尾，收集到 0 筆 | ghidra 0x1D488-0x1D4AE fd2_spell_selection_menu_main；ghidra 0x1B6B7-0x1B705 fd2_collect_pending_death_drops；run 以自寫的 Unicorn 腳本從原版 CH20 待命快照執行規格的 1 個驅動呼叫：傳給 `fd2_process_battle_drop_entries` 的筆數是 0 | 保留 |  |
 | 回傳 `SPELL_MENU_CAST` | ghidra 0x1D4BB fd2_spell_selection_menu_main；src src/include/spell.h:103-107 spell_menu_result；run 以自寫的 Unicorn 腳本從原版 CH20 待命快照執行規格的 1 個驅動呼叫：走到施放之後的結尾並返回 | 保留 |  |
 
-## L11-11 1:e21f1051d28a
+## L11-11 1:e3b9c6799d49
 
 commit：61a35d758
 
@@ -32,16 +32,16 @@ commit：61a35d758
 | --- | --- | --- | --- |
 | 遊戲中呼叫時游標在施法者的格子 | ghidra 0x1316F, 0x13149 fd2_walk_step_left；ghidra 0x13455 fd2_walk_step_right；ghidra 0x18A1E-0x18A26, 0x18A82 fd2_player_action_menu_loop；ghidra 0x1900F fd2_player_inline_action_menu_dispatch | 修改 | 新增；移動時游標跟著單位一起走 |
 | 呼叫之前以 `set` 把游標寫成施法者的位置 (29, 36) | run 讀快照的單位陣列：10 號單位在 (29, 36)；ghidra 0x1D2B3-0x1D2BF, 0x1D31E-0x1D32A fd2_spell_selection_menu_main | 修改 | 原來用快照的游標，不在施法者的格子 |
-| 聖光彈的距離 8、目標是敵人、作用範圍一格；距離 8 之內只有 27 號單位在 (29, 28)，兩次收集都找到它 | ghidra 0x619FD；ghidra 0x149D8-0x149EB fd2_compute_aoe_targets；run 讀快照的單位陣列與法術表；run 以自寫的 Unicorn 腳本從原版 CH20 待命快照執行規格的 1 個驅動呼叫：0x149D8-0x149EB 執行 2 次，傳給施法演出的目標數是 1 | 修改 | 原來兩次都收集不到目標 |
+| 聖光彈的距離 8、目標是敵人、作用範圍一格；距離 8 之內的敵人只有 27 號單位在 (29, 28)，兩次收集都找到它 | ghidra 0x619FD；ghidra 0x149D8-0x149EB fd2_compute_aoe_targets；run 讀快照的單位陣列與法術表；run 以自寫的 Unicorn 腳本從原版 CH20 待命快照執行規格的 1 個驅動呼叫：0x149D8-0x149EB 執行 2 次，傳給施法演出的目標數是 1 | 修改 | 原來兩次都收集不到目標 |
 | 用 CH20 的理由：第一個法術的距離內有目標，而且 heap 放得下三塊 64000 bytes | ghidra 0x1D004-0x1D035 fd2_spell_selection_menu_main；ghidra 0x3D465；run 以自寫的 Unicorn 腳本逐章查原版待命快照，22 章有第一個法術在距離內有目標的玩家單位，每章取一個執行：15 章的 `malloc` 走到 INT 31h 而停住，CH20 是能返回的 7 章之一 | 修改 | 新增；說明快照的選擇 |
 
-## L13-15 2:793c9e237400
+## L13-15 2:1b3a3e81a3ee
 
 commit：61a35d758
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 沒有走到的路徑與位址 | ghidra 0x1D149, 0x1D1B0-0x1D282, 0x1D339-0x1D364, 0x1D366-0x1D3B4, 0x1D3C9-0x1D3EE, 0x1D446-0x1D483 fd2_spell_selection_menu_main；ghidra 0x1D579-0x1D66C, 0x1D6B2-0x1D6C1 fd2_spell_select_input_loop；run 以自寫的 Unicorn 腳本從原版 CH20 待命快照執行規格的 1 個驅動呼叫：這些範圍沒有執行到 | 修改 | 記下目標（0x149D8-0x149EB）已經走到，從清單刪去 |
+| 沒有走到的路徑與位址 | ghidra 0x1D149, 0x1D1B0-0x1D282, 0x1D339-0x1D364, 0x1D366-0x1D3B4, 0x1D3C9-0x1D3EE, 0x1D414-0x1D421, 0x1D446-0x1D483, 0x1D0D9-0x1D0DB fd2_spell_selection_menu_main；ghidra 0x1D579-0x1D66C, 0x1D6A4-0x1D6A6, 0x1D6B2-0x1D6C1 fd2_spell_select_input_loop；run 以自寫的 Unicorn 腳本從原版 CH20 待命快照執行規格的 1 個驅動呼叫：這些範圍沒有執行到 | 修改 | 記下目標（0x149D8-0x149EB）已經走到，從清單刪去；處理函式表那一支也施放咒殺術、治療術等，不只狀態法術；補上重新讀鍵、MP 不足與編號 0x18、大於 0x1B 的判斷 |
 
 ## L17-23 6:3206987987fd
 
