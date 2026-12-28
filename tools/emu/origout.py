@@ -15,8 +15,8 @@ The key only groups results (the snapshot's name); the fingerprint decides.
 
 canonical(job body) -> (runnable body, fingerprint body, restore): a job may carry names that
 are only labels echoed into the output (CallCount.java's function names, FuncIo.java's case and
-global names). The caller replaces them with address-based placeholders, the script is run on
-that runnable body, and the output kept is the placeholder one; restore(output) puts in the names
+global names). The caller replaces them with placeholders (made of the address or the order),
+the script is run on that runnable body, and the output kept is the placeholder one; restore(output) puts in the names
 of the current job, on the run that produced it and on every later lookup. So a renamed function
 keeps its result. The fingerprint body differs from the runnable one where a line holds a path
 of this working directory (FuncIo.java's input files: their content digest).
