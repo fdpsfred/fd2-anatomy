@@ -860,7 +860,7 @@
 | `fd2_handle_tile_event_interaction`（0x1924B） | 第 26 章渥德的殘骸兩格 (1,44)、(1,45) 同時是一件寶物（短劍），與「渥德已加入」共用同一個狀態。先拿走短劍，渥德就再也不能加入，結尾卻照他已加入的樣子演出 | 殘骸要 20 點移動力才走得進去。移動力 9 的隊員要用掉 11 個風精之羽才剛好夠，那是到這一章為止拿得到的全部 |
 | `fd2_chapter_18_post_action`（0x2091B）、`fd2_chapter_20_post_action`（0x20A42）、`fd2_chapter_23_post_action`（0x20B09） | 勝利的判定寫在敗北之後，兩者同時成立時算過關 | 每次行動之後都會判定，一次行動不會讓雙方同時倒下 |
 | `fd2_load_save_and_init_engine`（0x103DC） | 戰場存檔的回合數只有 1 byte，第 256 回合會變成 0 | [第 255 回合](#2-第-255-回合輪到敵方時遊戲停住)就會停住 |
-| `fd2_play_death_animation_and_mark_dead`（0x1DC29） | 記錄陣亡位置的陣列只有 30 格 | 要視窗內同時有 31 個以上單位倒下。只有首領倒下時全體跟著倒下的第 23、27～29 章，刻意把大量敵人引到首領身邊才可能；沒有證明絕對走不到 |
+| `fd2_play_death_animation_and_mark_dead`（0x1DC29） | 記錄陣亡位置的陣列只有 30 格 | 要視窗內同時有 31 個以上單位倒下。只有首領倒下時全體跟著倒下的第 23、27～29 章，刻意把大量敵人引到首領身邊才可能；沒有證明絕對走不到。第 30 章也會全體倒下，但只有單位 0x14～0x20 共 13 個，不會超過 |
 | `fd2_show_damage_number`（0x1E160–0x1E1D0） | 浮動數字的佇列只有 200 格，也就是 50 個目標 | 依各章的出場位置，視窗內最多 30 個；沒有證明絕對走不到 |
 | `fd2_collect_pending_death_drops`（0x1B6B7）、`fd2_collect_dead_char_drops`（0x1B653） | 收集掉落時不檢查筆數，緩衝區是 33 筆或 4 筆 | 一次能打倒的帶掉落單位不會超過會出事的數量 |
 | `fd2_animate_attack_hit_sequence`（0x1E9A7）、`fd2_animate_combat_hit_with_hp_drain`（0x1E88F）、`fd2_execute_attack_damage_calculation`（0x1ED54）、`fd2_calculate_combat_hit_outcome`（0x2A02C） | 沒有裝備武器時不檢查，會當成拿短劍 | 沒有武器的單位不會進行一般攻擊 |

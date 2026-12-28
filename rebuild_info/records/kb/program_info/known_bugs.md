@@ -652,7 +652,7 @@ commit：e2bc24fa6
 | 合計的推論與沒有重現過 | infer 依各項的頻率估計；run 相關結果 R-16 | 修改 | 新增；原文沒有 |
 | 不足時印出訊息並結束 | ghidra 0x1125A-0x11273 fd2_load_dat_resource | 修改 | 新增；原文沒有 |
 
-## L849-870 22:3f0671f9f8cc
+## L849-870 22:ce058aae58c0
 
 commit：8bf4054c8
 
@@ -670,6 +670,7 @@ commit：8bf4054c8
 | 三章的勝敗順序 | ghidra 0x20903-0x2091B fd2_chapter_18_post_action；ghidra 0x20999-0x20A42 fd2_chapter_20_post_action；ghidra 0x20AF1-0x20B09 fd2_chapter_23_post_action；run 相關結果 R-11 (a) | 修改 | 新增；原文沒有 |
 | 回合數 1 byte | ghidra 0x103DC-0x103DF fd2_load_save_and_init_engine；ghidra 0x1A05A-0x1A060 fd2_field_menu_status_save_load_quit_dispatch | 修改 | 新增；原文沒有 |
 | 陣亡位置 30 格 | ghidra 0x1DC29 fd2_play_death_animation_and_mark_dead；run 相關結果 R-16 表 2 | 修改 | 新增；原文沒有 |
+| 第 30 章倒下的只有 13 個單位 | ghidra 0x360BB；repo chapters/chapter_30.md | 修改 | 原來沒提第 30 章；最後一批援軍的編號到 0x20 |
 | 浮動數字 200 格 | ghidra 0x1E160-0x1E1D0 fd2_show_damage_number；run 相關結果 R-16 表 2 | 修改 | 新增；原文沒有 |
 | 收集掉落不檢查筆數 | ghidra 0x1B6ED-0x1B720 fd2_collect_pending_death_drops；ghidra 0x1B69C-0x1B6B5 fd2_collect_dead_char_drops；run 相關結果 R-16 表 2、P1-459 | 修改 | 新增；原文沒有 |
 | 四個函式沒有武器時當成短劍 | ghidra 0x1E9A7-0x1E9B4 fd2_animate_attack_hit_sequence；ghidra 0x1E88F-0x1E89C fd2_animate_combat_hit_with_hp_drain；ghidra 0x1ED54-0x1ED61 fd2_execute_attack_damage_calculation；ghidra 0x2A02C-0x2A039 fd2_calculate_combat_hit_outcome；ghidra 0x1B741-0x1B74C fd2_get_inventory_slot_item_id | 修改 | 原只列 `fd2_animate_attack_hit_sequence`，補上另外三個函式 |
