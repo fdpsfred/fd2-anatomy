@@ -14,8 +14,8 @@ Checks (any failure exits non-zero, nothing is written):
   * identifiers match ^[A-Z][A-Z0-9_]*$ and are unique within a kind;
   * every `place` row's Chinese name occurs in the text of FDTXT.DAT (line ends and
     blanks left out);
-  * every KB name diff found by compare_kb.py is mentioned in the table's
-    existing column (so no KB inconsistency is silently dropped).
+  * every name the KB writes differently from the game (kb_compare.json) is mentioned in the
+    table's existing column; ids the KB does not list are not checked.
 """
 import csv
 import json

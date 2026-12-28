@@ -1,5 +1,5 @@
-"""Tests of the proper-noun inventory: the name tables read from the real FDTXT.DAT and the
-authored identifiers.
+"""Tests of the proper-noun inventory: the name tables read from the real FDTXT.DAT, the name
+lists of the knowledge base and the authored identifiers.
 
     python tools/proper_noun_inventory/test_proper_noun_inventory.py [-k NAME]
 """

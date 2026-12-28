@@ -12,10 +12,10 @@ assets/text/global_text.md, "以索引公式定位的名稱表"):
     job        job_id + 0x96        (job_id 0x00..0x1C)
     item       item_id + 0xB5       (item_id 0x00..0xD6)
     spell      spell_id + 0x1B9     (spell_id 0x00..0x23)
-    chapter_title    chapter_index + 0x202
-    chapter_subtitle chapter_index + 0x226
-The pages *between* the tables (e.g. 0x21..0x44) are also dumped under
-"gap_pages" so nothing named is silently skipped.
+    chapter_title    chapter_id + 0x202   (chapter_id 0x00..0x1D; page 0x202 is the empty-slot label)
+    chapter_subtitle chapter_id + 0x226   (chapter_id 0x00..0x1D)
+The pages between the first and the last table that belong to no table (e.g. 0x19A..0x1B8)
+are written under "gap_pages" when they have text.
 
 FDTXT container layout (resource_info/fdtxt.md): 6-byte magic "LLLLLL",
 35 u32 entry offsets at +6 (last = file size), each entry starts with
@@ -39,9 +39,8 @@ OUT_DIR = REPO / "workspace" / "proper_noun_inventory"
 MAGIC = b"LLLLLL"
 OFFSET_COUNT = 35
 END = 0xFFFF
-# opcode values 0xFFEC..0xFFFE are control codes; their arg counts come from
-# resource_info/fdtxt.md (opcode table). Names never contain them except END,
-# so any other control code inside a name page is reported, not decoded.
+# Values 0xFFEC..0xFFFE are control codes (opcode table in resource_info/fdtxt.md). Names never
+# contain them, so a control code inside a page is reported, not decoded.
 CONTROL_MIN = 0xFFEC
 
 TABLES = [
