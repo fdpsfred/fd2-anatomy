@@ -15,7 +15,7 @@ commit：dcd57424f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| build.py 產生全部輸出，約一分鐘 | repo tools/t108_86box/build.py:103-118；run 沒有重跑 `python tools/t108_86box/build.py`：輸出是交給使用者在 86Box 上執行的檔案，不能覆蓋。改看現有輸出的時間，從建立資料夾到 CHECKB.EXE 完成是 56 秒，五個輸出檔都在。之後 build.py 只改過一行註解（commit c72fc2a82） | 保留 | |
+| build.py 產生全部輸出，約一分鐘 | repo tools/t108_86box/build.py:103-118；run 在暫存 worktree 執行 `python tools/t108_86box/build.py`，exit 0，58 秒，印出五個輸出檔 | 保留 | |
 | build.py 需要 DOSBox-X、Watcom 與 git 歷史，原始碼取自 395221d7c | repo tools/t108_86box/build.py:23,44,54,92,108-109；commit 395221d7c；commit 15d32073d | 修改 | 原來只在測試那一列寫需要 DOSBox-X 與 Watcom；沒有這個 commit 時 `git archive` 會失敗，所以補上 |
 | ftst_fault.py 比較的內容與需要的套件 | repo tools/t108_86box/ftst_fault.py:14-16,68-76,98-119；run `python tools/t108_86box/ftst_fault.py`，exit 0，約 5 秒：三個執行檔各 40007 列都與算式相同，最小 2。`FTST` 錯誤時原版 34，GAMEA 與 GAMEB 都是 0 | 修改 | 原來只寫比較 `FTST` 結果錯誤時的 count；腳本也檢查正確時的長度，並補上需要的套件 |
 | check.c 印出並附加到 CHECK.TXT | repo tools/t108_86box/check.c:49-60,140-170 | 修改 | 原來三個 .c 寫在同一列，都說「結果寫進 CHECK.TXT」；寫檔的只有 check.c |
@@ -26,7 +26,7 @@ commit：dcd57424f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 三個指令 | repo tools/t108_86box/build.py:7,121-122；repo tools/t108_86box/ftst_fault.py:6,122-123；repo tools/t108_86box/test_build.py:2,74-75；run `python tools/t108_86box/ftst_fault.py`，exit 0。另外兩個會覆蓋使用者還要用的輸出，沒有重跑 | 修改 | 原來沒有列出指令 |
+| 三個指令 | repo tools/t108_86box/build.py:7,121-122；repo tools/t108_86box/ftst_fault.py:6,122-123；repo tools/t108_86box/test_build.py:2,74-75；run `python tools/t108_86box/ftst_fault.py`，exit 0。另外兩個會覆蓋輸出，在暫存 worktree 執行：`build.py` exit 0，`test_build.py` 3 項 OK、76 秒 | 修改 | 原來沒有列出指令 |
 
 ## L21-30 8:a12eef01b1b0
 
