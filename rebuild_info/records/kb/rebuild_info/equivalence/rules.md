@@ -44,13 +44,15 @@ commit：941e4d48b
 | 認定的證據是 `tools/timing/` 列出的畫格迴圈 | repo tools/timing/FrameLoops.java:7-8,49-51；repo tools/timing/output.md:41-43 | 修改 | 原來只寫等 BIOS tick 的迴圈；工具也列出等 DOS 時間（CRT 的 `delay()`）的 |
 | 化簡為 >>7 會改變指令數 | ghidra 0x2FC67-0x2FC73 fd2_blit_scaled_town_picture；commit a1956966e | 保留 |  |
 
-## L53-56 4:e0526900ea67
+## L53-56 4:025b9af90b60
+
+commit：be492d71e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 原版的有號 /128 是 6 條指令 | ghidra 0x2FC67-0x2FC73 fd2_blit_scaled_town_picture | 保留 |  |
-| 過場 0.93 秒縮到 0.80 秒，短於約 0.9 秒的腳步聲 | commit a1956966e；data FDOTHER.DAT[31] | 修改 | 補上是當時量到的數字 |
-| src/ 保留有號除法 | src src/gfx/blittile.c:286-325 fd2_blit_scaled_town_picture；src src/include/gfx.h:498 | 保留 |  |
+| 過場 0.93 秒縮到 0.80 秒，短於約 0.9 秒的腳步聲 | commit a1956966e；data FDOTHER.DAT[31] | 修改 | 補上是實測的數字 |
+| src/ 保留有號除法 | src src/gfx/blittile.c:286-323 fd2_blit_scaled_town_picture；src src/include/gfx.h:498 | 保留 |  |
 
 ## L58-61 4:9142bf70ff52
 

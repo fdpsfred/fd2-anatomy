@@ -33,11 +33,13 @@ commit：c3610b4c7
 | A～G 各列的症狀、根因與 commit | commit e8dc10e；commit 329ca2a；commit 4ca8ad0；commit a9b772e；commit a195696；commit f44a0a1；commit 15d32073；commit 395221d7 | 修改 | B 的法術名稱原寫「炙焰刀」，正名是熾炎刀；E 原寫 `fd2_load_dat_resource` 自己寫死位址，實際是呼叫它的程式 |
 | H 的 commit | commit 68bddc104 | 修改 | 原寫 `0c3ffe12`，這個 commit 不存在 |
 
-## L32-32 1:63a6f24ad6da
+## L32-32 1:681bad297bb6
+
+commit：be492d71e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 開場黑畫面停住由 B 與 E 的修正連帶解決 | commit c1af615cd | 保留 |  |
+| 開場黑畫面停住的原因屬於 B 與 E | commit c1af615cd | 修改 | 原寫修正之後就不再發生，是過程；只留原因 |
 
 ## L36-44 6:c93464ab80b0
 

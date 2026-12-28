@@ -8,7 +8,7 @@
 |---|---|
 | Watcom C/C++ 9.5a | 預設位置是 `%USERPROFILE%\Documents\WATCOM_9.5_series\WATCOM_9.5a`，放在別處時把環境變數 `WATCOM` 設成它的路徑。不必加進 Windows 的 `PATH`。必須是這一版，因為重建版直接連結它的 C 執行期程式庫，而原版用的就是 9.5a 的（[`fid_match.md`](crt/fid_match.md)）。 |
 | DOSBox-X | 執行檔 `dosbox-x` 要在 `PATH` 上，或位於 `C:\DOSBox-X\dosbox-x.exe`。編譯與連結都在它裡面執行，下面的建置與測試以 `-silent` 執行，不必操作。 |
-| Python 3 | 另外要安裝套件 `capstone`，建置最後的組語逐條比對關卡會用到。 |
+| Python 3.12 以上 | 另外要安裝套件 `capstone`，建置最後的組語逐條比對關卡會用到。 |
 | 遊戲檔 | 合輯版的完整遊戲檔放在 `fd2_game_files/`，包括未修改的原版 `FD2.EXE`。repo 不含這些檔案。 |
 | `fd2_game_files/FD2.LE` | 從原版 `FD2.EXE` 取出的 LE 模組，遊戲本身沒有附這個檔；兩者的關係見 [`le_layout.md`](link/le_layout.md#fd2exe-包裝)。Ghidra 載入的是它，組語逐條比對關卡也讀它。 |
 | Ghidra | 開著 `FD2.LE`，並由 Ghidra MCP 在 127.0.0.1:8089 服務。組語逐條比對關卡從這裡讀原版函式的名稱與範圍。 |

@@ -18,10 +18,13 @@ commit：61068403e
 | DOSBox-X 在 `PATH` 上或位於 `C:\DOSBox-X\dosbox-x.exe` | repo tools/dosbox_slots/dosbox_slots.py | 修改 | 原來只寫 `PATH`，沒有提到固定位置也找得到 |
 | 編譯與連結在 DOSBox-X 內以 `-silent` 執行 | repo tools/fd2_build/build_fd2.py；repo tools/fd2_play/build_replay.py；repo tools/fd2_play/run_play.py | 修改 | 原寫「建置／測試腳本一律 `-silent`」；重建音效程式庫的播放測試要有音效卡，會開視窗，所以限定在本文的建置與測試 |
 
-## L11-14 4:f85ef05c4277
+## L11-14 4:5f92be4b3f34
+
+commit：be492d71e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
+| 需要 Python 3.12 以上 | repo tools/dialog_speakers/evidence.py:49；repo tools/shared_cache/test_shared_cache.py；repo tools/asm_align/test_asm_align.py；run 以 Python 3.12.11 編譯 `tools/` 與 `tests/` 的全部 `.py`，沒有語法錯誤；run 以 vermin 逐檔檢查，最低版本是 3.12 | 修改 | 原寫 Python 3；f-string 中重複使用同一種引號與 `shutil.rmtree` 的 `onexc` 都要 3.12 |
 | 需要 Python 套件 `capstone` | repo tools/asm_align/asm_align.py；repo tools/compiler_id/omf.py | 修改 | 原來沒有提，缺少它時建置最後的關卡無法執行 |
 | 遊戲檔放在 `fd2_game_files/`，原版檔名是 `FD2.EXE`，repo 不含 | data FD2.EXE+0x0；repo .gitignore | 修改 | 原寫原版檔名是 `~FD2.EXE`，資料夾中沒有這個檔 |
 | 需要 `FD2.LE`，它是 `FD2.EXE` 的 LE 模組，由關卡與 Ghidra 使用 | data FD2.LE+0x0；data FD2.EXE+0x28b8；repo tools/asm_align/asm_align.py；repo rebuild_info/link/le_layout.md | 修改 | 原來沒有提到這個檔要自己準備 |

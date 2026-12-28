@@ -51,7 +51,7 @@ pool 分類見 `pool_classification.md`，呼叫慣例見 `watcom_abi.md`。
 `tools/timing/` 列出的「這個函式在哪些等 BIOS tick 或 DOS 時間（CRT 的 `delay()`）的畫格迴圈中被呼叫」。
 
 實證（進入商店的腳步聲被對話音效打斷）：`fd2_blit_scaled_town_picture` 的縮放除法若編成 `>>7`（2 條指令）而不是原版的有號
-`/128`（6 條指令，0x2FC67～0x2FC73），每個像素少約 4 條指令，當時量到過場從約 0.93 秒縮到約 0.80 秒，短於固定約 0.9 秒的
+`/128`（6 條指令，0x2FC67～0x2FC73），每個像素少約 4 條指令，實測過場從約 0.93 秒縮到約 0.80 秒，短於固定約 0.9 秒的
 腳步聲（由音效卡 DMA 依真實時間播放，不隨 DOSBox 的 cycles 改變），下一個音效的 `AIL_stop_sample` 就把腳步聲切掉。`src/gfx/blittile.c` 的
 `fd2_blit_scaled_town_picture` 因此保留有號除法（`/ SCALED_BLIT_FP_PIXEL`，除數 128）。詳見 `../build_test/playtest_bugs.md` D 類。
 
