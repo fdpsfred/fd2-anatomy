@@ -36,17 +36,11 @@ Inputs (live or live-derived; no KB hardcoded values):
   - workspace/ail_extract/raw/ail_data_owners.json
                                                  (addr -> {name, owners[]})
 
-Per [[feedback_no_kb_hardcoded_values]]: no hardcoded address ranges /
-counts. All ownership comes from a live Ghidra Java-script xref walk
-written to raw/ail_data_owners.json by the dump_ail_data_owners inline
-script (see workspace/ail_extract/audit/stale_audit_report.md for the
-trigger conditions to re-dump).
+No address ranges or counts are hardcoded. All ownership comes from a live Ghidra Java-script xref walk
+written to raw/ail_data_owners.json by dump_ghidra_supplements.py.
 
-Per [[feedback_script_review_then_test]]: assert invariants at the end
-(see Validation section). HARD-FAIL on any.
-
-Per [[feedback_per_item_progress_display]]: for N≥20 work, print n/N
-progress lines while emitting fn_objs.
+The invariants of the result are asserted at the end (see the Validation section);
+any violation ends the script. The number of finished fn_objs is printed as n/N.
 """
 from __future__ import annotations
 

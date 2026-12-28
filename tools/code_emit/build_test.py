@@ -5,16 +5,12 @@ build_test.py - the unit test gate: build and run the unit tests.
 Runs the DOSBox-X compile + link + run of src/ + tests/ and prints a structured
 JSON verdict.
 
-IMPORTANT (per project owner): there is NO DOSBox-X stale-cache problem and NO
-DPMI-OOM problem. Earlier "two-stage session / copy-delete-rename / sleep"
-workarounds were misdiagnoses; the real cause was reading output before the
-DOSBox-X compile+run had finished. A finished run leaves tests/OUT/DONE.TXT. This
-script: clean -> launch -> poll until DONE.TXT appears, DOSBox-X exits, the test
-heartbeat stalls or --timeout passes -> parse BUILD.OUT + TEST.OUT.
+The output files may only be read after the DOSBox-X run has finished; a finished run leaves
+tests/OUT/DONE.TXT. This script: clean -> launch -> poll until DONE.TXT appears, DOSBox-X
+exits, the test heartbeat stalls or --timeout passes -> parse BUILD.OUT + TEST.OUT.
 
-v1: always does a clean FULL rebuild (clears tests/OUT/ first, all but the game files) for maximum
-determinism. --changed is recorded for a future incremental mode but ignored
-for compilation in v1.
+Every run is a full rebuild: it clears tests/OUT/ first, all but the game files. --changed is
+only copied into the JSON; it does not change what is compiled.
 
 Paths via pathlib; the actual build still needs the
 Windows DOSBox-X + Watcom toolchain. tests/dosbox.conf is a TEMPLATE: each run
@@ -206,7 +202,7 @@ def diagnostics(lines):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--changed", default="",
-                    help="comma-separated changed paths (recorded; v1 ignores for compile)")
+                    help="comma-separated changed paths (copied into the JSON; everything is compiled)")
     ap.add_argument("--timeout", type=int, default=300, help="backstop max seconds (compile-phase hang only; run-phase hang fires far sooner)")
     ap.add_argument("--poll", type=int, default=2, help="poll interval seconds")
     ap.add_argument("--hang-stall", type=int, default=20,

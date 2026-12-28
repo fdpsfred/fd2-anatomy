@@ -12,10 +12,9 @@ Usage:
                      and unknown (category='ail_internal_mid_fn_label') are written.
   For unknown_other: synth(verdict='unknown'), unknown(category=given).
 
-Per [[feedback_strict_one_at_a_time]] + [[feedback_ail_fixup_synth_per_item]]: this
-script writes exactly ONE site's records. Do not call it in a loop from a wrapper
-to bulk process; each invocation must correspond to a separate Ghidra MCP
-verification round in its own user-facing message.
+This script writes exactly ONE site's records. The verdict is a judgement about that
+site, made from its assembly in Ghidra; never call the script from a loop that derives
+verdicts by rule.
 """
 import argparse
 import json

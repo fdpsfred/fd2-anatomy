@@ -1,4 +1,4 @@
-"""The units of the universe classification (stage 1), their order and which are already committed.
+"""The units of the universe classification, their order and which are already committed.
 
     python tools/classify_run/plan.py [--out DIR]
 
@@ -9,7 +9,7 @@ workspace/classify_run/plan/, must be inside workspace/):
 1. the roll-call of rebuild_info/records/ (tools/rollcall/ with --overlap and --transcribed,
    collected afresh into rollcall/); any failure stops the plan;
 2. the shared tails the roll-call lists with keys to judge (only_closed_facts "no"): the owner and
-   every entrant of each become one --group (implementation ticket 08's decision);
+   every entrant of each become one --group, so that one judge decides them together;
 3. tools/worklist/ with those groups into worklist/ (its checks must pass);
 4. units.wf.js: a workflow script that returns the units of worklist/units.tsv in processing order
    (n, unit, level, members, deps), the units already committed (unit.py done), the worklist

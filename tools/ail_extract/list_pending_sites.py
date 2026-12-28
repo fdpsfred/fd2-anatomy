@@ -1,7 +1,6 @@
 """Compute pending worklist sites = pcrel32_worklist - ail_fixups_synth.
 
-Per [[feedback_kb_writing_rules]] / [[feedback_audit_source_of_truth]]：避免引入
-獨立 hole list 檔案（會與 worklist / synth drift），改在需要時即時 derive。
+待判斷的清單每次由這兩個檔案算出，不另存一份，因為另存的清單會與它們不一致。
 
 Pending site 定義 = 出現在 pcrel32_worklist.jsonl 但 inst_addr 未在
 ail_fixups_synth.jsonl 出現過的 site。

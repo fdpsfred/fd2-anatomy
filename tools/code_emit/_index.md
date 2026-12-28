@@ -9,7 +9,7 @@
 | [`build_test.md`](build_test.md) | 上面兩支工具的用法與判定規則 |
 | `test_unit_scope.py` | `unit_scope.py` 的測試 |
 | `test_build_test.py` | `build_test.py` 讀取建置訊息的測試（不開 DOSBox-X） |
-| `data/emit_issues.json` | 從 Ghidra 寫出 `src/` 時，逐函式記下的等價性疑慮與沒有寫單元測試的理由，以函式位址為鍵。只當歷史紀錄：有些名稱與說明已經和現在的 `src/`、工具不同，不能當成現況。`open_issues.md` 與 `tests/testglob.c` 引用它 |
+| `data/emit_issues.json` | 從 Ghidra 寫出 `src/` 時，逐函式記下的等價性疑慮與沒有寫單元測試的理由，以函式位址為鍵。只當歷史紀錄：有些名稱與說明已經和現在的 `src/`、工具不同，不能當成現況。`open_issues.md` 引用它 |
 | `data/routing.json` | 寫出 `src/` 時每個函式預定放進哪個原始檔的歷史紀錄。現況在 `src/` 搜尋函式名 |
 | [`data/routing.md`](data/routing.md) | `routing.json` 的欄位，以及它與 `src/` 現況的差異 |
 

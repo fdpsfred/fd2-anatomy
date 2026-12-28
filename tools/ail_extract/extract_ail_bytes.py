@@ -1,11 +1,9 @@
 """Extract AIL function / data bytes from FD2.LE.
 
-Per [[feedback_no_kb_hardcoded_values]]: LE layout (object base / file offset /
-file_size / virtual_size) is derived dynamically by importing the existing
-`tools/program_analysis/data_audit/parse_le_fixup.py` helpers. No constants
-from `rebuild_info/link/le_layout.md` are hardcoded here.
-
-Per [[feedback_script_review_then_test]]: see test_extract_ail_bytes.py.
+The LE layout (object base / file offset / file_size / virtual_size) is read from the
+LE header with the helpers of `tools/program_analysis/data_audit/parse_le_fixup.py`; no
+constants from `rebuild_info/link/le_layout.md` are hardcoded here.
+test_extract_ail_bytes.py checks the output.
 
 Inputs:
   - `fd2_game_files/FD2.LE` (primary binary)

@@ -1034,8 +1034,8 @@ class CodeData(unittest.TestCase):
 
 # ---------------------------------------------------------------- vs the original --------
 # data symbols known to be the same as the original's, byte by byte
-TICKET73_DATA = ["data_fd2_battle_item_effect_table", "data_fd2_ui_password_answer_table",
-                 "data_fd2_battle_teleport_dest_world_x", "data_fd2_battle_teleport_dest_world_y"]
+SAME_DATA = ["data_fd2_battle_item_effect_table", "data_fd2_ui_password_answer_table",
+             "data_fd2_battle_teleport_dest_world_x", "data_fd2_battle_teleport_dest_world_y"]
 
 
 class VsOriginal(unittest.TestCase):
@@ -1047,9 +1047,9 @@ class VsOriginal(unittest.TestCase):
         cls.B = load(cls.dir, "HEAD")
         cls.O = C.Original()
 
-    def test_ticket73_symbols_same(self):
-        res = C.vs_original(self.B, self.O, TICKET73_DATA)
-        self.assertEqual([v for _, v, _ in res], ["same"] * len(TICKET73_DATA), res)
+    def test_symbols_known_to_be_the_same(self):
+        res = C.vs_original(self.B, self.O, SAME_DATA)
+        self.assertEqual([v for _, v, _ in res], ["same"] * len(SAME_DATA), res)
         # the compared length is Ghidra's item; a symbol without pointers is checked again as the
         # plain bytes of the two images
         for k, _, d in res:
@@ -1062,7 +1062,7 @@ class VsOriginal(unittest.TestCase):
 
     def test_byte_and_pointer_mutations(self):
         B, O = self.B, self.O
-        k = TICKET73_DATA[0]
+        k = SAME_DATA[0]
         lo, _ = B.data[k]
         _, ln = O.length[k]
         fixbytes = {p for s in B.fixups_in(lo, lo + ln) for p in range(s, s + 4)}
@@ -1101,7 +1101,7 @@ class VsOriginal(unittest.TestCase):
             struct.pack_into("<I", img, s, t)
 
     def test_cli(self):
-        self.assertEqual(C.main(["vs-original", str(self.dir)] + TICKET73_DATA
+        self.assertEqual(C.main(["vs-original", str(self.dir)] + SAME_DATA
                                 + ["--tag", "test_vs_original"]), 0)
         self.assertEqual(C.main(["vs-original", str(self.dir), "no_such_symbol_anywhere"]), 2)
 

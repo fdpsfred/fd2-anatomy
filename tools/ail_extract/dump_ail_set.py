@@ -1,10 +1,7 @@
 """Consolidate Ghidra raw dumps into AIL inventory.
 
-Per [[feedback_no_kb_hardcoded_values]]: no hardcoded address ranges or counts.
-All AIL ownership data is from Ghidra (live symbol table + xref walk).
-
-Per [[feedback_script_review_then_test]]: must be reviewed + tested before
-its output is trusted; see test_dump_ail_set.py.
+No address ranges or counts are hardcoded: all AIL ownership data is from Ghidra
+(live symbol table + xref walk). test_dump_ail_set.py checks the output.
 
 Inputs (Ghidra dumps written to `workspace/ail_extract/raw/` by
 dump_ghidra_supplements.py):

@@ -1,11 +1,11 @@
-"""One processing unit of the universe classification (stage 1): its to-do list, its roll-call and its commit.
+"""One processing unit of the universe classification: its to-do list, its roll-call and its commit.
 
     python tools/classify_run/unit.py todo   --unit U --members F1,F2,...
     python tools/classify_run/unit.py check  --unit U --members F1,F2,...
     python tools/classify_run/unit.py commit --unit U --members F1,F2,... --n n --total N --summary TEXT [--redo]
     python tools/classify_run/unit.py done
 
-Stage 1 gave one unit (a function or a group, tools/worklist/) to one judge; every unit is committed
+The classification gave one unit (a function or a group, tools/worklist/) to one judge; every unit is committed
 now. This tool gives the judge what the roll-call needs from the unit and nothing else; it never
 writes or changes a record. tools/rewrite_run/ and tools/data_design/unit.py import commit_lock
 (and UNIT_NAME, attribution) from here:

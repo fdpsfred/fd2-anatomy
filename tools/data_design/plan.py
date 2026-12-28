@@ -51,7 +51,7 @@ Into the emptied output directory (default workspace/data_design/plan/, inside w
   units/<unit>/followups.tsv    n text -- the stage-1 follow-ups the unit list assigns to it
   units.tsv                     n unit committed -- every unit of the list (unit.py checks the
                                 destinations of released keys against it)
-  followup_suggestions.tsv      n units why text -- for every follow-up of ticket 32 that no unit
+  followup_suggestions.tsv      n units why text -- for every follow-up of this design that no unit
                                 lists: the units whose ranges hold an address its text names or
                                 whose name: seed is a data_fd2_ name it names (a suggestion only)
   uncovered_records.tsv         vocabulary-class records no committed record claims and no unit lists
@@ -62,8 +62,8 @@ Into the emptied output directory (default workspace/data_design/plan/, inside w
 
 A committed unit (trailer Data-Object) that is not in UNITS.tsv stops the plan, unless a later
 commit deleted its record. Every follow-up of
-ticket 32 in .scratch/.../phase1_followups.tsv that no unit lists is printed (assign
-each one in the unit list). Nothing here judges, claims or designs anything.
+this design (DESIGN_FOLLOWUPS) in .scratch/.../phase1_followups.tsv that no unit lists is printed
+(assign each one in the unit list). Nothing here judges, claims or designs anything.
 """
 from __future__ import annotations
 
@@ -87,13 +87,16 @@ R = dr.rollcall
 REPO = U.REPO
 WORK = U.WORK / "plan"
 FOLLOWUPS = REPO / ".scratch" / "src-ghidra-refine-run" / "phase1_followups.tsv"
+# the value in the `tickets` column of FOLLOWUPS that gives a follow-up to the data-object design (the
+# column holds the numbers of the issues in .scratch/src-ghidra-refine-run/issues/ that take it up)
+DESIGN_FOLLOWUPS = "32"
 UNIT_COLS = ("unit", "seeds", "followups", "note")
 SEED = re.compile(r"^(?P<kind>struct|name):(?P<ident>[A-Za-z_]\w*)$"
                   r"|^(?P<range>range):(?:(?P<space>[A-Za-z_.][\w.]*)::)?(?P<lo>[0-9a-f]{8})-(?P<hi>[0-9a-f]{8})$"
                   r"|^(?P<param>param):(?P<func>[A-Za-z_]\w*)#(?P<k>\d+)$"
                   r"|^(?P<val>value):0x(?P<value>[0-9a-f]+)$"
                   r"|^(?P<rest>rest):(?P<path>[\w./-]+\.c)$")
-# the sizes above which a unit is too much for one designer (ticket 32): plan.py prints such units
+# the sizes above which a unit is too much for one designer: plan.py prints such units
 MAX_REQUIRED = 600
 MAX_GHIDRA = 150
 # candidate classes: the vocabulary classes and the classes whose target names a data object
@@ -478,7 +481,7 @@ def plan(units_file: Path, out: Path) -> dict:
     recs = res.rres.recs
     key_lists = read_key_lists(units_file, units, recs)
     fu_rows = {int(r["n"]): r for r in R.universe.read_tsv(FOLLOWUPS)}
-    mine = {n for n, r in fu_rows.items() if "32" in r["tickets"].split(",")}
+    mine = {n for n, r in fu_rows.items() if DESIGN_FOLLOWUPS in r["tickets"].split(",")}
     assigned = set()
     access = Access(f)
     found = find_candidates(f, recs, units, key_lists, res.claims, access, released)
@@ -512,7 +515,8 @@ def plan(units_file: Path, out: Path) -> dict:
             if n not in fu_rows:
                 raise SystemExit(f"unit {u['unit']}: follow-up {n} is not in {FOLLOWUPS}")
             if n not in mine:
-                raise SystemExit(f"unit {u['unit']}: follow-up {n} is not one of ticket 32")
+                raise SystemExit(f"unit {u['unit']}: follow-up {n} is not given to this design (tickets column "
+                                 f"without {DESIGN_FOLLOWUPS})")
             assigned.add(n)
         R.write_tsv([{"n": str(n), "text": fu_rows[n]["text"]} for n in u["followups"]], ("n", "text"),
                     d / "followups.tsv")
@@ -565,7 +569,7 @@ def main(argv: list[str]) -> int:
         sg = d["suggestions"]
         one = sum(1 for s in sg if s["units"] and "," not in s["units"])
         none = sum(1 for s in sg if not s["units"])
-        print(f"follow-ups of ticket 32 no unit lists ({len(d['unassigned_followups'])}): "
+        print(f"follow-ups of this design no unit lists ({len(d['unassigned_followups'])}): "
               + ",".join(map(str, d["unassigned_followups"]))
               + f"\n  suggestions (followup_suggestions.tsv): one unit {one}, several {len(sg) - one - none}, none {none}")
     c = d["uncovered"]

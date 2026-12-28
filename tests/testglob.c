@@ -1,5 +1,13 @@
 /*
- * testglob.c — Fake global definitions for all test suites
+ * testglob.c -- what TEST.EXE links besides src/ and the test suites: the heartbeat of
+ * build_test.py, stand-ins for the sound library (the AIL_* functions; TEST.EXE is linked
+ * without ailv3.lib), the probe sprites and the compositor fixture of blitprob.h, and
+ * stand-ins for game functions with the globals that record their calls or set their results.
+ *
+ * tests/test.lnk lists testglob.obj behind the objects of src/. For a name that src/ defines
+ * too, wlink therefore keeps the definition of src/ and prints "redefinition of X ignored":
+ * such a stand-in never runs, and the globals only it writes keep their initial values. Some
+ * of the g_* globals are written by no code at all; tests/table/table.c declares a part of them.
  */
 #include "fd2.h"
 #include "blitprob.h"
@@ -27,67 +35,32 @@ void test_heartbeat(const char *name)
 runtime_char  g_test_rc_array[8];
 void fd2_execute_offensive_targeted_spell(int a, int b, int c, int d) { }
 void fd2_execute_offensive_full_screen_flash_spell(int a, int b, int c, int d) { }
-/* fd2_execute_variant_b_heal_cast: now emitted for real in src/spell/spellcin.c;
- * its former no-op stub here was removed. */
 void fd2_cast_ap_boost_spell(int a, int b, uint8 *c) { }
 void fd2_cast_dp_boost_spell(int a, int b, uint32 c) { }
 void fd2_cast_speed_boost_spell(uint32 a, uint32 b, uint32 c) { }
-/* fd2_cast_earthquake_spell_with_screen_shake / fd2_cast_screen_wide_spell_with_fade /
- * fd2_cinematic_place_spawn_group_with_white_flash / fd2_execute_variant_b_heal_cast:
- * no-op stubs retained here; the real bodies (where emitted) supersede them at link. */
 void fd2_cast_earthquake_spell_with_screen_shake(uint32 a, uint32 b, uint32 c, uint8 *d) { }
 void fd2_cast_screen_wide_spell_with_fade(uint32 a, uint32 b, uint32 c, int d) { }
 void fd2_cinematic_place_spawn_group_with_white_flash(uint32 a, uint32 b, uint32 c) { }
 void fd2_execute_variant_b_heal_cast(int a, int b, int c, int d) { }
-/* crt_equivalent_matherr_default_return_zero @ 0x4d8ea is now emitted as
- * the real "return 0" primitive in src/crt/crt.c; its earlier link-only stub
- * and the g_matherr_return_zero_entered counter have been removed. The thunk
- * tests now observe the thunk's return value (0, produced by the real
- * primitive) directly. */
 int g_play_sfx_with_handle_calls = 0;
 int g_dlg_blink_calls = 0;
-/* Per-invocation counter for the real fd2_play_sfx_sample_from_bank
- * (src/audio/audio.c). Defined here ahead of the AIL_stop_sample spy that
- * increments it; see the relocation note near the removed stub below for the
- * handle-based routing rationale. */
+/* Calls of AIL_stop_sample with sample handle 1 (see AIL_stop_sample below). */
 int g_play_sfx_sample_from_bank_calls = 0;
-/* SFX-id capture log: fd2_animate_spell_impact_per_target's per-spell SFX
- * dispatch chain is the highest-risk control flow in that function, so its
- * test pins the exact sequence of fired SFX ids (arg b) per frame. Additive:
- * existing tests only read g_play_sfx_with_handle_calls. */
+/* Samples given to the sound library: the id of the last, their count, the first 64 ids. */
 int    g_sfx_last_id = 0;
 int    g_sfx_id_count = 0;
 int    g_sfx_id_log[64];
-/* Additive arg-capture for fd2_stop_and_free_spell_sfx_bank's test: it must
- * forward the bank handle (arg a) and the trailing flag (arg c). Existing tests
- * only read g_sfx_last_id / g_play_sfx_with_handle_calls, so adding these is
- * non-breaking. */
+/* The last sample address and the last loop count given to the sound library. */
 uint32 g_sfx_last_arg_a = 0;
 int    g_sfx_last_arg_c = 0;
-/* Additive: captures the AIL sample handle (slot) the real player programmed, so
- * fd2_play_sfx_sample_from_bank's direct test can assert it drives slot 1
- * (data_fd2_audio_sfx_sample_handle_1) rather than slot 0. Non-breaking: existing
- * tests don't read it. */
+/* The sample handle the last address was given to. */
 uint32 g_sfx_last_handle = 0;
-/* fd2_play_sfx_with_handle is now a real emitted function (src/audio/audio.c);
- * its former counting stub here was removed. The SFX spy seam relocates one
- * level down into the AIL_* sample stubs the real player drives, mirroring the
- * fd2_blit_rectangle -> fd2_composite_battle_tile_map relocation done earlier.
- *
- * The real player runs its three audio gates, then unconditionally calls
- * AIL_stop_sample once per invocation (both the stop-only sfx_id==-1 path and
- * the normal play path) -> that is the host-observable per-call counter
- * (g_play_sfx_with_handle_calls / g_dlg_blink_calls). On the normal path it
- * then calls AIL_set_sample_address(handle, base+off(id), end(id)-off(id)):
- * a sfx bank whose per-id offsets give length == sfx_id lets the spy read the
- * id back. The spy
- * therefore records the recovered sfx id in g_sfx_last_id / g_sfx_id_log (the
- * captured length) and the resolved sample start in g_sfx_last_arg_a. The
- * loop_count argument is recovered from AIL_set_sample_loop_count
- * (g_sfx_last_arg_c).
- *
- * Gate note: a caller test that wants the SFX to actually fire must enable the
- * two driver flags + clear the cinematic flag. */
+/* fd2_play_sfx_with_handle and fd2_play_sfx_sample_from_bank (src/audio/audio.c) reach the
+ * AIL_* sample stand-ins below when the sound driver and sound effects are on and no scripted
+ * cinematic runs. Each call then makes one AIL_stop_sample call, which counts it. Unless it
+ * only stops the sound, it passes AIL_set_sample_address the bank address plus the sample's
+ * offset, and the difference of the next offset and the sample's: with a bank in which every
+ * sample is as long as its id, the length recorded here is the id. */
 int g_ail_stop_sample_calls = 0;
 int g_ail_init_sample_calls = 0;
 int g_ail_set_sample_addr_calls = 0;
@@ -95,10 +68,7 @@ int g_ail_start_sample_calls = 0;
 void AIL_stop_sample(HSAMPLE sample)
 {
     g_ail_stop_sample_calls++;
-    /* Route the per-invocation counter to the right player by the handle the
-     * real function passed: slot 1 (handle_1) is fd2_play_sfx_sample_from_bank;
-     * everything else (slot 0 / handle_0) is fd2_play_sfx_with_handle, which the
-     * dialog typewriter and most callers drive. */
+    /* handle 1 is fd2_play_sfx_sample_from_bank's, any other fd2_play_sfx_with_handle's */
     if (sample == data_fd2_audio_sfx_sample_handle_1) {
         g_play_sfx_sample_from_bank_calls++;
     } else {
@@ -111,8 +81,8 @@ void AIL_set_sample_address(HSAMPLE sample, unsigned int start, unsigned int len
 {
     g_ail_set_sample_addr_calls++;
     g_sfx_last_handle = (uint32)sample;   /* slot/handle programmed     */
-    g_sfx_last_arg_a = start;     /* bank base (entry off==0)  */
-    g_sfx_last_id = (int)len;     /* sfx id    (entry end==id) */
+    g_sfx_last_arg_a = start;     /* bank base + offset */
+    g_sfx_last_id = (int)len;     /* the id (length == id) */
     if (g_sfx_id_count < 64) {
         g_sfx_id_log[g_sfx_id_count] = (int)len;
     }
@@ -124,27 +94,6 @@ void AIL_set_sample_loop_count(HSAMPLE sample, unsigned int count)
     g_sfx_last_arg_c = (int)count;
 }
 void AIL_start_sample(HSAMPLE sample) { (void)sample; g_ail_start_sample_calls++; }
-/* Chapter 10 end scene char placement tables (data segment @ 0x52113 /
- * 0x5211E). Real binary bytes until the data segment is emitted;
- * fd2_chapter_10_end copies each 11-byte table into an on-stack placement block
- * and places chars 0..0xA at those tiles. X/Y are battle-tile coords; chapter
- * 10 has no facing table (the handler writes the inline fixed facing value 2
- * into runtime_char.facing of every placed char). */
-/* data_fd2_chapter_ch10_end_scene_char_pos_x_table now has its real const
- * definition in src/table/chtab.c (emitted), so no stand-in here. */
-/* data_fd2_chapter_ch10_end_scene_char_pos_y_table now has its real const
- * definition in src/table/chtab.c (emitted), so no stand-in here. */
-/* Chapter 12 end scene char placement tables (data segment @ 0x52129 /
- * 0x52137 / 0x52145). Real binary bytes until the data segment is emitted;
- * fd2_chapter_12_end copies each 14-byte table into an on-stack placement block
- * and places chars 0..0xD. X/Y are battle-tile coords, facing is sprite
- * direction (0..3). */
-/* fd2_play_rising_pre_cast_effect and fd2_play_variant_b_slide_pre_effect are
- * now real emitted functions (src/spell/spellcin.c); their former stubs were
- * removed. Both are pure VGA/VRAM cinematic workers whose behavior is deferred
- * to Phase 9 (see tests/spell/spellcin.c header). Their callees
- * fd2_render_circle_anim_row and fd2_render_filled_circle_band_anim (graphics,
- * not yet emitted) are stubbed here so spellcin.obj links. */
 void fd2_render_circle_anim_row(int cx, int cy, int r, int scale_num,
                                 int start_row, int end_row,
                                 uint8 *palette_remap_src) {
@@ -158,18 +107,8 @@ void fd2_render_filled_circle_band_anim(int cx, int cy, int r, int start_row,
 }
 void fd2_play_rising_pre_cast_effect(int a, int b, int c) { }
 void fd2_play_variant_b_slide_pre_effect(int a, int b) { }
-/* The four warp sub-animations (fd2_animate_warp_teleport_char,
- * fd2_animate_warp_portal_open_at, fd2_animate_warp_light_rise,
- * fd2_animate_warp_light_fade_out) are in src/spell/spellcin.c and need no stub. */
-/* fd2_restore_map_sprite_cache_from_tmp: slated for src/rsrc/rsrc.c (not yet
- * emitted). The non-scripted cleanup path of fd2_play_full_combat_cinematic
- * reaches it, but the anicine.c unit tests exercise only the scripted path
- * (which skips cleanup), so a noop stub suffices here. */
 void fd2_restore_map_sprite_cache_from_tmp(void) { }
-/* fd2_animate_warp_teleport_char recording spy: captures call count + all 5
- * received args so callers (fd2_cinematic_warp_char_to_tile) can pin their
- * argument routing, in particular the src==dst tile duplication. Behaviorally
- * still a no-op (the real teleport animation is a Phase-9 display concern). */
+/* Records the number of calls and the five arguments of the last one. */
 int    g_warp_teleport_calls = 0;
 uint32 g_warp_teleport_arg[5] = {0,0,0,0,0};
 void fd2_animate_warp_teleport_char(uint32 a, uint32 b, uint32 c, uint32 d, uint32 e)
@@ -181,18 +120,10 @@ void fd2_animate_warp_teleport_char(uint32 a, uint32 b, uint32 c, uint32 d, uint
     g_warp_teleport_arg[3] = d;
     g_warp_teleport_arg[4] = e;
 }
-/* fd2_check_char_is_dead is emitted for real in src/battle/battle.c (reads
- * runtime_char[idx].flags bit0). This stub is a link-time fallback for the test
- * build and merges both branches' recording families so either suite's fixtures
- * work if the stub is ever the live definition:
- *
- *  - g_check_char_is_dead_use_array opts in to faithful per-slot flags (reads
- *    runtime_char[c].flags from data_fd2_battle_runtime_char_array_ptr);
- *  - g_check_char_is_dead_use_by_idx opts in to a per-index dead bitmap
- *    (g_check_char_is_dead_by_idx[c & 0xFF]) for chapter-end count gates;
- *  - g_check_char_is_dead_calls / g_check_char_is_dead_last_arg record the
- *    invocation count and most recent char index for caller-routing tests;
- *  - the default returns the uniform g_check_char_is_dead_return. */
+/* Returns g_check_char_is_dead_return, unless one of these is set:
+ *  - g_check_char_is_dead_use_by_idx: the entry of g_check_char_is_dead_by_idx;
+ *  - g_check_char_is_dead_use_array: bit 0 of the unit's flags in the runtime_char array.
+ * Records the number of calls and the last unit index. */
 int    g_check_char_is_dead_return = 0;
 int    g_check_char_is_dead_use_array = 0;
 int    g_check_char_is_dead_calls = 0;
@@ -211,10 +142,6 @@ int fd2_check_char_is_dead(uint32 c)
     }
     return g_check_char_is_dead_return;
 }
-/* fd2_scan_chars_within_manhattan_range: now in btl_ai.c */
-/* fd2_composite_battle_frame (rndscene.c) pipeline-callee stubs with arg
- * capture, so the compositor test can assert workspace address, pixel
- * constants, and call ordering forwarded to each stage. */
 int    g_tile_map_calls = 0;
 uint32 g_tile_map_last_dst = 0;
 uint32 g_tile_map_last_stride = 0;
@@ -223,47 +150,11 @@ uint32 g_tile_map_last_h = 0;
 uint32 g_tile_map_last_ox = 0;
 uint32 g_tile_map_last_oy = 0;
 int    g_composite_call_count = 0;
-/* opt-in ordered dst log (default off; used by the full-screen-flash test to
- * confirm the two real spell-effect composites route into the back-buffer then
- * a distinct malloc'd buffer, followed by the finalizer composite). */
 int    g_tile_map_log_on = 0;
 int    g_tile_map_log_count = 0;
 uint32 g_tile_map_log_dst[16];
-/* Test-controllable loop-break seam for the idle loops (the real
- * fd2_wait_input_with_dialog_repaint and the menu loops that idle through it).
- * The tile-map composite runs exactly once at the top of every idle-loop body
- * (and once per fd2_composite_battle_frame pass), and is the only such callee
- * still backed by a recording stub, so it is the single harness-driveable seam
- * for running an idle loop BODY exactly once: when g_repaint_flip_buffer_after
- * != 0, the g_repaint_settings_calls counter reaching that threshold flips the
- * BIOS keyboard buffer from empty->nonempty (tail 0x41C := head 0x41A + 2) so
- * the next loop-top fd2_check_keyboard_buffer_nonempty() returns nonzero and
- * the loop exits. Default 0 keeps the historical no-op behavior for all other
- * tests. (The former seam lived in the fd2_render_terrain_info_hud_panel stub;
- * that function is now a real emitted routine in src/gfx/rndstat.c.) */
 int g_repaint_settings_calls = 0;
 int g_repaint_flip_buffer_after = 0;
-/* fd2_composite_battle_tile_map @ 0x11EEE: real in src/gfx/rndscene.c; spy removed.
- * The recorders above (g_composite_call_count / g_tile_map_* / g_repaint_*) are
- * retained for the ~7 caller suites; rewriting their assertions and the idle-loop
- * break seam (BIOS-key inject instead of the composite stub) is Phase 3. */
-/* fd2_paint_cursor_overlay_pattern, fd2_composite_all_chars_overlay,
- * fd2_paint_char_sprite_at_world_pos, fd2_redraw_terrain_tiles_under_chars and
- * fd2_blit_animated_tile_at_pos are now real emitted functions
- * (src/gfx/rndscene.c / src/gfx/blittile.c); their former no-op/recording
- * stubs here were removed. The real fd2_composite_all_chars_overlay loops over
- * alive party slots calling the real fd2_paint_char_sprite_at_world_pos and
- * finishes with one unconditional real fd2_redraw_terrain_tiles_under_chars. */
-
-/* fd2_tile_blit_24x24_passthrough is now emitted for real in src/gfx/blittile.c;
- * its former recording stub (the g_blitpass_calls counter and the g_blitpass_src
- * / g_blitpass_dst / g_blitpass_stride arrays) here was removed. Caller tests
- * that previously checked the recorded (src, dst, stride) now drive the real
- * blitter against one-pixel RLE probe sprites over a real back-buffer and observe
- * the painted bytes (same migration applied earlier to the dimmed / remap / solid
- * siblings), which proves the caller's src / dst / stride arithmetic and branch
- * selection without a stub. The probe-sprite helpers below (bp_*) build those
- * sprites and read the painted output back. */
 
 /* ---- passthrough-blit probe support -------------------------------------
  * Each "probe" sprite is a 24x24 RLE stream that paints exactly one identifying
@@ -305,13 +196,6 @@ void bp_probe2(uint8 *slot, uint8 value)
         slot[4 + i] = (uint8)(0xC0u | 23u);  /* rows 2..23: SKIP 24 */
     }
 }
-/* p4-cascade recorders re-instated for link. integ migrated the passthrough /
- * solid-colour blitters (src/gfx/blittile.c) and the party has-char query
- * (src/util/misc.c) to real bodies and dropped these recording globals; p4's
- * anicomb1 / anicomb2 / rndscene / chend1 suites still reference them, so the
- * globals are retained here. They are unfilled at runtime (the real functions
- * win at link); the dependent suites are re-pointed at the real outputs in the
- * systematic-fix phase. */
 int    g_blitpass_calls = 0;
 uint32 g_blitpass_src[64];
 uint32 g_blitpass_dst[64];
@@ -321,19 +205,12 @@ uint32 g_blitsolid_color[64];
 int    g_has_char_calls = 0;
 uint32 g_has_char_fake = 0;
 uint32 g_has_char_last_arg = 0;
-/* g_scaledmap_* recorders for the tactical-overview zoom suite. The real
- * fd2_blit_scaled_tile_map_view (src/gfx/blittile.c) supersedes the former
- * recording stub at link, so these globals are retained only so the zoom suite
- * links; the suite seeds/asserts the real fixed-point camera + scale math. */
 int    g_scaledmap_calls = 0;
 uint32 g_scaledmap_cx[16];
 uint32 g_scaledmap_cy[16];
 uint32 g_scaledmap_scale[16];
 uint32 g_scaledmap_table0, g_scaledmap_table1, g_scaledmap_table2;
 uint32 g_scaledmap_table40, g_scaledmap_table41;
-/* g_blitdim_calls recorder for the dimmed-blitter dispatch tests. The real
- * fd2_tile_blit_24x24_dimmed_grayscale (src/gfx/blittile.c) supersedes the
- * former recording stub at link; retained so dependent suites link. */
 int    g_blitdim_calls = 0;
 
 /* Absolute byte offset (from atlas base) of slot i's sprite data, for an atlas
@@ -381,25 +258,8 @@ int bp_count_value(const uint8 *buf, uint32 size, uint8 value, uint32 *first_off
     }
     return n;
 }
-/* fd2_render_party_roster_grid: now emitted for real in src/gfx/rndmenu.c and
- * linked. fd2_render_town_menu_panels (mode 3) overlays it; the panel
- * test now drives the real grid (its bg-fill portrait blits land in g_blitpass_*
- * and the per-char name dialog runs against the immediate-END text program). */
-/* fd2_render_party_roster_with_item_stat_preview: now emitted for real in
- * src/gfx/rndmenu.c and linked. Its sole caller fd2_party_roster_class_select_loop
- * (ui_menu/chintro.c, the cs_* tests) now drives the real renderer against a
- * fixture (runtime-char array + portrait cache + zeroed atlas + all-END dialog
- * text + zeroed item-effect table), exactly like the ps_* tests drive the real
- * party-roster grid: each per-char name dialog runs against the immediate-END
- * program, so marking the highlighted char's name page proves which cursor the
- * final re-render highlighted (g_dlg_glyph_last_p5 == 0xC9). Its own behaviour is
- * covered by tests/gfx/rndmenu.c. */
-/* fd2_pick_stat_compare_color (the 3-branch stat-compare colour picker; real body
- * not yet emitted — routes to ui_menu/shop.c). The stub reproduces the exact
- * comparator (==current -> 0x1F, current<preview -> 0x2A, current>preview -> 0x77)
- * so callers see faithful digit colours, and logs the per-call (current, preview)
- * pair + a count so the rndmenu stat-preview test can pin which value pair each of
- * the four stat columns was coloured against. */
+/* The three colours of fd2_pick_stat_compare_color: equal 0x1F, current below preview 0x2A,
+ * current above preview 0x77. Logs the (current, preview) pair of the first 16 calls. */
 int    g_pick_color_calls = 0;
 int32  g_pick_color_last_current = 0;
 int32  g_pick_color_last_preview = 0;
@@ -421,10 +281,6 @@ uint32 fd2_pick_stat_compare_color(int current_stat, int preview_stat) {
     }
     return 0x77;
 }
-/* fd2_count_selected_chars is now a real emitted function (src/util/misc.c).
- * Its former counting stub (which logged g_count_selected_calls) was removed;
- * the recruitment render test now exercises the real counter through the
- * renderer's "remaining = max_chars - count" number output. */
 
 /* Count all nonzero (painted) bytes in buf[0..size). With one-pixel probes this
  * equals the number of passthrough blits that actually painted. */
@@ -440,14 +296,12 @@ int bp_count_painted(const uint8 *buf, uint32 size)
     return n;
 }
 
-/* ---- shared compositor host-safety fixture (see blitprob.h) ----------------
- * Turn-gated / cinematic chapter-event handlers pan the camera, which drives the
- * REAL fd2_composite_battle_frame; its per-char painter, shadow overlay, cursor
- * overlay and terrain HUD all feed a sprite stream to the REAL RLE blitters
- * (fd2_tile_blit_24x24_passthrough + siblings). An unset / real-but-non-24x24-RLE
- * sprite source makes the row decoder spin forever (the row loop only exits when
- * the remaining-column counter hits exactly 0). Make every such blit a
- * deterministic no-op without touching the emit C. */
+/* ---- compositor fixture (see blitprob.h) -----------------------------------
+ * fd2_composite_battle_frame gives sprites to the RLE blitters
+ * (fd2_tile_blit_24x24_passthrough and its siblings) for the units, the shadows, the cursor
+ * and the terrain HUD. A sprite source that is not a 24x24 RLE sprite makes the row decoder
+ * loop forever: a row only ends when its remaining columns reach exactly 0. With this fixture
+ * every such blit draws nothing. */
 #define TG_PCACHE_SPAN  0x32a00u           /* size the loader's FD2.TMP fwrite reads */
 static uint8  tg_pcache[TG_PCACHE_SPAN];   /* +0 offset table -> all-SKIP sprite     */
 static uint8  tg_cursor_atlas[0x200];      /* +6 offset table -> all-SKIP sprite     */
@@ -479,17 +333,11 @@ void tg_install_compositor_safe_atlases(void)
     tg_saved_hud_enabled = data_fd2_ui_terrain_hud_user_enabled;
     tg_saved_play_active = data_fd2_ui_play_active_flag;
 
-    /* per-char painter: a static safe portrait cache (NOT heap, so callers whose
-     * teardown does NOT free data_fd2_map_sprite_cache, e.g. the spelleff impact
-     * fixture, leak nothing). The +0 offset table all points at one transparent
-     * "SKIP 24 x 24" sprite at +0x780. Pre-seed the portrait cache id-list (id 0)
-     * + count 1 so a matching tile-event record's fd2_load_map_sprites_to_cache takes
-     * the cache-HIT early return, leaving this safe atlas intact instead of
-     * re-loading real FDICON. (The chapter-event loader fixtures zero every
-     * tile-event byte but the race tag, so the matched record's char_id is 0.)
-     * tg_restore_compositor_safe_atlases puts the saved pointer back, so a caller
-     * teardown that DOES free(data_fd2_map_sprite_cache) frees its own pointer, never
-     * this static buffer. */
+    /* per-char painter: a static portrait cache. Every entry of the +0 offset table points at
+     * one transparent "SKIP 24 x 24" sprite at +0x780. The cache's id list holds id 0 and its
+     * count is 1, so fd2_load_map_sprites_to_cache finds unit id 0 in the cache and returns
+     * without loading FDICON.B24 over it. tg_restore_compositor_safe_atlases puts the saved
+     * pointer back; the static buffer must not be passed to free(). */
     for (i = 0; i < TG_PCACHE_SPAN; i++) {
         tg_pcache[i] = 0;
     }
@@ -536,50 +384,9 @@ void tg_restore_compositor_safe_atlases(void)
     data_fd2_ui_terrain_hud_user_enabled     = tg_saved_hud_enabled;
     data_fd2_ui_play_active_flag             = tg_saved_play_active;
 }
-/* fd2_tile_blit_24x24_dimmed_grayscale is now emitted for real in
- * src/gfx/blittile.c; its former recording stub (and the g_blitdim_calls
- * counter) here were removed. The acted-char caller test
- * (test_paint_acted_dimmed in tests/gfx/rndscene.c) instead drives the real
- * dimmed blitter against a single-pixel RLE sprite planted only at the
- * expected sprite-source slot (transparent SKIP elsewhere) over a real
- * back-buffer, and observes the single painted grayscale byte
- * ((src & 7) + 0x18), which proves the caller's acted-flag branch selection
- * plus its src / dst arithmetic. */
-/* fd2_tile_blit_24x24_with_remap_table is now emitted for real in
- * src/gfx/blittile.c; its former recording stub here was removed. The sole
- * caller test (fd2_blit_animated_tile_at_pos in tests/gfx/blittile.c) instead
- * drives the real blitter against a one-pixel RLE sprite at the window-origin
- * cell (in-bounds dst) and observes the painted LUT-remapped byte, which proves
- * the caller's src / dst / remap_table arithmetic and remap-branch selection. */
-/* fd2_tile_blit_24x24_solid_color is now emitted for real in
- * src/gfx/blittile.c; its former recording stub here was removed. The
- * caller test (fd2_animate_status_effect_overlay_flicker in
- * tests/anim/anicombt.c) instead drives the real blitter against a
- * one-pixel RLE sprite placed only at the expected sprite-source offset
- * (transparent SKIP bytes elsewhere) and observes the single painted
- * silhouette byte, which proves the caller's src / dst arithmetic and
- * window-cull predicate. The painted colour is the LOW BYTE of the
- * stride argument (param_3 & 0xFF); param_4 is read by the caller but
- * IGNORED by the blitter (verified against the 0x4DDD7 disassembly). */
-/* g_blittint_* recorders for the spell-overlay-blink tint-blit tests. The real
- * fd2_tile_blit_24x24_with_tint_offset (src/gfx/blittile.c) supersedes the
- * former recording stub at link; these globals are retained so the dependent
- * suites link (they seed/assert the real per-char dst/sprite/colour math). */
 int    g_blittint_calls = 0;
 uint32 g_blittint_color_base[64];
 uint32 g_blittint_team_offset[64];
-/* fd2_render_terrain_info_hud_panel is now a real emitted function
- * (src/gfx/rndstat.c). Its former recording/loop-break stub here was removed;
- * the idle-loop break seam (g_repaint_settings_calls / g_repaint_flip_buffer_after)
- * moved up into the fd2_composite_battle_tile_map stub, which also runs once per
- * idle-loop body. */
-/* Shop / roster menu shared state (BSS) — real FD2.LE globals.
- *   visible_item_count @ 0x5413F  rows the renderer paints
- *   candidate_array_ptr @ 0x54143  -> the equip-eligible char-id byte array
- *   saved_cursor / saved_scroll @ 0x5414B / 0x5414F  persist across re-opens */
-/* not-yet-emitted buy-flow callees (real fns in src later; stubbed for the
- * link). The buy-menu cancel test never reaches these — Esc on the item grid
- * returns before the eligibility scan / recipient select. */
 int  fd2_party_roster_class_select_loop(uint32 candidate_count,
                                         uint32 candidate_array_ptr,
                                         uint32 item_id)
@@ -587,13 +394,9 @@ int  fd2_party_roster_class_select_loop(uint32 candidate_count,
     (void)candidate_count; (void)candidate_array_ptr; (void)item_id;
     return -1;
 }
-/* Scripted seller/recipient single-select loop. Each call consumes the next
- * entry of g_single_select_ret[] as its return value and writes the matching
- * g_single_select_cursor[] entry into data_fd2_ui_menu_cursor_idx (the real
- * function leaves the chosen index there). The arrays default to {-1,...}
- * (immediate cancel), which is exactly the prior unconditional `return -1`
- * behaviour relied on by the buy-menu cancel test (that test never reaches this
- * call). The sell-menu tests script a seller index then a cancel. */
+/* Each call returns the next entry of g_single_select_ret (-1 = cancel) and writes the entry of
+ * g_single_select_cursor of the same number to data_fd2_ui_menu_cursor_idx, where the function
+ * in src/ leaves the chosen index. After the eighth entry it repeats the last. */
 int  g_single_select_ret[8]    = { -1, -1, -1, -1, -1, -1, -1, -1 };
 int  g_single_select_cursor[8] = {  0,  0,  0,  0,  0,  0,  0,  0 };
 int  g_single_select_idx       = 0;
@@ -612,33 +415,15 @@ int  fd2_party_roster_single_select_loop(void)
     g_single_select_calls++;
     return r;
 }
-/* fd2_animate_shop_transaction_feedback: now emitted in src/anim/aniui.c and
- * linked for real. Its caller tests (tests/anim/aniui.c) drive the real
- * per-state sprite cycle + state-4 palette flash through the real
- * fd2_blit_indexed_sprite_rle -> fd2_rle_blit_sprite spy and the real
- * fd2_paint_portrait_to_dialog_area -> dialog-blit spy. The former empty stub
- * here was removed (it shadowed the real function and warned at link). */
-/* Recording stubs for fd2_shop_menu_input_loop's not-yet-emitted display
- * callees: the grid renderer (gfx/rndmenu.c) and the page-up scroll animation
- * (anim/aniui.c fd2_animate_scroll_down_in_shop_dialog). The shop input loop
- * re-renders the 2-column item grid after every cursor move and animates the
- * viewport when it pages; recording the last forwarded (item_count, cursor,
- * dst, sell_mode) and the call counts lets the shop.c navigation test pin the
- * cursor / scroll-paging arithmetic and the SFX/render sequencing without
- * touching VGA. (The page-DOWN scroll animation
- * fd2_animate_scroll_up_in_shop_dialog is already emitted and host-safe, so the
- * loop calls the real function — see below.) */
+/* Records the number of calls and the arguments of the last one. */
 int    g_shop_grid_render_calls = 0;
 uint32 g_shop_grid_last_count = 0;
 uint32 g_shop_grid_last_array = 0;
 uint32 g_shop_grid_last_cursor = 0;
 uint32 g_shop_grid_last_dst = 0;
 uint32 g_shop_grid_last_sell = 0;
-/* Opt-in capture of the forwarded item-id list contents. Default OFF so the
- * existing shop/buy/open tests (which pass a synthetic non-dereferenceable
- * pointer for item_id_array) are unaffected. The sell-menu test sets
- * g_shop_grid_capture_list=1 because there the array is the real on-stack
- * inventory list built by fd2_run_sell_item_menu, live during this call. */
+/* With g_shop_grid_capture_list set, the item ids are copied too; item_id_array must then be a
+ * readable address. */
 int    g_shop_grid_capture_list = 0;
 uint8  g_shop_grid_list[32];
 void fd2_render_shop_item_grid(uint32 item_count, uint8 *item_id_array,
@@ -663,188 +448,47 @@ void fd2_render_shop_item_grid(uint32 item_count, uint8 *item_id_array,
         }
     }
 }
-/* Both shop-dialog scroll animations are now REAL emitted functions in
- * src/anim/aniui.c: fd2_animate_scroll_up_in_shop_dialog (page-DOWN) and
- * fd2_animate_scroll_down_in_shop_dialog (page-UP). Each only writes the
- * mode13h aperture + paces with three delay(10) calls, so both
- * are host-safe to call directly. The shop navigation test observes that an
- * animation paced via g_delay375b2_calls == 3, with the branch direction
- * pinned independently by data_fd2_ui_menu_scroll_offset. */
-/* chapter-intro menu globals + heavy-callee stubs for fd2_run_town_shop_menu
- * (src/ui_menu/chintro.c). That orchestrator is itself deferred to Phase 9 (no
- * in-process seam: real-file loaders + VGA port I/O + four nested interactive
- * sub-menus — see the deferral note in tests/ui_menu/chintro.c), so these only
- * satisfy the link and are never invoked by a test. */
-/* per-chapter dispatch category (real data @ 0x526B9, emit'd by the data
- * pipeline; zero-filled fake here, sized past chapter_id 30 (0x1E) for the
- * indexed read in fd2_save_current_state_to_slot / fd2_chapter_transition_menu /
- * fd2_load_state_from_selected_slot). Tests set the one index they exercise. */
 void fd2_animate_town_menu_options_spread(uint32 closing) { (void)closing; }
 int  fd2_load_chapter_shop_item_ids(uint8 *out_buf) { (void)out_buf; return 0; }
 void fd2_run_buy_item_menu(uint32 n, uint8 *a) { (void)n; (void)a; }
 void fd2_run_sell_item_menu(void) { }
 void fd2_run_equip_member_menu(void) { }
 void fd2_run_give_item_menu(void) { }
-/* heavy-callee stubs for fd2_run_town_tavern_menu (the non-shop
- * between-chapters orchestrator, also Phase 9 deferred). status/load open their
- * own real-file UI; stubbed to satisfy the link, never invoked.
- * fd2_save_current_state_to_slot and fd2_load_state_from_selected_slot are now
- * emitted for real in src/save/save.c and driven by the test_scs_* /
- * test_lss_* cases in tests/save/save.c against the real FD2.SAV. */
 void fd2_run_status_screen_member_menu(void) { }
-/* heavy-callee stubs for fd2_run_town_church_menu (the town-services
- * orchestrator, Phase 9 deferred). Revive (church revive) and class-promotion
- * each open their own real-file dialog UI; stubbed to satisfy the link, never
- * invoked. fd2_run_give_item_menu / fd2_run_status_screen_member_menu (typeC's
- * other two dispatch targets) are already stubbed above. */
 void fd2_run_revive_menu_main(void) { }
 void fd2_run_class_promotion_menu_main(void) { }
 void fd2_blit_scaled_town_picture(uint32 cx, uint32 cy, uint32 bmp, int32 s)
 { (void)cx; (void)cy; (void)bmp; (void)s; }
-/* fd2_render_town_menu_panels now has a real body in
- * src/gfx/rndmenu.c (driven by the mode-0/1/2/3 tests in tests/gfx/rndmenu.c);
- * its former no-op stub was removed. */
-/* capture wiring for fd2_blit_indexed_sprite_with_alloc tests; also drives the
- * real fd2_open_cross_menu_with_slide corner-sprite blit. Records the last
- * (dst, sprite, stride) and counts total calls so the dialog-open / settings
- * loop tests can observe that the render ran. */
 uint32 g_blitsetup_dst, g_blitsetup_sprite, g_blitsetup_stride;
 int    g_blitsetup_calls = 0;
-/* per-call log (page-advance collapse test verifies all 8 corner blits) */
 uint32 g_blitsetup_dst_log[32];
 uint32 g_blitsetup_sprite_log[32];
-/* fd2_blit_sprite_with_stride_setup @ 0x4e9e4: real in src/gfx/blitspr.c; spy removed (recorders retained for Phase 3). */
-/* fd2_restore_cross_menu_area_from_buffer now has a real body in
- * src/dialog/dialog.c (inverse of fd2_backup_cross_menu_area_to_buffer). */
 uint32 g_saveblk_out, g_saveblk_w, g_saveblk_h, g_saveblk_dst,
        g_saveblk_src, g_saveblk_stride;
 int    g_saveblk_calls = 0;
-/* fd2_save_screen_block_to_buffer @ 0x4e96f: real in src/gfx/blitspr.c; spy removed (recorders retained for Phase 3). */
-/* fd2_assemble_dialog_frame_layered is now emitted for real in
- * src/dialog/dialog.c. Its callers' tests (fd2_play_dialog_open_animation,
- * and the dedicated frame-layout test) drive the real function and observe
- * its blit calls through the fd2_blit_sprite_raw_with_header log below. */
-/* capture wiring for fd2_alloc_and_blit_indexed_sprite_chunk tests */
 uint32 g_blitdec_dst, g_blitdec_sprite, g_blitdec_stride;
 int    g_blitdec_calls = 0;
-/* opt-in full per-call log (default off; used by the full-screen-flash test to
- * capture both real spell-effect overlay invocations' resolved fx-sprite addr
- * and dst, since the last-call vars above keep only the final call). */
 int    g_blitdec_log_on = 0;
 int    g_blitdec_log_count = 0;
 uint32 g_blitdec_log_dst[16];
 uint32 g_blitdec_log_sprite[16];
-/* fd2_blit_sprite_with_decoded_pixels @ 0x4e85b: real in src/gfx/blitspr.c; spy removed (recorders retained for Phase 3). */
-/* capture wiring for fd2_blit_sheet_sprite_at_offset tests */
 uint32 g_blitraw_dst, g_blitraw_sprite, g_blitraw_stride;
-/* full call log (used by dialog frame-layout tests): records every raw blit */
 int    g_blitraw_log_on = 0;
 int    g_blitraw_count = 0;
 uint32 g_blitraw_log_dst[512];
 uint32 g_blitraw_log_sprite[512];
-/* fd2_blit_sprite_raw_with_header @ 0x4e9bb: real in src/gfx/blitspr.c; spy removed (recorders retained for Phase 3). */
-/* fd2_render_recruitment_select_screen is now a real emitted function
- * (src/gfx/rndmenu.c); its former no-op stub here was removed. The
- * recruitment render test (tests/gfx/rndmenu.c) drives the real renderer. */
-/* fd2_animate_spell_impact_per_target is now a real emitted function
- * (src/anim/anicombt.c); its former no-op stub here was removed. */
-/* fd2_animate_status_effect_overlay_flicker is now a real emitted function
- * (src/anim/anicombt.c); its former no-op stub here was removed. */
-/* fd2_animate_spell_full_screen_flash is now a real emitted function
- * (src/anim/anicombt.c); its former no-op stub here was removed. */
-/* fd2_animate_spell_overlay_blink is now a real emitted function
- * (src/anim/anicombt.c); its former no-op stub here was removed. */
-/* fd2_show_damage_number is now a real emitted function
- * (src/anim/anicombt.c); its former no-op stub here was removed. */
-/* fd2_show_miss_indicator is now a real emitted function
- * (src/anim/anicombt.c); its former no-op stub here was removed. */
-/* fd2_animate_floating_damage_queue is emitted for real in src/anim/anicombt.c
- * (p4); the no-op stub below is the test-build fallback (superseded at link). */
 void fd2_animate_floating_damage_queue(void) { }
-/* fd2_remove_inventory_slot_at: now emitted for real in src/ui_menu/status.c.
- * Its old spy global g_remove_inventory_calls is gone; spell/spelleff.c now
- * observes the real slot-consume by checking slot[7].flag == 0x80. */
-/* fd2_load_spell_sfx_bank + fd2_stop_and_free_spell_sfx_bank: now emitted
- * for real in src/audio/audio.c. test_load_status_effect_sfx_real drives the
- * loader against staged real FDOTHER.DAT; test_play_and_free_status_effect_sfx
- * drives the player+free (observed via the g_sfx_* capture spy). */
-/* fd2_collect_pending_death_drops: now in btl_turn.c */
-/* fd2_display_dialog_scene: now emitted in src/dialog/dialog.c */
-/* fd2_dialog_open_speaker_portrait: now emitted for real in src/rsrc/rsrc.c and
- * linked for real; its blit-offset branch + DATO.DAT load are driven by the
- * test_lcp_* cases in tests/rsrc/rsrc.c (observed via the g_dlg_blit_mirrored
- * capture spy + an independent DATO.DAT parse). */
-/* fd2_close_battle_dialog_with_slide_out: now emitted in src/ui_menu/status.c
- * and linked for real; the test_close_status_screen_slide_out_runs_full_
- * teardown case in tests/ui_menu/status.c drives the real function (observed
- * via g_composite_call_count for the trailing recomposite). */
-/* fd2_load_chapter_battle_data: now in rsrc/rsrc.c */
-/* fd2_place_spawn_group_and_dump_tmp: now in rsrc/rsrc.c */
-/* fd2_init_runtime_char_for_battle is now emitted in src/battle/btl_init.c
- * and linked for real; its caller test in tests/rsrc/rsrc.c drives the real
- * function and observes data_fd2_battle_runtime_char_count. */
-/* fd2_play_palette_fade_to_black: now emitted in src/gfx/palette.c and linked
- * for real; its life-suite callers (fd2_load_save_and_init_engine,
- * fd2_main_menu_dispatcher) drive the real fade, so their fixtures
- * stage a valid 768-byte palette buffer before the call. The former empty
- * neutralizing stub was removed. */
 int g_ending_menu_return = 0;
 int fd2_title_attract_and_main_menu(void) { return g_ending_menu_return; }
-/* fd2_save_slot_selector_ui is now emitted for real in src/save/save.c and
- * linked. Its callers (fd2_save_current_state_to_slot,
- * fd2_load_state_from_selected_slot in save/save.c, and
- * fd2_main_menu_dispatcher in life/main.c) drive the real picker:
- * each iteration reads ONE scancode via the real int386(0x16) BIOS read, so
- * tests pre-arm the BIOS keyboard buffer (Enter 0x1C = commit the slot left in
- * data_fd2_ui_menu_cursor_idx, Esc 0x01 = cancel). The setup phase blits a
- * panel sprite (the recording fd2_dialog_sprite_blit_normal stub below) and
- * paints the grid via the real fd2_render_save_slot_grid, so those callers'
- * fixtures stage a small sprite-atlas buffer and an all-END dialog text
- * program. The former g_slot_selector_* control fake was removed. */
-/* fd2_close_intro_dialog_with_slide_out: now emitted in src/dialog/dialog.c
- * and linked for real; its caller test (tests/life/main.c
- * test_main_menu_continue_quit) pre-allocates the three slide workspace
- * buffers so the real teardown's memmoves stay in bounds, and its own caller
- * test lives in tests/dialog/dialog.c. */
 int g_chapter_transition_return = 0;
 int fd2_chapter_transition_menu(void) { return g_chapter_transition_return; }
-/* fd2_animate_scroll_up_in_shop_dialog / _down_in_shop_dialog (the shop/roster
- * dialog scroll-page animations @ 0x2E19B / 0x2E26C; real bodies not yet
- * emitted). Both are pure VGA-framebuffer memmove/memset paced loops over the
- * absolute shop-grid region (0xA8FCA..), so a recording stub suffices: the
- * roster-select loop (src/ui_menu/chintro.c) calls one of them on each
- * viewport-page transition, and tests assert the per-direction call count.
- * Remove these doubles when the real functions are emitted. */
 int g_scroll_up_in_shop_calls = 0;
 int g_scroll_down_in_shop_calls = 0;
 
-/* fd2_build_promotion_candidates_with_targets @ 0x31793: REAL in
- * src/ui_menu/promote.c. It drives the real per-char eligibility scan and the
- * real fd2_find_inventory_slot_with_item (also real, src/ui_menu/status.c) for
- * its key-item / Sword target-class branches. Tests grant a char an item by
- * populating g_test_rc_array's real inventory slots, so no find-item fake is
- * needed here. The class-promotion menu's count==0 early-return path is driven
- * by an ineligible (under-level) party on g_test_rc_array. */
-
-/* fd2_roll_stat_gain_and_show_message @ 0x1E529: not yet emitted (its real
- * emit lands in battle/btl_turn.c); controllable fake so its two callers
- * (fd2_execute_class_promotion_with_dialog @ 0x31602 and
- * fd2_process_xp_and_level_up_for_char) link and can be driven without the
- * real RNG roll + blocking stat-gain dialog. The fake records the threaded
- * 4-row cursor it was last handed and returns g_roll_stat_next_row so the
- * caller's row-threading and final-row-as-spell-offset wiring stay testable;
- * it does NOT mutate *stat_ptr (the real roll's stat add is exercised in the
- * real function's own emit test, not via this caller).
- *
- * g_roll_stat_arm_kbd_on_call: when set, each invocation pre-arms the BIOS
- * keyboard buffer NONEMPTY. The class-promotion caller drains the buffer
- * (fd2_clear_keyboard_buffer) BEFORE these rolls and then, in its learned-
- * spell branch, blocks on fd2_wait_for_input_dialog_with_blink(0) AFTER them;
- * an in-process test cannot inject the awaited keypress between the drain and
- * that wait, so the fake stands in for the player's keypress (the real roll's
- * own clear/redisplay does not run here). The intervening real
- * fd2_display_dialog_scene does not drain the buffer (proven by the sibling
- * no-candidates test), so the armed state survives to the blink-wait. */
+/* Records the number of calls and the arguments, and returns g_roll_stat_next_row; it does not
+ * change *stat_ptr. With g_roll_stat_arm_kbd_on_call set, every call also puts an Enter key
+ * into the BIOS keyboard buffer, for a caller that empties the buffer before the rolls and
+ * waits for a key after them. */
 int    g_roll_stat_calls = 0;
 short *g_roll_stat_last_stat_ptr = 0;
 uint8 *g_roll_stat_last_growth_ptr = 0;
@@ -867,22 +511,11 @@ int fd2_roll_stat_gain_and_show_message(short *stat_ptr, const stat_growth_range
     }
     return g_roll_stat_next_row;
 }
-/* g_fade_to_black_calls counting recorder for the rsrc cinematic-load tests
- * (tests/rsrc/rsrc.c). The real fd2_play_palette_fade_to_black (src/gfx/palette.c)
- * supersedes the counting stub at link; the recorder is retained so those tests
- * link. */
 int g_fade_to_black_calls = 0;
 int g_slot_selector_return = -1;
 int fd2_save_slot_selector_ui(uint32 b, uint32 m) { (void)b; (void)m; return g_slot_selector_return; }
 void fd2_close_intro_dialog_with_slide_out(void) { }
-/* fd2_chapter_transition_menu: now emitted in src/field/chtrans.c and linked
- * for real. (g_chapter_transition_return is gone; the orphan extern decls in
- * the per-suite boilerplate blocks are unused and harmless.) */
 
-/* fd2_enter_town_facility: now emitted in src/field/chtrans.c and
- * linked for real. Its not-yet-emitted callees (the three intro menus, the
- * scaled-pose blit, and the two pose target tables) are stubbed/faked below so
- * TEST.EXE links; the menu commit results default nonzero. */
 int g_chapter_intro_menu_return = 1;
 uint32 fd2_run_town_tavern_menu(uint32 town_picture_bitmap)
 {
@@ -906,98 +539,21 @@ int fd2_run_recruitment_or_branch_screen(void)
     return g_run_recruitment_return;
 }
 
-/* ---- fd2_load_save_and_init_engine leaf helper fakes ----
- * (the real fd2_load_save_and_init_engine now lives in src/life/main.c) */
-/* fd2_save_compute_checksum: now emitted in src/save/save.c (the loader
- * checksum test now stores a real computed checksum in the FD2.SAV tail). */
-/* fd2_save_crypt_buffer: now emitted in src/save/save.c (the FD2.SAV fixture
- * encrypts its image so the loader's real decrypt recovers the plaintext). */
-/* fd2_load_chapter_background_layers: now in rsrc/rsrc.c */
-/* fd2_load_map_sprites_to_cache: now emitted in src/rsrc/rsrc.c */
-/* fd2_alloc_and_blit_indexed_sprite_chunk: now emitted in src/gfx/blitspr.c.
- * It calls fd2_save_screen_block_to_buffer exactly once per invocation, so the
- * save-block call counter (g_saveblk_calls) is an exact proxy for the
- * alloc/blit-chunk call count in any test that drives it in isolation. */
-/* fd2_render_decimal_number_to_buffer: now emitted in src/gfx/rndstat.c and
- * linked for real. Its caller tests (panel / inventory / redfull in
- * tests/gfx/rndstat.c) drive the real renderer end-to-end through the real
- * fd2_blit_indexed_sprite_rle -> fd2_rle_blit_sprite spy, recovering each
- * rendered digit/overflow glyph from the g_rle_blit_log_* per-call log against
- * a fake sheet (table[i]=i). No argument-recording spy remains. */
-/* fd2_render_hp_or_mp_bar_proportional: now emitted in src/gfx/rndstat.c. The
- * panel tests drive the real function, which computes the proportional segment
- * count and forwards to the real fd2_render_horizontal_bar_segments ->
- * fd2_blit_sheet_sprite_at_offset pipeline, so the bars are observed end-to-end
- * through the g_blitraw_* sprite log (no bar-specific spy needed). */
-/* fd2_render_number_white_when_full: now emitted in src/gfx/rndstat.c. It is a
- * thin wrapper that forwards into the real fd2_render_decimal_number_to_buffer
- * with a red/white color chosen by current==max; the panel/redfull tests
- * observe its rendered digit glyphs through the g_rle_blit_log_* log. */
 int    g_delay375b2_calls = 0;
 uint32 g_delay375b2_last_ticks = 0;
-/* Opt-in ordered tick log (default off; additive — existing tests only read the
- * count + last_ticks above). The white-flash cinematic test turns this on to pin
- * its exact 300 / 200 / 400 delay sequence (the third value arrives via the
- * fd2_delay_400ms tail-call below, which forwards 400 here). */
 int    g_delay375b2_log_on = 0;
 int    g_delay375b2_log_count = 0;
 uint32 g_delay375b2_log[16];
-/* The game calls the Watcom CRT delay() directly and fd2_delay_400ms is real in
- * src/util/misc.c, so nothing here stubs a delay. The g_delay375b2_* recorders
- * above are retained for tests that still reference them but are no longer
- * filled -- the CRT delay does not record (those tests move to real-output
- * assertions in Phase 3). */
 
-/* fd2_animate_palette_flash_pulse_white @ 0x35E5A: a separately-routed real
- * function (target src/anim/aniui.c, not yet emitted) whose body is the
- * ~1.4s pulse-white palette flash (a 64-step fade-up, 400ms peak hold, 63-step
- * fade-down, all driven through fd2_set_vga_palette_range_with_add +
- * delay). The ch29 endgame handler_4c fires it six times, so a
- * real run would churn ~750 palette writes and ~750 delay-log entries with no
- * value to that handler's risk-bearing logic (its branch, the 8-bit
- * party_member_count-3 / turn-counter stores, and the flash/dialog sequencing).
- * The recording stub counts invocations so the caller can pin the exact flash
- * count without that churn; remove when aniui.c emits the real body. */
 int g_palette_flash_pulse_white_calls = 0;
 void fd2_animate_palette_flash_pulse_white(void)
 {
     g_palette_flash_pulse_white_calls++;
 }
 
-/* fd2_cinematic_place_spawn_group_with_white_flash is now a real emitted
- * function (src/field/chevt2.c); its former (x, y, id) recording stub here was
- * removed. The handler_34 + wrap-thunk suites that used to spy on this stub now
- * drive the real cinematic over a host-safe render/portrait/palette env and
- * observe its forwarded args one level down: the masked portrait id via the real
- * fd2_place_spawn_group_and_dump_tmp race-scan (party member count), the
- * pan target via the real fd2_pan_cursor_and_window window origin, and the
- * per-call delay sequence via the g_delay375b2_log above. */
-
-/* Recording stub for the still-unemitted callee
- * fd2_kill_runtime_chars_from_index_to_end (routing target battle/btl_turn.c,
- * not yet emitted). The real function zeroes hp_current for runtime_char slots
- * [start_char_idx .. data_fd2_battle_runtime_char_count) and then plays the death animation;
- * that loop is the callee's own behavior and is covered when 0x35BBA is emitted
- * into btl_turn.c. Recording each call's start index + call count lets
- * fd2_chapter_event_handler_35's test pin THIS handler's contract: a single
- * kill call with start index 0x12, issued AFTER the page-5 dialog. The stub
- * will be replaced by the real body when its routing target is emitted. */
 int    g_kill_from_calls = 0;
 uint32 g_kill_from_index[4];
 
-/* Recording stub for the still-unemitted callee fd2_cinematic_warp_char_to_tile
- * (routing target anim/aniui.c, not yet emitted). The real helper pans the camera
- * to a tile then runs the full warp-teleport char animation
- * (fd2_animate_warp_teleport_char: FDOTHER.DAT SFX load, a 150KB snapshot, portal
- * and light frames, and a row-by-row "pop-in" copy to the mode-13h
- * framebuffer). That entire chain is pure display owned by the spellcin warp suite
- * and deferred to Phase 9; running it just to reach a caller's downstream logic
- * would churn real file I/O + framebuffer writes with no value to the caller's
- * risk-bearing routing. Recording each call's (char_id, tile_x, tile_y) lets
- * fd2_chapter_event_handler_52's test pin THIS handler's contract: the exact warp
- * char-index arithmetic (boss = 0x18-stage; pair = 2*stage+0x19 / +0x1A) and the
- * literal tile targets. The stub will be replaced by the real body when aniui.c
- * emits 0x33F78. */
 int    g_warp_char_calls = 0;
 uint32 g_warp_char_id[4];
 uint32 g_warp_tile_x[4];
@@ -1012,14 +568,6 @@ void fd2_cinematic_warp_char_to_tile(uint32 char_id, uint32 tile_x, uint32 tile_
     g_warp_char_calls++;
 }
 
-/* fd2_animate_party_addition_with_appear_effect (@0x32999) is not yet emitted.
- * It is a heavy 12-frame "new char appearance" explosion animation (real
- * FDOTHER.DAT reads, 0x25680-byte back-buffer snapshots, per-new-char sprite
- * blits, and a portrait reload that rewrites FD2.TMP). A recording stub here
- * lets callers that merely fire it (the ch1 turn-event handlers) be tested for
- * their own contract — that they invoke it once with the right chapter id —
- * without dragging the full animation pipeline into the unit test. Its own
- * display/state effects are covered when that function is emitted. */
 int    g_animate_party_addition_calls = 0;
 uint32 g_animate_party_addition_last_chapter = 0;
 void fd2_animate_party_addition_with_appear_effect(uint32 chapter_id) {
@@ -1027,20 +575,6 @@ void fd2_animate_party_addition_with_appear_effect(uint32 chapter_id) {
     g_animate_party_addition_last_chapter = chapter_id;
 }
 
-/* fd2_show_dialog_page_3 is now a real emitted function
- * (src/field/chevt1.c); its former recording stub here was removed. The real
- * class-3 "shared tail" helper dispatches dialog page 3 through the real
- * fd2_display_dialog_scene VM, so its sole caller fd2_chapter_event_handler_16
- * is now tested against the real page-3 dispatch (the glyph recorder) instead
- * of the stub counter; see tests/field/chevt11.c (handler_16) and
- * tests/field/chevt13.c (the helper itself). */
-
-/* fd2_blit_money_digit_sprite: the per-digit slot-machine blit primitive, not
- * yet emitted (target gfx/blitspr.c). Recording stub: the money-roller animations
- * (fd2_animate_money_increment / _decrement) drive it once per (digit, frame);
- * the tests observe the rolling structure through the call count + last args
- * (resolved screen slot, stride, and sprite index = cur_digit*9 + anim_phase).
- * The actual sprite pixel copy is a display side-effect deferred to Phase 9. */
 int    g_money_blit_calls = 0;
 uint32 g_money_blit_last_dst = 0;
 uint32 g_money_blit_last_stride = 0;
@@ -1053,28 +587,8 @@ void fd2_blit_money_digit_sprite(uint32 dst_buf, uint32 dst_stride, uint32 sprit
     g_money_blit_last_sprite = sprite_idx;
 }
 
-/* fd2_setup_chars_and_camera_for_intro recording fake. The real function (not yet
- * emitted; assigned to src/field/chtrans.c) is a chapter intro scene stager:
- * palette fade-out, place chars in the [char_start..char_end] range using the
- * three byte-array tables, reset the camera, composite + fade-in. That is all VGA
- * display side-effect deferred to Phase 9, so here we only record the call and
- * snapshot the three placement-block tables + scalar args, letting a caller test
- * (field/chend1's chapter 03/05/07/08 end) verify the orchestration: which branch
- * invoked it, the X/Y/facing tables copied into the on-stack blocks, the char
- * index range, the facing argument, and the camera origin.
- *
- * The real function consumes exactly (char_end - char_start + 1) table entries
- * (it indexes the byte arrays by the inclusive [char_start..char_end] loop var),
- * so the snapshot loop is bounded the same way: chapter 03/05 pass 7-entry blocks
- * (char_end == 6), chapter 07 passes 9-entry blocks (char_end == 8), and chapter
- * 08 passes 10-entry blocks (char_end == 9, only entries 0..9 captured into the
- * size-9-indexed buffers via the count clamp). Bounding by the live range avoids
- * reading past a caller's on-stack block. The facing argument is a byte-array
- * table address (>= 4) for chapters 3/5/7/12/14 and an inline fixed facing value
- * (< 4) for chapter 8; g_setup_intro_facing_arg records the raw value. Buffers
- * are sized 16 to hold the widest caller's live range (chapter 14 places chars
- * 0..0xF = 16 entries); narrower callers (chapters 3/5/7/8/12) fill only their
- * leading entries. */
+/* Records the number of calls, the scalar arguments and the X, Y and facing of the units
+ * char_start..char_end (at most 16). */
 int    g_setup_intro_calls = 0;
 uint8  g_setup_intro_px[16];
 uint8  g_setup_intro_py[16];
@@ -1110,10 +624,8 @@ void fd2_setup_chars_and_camera_for_intro(uint32 px_table, uint32 py_table,
     for (i = 0; i < count; i++) {
         g_setup_intro_px[i]     = ((uint8 *)px_table)[char_start + i];
         g_setup_intro_py[i]     = ((uint8 *)py_table)[char_start + i];
-        /* The real function treats facing_table_or_fixed < 4 as an inline fixed
-         * facing applied to every placed char (chapter 8); >= 4 is a byte-array
-         * table address indexed per char (chapters 3/5/7). Model both so the
-         * fixed case does not dereference a non-pointer. */
+        /* A facing argument below 4 is one facing for every unit; otherwise it is the address
+         * of a table with one byte per unit. */
         if (facing_table_or_fixed < 4) {
             g_setup_intro_facing[i] = (uint8)facing_table_or_fixed;
         } else {
@@ -1128,24 +640,15 @@ void fd2_setup_chars_and_camera_for_intro(uint32 px_table, uint32 py_table,
     g_setup_intro_extra_facing = extra_facing;
     g_setup_intro_camera_x = camera_origin_x;
     g_setup_intro_camera_y = camera_origin_y;
-    /* Camera re-aim (load-bearing STATE for the integ cinematic suites): point the
-     * view window + cursor at the camera origin so the pan helpers that follow
-     * (fd2_pan_cursor_and_window) terminate instead of looping ~2^31 times from a
-     * prior suite's stale origin. */
+    /* Point the view window and the cursor at the camera origin, as the function in src/ does:
+     * a pan (fd2_pan_cursor_and_window) that starts from another suite's origin would take
+     * about 2^31 steps. */
     data_fd2_battle_view_window_origin_x = camera_origin_x;
     data_fd2_battle_view_window_origin_y = camera_origin_y;
     data_fd2_battle_cursor_world_x = camera_origin_x;
     data_fd2_battle_cursor_world_y = camera_origin_y;
 }
 
-/* fd2_composite_chars_with_spell_effect_overlay is now a real emitted function
- * (src/gfx/rndscene.c); its former recording stub here was removed. The real
- * overlay first composites a tile map (observable via the
- * fd2_composite_battle_tile_map dst log) and then, per targeted char, draws the
- * effect sprite through the recording fd2_blit_sprite_with_decoded_pixels stub
- * (whose opt-in log captures the resolved fx-sprite addr per call). Its own
- * behavior is covered by tests/gfx/rndscene.c; the caller
- * fd2_animate_spell_full_screen_flash observes those two seams. */
 int g_ail_vol_calls = 0;
 int g_ail_last_vol = 0;
 int g_ail_last_ramp = 0;
@@ -1154,20 +657,13 @@ void AIL_stop_sequence(HSEQUENCE s) { (void)s; }
 int  AIL_init_sequence(HSEQUENCE s, unsigned int d, int i) { (void)s; (void)d; (void)i; return 0; }
 void AIL_start_sequence(HSEQUENCE s) { (void)s; }
 void AIL_set_sequence_loop_count(HSEQUENCE s, unsigned int c) { (void)s; (void)c; }
-/* AIL sound-system lifecycle stubs. Referenced only by main (whose own
- * behavioral test is deferred to Phase 9 integration -- it issues INT 10h via
- * the real linked int386, which has no deterministic seam in the DOS/4GW
- * harness; see tools/code_emit/data/emit_issues.json @00025bf4). These exist purely to satisfy
- * the link; returning NULL handles keeps main's "driver installed?" arms
- * un-taken if it were ever driven. */
+/* Sound-library start-up: the install functions return no driver (0). */
 void  AIL_startup(void) {}
 void  AIL_shutdown(void) {}
 HMDIDRIVER AIL_install_MDI_INI(void) { return (HMDIDRIVER)0; }
 HDIGDRIVER AIL_install_DIG_INI(void) { return (HDIGDRIVER)0; }
 HSEQUENCE AIL_allocate_sequence_handle(HMDIDRIVER mdi_driver) { (void)mdi_driver; return (HSEQUENCE)0; }
 HSAMPLE AIL_allocate_sample_handle(HDIGDRIVER dig_driver) { (void)dig_driver; return (HSAMPLE)0; }
-/* fd2_play_game_over_sequence: game-over sprite sequence on protagonist death;
- * emitted in src/anim/aniend.c. */
 void fd2_play_game_over_sequence(void) {}
 int    g_rle_blit_calls = 0;
 uint32 g_rle_blit_last_sprite = 0;
@@ -1178,10 +674,6 @@ int32  g_rle_blit_last_stride = 0;
 uint32 g_rle_blit_last_palette = 0;
 int32  g_rle_blit_y_log[4];
 uint8  g_rle_blit_sprite_first_byte_log[4];
-/* opt-in full per-call log (default off; used by the decimal-number digit
- * renderer test to recover each digit's resolved sprite addr + dst, and by the
- * HUD tests to pin the backdrop blit (now no longer the LAST rle blit, since the
- * real signed-modifier renderer appends sign-icon + digit blits after it)). */
 int    g_rle_blit_log_on = 0;
 uint32 g_rle_blit_log_sprite[64];
 uint32 g_rle_blit_log_dst[64];
@@ -1190,143 +682,11 @@ uint32 g_rle_blit_log_palette[64];
 int32  g_rle_blit_log_y[64];
 int32  g_rle_blit_log_x[64];
 uint8  g_rle_blit_log_first_byte[64];
-/* fd2_rle_blit_sprite @ 0x4e63d: real in src/gfx/blitspr.c; spy removed (recorders retained for Phase 3). */
-/* fd2_render_signed_modifier_with_icon: now emitted in src/gfx/rndstat.c. The
- * rndstat HUD tests drive the real function (through its only caller
- * fd2_render_terrain_info_hud_panel), observing the sign-icon blit and the
- * 2-digit magnitude glyphs end-to-end via the g_rle_blit_log_* per-call log
- * against the fake sheet (table[i]=i). The former (dst,stride,modifier)
- * recording stub was removed. */
-/* fd2_scroll_map_bg_down_by_rows: the real function in src/dialog/dialog.c
- * is linked. No unit test calls it: the background scroll of CH24 is compared
- * with the original by the ch24_* cases of tests/wgd and by
- * tests/timing/scroll_static_bg_down.md. */
 void fd2_play_palette_fade_in(void) { }
 void fd2_play_death_animation_and_mark_dead(void) { }
-/* fd2_animate_party_addition_with_appear_effect: now emitted for real in
- * src/anim/aniui.c and linked. Its 12-frame appearance-animation skeleton
- * (frame-1 SFX, frame-7/8 tile-map composites, per-new-char explosion blit)
- * is driven by the test_party_add_* cases in tests/anim/aniui.c through the
- * real fd2_load_dat_resource (staged FDOTHER.DAT) + the recording
- * fd2_composite_battle_tile_map / fd2_blit_sprite_with_decoded_pixels spies.
- * The former no-op stub here was removed (it shadowed the real symbol). */
 
-/* Turn-cycle display/dispatch callees driven by fd2_run_full_turn_cycle.
- * fd2_fire_chapter_turn_events_for_phase is now emitted for real in
- * src/battle/btl_turn.c; its former counting stub was removed and the
- * caller tests drive the real dispatcher via an in-memory tile-event
- * table + spy handlers (see tests/battle/btl_turn.c).
- * fd2_maybe_load_speed_mode_sfx_bank / fd2_maybe_free_speed_mode_sfx_bank:
- * now emitted in src/ui_menu/menucfg.c. */
-/* fd2_animate_phase_banner_slide_in / fd2_animate_phase_banner_slide_out:
- * both now emitted for real in src/anim/anicombt.c; their former counting
- * stubs here were removed. fd2_render_phase_banner_frame is now also emitted
- * for real (src/gfx/rndscene.c), so its former counting stub
- * (g_render_phase_banner_frame_calls / _last_x) was removed. The real per-frame
- * renderer drives two real fd2_alloc_and_blit_indexed_sprite_chunk +
- * fd2_blit_rectangle + fd2_wait_n_bios_ticks + two real
- * fd2_cleanup_dialog_sprite_buffer calls; each frame render therefore makes
- * exactly two fd2_restore_screen_block_from_buffer calls (g_restore_block_calls
- * counts only frame-render cleanups — the fade loops free their save buffers
- * directly, not via cleanup), which the banner slide tests use as the exact
- * per-frame counter. The frame renderer's own x_offset->col_offset arithmetic
- * and full call sequence are pinned by a dedicated test in tests/gfx/rndscene.c.
- * The turn-cycle test (battle/btl_turn.c) counts frame renders the same way. */
-/* fd2_blit_battle_view_mosaic @ 0x4e809 (the battle-view mosaic drawn by the
- * banner slide_in / slide_out): real in src/gfx/blitspr.c, no stub here. */
-/* fd2_process_battle_drop_entries: now emitted for real in
- * src/battle/btl_turn.c; its former noop stub here was removed. The
- * battle/btl_turn.c drop tests drive the real function (control-flow gates +
- * type-2 chapter-event dispatch); the type-0/1 display sequences are deferred
- * to Phase 9 integration. */
-/* fd2_cast_group_hp_heal_spell: now emitted for real in
- * src/spell/spelleff.c; its former no-op stub here was removed. The
- * spell/spelleff.c group-heal tests drive the real function (per-target
- * heal loop over the real fd2_apply_hp_heal_and_award_xp + real impact/
- * flicker/composite callees). */
-/* fd2_cast_status_cure_spell: now emitted for real in src/spell/spelleff.c
- * and linked; its former call-counting stub here was removed. The
- * spell/spelleff.c status-cure tests drive the real function (per-target
- * status-byte check + clear, real fd2_apply_hp_heal_and_award_xp heal, real
- * impact/flicker/composite callees). g_cast_status_cure_calls is retained as
- * a defined global because many test files still carry its extern in their
- * boilerplate decl block (none increment it now). */
 int g_cast_status_cure_calls = 0;
-/* fd2_cast_status_inflict_spell @ 0x22D1B: now emitted for real in
- * src/spell/spelleff.c and linked; its former call-recording stub here was
- * removed. The spellef1.c inflict tests drive the real function (per-target
- * affliction roll + status-byte timer write, real fd2_apply_damage_and_award_
- * xp, real impact/flicker/composite callees), and the d1b-wrapper test below
- * verifies verbatim arg forwarding through the real worker's observable
- * effects (MP deduct on the forwarded caster/spell + affliction landing on the
- * forwarded target at the forwarded sprite_id). */
-/* fd2_cast_status_inflict_spell_wrapper: now emitted for real in src/spell/spelleff.c
- * and linked; its former call-counting stub here was removed. The spellef1.c
- * d1b-wrapper test drives the real function (real fd2_deduct_caster_mp MP
- * deduction + AoE-index reset + verbatim forward into the REAL inflict worker).
- * g_cast_status_via_d1b_calls is retained as a defined global because other
- * spell test files still carry its extern in their boilerplate decl block (none
- * increment it now). */
 int g_cast_status_via_d1b_calls = 0;
-/* fd2_render_mini_char_status_panel @ 0x18c6d: now emitted for real in
- * src/gfx/rndstat.c and linked, so no stub/spy is kept. */
-/* fd2_tick_walk_step_footstep_sfx: now in anim.c */
-/* fd2_run_full_turn_cycle: now emitted in src/battle/btl_turn.c */
-/* fd2_enemy_turn_action_dispatcher: now in btl_ai.c */
-/* fd2_ai_score_offensive_spell: now in btl_ai.c */
-/* fd2_build_usable_spell_list: now real in src/spell/spellsel.c. Tests drive it
- * via the queried unit's spells_known_bitmap (+0x1A) so the real enumerator
- * produces the desired (count, ascending ids). */
-/* fd2_score_spell_candidate: now in btl_ai.c */
-/* fd2_ai_score_item_use: now in btl_ai.c */
-/* fd2_count_occupied_inventory_slots: now REAL in src/ui_menu/status.c */
-/* fd2_spell_selection_menu_main is now emitted for real in src/spell/spellsel.c
- * and linked; its former counting stub (and the g_inline_spell_menu_return /
- * _calls / _pending seams that drove it) were removed. The inline-action
- * dispatcher's Spell-branch behavioral coverage (case-1 commit XP scaling /
- * cancel return 0) is a heavy-UI input-loop path -- the real spell modal runs
- * its own input loop (fd2_spell_select_input_loop) and target-pick prompts on a
- * keyboard read with no async key source in the host harness -- so it is
- * deferred to Phase 9 integration, the same deferral applied to the Item branch.
- * fd2_spell_select_input_loop (0x1D51D), the modal's per-frame input handler, is
- * now emitted for real in src/spell/spellsel.c and linked; its former noop stub
- * (which returned -1 to terminate the do/while) was removed.
- *
- * fd2_play_spell_palette_flash_with_sfx (0x1D6C8) -- VGA DAC palette flash + SFX
- * for status-class spells -- is now emitted for real in src/spell/spellsel.c and
- * linked; its former noop stub was removed. Its flash colour source,
- * the three tables data_fd2_animation_spell_palette_flash_r_table, _g_table
- * and _b_table, are const data tables of src/table/anitab.c, linked as they are. */
-/* fd2_equip_unequip_inventory_menu is now emitted for real in
- * src/ui_menu/status.c and linked; its former no-op stub was removed. The
- * Sort/Equip modal is a heavy inventory-equip UI loop with no in-process input
- * seam (its end-to-end behavior is deferred to Phase 9 — see the deferral note
- * in tests/ui_menu/status.c), so no test drives it directly; the real body now
- * satisfies the link. Its equip-decision callee fd2_check_job_can_equip_item
- * (0x1C1C3) is now emitted for real in src/ui_menu/status.c; its former no-op
- * stub was removed. */
-/* fd2_item_command_menu_dispatch is now emitted for real in
- * src/ui_menu/status.c and linked; its former counting stub (and the
- * g_inline_item_menu_return / g_inline_item_menu_calls seams that drove it)
- * were removed. The inline-action dispatcher's Item-branch behavioral coverage
- * (case-2 commit / cancel) is a heavy-UI input-loop path — the real item
- * command menu opens its own settings dialog and blocks on a keyboard read
- * whose buffer the caller's close already cleared — so it is deferred to
- * Phase 9 integration, the same deferral the file applies to the other
- * non-isolable heavy-UI submenus. */
-/* fd2_handle_tile_event_interaction is now emitted for real in
- * src/ui_menu/menufld.c and linked; its former counting stub was removed. The
- * inline-action dispatcher's Wait-branch tests now drive the real handler, which
- * gate-returns on a non-event cursor tile (see tests/ui_menu/menu.c iam_setup's
- * zeroed tile-map / attr buffers). Its own behavioral coverage lives in
- * tests/ui_menu/menufld.c. */
-/* 10-entry summon-spell tick dispatch table (@ 0x523B9). Real entries return an
- * int frame count and perform per-element palette flash / sprite tick. The
- * fd2_animate_spell_hit_cinematic test drives the cinematic and needs this
- * table populated (the binary calls through it twice per frame). All slots are
- * wired to a single spy that records the phase_code (arg5) sequence and the
- * call count so the test can pin the per-phase dispatch order; the returned
- * frame count is ignored by the cinematic, so the spy returns a fixed value. */
 int    g_spell_phase_handler_calls = 0;
 int    g_spell_phase_handler_log_count = 0;
 int    g_spell_phase_handler_phase_log[64] = {0};
@@ -1336,55 +696,25 @@ int g_blit_indexed_sprite_calls = 0;
 uint32 g_blit_indexed_sprite_last_frame = 0;
 int g_blit_indexed_sprite_last_x = 0;
 int g_blit_indexed_sprite_last_y = 0;
-/* opt-in per-call frame-index log (default off; used by the cycle-sprite-anim
- * test to recover the full frame-advance sequence produced by the atlas-driven
- * hold/wrap state machine in fd2_cycle_sprite_anim_with_bg_frames). */
 int g_blit_indexed_log_on = 0;
 uint32 g_blit_indexed_log_frame[64];
-/* Per-call atlas/frame log (off by default). The FIGANI animation-loop test
- * pins the team/spell-id-dependent composite ORDER by reading the atlas (caster
- * vs target FIGANI stream pointer) and frame index of each indexed-sprite blit
- * in sequence. */
 int    g_blit_indexed_log_count = 0;
 uint32 g_blit_indexed_atlas_log[64] = {0};
 uint32 g_blit_indexed_frame_log[64] = {0};
-/* per-call dst x/y log (parallel to atlas/frame; additive — existing tests read
- * only atlas/frame). The spell-hit-cinematic test reads x to pin the per-frame
- * slide position (frame*0x23*team_dir_sign + workspace_ptr). */
 int    g_blit_indexed_x_log[64] = {0};
 int    g_blit_indexed_y_log[64] = {0};
-/* additive per-call frame-index log (capacity 128); lets the chapter-intro
- * slideshow test (tests/anim/aniend.c) witness the exact 101-frame ordering and
- * the phase-1 -> phase-2 shared-index continuation. Existing consumers only read
- * the _calls / _last_* scalars and are unaffected. */
 uint32 g_blit_indexed_sprite_frame_log[128];
 int    g_blit_indexed_sprite_frame_log_n = 0;
-/* fd2_blit_indexed_sprite @ 0x2935b: real in src/gfx/blitspr.c; spy removed (recorders retained for Phase 3). */
-/* fd2_rle_blit_with_palette_remap @ 0x4E583 is a display-only RLE sprite
- * decoder with a 256-entry palette LUT; it is not emitted yet (only the FIGANI
- * animation loop references it). Recording spy: the loop's spell-cast-frame
- * block computes a remap_table address from data_fd2_graphics_palette_remap_tables_base +
- * remap_idx, then passes it as palette_remap. Capturing palette_remap (and the
- * dst_x/dst_y/stream that pin which of the two layer blits) lets the test
- * assert the remap_idx selection numerically without touching real VGA RAM. */
 int    g_rle_remap_calls = 0;
 int    g_rle_remap_log_count = 0;
 int32  g_rle_remap_log_palette[16] = {0};
 int32  g_rle_remap_log_dstx[16] = {0};
 int32  g_rle_remap_log_dsty[16] = {0};
 uint32 g_rle_remap_log_stream[16] = {0};
-/* fd2_rle_blit_with_palette_remap @ 0x4e583: real in src/gfx/blitspr.c; spy removed (recorders retained for Phase 3). */
 FD2_EXTERN_C_BEGIN
 void (*const data_fd2_animation_ani_decoder_frame_dispatch_table[10])(void) = {0};
 FD2_EXTERN_C_END
-/* fd2_composite_battle_frame is now a real emitted function (src/gfx/rndscene.c).
- * g_composite_call_count (defined above with the pipeline stubs) remains the
- * observable that existing caller tests (cursor.c, spelleff.c, btl_ai.c, ...)
- * use to count "a composite frame ran"; the real compositor calls
- * fd2_composite_battle_tile_map exactly once per frame, so the tile-map stub
- * bumps it. */
 
-/* --- AI dispatcher stubs + tracking --- */
 int g_attack_dispatch_return = 0;
 int g_attack_dispatch_calls = 0;
 int g_seek_optimal_return = 0;
@@ -1394,35 +724,13 @@ int g_score_physical_return = 0;
 int g_pass_turn_calls = 0;
 int g_execute_spell_calls = 0;
 int g_execute_physical_calls = 0;
-/* fd2_attack_action_dispatch: now in btl_ai.c */
-/* fd2_ai_seek_optimal_position: now in btl_ai.c */
-/* fd2_ai_advance_to_nearest_team_target: now in btl_ai.c */
-/* fd2_ai_pass_turn_with_heal: now in btl_ai.c */
-/* fd2_ai_walk_to_target_tile: now in btl_ai.c */
-/* fd2_ai_score_physical_attack: now in btl_ai.c */
-/* fd2_execute_ai_offensive_spell: now in btl_ai.c */
-/* fd2_play_spell_cast_sequence: now emitted for real in src/anim/anispell.c
- * (its former no-op linker stub was removed). */
-/* fd2_execute_ai_physical_attack: now in btl_ai.c */
 uint32 fd2_animate_combat_panels_open(uint32 ci, uint32 ti) { return 0; }
 void fd2_render_combatant_hp_bar_proportional(uint32 d, uint32 s, uint32 ci, uint32 st) { }
 int fd2_animate_combat_hit_with_hp_drain(uint32 a, uint32 d, uint32 st) { return 0; }
 void fd2_render_combat_combatant_panels(uint32 st, uint32 a, uint32 d) { }
-/* fd2_play_full_combat_cinematic: now emitted for real in src/anim/anicine.c.
- * Its callee fd2_execute_combat_hit_cinematic is also emitted for real now
- * (src/anim/anicine.c); the former spy here was removed (it would duplicate
- * the real symbol at link time). The anicine.c caller tests drive the real
- * caller + real callee and observe the dispatch order / forwarded terrain platform
- * through the recording fd2_animate_bg_scroll_right/left_transition stubs below
- * (the callee forwards char_idx + platform into them after its lead-in
- * scene), and the SFX-bank handle through the fd2_play_sfx_with_handle log. */
 
-/* Recording stubs for the FIGANI cinematic background scroll transitions (real
- * bodies @ 0x29C90 / 0x29DED not yet emitted; display-only). The real
- * fd2_execute_combat_hit_cinematic forwards the focus char_idx (and, for the
- * _left variant, the terrain platform) into these after its lead-in scene, so
- * recording their args is the host-observable seam for the caller tests'
- * dispatch-order + platform-forcing assertions. */
+/* Record the unit index of the first 8 calls; the left one also the first byte of the platform
+ * data (-1 without platform data). */
 int    g_scroll_right_calls = 0;
 int    g_scroll_left_calls = 0;
 uint32 g_scroll_right_char[8] = {0};
@@ -1449,15 +757,8 @@ void fd2_animate_bg_scroll_left_transition(uint32 char_idx, uint32 figani,
     (void)figani; (void)framebuffer; (void)workspace; (void)bg_buf;
 }
 void fd2_process_xp_and_level_up_for_char(uint32 ci) { }
-/* fd2_execute_ai_item_use: now in btl_ai.c */
-/* fd2_play_figani_char_intro_animation: now emitted for real in
- * src/anim/anicine.c; its former noop stub here was removed. The
- * anicine.c FIGANI-intro test drives the real function against staged real
- * FIGANI.DAT and asserts the per-pose SFX-dispatch sequence; the two
- * not-yet-emitted callees it reaches are stubbed just below. */
-/* g_figani_sfx_bank_nonnull: when set, return a real malloc'd handle (the
- * caller's cleanup free()s it, so it must be a genuine heap pointer, never a
- * fake sentinel); when 0, return 0 (the no-bank path). */
+/* Returns 0 (no sound bank), or with g_figani_sfx_bank_nonnull set a block from malloc, which
+ * the caller frees. */
 int    g_figani_sfx_bank_nonnull = 0;
 int    g_load_figani_sfx_bank_calls = 0;
 uint32 g_load_figani_sfx_bank_last_arg = 0;
@@ -1472,40 +773,7 @@ uint32 fd2_load_figani_sfx_bank(uint32 figani_data)
     g_load_figani_sfx_bank_last_ret = h;
     return h;
 }
-/* fd2_play_char_intro_slide_in_anim is now a real emitted function
- * (src/anim/anicine.c); its former spy stub here is retired. Sibling tests
- * (figani intro / combat cinematic) now exercise it for real. */
-/* fd2_apply_use_effect_dispatch: already in spellwk.c */
-/* fd2_add_item_to_inventory is now emitted for real in src/ui_menu/status.c
- * (and covered there by the test_add_item_* cases). The battle-drop suite that
- * once used the g_add_item_* spy now asserts on the real inventory state. */
-/* fd2_inventory_selection_modal_dispatch and fd2_inventory_grid_input_step are
- * both now emitted for real in src/ui_menu/status.c. The grid-input step is
- * covered directly by the test_grid_input_* cases in tests/ui_menu/status.c,
- * which inject scancodes through the BIOS keyboard buffer and exercise the real
- * fd2_wait_for_input_dialog_with_blink. The modal dispatcher's input-loop tests
- * are deferred to Phase 9 integration: its fd2_open_status_screen_with_slide_in
- * clears the keyboard buffer before the loop, so the real wait can only be
- * released by async keyboard input (see tests/ui_menu/status.c). Both functions'
- * previous recording / sequence fakes were removed. */
-/* fd2_play_sfx_sample_from_bank is now a real emitted function
- * (src/audio/audio.c); its former counting stub here was removed (mirrors the
- * fd2_play_sfx_with_handle relocation above). It is structurally identical to
- * fd2_play_sfx_with_handle except it drives sample slot 1
- * (data_fd2_audio_sfx_sample_handle_1) instead of slot 0. Both real players run
- * their gates then unconditionally call AIL_stop_sample(<their handle>) once per
- * invocation, so the AIL_stop_sample spy discriminates the two by the handle
- * value it receives: handle_1 -> g_play_sfx_sample_from_bank_calls, otherwise
- * (handle_0) -> g_play_sfx_with_handle_calls / g_dlg_blink_calls. Callers that
- * count both (e.g. summon variant b/d/e ticks) leave the handle globals at their
- * distinct testglob defaults, so the seam routes each caller's calls to the
- * right counter. (Counter defined near the top of this file, ahead of the AIL
- * spy that increments it.) */
 void fd2_paint_char_sprite_at_world_with_mode(uint32 w, uint32 s, uint32 c, uint32 m, uint32 co) { }
-/* g_pathfind_* recorders -- retained (unfilled) so the caller suites still
- * compile/link. The spy that used to fill them is now emitted for real in
- * src/util/pathfnd.c (coordinated landing, open_issues #33); those suites'
- * assertions are rewritten to drive the real pathfind in Phase 3. */
 int g_pathfind_return = 0;
 int g_pathfind_walk_return = 0;
 int g_pathfind_write_dst = 0;
@@ -1518,16 +786,10 @@ int g_pathfind_seq_steps = 0;
 uint8 g_pathfind_step_bytes[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
 int g_pathfind_md0_dst_x = -1;
 int g_pathfind_md0_dst_y = -1;
-/* fd2_pathfind_to_destination @ 0x4E1A6: real in src/util/pathfnd.c; spy removed. */
-/* fd2_battle_reset_tile_transient_state: now in save/save.c */
 
-/* --- battle-AI tile-map reachability snapshot (retained for Phase 3) ---
- * fd2_init_movement_range_floodfill is now emitted for real in
- * src/util/pathfnd.c (coordinated landing, open_issues #33); its former repaint
- * stub is removed below. bf_capture_tilemap() and the snapshot globals are kept
- * because the battle-AI suites (btl_ais1/btl_aitg) still reference them; with
- * the real floodfill now recomputing the +7 reachability layer, those suites'
- * reachability assertions are rewritten to drive the real floodfill in Phase 3. */
+/* ---- copy of the battle tile map ----
+ * bf_capture_tilemap() copies the start of the map and notes how many bytes it copied and from
+ * where; both are 0 without a map. */
 uint8  g_bf_tilemap_snapshot[4 + 20 * 15 * 4];
 uint32 g_bf_tilemap_snapshot_bytes = 0;
 uint32 g_bf_tilemap_snapshot_ptr = 0;   /* map the snapshot was taken from */
@@ -1547,140 +809,26 @@ void bf_capture_tilemap(void)
     }
 }
 
-/* fd2_init_movement_range_floodfill @ 0x4E040: real in src/util/pathfnd.c; spy removed. */
-
-/* fd2_flood_fill_neighbor_step @ 0x4E16E: now emitted for real in
- * src/util/pathfnd.c (coordinated landing per open_issues #33). Its former
- * faithful test stub and the g_ffns_* call recorders previously here are
- * removed; the floodfill caller tests in tests/util/pathfnd.c now drive the
- * real helper and assert the resulting marker grid directly. */
-
-/* fd2_pathfind_check_destination_save_path @ 0x4E401: now emitted for real in
- * src/util/pathfnd.c (its own routing entry). Its former faithful test stub here
- * was removed; the neighbour-step tests in tests/util/pathfnd.c drive the real
- * helper through the real step, and dedicated direct tests assert its
- * destination-snapshot path output. (Its sibling fd2_pathfind_record_destination_xy
- * @ 0x4E3B3 is likewise real in src/util/pathfnd.c.) */
-/* fd2_compute_aoe_targets: now in btl_ai.c */
-/* fd2_pan_cursor_to_char: already in cursor.c */
-
-/* --- menu.c dispatch-target stubs + tracking --- */
-/* fd2_field_command_menu_loop is now emitted for real in ui_menu/menu.c.
- * Its menu-subsystem callees are stubbed below so its tests can drive each
- * dispatch branch by setting the input/cursor/dialog-result seams. */
-
-/* fd2_settings_menu_input_step is now a real emitted function
- * (src/ui_menu/menucfg.c); its former stub and the g_settings_* seam variables
- * were removed.
- * fd2_open_cross_menu_with_slide / fd2_close_cross_menu_with_slide
- * are likewise real; tests observe g_blitsetup_calls (16 corner blits each) to
- * confirm the dialog opened/closed. */
-/* fd2_field_menu_status_save_load_quit_dispatch is now emitted for real in
- * src/ui_menu/menufld.c; its former one-shot stub and the
- * g_save_load_quit_dispatch_* seam variables were removed. The
- * fd2_field_command_menu_loop cursor-0 path now drives the real dispatch end to
- * end: a staged BIOS-keyboard Esc cancels its settings sub-menu (the real
- * input-step path), so it returns 0 and the loop propagates that verbatim
- * (the EAX-passthrough). FD2.SAV is staged into the test cwd by build_test.py,
- * so the dispatch's real fopen("FD2.SAV","rb") probe reads it. */
-/* fd2_open_party_status_overview_screen (the cursor-0 Status arm of the
- * save/load/quit dispatch) is now emitted for real in src/ui_menu/status.c
- * (with a host smoke test in tests/ui_menu/status.c); its former no-op
- * recording stub here was removed. The menufld.c dispatch tests cover only
- * the read-only Esc-cancel and menu-state gating in the setup phase and never
- * reach the cursor-0 Status path, so the real link-in is inert for them. */
-/* fd2_dialog_yes_no_prompt_loop is now emitted for real in src/dialog/dialog.c
- * (driven by the test_typewriter_* cases in tests/dialog/dialog.c, which preload
- * the BIOS keyboard buffer so its INT 16h dispatch returns at once). Its former
- * recording stub (g_typewriter_loop_return / _calls) was removed. Caller paths
- * that reach it through the real blocking busy-wait (menufld.c's non-gate paths)
- * are deferred to Phase 9 integration, where real keyboard input releases the
- * loop — the same deferral the file already applies to its
- * fd2_wait_for_input_dialog_with_blink gold/item paths. */
-/* fd2_animate_dialog_page_advance_collapse is now emitted for real in
- * src/dialog/dialog.c; its former recording stub here was removed. Caller
- * tests (menufld.c) drive the real function with the battle-tile-map gate ON
- * (so its scene-prime runs one fd2_composite_battle_tile_map) and observe its
- * effect through the recording g_composite_call_count proxy. */
-/* fd2_game_options_menu_loop is now emitted for real in ui_menu/menucfg.c. */
-/* fd2_player_action_menu_loop is now emitted for real in ui_menu/menu.c; its
- * former one-shot stub and the g_player_action_menu_loop_* seam variables were
- * removed. The fd2_game_main_loop player-action path now drives the real
- * function (behavioral coverage deferred to Phase 9 integration). */
-/* fd2_player_inline_action_menu_dispatch is now emitted for real in
- * ui_menu/menu.c; its former one-shot stub and the g_inline_dispatch_* seam
- * variables were removed. Its spell/item submenu callees are stubbed above
- * (g_inline_spell_menu_* / g_inline_item_menu_*); its tile-event callee is now
- * the real fd2_handle_tile_event_interaction (src/ui_menu/menufld.c). */
-/* fd2_open_char_status_screen: now emitted in src/ui_menu/status.c and linked
- * for real (was a recording stub here). It is pure VGA/sfx orchestration and is
- * never reached by a host test — fd2_game_main_loop (its sole in-tree caller)
- * is not exercised — so its behavioral coverage is deferred to Phase 9. */
-/* fd2_open_tactical_overview_zoom: now emitted in src/ui_menu/menufld.c and
- * linked for real (was a recording stub here). The display-loop poll has no
- * harness-releasable exit, so its behavioral coverage is deferred to Phase 9
- * (see the test file header); its not-yet-emitted callee
- * fd2_blit_scaled_tile_map_view is the recording stub above. */
-/* Recording stub for fd2_restore_screen_block_from_buffer (the screen-block
- * restore blitter, not yet emitted). fd2_cleanup_dialog_sprite_buffer must
- * forward its (saved_block, dst, stride) args to this in order, then free
- * saved_block. The stub captures the args so the cleanup test can assert the
- * forwarding without touching real VGA memory. */
 int    g_restore_block_calls = 0;
 uint32 g_restore_block_last_buf = 0;
 uint32 g_restore_block_last_dst = 0;
 uint32 g_restore_block_last_stride = 0;
-/* fd2_restore_screen_block_from_buffer @ 0x4e92c: real in src/gfx/blitspr.c; spy removed (recorders retained for Phase 3). */
-
-/* ---- fd2_display_dialog_scene (dialog VM) support ----
- * Globals it reads/writes (not yet defined elsewhere) and display-side-effect
- * callees stubbed to noop, with a recording stub for the glyph blitter and a
- * call counter for the blink-animation step so the VM's render-position
- * arithmetic and opcode dispatch can be asserted without touching VGA / sfx.
- * fd2_check_keyboard_buffer_nonempty and fd2_wait_for_input_dialog_with_blink
- * are the REAL linked functions; the dialog-VM tests use only TEXT / -3 / -6 /
- * -1 opcodes so the busy-wait (page-break) and portrait/file-load paths are
- * never reached. With the BIOS keyboard buffer left empty (head==tail), the
- * real keyboard poll returns 0 so blink_flag stays set and the blink stub runs. */
 
 int    g_dlg_glyph_calls = 0;
 uint32 g_dlg_glyph_last_idx = 0;
 uint32 g_dlg_glyph_last_pos = 0;
 uint32 g_dlg_glyph_last_p5 = 0;   /* glyph colour/border param (p5) */
 
-/* fd2_blit_glyph_1bpp_with_outline @ 0x4ea2a: real in src/gfx/blitspr.c; spy removed (recorders retained for Phase 3). */
-/* fd2_play_dialog_open_animation: now emitted in src/dialog/dialog.c and
- * linked for real; its 5-stage frame assembly is driven by the
- * test_open_anim_* cases in tests/dialog/dialog.c.
- * fd2_scroll_portrait_dialog_text_up_one_line: now emitted in
- * src/dialog/dialog.c and linked for real (was a no-op stub here). */
 int    g_dlg_blit_normal_calls = 0;
 int    g_dlg_blit_mirrored_calls = 0;
 uint32 g_dlg_blit_last_dst = 0;
 uint32 g_dlg_blit_last_sprite = 0;
 uint32 g_dlg_blit_last_stride = 0;
-/* per-call log (chapter-intro panel tests verify both the left and right
- * panel blits within a single render call) */
 uint32 g_dlg_blit_dst_log[16];
 uint32 g_dlg_blit_sprite_log[16];
-/* Opt-in input seam for callers that drain the BIOS keyboard buffer
- * (fd2_clear_keyboard_buffer) and THEN block on the real
- * fd2_wait_for_input_dialog_with_blink, but draw a portrait via the mirrored
- * blit in between (e.g. the fd2_dialog_open_speaker_portrait -> dialog -> wait path of
- * the tile-pickup chapter event handler). When g_dlg_blit_mirror_inject_after
- * != 0, the spy flips the BIOS keyboard buffer nonempty with the injected
- * scancode on its g_dlg_blit_mirror_inject_after-th call, so the next
- * fd2_check_keyboard_buffer_nonempty() inside the busy-wait returns nonzero and
- * the real INT 16h read returns at once. Default 0 keeps the historical
- * record-only behaviour for every other test. */
-int    g_dlg_blit_mirror_inject_after = 0;     /* 0 = disabled */
+int    g_dlg_blit_mirror_inject_after = 0;
 int    g_dlg_blit_mirror_inject_scancode = 0;
-/* fd2_dialog_sprite_blit_normal @ 0x4e8af: real in src/gfx/blitspr.c; spy removed (recorders retained for Phase 3). */
-/* fd2_dialog_sprite_blit_mirrored @ 0x4e8e1: real in src/gfx/blitspr.c; spy removed (recorders retained for Phase 3). */
-/* Promote/revive candidate-picker callees (not yet emitted in src) — recording
- * no-op spies driving tests/ui_menu/promote.c fd2_revive_member_select_loop.
- * The grid renderer records its arg snapshot; the two scroll animators just
- * count (they only fire on Up/Down navigation, deferred to Phase 9). */
+/* Record the number of calls and the arguments of the last one. */
 int    g_promote_grid_calls = 0;
 uint32 g_promote_grid_last_count = 0;
 uint32 g_promote_grid_last_dst = 0;
@@ -1696,10 +844,6 @@ void fd2_render_revive_members_grid(uint32 candidate_count, uint32 dst_buffer,
     g_promote_grid_last_cursor = cursor_idx;
     g_promote_grid_last_list = (int)candidate_idx_list;
 }
-/* CLASS-PROMOTION candidate-grid renderer (5-arg, distinct from the revive
- * members grid above) — recording no-op spy driving the singular select loop
- * fd2_promote_member_select_loop. Captures the extra price/aux (target_classes)
- * list arg too. Not yet emitted in src. */
 int    g_promote_cand_grid_calls = 0;
 uint32 g_promote_cand_grid_last_count = 0;
 uint32 g_promote_cand_grid_last_dst = 0;
@@ -1718,10 +862,6 @@ void fd2_render_promote_candidates_grid(uint32 char_count, uint32 dst_surface,
 }
 void fd2_animate_scroll_down_in_shop_dialog(void) { g_promote_scroll_down_calls++; g_scroll_down_in_shop_calls++; }
 void fd2_animate_scroll_up_in_shop_dialog(void)   { g_promote_scroll_up_calls++; g_scroll_up_in_shop_calls++; }
-/* Shop money/transaction feedback animations (not yet emitted in src) —
- * recording no-op spies. The church-revive + buy/sell menus call these on the
- * commit path; that path is deferred to Phase 9 integration, so these only
- * count + capture the last decrement amount for future use. */
 int    g_money_decrement_calls = 0;
 uint32 g_money_decrement_last_amount = 0;
 int    g_shop_txn_feedback_calls = 0;
@@ -1730,102 +870,10 @@ void fd2_animate_money_decrement(uint32 amount) {
     g_money_decrement_last_amount = amount;
 }
 void fd2_animate_shop_transaction_feedback(void) { g_shop_txn_feedback_calls++; }
-/* fd2_render_full_char_stat_panel @ 0x17fc0: now emitted for real in
- * src/gfx/rndstat.c and driven by tests/gfx/rndstat.c (the numeric/bar
- * render primitives it dispatches to are the recording spies defined
- * above; the icon/team blits reach the real fd2_blit_sheet_sprite_at_offset
- * -> g_blitraw log; the three text-label fd2_display_dialog_scene calls run
- * for real against a minimal immediate-END text program). */
-/* fd2_close_dialog_panels_then_slide_out_to_cursor: now emitted in
- * src/dialog/dialog.c and linked for real; its teardown + slide-out
- * interpolation is driven by the test_close_* cases in
- * tests/dialog/dialog.c (observed via the restore/save/blit-setup stubs). */
-/* fd2_show_portrait_dialog_with_input @ 0x2C39B: now emitted in
- * src/dialog/dialog.c and linked for real (satisfies the link from its sole
- * caller fd2_play_game_ending_cinematic). It is a straight-line orchestration
- * wrapper (cyclomatic complexity 1: no branches/computation/RNG) that runs
- * clear_kbd -> load_chapter_portrait(portrait_id) -> clear_kbd ->
- * display_dialog_scene(data_fd2_current_chapter_text_ptr, text_idx, ...) -> paint(0) ->
- * wait_for_input_dialog_with_blink(0) -> close_intro_dialog -> clear_kbd.
- * No direct test drives it: it clears the BIOS keyboard buffer immediately
- * before the unconditional blocking fd2_wait_for_input_dialog_with_blink(0),
- * whose loop can only be released by async keyboard input the silent harness
- * cannot deliver (the same self-cleared-buffer + blocking-wait deferral this
- * file applies to the status-screen/settings modal dispatchers above). Its
- * argument forwarding and per-callee behavior are covered by the callees' own
- * suites (rsrc/rsrc.c test_lcp_* for load_chapter_portrait; dialog/dialog.c for
- * the dialog VM; input/input.c for the blink-wait), so end-to-end behavioral
- * coverage is deferred to Phase 9 integration. */
 
-/* ---- fd2_open_char_status_screen / fd2_open_status_screen_with_slide_in
- * (status.c) support ----
- * The status-screen modals are pure VGA/sfx orchestration: every callee below
- * only blits/animates, and the functions themselves memmove to/from physical
- * VRAM (0xA0000). They are therefore deferred to Phase 9 integration and are
- * not driven by a host unit test; these noop stubs only satisfy the linker for
- * the not-yet-emitted display callees they reference. */
-/* fd2_render_status_screen_static_layout: now emitted for real in
- * src/gfx/rndstat.c; deferred to Phase 9 integration for its dedicated test
- * (see tools/code_emit/data/emit_issues.json @00017eef). */
-/* fd2_render_inventory_item_grid: now emitted for real in src/gfx/rndstat.c
- * (with host unit tests in tests/gfx/rndstat.c); stub removed. */
-/* fd2_paint_status_panel_layer_left / _right: both now emitted for real in
- * src/gfx/rndstat.c (with host unit tests); stubs removed. */
-/* fd2_render_status_screen_slide_frame: now emitted for real in src/anim/aniwalk.c
- * (with host unit tests in tests/anim/aniwalk2.c driving the real panel
- * painters over in-memory buffers); stub removed. */
-/* fd2_draw_spell_selection_list: now emitted for real in src/spell/spellsel.c
- * (with host unit tests in tests/spell/spellsel.c driving the real MP-icon /
- * decimal / name-label renderers over in-memory fixtures); stub removed. */
-
-/* fd2_render_party_status_overview_content: now emitted for real in
- * src/gfx/rndstat.c (with host unit tests in tests/gfx/rndstat.c driving the
- * real sprite-sheet / decimal / dialog renderers over in-memory fixtures);
- * recording stub removed. The army-overview orchestrator test in
- * tests/ui_menu/status.c now stands up a minimal sprite-sheet + immediate-END
- * text fixture so the real content renderer runs safely. */
-
-/* fd2_count_active_chars_for_team_filter: now emitted for real in
- * src/battle/btl_turn.c (it scans g_test_rc_array via
- * data_fd2_battle_runtime_char_array_ptr and the fd2_check_char_is_dead stub);
- * recording fake removed. The content-renderer tests in tests/gfx/rndstat.c
- * now seed g_test_rc_array with a known per-team alive distribution so the
- * real counter feeds the per-team decimal renders. */
-
-/* fd2_check_party_has_char_id is now emitted for real in src/util/misc.c
- * (it scans the menu/template roster via
- * data_fd2_shared_menu_party_roster_buffer_ptr /
- * data_fd2_shared_menu_party_member_count). The recording fake and its
- * g_has_char_* globals were removed; the content-renderer tests in
- * tests/gfx/rndstat.c now seed that roster so the real query drives the
- * Mitti subtitle branch. */
-
-/* ---- fd2_chapter_21_end (field/chend2.c) not-yet-emitted callees ----
- * fd2_chapter_21_end calls three functions that have not been emitted yet:
- *
- *   fd2_find_inventory_slot_with_item (0x31860 -> ui_menu/status.c) — the
- *     handler scans chars 0..15 for each collectible item id 0xD1..0xD6 and
- *     counts the holders to decide the 6-item hidden-stage unlock. This is a
- *     programmable double for the chend2 tests: it maps item 0xD1->char 0 ..
- *     0xD6->char 5 (returning slot 0 for a hold), with g_ce_find_have_d6
- *     gating whether the 0xD6 holder exists so a test can land the count on
- *     exactly 6 or 5. g_ce_find_calls records the call total. It also gates
- *     item 100 (天空之鑰) via g_ce_find_have_item100 (char 0 holds it) so the
- *     now-real fd2_any_char_has_item's held/not-held arms can be driven from
- *     the chend2 ch23 tests. (The real function's class-promotion callers are
- *     likewise unemitted, so nothing else depends on its true behavior yet;
- *     remove this double when the real function is emitted.)
- *
- *   fd2_setup_chars_and_camera_for_intro (0x233C6 -> field/chtrans.c) — places
- *     the cast, re-aims the camera, then fades the screen. The cast placement +
- *     fade are display (Phase-9-deferred no-op), but the camera re-aim is
- *     load-bearing state the later pans depend on, so the double still does that.
- *
- *   fd2_play_chapter_21_hidden_stage_unlock_cinematic (0x24336 -> anim/aniend.c) — the
- *     hidden-stage cinematic; it memmoves 64000 bytes to/from the absolute VGA
- *     framebuffer 0xA0000 and loads FDOTHER.DAT, so a no-op here. Deferred to
- *     Phase 9 integration; stubbing it lets the all-collected branch run
- *     on-host so the real item-100 award is observable. */
+/* Which unit holds an item: unit i holds item 0xD1 + i (i = 0..5; unit 5 only with
+ * g_ce_find_have_d6 set), and unit 0 holds item 100 with g_ce_find_have_item100 set. Returns
+ * inventory slot 0 for a holder, otherwise -1. */
 int g_ce_find_have_d6 = 0;
 int g_ce_find_have_item100 = 0;
 int g_ce_find_calls = 0;
@@ -1845,60 +893,14 @@ int fd2_find_inventory_slot_with_item(uint32 char_idx, uint32 item_id) {
 
 void fd2_play_chapter_21_hidden_stage_unlock_cinematic(void) { }
 
-/* ---- fd2_chapter_22_end (field/chend2.c) not-yet-emitted callee ----
- * fd2_cast_screen_wide_spell_with_fade (0x24618 -> anim, pending) — the
- * FD2-unique white-fade ending's screen-wide radial spell visual. It
- * malloc's a 150KB backdrop snapshot, runs a 9-frame growing-shockwave
- * blit loop and a 0x40-step palette flash, and blocks for ~95 ticks of
- * BIOS-tick delay; it also needs the sprite atlas (tile_anim_table_base)
- * and the status-effect SFX bank staged. Pure display, so a no-op here;
- * deferred to Phase 9 integration. Stubbing it lets fd2_chapter_22_end run
- * end-to-end on-host so the tail-jump save-template + chapter-advance is
- * observable. Remove this double when the real function is emitted. */
-
-/* ---- fd2_chapter_23_end (field/chend2.c) not-yet-emitted callee ----
- * Both Phase-1 story predicates are now REAL: fd2_any_char_has_item (天空之鑰)
- * in src/util/misc.c, driven through the find double above via
- * g_ce_find_have_item100; and fd2_find_template_char_by_id (蜜蒂-roster) in
- * src/util/misc.c, driven directly through the template roster by the chend2
- * ch23 tests. Only the display-only screen shake remains doubled.
- *
- *   fd2_animate_screen_shake (0x24B4D -> graphics, pending) — a 1-row vertical
- *     blit-jitter loop over the snapshot buffer; pure display, no-op here.
- *     Deferred to Phase 9 integration.
- *
- * Remove this double when the real function is emitted. */
 void fd2_animate_screen_shake(uint32 frame_count) {
     (void)frame_count;
 }
 
-/* ---- fd2_chapter_27_end (field/chend2.c) not-yet-emitted callee ----
- * fd2_play_game_ending_cinematic (0x2BCE5 -> anim/aniend.c, pending) — the
- * full game-over cinematic played on chapter 27's BAD ending (no 天空之鑰):
- * it loads FDOTHER.DAT assets, runs combat/ANI cinematics, portrait dialogs,
- * 64000-byte VGA framebuffer blits and palette fades, and ends by calling the
- * final chapter-30 ending. It is reached only on the bad path, immediately
- * before fd2_chapter_27_end's intentional infinite-loop hard-lock, so it is
- * never invoked by the on-host GOOD-path test; a no-op double here resolves
- * the link. Deferred to Phase 9 integration. Remove when the real function is
- * emitted. */
 void fd2_play_game_ending_cinematic(void) {
 }
 
-/* ---- fd2_chapter_29_end (field/chend2.c) not-yet-emitted callees ----
- * fd2_kill_runtime_chars_from_index_to_end (0x35BBA -> field, pending) — the
- * real function wipes hp_current=0 for every runtime_char from start_char_idx
- * to data_fd2_battle_runtime_char_count-1, then plays a death animation. Its own HP-wipe
- * behavior is owned by that function's future emit + test; here a recorder
- * double captures the start index so chapter 29's "kill from slot 0x14" call
- * is observable without faking the wipe (which would risk diverging from the
- * real emit). g_ce_kill_from_calls / g_ce_kill_from_last_idx record it.
- *
- * fd2_animate_palette_flash_pulse_white (0x35E5A -> graphics, pending) — a
- * 64-step additive over-bright white palette pulse with 4ms steps and a 400ms
- * hold; pure display, no-op here. Deferred to Phase 9 integration.
- *
- * Remove these doubles when the real functions are emitted. */
+/* Records the start index: the last one, and the first 4. */
 int    g_ce_kill_from_calls = 0;
 uint32 g_ce_kill_from_last_idx = 0;
 void fd2_kill_runtime_chars_from_index_to_end(int32 start_char_idx) {
@@ -1910,37 +912,20 @@ void fd2_kill_runtime_chars_from_index_to_end(int32 start_char_idx) {
     g_kill_from_calls++;
 }
 
-/* ---- fd2_execute_special_attack_skill (src/spell/spellcin.c @ 0x276EC) callee
- * stubs. That worker is a monolithic VGA/VRAM cinematic deferred to Phase 9
- * integration (no unit test drives it), so these are plain no-op linker stubs.
- * Each is replaced when its real definition is emitted. Signatures match
- * the prototypes in src/include/. */
 uint32 fd2_resolve_terrain_for_aoe_targets(int n_chars, uint8 *target_byte_array)
     { return 0; }
-/* fd2_load_figani_sfx_bank: now emitted for real in src/audio/audio.c
- * (its former no-op linker stub was removed). */
 void fd2_step_figani_pose_animation(anim_sheet *pose_sheet, uint32 palette_op,
     uint32 dst_buf, int32 dst_stride) { }
-/* fd2_animate_bg_scroll_right_transition: now emitted for real in
- * src/anim/anispell.c (its former no-op linker stub was removed). */
 void fd2_play_char_intro_slide_in_anim(uint32 char_idx, uint32 skip_other_unit,
     uint32 char_sheet, uint32 other_sheet, uint32 workspace,
     uint32 backdrop, uint32 platform) { }
 void fd2_play_figani_animation_loop(uint32 caster_idx, uint32 spell_id,
     uint8 *caster_figani_b, uint8 *target_figani0, uint32 workbuf2,
     uint32 workbuf1, uint32 bg_layer_saved, uint32 tai_resource) { }
-/* fd2_play_spell_cast_sequence (src/anim/anispell.c @ 0x2A6BD) callee stubs.
- * That orchestrator is a real-file + VGA cinematic deferred to Phase 9 (no unit
- * test drives it), so these are plain no-op linker stubs. Replaced when their
- * real definitions are emitted. Signatures match the prototypes in src/include/. */
 void fd2_animate_spell_hit_cinematic(uint32 caster_idx, uint32 spell_effect_sheet,
     anim_sheet *cast_pose_sheet, anim_sheet *target_idle_sheet, uint32 view,
     uint32 backbuf, anim_sheet *next_target_idle_sheet, uint32 spell_id) { }
-/* Fake for the remaining unemitted party-wide item-query callee of the
- * chapter-init handlers (fd2_any_char_has_item -> src/util/misc.c; consumed by
- * fd2_chapter_27_init's Sky-Key bonus-page gate). Returns 1 if any char carries
- * the item, else -1; tests set the return value directly. Default -1 (item
- * absent). */
+/* Records the number of calls and the item id, and returns g_any_has_item_fake. */
 int    g_any_has_item_fake = -1;
 uint32 g_any_has_item_last_arg = 0;
 int    g_any_has_item_calls = 0;
@@ -1950,14 +935,7 @@ int fd2_any_char_has_item(int item_id) {
     return g_any_has_item_fake;
 }
 
-/* Recording fake for a not-yet-emitted callee of
- * fd2_process_xp_and_level_up_for_char (src/battle/btl_turn.c).
- * (fd2_roll_stat_gain_and_show_message is now emitted in btl_turn.c and runs
- * for real in the level-up tests.)
- *
- * fd2_grant_spell_to_char (-> spell/spellsel.c, own turn) really writes the
- * spells-known bitmap; the fake logs (char_idx, spell_id) so the spell-learn
- * branch can be pinned without the real bitmap write. */
+/* Records the number of calls and the arguments of the last one. */
 int    g_grant_spell_calls = 0;
 uint32 g_grant_spell_last_char = 0;
 uint32 g_grant_spell_last_spell = 0;
@@ -1968,13 +946,6 @@ void fd2_grant_spell_to_char(uint32 char_idx, uint32 spell_id)
     g_grant_spell_last_spell = spell_id;
 }
 
-/* Recording fakes for the two not-yet-emitted callees of
- * fd2_title_attract_and_main_menu (src/anim/aniend.c):
- *   fd2_display_cinematic_image_with_fade  -> anim/anicine.c (future)
- *   fd2_render_title_menu_options -> gfx/rndstat.c (future)
- * The ending driver itself is a Phase-9 integration target (writes VGA at
- * 0xA0000, blocks on INT 16h), so these fakes only satisfy the linker; the
- * aniend unit tests exercise the isolable Phase-8 save decision directly. */
 int    g_display_cinematic_calls = 0;
 void fd2_display_cinematic_image_with_fade(uint32 stage1_img_idx, uint32 stage1_palette_idx,
                                            uint32 stage2_src_x, int32 stage2_src_row)

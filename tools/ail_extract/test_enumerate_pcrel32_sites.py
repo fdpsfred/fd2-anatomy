@@ -1,7 +1,5 @@
 """Test enumerate_pcrel32_sites.py output.
 
-Per [[feedback_script_review_then_test]].
-
 Tests:
   T1. Output files exist + JSON loadable
   T2. Total = intra + cross + no_parent (no items lost)

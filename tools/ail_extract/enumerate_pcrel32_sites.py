@@ -21,12 +21,11 @@ from a register or memory operand and need NO instruction-site FIXUPP. Their
 cross-.obj resolution happens at the *data* — function pointers and dispatch
 tables — handled by `tools/program_analysis/data_audit/parse_le_fixup.py`.
 
-Per [[feedback_ail_fixup_synth_per_item]]: this tool ONLY enumerates; no
-target classification, no Python-derived rule-based dispatch. Output is a
-worklist for per-item per-message processing.
+This tool ONLY enumerates; it does not classify the targets. What a target is
+gets judged site by site from the assembly in Ghidra (append_verdict.py records
+one verdict); the output is the worklist for that.
 
-Per [[feedback_no_kb_hardcoded_values]]: all addresses come from Ghidra raw
-dump (`workspace/ail_extract/raw/pcrel32_sites_raw.json`) + ail_inventory.json.
+All addresses come from the Ghidra raw dump (`workspace/ail_extract/raw/pcrel32_sites_raw.json`) + ail_inventory.json.
 No KB hardcoded address ranges.
 
 Mechanical pre-filter (pure address-range math):

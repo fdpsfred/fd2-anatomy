@@ -1,7 +1,5 @@
 """Test extract_ail_bytes.py: byte-identical against FD2.LE.
 
-Per [[feedback_script_review_then_test]].
-
 Tests:
   T1. ail_code.bin / ail_data.bin / ail_layout.json all exist
   T2. ail_code.bin size = sum(range.size) across all fns

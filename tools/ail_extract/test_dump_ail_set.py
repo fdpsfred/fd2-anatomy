@@ -1,7 +1,5 @@
 """Test dump_ail_set.py output for correctness.
 
-Per [[feedback_script_review_then_test]].
-
 Tests:
   T1. Inventory exists + well-formed JSON
   T2. Function count > 100 + 100 < public_count <= 200 (sanity bounds, not

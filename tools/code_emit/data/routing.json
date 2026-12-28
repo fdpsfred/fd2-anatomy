@@ -6,7 +6,7 @@
     "done": true,
     "asm": false,
     "reviewed": true,
-    "review_note": "reverted: test used fabricated file (write_fake_dat/fdicon or synthetic FD2.SAV) instead of real fd2_game_files; must re-review with staged real game files per feedback_real_file_tests_mandatory"
+    "review_note": "reverted: test used fabricated file (write_fake_dat/fdicon or synthetic FD2.SAV) instead of real fd2_game_files; must re-review with staged real game files"
   },
   "00010620": {
     "name": "fd2_check_keyboard_buffer_nonempty",
@@ -23,7 +23,7 @@
     "done": true,
     "asm": false,
     "reviewed": true,
-    "review_note": "reverted: test used fabricated file (write_fake_dat/fdicon or synthetic FD2.SAV) instead of real fd2_game_files; must re-review with staged real game files per feedback_real_file_tests_mandatory"
+    "review_note": "reverted: test used fabricated file (write_fake_dat/fdicon or synthetic FD2.SAV) instead of real fd2_game_files; must re-review with staged real game files"
   },
   "0001088d": {
     "name": "fd2_load_chapter_battle_data",
@@ -32,7 +32,7 @@
     "done": true,
     "asm": false,
     "reviewed": true,
-    "review_note": "reverted: test used fabricated file (write_fake_dat/fdicon or synthetic FD2.SAV) instead of real fd2_game_files; must re-review with staged real game files per feedback_real_file_tests_mandatory"
+    "review_note": "reverted: test used fabricated file (write_fake_dat/fdicon or synthetic FD2.SAV) instead of real fd2_game_files; must re-review with staged real game files"
   },
   "00010b43": {
     "name": "fd2_noop_stub_b43",
@@ -51,7 +51,7 @@
     "done": true,
     "asm": false,
     "reviewed": true,
-    "review_note": "reverted: test used fabricated file (write_fake_dat/fdicon or synthetic FD2.SAV) instead of real fd2_game_files; must re-review with staged real game files per feedback_real_file_tests_mandatory"
+    "review_note": "reverted: test used fabricated file (write_fake_dat/fdicon or synthetic FD2.SAV) instead of real fd2_game_files; must re-review with staged real game files"
   },
   "00010c49": {
     "name": "fd2_noop_stub_c49",
@@ -70,7 +70,7 @@
     "done": true,
     "asm": false,
     "reviewed": true,
-    "review_note": "reverted: test used fabricated file (write_fake_dat/fdicon or synthetic FD2.SAV) instead of real fd2_game_files; must re-review with staged real game files per feedback_real_file_tests_mandatory"
+    "review_note": "reverted: test used fabricated file (write_fake_dat/fdicon or synthetic FD2.SAV) instead of real fd2_game_files; must re-review with staged real game files"
   },
   "00011011": {
     "name": "fd2_noop_stub_1011",
@@ -89,7 +89,7 @@
     "done": true,
     "asm": false,
     "reviewed": true,
-    "review_note": "reverted: test used fabricated file (write_fake_dat/fdicon or synthetic FD2.SAV) instead of real fd2_game_files; must re-review with staged real game files per feedback_real_file_tests_mandatory"
+    "review_note": "reverted: test used fabricated file (write_fake_dat/fdicon or synthetic FD2.SAV) instead of real fd2_game_files; must re-review with staged real game files"
   },
   "000111ba": {
     "name": "fd2_load_dat_resource",
@@ -98,7 +98,7 @@
     "done": true,
     "asm": false,
     "reviewed": true,
-    "review_note": "reverted: test used fabricated file (write_fake_dat/fdicon or synthetic FD2.SAV) instead of real fd2_game_files; must re-review with staged real game files per feedback_real_file_tests_mandatory"
+    "review_note": "reverted: test used fabricated file (write_fake_dat/fdicon or synthetic FD2.SAV) instead of real fd2_game_files; must re-review with staged real game files"
   },
   "000112a5": {
     "name": "fd2_init_runtime_char_from_base_growth",
@@ -2689,7 +2689,7 @@
     "done": true,
     "asm": true,
     "reviewed": true,
-    "review_note": "reverted: test used fabricated file (write_fake_dat/fdicon or synthetic FD2.SAV) instead of real fd2_game_files; must re-review with staged real game files per feedback_real_file_tests_mandatory"
+    "review_note": "reverted: test used fabricated file (write_fake_dat/fdicon or synthetic FD2.SAV) instead of real fd2_game_files; must re-review with staged real game files"
   },
   "00025a96": {
     "name": "fd2_play_sfx_with_handle",
@@ -2722,7 +2722,7 @@
     "done": true,
     "asm": true,
     "reviewed": true,
-    "review_note": "reverted: test used fabricated file (write_fake_dat/fdicon or synthetic FD2.SAV) instead of real fd2_game_files; must re-review with staged real game files per feedback_real_file_tests_mandatory"
+    "review_note": "reverted: test used fabricated file (write_fake_dat/fdicon or synthetic FD2.SAV) instead of real fd2_game_files; must re-review with staged real game files"
   },
   "00026152": {
     "name": "fd2_tick_summon_spell_setup_pre_animation_8slot",

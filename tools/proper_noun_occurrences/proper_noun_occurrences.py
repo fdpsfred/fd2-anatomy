@@ -6,8 +6,9 @@ Usage:
     python tools/proper_noun_occurrences/proper_noun_occurrences.py            # workspace/proper_noun_occurrences/
     python tools/proper_noun_occurrences/proper_noun_occurrences.py --out DIR  # another directory under workspace/
 
-The output is evidence only: the judge of stage 3 decides every src/ and Ghidra place, the judge
-of stage 4 every knowledge-base place. Exits 1 when a file is not UTF-8. The rules and outputs are
+The output is evidence only: judges decide place by place, those of the src/ and Ghidra rewrite
+(stage 3 in the output) and those of the knowledge-base check (stage 4). Exits 1 when a file is not
+UTF-8. The rules and outputs are
 described in tools/proper_noun_occurrences/rules.md.
 """
 from __future__ import annotations
