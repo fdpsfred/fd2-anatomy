@@ -44,9 +44,11 @@
 - `G` 在戰場等待指令時沒有作用，在等待按鍵翻頁的對話中與其他鍵一樣會翻頁，但不能回答「是／否」的提示。
 - 敵方行動中沒有檢查鍵盤的期間不會更新 `HB.TXT`，`run_play.py` 預設 20 秒沒有更新就判定停住；使用 `WAITTURN` 的場景要以
   `--hang-stall` 加長。
-- `INITCH` 的 handler 執行時會繼續讀後面的 `KEY`；腳本在 handler 返回前用完，就直接結束而沒有最後那次擷取。它不載入隊伍，
-  第 2 章以後的我方角色因此不正確；需要正確隊伍時用 `tests/saves/` 的存檔。chapter_id 要小於 1E，已經在執行 `INITCH` 時再遇到
-  的 `INITCH` 不執行。
+- `INITCH` 的 handler 執行時會繼續讀後面的 `KEY`；腳本在 handler 返回前用完，就直接結束而沒有最後那次擷取。chapter_id 要小於 1E，
+  已經在執行 `INITCH` 時再遇到的 `INITCH` 不執行。
+- `INITCH` 不載入隊伍，我方的位置都是空的，handler 可能不會返回：第 2 章的過場把空的第一個單位移到地圖外，handler 最後要把
+  游標移到它的位置（`fd2_pan_cursor_to_char`），永遠到不了，加長 `--hang-stall` 也沒有用。要從各章的戰場開始時，用
+  `tests/saves/` 的存檔。
 
 ## 輸出的檔案
 
@@ -62,7 +64,7 @@
 | `PARAM.TXT` | `data_fd2_dialog_last_action_text_id_param`（代入對話文字的數值）每次改變後的值，在檢查鍵盤時記錄 |
 | `HB.TXT` | 遞增的序號與目前的指令，`run_play.py` 用來判斷程式是否停住 |
 | `DONE.TXT`、`FAIL.TXT` | 結束的記號；失敗時兩個都有，`FAIL.TXT` 寫原因 |
-| `COV.BIN` | 只有涵蓋率版（`build_replay.py --cov`）會寫，格式見 `tools/fd2_play/_index.md`「golden 函式名單」 |
+| `COV.BIN` | 只有涵蓋率版（`build_replay.py --cov`）會寫，格式見 [`tools/fd2_play/usage.md`](../../tools/fd2_play/usage.md#golden-函式名單) |
 
 `MEM.BIN` 的區塊：
 
@@ -84,10 +86,11 @@
 
 | 章 | 超出範圍的格數 | 其中在載入時的視窗內 | 載入結果 |
 | -- | -------------- | -------------------- | -------- |
-| 8 | 337 | 39 | 停在黑畫面 |
+| 8 | 337 | 39 | 停住 |
 | 18 | 190 | 0 | 進到戰場 |
-| 23 | 72 | 2 | 停在黑畫面 |
+| 23 | 72 | 2 | 停住 |
 | 29 | 48 | 0 | 進到戰場 |
 
 第 8、23 章停住的原因是 `fd2_composite_battle_tile_map`（0x11EEE）不檢查圖塊編號，以超出範圍的編號讀位移表，再把取得的位置當成
-圖塊影像解碼。原版載入同樣的存檔也停在黑畫面，所以這不是重建版的錯誤。需要各章正確的戰場起點時，用 `tests/saves/battle/` 的存檔。
+圖塊影像交給 `fd2_tile_blit_24x24_passthrough`（0x4DEDA）解碼。這個函式要每一列剛好湊滿 24 個像素才會往下，資料不對就一直
+解不完。原版載入同樣的存檔也停在這個函式裡，畫面全黑，所以這不是重建版的錯誤。需要各章正確的戰場起點時，用 `tests/saves/battle/` 的存檔。

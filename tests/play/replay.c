@@ -370,7 +370,9 @@ void fd2_replay_pump(void)
          * buffers malloc'd in main() ahead of fd2_replay_init), and
          * fd2_load_chapter_battle_data rebuilds the runtime_char array from the
          * chapter's own FDFIELD data. The party roster is not loaded, so from
-         * chapter 2 on the player units are not the right ones. The
+         * chapter 2 on the player slots are empty and a handler may never
+         * return (chapter 2 pans the cursor to an empty slot that its
+         * cutscene moved off the map). The
          * init handler's own dialog loops call fd2_replay_pump re-entrantly and
          * consume the KEY lines that follow this command; a one-shot guard
          * blocks re-entry. On return we capture and finish -- the interrupted
