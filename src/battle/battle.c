@@ -117,7 +117,7 @@ uint32 fd2_advance_rng_state(void)
  * There is no lower bound: when mp_cost exceeds mp_current the
  * difference is stored modulo 0x10000. This function does not check
  * that the caster can afford the spell, and not every caller does
- * either (the teleport staff reaches fd2_cast_spell_17_teleport,
+ * either (傳送法杖 reaches fd2_cast_spell_17_teleport,
  * 0x2218A, without reading mp_current). Neither caster_idx nor
  * spell_id is range checked.
  *

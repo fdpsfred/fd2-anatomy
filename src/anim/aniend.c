@@ -324,7 +324,7 @@ int /* enum title_menu_choice */ fd2_title_attract_and_main_menu(void)
  *
  * Plays the game-over screen after a lost battle. The sole caller is main
  * (call site 0x25BF4), when data_fd2_battle_end_code is BATTLE_END_DEFEAT:
- * the protagonist (Sol, entry 0 of the runtime char array) died
+ * the protagonist (索爾, entry 0 of the runtime char array) died
  * (fd2_check_battle_end_condition), or a chapter's post-action handler
  * declared defeat. main then resets the end code and goes back to the
  * title menu.

@@ -243,7 +243,7 @@ int fd2_score_item_candidate(uint32 item_id, uint32 n_targets,
  * (status_turns[STATUS_SILENCE]); a spell whose mp_cost is above the
  * unit's current MP is skipped.
  *
- * Cast tiles of a spell: the tiles a range fill over the 龍 movement
+ * Cast tiles of a spell: the tiles a range fill over the JOB_NONE movement
  * cost row (every terrain costs 1) reaches within cast_range steps of
  * the caster, the caster's own tile included. The whole cast_range byte
  * is the step limit: unlike the item planner there is no straight-line
@@ -399,7 +399,7 @@ int fd2_ai_score_offensive_spell(uint32 caster_idx, uint32 team)
  * targets is scored by fd2_score_item_candidate; a score above the best
  * so far (signed) replaces it, so the earliest of equal candidates wins.
  *
- * The 龍 movement cost row is fetched first and not used. When the unit
+ * The JOB_NONE movement cost row is fetched first and not used. When the unit
  * has no item the aim tile buffer is not freed.
  *
  * Returns 0.

@@ -215,7 +215,7 @@ void fd2_cursor_move_left(void)
  * Moves the battle cursor tile by tile to map tile (target_x, target_y)
  * so the player sees it travel there. fd2_pan_cursor_to_char, the
  * player's action and command menus, the AI item and spell actions,
- * the teleport spell, dialog openings and chapter cutscenes call it.
+ * 傳送術, dialog openings and chapter cutscenes call it.
  *
  * The frame is composited once first. Then the cursor steps along the
  * X axis until its map column is target_x, and after that along the Y

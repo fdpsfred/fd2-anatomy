@@ -26,7 +26,7 @@ enum town_menu_option {
     TOWN_MENU_EXIT         = 2, /* exit: leave the town for the next chapter */
     TOWN_MENU_ITEM_SHOP    = 3, /* item shop */
     TOWN_MENU_CHURCH       = 4, /* church */
-    TOWN_MENU_MYSTERY_SHOP = 5, /* ？？？: hidden shop */
+    TOWN_MENU_MYSTERY_SHOP = 5, /* hidden shop; the town menu shows it as three question marks */
     TOWN_MENU_CYCLE_LAST   = TOWN_MENU_CHURCH /* last option the left/right keys cycle through */
 };
 

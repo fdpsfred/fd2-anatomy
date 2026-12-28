@@ -77,10 +77,10 @@ REGION = re.compile(r"""(?P<comment>/\*.*?(?:\*/|\Z)|//(?:\\\n|[^\n])*)
 
 
 def independent_kinds(text: str) -> list[tuple[str, str]]:
-    """(run, kind) of every CJK run, in order."""
+    """(run, kind) of every run, in order."""
     spans = [(m.start(), m.end(), m.lastgroup) for m in REGION.finditer(text)]
     out = []
-    for m in re.finditer(ec.CJK_RUN, text):
+    for m in re.finditer(ec.FOREIGN_RUN, text):
         kind = next((k for a, b, k in spans if a <= m.start() < b), "code")
         out.append((m.group(), kind))
     return out
@@ -131,11 +131,19 @@ class Runs(unittest.TestCase):
         self.assertEqual(self.runs("索爾 attacks 哈諾."), ["索爾", "哈諾"])
         self.assertEqual(self.runs("chapter 「北山道」 title"), ["「北山道」"])
         self.assertEqual(self.runs("ロード menu"), ["ロード"])
-        self.assertEqual(self.runs("a — b → c × d ± e ▼ f · g é"), [])
+        self.assertEqual(self.runs("a — b → c × d ± e ▼ f · g ‘h’ 5 °"), [])
         self.assertEqual(self.runs("A，B"), ["，"])
         self.assertEqual(self.runs("ＡＢ１"), ["ＡＢ１"])
         self.assertEqual(self.runs("한국 x ㄅㄆ x \U00020000"), ["한국", "ㄅㄆ", "\U00020000"])
         self.assertEqual(self.runs("索爾、哈諾"), ["索爾、哈諾"])
+
+    def test_letters_of_other_scripts(self):
+        """English is written with a-z: any other letter is another language, whatever the script,
+        also when its accent is a separate character; dashes, arrows and signs are no letters."""
+        self.assertEqual(self.runs("café naïve"), ["é", "ï"])
+        self.assertEqual(self.runs("cafe\u0301"), ["\u0301"])
+        self.assertEqual(self.runs("меню / Ωμέγα / שלום"), ["меню", "Ωμέγα", "שלום"])
+        self.assertEqual(self.runs("索爾é"), ["索爾é"])
 
 
 class SrcScan(unittest.TestCase):
@@ -196,6 +204,23 @@ class SrcScan(unittest.TestCase):
         self.assertEqual([s.text for s in segs], ["哈諾"])
         self.assertEqual(len(errs), 1)
         self.assertIn("big5.c: not UTF-8", errs[0])
+
+    def test_file_and_folder_names(self):
+        """A file or folder name is an identifier: pending wherever the non-English part is, once
+        per name, and a file that is not UTF-8 still has its name checked."""
+        d = fresh("src_paths")
+        write(d / "src" / "a.c", "int a;\n")
+        write(d / "src" / "戰鬥" / "索爾.c", "int b;\n")
+        write(d / "src" / "戰鬥" / "bad說.h", "/* 哈諾 */".encode("cp950"))
+        segs, errs = ec.scan_src(d / "src")
+        self.assertEqual(len(errs), 1)
+        rel = (d / "src").relative_to(ec.REPO).as_posix()
+        self.assertEqual([(s.where, s.kind, s.text, s.context, s.scope) for s in segs], [
+            (f"{rel}/戰鬥", "path", "戰鬥", "戰鬥", "code"),
+            (f"{rel}/戰鬥/bad說.h", "path", "說", "bad說.h", "data"),
+            (f"{rel}/戰鬥/索爾.c", "path", "索爾", "索爾.c", "code")])
+        rows = ec.judge(segs, {"索爾": ["角色 0x00"]})
+        self.assertEqual({r["status"] for r in rows}, {"pending"})
 
     def test_real_src(self):
         segs, errs = ec.scan_src()
@@ -413,7 +438,8 @@ class Scope(unittest.TestCase):
             self.assertEqual(ec.ghidra_scope(kind, "00050000 fd2_x", code), "code", kind)
         for kind in ("type", "type-description", "field", "field-comment", "enum-member", "enum-member-comment",
                      "category", "funcdef-param", "funcdef-param-comment", "equate", "block", "block-comment",
-                     "tree", "tree-group", "tree-group-comment"):
+                     "tree", "tree-group", "tree-group-comment", "funcdef-comment", "program",
+                     "option", "option-value", "property-map", "property"):
             self.assertEqual(ec.ghidra_scope(kind, "00010010", code), "data", kind)
         for kind in ("comment:PLATE", "comment:PRE", "comment:EOL", "symbol:Label", "symbol:Function"):
             self.assertEqual(ec.ghidra_scope(kind, "00010010", code), "code", kind)
@@ -539,6 +565,25 @@ class Ghidra(unittest.TestCase):
         self.assertIn(f"texts={len(self.rows)}", self.console)
         self.assertTrue(all(t for _, _, t in self.rows))
 
+    def test_every_kind_of_text_is_collected(self):
+        """Texts FD2.LE has none of today: PlantTexts.java writes one of each kind, collects, and
+        rolls back; afterwards the program is as it was."""
+        out = fresh("ghidra_planted")
+        user = Path.home() / "ghidra_scripts" / ec.SCRIPT.name   # a script runs another one from there only
+        had = user.read_bytes() if user.exists() else None
+        shutil.copyfile(ec.SCRIPT, user)
+        try:
+            console = ec.post_script(out.as_posix(), script=Path(__file__).with_name("PlantTexts.java")).get("console_output", "")
+        finally:
+            user.unlink(missing_ok=True) if had is None else user.write_bytes(had)
+        want = re.findall(r"^planted (\S+)\t(.+?)\r?$", console, re.M)
+        self.assertEqual(len(want), 6, console[-1500:])
+        got = {(k, t) for k, _, t in ec.read_texts(out / "texts.tsv")}
+        self.assertEqual([w for w in want if w not in got], [])
+        self.assertIn(("program", "FD2.LE"), got)
+        ec.collect(TEST / "ghidra" / "after")
+        self.assertEqual((TEST / "ghidra" / "after" / "texts.tsv").read_bytes(), self.path.read_bytes())
+
     def test_outside_workspace(self):
         with self.assertRaises(ValueError):
             ec.collect(ec.REPO / "ghidra_snapshot")
@@ -628,8 +673,8 @@ class Ghidra(unittest.TestCase):
         self.assertEqual(sum(1 for k, _, _ in self.rows if k == "bookmark-category"),
                          snapshot_counts()["counts.bookmarks"])
 
-    def test_cjk_matches_snapshot(self):
-        """Every CJK run of the snapshot text files is a run of the collected texts."""
+    def test_runs_match_snapshot(self):
+        """Every run of the snapshot text files is a run of the collected texts."""
         snap = collections.Counter()
         for name in ("comments.txt", "labels.txt", "functions.txt", "data_types.txt", "data.txt",
                      "bookmarks.txt"):

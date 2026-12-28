@@ -519,7 +519,7 @@ void fd2_play_variant_b_slide_pre_effect(int radius, int radius_step)
  * the middle: the portal opens at the tile, a column of light rises there,
  * the unit's runtime_char position is overwritten under the light, the tile
  * is copied to the screen row by row, and the light fades out. Callers:
- * fd2_cast_spell_17_teleport (TELEPORT, twice: once at the target's tile with
+ * fd2_cast_spell_17_teleport (傳送術, twice: once at the target's tile with
  * BATTLE_POS_OFF_MAP as the new position, once at the destination tile with
  * the destination as the new position), fd2_cinematic_warp_char_to_tile,
  * fd2_chapter_27_end and fd2_chapter_29_end.
@@ -1550,7 +1550,7 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
  * Allocated by main at startup. The full-screen combat and spell cinematics free
  * it and allocate a new one when they end, so its address changes. Some routines
  * point it at another buffer while they draw (fd2_play_death_animation_and_mark_dead,
- * the earthquake spell) or move it up by whole rows to draw a unit higher
+ * 碎岩術, 地震術 and 裂地術) or move it up by whole rows to draw a unit higher
  * (fd2_cutscene_event_trigger, fd2_animate_party_addition_with_appear_effect), and
  * put it back afterwards. */
 uint8 *data_fd2_graphics_work_area_ptr;
@@ -1563,8 +1563,8 @@ uint8 *data_fd2_graphics_work_area_ptr;
  *     int32 per tile, the offset from the start of the sheet to its 24x24 RLE
  *     stream;
  *   - the unpacked sheet returned by fd2_convert_battle_tiles_to_24px: the same
- *     header, then TILE_SIZE * TILE_SIZE bytes per tile. The earthquake spell and
- *     the tactical overview use it for a while, then free it and put the tile
+ *     header, then TILE_SIZE * TILE_SIZE bytes per tile. 碎岩術, 地震術, 裂地術
+ *     and the tactical overview use it for a while, then free it and put the tile
  *     sheet back;
  *   - in the town menu, a WORK_AREA_SIZE buffer with the layout of the work area
  *     that holds the town picture (fd2_chapter_transition_menu, 0x2CD04-0x2CD79).

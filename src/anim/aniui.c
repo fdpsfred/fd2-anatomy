@@ -764,8 +764,8 @@ void fd2_animate_party_addition_with_appear_effect(uint32 spawn_group)
  *
  * Chapter 30 cutscene step: a unit warps in onto a battle map tile.
  * Scrolls the battle cursor to (tile_x, tile_y), then plays the warp
- * animation (fd2_animate_warp_teleport_char, the same animation the
- * TELEPORT spell uses) at that tile with the tile as the unit's new
+ * animation (fd2_animate_warp_teleport_char, the same animation
+ * 傳送術 uses) at that tile with the tile as the unit's new
  * position too. Because the new position equals the animation tile,
  * the warp plays its arrival sample and the unit appears there.
  *

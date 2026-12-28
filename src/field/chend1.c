@@ -428,7 +428,7 @@ void fd2_chapter_08_end(void)
  *   - write the battlefield units back into the party roster;
  *   - advance the current chapter by one.
  * Original bug: cutscene event 0x24 moves unit 0x2F, which is the reporting
- * soldier only after both reinforcements that follow 萊汀's defeat have
+ * 士兵 only after both reinforcements that follow 萊汀's defeat have
  * entered; otherwise he does not walk in.
  *
  * The original ends with `JMP 0x231C6` (0x235F4) into the body of
@@ -461,8 +461,8 @@ void fd2_chapter_09_end(void)
  *   - Fade the palette to black and clear every unit's acted flag.
  *   - Place slots 0..0xA at the tiles from the tables, each facing up
  *     (FACING_UP).
- *   - Slot 0x32 (卡納恩三世, CANAAN_III) to tile (0xF, 0x23) and slot 0x33
- *     (索菲亞, SOPHIA) to tile (0xE, 0x23), both with their paralysis
+ *   - Slot 0x32 (卡納恩三世, UNIT_CANAAN_III) to tile (0xF, 0x23) and slot 0x33
+ *     (索菲亞, CHAR_SOPHIA) to tile (0xE, 0x23), both with their paralysis
  *     turns cleared (fd2_chapter_10_init starts them at 100); slot 0x34 to
  *     tile (0x10, 0x23) with all its flags cleared; slot 5 with all its
  *     flags cleared.
@@ -659,7 +659,7 @@ void fd2_chapter_12_end(void)
  *
  * Paired init handler: fd2_chapter_13_init @ 0x3346B.
  * Post-action handler: fd2_chapter_13_post_action @ 0x20765 (extra defeat
- *   when all 12 allied elves in slots 0xF..0x1A are dead, or when the turn
+ *   when all 12 allied 精靈 in slots 0xF..0x1A are dead, or when the turn
  *   counter is above 5 and slot 0x3B (哈瓦特) is dead).
  * Walkthrough: chapters/chapter_13.md.
  * ---------------------------------------------------------------- */
@@ -793,7 +793,7 @@ void fd2_chapter_15_end(void)
  *   - both paths: dialog page 6, cutscene event 0x35, dialog page 8, then
  *     凱拉斯 (CHAR_KAILAS) joins and the current chapter advances by one.
  * Original bug: cutscene events 0x34 and 0x33 move units 0x3C and 0x3D, which
- * is 凱拉斯 only after the 8 soldiers of turn 4 have entered; he does not walk
+ * is 凱拉斯 only after the 8 士兵 of turn 4 have entered; he does not walk
  * in if the battle ends before that.
  *
  * Dialog pages are pages of the chapter's own text, drawn straight to the
@@ -1021,13 +1021,13 @@ void fd2_chapter_16_end(void)
  * whose last two instructions (0x231F2 `INC [data_fd2_chapter_current_chapter_id]`,
  * 0x231F8 `RET`) finish it. fd2_chapter_11_end (0x237D0) jumps there too.
  *
- * This handler recruits no character: Banarosia (CHAR_BANAROSIA) enters the
+ * This handler recruits no character: 巴拿羅西亞 (CHAR_BANAROSIA) enters the
  * battle through the chapter's turn-6 reinforcement event
  * (fd2_chapter_event_handler_2e__ch19_reinforcement).
  *
  * Paired init handler: fd2_chapter_19_20_21_init_shared @ 0x33674.
  * Post-action handler: fd2_chapter_19_post_action @ 0x20926 (extra defeat
- *   condition: Banarosia in battle slot 0x40 dead from turn 7 on).
+ *   condition: 巴拿羅西亞 in battle slot 0x40 dead from turn 7 on).
  * Walkthrough: chapters/chapter_19.md.
  * ---------------------------------------------------------------- */
 void fd2_chapter_19_end(void)

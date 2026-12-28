@@ -248,8 +248,8 @@ void fd2_chapter_event_handler_01__ch1_dialog_with_state(uint32 event_arg)
  * the lower-left corner). In order:
  *   - pan the view window to tile origin (0, 0x10), the left map edge;
  *   - place the units of spawn group 5 with the appear effect; in the
- *     chapter 1 spawn records that group is one THIEF_BOSS (char_id
- *     0x61) and four THIEF (char_id 0x60);
+ *     chapter 1 spawn records that group is one 盜賊頭目 (char_id
+ *     0x61) and four 盜賊 (char_id 0x60);
  *   - flush the keyboard buffer;
  *   - recomposite the battle frame without stepping the palette-cycle
  *     animation (argument 1);
@@ -826,14 +826,14 @@ void fd2_chapter_event_handler_12__ch15_dialog_with_state(uint32 event_arg)
  *
  * Entry 0x13 of data_fd2_chapter_event_handler_table. Chapter 5 reaches it
  * through a kill drop, not through a turn-event or step-event hook: the
- * chapter 5 char spawn record of KATNA (enemy_data 49, char_id 0x75, the
+ * chapter 5 char spawn record of 卡特那 (enemy_data 49, char_id 0x75, the
  * bandit leader) carries drop kind DROP_EVENT with param 0x13, so
- * fd2_process_battle_drop_entries calls this handler when KATNA dies. The
+ * fd2_process_battle_drop_entries calls this handler when 卡特那 dies. The
  * handler does not read its argument.
  *
  * Effect: set the AI class of runtime_char slots 7..0x24 to
  * AI_CLASS_ESCAPE_AT_TILE (the bandits run for their exit tile), show
- * dialog page 8 (KATNA's defeat line), then check the same slots; if any of
+ * dialog page 8 (卡特那's defeat line), then check the same slots; if any of
  * them is still alive, show dialog page 0xB (a bandit calling the retreat).
  *
  * The alive scan has no early exit: it visits every slot and sets the flag
@@ -1017,7 +1017,7 @@ void fd2_chapter_event_handler_17__ch6_captain_defeat(uint32 event_arg)
  *
  * Entry 0x18 of data_fd2_chapter_event_handler_table. Chapter 7 reaches
  * it through a kill drop, not through a turn-event or step-event hook:
- * the chapter 7 char spawn record 24, the captain of the royal guard
+ * the chapter 7 char spawn record 24, the captain of the royal garrison
  * (UNIT_ASSAULT_CAVALRY, enemy_data 15, char_id 0x53, level 12), carries
  * drop kind DROP_EVENT with param 0x18, so
  * fd2_process_battle_drop_entries calls this handler when he dies. The
@@ -1092,7 +1092,7 @@ void fd2_show_dialog_page_3(void)
  * fd2_chapter_event_handler_19__ch7_first_time @ 0x34924
  *
  * Chapter 7 turn event: if the party has already stepped on the chapter's
- * trigger tile, bring in 凱麗 and the royal guard chasing her and play
+ * trigger tile, bring in 凱麗 and the kingdom troops chasing her and play
  * their scene.
  *
  * Runs as idx 0x19 of the per-event handler table at 0x51B91; chapter 7
@@ -1109,12 +1109,12 @@ void fd2_show_dialog_page_3(void)
  *   - place the units of spawn group 2 with data_fd2_chapter_spawn_exact_position_flag
  *     set, so each unit appears on its record's own tile without the search
  *     for a free tile (flag read at 0x10CB7), then clear the flag again.
- *     Chapter 7 group 2 is spawn records 25..34: an assault cavalry captain
- *     (runtime char 0x22, the pursuers' speaker in page 2), eight soldiers
+ *     Chapter 7 group 2 is spawn records 25..34: a 突擊騎兵 captain
+ *     (runtime char 0x22, the pursuers' speaker in page 2), eight 士兵
  *     and 凱麗 (team 1, runtime char 0x2B);
  *   - pan the view window to (0x10, 10);
  *   - play cutscene event 0x1E;
- *   - show dialog page 2 (凱麗 confronts the royal guard chasing her and the
+ *   - show dialog page 2 (凱麗 confronts the kingdom troops chasing her and the
  *     party decides to help her);
  *   - set byte 0x11 of the fired-flag array to 1. fd2_chapter_07_end reads
  *     it (0x23323): 凱麗 joins only if this scene ran and she survived.
@@ -1496,13 +1496,13 @@ void fd2_chapter_event_handler_21__ch10_dialog_with_state(uint32 event_arg)
  *
  * Entry 0x22 of data_fd2_chapter_event_handler_table. Chapter 10 reaches
  * it through a kill drop, not through a turn-event or step-event hook:
- * the chapter 10 char spawn record 0, EARTH_FIEND (enemy_data 54,
+ * the chapter 10 char spawn record 0, 地魔神 (enemy_data 54,
  * char_id 0x7A, the cave boss), carries drop kind DROP_EVENT with param
  * 0x22, so fd2_process_battle_drop_entries calls this handler when
- * EARTH_FIEND dies. The handler does not read its argument.
+ * 地魔神 dies. The handler does not read its argument.
  *
- * Effect: show dialog page 3 (EARTH_FIEND's defeat lines, where he lets
- * slip that the GOLD_BADGE is the key of the flying chariot) and
+ * Effect: show dialog page 3 (地魔神's defeat lines, where he lets
+ * slip that the 黃金徽章 is the key of the flying chariot) and
  * nothing else. No branches, no state written, and the call's return
  * value is not used.
  *
@@ -1899,16 +1899,16 @@ void fd2_chapter_event_handler_2d__ch19_ai_ctrl(uint32 event_arg)
  * fd2_chapter_event_handler_2e__ch19_reinforcement @ 0x350CC
  *   -- idx 0x2E of the per-event handler table at 0x51B91.
  *
- * Chapter 19: Banarosia arrives as a reinforcement. The chapter's
+ * Chapter 19: 巴拿羅西亞 arrives as a reinforcement. The chapter's
  * turn-event hook calls it at the end of the player's turn 6.
  *
  * A straight-line beat with no branches:
  *   1. Place spawn group 1 on the battlefield. In chapter 19's FDFIELD.DAT
- *      entry the only spawn record of group 1 is Banarosia, so he takes
+ *      entry the only spawn record of group 1 is 巴拿羅西亞, so he takes
  *      battle slot 0x40 (see fd2_chapter_19_post_action).
- *   2. Show dialog page 1 of the chapter text: Banarosia finds the
- *      mercenary band, meets Kailas and joins the fight.
- *   3. Add Banarosia (CHAR_BANAROSIA) to the party roster as a new member
+ *   2. Show dialog page 1 of the chapter text: 巴拿羅西亞 finds the
+ *      mercenary band, meets 凱拉斯 and joins the fight.
+ *   3. Add 巴拿羅西亞 (CHAR_BANAROSIA) to the party roster as a new member
  *      built from his character_base and character_growth entries.
  * None of the calls' return values is used.
  *

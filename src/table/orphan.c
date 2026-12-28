@@ -15,7 +15,7 @@
  * fd2_get_password_answer_entry, which returns the address of record idx and is
  * never called, so the use is inferred: the answers of the password screen
  * (fd2_render_password_screen), one record per two-digit question number, three
- * tile numbers of the 64 small people in FDOTHER.DAT entry 0x60. */
+ * tile numbers of the 64 small human figures in FDOTHER.DAT entry 0x60. */
 const uint8 data_fd2_ui_password_answer_table[300] = {
     0x01, 0x2D, 0x29, 0x0B, 0x12, 0x27, 0x15, 0x0C, 0x1B, 0x01, 0x21, 0x18,
     0x21, 0x01, 0x0B, 0x15, 0x1F, 0x0D, 0x3E, 0x0C, 0x1F, 0x16, 0x18, 0x1B,

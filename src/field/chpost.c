@@ -8,7 +8,7 @@
 /* ----------------------------------------------------------------
  * fd2_chapter_02_post_action @ 0x206C5  (dispatched, 0 direct callers)
  *
- * Chapter 2 (Rhode Town) turn-cycle post-action handler. Reached via
+ * Chapter 2 (羅德鎮) turn-cycle post-action handler. Reached via
  * data_fd2_chapter_post_action_handler_table[1] (table @ 0x51B19,
  * indexed by current_chapter_id). The dispatch sites push one cdecl
  * arg and clean it with ADD ESP,4; event_arg is unused by the body.
@@ -78,14 +78,14 @@ void fd2_chapter_10_post_action(uint32 event_arg)
  * argument and cleans it with ADD ESP,4; the body never reads it.
  *
  * Runs the default win/lose check, then adds one extra defeat condition:
- * if the allied NPC Miastod (character id 0x11) is dead, the battle end
+ * if the allied NPC 米亞斯多德 (character id 0x11) is dead, the battle end
  * code is overwritten with BATTLE_END_DEFEAT.
  *
  * Battle slot 0xE is an index into the battle runtime_char array, not a
- * character id (character id 0xE is Shan). Chapter 12's FDFIELD.DAT
+ * character id (character id 0xE is 珊). Chapter 12's FDFIELD.DAT
  * battle header gives 14 player slots (0..0xD); the deployment records
  * are appended after them and fd2_chapter_12_init spawns group 1 first,
- * whose first record is Miastod, so he lands in slot 0xE. The value is
+ * whose first record is 米亞斯多德, so he lands in slot 0xE. The value is
  * fixed by that chapter's data, so it stays a literal.
  * ---------------------------------------------------------------- */
 void fd2_chapter_12_post_action(uint32 event_arg)
@@ -94,7 +94,7 @@ void fd2_chapter_12_post_action(uint32 event_arg)
 
     fd2_check_battle_end_condition();
 
-    /* battle slot 0xE = Miastod (see header) */
+    /* battle slot 0xE = 米亞斯多德 (see header) */
     if (fd2_check_char_is_dead(0xE) != 0) {
         data_fd2_battle_end_code = BATTLE_END_DEFEAT;
     }
@@ -311,14 +311,14 @@ void fd2_chapter_18_post_action(uint32 event_arg)
  *
  * Runs the default win/lose check, then adds one extra defeat
  * condition: from turn 7 on (data_fd2_battle_turn_counter > 6, a signed
- * compare), if Banarosia in battle slot 0x40 is dead, the battle end
+ * compare), if 巴拿羅西亞 in battle slot 0x40 is dead, the battle end
  * code is overwritten with BATTLE_END_DEFEAT.
  *
  * Battle slot 0x40 is an index into the battle runtime_char array, not
  * a character id. Chapter 19's FDFIELD.DAT battle setup has 16 party
  * slots (0..0xF) followed by 48 spawn records of spawn group 0 (slots
  * 0x10..0x3F); the next record, the only one of spawn group 1, is
- * Banarosia (CHAR_BANAROSIA). The chapter's turn-6 event
+ * 巴拿羅西亞 (CHAR_BANAROSIA). The chapter's turn-6 event
  * fd2_chapter_event_handler_2e__ch19_reinforcement places group 1, so
  * he lands in slot 0x40 and the slot is only filled from then on. Both
  * the slot and the turn threshold are fixed by that chapter's data, so
@@ -330,9 +330,9 @@ void fd2_chapter_19_post_action(uint32 event_arg)
 
     fd2_check_battle_end_condition();
 
-    /* Banarosia joins at the end of turn 6 (see header) */
+    /* 巴拿羅西亞 joins at the end of turn 6 (see header) */
     if (data_fd2_battle_turn_counter > 6) {
-        /* battle slot 0x40 = Banarosia (see header) */
+        /* battle slot 0x40 = 巴拿羅西亞 (see header) */
         if (fd2_check_char_is_dead(0x40) != 0) {
             data_fd2_battle_end_code = BATTLE_END_DEFEAT;
         }
@@ -432,7 +432,7 @@ void fd2_chapter_20_post_action(uint32 event_arg)
  * never reads it.
  *
  * Runs the default win/lose check, then adds one extra defeat condition:
- * if Sylpha (character id 0x18) or Roland (character id 0x17) is dead,
+ * if 希爾法 (character id 0x18) or 羅蘭 (character id 0x17) is dead,
  * the battle end code is overwritten with BATTLE_END_DEFEAT. The OR
  * short-circuits: slot 0x11 is only tested when slot 0x10 is alive.
  *
@@ -440,7 +440,7 @@ void fd2_chapter_20_post_action(uint32 event_arg)
  * array, not character ids. Chapter 21's FDFIELD.DAT battle header gives
  * 16 player slots (0..0xF); fd2_load_chapter_battle_data then spawns
  * group 0 in record order into the following slots, and its first two
- * records are Sylpha and Roland, so they land in slots 0x10 and 0x11.
+ * records are 希爾法 and 羅蘭, so they land in slots 0x10 and 0x11.
  * The values are fixed by that chapter's data, so they stay literals.
  * ---------------------------------------------------------------- */
 void fd2_chapter_21_post_action(uint32 event_arg)
@@ -449,7 +449,7 @@ void fd2_chapter_21_post_action(uint32 event_arg)
 
     fd2_check_battle_end_condition();
 
-    /* battle slot 0x10 = Sylpha, 0x11 = Roland (see header) */
+    /* battle slot 0x10 = 希爾法, 0x11 = 羅蘭 (see header) */
     if (fd2_check_char_is_dead(0x10) != 0 ||
         fd2_check_char_is_dead(0x11) != 0) {
         data_fd2_battle_end_code = BATTLE_END_DEFEAT;
@@ -471,10 +471,10 @@ void fd2_chapter_21_post_action(uint32 event_arg)
  * overwritten with BATTLE_END_DEFEAT.
  *
  * Battle slot 1 is an index into the battle runtime_char array, not a
- * character id (character id 1 is Hanno). Before these battles the
+ * character id (character id 1 is 哈諾). Before these battles the
  * party-confirm menu calls fd2_pin_required_char_to_party_slot1, which
- * moves the chapter's required ally into party slot 1: Sylpha in
- * chapter 22, Yuni in chapters 27 and 28. The three chapters share this
+ * moves the chapter's required ally into party slot 1: 希爾法 in
+ * chapter 22, 悠妮 in chapters 27 and 28. The three chapters share this
  * handler because the check has the same shape, not because slot 1
  * holds the same character. The slot number is fixed by that pin, so it
  * stays a literal.
@@ -505,11 +505,11 @@ void fd2_chapter_22_27_28_post_action_shared(uint32 event_arg)
  * here with two independent writes to data_fd2_battle_end_code, in this
  * order:
  *
- *   1. If battle slot 0, 1, 0x10 (Karis) or 0x11 (Rodman) is dead, write
+ *   1. If battle slot 0, 1, 0x10 (卡里斯) or 0x11 (羅德曼) is dead, write
  *      BATTLE_END_DEFEAT. The || short-circuits exactly like the
  *      original: each slot is checked only while the slots before it
  *      are alive.
- *   2. If battle slot 0x12 (the Mech Captain leading the enemy) is dead,
+ *   2. If battle slot 0x12 (the 機甲隊長 leading the enemy) is dead,
  *      write BATTLE_END_VICTORY. This check always runs after step 1, so
  *      when both hold in the same call the code left behind is
  *      BATTLE_END_VICTORY.
@@ -549,14 +549,14 @@ void fd2_chapter_23_post_action(uint32 event_arg)
  * the body never reads it.
  *
  * Runs the default win/lose check, then adds one extra defeat condition:
- * if Saint Kolas (character id 0x1A) is dead, the battle end code is
+ * if 聖寇拉斯 (character id 0x1A) is dead, the battle end code is
  * overwritten with BATTLE_END_DEFEAT.
  *
  * Battle slot 0x10 is an index into the battle runtime_char array, not a
- * character id (character id 0x10 is Kailas). Chapter
+ * character id (character id 0x10 is 凱拉斯). Chapter
  * 25's FDFIELD.DAT battle header gives 16 player slots (0..0xF), so
  * fd2_load_chapter_battle_data starts the free-slot count at 0x10 and
- * then places spawn group 0, whose first record is Saint Kolas (player
+ * then places spawn group 0, whose first record is 聖寇拉斯 (player
  * team, level 18); he lands in slot 0x10. The value is fixed by that
  * chapter's data, so it stays a literal.
  * ---------------------------------------------------------------- */
@@ -566,7 +566,7 @@ void fd2_chapter_25_post_action(uint32 event_arg)
 
     fd2_check_battle_end_condition();
 
-    /* battle slot 0x10 = Saint Kolas (see header) */
+    /* battle slot 0x10 = 聖寇拉斯 (see header) */
     if (fd2_check_char_is_dead(0x10) != 0) {
         data_fd2_battle_end_code = BATTLE_END_DEFEAT;
     }
@@ -588,9 +588,9 @@ void fd2_chapter_25_post_action(uint32 event_arg)
  *
  * Battle slots 1 and 2 are indices into the battle runtime_char array,
  * not character ids. Before this battle the party-confirm menu pins
- * Yuni and then Azimegi to party slot 1 (0x31D28-0x31D39, two calls to
+ * 悠妮 and then 亞齊梅吉 to party slot 1 (0x31D28-0x31D39, two calls to
  * fd2_pin_required_char_to_party_slot1, which shifts the other members
- * down by one), so Azimegi ends in slot 1 and Yuni in slot 2. The slot
+ * down by one), so 亞齊梅吉 ends in slot 1 and 悠妮 in slot 2. The slot
  * numbers are fixed by those pins, so they stay literals.
  * ---------------------------------------------------------------- */
 void fd2_chapter_26_post_action(uint32 event_arg)
@@ -599,7 +599,7 @@ void fd2_chapter_26_post_action(uint32 event_arg)
 
     fd2_check_battle_end_condition();
 
-    /* battle slot 1 = Azimegi, slot 2 = Yuni (see header) */
+    /* battle slot 1 = 亞齊梅吉, slot 2 = 悠妮 (see header) */
     if (fd2_check_char_is_dead(1) != 0 ||
         fd2_check_char_is_dead(2) != 0) {
         data_fd2_battle_end_code = BATTLE_END_DEFEAT;
@@ -635,8 +635,8 @@ void fd2_chapter_26_post_action(uint32 event_arg)
  *
  * The slot numbers are indices into the battle runtime_char array, not
  * character ids. Before this battle the party-confirm menu calls
- * fd2_pin_required_char_to_party_slot1 with Yuni (every chapter after
- * chapter 26), so slot 1 holds Yuni. The event byte indices, slot numbers
+ * fd2_pin_required_char_to_party_slot1 with 悠妮 (every chapter after
+ * chapter 26), so slot 1 holds 悠妮. The event byte indices, slot numbers
  * and page number are fixed by the chapter's data, so they stay literals.
  * ---------------------------------------------------------------- */
 void fd2_chapter_29_post_action(uint32 event_arg)
@@ -654,7 +654,7 @@ void fd2_chapter_29_post_action(uint32 event_arg)
         data_fd2_battle_end_code = BATTLE_END_DEFEAT;
     }
 
-    /* battle slot 1 = Yuni (see header) */
+    /* battle slot 1 = 悠妮 (see header) */
     if (fd2_check_char_is_dead(1) != 0) {
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 9, SCREEN_BASE, SCREEN_PITCH,
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
@@ -676,9 +676,9 @@ void fd2_chapter_29_post_action(uint32 event_arg)
  * others and run in this order, so a later write overwrites an earlier
  * one:
  *
- *   1. the Sky Fiend (battle slot 0x14) is dead -> BATTLE_END_VICTORY;
- *   2. Sol (battle slot 0) is dead -> BATTLE_END_DEFEAT;
- *   3. Yuni (battle slot 1) is dead -> show page 7 of the chapter text,
+ *   1. 空魔神 (battle slot 0x14) is dead -> BATTLE_END_VICTORY;
+ *   2. 索爾 (battle slot 0) is dead -> BATTLE_END_DEFEAT;
+ *   3. 悠妮 (battle slot 1) is dead -> show page 7 of the chapter text,
  *      then BATTLE_END_DEFEAT.
  *
  * A defeat therefore wins over a victory found in the same call. With
@@ -686,18 +686,18 @@ void fd2_chapter_29_post_action(uint32 event_arg)
  *
  * The slot numbers are indices into the battle runtime_char array, not
  * character ids. Chapter 30's FDFIELD.DAT battle header gives 20 party
- * slots (0..0x13), so spawn record 0, the Sky Fiend (character id
- * UNIT_SKY_FIEND), lands in slot 0x14. Slot 0 is the lord, Sol. Before
- * this battle the party-confirm menu pins Yuni to party slot 1
+ * slots (0..0x13), so spawn record 0, 空魔神 (character id
+ * UNIT_SKY_FIEND), lands in slot 0x14. Slot 0 is 索爾. Before
+ * this battle the party-confirm menu pins 悠妮 to party slot 1
  * (fd2_pin_required_char_to_party_slot1, for every chapter after 26).
  * All three values come from that chapter's data and stay literal; so
- * does page 7, Yuni's last words.
+ * does page 7, 悠妮's last words.
  * ---------------------------------------------------------------- */
 void fd2_chapter_30_post_action(uint32 event_arg)
 {
     (void)event_arg;
 
-    /* battle slot 0x14 = Sky Fiend, slot 0 = Sol, slot 1 = Yuni (see header) */
+    /* battle slot 0x14 = 空魔神, slot 0 = 索爾, slot 1 = 悠妮 (see header) */
     if (fd2_check_char_is_dead(0x14) != 0) {
         data_fd2_battle_end_code = BATTLE_END_VICTORY;
     }

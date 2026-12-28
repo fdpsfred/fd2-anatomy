@@ -70,7 +70,7 @@ const uint8 data_fd2_chapter_ch20_end_scene2_char_pos_y_table[9] = {
 /* ----------------------------------------------------------------
  * fd2_chapter_20_end @ 0x23E74
  *
- * Closing scene of chapter 20 (CH20, Deathly Silence). No parameters and
+ * Closing scene of chapter 20 (CH20, 死亡般的沈寂). No parameters and
  * no return value; reached only through entry CH20 of
  * data_fd2_chapter_end_handler_table.
  *
@@ -684,7 +684,7 @@ void fd2_chapter_24_end(void)
  * fd2_chapter_25_end @ 0x24DF2  (0 direct callers; dispatched via the
  *   chapter-end handler pointer table @ 0x51DE9, slot [24] @ 0x51E49)
  *
- * Chapter 25 (CH25, Judgment of Flame) end handler. Straight-line steps:
+ * Chapter 25 (CH25, 火焰的審判) end handler. Straight-line steps:
  * dialog page 6, pan the view window to tile (4, 0x10), place the units of
  * spawn group 2 on the battle map (fd2_place_spawn_group_and_dump_tmp),
  * run cutscene event 0x4B, dialog page 7, add 聖寇拉斯 (CHAR_SAINT_KOLAS)
@@ -693,7 +693,7 @@ void fd2_chapter_24_end(void)
  * current-chapter id by 1. 亞齊梅吉 is added after the template save
  * (0x24E74, 0x24E79).
  * Original bug: cutscene event 0x4B moves unit 0x46, which is 亞齊梅吉 only
- * after the 8 allied dragonkin of turn 6 have entered; he does not walk in
+ * after the 8 allied 龍人 of turn 6 have entered; he does not walk in
  * if the battle ends before that.
  *
  * Shared tail in the binary (written out in full here; the source does not
@@ -757,7 +757,7 @@ const uint8 /* enum facing */ data_fd2_chapter_ch26_end_scene_char_facing_table[
 /* ----------------------------------------------------------------
  * fd2_chapter_26_end @ 0x24E80
  *
- * Closing scene of chapter 26 (CH26, The Unknown Corridor). No parameters
+ * Closing scene of chapter 26 (CH26, 未知的迴廊). No parameters
  * and no return value; reached only through entry CH26 of
  * data_fd2_chapter_end_handler_table.
  *
@@ -860,7 +860,7 @@ const uint8 data_fd2_chapter_ch27_end_scene_char_pos_y_table[16] = {
 };
 
 /* ----------------------------------------------------------------
- * fd2_chapter_27_end @ 0x250CC  — end handler of chapter 27 (CH27, Crossroads of Fate)
+ * fd2_chapter_27_end @ 0x250CC  — end handler of chapter 27 (CH27, 命運的交會點)
  * (0 direct callers; dispatched via data_fd2_chapter_end_handler_table[26],
  * entry 0x51E51). No parameters, no return value. This is the fork between
  * continuing the story and the game-over ending.
@@ -995,7 +995,7 @@ void fd2_chapter_27_end(void)
  * fd2_chapter_28_end @ 0x25464  (0 direct callers; dispatched via the
  *   chapter-end handler pointer table @ 0x51DE9, slot [27] @ 0x51E55)
  *
- * Chapter 28 (CH28, The Seeker) end handler. Shows the chapter-end dialog
+ * Chapter 28 (CH28, 探索者) end handler. Shows the chapter-end dialog
  * page 7, persists the party's runtime-character state back to the template
  * store, then advances the current-chapter id by 1. No character joins and no
  * cutscene is staged.
@@ -1026,7 +1026,7 @@ void fd2_chapter_28_end(void)
  * fd2_chapter_29_end @ 0x2548C  (0 direct callers; dispatched via the
  *   chapter-end handler pointer table @ 0x51DE9, slot [28] @ 0x51E59)
  *
- * Chapter 29 (CH29, In the Boundless Darkness) end handler: a straight-line cutscene
+ * Chapter 29 (CH29, 無邊的黑暗之中) end handler: a straight-line cutscene
  * (no branch, no character joins) that unmasks 空魔神.
  *
  * It shows dialog page 10, zeroes the HP of every runtime_char from slot 0x14
@@ -1158,7 +1158,7 @@ const uint8 /* enum facing */ data_fd2_chapter_ch30_end_scene_char_facing_table[
  * fd2_chapter_30_end @ 0x25757  (0 direct callers; dispatched via
  *   data_fd2_chapter_end_handler_table[29])
  *
- * Chapter 30 (CH30, Final Chapter of the Legend) end handler: the closing
+ * Chapter 30 (CH30, 傳說的終章) end handler: the closing
  * cutscene of the last chapter, followed by the game's ending. No
  * parameters; it never returns.
  *

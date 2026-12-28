@@ -26,6 +26,7 @@
 | `emulation/` | 函式級模擬差分的輸入清單：每個函式一份 `<函式>.md` | 逐函式改寫時 | — |
 | `runtime/` | 原版行為的 runtime 確認：每個問題一份 `<編號>.md`，寫起點存檔、改過的欄位、按鍵、觀察值與 asm 依據。`kb/` 紀錄的證據寫「run 相關結果 <編號>」時就是指這裡的檔案。文中的 `workspace/` 輸出與 `<編號>/` 資料夾是執行時的暫存，`SRC-<字母>.tsv` 與 `bugs.txt` 是當時的線索清單，都沒有保留；這些線索的結論在 `program_info/known_bugs.md` | 知識庫翻新時 | — |
 | `ghidra/` | Ghidra 對齊：保留的 flow override 與理由（`flow_overrides.tsv`）、確定沒有 src/ 定義的遊戲函式（`no_src.tsv`） | 逐函式改寫時 | `tools/ghidra_align/` |
+| `language/` | 英文以外文字的判斷：每個主題一份 `<主題>.md` | 全面檢查 src/ 與 Ghidra 的文字時 | — |
 | `register_state/` | 手寫組語函式之間經暫存器共用的狀態：`functions.tsv`，有手寫組語成員的單位每個成員一列 | 逐函式改寫開跑前；之後發現新的一組時 | `tools/rewrite_run/plan.py` |
 
 每個資料夾的 `_index.md` 說明該種類的檔名規則；檔案清單就是資料夾內除了 `_index.md` 以外的全部檔案，數量與缺漏以點名報告為準。

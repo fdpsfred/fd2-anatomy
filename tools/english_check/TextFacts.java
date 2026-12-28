@@ -13,7 +13,9 @@
 //   comment:<TYPE>        address                       comment of type PRE/POST/EOL/PLATE/REPEATABLE
 //   symbol:<SymbolType>   address                       name of every symbol whose source is not
 //                                                       DEFAULT (DEFAULT names are generated from the
-//                                                       address), except parameters and locals
+//                                                       address), except parameters and locals;
+//                                                       external symbols and libraries included
+//                                                       (where of a library: "-")
 //   param / local         function entry + " " + name   name of every variable stored with the
 //                         of the function               function (params, then locals)
 //   param-comment /       same                          comment of that variable
@@ -27,6 +29,7 @@
 //                         (union: " #<ordinal>")
 //   enum-member /         enum path                     member name / member comment
 //   enum-member-comment
+//   funcdef-comment       function definition path      comment of the definition
 //   funcdef-param /       function definition path +    argument name / argument comment
 //   funcdef-param-comment " #<ordinal>"
 //   equate                value (signed decimal)        every equate
@@ -37,6 +40,11 @@
 //   tree-group /          tree name + ":" + path of     every module and fragment of every
 //   tree-group-comment    parent modules ("/" root)     program tree (a group reached by more
 //                                                       than one path is written once per path)
+//   program               "-"                           name of the program
+//   option / option-value option group / group + "."    name and value (as text) of every program
+//                         + option name                 option that is not at its default
+//   property-map          "-"                           name of every user property map
+//   property              address + " " + map name      text of every string property
 //
 // Also code.tsv (header line "start\tend"): the address ranges that instructions cover, in address
 // order, each range the longest run of bytes that belong to instructions (both ends inclusive,
@@ -45,12 +53,15 @@
 //
 // The console ends with one "count.<kind>=<n>" line per kind, "code_ranges=<rows>" and "texts=<rows>".
 import ghidra.app.script.GhidraScript;
+import ghidra.framework.options.Options;
 import ghidra.program.model.address.Address;
 import ghidra.program.model.address.AddressIterator;
 import ghidra.program.model.data.*;
 import ghidra.program.model.listing.*;
 import ghidra.program.model.mem.MemoryBlock;
 import ghidra.program.model.symbol.*;
+import ghidra.program.model.util.PropertyMapManager;
+import ghidra.program.model.util.StringPropertyMap;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
@@ -82,6 +93,8 @@ public class TextFacts extends GhidraScript {
 		bookmarks();
 		blocks();
 		trees();
+		program();
+		properties();
 
 		rows.sort((a, b) -> {
 			for (int i = 0; i < 3; i++) {
@@ -159,6 +172,14 @@ public class TextFacts extends GhidraScript {
 			}
 			add("symbol:" + t, s.getAddress().toString(), s.getName());
 		}
+		// getAllSymbols leaves the external symbols and their libraries out
+		for (Symbol s : currentProgram.getSymbolTable().getExternalSymbols()) {
+			if (s.getSource() == SourceType.DEFAULT || s.getSymbolType() == SymbolType.LIBRARY) continue;
+			add("symbol:" + s.getSymbolType(), s.getAddress().toString(), s.getName());
+		}
+		for (String name : currentProgram.getExternalManager().getExternalLibraryNames()) {
+			if (!Library.UNKNOWN.equals(name)) add("symbol:" + SymbolType.LIBRARY, "-", name);
+		}
 	}
 
 	private void variables() {
@@ -214,6 +235,7 @@ public class TextFacts extends GhidraScript {
 				}
 			}
 			else if (d instanceof FunctionDefinition) {
+				add("funcdef-comment", path, ((FunctionDefinition) d).getComment());
 				ParameterDefinition[] ps = ((FunctionDefinition) d).getArguments();
 				for (int i = 0; i < ps.length; i++) {
 					add("funcdef-param", path + " #" + i, ps[i].getName());
@@ -266,6 +288,34 @@ public class TextFacts extends GhidraScript {
 			add("tree-group-comment", where + " " + g.getName(), g.getComment());
 			if (g instanceof ProgramModule) {
 				groups(tree, (ProgramModule) g, path + g.getName() + "/");
+			}
+		}
+	}
+
+	private void program() {
+		add("program", "-", currentProgram.getName());
+		for (String group : currentProgram.getOptionsNames()) {
+			Options o = currentProgram.getOptions(group);
+			for (String n : o.getOptionNames()) {
+				if (o.isDefaultValue(n)) continue;
+				add("option", group, n);
+				add("option-value", group + "." + n, o.getValueAsString(n));
+			}
+		}
+	}
+
+	private void properties() {
+		PropertyMapManager maps = currentProgram.getUsrPropertyManager();
+		Iterator<String> it = maps.propertyManagers();
+		while (it.hasNext()) {
+			String name = it.next();
+			add("property-map", "-", name);
+			StringPropertyMap m = maps.getStringPropertyMap(name);
+			if (m == null) continue;
+			AddressIterator at = m.getPropertyIterator();
+			while (at.hasNext()) {
+				Address a = at.next();
+				add("property", a + " " + name, m.getString(a));
 			}
 		}
 	}

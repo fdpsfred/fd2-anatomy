@@ -34,3 +34,4 @@ Blocked by: 41, 47, 70
 - 第 42 張交接：`README.md` 的「釐清敵人會升級的bug原因」與 `program_info/` 一列已依核對結果更正，其餘沒有核對。
 - 第 42 張交接：`program_info/` 被推翻或刪除的說法寫在 `rebuild_info/records/kb/program_info/` 的「修改」列與「## 刪除」段，用 `python tools/kb_rollcall/kb_rollcall.py changes --ticket 42` 列出。
 - 第 46 張交接：有些事件函式的名稱與行為不符，例如字尾 `_42__ch28_dialog_only` 的也會放置出場群組，字尾 `_37__ch25_first_time` 的可以重複觸發（註解與文件已改對）。逐一核對章節事件函式的名稱，不符的改名並同步 Ghidra、src/ 與知識庫。專有名詞的錯誤寫法 Dakuse、祛麻還留在 `GLOSSARY.md` 與 `rebuild_info/equivalence/rules.md`，是正文誤用就改，是刻意列出錯誤寫法就保留。
+- 第 106 張交接：核對章節事件函式的名稱時一併看 `_27__ch15_eye_gem_drop`、`_29__ch17_eye_gem_drop`（掉落的是光之眼、冰之眼）與 `_35__ch23_mech_boss_defeat`（死的是機甲隊長）：都是英文，但不夠精確。

@@ -151,7 +151,7 @@ uint32 fd2_check_party_has_char_id(uint32 char_id)
  * fd2_enter_town_facility point that
  * pointer at the party roster buffer, and fd2_reorder_party_by_selection
  * has just moved the picked members to roster entries 1 .. max_chars,
- * so the scan covers exactly the picked members. Entry 0 (the lord) is
+ * so the scan covers exactly the picked members. Entry 0 (索爾) is
  * never picked and is not scanned. max_chars is the number of members
  * to pick (RECRUIT_SELECT_COUNT or RECRUIT_SELECT_COUNT_CH28),
  * compared as a signed value; req_char_id is compared with each
@@ -214,7 +214,7 @@ int fd2_require_char_id_in_active_party(uint32 max_chars, uint8 /* enum char_id 
  *
  * Counts the members picked on the recruitment screen. sel_state is the
  * address of the screen's selection byte array: byte i belongs to menu
- * roster entry i + 1 (entry 0, the lord, is never listed), so the array
+ * roster entry i + 1 (entry 0, 索爾, is never listed), so the array
  * has data_fd2_shared_menu_party_member_count - 1 bytes, and a non-zero
  * byte means the member is picked. Returns the number of non-zero bytes.
  *
@@ -308,7 +308,7 @@ void fd2_reorder_party_by_selection(const uint8 *selected)
  * Moves the character whose char_id is char_id into slot 1 of the party
  * roster (the runtime_char records in the buffer that
  * data_fd2_shared_menu_party_roster_buffer_ptr points to) and shifts the
- * other members after it, keeping their order. Slot 0 (the lord) stays
+ * other members after it, keeping their order. Slot 0 (索爾) stays
  * where it is.
  *
  * The match is found in the battle runtime_char array, not in the
@@ -316,7 +316,7 @@ void fd2_reorder_party_by_selection(const uint8 *selected)
  * data_fd2_battle_runtime_char_array_ptr are compared by char_id, and
  * slot i there is the same character as roster slot i. The loop has no
  * early exit, so the last match wins. With no match match_idx stays 0:
- * slot 1 then receives a copy of the lord and every other member moves
+ * slot 1 then receives a copy of 索爾 and every other member moves
  * down one slot, so the last one falls off the member count.
  *
  * The whole roster buffer (ROSTER_CHAR_CAPACITY records) is copied into
@@ -334,7 +334,7 @@ void fd2_reorder_party_by_selection(const uint8 *selected)
  * only its low byte (0x321D7 MOV CL,byte ptr [ESP+0x14]). The only
  * caller is fd2_run_recruitment_or_branch_screen (0x31D2A, 0x31D34):
  * after the party is confirmed it pins the character the chapter
- * requires (chapter 26 pins Yuni, then Azimegi).
+ * requires (chapter 26 pins 悠妮, then 亞齊梅吉).
  * ---------------------------------------------------------------- */
 void fd2_pin_required_char_to_party_slot1(uint8 /* enum char_id */ char_id)
 {

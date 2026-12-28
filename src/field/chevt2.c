@@ -75,13 +75,13 @@ void fd2_chapter_event_handler_30__ch21_ai_ctrl(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_31__ch22_turn_gated @ 0x351E9
- *   -- Chapter 22 devil reinforcements, dispatched as idx 0x31 of the
+ *   -- Chapter 22 魔鬼 reinforcements, dispatched as idx 0x31 of the
  *      per-event handler table at 0x51B91.
  *
  * Chapter 22 turn events 0 and 2 run this handler at the start of the
  * enemy turn (phase 0) of turns 3 and 7. It brings in spawn group
  * data_fd2_battle_turn_counter / 2 (signed division): group 1 on turn 3
- * and group 3 on turn 7, six devils each. The view window then pans to
+ * and group 3 on turn 7, six 魔鬼 each. The view window then pans to
  * (0x20, 0x23) and back to (0, 0x23), waiting 8 BIOS ticks after each
  * pan, and on turn 3 only, dialog page 1 is shown.
  *
@@ -119,7 +119,7 @@ void fd2_chapter_event_handler_31__ch22_turn_gated(uint32 event_arg)
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_32__ch22_sara_recruit @ 0x35261
  *
- * Chapter 22 turn event (turn 5, start of the player turn): Sara joins
+ * Chapter 22 turn event (turn 5, start of the player turn): 莎拉 joins
  * the party. Create the characters of spawn group 2, pan the view window
  * to (0x10, 0x2A), wait 8 BIOS ticks, add CHAR_SARA to the party roster,
  * then show dialog page 2. No branches and no return value; no call's
@@ -127,7 +127,7 @@ void fd2_chapter_event_handler_31__ch22_turn_gated(uint32 event_arg)
  *
  * Runs as idx 0x32 of the per-event handler table at 0x51B91, which
  * calls every handler with one argument; this handler never reads it.
- * Spawn group 2 of chapter 22 is a single record, Sara as a player unit,
+ * Spawn group 2 of chapter 22 is a single record, 莎拉 as a player unit,
  * so the first call puts her on the map. fd2_init_runtime_char_from_base_growth
  * appends her roster record (base stats plus growth for her starting
  * level) and increments the party member count, so she stays in the
@@ -284,13 +284,13 @@ void fd2_cinematic_place_spawn_group_with_white_flash(
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_35__ch23_mech_boss_defeat @ 0x35321
  *
- * Chapter 23 mech captain defeat: show dialog page 5 of the chapter text
- * (the mech captain, runtime_char slot 0x12, falls), then kill every
+ * Chapter 23 機甲隊長 defeat: show dialog page 5 of the chapter text
+ * (the 機甲隊長, runtime_char slot 0x12, falls), then kill every
  * runtime_char from slot 0x12 to the last used slot, so the remaining mech
  * units go down together with their captain.
  *
  * Runs as idx 0x35 of the per-event handler table at 0x51B91 through the
- * kill-drop path: chapter 23 char_spawn_record[2] (the mech captain) has a
+ * kill-drop path: chapter 23 char_spawn_record[2] (the 機甲隊長) has a
  * DROP_EVENT drop with value 0x35, so fd2_process_battle_drop_entries calls
  * this handler when the captain dies. event_arg is the drop recipient index
  * passed by that caller and is not read.
@@ -733,7 +733,7 @@ void fd2_chapter_event_handler_3f__ch27_spawn_cutscene(uint32 event_arg)
  *
  * Entry 0x40 of data_fd2_chapter_event_handler_table. Chapter 27 reaches
  * it through a kill drop: char spawn records 8-10 of the chapter are the
- * three mech captains (UNIT_MECH_CAPTAIN, level 32), each with drop kind
+ * three 機甲隊長 (UNIT_MECH_CAPTAIN, level 32), each with drop kind
  * DROP_EVENT and param 0x40, so fd2_process_battle_drop_entries calls this
  * handler each time one of them is killed, except by poison. Like every entry of the table it
  * takes one cdecl argument; this handler does not read it.
@@ -1016,7 +1016,7 @@ void fd2_chapter_event_handler_46__ch28_dialog_with_state(uint32 event_arg)
  *
  * Entry 0x47 of data_fd2_chapter_event_handler_table. Chapter 28 reaches
  * it through a kill drop: the chapter's first two char spawn records are
- * the two MECH_CAPTAINs (enemy_data 48, char_id 0x74), each with drop kind
+ * the two 機甲隊長 (enemy_data 48, char_id 0x74), each with drop kind
  * DROP_EVENT and param 0x47, so fd2_process_battle_drop_entries calls this
  * handler each time one of them is killed, except by poison. The handler does not read its
  * argument.
@@ -1156,18 +1156,18 @@ void fd2_chapter_event_handler_4a__ch29_dyn_turn_event(uint32 event_arg)
  *   — Chapter 29 tile-step event, dispatched as idx 0x4B of the
  *     per-event handler table at 0x51B91 (entry 0x51CBD).
  *
- * Starts the chapter 29 endgame when Yuni (CHAR_YUNI) finishes an action
+ * Starts the chapter 29 endgame when 悠妮 (CHAR_YUNI) finishes an action
  * on the event tile (TILE_EVENT_TRIGGER_ACTION); it draws no cinematic
  * itself. The handler table calls every entry as cdecl with one argument,
  * here the acting character's index into the runtime character array.
  *
  * Nothing happens when an enemy acts on the tile, or once tile event
  * flag 0x11 is no longer 0. Otherwise:
- *   - any character but Yuni: open that character's speaker portrait
+ *   - any character but 悠妮: open that character's speaker portrait
  *     box, show dialog page 0 inside it, put the portrait back to
  *     frame 0, wait for a key and slide the box out. Flag 0x11 stays 0,
  *     so the tile fires again for the next character.
- *   - Yuni: show the full-screen dialog page 1, then
+ *   - 悠妮: show the full-screen dialog page 1, then
  *       flag 0x11 = 1          -- closes this tile, and is the start
  *                                 value of the stage counter that
  *                                 fd2_chapter_event_handler_4c__ch29_major_cinematic
@@ -1180,7 +1180,7 @@ void fd2_chapter_event_handler_4a__ch29_dyn_turn_event(uint32 event_arg)
  *     Both turn bytes are 8-bit: the original reads the low byte of the
  *     turn counter and increments it with INC DL (0x35D38-0x35D3E).
  *
- * The original ends the non-Yuni path with JMP 0x196CB into
+ * The original ends the path of the other characters with JMP 0x196CB into
  * fd2_close_battle_dialog_with_slide_out (0x35D03); the C below is the
  * plain call and return that the compiler turns into that tail jump.
  * ---------------------------------------------------------------- */
@@ -1518,14 +1518,14 @@ void fd2_chapter_event_handler_52__ch30_major_cinematic(uint32 event_arg)
  *
  * Entry 0x53 of data_fd2_chapter_event_handler_table. Chapter 30 reaches
  * it through a kill drop, not through a turn-event or step-event hook: the
- * chapter 30 char spawn record 0 is SKY_FIEND (char_id 0x7E, level 40, the
+ * chapter 30 char spawn record 0 is 空魔神 (char_id 0x7E, level 40, the
  * final boss) and carries drop kind DROP_EVENT with param 0x53, so
- * fd2_process_battle_drop_entries calls this handler when SKY_FIEND dies.
+ * fd2_process_battle_drop_entries calls this handler when 空魔神 dies.
  * The handler does not read its argument.
  *
  * Effect: show dialog page 8, then kill every runtime_char from slot 0x14
  * to the last used slot. Chapter 30 has 20 party slots (0..0x13), so 0x14
- * is SKY_FIEND's own slot and the call wipes every non-party unit still on
+ * is 空魔神's own slot and the call wipes every non-party unit still on
  * the field. Same shape as fd2_chapter_event_handler_35__ch23_mech_boss_defeat
  * with page 8 instead of 5 and start slot 0x14 instead of 0x12.
  *

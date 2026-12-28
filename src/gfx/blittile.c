@@ -156,8 +156,8 @@ void fd2_blit_animated_tile_at_pos(uint32 buf, int32 tile_x, int32 tile_y)
  * BATTLE_VIEW_SCREEN_OFFSET). The whole work area (SCREEN_SIZE bytes) is
  * cleared to colour 0 first, so the parts of the view outside the map
  * stay colour 0. Callers: the zoom animation of the tactical overview
- * (fd2_open_tactical_overview_zoom) and the earthquake spell's screen
- * shake (fd2_cast_earthquake_spell_with_screen_shake); both copy the
+ * (fd2_open_tactical_overview_zoom) and the screen shake of
+ * 碎岩術, 地震術 and 裂地術 (fd2_cast_earthquake_spell_with_screen_shake); both copy the
  * view to the screen themselves.
  *
  * Source coordinates are fixed point in SCALED_BLIT_FP_PIXEL (0x80) units

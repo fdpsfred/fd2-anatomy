@@ -475,8 +475,8 @@ calls it again while it returns PLAY_LOOP_CONTINUE.
                      still act this turn, searching round-robin from
                      data_fd2_battle_next_ready_unit_search_idx.
   Space, Enter       on an empty tile, open the field command menu;
-                     on a unit that can be selected (not the swamp
-                     monster, not a dragon), open the action menu of a
+                     on a unit that can be selected (not 沼澤怪物,
+                     not of race 龍), open the action menu of a
                      player unit that can act, or the status screen of
                      any other unit, then credit the EXP the action
                      earned (capped at EXP_GAIN_PER_ACTION_MAX) and run
@@ -959,7 +959,7 @@ fd2_pan_cursor_to_tile_animated @ 0x12CEA  (15 callers)
 Moves the battle cursor tile by tile to map tile (target_x, target_y)
 so the player sees it travel there. fd2_pan_cursor_to_char, the
 player's action and command menus, the AI item and spell actions,
-the teleport spell, dialog openings and chapter cutscenes call it.
+傳送術, dialog openings and chapter cutscenes call it.
 
 The frame is composited once first. Then the cursor steps along the
 X axis until its map column is target_x, and after that along the Y
@@ -1870,7 +1870,7 @@ direction of the aim tile. That scan always gets the filter value 0
 targets is scored by fd2_score_item_candidate; a score above the best
 so far (signed) replaces it, so the earliest of equal candidates wins.
 
-The 龍 movement cost row is fetched first and not used. When the unit
+The JOB_NONE movement cost row is fetched first and not used. When the unit
 has no item the aim tile buffer is not freed.
 
 Returns 0.
@@ -1942,7 +1942,7 @@ scored when the unit has learned no spell or is silenced
 (status_turns[STATUS_SILENCE]); a spell whose mp_cost is above the
 unit's current MP is skipped.
 
-Cast tiles of a spell: the tiles a range fill over the 龍 movement
+Cast tiles of a spell: the tiles a range fill over the JOB_NONE movement
 cost row (every terrain costs 1) reaches within cast_range steps of
 the caster, the caster's own tile included. The whole cast_range byte
 is the step limit: unlike the item planner there is no straight-line
@@ -2993,9 +2993,9 @@ pick a destination tile, walks there, then runs the action menu
 (attack, spell, item, wait) until an action is carried out or the menu
 is left with Esc.
 
-The movement cost row is the unit's own job, the DRAGON_KNIGHT row for
-a flying unit (fd2_check_char_is_flying), or the GLADIATOR row for
-DAKSE. The step buffer that fd2_pathfind_to_destination fills and
+The movement cost row is the unit's own job, the JOB_DRAGON_KNIGHT row for
+a flying unit (fd2_check_char_is_flying), or the JOB_GLADIATOR row for
+達克塞. The step buffer that fd2_pathfind_to_destination fills and
 fd2_walk_path_animation_loop replays is one byte per remaining move
 step; the original keeps two copies of its pointer (frame -0x20 and
 -0x1C, 0x1891B / 0x18922): path_buf feeds the pathfinder, the walk and
@@ -3004,8 +3004,8 @@ The step count is likewise kept twice (EDI and frame -0x28, 0x189FD /
 0x18A02): steps decides the walk, path_len only the unreachable test at
 0x18B24.
 
-Moving greys out the spell slot of the action menu, except for MITTI,
-RODMAN and TINO_SWORD_MASTER.
+Moving greys out the spell slot of the action menu, except for
+CHAR_MITTI, CHAR_RODMAN and CHAR_TINO_SWORD_MASTER.
 
 Returns 0 only when the action menu after not moving, or after moving
 and undoing the move, is left with Esc while
@@ -4030,8 +4030,8 @@ Use: the item is picked among the usable ones. Its use effect
 (item_effect) gives the target pick: the cursor overlay of its area, the
 candidates within its cast range on its target side (a teleport effect
 leaves out the user's own tile), then the units in its area around the
-chosen tile. A teleport effect (the Teleport Staff) needs the user to be
-Sylpha (CHAR_SYLPHA) with mp_max at least TELEPORT_STAFF_MIN_MP_MAX,
+chosen tile. A teleport effect (傳送法杖) needs the user to be
+希爾法 (CHAR_SYLPHA) with mp_max at least TELEPORT_STAFF_MIN_MP_MAX,
 and then a destination tile; the destination is stored for the effect
 and the cursor pans back to the user. When a target was chosen the
 effect is applied, the user's action is over and the result is
@@ -4322,7 +4322,7 @@ caster's element is addressed.
 There is no lower bound: when mp_cost exceeds mp_current the
 difference is stored modulo 0x10000. This function does not check
 that the caster can afford the spell, and not every caller does
-either (the teleport staff reaches fd2_cast_spell_17_teleport,
+either (傳送法杖 reaches fd2_cast_spell_17_teleport,
 0x2218A, without reading mp_current). Neither caster_idx nor
 spell_id is range checked.
 
@@ -5372,8 +5372,8 @@ at column 4 of row 4 (data_fd2_graphics_work_area_ptr +
 BATTLE_VIEW_SCREEN_OFFSET). The whole work area (SCREEN_SIZE bytes) is
 cleared to colour 0 first, so the parts of the view outside the map
 stay colour 0. Callers: the zoom animation of the tactical overview
-(fd2_open_tactical_overview_zoom) and the earthquake spell's screen
-shake (fd2_cast_earthquake_spell_with_screen_shake); both copy the
+(fd2_open_tactical_overview_zoom) and the screen shake of
+碎岩術, 地震術 and 裂地術 (fd2_cast_earthquake_spell_with_screen_shake); both copy the
 view to the screen themselves.
 
 Source coordinates are fixed point in SCALED_BLIT_FP_PIXEL (0x80) units
@@ -5681,7 +5681,7 @@ starts at 1, and the keyboard buffer is cleared last.
 === 000206c5 [PLATE]
 fd2_chapter_02_post_action @ 0x206C5  (dispatched, 0 direct callers)
 
-Chapter 2 (Rhode Town) turn-cycle post-action handler. Reached via
+Chapter 2 (羅德鎮) turn-cycle post-action handler. Reached via
 data_fd2_chapter_post_action_handler_table[1] (table @ 0x51B19,
 indexed by current_chapter_id). The dispatch sites push one cdecl
 arg and clean it with ADD ESP,4; event_arg is unused by the body.
@@ -5721,14 +5721,14 @@ indexed by current_chapter_id). The dispatch site pushes one cdecl
 argument and cleans it with ADD ESP,4; the body never reads it.
 
 Runs the default win/lose check, then adds one extra defeat condition:
-if the allied NPC Miastod (character id 0x11) is dead, the battle end
+if the allied NPC 米亞斯多德 (character id 0x11) is dead, the battle end
 code is overwritten with BATTLE_END_DEFEAT.
 
 Battle slot 0xE is an index into the battle runtime_char array, not a
-character id (character id 0xE is Shan). Chapter 12's FDFIELD.DAT
+character id (character id 0xE is 珊). Chapter 12's FDFIELD.DAT
 battle header gives 14 player slots (0..0xD); the deployment records
 are appended after them and fd2_chapter_12_init spawns group 1 first,
-whose first record is Miastod, so he lands in slot 0xE. The value is
+whose first record is 米亞斯多德, so he lands in slot 0xE. The value is
 fixed by that chapter's data, so it stays a literal.
 
 === 00020765 [PLATE]
@@ -5855,14 +5855,14 @@ pushes one cdecl argument and cleans it with ADD ESP,4 (for example
 
 Runs the default win/lose check, then adds one extra defeat
 condition: from turn 7 on (data_fd2_battle_turn_counter > 6, a signed
-compare), if Banarosia in battle slot 0x40 is dead, the battle end
+compare), if 巴拿羅西亞 in battle slot 0x40 is dead, the battle end
 code is overwritten with BATTLE_END_DEFEAT.
 
 Battle slot 0x40 is an index into the battle runtime_char array, not
 a character id. Chapter 19's FDFIELD.DAT battle setup has 16 party
 slots (0..0xF) followed by 48 spawn records of spawn group 0 (slots
 0x10..0x3F); the next record, the only one of spawn group 1, is
-Banarosia (CHAR_BANAROSIA). The chapter's turn-6 event
+巴拿羅西亞 (CHAR_BANAROSIA). The chapter's turn-6 event
 fd2_chapter_event_handler_2e__ch19_reinforcement places group 1, so
 he lands in slot 0x40 and the slot is only filled from then on. Both
 the slot and the turn threshold are fixed by that chapter's data, so
@@ -5911,7 +5911,7 @@ argument and cleans it with ADD ESP,4 (0x1197A / 0x11982); the body
 never reads it.
 
 Runs the default win/lose check, then adds one extra defeat condition:
-if Sylpha (character id 0x18) or Roland (character id 0x17) is dead,
+if 希爾法 (character id 0x18) or 羅蘭 (character id 0x17) is dead,
 the battle end code is overwritten with BATTLE_END_DEFEAT. The OR
 short-circuits: slot 0x11 is only tested when slot 0x10 is alive.
 
@@ -5919,7 +5919,7 @@ Battle slots 0x10 and 0x11 are indices into the battle runtime_char
 array, not character ids. Chapter 21's FDFIELD.DAT battle header gives
 16 player slots (0..0xF); fd2_load_chapter_battle_data then spawns
 group 0 in record order into the following slots, and its first two
-records are Sylpha and Roland, so they land in slots 0x10 and 0x11.
+records are 希爾法 and 羅蘭, so they land in slots 0x10 and 0x11.
 The values are fixed by that chapter's data, so they stay literals.
 
 === 00020a87 [PLATE]
@@ -5937,10 +5937,10 @@ if the ally in battle slot 1 is dead, the battle end code is
 overwritten with BATTLE_END_DEFEAT.
 
 Battle slot 1 is an index into the battle runtime_char array, not a
-character id (character id 1 is Hanno). Before these battles the
+character id (character id 1 is 哈諾). Before these battles the
 party-confirm menu calls fd2_pin_required_char_to_party_slot1, which
-moves the chapter's required ally into party slot 1: Sylpha in
-chapter 22, Yuni in chapters 27 and 28. The three chapters share this
+moves the chapter's required ally into party slot 1: 希爾法 in
+chapter 22, 悠妮 in chapters 27 and 28. The three chapters share this
 handler because the check has the same shape, not because slot 1
 holds the same character. The slot number is fixed by that pin, so it
 stays a literal.
@@ -5959,11 +5959,11 @@ fd2_check_battle_end_condition: the whole win/lose decision is made
 here with two independent writes to data_fd2_battle_end_code, in this
 order:
 
-  1. If battle slot 0, 1, 0x10 (Karis) or 0x11 (Rodman) is dead, write
+  1. If battle slot 0, 1, 0x10 (卡里斯) or 0x11 (羅德曼) is dead, write
      BATTLE_END_DEFEAT. The || short-circuits exactly like the
      original: each slot is checked only while the slots before it
      are alive.
-  2. If battle slot 0x12 (the Mech Captain leading the enemy) is dead,
+  2. If battle slot 0x12 (the 機甲隊長 leading the enemy) is dead,
      write BATTLE_END_VICTORY. This check always runs after step 1, so
      when both hold in the same call the code left behind is
      BATTLE_END_VICTORY.
@@ -5987,14 +5987,14 @@ argument (0x1197A PUSH ESI) and cleans it with ADD ESP,4 (0x11982);
 the body never reads it.
 
 Runs the default win/lose check, then adds one extra defeat condition:
-if Saint Kolas (character id 0x1A) is dead, the battle end code is
+if 聖寇拉斯 (character id 0x1A) is dead, the battle end code is
 overwritten with BATTLE_END_DEFEAT.
 
 Battle slot 0x10 is an index into the battle runtime_char array, not a
-character id (character id 0x10 is Kailas). Chapter
+character id (character id 0x10 is 凱拉斯). Chapter
 25's FDFIELD.DAT battle header gives 16 player slots (0..0xF), so
 fd2_load_chapter_battle_data starts the free-slot count at 0x10 and
-then places spawn group 0, whose first record is Saint Kolas (player
+then places spawn group 0, whose first record is 聖寇拉斯 (player
 team, level 18); he lands in slot 0x10. The value is fixed by that
 chapter's data, so it stays a literal.
 
@@ -6014,9 +6014,9 @@ The OR short-circuits: slot 2 is only tested while slot 1 is alive.
 
 Battle slots 1 and 2 are indices into the battle runtime_char array,
 not character ids. Before this battle the party-confirm menu pins
-Yuni and then Azimegi to party slot 1 (0x31D28-0x31D39, two calls to
+悠妮 and then 亞齊梅吉 to party slot 1 (0x31D28-0x31D39, two calls to
 fd2_pin_required_char_to_party_slot1, which shifts the other members
-down by one), so Azimegi ends in slot 1 and Yuni in slot 2. The slot
+down by one), so 亞齊梅吉 ends in slot 1 and 悠妮 in slot 2. The slot
 numbers are fixed by those pins, so they stay literals.
 
 === 00020b72 [PLATE]
@@ -6048,8 +6048,8 @@ victory written in the same call.
 
 The slot numbers are indices into the battle runtime_char array, not
 character ids. Before this battle the party-confirm menu calls
-fd2_pin_required_char_to_party_slot1 with Yuni (every chapter after
-chapter 26), so slot 1 holds Yuni. The event byte indices, slot numbers
+fd2_pin_required_char_to_party_slot1 with 悠妮 (every chapter after
+chapter 26), so slot 1 holds 悠妮. The event byte indices, slot numbers
 and page number are fixed by the chapter's data, so they stay literals.
 
 === 00020bf5 [PLATE]
@@ -6066,9 +6066,9 @@ three checks decide the battle end code, each independent of the
 others and run in this order, so a later write overwrites an earlier
 one:
 
-  1. the Sky Fiend (battle slot 0x14) is dead -> BATTLE_END_VICTORY;
-  2. Sol (battle slot 0) is dead -> BATTLE_END_DEFEAT;
-  3. Yuni (battle slot 1) is dead -> show page 7 of the chapter text,
+  1. 空魔神 (battle slot 0x14) is dead -> BATTLE_END_VICTORY;
+  2. 索爾 (battle slot 0) is dead -> BATTLE_END_DEFEAT;
+  3. 悠妮 (battle slot 1) is dead -> show page 7 of the chapter text,
      then BATTLE_END_DEFEAT.
 
 A defeat therefore wins over a victory found in the same call. With
@@ -6076,12 +6076,12 @@ no condition met the end code keeps its previous value.
 
 The slot numbers are indices into the battle runtime_char array, not
 character ids. Chapter 30's FDFIELD.DAT battle header gives 20 party
-slots (0..0x13), so spawn record 0, the Sky Fiend (character id
-UNIT_SKY_FIEND), lands in slot 0x14. Slot 0 is the lord, Sol. Before
-this battle the party-confirm menu pins Yuni to party slot 1
+slots (0..0x13), so spawn record 0, 空魔神 (character id
+UNIT_SKY_FIEND), lands in slot 0x14. Slot 0 is 索爾. Before
+this battle the party-confirm menu pins 悠妮 to party slot 1
 (fd2_pin_required_char_to_party_slot1, for every chapter after 26).
 All three values come from that chapter's data and stay literal; so
-does page 7, Yuni's last words.
+does page 7, 悠妮's last words.
 
 === 00020c6f [PLATE]
 fd2_apply_use_effect_dispatch @ 0x20C6F
@@ -6864,7 +6864,7 @@ Warp animation of one battle unit at one tile, with the position change in
 the middle: the portal opens at the tile, a column of light rises there,
 the unit's runtime_char position is overwritten under the light, the tile
 is copied to the screen row by row, and the light fades out. Callers:
-fd2_cast_spell_17_teleport (TELEPORT, twice: once at the target's tile with
+fd2_cast_spell_17_teleport (傳送術, twice: once at the target's tile with
 BATTLE_POS_OFF_MAP as the new position, once at the destination tile with
 the destination as the new position), fd2_cinematic_warp_char_to_tile,
 fd2_chapter_27_end and fd2_chapter_29_end.
@@ -7446,7 +7446,7 @@ fd2_play_game_over_sequence @ 0x22E5C  (1 caller)
 
 Plays the game-over screen after a lost battle. The sole caller is main
 (call site 0x25BF4), when data_fd2_battle_end_code is BATTLE_END_DEFEAT:
-the protagonist (Sol, entry 0 of the runtime char array) died
+the protagonist (索爾, entry 0 of the runtime char array) died
 (fd2_check_battle_end_condition), or a chapter's post-action handler
 declared defeat. main then resets the end code and goes back to the
 title menu.
@@ -7717,7 +7717,7 @@ Steps:
   - write the battlefield units back into the party roster;
   - advance the current chapter by one.
 Original bug: cutscene event 0x24 moves unit 0x2F, which is the reporting
-soldier only after both reinforcements that follow 萊汀's defeat have
+士兵 only after both reinforcements that follow 萊汀's defeat have
 entered; otherwise he does not walk in.
 
 The original ends with `JMP 0x231C6` (0x235F4) into the body of
@@ -7737,8 +7737,8 @@ Steps:
   - Fade the palette to black and clear every unit's acted flag.
   - Place slots 0..0xA at the tiles from the tables, each facing up
     (FACING_UP).
-  - Slot 0x32 (卡納恩三世, CANAAN_III) to tile (0xF, 0x23) and slot 0x33
-    (索菲亞, SOPHIA) to tile (0xE, 0x23), both with their paralysis
+  - Slot 0x32 (卡納恩三世, UNIT_CANAAN_III) to tile (0xF, 0x23) and slot 0x33
+    (索菲亞, CHAR_SOPHIA) to tile (0xE, 0x23), both with their paralysis
     turns cleared (fd2_chapter_10_init starts them at 100); slot 0x34 to
     tile (0x10, 0x23) with all its flags cleared; slot 5 with all its
     flags cleared.
@@ -7829,7 +7829,7 @@ order.
 
 Paired init handler: fd2_chapter_13_init @ 0x3346B.
 Post-action handler: fd2_chapter_13_post_action @ 0x20765 (extra defeat
-  when all 12 allied elves in slots 0xF..0x1A are dead, or when the turn
+  when all 12 allied 精靈 in slots 0xF..0x1A are dead, or when the turn
   counter is above 5 and slot 0x3B (哈瓦特) is dead).
 Walkthrough: chapters/chapter_13.md.
 
@@ -7941,7 +7941,7 @@ Steps:
   - both paths: dialog page 6, cutscene event 0x35, dialog page 8, then
     凱拉斯 (CHAR_KAILAS) joins and the current chapter advances by one.
 Original bug: cutscene events 0x34 and 0x33 move units 0x3C and 0x3D, which
-is 凱拉斯 only after the 8 soldiers of turn 4 have entered; he does not walk
+is 凱拉斯 only after the 8 士兵 of turn 4 have entered; he does not walk
 in if the battle ends before that.
 
 Dialog pages are pages of the chapter's own text, drawn straight to the
@@ -7996,19 +7996,19 @@ It ends with `JMP 0x231F2` (0x23E6F) into the body of fd2_chapter_04_end,
 whose last two instructions (0x231F2 `INC [data_fd2_chapter_current_chapter_id]`,
 0x231F8 `RET`) finish it. fd2_chapter_11_end (0x237D0) jumps there too.
 
-This handler recruits no character: Banarosia (CHAR_BANAROSIA) enters the
+This handler recruits no character: 巴拿羅西亞 (CHAR_BANAROSIA) enters the
 battle through the chapter's turn-6 reinforcement event
 (fd2_chapter_event_handler_2e__ch19_reinforcement).
 
 Paired init handler: fd2_chapter_19_20_21_init_shared @ 0x33674.
 Post-action handler: fd2_chapter_19_post_action @ 0x20926 (extra defeat
-  condition: Banarosia in battle slot 0x40 dead from turn 7 on).
+  condition: 巴拿羅西亞 in battle slot 0x40 dead from turn 7 on).
 Walkthrough: chapters/chapter_19.md.
 
 === 00023e74 [PLATE]
 fd2_chapter_20_end @ 0x23E74
 
-Closing scene of chapter 20 (CH20, Deathly Silence). No parameters and
+Closing scene of chapter 20 (CH20, 死亡般的沈寂). No parameters and
 no return value; reached only through entry CH20 of
 data_fd2_chapter_end_handler_table.
 
@@ -8336,7 +8336,7 @@ The result of malloc is not checked, as in the original.
 fd2_chapter_25_end @ 0x24DF2  (0 direct callers; dispatched via the
   chapter-end handler pointer table @ 0x51DE9, slot [24] @ 0x51E49)
 
-Chapter 25 (CH25, Judgment of Flame) end handler. Straight-line steps:
+Chapter 25 (CH25, 火焰的審判) end handler. Straight-line steps:
 dialog page 6, pan the view window to tile (4, 0x10), place the units of
 spawn group 2 on the battle map (fd2_place_spawn_group_and_dump_tmp),
 run cutscene event 0x4B, dialog page 7, add 聖寇拉斯 (CHAR_SAINT_KOLAS)
@@ -8345,7 +8345,7 @@ store, add 亞齊梅吉 (CHAR_AZIMEGI) to the roster, then advance the
 current-chapter id by 1. 亞齊梅吉 is added after the template save
 (0x24E74, 0x24E79).
 Original bug: cutscene event 0x4B moves unit 0x46, which is 亞齊梅吉 only
-after the 8 allied dragonkin of turn 6 have entered; he does not walk in
+after the 8 allied 龍人 of turn 6 have entered; he does not walk in
 if the battle ends before that.
 
 Shared tail in the binary (written out in full here; the source does not
@@ -8362,7 +8362,7 @@ Walkthrough: chapters/chapter_25.md.
 === 00024e80 [PLATE]
 fd2_chapter_26_end @ 0x24E80
 
-Closing scene of chapter 26 (CH26, The Unknown Corridor). No parameters
+Closing scene of chapter 26 (CH26, 未知的迴廊). No parameters
 and no return value; reached only through entry CH26 of
 data_fd2_chapter_end_handler_table.
 
@@ -8430,7 +8430,7 @@ fd2_chapter_30_end, twice around advancing the chapter to the
 epilogue.
 
 === 000250cc [PLATE]
-fd2_chapter_27_end @ 0x250CC  — end handler of chapter 27 (CH27, Crossroads of Fate)
+fd2_chapter_27_end @ 0x250CC  — end handler of chapter 27 (CH27, 命運的交會點)
 (0 direct callers; dispatched via data_fd2_chapter_end_handler_table[26],
 entry 0x51E51). No parameters, no return value. This is the fork between
 continuing the story and the game-over ending.
@@ -8471,7 +8471,7 @@ Walkthrough: chapters/chapter_27.md
 fd2_chapter_28_end @ 0x25464  (0 direct callers; dispatched via the
   chapter-end handler pointer table @ 0x51DE9, slot [27] @ 0x51E55)
 
-Chapter 28 (CH28, The Seeker) end handler. Shows the chapter-end dialog
+Chapter 28 (CH28, 探索者) end handler. Shows the chapter-end dialog
 page 7, persists the party's runtime-character state back to the template
 store, then advances the current-chapter id by 1. No character joins and no
 cutscene is staged.
@@ -8494,7 +8494,7 @@ Walkthrough: chapters/chapter_28.md.
 fd2_chapter_29_end @ 0x2548C  (0 direct callers; dispatched via the
   chapter-end handler pointer table @ 0x51DE9, slot [28] @ 0x51E59)
 
-Chapter 29 (CH29, In the Boundless Darkness) end handler: a straight-line cutscene
+Chapter 29 (CH29, 無邊的黑暗之中) end handler: a straight-line cutscene
 (no branch, no character joins) that unmasks 空魔神.
 
 It shows dialog page 10, zeroes the HP of every runtime_char from slot 0x14
@@ -8528,7 +8528,7 @@ Walkthrough: chapters/chapter_29.md.
 fd2_chapter_30_end @ 0x25757  (0 direct callers; dispatched via
   data_fd2_chapter_end_handler_table[29])
 
-Chapter 30 (CH30, Final Chapter of the Legend) end handler: the closing
+Chapter 30 (CH30, 傳說的終章) end handler: the closing
 cutscene of the last chapter, followed by the game's ending. No
 parameters; it never returns.
 
@@ -11901,7 +11901,7 @@ The item id comes back zero-extended from one byte, so the 32-bit
 compare against item_id (0x31898) is a plain id test.
 
 Callers use it as a "does this char carry the item" test (key items
-for class promotion, the 精靈契印 for 悠妮's summoner path, the
+for class promotion, the 精靈契印 for 悠妮 to become a 召喚師, the
 chapter 21 collection items, the chapter 26 event item) and to find
 the slot to remove.
 
@@ -11977,7 +11977,7 @@ recruitment screen, fd2_chapter_transition_menu and
 fd2_enter_town_facility point that
 pointer at the party roster buffer, and fd2_reorder_party_by_selection
 has just moved the picked members to roster entries 1 .. max_chars,
-so the scan covers exactly the picked members. Entry 0 (the lord) is
+so the scan covers exactly the picked members. Entry 0 (索爾) is
 never picked and is not scanned. max_chars is the number of members
 to pick (RECRUIT_SELECT_COUNT or RECRUIT_SELECT_COUNT_CH28),
 compared as a signed value; req_char_id is compared with each
@@ -12081,7 +12081,7 @@ fd2_count_selected_chars @ 0x320CE  (2 callers)
 
 Counts the members picked on the recruitment screen. sel_state is the
 address of the screen's selection byte array: byte i belongs to menu
-roster entry i + 1 (entry 0, the lord, is never listed), so the array
+roster entry i + 1 (entry 0, 索爾, is never listed), so the array
 has data_fd2_shared_menu_party_member_count - 1 bytes, and a non-zero
 byte means the member is picked. Returns the number of non-zero bytes.
 
@@ -12123,7 +12123,7 @@ fd2_pin_required_char_to_party_slot1 @ 0x321C8  (1 caller)
 Moves the character whose char_id is char_id into slot 1 of the party
 roster (the runtime_char records in the buffer that
 data_fd2_shared_menu_party_roster_buffer_ptr points to) and shifts the
-other members after it, keeping their order. Slot 0 (the lord) stays
+other members after it, keeping their order. Slot 0 (索爾) stays
 where it is.
 
 The match is found in the battle runtime_char array, not in the
@@ -12131,7 +12131,7 @@ roster: slots 1 .. member_count - 1 of
 data_fd2_battle_runtime_char_array_ptr are compared by char_id, and
 slot i there is the same character as roster slot i. The loop has no
 early exit, so the last match wins. With no match match_idx stays 0:
-slot 1 then receives a copy of the lord and every other member moves
+slot 1 then receives a copy of 索爾 and every other member moves
 down one slot, so the last one falls off the member count.
 
 The whole roster buffer (ROSTER_CHAR_CAPACITY records) is copied into
@@ -12149,7 +12149,7 @@ char_id is a uint8: the caller pushes a dword, but the original reads
 only its low byte (0x321D7 MOV CL,byte ptr [ESP+0x14]). The only
 caller is fd2_run_recruitment_or_branch_screen (0x31D2A, 0x31D34):
 after the party is confirmed it pins the character the chapter
-requires (chapter 26 pins Yuni, then Azimegi).
+requires (chapter 26 pins 悠妮, then 亞齊梅吉).
 
 === 0003231b [PLATE]
 fd2_chapter_01_init @ 0x3231B
@@ -12948,8 +12948,8 @@ fd2_cinematic_warp_char_to_tile @ 0x33F78
 
 Chapter 30 cutscene step: a unit warps in onto a battle map tile.
 Scrolls the battle cursor to (tile_x, tile_y), then plays the warp
-animation (fd2_animate_warp_teleport_char, the same animation the
-TELEPORT spell uses) at that tile with the tile as the unit's new
+animation (fd2_animate_warp_teleport_char, the same animation
+傳送術 uses) at that tile with the tile as the unit's new
 position too. Because the new position equals the animation tile,
 the warp plays its arrival sample and the unit appears there.
 
@@ -13029,7 +13029,7 @@ not range-checked; nothing is returned.
 
 What the screen is for is inferred: the positions fit the picture in
 FDOTHER.DAT entry 0x61, whose text asks for a password, and entry 0x60
-holds 64 small people and, from tile 0x40, the ten digits. No code
+holds 64 small human figures and, from tile 0x40, the ten digits. No code
 loads either entry.
 
 Both loops count with a single byte, so a picked_count above 255
@@ -13140,8 +13140,8 @@ end of the player's turn 5 the pirate leader appears with four men in
 the lower-left corner). In order:
   - pan the view window to tile origin (0, 0x10), the left map edge;
   - place the units of spawn group 5 with the appear effect; in the
-    chapter 1 spawn records that group is one THIEF_BOSS (char_id
-    0x61) and four THIEF (char_id 0x60);
+    chapter 1 spawn records that group is one 盜賊頭目 (char_id
+    0x61) and four 盜賊 (char_id 0x60);
   - flush the keyboard buffer;
   - recomposite the battle frame without stepping the palette-cycle
     animation (argument 1);
@@ -13443,14 +13443,14 @@ fd2_chapter_event_handler_13__ch5_boss_defeat @ 0x34716
 
 Entry 0x13 of data_fd2_chapter_event_handler_table. Chapter 5 reaches it
 through a kill drop, not through a turn-event or step-event hook: the
-chapter 5 char spawn record of KATNA (enemy_data 49, char_id 0x75, the
+chapter 5 char spawn record of 卡特那 (enemy_data 49, char_id 0x75, the
 bandit leader) carries drop kind DROP_EVENT with param 0x13, so
-fd2_process_battle_drop_entries calls this handler when KATNA dies. The
+fd2_process_battle_drop_entries calls this handler when 卡特那 dies. The
 handler does not read its argument.
 
 Effect: set the AI class of runtime_char slots 7..0x24 to
 AI_CLASS_ESCAPE_AT_TILE (the bandits run for their exit tile), show
-dialog page 8 (KATNA's defeat line), then check the same slots; if any of
+dialog page 8 (卡特那's defeat line), then check the same slots; if any of
 them is still alive, show dialog page 0xB (a bandit calling the retreat).
 
 The alive scan has no early exit: it visits every slot and sets the flag
@@ -13564,7 +13564,7 @@ fd2_chapter_event_handler_18__ch7_captain_defeat @ 0x348FC
 
 Entry 0x18 of data_fd2_chapter_event_handler_table. Chapter 7 reaches
 it through a kill drop, not through a turn-event or step-event hook:
-the chapter 7 char spawn record 24, the captain of the royal guard
+the chapter 7 char spawn record 24, the captain of the royal garrison
 (UNIT_ASSAULT_CAVALRY, enemy_data 15, char_id 0x53, level 12), carries
 drop kind DROP_EVENT with param 0x18, so
 fd2_process_battle_drop_entries calls this handler when he dies. The
@@ -13625,7 +13625,7 @@ Walkthrough SOT: chapters/chapter_06.md
 fd2_chapter_event_handler_19__ch7_first_time @ 0x34924
 
 Chapter 7 turn event: if the party has already stepped on the chapter's
-trigger tile, bring in 凱麗 and the royal guard chasing her and play
+trigger tile, bring in 凱麗 and the kingdom troops chasing her and play
 their scene.
 
 Runs as idx 0x19 of the per-event handler table at 0x51B91; chapter 7
@@ -13642,12 +13642,12 @@ When the gate passes:
   - place the units of spawn group 2 with data_fd2_chapter_spawn_exact_position_flag
     set, so each unit appears on its record's own tile without the search
     for a free tile (flag read at 0x10CB7), then clear the flag again.
-    Chapter 7 group 2 is spawn records 25..34: an assault cavalry captain
-    (runtime char 0x22, the pursuers' speaker in page 2), eight soldiers
+    Chapter 7 group 2 is spawn records 25..34: a 突擊騎兵 captain
+    (runtime char 0x22, the pursuers' speaker in page 2), eight 士兵
     and 凱麗 (team 1, runtime char 0x2B);
   - pan the view window to (0x10, 10);
   - play cutscene event 0x1E;
-  - show dialog page 2 (凱麗 confronts the royal guard chasing her and the
+  - show dialog page 2 (凱麗 confronts the kingdom troops chasing her and the
     party decides to help her);
   - set byte 0x11 of the fired-flag array to 1. fd2_chapter_07_end reads
     it (0x23323): 凱麗 joins only if this scene ran and she survived.
@@ -13873,13 +13873,13 @@ fd2_chapter_event_handler_22__ch10_boss_defeat @ 0x34C6C
 
 Entry 0x22 of data_fd2_chapter_event_handler_table. Chapter 10 reaches
 it through a kill drop, not through a turn-event or step-event hook:
-the chapter 10 char spawn record 0, EARTH_FIEND (enemy_data 54,
+the chapter 10 char spawn record 0, 地魔神 (enemy_data 54,
 char_id 0x7A, the cave boss), carries drop kind DROP_EVENT with param
 0x22, so fd2_process_battle_drop_entries calls this handler when
-EARTH_FIEND dies. The handler does not read its argument.
+地魔神 dies. The handler does not read its argument.
 
-Effect: show dialog page 3 (EARTH_FIEND's defeat lines, where he lets
-slip that the GOLD_BADGE is the key of the flying chariot) and
+Effect: show dialog page 3 (地魔神's defeat lines, where he lets
+slip that the 黃金徽章 is the key of the flying chariot) and
 nothing else. No branches, no state written, and the call's return
 value is not used.
 
@@ -14249,16 +14249,16 @@ Walkthrough: chapters/chapter_19.md
 fd2_chapter_event_handler_2e__ch19_reinforcement @ 0x350CC
   -- idx 0x2E of the per-event handler table at 0x51B91.
 
-Chapter 19: Banarosia arrives as a reinforcement. The chapter's
+Chapter 19: 巴拿羅西亞 arrives as a reinforcement. The chapter's
 turn-event hook calls it at the end of the player's turn 6.
 
 A straight-line beat with no branches:
   1. Place spawn group 1 on the battlefield. In chapter 19's FDFIELD.DAT
-     entry the only spawn record of group 1 is Banarosia, so he takes
+     entry the only spawn record of group 1 is 巴拿羅西亞, so he takes
      battle slot 0x40 (see fd2_chapter_19_post_action).
-  2. Show dialog page 1 of the chapter text: Banarosia finds the
-     mercenary band, meets Kailas and joins the fight.
-  3. Add Banarosia (CHAR_BANAROSIA) to the party roster as a new member
+  2. Show dialog page 1 of the chapter text: 巴拿羅西亞 finds the
+     mercenary band, meets 凱拉斯 and joins the fight.
+  3. Add 巴拿羅西亞 (CHAR_BANAROSIA) to the party roster as a new member
      built from his character_base and character_growth entries.
 None of the calls' return values is used.
 
@@ -14306,13 +14306,13 @@ tail, written here as a direct call.
 
 === 000351e9 [PLATE]
 fd2_chapter_event_handler_31__ch22_turn_gated @ 0x351E9
-  -- Chapter 22 devil reinforcements, dispatched as idx 0x31 of the
+  -- Chapter 22 魔鬼 reinforcements, dispatched as idx 0x31 of the
      per-event handler table at 0x51B91.
 
 Chapter 22 turn events 0 and 2 run this handler at the start of the
 enemy turn (phase 0) of turns 3 and 7. It brings in spawn group
 data_fd2_battle_turn_counter / 2 (signed division): group 1 on turn 3
-and group 3 on turn 7, six devils each. The view window then pans to
+and group 3 on turn 7, six 魔鬼 each. The view window then pans to
 (0x20, 0x23) and back to (0, 0x23), waiting 8 BIOS ticks after each
 pan, and on turn 3 only, dialog page 1 is shown.
 
@@ -14332,7 +14332,7 @@ Walkthrough: chapters/chapter_22.md
 === 00035261 [PLATE]
 fd2_chapter_event_handler_32__ch22_sara_recruit @ 0x35261
 
-Chapter 22 turn event (turn 5, start of the player turn): Sara joins
+Chapter 22 turn event (turn 5, start of the player turn): 莎拉 joins
 the party. Create the characters of spawn group 2, pan the view window
 to (0x10, 0x2A), wait 8 BIOS ticks, add CHAR_SARA to the party roster,
 then show dialog page 2. No branches and no return value; no call's
@@ -14340,7 +14340,7 @@ return value is used.
 
 Runs as idx 0x32 of the per-event handler table at 0x51B91, which
 calls every handler with one argument; this handler never reads it.
-Spawn group 2 of chapter 22 is a single record, Sara as a player unit,
+Spawn group 2 of chapter 22 is a single record, 莎拉 as a player unit,
 so the first call puts her on the map. fd2_init_runtime_char_from_base_growth
 appends her roster record (base stats plus growth for her starting
 level) and increments the party member count, so she stays in the
@@ -14435,13 +14435,13 @@ fd2_cinematic_place_spawn_group_with_white_flash directly
 === 00035321 [PLATE]
 fd2_chapter_event_handler_35__ch23_mech_boss_defeat @ 0x35321
 
-Chapter 23 mech captain defeat: show dialog page 5 of the chapter text
-(the mech captain, runtime_char slot 0x12, falls), then kill every
+Chapter 23 機甲隊長 defeat: show dialog page 5 of the chapter text
+(the 機甲隊長, runtime_char slot 0x12, falls), then kill every
 runtime_char from slot 0x12 to the last used slot, so the remaining mech
 units go down together with their captain.
 
 Runs as idx 0x35 of the per-event handler table at 0x51B91 through the
-kill-drop path: chapter 23 char_spawn_record[2] (the mech captain) has a
+kill-drop path: chapter 23 char_spawn_record[2] (the 機甲隊長) has a
 DROP_EVENT drop with value 0x35, so fd2_process_battle_drop_entries calls
 this handler when the captain dies. event_arg is the drop recipient index
 passed by that caller and is not read.
@@ -14746,7 +14746,7 @@ fd2_chapter_event_handler_40__ch27_mech_defeat_seq @ 0x358EA
 
 Entry 0x40 of data_fd2_chapter_event_handler_table. Chapter 27 reaches
 it through a kill drop: char spawn records 8-10 of the chapter are the
-three mech captains (UNIT_MECH_CAPTAIN, level 32), each with drop kind
+three 機甲隊長 (UNIT_MECH_CAPTAIN, level 32), each with drop kind
 DROP_EVENT and param 0x40, so fd2_process_battle_drop_entries calls this
 handler each time one of them is killed, except by poison. Like every entry of the table it
 takes one cdecl argument; this handler does not read it.
@@ -14937,7 +14937,7 @@ fd2_chapter_event_handler_47__ch28_mech_defeat_seq @ 0x35B6B
 
 Entry 0x47 of data_fd2_chapter_event_handler_table. Chapter 28 reaches
 it through a kill drop: the chapter's first two char spawn records are
-the two MECH_CAPTAINs (enemy_data 48, char_id 0x74), each with drop kind
+the two 機甲隊長 (enemy_data 48, char_id 0x74), each with drop kind
 DROP_EVENT and param 0x47, so fd2_process_battle_drop_entries calls this
 handler each time one of them is killed, except by poison. The handler does not read its
 argument.
@@ -15075,18 +15075,18 @@ fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger @ 0x35C79
   — Chapter 29 tile-step event, dispatched as idx 0x4B of the
     per-event handler table at 0x51B91 (entry 0x51CBD).
 
-Starts the chapter 29 endgame when Yuni (CHAR_YUNI) finishes an action
+Starts the chapter 29 endgame when 悠妮 (CHAR_YUNI) finishes an action
 on the event tile (TILE_EVENT_TRIGGER_ACTION); it draws no cinematic
 itself. The handler table calls every entry as cdecl with one argument,
 here the acting character's index into the runtime character array.
 
 Nothing happens when an enemy acts on the tile, or once tile event
 flag 0x11 is no longer 0. Otherwise:
-  - any character but Yuni: open that character's speaker portrait
+  - any character but 悠妮: open that character's speaker portrait
     box, show dialog page 0 inside it, put the portrait back to
     frame 0, wait for a key and slide the box out. Flag 0x11 stays 0,
     so the tile fires again for the next character.
-  - Yuni: show the full-screen dialog page 1, then
+  - 悠妮: show the full-screen dialog page 1, then
       flag 0x11 = 1          -- closes this tile, and is the start
                                 value of the stage counter that
                                 fd2_chapter_event_handler_4c__ch29_major_cinematic
@@ -15099,7 +15099,7 @@ flag 0x11 is no longer 0. Otherwise:
     Both turn bytes are 8-bit: the original reads the low byte of the
     turn counter and increments it with INC DL (0x35D38-0x35D3E).
 
-The original ends the non-Yuni path with JMP 0x196CB into
+The original ends the path of the other characters with JMP 0x196CB into
 fd2_close_battle_dialog_with_slide_out (0x35D03); the C below is the
 plain call and return that the compiler turns into that tail jump.
 
@@ -15316,14 +15316,14 @@ fd2_chapter_event_handler_53__ch30_final_boss_defeat @ 0x36088
 
 Entry 0x53 of data_fd2_chapter_event_handler_table. Chapter 30 reaches
 it through a kill drop, not through a turn-event or step-event hook: the
-chapter 30 char spawn record 0 is SKY_FIEND (char_id 0x7E, level 40, the
+chapter 30 char spawn record 0 is 空魔神 (char_id 0x7E, level 40, the
 final boss) and carries drop kind DROP_EVENT with param 0x53, so
-fd2_process_battle_drop_entries calls this handler when SKY_FIEND dies.
+fd2_process_battle_drop_entries calls this handler when 空魔神 dies.
 The handler does not read its argument.
 
 Effect: show dialog page 8, then kill every runtime_char from slot 0x14
 to the last used slot. Chapter 30 has 20 party slots (0..0x13), so 0x14
-is SKY_FIEND's own slot and the call wipes every non-party unit still on
+is 空魔神's own slot and the call wipes every non-party unit still on
 the field. Same shape as fd2_chapter_event_handler_35__ch23_mech_boss_defeat
 with page 8 instead of 5 and start slot 0x14 instead of 0x12.
 
@@ -25459,7 +25459,7 @@ passes 0 (0x1A858).
 === 00051cf9 [PLATE]
 data_fd2_battle_teleport_dest_world_x @ 0x51CF9
 
-Tile X of the destination of the teleport spell (spell 0x17, also cast by an
+Tile X of the destination of 傳送術 (spell 0x17, also cast by an
 item), read by fd2_cast_spell_17_teleport. The item menu (0x1BE06) and the spell
 menu (0x1D250) store the cursor tile here once the player has confirmed the
 destination.
@@ -27713,7 +27713,7 @@ screen here too (fd2_render_town_screen, 0x2CF98).
 Allocated by main at startup. The full-screen combat and spell cinematics free
 it and allocate a new one when they end, so its address changes. Some routines
 point it at another buffer while they draw (fd2_play_death_animation_and_mark_dead,
-the earthquake spell) or move it up by whole rows to draw a unit higher
+碎岩術, 地震術 and 裂地術) or move it up by whole rows to draw a unit higher
 (fd2_cutscene_event_trigger, fd2_animate_party_addition_with_appear_effect), and
 put it back afterwards.
 
@@ -27777,8 +27777,8 @@ Points, at different times, at one of three buffers:
     int32 per tile, the offset from the start of the sheet to its 24x24 RLE
     stream;
   - the unpacked sheet returned by fd2_convert_battle_tiles_to_24px: the same
-    header, then TILE_SIZE * TILE_SIZE bytes per tile. The earthquake spell and
-    the tactical overview use it for a while, then free it and put the tile
+    header, then TILE_SIZE * TILE_SIZE bytes per tile. 碎岩術, 地震術, 裂地術
+    and the tactical overview use it for a while, then free it and put the tile
     sheet back;
   - in the town menu, a WORK_AREA_SIZE buffer with the layout of the work area
     that holds the town picture (fd2_chapter_transition_menu, 0x2CD04-0x2CD79).
@@ -29963,7 +29963,7 @@ data_fd2_ui_password_answer_table @ 0x60181
 fd2_get_password_answer_entry, which returns the address of record idx and is
 never called, so the use is inferred: the answers of the password screen
 (fd2_render_password_screen), one record per two-digit question number, three
-tile numbers of the 64 small people in FDOTHER.DAT entry 0x60.
+tile numbers of the 64 small human figures in FDOTHER.DAT entry 0x60.
 
 === 000602ad [PLATE]
 data_fd2_battle_item_effect_table @ 0x602AD

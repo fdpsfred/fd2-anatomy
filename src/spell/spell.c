@@ -191,7 +191,7 @@ void fd2_spell_handler_id_7_via_full_screen_flash(
         caster, SPELL_DIVINE_THUNDER, target_count, (uint32)target_indices);
 }
 
-/* === Earthquake family (id 0xA-0xC) === */
+/* === 碎岩術, 地震術, 裂地術 (id 0xA-0xC) === */
 
 /* ----------------------------------------------------------------
  * fd2_cast_spell_0a_basic @ 0x21527

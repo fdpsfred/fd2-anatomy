@@ -906,7 +906,7 @@ void fd2_render_party_status_overview_content(uint32 dst_surface, uint32 stride)
                              dst_surface + 0x50 + stride * 0x3d, stride,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, DIALOG_LINE_HEIGHT, 0);
 
-    /* chapter 17 without Mitti in the party shows the defeat condition of
+    /* chapter 17 without 蜜蒂 in the party shows the defeat condition of
      * chapter 16 */
     if (data_fd2_chapter_current_chapter_id == CH17) {
         if (fd2_check_party_has_char_id(CHAR_MITTI) == 0) {

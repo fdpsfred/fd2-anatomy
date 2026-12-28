@@ -179,8 +179,8 @@ int /* enum field_command_result */ fd2_field_command_menu_loop(void)
  *                      still act this turn, searching round-robin from
  *                      data_fd2_battle_next_ready_unit_search_idx.
  *   Space, Enter       on an empty tile, open the field command menu;
- *                      on a unit that can be selected (not the swamp
- *                      monster, not a dragon), open the action menu of a
+ *                      on a unit that can be selected (not 沼澤怪物,
+ *                      not of race 龍), open the action menu of a
  *                      player unit that can act, or the status screen of
  *                      any other unit, then credit the EXP the action
  *                      earned (capped at EXP_GAIN_PER_ACTION_MAX) and run
@@ -356,9 +356,9 @@ int /* enum play_loop_result */ fd2_game_main_loop(void)
  * (attack, spell, item, wait) until an action is carried out or the menu
  * is left with Esc.
  *
- * The movement cost row is the unit's own job, the DRAGON_KNIGHT row for
- * a flying unit (fd2_check_char_is_flying), or the GLADIATOR row for
- * DAKSE. The step buffer that fd2_pathfind_to_destination fills and
+ * The movement cost row is the unit's own job, the JOB_DRAGON_KNIGHT row for
+ * a flying unit (fd2_check_char_is_flying), or the JOB_GLADIATOR row for
+ * 達克塞. The step buffer that fd2_pathfind_to_destination fills and
  * fd2_walk_path_animation_loop replays is one byte per remaining move
  * step; the original keeps two copies of its pointer (frame -0x20 and
  * -0x1C, 0x1891B / 0x18922): path_buf feeds the pathfinder, the walk and
@@ -367,8 +367,8 @@ int /* enum play_loop_result */ fd2_game_main_loop(void)
  * 0x18A02): steps decides the walk, path_len only the unreachable test at
  * 0x18B24.
  *
- * Moving greys out the spell slot of the action menu, except for MITTI,
- * RODMAN and TINO_SWORD_MASTER.
+ * Moving greys out the spell slot of the action menu, except for
+ * CHAR_MITTI, CHAR_RODMAN and CHAR_TINO_SWORD_MASTER.
  *
  * Returns 0 only when the action menu after not moving, or after moving
  * and undoing the move, is left with Esc while

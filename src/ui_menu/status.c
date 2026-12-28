@@ -610,8 +610,8 @@ int fd2_inventory_selection_modal_dispatch(uint32 char_idx, uint32 usable_only)
  * (item_effect) gives the target pick: the cursor overlay of its area, the
  * candidates within its cast range on its target side (a teleport effect
  * leaves out the user's own tile), then the units in its area around the
- * chosen tile. A teleport effect (the Teleport Staff) needs the user to be
- * Sylpha (CHAR_SYLPHA) with mp_max at least TELEPORT_STAFF_MIN_MP_MAX,
+ * chosen tile. A teleport effect (傳送法杖) needs the user to be
+ * 希爾法 (CHAR_SYLPHA) with mp_max at least TELEPORT_STAFF_MIN_MP_MAX,
  * and then a destination tile; the destination is stored for the effect
  * and the cursor pans back to the user. When a target was chosen the
  * effect is applied, the user's action is over and the result is
@@ -1119,7 +1119,7 @@ void fd2_run_status_screen_member_menu(void)
  * compare against item_id (0x31898) is a plain id test.
  *
  * Callers use it as a "does this char carry the item" test (key items
- * for class promotion, the 精靈契印 for 悠妮's summoner path, the
+ * for class promotion, the 精靈契印 for 悠妮 to become a 召喚師, the
  * chapter 21 collection items, the chapter 26 event item) and to find
  * the slot to remove.
  * ---------------------------------------------------------------- */
@@ -1141,7 +1141,7 @@ int fd2_find_inventory_slot_with_item(uint32 char_idx, uint32 item_id)
 
 /* data_fd2_battle_teleport_dest_world_x @ 0x51CF9
  *
- * Tile X of the destination of the teleport spell (spell 0x17, also cast by an
+ * Tile X of the destination of 傳送術 (spell 0x17, also cast by an
  * item), read by fd2_cast_spell_17_teleport. The item menu (0x1BE06) and the spell
  * menu (0x1D250) store the cursor tile here once the player has confirmed the
  * destination.

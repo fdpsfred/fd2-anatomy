@@ -1,5 +1,6 @@
-"""English check: list every run of CJK text in src/ and Ghidra, and pass only the runs in
-comments that are a Chinese name of the proper noun table (assets/proper_nouns.md).
+"""English check: list every run of CJK text and of letters outside ASCII in src/ and Ghidra, and
+pass only the runs in comments that are a Chinese name of the proper noun table
+(assets/proper_nouns.md).
 
 Usage:
     python tools/english_check/english_check.py            # write workspace/english_check/
@@ -22,6 +23,7 @@ import json
 import re
 import shutil
 import sys
+import unicodedata
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
@@ -44,7 +46,7 @@ PROGRAM = "FD2.LE"
 
 # CJK text: CJK symbols and punctuation, kana, bopomofo, Hangul, the CJK ideograph blocks,
 # compatibility ideographs and forms, half- and full-width forms, and the supplementary
-# ideograph planes. Other non-ASCII characters (dashes, arrows, x signs) are not CJK.
+# ideograph planes.
 CJK_RANGES = (
     (0x2E80, 0x2FDF),    # CJK radicals supplement, Kangxi radicals
     (0x3000, 0x303F),    # CJK symbols and punctuation
@@ -61,8 +63,24 @@ CJK_RANGES = (
     (0xFF00, 0xFFEF),    # half-width and full-width forms
     (0x20000, 0x3FFFF),  # supplementary ideographic and tertiary ideographic planes
 )
-CJK_RUN = re.compile("[" + "".join(
-    f"{chr(a)}-{chr(b)}" for a, b in CJK_RANGES) + "]+")
+
+
+def other_letters() -> list[tuple[int, int]]:
+    """The ranges of the letters and combining marks outside ASCII and CJK_RANGES (Unicode
+    categories L* and M*): accented Latin, Greek, Cyrillic and so on. English uses none."""
+    out: list[tuple[int, int]] = []
+    for c in range(0x80, 0x20000):
+        if unicodedata.category(chr(c))[0] in "LM" and not any(a <= c <= b for a, b in CJK_RANGES):
+            if out and out[-1][1] == c - 1:
+                out[-1] = (out[-1][0], c)
+            else:
+                out.append((c, c))
+    return out
+
+
+# Text that is not English by its characters: CJK text and the letters of every other script.
+FOREIGN_RUN = re.compile("[" + "".join(
+    f"{chr(a)}-{chr(b)}" for a, b in [*CJK_RANGES, *other_letters()]) + "]+")
 
 # An id whose name page is blank (GLOSSARY.md "空槽", the speakers) has no Chinese name; its
 # 中文名 cell holds this marker, not a name.
@@ -113,17 +131,18 @@ def load_names(path: Path = NAMES) -> dict[str, list[str]]:
 @dataclass(frozen=True)
 class Segment:
     side: str      # src | ghidra
-    where: str     # src: file:line:col; ghidra: the row's where
-    kind: str      # src: comment | string | char | code | text; ghidra: the row's kind
-    line: int      # src: file line; ghidra: line inside the text (1-based)
-    text: str      # the CJK run
+    where: str     # src: file:line:col, or the path (kind path); ghidra: the row's where
+    kind: str      # src: comment | string | char | code | text | path; ghidra: the row's kind
+    line: int      # src: file line (0 for a path); ghidra: line inside the text (1-based)
+    text: str      # the run
     context: str   # the whole line the run is on, stripped
     scope: str = ""  # data | code (see SCOPES)
 
 
 def runs(text: str):
-    """(start, end, run) for every maximal run of CJK characters."""
-    for m in CJK_RUN.finditer(text):
+    """(start, end, run) for every maximal run of CJK characters and letters of other scripts.
+    Other non-ASCII characters (dashes, arrows, x signs) are not text of a language."""
+    for m in FOREIGN_RUN.finditer(text):
         yield m.start(), m.end(), m.group()
 
 
@@ -225,14 +244,18 @@ def c_data_lines(text: str) -> set[int]:
 
 
 def scan_src(root: Path = SRC, rel_to: Path = REPO) -> tuple[list[Segment], list[str]]:
-    """Segments of every file under root, and errors for files that are not UTF-8. .c and .h
-    files are split into C regions after joining backslash-newline splices; other files are
-    kind "text". Scope: data for every segment of a header and for the segments on the data
+    """Segments of every file under root (first those of its name, and of each folder's name, kind
+    "path"), and errors for files that are not UTF-8. .c and .h files are split into C regions
+    after joining backslash-newline splices; other files are kind "text". Scope: data for every segment of a header and for the segments on the data
     definition lines of a .c file (c_data_lines), code for the rest."""
     segs: list[Segment] = []
     errs: list[str] = []
-    for p in sorted(x for x in root.rglob("*") if x.is_file()):
+    for p in sorted(root.rglob("*")):
         rel = p.relative_to(rel_to).as_posix()
+        segs += [Segment("src", rel, "path", 0, run, p.name, "data" if p.suffix.lower() == ".h" else "code")
+                 for _, _, run in runs(p.name)]
+        if not p.is_file():
+            continue
         try:
             text = p.read_bytes().decode("utf-8")
         except UnicodeDecodeError as e:

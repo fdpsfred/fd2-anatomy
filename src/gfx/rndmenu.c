@@ -1043,7 +1043,7 @@ void fd2_render_recruitment_select_screen(uint32 panel_buf,
  *
  * What the screen is for is inferred: the positions fit the picture in
  * FDOTHER.DAT entry 0x61, whose text asks for a password, and entry 0x60
- * holds 64 small people and, from tile 0x40, the ten digits. No code
+ * holds 64 small human figures and, from tile 0x40, the ten digits. No code
  * loads either entry.
  *
  * Both loops count with a single byte, so a picked_count above 255

@@ -7,7 +7,7 @@ src/ 與 Ghidra 的正式寫作規則：命名、函式標頭與 plate、資料�
 ## 真相來源與語言
 
 - 名稱、型別、註解、struct 與 enum 以 src/ 為準，Ghidra 跟隨；兩邊不同時改 Ghidra。兩邊對同一個欄位的語意有衝突時，以 asm 證據裁決後兩邊一起改。行為以原版執行檔為準，src/ 與 asm 不一致時改 src/。Ghidra 是否已對齊由 `tools/ghidra_align/` 比對。
-- src/ 的全部註解、識別字、型別名，以及 Ghidra 的函式名、參數、區域變數、型別、欄位、標籤、plate 與其他註解，一律用英文。唯一例外：註解提到遊戲名詞時寫中文原名，不翻譯；識別字中的專有名詞照 `assets/proper_nouns.md`。檢查工具是 `tools/english_check/`：它列出的中文文字由判斷者改成英文，或是對照表漏收的遊戲名詞時，提補充請求加進對照表；拼音這類用英文字母寫的非英文，腳本抓不到，由靜態 review 的判斷者負責。
+- src/ 的全部註解、識別字、型別名，以及 Ghidra 的函式名、參數、區域變數、型別、欄位、標籤、plate 與其他註解，一律用英文。唯一例外：註解提到遊戲名詞時寫中文原名，不翻譯；識別字中的專有名詞照 `assets/proper_nouns.md`。檢查工具是 `tools/english_check/`：它列出的中文文字與其他非英文字母由判斷者改成英文，或是對照表漏收的遊戲名詞時，提補充請求加進對照表；拼音這類用英文字母寫的非英文，腳本抓不到，由靜態 review 的判斷者負責。哪些名詞寫中文、哪些統稱留英文，見 [`records/language/non_english_text.md`](records/language/non_english_text.md)。
 - 知識庫、`GLOSSARY.md`、`README.md` 用繁體中文。
 
 ## 命名
