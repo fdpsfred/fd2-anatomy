@@ -1,6 +1,6 @@
 """Tests of the speaker records and of the transcript decoder that uses them, on the real FDTXT.DAT.
 
-Expected transcripts are written out here by hand; the records of the first group are made up.
+Expected transcripts are written out here by hand; only RealRecords uses the judges' records.
 
     python tools/dialog_speakers/test_dialog_speakers.py [-k NAME]
 """

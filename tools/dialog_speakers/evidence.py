@@ -86,7 +86,7 @@ def page_lines(archive: FdtxtArchive, entry: int) -> list[str]:
                 if speech:
                     out.append("    " + text_of(speech))
                 n, speech = n + 1, []
-                named = f" {name_of(archive, t.args[0])}" if t.name.endswith("_BY_ID") else ""
+                named = f" {name_of(archive, t.args[0])}" if t.name.endswith("_BY_CHAR_ID") else ""
                 out.append(f"  標記 {n}：{OPS[t.name]} 0x{t.args[0]:02X}{named}")
             else:
                 speech.append(t)
