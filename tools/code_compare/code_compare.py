@@ -30,17 +30,22 @@ compared, so alignment padding after a function never counts:
 Each walked instruction is its bytes with every fixup field and relative-branch field cleared,
 plus the field's target. A target inside the function's window is written as its offset from the
 entry (a shared tail the walk followed into another window is not: it moves with that window);
-any other target is written in two ways, nearest symbol at or below + offset and nearest
+any other target is written in three ways, nearest symbol at or below + offset, nearest
 symbol above - offset (obj<N>.head -- the name of the object's head data segment -- or
-obj<N>.end stands in when there is none), and two targets are
-the same when either way is the same (uninitialised data that moves in _BSS; a folded base such as table[i - 1] points into
-the previous symbol). A relative branch whose target lies outside every object (bytes of the CRT
-that decode as a branch) keeps its raw bytes. Instructions are compared in walk order.
+obj<N>.end stands in when there is none) and start of the data segment holding it + offset
+(differs from the first way only in a module's unnamed data), and two targets are
+the same when any one way is the same (uninitialised data that moves in _BSS; a folded base such
+as table[i - 1] points into the previous symbol). A relative branch whose target lies outside
+every object (bytes of the CRT that decode as a branch) keeps its raw bytes. Instructions are
+compared in walk order.
 
 Data segment (symbol of another object): its bytes up to the next symbol (the last one to the end
 of the object), plus a segment named obj<N>.head from the object's base to its first symbol;
 fixup positions in it are compared as targets, the same way. A function that refers to a segment
-that differs, in either way of writing a target, is listed as affected.
+that differs, by the segment holding a target or the symbol above it, is listed as affected.
+When both maps have a Module Segments section (`option verbose`), the data is also cut at the
+modules' parts (Build._module_pieces, Build._clip), and a segment that differs only in the
+alignment padding behind it counts as the same (tail_padding_only).
 
 Data in the code object (the C compiler puts the initial values of local arrays in front of a
 module's first function when it compiles for the flat memory model). A fixup target of the code
@@ -75,7 +80,8 @@ Outputs (also written to workspace/code_compare/<tag>/compare.json):
   its normalised instruction sequence with targets written as symbol at or below + offset: equal
   fingerprints imply an equal verdict, not the reverse); for every differing function present in
   both builds the addresses in the newer build of the instructions a sequence diff marks as
-  changed (replace / insert; a deletion is reported at the next instruction of the newer build).
+  changed (replace / insert; a deletion is reported at the next instruction of the newer build,
+  or at its last one when none follows).
 
 vs-original (the one comparison with the original): the named data symbols of one build, byte by
 byte against the data item Ghidra defines at the same name in fd2_game_files/FD2.LE (names and
@@ -85,7 +91,7 @@ the same symbol in either writing. Exit 0 = every named symbol is the same.
 Usage
   python tools/code_compare/code_compare.py compare OLD NEW [--tag T]
   python tools/code_compare/code_compare.py coverage BUILD [--tag T]
-  python tools/code_compare/code_compare.py vs-original BUILD NAME... [--tag T]
+  python tools/code_compare/code_compare.py vs-original BUILD NAME... [--tag T] [--ghidra URL]
   OLD / NEW / BUILD: a directory with FD2.EXE and fd2.map (or its out/ subdirectory); `base` or
   `base:BRANCH`, the mainline commit this checkout is based on (merge-base of HEAD and main /
   BRANCH); or a git commit. Commit builds are taken from tools/shared_cache (mainline_build).
