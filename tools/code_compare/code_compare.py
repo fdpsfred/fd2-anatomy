@@ -33,7 +33,7 @@ entry (a shared tail the walk followed into another window is not: it moves with
 any other target is written in two ways, nearest symbol at or below + offset and nearest
 symbol above - offset (obj<N>.head -- the name of the object's head data segment -- or
 obj<N>.end stands in when there is none), and two targets are
-the same when either way is the same (COMDEF moves; a folded base such as table[i - 1] points into
+the same when either way is the same (uninitialised data that moves in _BSS; a folded base such as table[i - 1] points into
 the previous symbol). A relative branch whose target lies outside every object (bytes of the CRT
 that decode as a branch) keeps its raw bytes. Instructions are compared in walk order.
 
