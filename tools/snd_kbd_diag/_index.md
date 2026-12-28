@@ -7,7 +7,7 @@ scene）的診斷腳本。中間檔一律寫 `workspace/snd_kbd_diag/`。`_BSS` 
 | 檔案 | 用途 |
 |---|---|
 | `lib_probe.py` | 在 DOSBox-X 用 wlib 列出 `ailv3.lib` 的 module 與各自匯出的符號，看程式庫提供什麼；程式庫改由 src/ 取得的符號列在 `tools/ail_extract/src_pool.py`。 |
-| `sfxdiag.c` + `run_sfxdiag.py` | 以 WCC386 加 `-bt=dos4g -3s -ms -zp4`+ 同一份 ailv3.lib，加上從 src/ 編譯的 `dllload.c`、`crt.c`（經 `tools/ail_extract/src_pool.py` 的 `stage()`），重現 FD2 的 AIL 初始化（`install_DIG_INI`），印 driver handle / error、播一個 FDOTHER[0x1F] SFX 並輪詢 `AIL_sample_status`。`run_sfxdiag.py` 複用 ail_extract 的 SB16/BLASTER 環境（`irq=5` + `BLASTER ... I5`）。 |
+| `sfxdiag.c` + `run_sfxdiag.py` | 以 WCC386 加 `-bt=dos4g -3s -ms -zp4`+ 同一份 ailv3.lib，加上從 src/ 編譯的 `dllload.c`（經 `tools/ail_extract/src_pool.py` 的 `stage()`），重現 FD2 的 AIL 初始化（`install_DIG_INI`），印 driver handle / error、播一個 FDOTHER[0x1F] SFX 並輪詢 `AIL_sample_status`。`run_sfxdiag.py` 複用 ail_extract 的 SB16/BLASTER 環境（`irq=5` + `BLASTER ... I5`）。 |
 | `run_fd2_audbg.py` | 把（臨時 instrument 過的）FD2.EXE 放遊戲目錄 headless 跑，讀 main 一次性寫出的 `AUDDBG.TXT`（dig handle / sfx flag / sample handles / sfx bank / enabled），跑完還原原 FD2.EXE。用來取 runtime audio 狀態值（屬「看數值」診斷）。 |
 
 ## 已得結論

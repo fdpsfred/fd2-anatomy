@@ -210,7 +210,7 @@ class CodeObjectData(unittest.TestCase):
         listed vendor sources are not the game's."""
         odd = ["0001:00000010  itoa", "0001:00000020+ utoa", "0001:00000030  DLL_size"]
         self.assertEqual(len(W.code_object_data_problems(a_map(odd))), 3)
-        for module in (LIBRARY, "F:\\ailv3\\ailv3.lib(ail_code.obj)", "E:\\fd2bb.obj(fd2bb)", "stk",
+        for module in (LIBRARY, "F:\\ailv3\\ailv3.lib(ail_api.obj)", "E:\\fd2bb.obj(fd2bb)", "stk",
                        "E:\\out\\obj\\replay.obj(G:\\replay.c)"):
             self.assertEqual(W.code_object_data_problems(a_map(odd, module)), [], module)
         self.assertEqual(len(W.code_object_data_problems(a_map(odd, VENDOR))), 3)

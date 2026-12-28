@@ -38,7 +38,6 @@ python tools/fd2_build/build_fd2.py --src DIR/src --libs DIR/libs --out DIR/buil
   linker 自由擺放。
 - **AIL lib / header 落點**：`ailv3.lib` + `ailv3.h` 置於 `libs/ailv3/`，DOSBox 掛成 `F:`。Link 直接
   `library F:\ailv3\ailv3.lib`；compile 以 `-i=F:\ailv3` 找 `ailv3.h`（`src/include/` 不放 `ailv3.h`）。
-- **`ailv3.lib` 的外部符號**：程式庫引用的 `DLLLOAD.C` 模組函式、兩個配置函式指標與
-  `crt_equivalent_get_eflags`/`_thunk` 由 `src/ail/dllload.c` 與 `src/crt/crt.c` 的 obj 定義（名單在
-  `tools/ail_extract/src_pool.py`）。獨立使用 `ailv3.lib` 的程式（AIL 測試 `tau.c`、
-  `snd_kbd_diag` 的 `sfxdiag.c`）也自己編譯這兩個 C 檔。
+- **`ailv3.lib` 的外部符號**：程式庫引用的 `DLLLOAD.C` 模組函式與兩個配置函式指標由 `src/ail/dllload.c` 的 obj 定義
+  （名單在 `tools/ail_extract/src_pool.py`）。獨立使用 `ailv3.lib` 的程式（AIL 測試 `tau.c`、
+  `snd_kbd_diag` 的 `sfxdiag.c`）也自己編譯這個 C 檔。

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """lib_probe.py -- dump the module/symbol listing of the rebuilt AIL library
 (ailv3.lib), to see what the library PROVIDES. What it takes from FD2's source
-instead (the DLLLOAD.C module with the MEM_alloc / MEM_free hooks, and two
-crt_equivalent helpers) is listed in tools/ail_extract/src_pool.py.
+instead (the DLLLOAD.C module with the MEM_alloc / MEM_free hooks) is listed in
+tools/ail_extract/src_pool.py.
 
 Self-contained DOSBox-X env (D: = Watcom 9.5a). Output -> workspace/snd_kbd_diag/.
 """

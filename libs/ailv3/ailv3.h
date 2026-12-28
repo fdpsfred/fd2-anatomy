@@ -52,6 +52,9 @@ extern HSAMPLE AIL_allocate_sample_handle(HDIGDRIVER dig_driver);
 extern HSEQUENCE AIL_allocate_sequence_handle(HMDIDRIVER mdi_driver);
 #pragma aux AIL_allocate_sequence_handle "*" modify [eax ebx ecx edx];
 
+extern int AIL_background(void);
+#pragma aux AIL_background "*" modify [eax ebx ecx edx];
+
 extern void AIL_branch_index(HSEQUENCE sequence, unsigned int marker_idx);
 #pragma aux AIL_branch_index "*" modify [eax ebx ecx edx];
 
@@ -72,6 +75,9 @@ extern void AIL_delay(int n_vsync);
 
 extern void AIL_destroy_wave_synthesizer(void * synth);
 #pragma aux AIL_destroy_wave_synthesizer "*" modify [eax ebx ecx edx];
+
+extern unsigned int AIL_disable_interrupts(void);
+#pragma aux AIL_disable_interrupts "*" modify [eax ebx ecx edx];
 
 extern void AIL_end_sample(HSAMPLE sample);
 #pragma aux AIL_end_sample "*" modify [eax ebx ecx edx];
@@ -120,6 +126,9 @@ extern unsigned int AIL_interrupt_divisor(void);
 
 extern void AIL_load_sample_buffer(HSAMPLE sample, unsigned int buf_idx, void * buf_addr, unsigned int len);
 #pragma aux AIL_load_sample_buffer "*" modify [eax ebx ecx edx];
+
+extern void AIL_lock(void);
+#pragma aux AIL_lock "*" modify [eax ebx ecx edx];
 
 extern int AIL_lock_channel(HMDIDRIVER mdi_driver);
 #pragma aux AIL_lock_channel "*" modify [eax ebx ecx edx];
@@ -183,6 +192,9 @@ extern void AIL_release_timer_handle(HTIMER timer_handle);
 
 extern void AIL_restore_USE16_ISR(int irq);
 #pragma aux AIL_restore_USE16_ISR "*" modify [eax ebx ecx edx];
+
+extern void AIL_restore_interrupts(unsigned int saved_eflags);
+#pragma aux AIL_restore_interrupts "*" modify [eax ebx ecx edx];
 
 extern void AIL_resume_sample(HSAMPLE sample);
 #pragma aux AIL_resume_sample "*" modify [eax ebx ecx edx];
@@ -345,6 +357,9 @@ extern void AIL_uninstall_MDI_driver(HMDIDRIVER mdi_driver);
 
 extern void AIL_uninstall_driver(HDRIVER driver);
 #pragma aux AIL_uninstall_driver "*" modify [eax ebx ecx edx];
+
+extern void AIL_unlock(void);
+#pragma aux AIL_unlock "*" modify [eax ebx ecx edx];
 
 extern void AIL_unprotect_timbre(HMDIDRIVER mdi_driver, int bank, int patch);
 #pragma aux AIL_unprotect_timbre "*" modify [eax ebx ecx edx];

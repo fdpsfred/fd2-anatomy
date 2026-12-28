@@ -5,7 +5,7 @@ Stages:
   1. Stage workspace/ail_extract/run_stage/  with:
        tau.c, taudio.lnk, ailv3.h, ailv3.lib, build_test.bat,
        the C files FD2's source defines for the library (src_pool.py: dllload.c,
-       crt.c, with src/include/ as inc/) and buildsrc.bat that compiles them,
+       with src/include/ as inc/) and buildsrc.bat that compiles them,
        FDMUS.DAT, FDOTHER.DAT, *.MDI / *.DIG driver binaries,
        MDI.INI + DIG.INI (SETSOUND-equivalent text-INIs sourced from
        tools/ail_extract/).
@@ -69,8 +69,8 @@ def stage_assets():
         shutil.copy2(src, STAGE / dst_name)
     # the functions and hooks the library takes from FD2's source, compiled as the game does
     lines, objs = src_pool.stage(STAGE, bin_dir=r"c:\bin")
-    if objs != ["dllload.obj", "crt.obj"]:
-        raise SystemExit("taudio.lnk links dllload.obj and crt.obj, src_pool gives %s" % objs)
+    if objs != ["dllload.obj"]:
+        raise SystemExit("taudio.lnk links dllload.obj, src_pool gives %s" % objs)
     (STAGE / "buildsrc.bat").write_bytes(
         "".join("%s >> wcc386.log\r\nif errorlevel 1 goto failed\r\n" % ln for ln in lines).encode("latin-1")
         + b"goto end\r\n:failed\r\necho COMPILE_FAILED > build_result.txt\r\n:end\r\n")

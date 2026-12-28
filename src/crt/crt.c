@@ -7,8 +7,6 @@
  *
  * Functions in this file:
  *   crt_equivalent_atexit_default_stub @ 0x36de3 (2 callers)
- *   crt_equivalent_get_eflags_thunk     @ 0x37f86 (2 callers)
- *   crt_equivalent_get_eflags           @ 0x3ed58 (0 callers; thunk JMP target)
  *   crt_equivalent_fpe_default_handler @ 0x3d26e (2 callers)
  *   crt_equivalent_matherr_default_thunk @ 0x4d340 (1 caller)
  *   crt_equivalent_matherr_default_return_zero @ 0x4d8ea (0 callers)
@@ -17,13 +15,9 @@
 #include "fd2.h"
 
 /* Every function in this file is probe-free in the original binary (no
- * PUSH n / CALL __CHK prologue -- verified 0x36de3/0x37f86/0x3ed58/
- * 0x3d26e/0x4d340/0x4d8ea), i.e. the vendor compiled these
- * CRT-equivalent units with stack checking off. This is load-bearing:
- * crt_equivalent_get_eflags_thunk/_get_eflags run inside the AIL timer /
- * audio-mix ISRs on the AIL private DGROUP stack (below _STACKLOW with the
- * same flat SS), where a compiler-injected __CHK falsely aborts with
- * "Stack Overflow!". */
+ * PUSH n / CALL __CHK prologue -- verified 0x36de3/0x3d26e/0x4d340/
+ * 0x4d8ea), i.e. the vendor compiled these CRT-equivalent units with
+ * stack checking off. */
 #pragma off (check_stack)
 
 /* ----------------------------------------------------------------
@@ -47,100 +41,6 @@
 void crt_equivalent_atexit_default_stub(void)
 {
     return;
-}
-
-/* ----------------------------------------------------------------
- * crt_equivalent_get_eflags_thunk @ 0x37f86  (2 callers)
- *
- * Watcom `_disable`-style critical-section entry primitive. The two AIL
- * ISRs reach it by near CALL:
- *   AIL_internal_driver_timer_isr @ 0x3f22a: CALL 0x37f86; MOV [..],EAX
- *   AIL_internal_audio_mix_isr    @ 0x4019a: CALL 0x37f86; MOV EDI,EAX
- *                                            ; MOV [..],EAX
- * Both immediately save the returned EAX, so the function RETURNS the prior
- * EFLAGS image (consumed by the caller, later restored via PUSH+POPFD on
- * critical-section exit). It is __cdecl with no parameters: the body ends
- * in a plain near RET and the callers push nothing / do not adjust ESP.
- *
- * The original 0x37f86 is a 5-byte JMP into the 4-byte primitive
- * crt_equivalent_get_eflags @ 0x3ed58:
- *     0x3ed58: PUSHFD ; 0x3ed59: POP EAX ; 0x3ed5a: CLI ; 0x3ed5b: RET
- * i.e. it atomically (a) captures the current EFLAGS into EAX and (b)
- * disables interrupts (clears IF) so the ISR can run its body in a critical
- * section. crt_equivalent_get_eflags is a SEPARATE emit target; this thunk
- * must not re-emit it.
- *
- * Emit form: a tail-JMP into a distinct symbol carries a symbolic relative
- * displacement that #pragma aux opcode bytes cannot encode, and re-emitting
- * the target (crt_equivalent_get_eflags) here would duplicate a function
- * owned by another unit. The thunk is therefore expressed as the equivalent
- * in-line primitive itself (PUSHFD; POP EAX; CLI), which is functionally
- * identical at the call boundary — same EAX return (prior EFLAGS) and the
- * same IF=0 side effect. The JMP-vs-inline difference is a Layer 3
- * (byte-exact) detail the project does not pursue; the Layer 2
- * (functionally-exact) contract is met.
- *
- * It is emitted as a REAL out-of-line function (not a header-only #pragma
- * aux) so it has a genuine PUBDEF symbol: both the AIL vendor .obj EXTDEF
- * (the ISR near-CALL at link integration) and any address-taken use resolve
- * to it. Watcom 9.5a never emits a standalone symbol for a pragma-aux
- * in-line function (an address-take becomes an undefined external), so the
- * raw opcodes live in an in-line helper (crt_capture_eflags_cli) that is
- * only ever called (never address-taken) and therefore expands in place
- * with no symbol of its own; this externally-linked wrapper splices it into
- * a real callable body (the optimiser inlines the helper ->
- * PUSHFD; POP EAX; CLI; RET). A pragma-aux in-line function must have
- * external linkage in 9.5a -- a `static` one yields E1035 "not defined" --
- * hence the bare-extern helper.
- * ---------------------------------------------------------------- */
-extern unsigned long crt_capture_eflags_cli(void);
-#pragma aux crt_capture_eflags_cli = \
-    0x9c    /* pushfd  : push EFLAGS                       */ \
-    0x58    /* pop eax : EAX = prior EFLAGS (return value) */ \
-    0xfa    /* cli     : disable interrupts (IF -> 0)      */ \
-    value [eax] modify exact [eax];
-
-unsigned long crt_equivalent_get_eflags_thunk(void)
-{
-    return crt_capture_eflags_cli();
-}
-
-/* ----------------------------------------------------------------
- * crt_equivalent_get_eflags @ 0x3ed58  (0 callers)
- *
- * The 4-byte Watcom `_disable` primitive that the thunk @ 0x37f86 above
- * JMPs into. It captures the current EFLAGS into EAX and disables
- * interrupts (clears IF), so the AIL ISRs run their body in a critical
- * section, later restoring the prior interrupt state via PUSH+POPFD on
- * exit. No direct callers: it is reached only through the thunk's JMP
- * (and is address-taken nowhere else), but it owns its own PUBDEF so the
- * thunk's JMP target resolves to a real symbol.
- *
- * Original body (4 bytes):
- *     0x3ed58: PUSHFD ; 0x3ed59: POP EAX ; 0x3ed5a: CLI ; 0x3ed5b: RET
- * i.e. EAX = prior EFLAGS image (the return value), with IF cleared as a
- * side effect. The decompiler renders this as an EFLAGS bit-reassembly
- * expression (its way of showing PUSHFD;POP EAX) and cannot represent the
- * CLI; the disassembly is authoritative.
- *
- * Emit form: identical to the thunk above -- the raw opcodes
- * PUSHFD; POP EAX; CLI are spliced in from the shared #pragma aux in-line
- * helper crt_capture_eflags_cli (declared once above; reused here, NOT
- * re-declared). The optimiser inlines it, so this externally-linked
- * wrapper expands to PUSHFD; POP EAX; CLI; RET -- exactly the original
- * 4-byte body. As anticipated when the thunk was emitted, the program now
- * holds two byte copies of these opcodes (the thunk's inline copy and this
- * one); that is Layer 2 (functionally exact) -- byte-exact deduplication of
- * the JMP-to-shared-target structure is a Layer 3 detail not pursued.
- *
- * __cdecl unsigned long(void): no parameters, returns EFLAGS in EAX. The
- * original body ends in a plain near RET (no callee stack cleanup); no CALL
- * precedes the EAX result (the helper's PUSHFD produces it directly), so
- * there is no EAX-tracking concern.
- * ---------------------------------------------------------------- */
-unsigned long crt_equivalent_get_eflags(void)
-{
-    return crt_capture_eflags_cli();
 }
 
 /* ----------------------------------------------------------------
@@ -228,15 +128,14 @@ int crt_equivalent_matherr_default_return_zero(void *exc)
  * (written by _set_matherr, read+CALLed by _matherr) — so it must remain a
  * real, callable function with a genuine PUBDEF symbol, not folded away.
  *
- * Emit form (mirrors crt_equivalent_get_eflags_thunk @ 0x37f86): the control transfer MUST be
- * a JMP to a distinct symbol, not a C `return ...return_zero();` CALL. The
- * original thunk has no frame at all — it JMPs straight through, and 0x4d8ea
- * RETs directly back to _matherr. A C return-call would push a 4-byte
- * return address and route the RET back here instead of to _matherr; the
- * tail-JMP semantics (and byte-level fidelity) are preserved only by an
- * actual JMP. crt_equivalent_matherr_default_return_zero is a SEPARATE
- * emit target (its own routing.json entry, same target file); it must NOT be
- * re-emitted here.
+ * Emit form: the control transfer MUST be a JMP to a distinct symbol, not
+ * a C `return ...return_zero();` CALL. The original thunk has no frame at
+ * all — it JMPs straight through, and 0x4d8ea RETs directly back to
+ * _matherr. A C return-call would push a 4-byte return address and route
+ * the RET back here instead of to _matherr; the tail-JMP semantics (and
+ * byte-level fidelity) are preserved only by an actual JMP.
+ * crt_equivalent_matherr_default_return_zero is a SEPARATE emit target (its
+ * own routing.json entry, same target file); it must NOT be re-emitted here.
  *
  * A tail-JMP to a distinct symbol carries a symbolic relative displacement
  * that raw #pragma aux opcode bytes cannot encode, so the JMP is expressed

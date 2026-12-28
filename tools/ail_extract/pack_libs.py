@@ -102,7 +102,7 @@ def write_dosbox_conf(conf_path: Path):
 
 def run_dosbox(conf_path: Path):
     cmd = [DOSBOX, "-silent", "-conf", str(conf_path)]
-    return subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+    return subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=600)
 
 
 def collect_errors(log_path: Path):

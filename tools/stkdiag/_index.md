@@ -19,5 +19,5 @@ Watcom `__CHK` 堆疊探測診斷模組產生器。
 FD2 原版的遊戲碼帶 `__CHK`，CRT-equivalent 函式與音效程式庫的支援模組 `DLLLOAD.C` 沒有探測
 （`src/crt/crt.c`、`src/ail/dllload.c` 以 `#pragma off (check_stack)` 對齊）。
 AIL timer/audio-mix ISR 會在 AIL 私有 DGROUP 堆疊（低於 `_STACKLOW`、SS 同為
-flat selector）上呼叫 `crt_equivalent_get_eflags_thunk`，帶探測的版本在該處
+flat selector）上執行，由 src/ 編譯而在該處被呼叫的函式若帶探測，
 必誤發 Stack Overflow——本工具即為定位此類誤發/真溢位而作。

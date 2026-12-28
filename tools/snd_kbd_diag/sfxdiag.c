@@ -7,7 +7,7 @@
  * out (non-silent waveform) independent of any human listening.
  *
  * Each log line is open-append-CLOSE so a mid-run fault still leaves a trace.
- * Linked against the game's ailv3.lib and the C files it needs from FD2's source (dllload.c, crt.c), FD2 compile flags. */
+ * Linked against the game's ailv3.lib and the C file it needs from FD2's source (dllload.c), FD2 compile flags. */
 #include "ailv3.h"
 #include <stdio.h>
 #include <stdlib.h>

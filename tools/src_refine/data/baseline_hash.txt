@@ -1,5 +1,19 @@
-9421496d9cad5ba6e3ff356f3cf8f69c6a191ddbdb993f00256fffb7067baca8
+7b5f8ae9b4d2f41f8d3370a8b987b2d495979b238a1ff936df3b1b32cf1c5e47
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-12-28 (second): libs/ailv3/ailv3.lib generated again as one object per module of the
+#   original (rebuild_info/ail/omf_emit_rules.md R-7), and the link takes the library modules in an
+#   order that keeps math2err's data right behind the mixer's (rebuild_info/link/wlink_settings.md), so
+#   every range the library locks holds what the original's holds. Machine code of every game
+#   function is the same; fd2_pathfind_check_destination_save_path has other padding behind it.
+#   Changed: AIL_disable_interrupts and its body moved from src/crt/crt.c into the library, the
+#   character class table is the C library's _IsTable, the start time buffer is 32 bytes, constants
+#   and uninitialized data of the library are in CONST and _BSS, and the addresses of the library,
+#   the C library and the data. Prior baseline 9421496d9cad5ba6e3ff356f3cf8f69c6a191ddbdb993f00256fffb7067baca8.
+#   Gates: build with 0 warnings and the asm_align gate, the library and the 80 lock calls in the
+#   EXE compared with FD2.LE (0 differences), whole-game differential of all 143 cases on the
+#   production build (143 agree) and of the case chosen for the changed function on the
+#   block-coverage build (agrees), golden 5/5 PASS, unit tests 30/30, static review roll-call
+#   failures 0, sound card run against the original.
 # ADVANCED 2026-12-28: libs/ailv3/ailv3.lib generated again. The seven AIL tables the original has in
 #   its code object (jump tables, the pitch bend table, the mixer's two dispatch tables) are in the
 #   code segment again, and the library's functions and those tables lie in the original's order

@@ -74,11 +74,11 @@ Object 1 的每一條指令都屬於某個 Ghidra 函式；不屬於任何函式
 
 ```
 0x50000..0x50003    _NULL              (CRT 啟動模組的 __nullarea，4 B)
-0x50004..0x51907    CONST              (字串常數與浮點常數：遊戲函式的 "rb"/"wb"/"FD2.SAV"/"FDICON.B24"/
+0x50004..0x51803    CONST              (字串常數與浮點常數：遊戲函式的 "rb"/"wb"/"FD2.SAV"/"FDICON.B24"/
                                         "FD2.TMP"/"Out of Memory ..." 等 @ 0x50004..0x502EC、DLLLOAD.C 模組的
                                         "LX" @ 0x502F0、Miles AIL 的 @ 0x502F4..0x516CB、CRT 的 @ 0x516CC 起)
-0x51908..0x51A0B    CONST2             (0x104 B，全部是 CRT 的唯讀表：__diyr、__dilyr、_HugeValue、
-                                        _BigPow10Table；沒有遊戲資料)
+0x51804..0x51A0B    CONST2             (0x208 B，全部是 CRT 的唯讀表：asctime 的月份與星期名稱、_IsTable、__diyr、
+                                        __dilyr、_HugeValue、_BigPow10Table；沒有遊戲資料)
 0x51A0C..0x539EB    _DATA、XI、YI      (遊戲帶初值的全域與唯讀表 @ 0x51A0C..0x52793，其中 0x52754..0x5275F 是
                                         AIL 的三個變數；CRT 與 AIL 的可寫資料 @ 0x52794 起：iomode/scanf/printf
                                         ptr、math name table、tzname 等；XI／YI 初始化與結束常式表 @ 0x539A0..0x539EB)
@@ -89,9 +89,9 @@ Object 1 的每一條指令都屬於某個 Ghidra 函式；不屬於任何函式
 
 遊戲的資料都在 `_DATA` 與 `_BSS`：原版的編譯器 WPP386 把 `const` 陣列與帶初值的全域一樣放進 `_DATA`，不放 `CONST2`
 （`../original_compiler.md`「記憶體模型」），所以遊戲的唯讀表（例如 0x52539..0x52752 的 44 張小表）排在可寫全域之間，`CONST2`
-只剩 CRT 的表。`CONST2` 的範圍由重建版的 wlink map 對照得出：重建版連結同一套 CRT，`CONST2` 是 0x104 byte，`__diyr` 在
-段內 +0x3C、`_BigPow10Table` 在 +0xB4；原版這兩張表在 0x51944 與 0x519BC，兩者都推得起點 0x51908，結尾 0x51A0B 正好接上
-遊戲第一個帶初值的全域（0x51A0C）。各範圍的內容逐一記在 `../records/data/` 的 `object2_*` 紀錄。
+只剩 CRT 的表。`CONST2` 的範圍由程式庫模組的內容得出：CLIB3S 的 `asctime` 模組在 `CONST2` 的 0x39 byte 在 0x51804，
+`istable` 的 257 byte（`_IsTable`）在 0x51840，`timeutil` 的（`__diyr` 起）在 0x51944；前一個模組 `nan_inf` 的字串在 `CONST`
+（0x517FC～0x51803）。結尾 0x51A0B 接上遊戲第一個帶初值的全域（0x51A0C）。各範圍的內容逐一記在 `../records/data/` 的 `object2_*` 紀錄。
 
 LE 檔案實際存了 4 個 page（16384 B = 0x4000）of object 2，剩下的 0x16B0 byte（5808 B）由 LE
 loader zero-fill。`_BSS` 的前段 `0x539EC..0x53FFF` 位於 file image 內（檔內全 0）；

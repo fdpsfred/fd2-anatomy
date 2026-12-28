@@ -885,7 +885,7 @@
 000517fc | Label | USER_DEFINED | primary | data_crt_string_ieee_text_inf_517fc
 00051800 | Label | USER_DEFINED | primary | data_crt_string_ieee_text_nan_51800
 00051804 | Label | USER_DEFINED | primary | data_crt_string_asctime_month_wday_packed_51804
-00051840 | Label | USER_DEFINED | primary | data_ail_ctype_table
+00051840 | Label | USER_DEFINED | primary | data_crt_IsTable
 00051944 | Label | USER_DEFINED | primary | data_crt_year_day_cumulative_nonleap_51944
 0005195e | Label | USER_DEFINED | primary | data_crt_year_day_cumulative_leap_5195e
 00051978 | Label | USER_DEFINED | primary | data_crt_ieee_pos_infinity_51978
@@ -1377,6 +1377,8 @@
 00054174 | Label | USER_DEFINED | primary | data_ail_log_enabled_flag
 00054178 | Label | USER_DEFINED | primary | data_ail_log_call_depth
 0005417c | Label | USER_DEFINED | primary | data_ail_startup_asctime_buffer
+0005419c | Label | USER_DEFINED | primary | data_crt_nheap_clean
+0005419d | Label | USER_DEFINED | primary | data_crt_fheap_clean
 000541a0 | Label | USER_DEFINED | primary | data_crt_released_stream_list_head_ptr
 000541a4 | Label | USER_DEFINED | primary | data_crt_errno
 000541a8 | Label | USER_DEFINED | primary | data_crt_doserrno

@@ -97,19 +97,71 @@ encoding（2/3/6 byte），只有特定 encoding 才是 Watcom alignment NOP。
 padding 起點）時，須拆開 fn boundary、把 padding 各自建為 `binary_artifact`
 fn；操作步驟見 `tools/ail_extract/_index.md`。
 
-## Static-link thunk + body pairs
+## 沒有 log 的公開函式
 
-部分 AIL helper 因 AIL3DIG 與 AIL3MDI 兩個靜態 .obj 各帶一份而被連結兩次。
-一個是 **5-byte JMP thunk**（指向另一個的位址），一個是**完整 body**
-（PUSH/INC global/POP/RET）。兩份位於不同 address，bodies 不同
-（thunk vs full impl）。當前已知的 thunk + body pair list 透過 Ghidra MCP
-即時取得（搜尋 `AIL_internal_log_lock_*` / `AIL_internal_get_isr_lock_count*`
-等系列即可看到 `_<addr>` 後綴的 body 與無後綴的 thunk）。
+下列公開函式不寫 log，直接轉到組語模組（下方「原版的模組」的 `ail_low`）裡名稱帶 `_inner` 的本體。除了 `AIL_restore_interrupts`
+（推入參數、呼叫、返回，14 byte），都只有一條 5 byte 的 `JMP`。
 
-Body 端加 `_<addr>` 後綴是為了在 Ghidra 命名空間中區分 thunk 與 body
-（兩者都歸 `AIL_internal_*` 而非公開 `AIL_*`，因為 vendor 內部 helper
-性質）。emit pipeline 連結 Watcom AIL3DIG/AIL3MDI 後，這兩份依靜態 link
-順序自然出現 in-binary，FD2 source 端不重 emit。
+| 位址 | 名稱 | 本體 | 行為 |
+|---|---|---|---|
+| 0x37D1A | `AIL_lock` | `AIL_internal_lock_inner`（0x3E724） | 計時器 callback 的鎖定計數加 1 |
+| 0x37D1F | `AIL_unlock` | `AIL_internal_unlock_inner`（0x3E731） | 計數減 1 |
+| 0x37F86 | `AIL_disable_interrupts` | `AIL_internal_disable_interrupts_inner`（0x3ED58） | 回傳 EFLAGS 並關中斷（`PUSHFD; POP EAX; CLI; RET`） |
+| 0x37F8B | `AIL_restore_interrupts` | `AIL_internal_restore_interrupts_inner`（0x3ED5C） | 還原傳入的 EFLAGS |
+| 0x3810E | `AIL_background` | `AIL_internal_background_inner`（0x3EEDA） | 回傳計時器中斷的重入計數，大於 0 表示正在中斷裡 |
+
+名稱的依據是 AIL 3 的標頭檔 `AIL.H`（公開流傳的 3.03 版，<https://github.com/expenses/thief2_src/blob/master/h/ail.h>）的
+「Low-level support services」一組。它的宣告次序與原版公開函式的位址次序相同，參數與行為也相符：
+
+| 標頭檔的次序 | 原版的位址 |
+|---|---|
+| `AIL_lock`、`AIL_unlock` | 0x37D1A、0x37D1F |
+| `AIL_get_real_vect`、`AIL_set_real_vect` | 0x37D24、0x37E0F |
+| `AIL_set_USE16_ISR`、`AIL_restore_USE16_ISR` | 0x37E88、0x37F12 |
+| `AIL_disable_interrupts`、`AIL_restore_interrupts` | 0x37F86、0x37F8B |
+| `AIL_switch_stack`、`AIL_restore_stack` | 在這個位置沒有公開函式 |
+| `AIL_call_driver`、`AIL_delay`、`AIL_background` | 0x37F99、0x380A1、0x3810E |
+
+`AIL_disable_interrupts` 與它的本體是程式庫的函式，不是 CRT 的：除了上面的次序，0x37F86 沒有對齊到 4，與前後的程式庫函式之間沒有空隙，
+所以屬於同一個目的檔；0x3ED58 夾在組語模組的中間，與前後的函式之間也沒有空隙；Watcom 9.5a 的程式庫裡找不到連續的 `9C 58 FA C3`。
+
+原廠的檔名與本體的原廠名稱沒有證據，`_inner` 是這裡取的名稱。
+
+## 原版的模組
+
+原版程式碼中，程式庫的函式分成六段，段與段之間是 CRT 的函式，或連結器補的 0。每一段的函式與資料是一起連結的，
+所以重建版的程式庫就分成這六個目的檔。目的檔的名稱是這裡取的；第四、第五段內各有兩組鎖定／解鎖函式，可能原本各是兩個檔案，
+但中間沒有別的東西，分不分開結果都相同。
+
+| 目的檔 | 程式碼 | 內容 |
+|---|---|---|
+| `ail_api` | 0x3783C～0x3C6F8 | 公開函式與 log |
+| `ail_low` | 0x3E724～0x3F11A | 組語：計時器中斷、中斷向量、延遲 |
+| `ail_drv` | 0x3F190～0x3FB0E | 驅動程式的載入、INI、初始化 |
+| `ail_dig` | 0x3FDB0～0x41DB6 | 數位音效 |
+| `ail_mdi` | 0x41DC0～0x45CC2 | XMIDI 與音色 |
+| `ail_mix` | 0x47638～0x4962D | 組語：mixer 與它的兩張表 |
+
+資料依同樣的先後分布在三個區段（`CONST`、`_DATA`、`_BSS`）。切分的方法見 `omf_emit_rules.md`「R-7」。
+
+## 鎖定的記憶體
+
+程式庫以 `VMM_lock_range`、`VMM_lock` 鎖定中斷期間會用到的程式碼與資料，解鎖函式用同樣的範圍。範圍以兩個符號、或起點加大小指定，
+兩端都算在內（`program_info/ail.md`），所以多半會多鎖下一個變數的第一個 byte，實際鎖到什麼由連結後的排列決定。
+
+重建版 80 個呼叫的範圍，內容與原版逐 byte 相同（指令與指標中隨連結改變的位址除外，指向的對象相同）：起點與終點落在同一個函式或變數的同一個位置，長度相同，中間的函式、資料與對齊填充
+的次序相同。`tools/ail_extract/verify_lib.py --exe` 逐一列出並比對，是改動程式庫或連結排列時的關卡（`../verification.md`）。
+
+`AIL_internal_register_mix_globals` 鎖定的 mixer 變數 0x538A0～0x538C0，最後一個 byte 是 CRT 的
+`data_crt_math_function_name_ptr_table` 的第一個 byte。重建版也是如此，靠的是連結時取用程式庫模組的次序（`../link/wlink_settings.md`「`reference`」）。
+
+程式庫以外的呼叫者是 `src/ail/dllload.c` 的 `MEM_alloc_lock`、`MEM_free_lock`、`MEM_alloc_DOS`，與 `src/audio/audio.c` 載入音樂時的
+`fd2_set_bgm_track_with_fade`。它們鎖定當場配置的緩衝區；計算起點與長度的指令與原版相同，範圍與連結的排列無關。
+
+DPMI 以 4 KB 的頁為單位鎖定，所以範圍頭尾兩頁中的其他內容也會一起鎖住，那些內容由載入位址決定。鎖定的呼叫合起來，兩邊都蓋到
+程式碼物件的 17 頁與資料物件的 3 頁（以連結位址計算；載入時物件對齊到頁），但是同一段程式碼在頁中的位移不同，頭尾兩頁裡的鄰居也就不同。
+與原版相同的是指定的範圍，不是整頁的內容；中斷中用到的程式庫函式與可寫變數都在指定的範圍內；
+兩邊同樣沒有指定鎖定的是 `AIL_internal_sequence_timer_isr` 用到的一個錯誤訊息字串（0x514AC）與 CRT 的 `memmove`。
 
 ## Vendor-internal AIL public API (logged wrapper + inner pair)
 
@@ -160,7 +212,7 @@ ret_type AIL_xxx(args) {
 ### Initialization & state globals
 
 - once-only init guard `AIL_internal_init_globals_once`
-- 預設偏好設定與計時器中斷的安裝（`AIL_internal_init_runtime_defaults`）
+- 預設偏好設定（`AIL_internal_init_runtime_defaults`），最後以 `JMP` 接到計時器中斷的安裝（`AIL_internal_install_timer_isr`）
 - 中斷期間用到的記憶體的 DPMI 鎖定（`AIL_internal_dpmi_lock_state_arrays` /
   `_dpmi_lock_mdi_state_arrays` / `_dpmi_lock_dig_mixer`）
 - state global register helpers (`AIL_internal_register_state_globals` /
@@ -175,7 +227,6 @@ ret_type AIL_xxx(args) {
 
 ### Logging & ISR re-entry guard
 
-- log lock acquire / release 對 (有 thunk + body pair，static-link 帶 2 份)
 - log timestamp prefix / nesting decrement
 - ISR re-entry counter
 
@@ -208,25 +259,9 @@ mix-loop code+data 區段（DPMI page-lock 保證 ISR ctx 不缺頁）。Layout�
 
 兩 table 共用 `data_ail_mix_format_flags` 為 7-bit index。
 
-鎖定的範圍從 Table A 的起點到 `AIL_internal_register_mix_globals` 自己，靠的是這些內容在程式碼物件中的排列：兩張表在前，
-finaliser、inner mixer 與 dispatch 函式在中間。重建版的程式庫保留同一個排列（`omf_emit_rules.md`「R-7」），所以範圍的內容與
-原版相同。執行期的依據是 `tools/ail_extract/sound_run.py`：開音效卡時，兩邊傳給 `VMM_lock_range` 的兩個位址都落在這兩處、範圍一樣大，
+鎖定的範圍從 Table A 的起點到 `AIL_internal_register_mix_globals` 自己：兩張表在前，finaliser、inner mixer 與 dispatch 函式在中間。
+執行期的依據是 `tools/ail_extract/sound_run.py`：開音效卡時，兩邊傳給 `VMM_lock_range` 的兩個位址都落在這兩處、範圍一樣大，
 計時器中斷也都經 Table B 呼叫到 inner mixer。
-
-程式庫其他呼叫 `VMM_lock_range`、`VMM_lock` 與對應解鎖函式的地方，範圍的內容也都與原版相同
-（`tools/ail_extract/verify_lib.py --exe` 逐一列出），除了下列兩處：
-
-- `crt_equivalent_get_eflags_thunk`（0x37F86）與它跳到的 `crt_equivalent_get_eflags`（0x3ED58）。原版夾在程式庫的函式之間，
-  分別在 `AIL_internal_init_globals_once` 與 `AIL_internal_register_state_globals` 鎖定的範圍內；重建版由 `src/crt/crt.c`
-  定義（`calling_convention.md`「由 src/ 定義的符號」），連結在遊戲的程式碼中，不在任何鎖定的範圍內。
-  `AIL_internal_audio_mix_isr` 與 `AIL_internal_driver_timer_isr` 在中斷中呼叫它們，所以依 asm 推論，只有 DPMI 主機會把記憶體
-  換出到磁碟時才可能有影響，沒有實測。
-- `AIL_internal_register_mix_globals` 另外鎖定 mixer 的變數 0x538A0 到 0x538C0，兩端都算在內，所以最後一個 byte 已在變數之後。
-  原版那裡是 CRT 的 `data_crt_math_function_name_ptr_table`，重建版是程式庫的下一個變數 `data_ail_log_timer_handle`；
-  中斷中的 mixer 不讀那個 byte。
-
-程式庫以外的呼叫者（`src/ail/dllload.c` 的 `MEM_alloc_lock`、`MEM_free_lock`、`MEM_alloc_DOS`，與 `src/audio/audio.c` 載入音樂時）
-鎖定的是當場配置的緩衝區，範圍由配置的位址與大小決定，與連結的排列無關。
 
 callback 命名規約：
 
@@ -278,15 +313,30 @@ address range 判定**。具體 AIL fn 邊界透過 Ghidra MCP
 AIL 重建打包成一份 static library `ailv3.lib`：所有 `AIL_*` function（含 FD2 未呼叫的 vendor public 與
 internal stub）加上所有 AIL data item；`AIL_*` 與 `AIL_internal_*` 符號全 PUBDEF。
 
-data item 的涵蓋範圍取自 Ghidra 的 `data_ail_*` 與 `ail_*` 標籤，沒有這兩種標籤的 byte 不進程式庫：
-字串之間 1～3 byte 的對齊填充，以及夾在 AIL 資料之間、屬於 CRT 的 387 模擬器緩衝區
-（`data_crt_387_emulator_sysreg_buffer` @ 0x53730，64 byte）。
+data item 的涵蓋範圍取自 Ghidra 的 `data_ail_*` 與 `ail_*` 標籤。同一個模組的兩筆之間，原版的對齊填充照樣保留；
+夾在兩個模組之間、屬於 CRT 的資料不進程式庫。
+
+下列兩處緊鄰程式庫的資料或只被程式庫引用，但屬於 CRT，由 CLIB3S 的目的檔與引用它們的指令判定：
+
+- 字元分類表 `_IsTable`（`data_crt_IsTable`，0x51840，257 byte）：與 CLIB3S 的 `istable` 模組逐 byte 相同。程式庫有五條指令
+  讀它，重建版以外部符號引用。
+- `data_ail_startup_asctime_buffer`（0x5417C，32 byte）之後的 0x5419C、0x5419D：`_nmalloc` 與 `_nfree` 寫入 0x5419C 的指令，在
+  目的檔裡引用的是 `heapmod` 模組的 `__nheap_clean`；該模組的 `_BSS` 正好是這兩個 byte。
+
+逐一比對後，程式庫的內容與排列沒有差異，連結後與原版不同的只有兩件事，都不影響鎖定的內容與執行結果，也不處理：
+
+- 資料與 8 的倍數的相對位置：與 4 的倍數的相對位置每筆都和原版相同，與 8 的倍數的則不保證，由前面的遊戲與 CRT 資料的總長度決定。
+  Watcom 的資料區段只對齊 4，程式庫也沒有要求 8 byte 對齊的指令。
+- 程式庫的六個模組之間夾著的程式碼，次序與大小和原版不同。原版夾在這裡的都是 CRT 模組，沒有遊戲函式，次序可以由位址讀出。
+  已決定不重現：它不影響鎖定範圍、遊戲機器碼或已知的行為，而專案只要求行為一致，不追求版面相同。依 wlink 取用模組的規則推算，
+  在連結設定列出 28 個 `reference` 可以讓定位得出的模組次序與原版相同；這個推算沒有用 wlink 實測，而且
+  `fltused` 與 `dosseg` 兩個模組沒有可供定位的程式碼或資料。現有的兩個 `reference` 是為了鎖定範圍（`../link/wlink_settings.md`）。
+  鎖定範圍都不含這些模組；跨出一個模組的只有資料的五個呼叫，多出的一個 byte 屬於哪個變數已經與原版相同。
 
 link 階段 extern 解析分工：
 
 - AIL 對 AIL 的 rel32 與 mid-fn alt-entry label（`L_<fn>_alt_<off>`）在 `ailv3.lib` 內解析。
-- AIL 對 `DLLLOAD.C` 模組與 `crt_equivalent_get_eflags`、`crt_equivalent_get_eflags_thunk` 的引用是外部符號，
-  由連結程式庫的程式自己編譯的 `src/ail/dllload.c`、`src/crt/crt.c` 解析（清單見 `calling_convention.md`「由 src/ 定義的符號」）。
+- AIL 對 `DLLLOAD.C` 模組的引用是外部符號，由連結程式庫的程式自己編譯的 `src/ail/dllload.c` 解析（清單見 `calling_convention.md`「由 src/ 定義的符號」）。
 - AIL 對 CRT 的 extern 與 `data_crt_*` extern 留到 wlink 以 CLIB3S 9.5a 解析。
 
 lib 打包腳本、workspace 輸出位置、module / dictionary symbol 清單與 pack

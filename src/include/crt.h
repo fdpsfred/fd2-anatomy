@@ -7,19 +7,6 @@
 
 /* ---- src/crt/crt.c ---- */
 void crt_equivalent_atexit_default_stub(void);
-/* crt_equivalent_get_eflags @ 0x3ed58 — the 4-byte Watcom `_disable`
- * primitive the thunk @ 0x37f86 JMPs into (PUSHFD; POP EAX; CLI; RET).
- * Returns the prior EFLAGS in EAX and disables interrupts (CLI). Real
- * out-of-line function owning its own PUBDEF; the raw asm body is spliced
- * in from the same in-line #pragma aux helper as the thunk in
- * src/crt/crt.c. */
-unsigned long crt_equivalent_get_eflags(void);
-/* crt_equivalent_get_eflags_thunk @ 0x37f86 — Watcom `_disable` primitive
- * reached by the two AIL ISRs via near CALL. Returns the prior EFLAGS in
- * EAX and disables interrupts (CLI). Real out-of-line function; the raw
- * asm body is spliced in from an in-line #pragma aux helper in
- * src/crt/crt.c. */
-unsigned long crt_equivalent_get_eflags_thunk(void);
 /* crt_equivalent_fpe_default_handler @ 0x3d26e — SIGFPE / FPU-exception
  * default no-op handler (1-byte RET). Seeds the FPE dispatch slot @ 0x5283c;
  * invoked indirectly by __FPE_exception_ / __int7 when signal(SIGFPE, ...) was

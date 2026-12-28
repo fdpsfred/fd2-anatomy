@@ -34,7 +34,6 @@ name sfxdiag.exe
 option stack=32K
 file sfxdiag.obj
 file dllload.obj
-file crt.obj
 library ailv3.lib
 library C:\\LIB386\\DOS\\CLIB3S.LIB
 library C:\\LIB386\\MATH387S.LIB
@@ -144,8 +143,8 @@ def main():
     for lib in ("ailv3.lib", "ailv3.h"):
         shutil.copy2(os.path.join(AIL_OUT, lib), os.path.join(STAGE, lib))
     lines, objs = src_pool.stage(STAGE)
-    if objs != ["dllload.obj", "crt.obj"]:
-        raise SystemExit("LNK links dllload.obj and crt.obj, src_pool gives %s" % objs)
+    if objs != ["dllload.obj"]:
+        raise SystemExit("LNK links dllload.obj, src_pool gives %s" % objs)
     io.open(os.path.join(STAGE, "sfxdiag.lnk"), "w", newline="\r\n").write(LNK)
     io.open(os.path.join(STAGE, "buildsfx.bat"), "w", newline="\r\n").write(
         BUILDBAT % "\n".join(ln + " >> build.log" for ln in lines))

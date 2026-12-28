@@ -21,7 +21,7 @@ set BLASTER=A220 I5 D1 H5 P330 T6
 ## DOSBox-X 對 AIL_DEBUG long path 不友善
 
 AIL_startup 兩條路徑（`getenv("AIL_DEBUG")` 有無設定）都會呼叫
-`AIL_internal_init_runtime_defaults`，後者透過 `INT 21h ax=2508h` 安裝 master timer ISR
+`AIL_internal_init_runtime_defaults`，它最後跳到 `AIL_internal_install_timer_isr`，透過 `INT 21h ax=2508h` 安裝 master timer ISR
 （`AIL_internal_timer_isr_master @ 0x3e73e`，掛 INT 08 vector）並 program PIT——此步**非
 log-path 專屬**。set `AIL_DEBUG` 的 long path **額外**開 log 檔、並用
 `AIL_internal_register_timer_inner`（非 INT 21h）註冊一個 100Hz soft log timer

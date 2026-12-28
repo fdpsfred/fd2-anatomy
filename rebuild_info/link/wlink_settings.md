@@ -16,6 +16,8 @@ system dos4g                 # format LE + cstart.obj + dos4gw bind stub
 name FD2.EXE                 # 輸出含 DOS bind stub 的 FD2.EXE
 file lifemain.obj            # 含 main，擺第一 -> 決定模組內部名
 file <...>.obj               # 其餘全部 src .obj
+reference AIL_startup        # 決定取用程式庫模組的次序，見下
+reference sqrt
 library ailv3.lib            # Miles AIL（從 libs/ailv3 連入）
 library CLIB3S.LIB           # Watcom 9.5a 標準 C runtime（stack-call ABI，配 -3s）
 library MATH387S.LIB         # x87 數學 + 387 模擬器的安裝與移除 + softfp
@@ -38,8 +40,17 @@ option verbose               # map 多一節 Module Segments（每個模組在�
 - **GRAPH.LIB 不需要**：Layer-2 src-only 建置只需 CLIB3S / MATH387S / EMU387 三個 CRT lib
   即達 0 undefined，沒有未解析的 GRAPH 符號。
 - **`ailv3.lib` 的外部符號由 src/ 解析**：程式庫引用的 `DLLLOAD.C` 模組函式（`MEM_*`、`VMM_*`、`FILE_*`）與
-  兩個配置函式指標、`crt_equivalent_get_eflags`/`_thunk` 不在程式庫內，由 `src/ail/dllload.c` 與 `src/crt/crt.c`
-  的 obj 定義（清單見 `../ail/calling_convention.md`「由 src/ 定義的符號」）。
+  兩個配置函式指標不在程式庫內，由 `src/ail/dllload.c` 的 obj 定義（清單見 `../ail/calling_convention.md`「由 src/ 定義的符號」）。
+- **`reference` 決定程式庫模組的次序**。wlink 依符號成為 undefined 的先後取用程式庫的模組，每個模組引用的符號排到隊伍的尾端，
+  各模組在 `_TEXT`、`_DATA` 等區段的次序就是取用的次序。`AIL_internal_register_mix_globals` 鎖定的範圍比 mixer 的變數多一個 byte，
+  原版那個 byte 屬於 MATH387S 的 `math2err`，所以在有 `_DATA` 的模組中，`math2err` 必須緊接在 mixer 之後。這靠兩個 `reference`，次序也不能對調，
+  不可當成多餘的刪掉：
+  - `reference AIL_startup`：讓音效程式庫的模組最先進入隊伍，mixer 是其中最後取用的一個。少了它，`math2err` 會排到 mixer 之前。
+  - `reference sqrt`：讓 `sqrt387` → `math87e` → `math2err` 這一串緊跟在音效程式庫的各層引用之後，`math2err` 才會是 mixer 之後第一個有
+    `_DATA` 的模組。少了它，兩者之間會排進別的模組。
+
+  兩個都是程式本來就引用的符號，不會多連任何東西，遊戲目的檔的次序也不變。結果由 `tools/ail_extract/verify_lib.py --exe` 檢查。
+- **其他 CRT 模組的次序不重現**：已決定不處理，理由見 `../ail/inventory.md`「ailv3.lib build artifact」。
 
 src-only 連結還身兼**神諭**：資料 / 函式沒補齊時它 link 不過，回報的 undefined symbol 就是
 「FD2.EXE 還缺哪些東西在 `src/`」的權威 worklist（以 linker 符號引用為準，比 name-grep 可靠）。
@@ -67,9 +78,8 @@ wpp386 -bt=dos4g          # build target = DOS/4G（LE format）
   stack probe（Watcom 的 C 與 C++ 編譯器預設的 stack-overflow check）；加 `-s` 會拿掉它。4K stack 底下緊鄰
   DGROUP 資料，未偵測的溢位會無聲改寫全域，所以 stack check 維持開啟以對齊原版。
   例外：CRT-equivalent 函式與音效程式庫的 `DLLLOAD.C` 模組在原版全部無探測，在 `src/crt/crt.c` 與
-  `src/ail/dllload.c` 用整檔 `#pragma off (check_stack)` 對齊。這是 load-bearing --
-  `crt_equivalent_get_eflags_thunk` 會被 AIL timer / audio-mix ISR 在 AIL 私有 DGROUP 堆疊
-  （低於 `_STACKLOW`、SS 同 flat selector）上呼叫，帶探測必誤發 "Stack Overflow!" 終止
+  `src/ail/dllload.c` 用整檔 `#pragma off (check_stack)` 對齊。AIL 的計時器與 audio-mix ISR 在 AIL 私有 DGROUP 堆疊
+  （低於 `_STACKLOW`、SS 同 flat selector）上執行，它們呼叫到的函式帶探測就會誤發 "Stack Overflow!" 終止
   （CLIB3S 的 SS 逃生門在 flat model 下永不生效）。手寫組語函式的組語版也以
   `#pragma off/on (check_stack)` 包住、沒有探測（見下）。
 - **math 函式以具名的 CRT 函式呼叫**。原版遊戲碼一律呼叫具名的 `sqrt` / `sin` / `cos`（引數走堆疊、double 以

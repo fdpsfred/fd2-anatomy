@@ -189,7 +189,7 @@ class FileCc(unittest.TestCase):
         with Tables():
             with tempfile.TemporaryDirectory() as d:
                 lines, objs = src_pool.stage(d, bin_dir=r"C:\BIN")
-            self.assertEqual(objs, ["dllload.obj", "crt.obj"])
+            self.assertEqual(objs, ["dllload.obj"])
             for rel, line in zip(src_pool.SRC_FILES, lines):
                 c = build_fd2.file_cc(rel)
                 words = line.split()

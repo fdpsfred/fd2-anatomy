@@ -2,10 +2,10 @@
 
 The names are closed facts of the build, not addresses: the public functions and the two hook
 pointers of the sound library's support module DLLLOAD.C as its header DLL.H declares them
-(src/ail/dllload.c, src/include/ail.h), and the two interrupt-flag helpers of src/crt/crt.c.
+(src/ail/dllload.c, src/include/ail.h).
 Their addresses in the original come from the live Ghidra dumps (dump_ghidra_supplements.py).
 ailv3.lib holds none of them: bin_to_omf.py emits an external reference wherever the library's
-code or data refers to one, and the program that links the library compiles the two C files.
+code or data refers to one, and the program that links the library compiles the C file.
 """
 
 # DLL.H, in the order of the original's addresses. DLL_read is static and is not listed: nothing
@@ -17,14 +17,13 @@ DLLLOAD_FUNCTIONS = (
     "DLL_size", "DLL_load",
     "FILE_error", "FILE_size", "FILE_read", "FILE_write", "FILE_append",
 )
-CRT_EQUIVALENT_FUNCTIONS = ("crt_equivalent_get_eflags", "crt_equivalent_get_eflags_thunk")
-SRC_FUNCTIONS = DLLLOAD_FUNCTIONS + CRT_EQUIVALENT_FUNCTIONS
+SRC_FUNCTIONS = DLLLOAD_FUNCTIONS
 
 # data the module defines and the library reads
 SRC_DATA = ("MEM_alloc", "MEM_free")
 
 # the C files that define the pool, as paths under src/
-SRC_FILES = ("ail/dllload.c", "crt/crt.c")
+SRC_FILES = ("ail/dllload.c",)
 
 
 def stage(stage_dir, bin_dir=r"C:\BIN"):

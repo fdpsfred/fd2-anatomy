@@ -129,7 +129,7 @@ src/、tests/ 不需要任何修改；FD2.EXE 不變。Ghidra 的標籤刪除與
 | 0003d548 | LE_PAGE_48 | 刪除 | | 0003d545 |
 | 0003dd08 | data_align_3dd08 | 外部 | 對齊空白：8 byte 00，在 CRT __delay 與 __STOSB（0x3DD10）之間，沒有引用 | 0003dd08, 0003dd10 |
 | 0003e548 | LE_PAGE_49 | 刪除 | | 0003e546 |
-| 0003e722 | data_align_3e722 | 外部 | 對齊空白：2 byte 00，在 CRT __prtf 與 AIL_internal_timer_callback_lock_acquire_3e724 之間，沒有引用 | 0003e722, 0003e724 |
+| 0003e722 | data_align_3e722 | 外部 | 對齊空白：2 byte 00，在 CRT __prtf 與 AIL_internal_lock_inner 之間，沒有引用 | 0003e722, 0003e724 |
 | 0003fda5 | data_align_3fda5 | 外部 | 對齊空白：11 byte 00，在 CRT strcpy 與 AIL_internal_dpmi_lock_dig_mixer（0x3FDB0）之間，沒有引用 | 0003fda5, 0003fdb0 |
 | 00040334 | data_ail_dig_driver_configure_format_swap_jump_table | 外部 | AIL：AIL_internal_dig_driver_configure 的跳躍表，4 個指標 | 00040409 |
 | 00040344 | data_ail_dig_driver_configure_channel_init_jump_table | 外部 | AIL：AIL_internal_dig_driver_configure 的跳躍表，4 個指標 | 000405d9 |

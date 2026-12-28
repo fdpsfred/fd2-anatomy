@@ -31,14 +31,6 @@ code，走 lookup（由 `system dos4g` 連入 cstart.obj），不屬下列重寫
 Ghidra 以 `search_functions_enhanced(name_pattern="^crt_equivalent_", regex=true)`
 即得完整清單，逐一如下（依 CRT 角色分組），全部在 `src/crt/crt.c` 以 C 重寫：
 
-**EFLAGS / `_disable` primitive**：
-- `crt_equivalent_get_eflags @ 0x3ED58` — `pushfd; pop eax; cli; ret`
-  （Watcom `_disable`）。捕捉當前 EFLAGS 到 EAX 並清 IF，供 AIL ISR 進入
-  critical section。
-- `crt_equivalent_get_eflags_thunk @ 0x37F86` — FD2.LE 中此符號是 5-byte JMP
-  進上者的 4-byte primitive。兩個 AIL ISR 以 near CALL 到達，取回先前 EFLAGS 後於離開
-  critical section 時 PUSH+POPFD 還原。
-
 **FPE / matherr / linker padding stub**：
 - `crt_equivalent_atexit_default_stub @ 0x36DE3` — 結束時呼叫的三個函式指標
   `data_crt_exit_hook_1_fnptr`～`_3_fnptr`（0x527D8、0x527DC、0x527E0）的初值，1-byte RET no-op。
@@ -77,12 +69,11 @@ CRT 初始化／結束常式表 `@ 0x539A0..0x539EB`（`_DATA` 尾端，見 `../
 對回 `matched_function_sources.md`。emit_action = link_vendor_lib（紀錄由各 `.obj` 的 XI／YI 段經 wlink
 合併，不 emit C source）。
 
-上述兩個 thunk（`_get_eflags_thunk` / `_matherr_default_thunk`）在原 binary 是
-tail-JMP 進另一個獨立符號，其相對位移無法用純 `#pragma aux` 位元組編碼；`src/`
-以只被呼叫、不被取址的 in-line `#pragma aux` helper 承載原始 opcode / JMP，再由
-真正 out-of-line 的 wrapper 提供 PUBDEF。這屬 Layer 2（功能等價）——byte-exact
-去重的 JMP-to-shared-target 結構是 Layer 3 細節，本專案不追求。細節見
-`src/crt/crt.c` 每個函式的註解。
+`crt_equivalent_matherr_default_thunk` 在原 binary 只有一條跳進另一個符號的 5 byte `JMP`；`src/` 以 in-line 的 `#pragma aux`
+編出同樣的一條 `JMP`。細節見 `src/crt/crt.c` 該函式的註解。
+
+`AIL_disable_interrupts @ 0x37F86` 與它的本體 `AIL_internal_disable_interrupts_inner @ 0x3ED58`（讀 EFLAGS 後關中斷）行為與
+Watcom 的 `_disable` 相同，但屬於音效程式庫，在 `ailv3.lib` 裡（依據見 `../ail/inventory.md`「沒有 log 的公開函式」）。
 
 ## 模組內的 static 常式
 
@@ -135,6 +126,3 @@ Ghidra 以 name+address 為 unique key，接受同名 function，KB 不另加 su
   後除以 0x3E8，得到 `INT 21h AH=2Ch` 的呼叫次數，值為 0 時不等待。
 - `__exit @ 0x3CB91` / `__exit_with_msg @ 0x3CB93` — terminate wrapper 系列，
   連結 Watcom CRT 後對 binary 影響為 0。
-- `crt_equivalent_get_eflags @ 0x3ED58`（0 caller）/
-  `crt_equivalent_get_eflags_thunk @ 0x37F86`（2 callers）— `_disable` primitive
-  加 thunk，兩份都行為等價，在 `src/` 端以 C 重寫。

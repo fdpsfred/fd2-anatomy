@@ -3,7 +3,7 @@ AIL library does in them.
 
     python tools/ail_extract/sound_run.py --exe EXE --map MAP
 
-Three runs per side, in workspace/ail_extract/sound_run/<side>/:
+Four runs per side, in workspace/ail_extract/sound_run/<side>/:
   play   the unmodified EXE through SCHED. Read from the last snapshot: whether the music and the
          sound effect driver were installed, and where the mixer's two jump tables lead.
   lock   a copy whose CALL VMM_lock_range for the mixer is replaced by a jump to itself, so that
@@ -11,6 +11,8 @@ Three runs per side, in workspace/ail_extract/sound_run/<side>/:
   mix    a copy that stops the same way right after AIL_internal_mix_dispatch_sample has called a
          mixer function through its jump table: which function that was, and the return addresses
          on the stack the timer interrupt switches to.
+  flags  a copy that stops the same way at the RET of AIL_internal_disable_interrupts_inner, behind its
+         CLI: the return addresses on that stack down to the interrupt code that called it.
 Addresses are compared as the block and the offset they fall on. Needs what verify_lib.py needs.
 Exit code 0: both sides pass and agree.
 """
@@ -41,6 +43,8 @@ FLAGS = ("data_fd2_audio_bgm_driver_available_flag", "data_fd2_audio_sfx_driver_
 DISPATCH, MIXER_TABLE = "AIL_internal_mix_dispatch_sample", "data_ail_dig_mixer_run_dispatch_table_b"
 MIXER_INDEX = "data_ail_mix_format_flags"
 MIXER_ISR, TIMER_ISR = "AIL_internal_audio_mix_isr", "AIL_internal_timer_isr_master"
+DISABLE, DISABLE_INNER = "AIL_disable_interrupts", "AIL_internal_disable_interrupts_inner"
+RET = b"\xc3"
 ISR_STACK = "data_ail_isr_private_stack_gap_8b"     # its last bytes; the stack grows down from its end
 SOUND_CARD = "[sblaster]\nsbtype=sb16\nsbbase=220\nirq=5\ndma=1\nhdma=5\nmixer=true\n"
 BLASTER = "set BLASTER=A220 I5 D1 H5 P330 T6"
@@ -165,12 +169,9 @@ def observe_lock(side: Side, rams, call: int) -> dict:
             "bytes locked": max(pair) - min(pair) + 1}
 
 
-def observe_mix(side: Side, rams) -> tuple:
-    """(the mixer function that ran, the functions the interrupt's stack returns to from the
-    outermost to the mixer's caller) in the copy halted behind the mixer's jump table."""
-    *_, ram = rams
-    index = side.dword(ram, side.orig.address[MIXER_INDEX])
-    ran = side.meaning(ram, side.dword(ram, side.orig.address[MIXER_TABLE] + 4 * index))
+def interrupt_chain(side: Side, ram: bytes, ends: set) -> list:
+    """The library's functions the interrupt's stack returns to, from the outermost to the first one
+    in `ends`."""
     end = side.by_name[ISR_STACK].start + side.by_name[ISR_STACK].size
     chain = []
     for at in range(end - 4, end - 0x200, -4):
@@ -178,8 +179,29 @@ def observe_mix(side: Side, rams) -> tuple:
         name = side.meaning(ram, value).split("+")[0]
         if name.startswith("AIL_") and (ram[value - 5] == 0xE8 or 0xFF in ram[value - 7:value - 1]):
             chain.append(name)
-        if name == MIXER_ISR:
+        if name in ends:
             break
+    return chain
+
+
+def observe_flags(side: Side, rams) -> list:
+    """The functions on the interrupt's stack, down to the caller of AIL_disable_interrupts, in the
+    copy halted at the end of it."""
+    *_, ram = rams
+    entry = side.orig.address[DISABLE]
+    callers = {b.name for b in side.orig.blocks if ("rel", entry) in side.orig.refs[b].values()}
+    chain = interrupt_chain(side, ram, callers)
+    print("%s: %s runs below %s" % (side.tag, DISABLE_INNER, " > ".join(chain)))
+    return chain
+
+
+def observe_mix(side: Side, rams) -> tuple:
+    """(the mixer function that ran, the functions the interrupt's stack returns to from the
+    outermost to the mixer's caller) in the copy halted behind the mixer's jump table."""
+    *_, ram = rams
+    index = side.dword(ram, side.orig.address[MIXER_INDEX])
+    ran = side.meaning(ram, side.dword(ram, side.orig.address[MIXER_TABLE] + 4 * index))
+    chain = interrupt_chain(side, ram, {MIXER_ISR})
     print("%s: %s, called below %s" % (side.tag, ran, " > ".join(chain)))
     return ran, chain
 
@@ -194,6 +216,9 @@ def main() -> int:
     lock = [c for c in V.lock_calls(orig, linked) if (c.caller, c.function) == MIXER_LOCK][-1]
     home = next(b for b in orig.blocks if b.name == lock.caller)
     dispatch = next(b for b in orig.blocks if b.name == DISPATCH)
+    disable = next(b for b in orig.blocks if b.name == DISABLE_INNER)
+    if orig.body(disable)[-1:] != RET:
+        raise SystemExit("%s does not end with RET" % DISABLE_INNER)
     through = next(off for off, ref in orig.refs[dispatch].items() if ref == ("abs", orig.address[MIXER_TABLE]))
     sched = SCHED.read_text(encoding="utf-8")
     results = []
@@ -205,15 +230,18 @@ def main() -> int:
         r = observe_play(side, side.run("play", side.exe, sched, 90), lock)
         r.update(observe_lock(side, halted("lock", home, lock.address - home.start, 30), lock.address))
         r["mixer function"], r["called through"] = observe_mix(side, halted("mix", dispatch, through + 4, 60))
+        r["interrupts disabled below"] = observe_flags(side, halted("flags", disable, disable.size - 1, 60))
         results.append(r)
     first, second = results
     bad = [k for k in first if first[k] != second[k]]
-    for k in (*FLAGS, "addresses pushed", "addresses on the stack", "bytes locked", "mixer function", "called through"):
+    for k in (*FLAGS, "addresses pushed", "addresses on the stack", "bytes locked", "mixer function", "called through",
+              "interrupts disabled below"):
         print("%-45s original %s, rebuilt %s" % (k, first[k], second[k]))
     print("%d jump table entries compared; %d differences%s"
           % (sum(k.endswith("]") for k in first), len(bad), "".join("\n  " + k for k in bad)))
     works = all(all(r[n] == 1 for n in FLAGS) and r["mixer function"].startswith("AIL_internal_mix_loop_")
-                and r["called through"][:1] == [TIMER_ISR] and r["called through"][-1:] == [MIXER_ISR] for r in results)
+                and r["called through"][:1] == [TIMER_ISR] and r["called through"][-1:] == [MIXER_ISR]
+                and r["interrupts disabled below"][:1] == [TIMER_ISR] and len(r["interrupts disabled below"]) > 1 for r in results)
     return 0 if works and not bad else 1
 
 

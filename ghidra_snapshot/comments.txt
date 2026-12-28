@@ -16018,7 +16018,7 @@ Watcom near-heap malloc. Returns the block, or NULL when the size is 0 or memory
 Allocates with __MemAllocator. On failure it enlarges the heap once with __ExpandDGROUP and tries
 again; if that does not help it asks __nmemneed, and starts over while that returns nonzero. The
 __nmemneed of this library always returns 0, so the allocation then fails.
-Clears the byte at 0x5419C, except when the size is 0; nothing reads that byte.
+Clears data_crt_nheap_clean, except when the size is 0; nothing reads that byte.
 
 === 00036d98 [PLATE]
 Watcom int386: issues software interrupt int_no with the general registers from in_regs and stores
@@ -16142,7 +16142,7 @@ ANSI free. Passes the block to _nfree, the near-heap free. NULL is allowed.
 
 === 00037426 [PLATE]
 Watcom near-heap free. Returns the block to the heap with __MemFree, which ignores NULL and a block
-that is already marked free. Clears the byte at 0x5419C, which nothing reads.
+that is already marked free. Clears data_crt_nheap_clean, which nothing reads.
 
 === 0003744b [PLATE]
 ANSI fwrite. Returns the number of items written, or 0 when size * count is 0 or any write fails,
@@ -16259,13 +16259,13 @@ does the exchange in data_ail_preferences_state_buffer; the number is not checke
 Logs the call and the result when API logging is on.
 
 === 00037d1a [PLATE]
-Holds back the AIL timer callbacks: jumps to AIL_internal_timer_callback_lock_acquire_3e724, which
+AIL API: holds back the AIL timer callbacks: jumps to AIL_internal_lock_inner, which
 increments data_ail_timer_callback_lock_count. The timer interrupt keeps counting expired periods
 while the count is above 0 and runs the callbacks after the release. Calls can be nested.
 
 === 00037d1f [PLATE]
-Ends one AIL_internal_timer_callback_lock_acquire: jumps to
-AIL_internal_timer_callback_lock_release_3e731, which decrements data_ail_timer_callback_lock_count.
+AIL API: ends one AIL_lock: jumps to AIL_internal_unlock_inner, which decrements
+data_ail_timer_callback_lock_count.
 
 === 00037d24 [PLATE]
 AIL API: returns a real-mode interrupt vector as a far pointer, segment in the high word and offset
@@ -16303,13 +16303,13 @@ protected-mode vector of the IRQ. AIL_internal_restore_USE16_ISR_inner does the 
 Logs the call when API logging is on.
 
 === 00037f86 [PLATE]
-Returns the current EFLAGS and disables interrupts (PUSHFD, POP EAX, CLI): jumps to
-crt_equivalent_get_eflags. The AIL interrupt code uses it at the start of a critical section and
-restores the flags with AIL_internal_isr_eflags_restore_thunk_37f8b.
+AIL API: returns the current EFLAGS and disables interrupts (PUSHFD, POP EAX, CLI): jumps to
+AIL_internal_disable_interrupts_inner. The AIL interrupt code uses it at the start of a critical
+section and restores the flags with AIL_restore_interrupts.
 
 === 00037f8b [PLATE]
-Ends a critical section of the AIL interrupt code: passes the EFLAGS value saved by
-crt_equivalent_get_eflags_thunk to AIL_internal_isr_eflags_restore_3ed5c, which restores the flags
+AIL API: ends a critical section of the AIL interrupt code: passes the EFLAGS value saved by
+AIL_disable_interrupts to AIL_internal_restore_interrupts_inner, which restores the flags
 and with them the interrupt enable state.
 
 === 00037f99 [PLATE]
@@ -16326,8 +16326,8 @@ is one screen refresh, not a millisecond. AIL_internal_busy_wait_vsync polls the
 Logs the call when API logging is on.
 
 === 0003810e [PLATE]
-Returns data_ail_isr_reentry_lock_count, which is above 0 while the AIL timer interrupt is running:
-jumps to AIL_internal_get_isr_lock_count_3eeda. Used to avoid work that is not allowed at interrupt
+AIL API: returns data_ail_isr_reentry_lock_count, which is above 0 while the AIL timer interrupt is running:
+jumps to AIL_internal_background_inner. Used to avoid work that is not allowed at interrupt
 time, such as waiting.
 
 === 00038113 [PLATE]
@@ -17584,6 +17584,15 @@ Sets the timer interrupt to the shortest period among the timer slots in use (st
 If that differs from data_ail_isr_timer_period_us, stores and programs the new period and clears the
 elapsed times of all 16 slots. Runs with the timer callback lock held.
 
+=== 0003e92c [PLATE]
+Installs the AIL timer interrupt. Counterpart: AIL_internal_uninstall_timer_isr.
+Saves the data segment selector, locks memory (AIL_internal_register_state_globals), resets the
+lock counts, the current period and data_ail_use16_isr_installed_irq, and clears the state, elapsed
+time, period and pending count of the 16 timer slots. Then it saves the real-mode and
+protected-mode vectors of interrupt 8 and installs AIL_internal_timer_isr_master.
+Slot 15 is reserved for the previous interrupt 8 handler: state 2, period 0xD68D (54925)
+microseconds. Interrupts are disabled meanwhile; the caller's interrupt flag is restored at the end.
+
 === 0003ea1a [PLATE]
 Removes the AIL timer interrupt: resets PIT channel 0 to divisor 65536 (18.2 Hz) and gives vector 8
 back to the saved original protected-mode handler with INT 21h AX=2508h.
@@ -17632,10 +17641,12 @@ the protected-mode vector (IRQ 0-7: 8-0xf, IRQ 8-15: 0x70-0x77) back to the save
 
 === 0003ed58 [PLATE]
 Disables interrupts and returns the EFLAGS from before. Counterpart:
-AIL_internal_isr_eflags_restore_3ed5c, which takes that value.
+AIL_internal_restore_interrupts_inner, which takes that value.
 
 === 0003ed5c [PLATE]
-AIL ISR exit: restore caller-saved EFLAGS with explicit IF (interrupt flag) bit handling. CLI; conditional STI based on bit 9 (IF) of saved EFLAGS; POPFD. Bypasses POPFD's IF-restore restriction in user-mode protected mode (PL=3 POPFD ignores IF). Called via thin thunk @ 0x37f8b from timer/mix ISRs.
+Restores the EFLAGS value AIL_disable_interrupts returned. Sets the interrupt flag itself first,
+with CLI and, when bit 9 (IF) of the value is set, STI: POPFD leaves IF as it is when the program
+does not have I/O privilege. Called through AIL_restore_interrupts.
 
 === 0003ed71 [PLATE]
 Switches to another stack: stack_base + stack_size (bit 2 cleared) in the data segment.
@@ -17796,14 +17807,8 @@ The result is overwritten by the next call.
 Prepares the AIL library for use: default preferences, empty driver table, timer interrupt.
 Locks memory (AIL_internal_dpmi_lock_state_arrays) and sets preferences 0 to 17 to these defaults:
 200, 1, 32768, 100, 16, 100, 655, 0, 0, 1, 120, 8, 127, 1, 0, 2, 1, 1.
-Clears the 16 driver table entries and the error text, and ends with a jump to the code that sets
-up the shared timer interrupt (0x3E92C-0x3EA19, reached only from here).
-That part saves the data segment selector, locks memory (AIL_internal_register_state_globals),
-resets the lock counts, the current period and data_ail_use16_isr_installed_irq, and clears the
-state, elapsed time, period and pending count of the 16 timer slots. Then it saves the real-mode and
-protected-mode vectors of interrupt 8 and installs AIL_internal_timer_isr_master.
-Slot 15 is reserved for the previous interrupt 8 handler: state 2, period 0xD68D (54925)
-microseconds. Interrupts are disabled meanwhile; the caller's interrupt flag is restored at the end.
+Clears the 16 driver table entries and the error text, and ends with a jump to
+AIL_internal_install_timer_isr.
 
 === 0003fa5f [PLATE]
 Implementation of AIL_shutdown: uninstalls all drivers, from entry 15 down to 0 of the driver
@@ -25138,11 +25143,13 @@ data_fd2_battle_cast_anim_thunderclap_y_offset_30 @ 0x50233
 coordinate, in pixels, of the centre of the circle on which the 5 slots are placed.
 
 === 00051840 [PLATE]
-data_ail_ctype_table @ 0x51840
+data_crt_IsTable @ 0x51840
 
-Character class table, indexed by character + 1. The code adds the 1 in 8 bits (0x3F291),
-so character 255 wraps to entry 0, which is 0. All characters above 127 are 0. The code
-tests only bit 0x02. Bits, as the contents show:
+Watcom C runtime (_IsTable, module istable of CLIB3S): character class table, indexed by
+character + 1, 257 entries; entry 0 is for EOF. The game uses it only through the AIL library,
+which adds the 1 in 8 bits (0x3F291), so there character 255 wraps to entry 0, which is 0 as is
+entry 256. All characters above 127 are 0. The library tests only bit 0x02. Bits, as the
+contents show:
   0x01  control character      0x10  hexadecimal digit
   0x02  white space            0x20  decimal digit
   0x04  punctuation            0x40  upper case letter
@@ -27064,7 +27071,7 @@ data_ail_isr_reentry_lock_count @ 0x52BE6
 
 Miles AIL: 1 while AIL_internal_timer_isr_master runs, else 0. A timer interrupt that
 arrives when it is not 0 is only acknowledged (0x3E73E). The AIL API functions also read
-it, through AIL_internal_get_isr_lock_count_3eeda, and write no trace log when it is not 0.
+it, through AIL_internal_background_inner, and write no trace log when it is not 0.
 
 === 00052bea [PLATE]
 data_ail_timer_callback_lock_count @ 0x52BEA
@@ -29434,8 +29441,18 @@ data_ail_startup_asctime_buffer @ 0x5417C
 
 Miles AIL: start time as text. AIL_startup copies the asctime result here, cuts the
 newline at index 24 (0x37AA6) and writes it to the log as "Start time: %s".
-The last 4 bytes are not part of the text: _nmalloc (0x36D86) and _nfree (0x37441) of the C
-runtime store 0 in the byte at 0x5419C, and nothing reads it.
+
+=== 0005419c [PLATE]
+data_crt_nheap_clean @ 0x5419C
+
+Watcom C runtime (__nheap_clean, module heapmod of CLIB3S): _nmalloc (0x36D86) and _nfree
+(0x37441) store 0 here; nothing in the program reads it.
+
+=== 0005419d [PLATE]
+data_crt_fheap_clean @ 0x5419D
+
+Watcom C runtime (__fheap_clean, module heapmod of CLIB3S): the same flag for the far heap.
+Nothing in the program refers to it.
 
 === 000541a0 [PLATE]
 data_crt_released_stream_list_head_ptr @ 0x541A0

@@ -126,12 +126,12 @@ def main():
     print(f"  verdict distribution: {dict(dist)}")
     # mid-fn case is written with verdict="unknown" + target_kind=
     # "ail_internal_mid_fn_label" (per plan A3b convention).
-    expected = {"AIL_to_AIL": 722, "AIL_to_CRT": 301, "unknown": 244, "AIL_to_src": 126}
+    expected = {"AIL_to_AIL": 726, "AIL_to_CRT": 301, "unknown": 244, "AIL_to_src": 124}
     if dict(dist) != expected:
         print(f"FAIL: verdict distribution diff from the frozen {expected}")
         raise SystemExit(1)
     print("PASS: verdict distribution matches the frozen "
-          "{AIL_to_AIL=722, AIL_to_CRT=301, unknown(mid-fn)=244, AIL_to_src=126}")
+          "{AIL_to_AIL=726, AIL_to_CRT=301, unknown(mid-fn)=244, AIL_to_src=124}")
 
 
 if __name__ == "__main__":

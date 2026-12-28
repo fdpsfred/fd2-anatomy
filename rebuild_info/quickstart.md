@@ -24,8 +24,7 @@ vendor 目錄，不需手動掛載。
 ## Step 2 — 重生 vendor lib（ailv3.lib + ailv3.h）
 
 Miles AIL audio library 從 FD2.LE 抽出、重建成 `ailv3.lib` + `ailv3.h`，放進 `libs/ailv3/` 供遊戲
-建置連結。程式庫隨附的支援模組 `DLLLOAD.C` 與兩個 `crt_equivalent_get_eflags*` 不在程式庫內，由
-`src/ail/dllload.c` 與 `src/crt/crt.c` 編譯提供。完整 pipeline（Ghidra dump -> OMF emit -> `wlib` 打包 -> header 生成 -> DOSBox 內 build/run
+建置連結。程式庫隨附的支援模組 `DLLLOAD.C` 不在程式庫內，由 `src/ail/dllload.c` 編譯提供。完整 pipeline（Ghidra dump -> OMF emit -> `wlib` 打包 -> header 生成 -> DOSBox 內 build/run
 驗證）與跑法見 `tools/ail_extract/_index.md`。
 
 `ailv3.h` 內每個 public AIL 宣告帶 clobber `#pragma aux ... "*" modify [eax ebx ecx edx]`，由

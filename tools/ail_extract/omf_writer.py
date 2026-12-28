@@ -321,7 +321,7 @@ class OmfModule:
         Splits into multiple records if the single-record payload would
         exceed ~16KB. wlib 9.5a (v3.0) has a smaller record-buffer limit
         than the OMF spec's 64KB; a single huge PUBDEF32 (with hundreds of
-        symbols from ail_data_all.obj) causes wlib to misparse subsequent
+        symbols, as a module of the AIL library has) causes wlib to misparse subsequent
         bytes as empty-named symbols and eventually 'Unexpected end of
         file'. Splitting keeps each record well below the limit.
         """

@@ -154,12 +154,20 @@ def file_cf(rel):
 
 # Link directive pieces. ailv3.lib from libs/ (mounted F:); CRT by full Watcom
 # path (D:). What ailv3.lib needs from outside itself and the CRT -- the DLLLOAD.C module's
-# functions and its two hooks, and crt_equivalent_get_eflags(_thunk) -- is defined by
-# src/ail/dllload.c and src/crt/crt.c.
+# functions and its two hooks -- is defined by src/ail/dllload.c.
 AIL_LIB = r"F:\ailv3\ailv3.lib"
 CRT_LIBS = [r"D:\LIB386\DOS\CLIB3S.LIB",
             r"D:\LIB386\MATH387S.LIB",
             r"D:\LIB386\DOS\EMU387.LIB"]
+
+# Symbols the linker looks up first, in this order. wlink takes the library modules in the order in
+# which their symbols became undefined, and a module's data follows that of the module taken before
+# it. The memory AIL_internal_register_mix_globals locks ends one byte behind the sound library's
+# last variable, so that byte is the original's only when the same module comes next as there: the
+# C library's math2err module, which sqrt brings in. Without the first name that module comes before
+# the mixer, without the second others come in between.
+# tools/ail_extract/verify_lib.py --exe checks the result.
+REFERENCES = ("AIL_startup", "sqrt")
 
 # Object-stem naming = leaf filename stem minus underscores, first 8 chars,
 # collision -> trailing digit. One curated exception: life/main.c -> lifemain
@@ -204,6 +212,7 @@ def gen_lnk(src_list, with_map=False, extra_objs=()):
     L = ["system dos4g", r"name E:\out\FD2.EXE"]
     L += [r"file E:\out\obj\%s.obj" % obj for _, obj in ordered]
     L += [r"file E:\%s" % name for name in extra_objs]
+    L += ["reference %s" % name for name in REFERENCES]
     L.append("library %s" % AIL_LIB)
     L += ["library %s" % lib for lib in CRT_LIBS]
     if with_map:

@@ -1,10 +1,10 @@
 # FD2 Emit Routing Table
 
-657 個 fd2/crt function 與音效程式庫支援模組 `DLLLOAD.C` 的函式到 source file 的完整路由。每個 .c 編譯為一個 .obj。
+655 個 fd2/crt function 與音效程式庫支援模組 `DLLLOAD.C` 的函式到 source file 的完整路由。每個 .c 編譯為一個 .obj。
 
 ## Source of Truth
 
-**`tools/code_emit/data/routing.json`** 是 function → target file 的唯一 source of truth（657 entries，key = address），
+**`tools/code_emit/data/routing.json`** 是 function → target file 的唯一 source of truth（655 entries，key = address），
 由 emit/review workflow 直接維護（`done` / `reviewed` 欄）。
 
 查詢方式：`python -c "import json; d=json.load(open('tools/code_emit/data/routing.json')); print(d['<address>'])"`
@@ -148,11 +148,11 @@
 
 | File | 包含的 function 類別 | fn |
 |------|---------------------|-----|
-| `crt.c` | 6 個 emit `crt_equivalent_*`: exit (`exit_chain_stub`), FPU (`fpe_default_handler`), EFLAGS (`get_eflags`, `get_eflags_thunk`), math (`matherr_default_thunk`, `matherr_default_return_zero`)。startup `_cstart_`（Ghidra 原切成 `entry_start`+`dos_main_bootstrap`，實為 stock Watcom cstart.obj）與 `crt_emu387_int7_trig_worker_4c630`（`__int7`/emu387.obj 內部 subroutine）皆 link_vendor_lib、已從 routing.json 移除（兩者皆不 emit C source；前者經 lookup、後者不是 `crt_equivalent_*`，由 build_call_graph 導向 link）| 6 |
+| `crt.c` | 4 個 emit `crt_equivalent_*`: exit (`exit_chain_stub`), FPU (`fpe_default_handler`), math (`matherr_default_thunk`, `matherr_default_return_zero`)。startup `_cstart_`（Ghidra 原切成 `entry_start`+`dos_main_bootstrap`，實為 stock Watcom cstart.obj）與 `crt_emu387_int7_trig_worker_4c630`（`__int7`/emu387.obj 內部 subroutine）皆 link_vendor_lib、已從 routing.json 移除（兩者皆不 emit C source；前者經 lookup、後者不是 `crt_equivalent_*`，由 build_call_graph 導向 link）| 4 |
 
 ---
 
-## 二、Per-function Routing（657 entries）
+## 二、Per-function Routing（655 entries）
 
 完整 function → target 對照見 **`tools/code_emit/data/routing.json`**（JSON key = address hex）。
 
@@ -347,7 +347,7 @@ python -c "import json; d=json.load(open('tools/code_emit/data/routing.json')); 
 | util/noop.c | P2 | 1 |
 | &lt;fragment:inline-epilogue&gt; | P2 | 6 |
 | util/misc.c | P2+P4+P5 | 9 |
-| crt/crt.c | P3 | 6 |
+| crt/crt.c | P3 | 4 |
 | `<fragment:inline-epilogue>`（不屬於任何檔的片段） | | 8 |
 | `<vendor:crt>` | | 1 |
-| **Total** | | **657** |
+| **Total** | | **655** |

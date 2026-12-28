@@ -362,7 +362,7 @@
 000517fc | 0x4 | /char[4] | data_crt_string_ieee_text_inf_517fc | USER_DEFINED
 00051800 | 0x4 | /char[4] | data_crt_string_ieee_text_nan_51800 | USER_DEFINED
 00051804 | 0x3c | /string | data_crt_string_asctime_month_wday_packed_51804 | USER_DEFINED
-00051840 | 0x100 | /byte[256] | data_ail_ctype_table | USER_DEFINED
+00051840 | 0x101 | /byte[257] | data_crt_IsTable | USER_DEFINED
 00051944 | 0x1a | /short[13] | data_crt_year_day_cumulative_nonleap_51944 | USER_DEFINED
 0005195e | 0x1a | /short[13] | data_crt_year_day_cumulative_leap_5195e | USER_DEFINED
 00051978 | 0x8 | /double | data_crt_ieee_pos_infinity_51978 | USER_DEFINED
@@ -857,7 +857,9 @@
 00054170 | 0x4 | /uint | data_ail_log_nested_calls_flag | USER_DEFINED
 00054174 | 0x4 | /uint | data_ail_log_enabled_flag | USER_DEFINED
 00054178 | 0x4 | /uint | data_ail_log_call_depth | USER_DEFINED
-0005417c | 0x24 | /char[36] | data_ail_startup_asctime_buffer | USER_DEFINED
+0005417c | 0x20 | /char[32] | data_ail_startup_asctime_buffer | USER_DEFINED
+0005419c | 0x1 | /byte | data_crt_nheap_clean | USER_DEFINED
+0005419d | 0x1 | /byte | data_crt_fheap_clean | USER_DEFINED
 000541a0 | 0x4 | /pointer | data_crt_released_stream_list_head_ptr | USER_DEFINED
 000541a4 | 0x4 | /int | data_crt_errno | USER_DEFINED
 000541a8 | 0x4 | /int | data_crt_doserrno | USER_DEFINED

@@ -3,17 +3,20 @@
 `bin_to_omf.py` emit `.obj` 時必須遵守的規約。違反會造成 wlink 後 silent
 corruption（無 warning 但 runtime wild jump / dos4gw hang / hardware probe fail）。
 
-## R-1: Segment 名用 Watcom default
+## R-1: 區段用 Watcom 的名稱與類別
 
-AIL .obj SEGDEF 名必須是 `_TEXT` (CODE) / `_DATA` (DATA)，不可用自訂名
-如 `AIL_CODE`。自訂段名會落入獨立 selector，DS implicit 訪問的 imm32
-base 不對 → wild access fault。
+| 區段 | 類別 | 對齊 | 內容 |
+|---|---|---|---|
+| `_TEXT` | `CODE` | paragraph | 函式與原版放在程式碼物件的資料 |
+| `CONST`、`_DATA` | `DATA` | dword | 有初值的資料 |
+| `_BSS` | `BSS` | dword | 沒有初值的資料，只有長度 |
 
-## R-2: BSS items emit 成 file-backed zero-init `_DATA`
+後三個都列進 `DGROUP`。自訂的段名（如 `AIL_CODE`）會落入獨立 selector，DS implicit 訪問的 imm32 base 不對 → wild access fault。
 
-`segment="bss"` 的 data 不走 OMF BSS class SEGDEF。改 emit `_DATA` class
-+ `LEDATA32` 全零。standalone BSS selector 會觸發 dos4gw unbounded page
-commit → DOSBox-X hang。
+## R-2: `_BSS` 要在 `DGROUP` 裡
+
+沒有初值的資料 emit 成類別 `BSS` 的 `_BSS`，不帶 LEDATA，並列進 `DGROUP`，wlink 就把它與 CRT 的 `_BSS` 接在一起，由 `_cstart_` 清成 0。
+不在 `DGROUP` 裡的 BSS 會成為獨立的 selector，觸發 dos4gw unbounded page commit → DOSBox-X hang。
 
 ## R-3: LEDATA bytes 必須 zero at FIXUPP32 site
 
@@ -41,21 +44,30 @@ PUBDEF set 來自 3 個 source 的 union：midfn.jsonl + LE FIXUP + synth.jsonl�
 
 client header 暴露名單由 `gen_ailv3_h.py` 的 name filter 控制。
 
-## R-7: 資料放在原版所在的物件，程式碼區段保留原版的排列
+## R-7: 依原版的模組切成目的檔，模組內原樣保留
 
-原版在程式碼物件中的 data item（函式的跳躍表、查表 `data_ail_dig_pitch_bend_freq_scale_table`、mixer 的兩張 dispatch table）
-emit 進 `_TEXT`，其他的進 `_DATA`。屬於哪一邊由 FD2.LE 的物件表判定（executable 旗標），不看名稱。
+程式庫以兩個符號或起點加大小指定要鎖定的記憶體（`inventory.md`「鎖定的記憶體」），鎖到什麼取決於連結後的排列，
+所以每個目的檔的每個區段都是原版那一段的原樣：函式與資料的次序、彼此的距離、中間的對齊填充都不變。`_TEXT` 開頭補 0，
+使每個位址除以 16 的餘數與原版相同。
 
-程式庫以「從一個符號到另一個符號」指定要鎖定的記憶體（`VMM_lock_range`），所以 `_TEXT` 的內容必須照原版的位址順序：
-`ail_code.obj` 是一個區段，函式的每段 body 與程式碼物件中的 data item 依原版位址排列，每一塊的位址除以 16 的餘數與原版相同
-（區段本身對齊 paragraph），中間以 0 補齊。原版各塊之間是不會執行到的對齊填充或別的模組的函式，不屬於程式庫。
+切分的依據全部在執行時從 FD2.LE 與 Ghidra 的函式清單得出（`bin_to_omf.py` 的 `modules()`）：
 
-per-item mode 只保證區段，不保證順序，因為模組在 `_TEXT` 中的次序由 wlink 決定。
+- 程式碼：兩個函式之間有不屬於程式庫的函式，或者填充全部是 0（連結器補的；編譯器與組譯器以指令填充），就是新的模組。
+- 一筆資料放在程式碼還是資料區段，由 FD2.LE 的物件表判定（executable 旗標），不看名稱。
+- 資料：連結器把各模組的同名區段依模組的次序接起來。所以沿位址往上，一筆資料屬於引用它的模組中、從前一筆的模組算起的第一個；
+  引用者只有更前面的模組時，就是下一個區段的開始。這樣剛好得出三個區段，順序是 `CONST`、`_DATA`、`_BSS`；
+  程式庫沒有 `CONST2` 的資料。
 
-## R-8: 同一區段內的 rel32 直接寫成 literal
+模組數或區段數與預期不同時直接失敗。六個模組見 `inventory.md`「原版的模組」。
 
-consolidated mode 的 `ail_code.obj` 中，兩端都在 `_TEXT` 的 rel32 直接填好位移，不 emit fixup；包括同一函式中跳到另一段 body 的
-跳躍。R-3 只適用於有 fixup 的位置。一筆 fixup 的 4 byte 不可跨兩筆 LEDATA。
+一筆資料被兩個相鄰的模組引用時（0x53604，計時器 ISR 的重入旗標），歸給哪一個沒有證據；兩個模組在 `_DATA` 相接，結果相同。
+
+per-item mode 只保證資料放在程式碼還是資料區段，不保證次序。
+
+## R-8: 同一個模組內的 rel32 直接寫成 literal
+
+兩端都在同一個目的檔的 rel32 保留原版的位移，不 emit fixup。跳到別的模組的（程式庫的、CRT 的、src/ 的）用 EXTDEF 加 FIXUPP32，
+目標必須是有符號的位置。R-3 只適用於有 fixup 的位置。一筆 fixup 的 4 byte 不可跨兩筆 LEDATA。
 
 ## OMF FIXUPP32 方法 B（mid-fn jump-into-middle）
 

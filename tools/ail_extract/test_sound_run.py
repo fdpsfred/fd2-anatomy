@@ -49,5 +49,22 @@ class Arguments(unittest.TestCase):
         self.assertEqual(sizes, [0x1001, 0x7001])
 
 
+class InterruptChain(unittest.TestCase):
+    def test_the_return_addresses_down_to_the_one_asked_for(self):
+        # code: two CALL rel32 at 0 and 8, one CALL through a register at 16; the interrupt's stack
+        # ends at 0x140 and holds, from its end down: a return into A, a saved register, a return
+        # into B, and below that what an earlier interrupt left there
+        ram = bytearray(0x140)
+        ram[0], ram[8], ram[16:18] = 0xE8, 0xE8, b"\xff\xd0"
+        for at, value in ((0x13C, 5), (0x138, 0x77), (0x134, 13), (0x130, 18)):
+            struct.pack_into("<I", ram, at, value)
+        names = {5: "AIL_a+0x5", 13: "AIL_b+0xd", 18: "AIL_c+0x12"}
+        side = SimpleNamespace(tag="test", dword=lambda ram, a: struct.unpack_from("<I", ram, a)[0],
+                               meaning=lambda ram, p: names.get(p, "%#x" % p),
+                               by_name={R.ISR_STACK: SimpleNamespace(start=0x138, size=8)})
+        self.assertEqual(R.interrupt_chain(side, bytes(ram), {"AIL_b"}), ["AIL_a", "AIL_b"])
+        self.assertEqual(R.interrupt_chain(side, bytes(ram), {"AIL_c"}), ["AIL_a", "AIL_b", "AIL_c"])
+
+
 if __name__ == "__main__":
     unittest.main()

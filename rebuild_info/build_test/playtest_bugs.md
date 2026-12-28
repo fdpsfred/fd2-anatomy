@@ -29,7 +29,7 @@
 | D. 熱迴圈 codegen 時序 | 商店進入腳步聲被對話音效打斷 | pose 縮放取整除法 emit 成 `>>7`（2 指令），原版有號 `/128`（6 指令）→ 過場變快、SFX 被切 | `a195696` |
 | E. 硬編絕對位址 | "File not found" 開場退出 | `fd2_load_dat_resource` 把字串位址寫死成 immediate，linker 把字串擺別處 → fopen 空檔名 | `f44a0a1` |
 | F. math intrinsic 呼叫形式 | 白光柱特效在 86Box-macOS runaway page fault | 遊戲檔以 WCC386 編譯，`sqrt()` 編成 `CALL IF@DSQRT`，原版呼叫具名的 `sqrt`；前者用 `FTST` 判斷正負，結果錯了就傳回 0.0 → remap count=0 下溢 | `15d32073` |
-| G. stack-probe 分佈 | 音效初始化時 "Stack Overflow!" 終止 | CRT 等價函式與音效程式庫的支援模組帶了探測，AIL ISR 在私有堆疊（低於 _STACKLOW）呼叫 get_eflags thunk → 探測誤判溢位 | `395221d7` |
+| G. stack-probe 分佈 | 音效初始化時 "Stack Overflow!" 終止 | CRT 等價函式與音效程式庫的支援模組帶了探測，AIL ISR 在私有堆疊（低於 _STACKLOW）呼叫帶探測的關中斷函式 → 探測誤判溢位 | `395221d7` |
 | H. 折疊基底歸錯符號 | 教會復活：清單金額正確，確認對白與實際扣款金額卻不同 | 價格讀取抄成 `inventory_full_table[job_id + 5]`（該表只有 6 元素），那其實是原版折疊基底 `0x52669` 被歸給前一個符號；linker 把兩符號隔開後讀到鄰居 dialog-id 表 | `0c3ffe12` |
 
 **開場 hang（第一個 scene 後黑畫面）不另列** —— 它不是獨立 bug，是 E（fname）與 B（union REGS）
@@ -204,7 +204,7 @@ src/ 不需要定義 `__NO_MATH_OPS`；當時以 WCC386 編譯，靠這個巨集
 
 **根因（一句）**：編譯器（WPP386 與 WCC386）預設給每個函數插 `PUSH n / CALL __CHK` 堆疊探測，拿 ESP 與主堆疊底線
 （`_STACKLOW`）比較；AIL 的 timer/audio-mix ISR 進中斷後切到 AIL 私有 DGROUP 堆疊（位址低於
-`_STACKLOW`）再呼叫 `crt_equivalent_get_eflags_thunk`，thunk 若帶探測，ESP 必低於主堆疊底線 → 誤判
+`_STACKLOW`）再呼叫 `AIL_disable_interrupts`（0x37F86），它若帶探測，ESP 必低於主堆疊底線 → 誤判
 溢位 → 終止（CLIB3S(stk) 的 SS 逃生門在 flat model 下永不生效）。
 
 **修法**（commit `395221d7`）：不用全域 `-s`（那會拿掉原版本有的溢位防護 —— 4K 堆疊底下緊鄰 DGROUP

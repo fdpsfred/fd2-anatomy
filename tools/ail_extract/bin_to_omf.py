@@ -11,18 +11,12 @@ Pipeline inputs:
   workspace/data_audit/le_fixups.json   LE FIXUP records (whole binary)
   rebuild_info/crt/lookup_9.5a.json     CRT symbol map
 
-Consolidated mode (--mode consolidated, production):
-  Emits 2 AIL .obj:
-    ail_code.obj          single _TEXT with every AIL fn and the data items the original has
-                          in its code object, in the original's order; every one keeps its
-                          address modulo 16
-    ail_data.obj          single _DATA with the other data items (compact, vendor-order)
-
-  ISR private stack safety is handled by Ghidra data item
-  `data_ail_isr_private_stack_gap_8b` at vendor 0x535f4 (8B between
-  isr_stack_area and saved_caller_ss). No external padding
-  mechanism needed — the gap item is in the inventory and placed at its
-  vendor position in the compact layout.
+Module mode (--mode modules, production):
+  Emits one .obj per module of the original (MODULES), each with the part of _TEXT, CONST,
+  _DATA and _BSS it has in FD2.LE: the same order, the same distances and the same
+  alignment padding, so that a range the library locks from one symbol to another
+  (VMM_lock_range) holds what the original's holds. modules() finds the borders in FD2.LE and
+  the Ghidra dumps.
 
 Per-item mode (--mode per-item, fallback):
   Emits per-fn .obj + per-data .obj + MERGE_GROUPS for adjacent vendor items. A data item gets
@@ -31,13 +25,13 @@ Per-item mode (--mode per-item, fallback):
   holds.
 
 Fixup routing:
-  • Consolidated intra-AIL rel32: literal disp32 (no FIXUPP)
+  • Rel32 inside one module (module mode): literal disp32 (no FIXUPP)
   • Cross-module rel32 / LE FIXUP: EXTDEF + FIXUPP32
     (M=0/1, LOC=9, F=1 GRPDEF FLAT, P=1, TARGT=6 EXTDEF)
   • Mid-fn target: PUBDEF L_<fn>_alt_<offset> in target .obj
 
 What the library references but FD2's source defines (src_pool.py: the DLLLOAD.C
-module and two crt_equivalent helpers) is never emitted: a reference to one becomes
+module) is never emitted: a reference to one becomes
 an EXTDEF of its name. The names are closed facts; their addresses come from the
 live Ghidra dumps, never from KB hardcoded addresses.
 """
@@ -47,10 +41,15 @@ import bisect
 import json
 import sys
 from collections import defaultdict
+from dataclasses import dataclass
 from pathlib import Path
 
 # Use omf_writer.py in the same directory
 sys.path.insert(0, str(Path(__file__).parent))
+for tool in ("asm_align", "shared_cache"):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / tool))
+import asm_align  # noqa: E402  (Image: an LE file as loaded)
+import shared_cache  # noqa: E402
 from src_pool import SRC_FUNCTIONS, SRC_DATA
 from omf_writer import (
     OmfModule, fixupp_subrecord, REC_THEADR, REC_COMENT, REC_MODEND32,
@@ -77,6 +76,18 @@ CRT_LOOKUP = REPO / "rebuild_info" / "crt" / "lookup_9.5a.json"
 
 CODE_ALIGN = 16         # the original aligns the library's functions to this
 
+# The library's modules in the original's order, named here after what they hold; the vendor's file
+# names are not known. The original also shows the segments of its data, in the linker's order.
+MODULES = ("ail_api", "ail_low", "ail_drv", "ail_dig", "ail_mdi", "ail_mix")
+DATA_SEGMENTS = ("CONST", "_DATA", "_BSS")
+SEGMENT_CLASS = {"_TEXT": "CODE", "CONST": "DATA", "_DATA": "DATA", "_BSS": "BSS"}
+
+
+@dataclass
+class Module:
+    parts: dict             # segment name -> [first address, one behind the last] in FD2.LE
+    name: str = ""
+
 
 def hex_int(s):
     return int(s, 16)
@@ -102,6 +113,8 @@ class BinToOmfBuilder:
 
         self._build_indexes()
 
+        self.image = asm_align.Image(shared_cache.game_dir() / "FD2.LE")
+
         # Source pool: the functions and data FD2's own source defines
         # (src_pool.py). Their addresses are read from live Ghidra dumps:
         # audit/ghidra_pool_snapshot.json (every function) and
@@ -109,6 +122,7 @@ class BinToOmfBuilder:
         snap = json.loads(
             (WS / "audit" / "ghidra_pool_snapshot.json").read_text(encoding="utf-8")
         )
+        self.ghidra_functions = snap
         self.src_fn_by_addr = {}  # addr (linear int) -> name
         for f in snap:
             if f["name"] in SRC_FUNCTIONS:
@@ -146,7 +160,7 @@ class BinToOmfBuilder:
 
         # ISR private stack gap is now a proper Ghidra data item
         # (data_ail_isr_private_stack_gap_8b @ 0x535f4, 8 bytes) in the
-        # inventory. Consolidated mode preserves it naturally at its vendor
+        # inventory. Module mode preserves it naturally at its vendor
         # position between isr_stack_area and saved_caller_ss.
         # Per-item mode uses MERGE_GROUPS to keep it adjacent.
         # stack_pad.json is no longer needed.
@@ -236,8 +250,8 @@ class BinToOmfBuilder:
 
     def in_code_segment(self, d: dict) -> bool:
         """Whether the original has data item d in its code object: the library keeps it in
-        _TEXT then, and every other item in _DATA."""
-        return any(lo <= hex_int(d["addr"]) < hi for lo, hi in self.code_objects)
+        _TEXT then, and every other item in a data segment."""
+        return self._in_code(hex_int(d["addr"]))
 
     def _record_mid_fn(self, tgt_addr: int):
         """If tgt_addr strictly inside an AIL fn body (offset > 0), record
@@ -273,7 +287,7 @@ class BinToOmfBuilder:
         self.data_by_addr = {hex_int(d["addr"]): d for d in self.inv["data_items"]}
 
         # Build address-range index: linear addr -> fn (for addr inside body)
-        # Multi-range supported (init_runtime_defaults).
+        # A function may have several body ranges.
         self.fn_ranges = []
         for fn in self.inv["functions"]:
             for [rmin, rmax] in fn["body_ranges"]:
@@ -378,24 +392,8 @@ class BinToOmfBuilder:
         code_size = sum(r["size"] for r in layout["ranges"])
         code_seg_idx = mod.add_segment("_TEXT", "CODE", length=code_size)
 
-        # AIL data is emitted in a separate consolidated .obj
-        # (ail_data_all.obj) at vendor-mapped offsets. fn .objs only contain
-        # code now — no owned_data PUBDEFs or LEDATAs. Cross-fn data
-        # references go through EXTDEF/PUBDEF resolved by wlink at link time.
-        #
-        # Rationale: wlink places shared-data .objs in obj 2 in EXTDEF
-        # resolution order, which is influenced by which client .obj
-        # references each data symbol. When a client (test_aud.exe) does
-        # NOT reference critical ISR globals like data_ail_isr_saved_
-        # original_vector_selector, those globals end up placed adjacent
-        # to AIL_internal_timer_isr_master's data segment. The master ISR
-        # uses memory below data_ail_isr_saved_caller_ss as its private
-        # stack (via `MOV ESP, &saved_caller_ss` at vendor 0x3e77e), and
-        # callback stack pushes then corrupt the adjacent ISR globals →
-        # IP=1 wild jump on cleanup when uninstall_timer_isr reads garbage.
-        # Consolidating into one .obj makes obj 2 layout independent of
-        # client EXTDEF order; the vendor's ~60-byte zero buffer below
-        # saved_caller_ss is preserved via vendor-relative offsets.
+        # A fn .obj holds only code; the data items are .objs of their own (emit_data_item_obj) and are
+        # reached through EXTDEF/PUBDEF at link time.
         bss_seg_idx = None  # legacy alias, unused
 
         # GRPDEFs for Watcom dos4gw flat memory model. wlink emits a runtime
@@ -403,15 +401,15 @@ class BinToOmfBuilder:
         # the FLAT group; without the FLAT GRPDEF anchor the relocation is
         # link-time only and dos4gw never adds the object's load base, leaving
         # disp32 / imm32 as segment-relative offsets (= low DOS memory under
-        # FLAT addressing). DGROUP first (idx 1, empty here — data is in
-        # ail_data_all.obj), then FLAT (idx 2 — empty, matches wcc386 -mf
+        # FLAT addressing). DGROUP first (idx 1, empty here — the data
+        # items have .objs of their own), then FLAT (idx 2 — empty, matches wcc386 -mf
         # convention; we reference FLAT in every FIXUP).
         mod.add_group("DGROUP", [])
         flat_grp_idx = mod.add_group("FLAT", [])
 
         # --- Layout: linear -> AIL_CODE offset mapping ---
         # When the fn has multiple body ranges (body-fragmented via intra-fn
-        # JMP, e.g. AIL_internal_init_runtime_defaults), all ranges share
+        # JMP), all ranges share
         # AIL_CODE; their LEDATA32 offsets are computed cumulatively. Compute
         # this BEFORE PUBDEF emit because the fn entry's code-seg offset
         # depends on which range it falls in.
@@ -436,9 +434,7 @@ class BinToOmfBuilder:
         # For body-fragmented fns where entry is in range[1+], use the actual
         # cumulative code-seg offset (not hardcoded 0). Hardcoding 0 lands
         # callers at range[0]'s start (typically an epilogue or other
-        # non-entry block), skipping the real fn body entirely — observed as
-        # AIL_internal_init_runtime_defaults's 18 set_preference calls
-        # silently not running, leaving preferences[0..17] all zero.
+        # non-entry block), skipping the real fn body entirely.
         entry_code_off = linear_to_code_off(fn_entry)
         if entry_code_off is None:
             raise SystemExit(
@@ -459,7 +455,6 @@ class BinToOmfBuilder:
         # BSS items follow file-backed DATA items inside the unified AIL_DATA
         # segment (CP-4 fix: no separate AIL_BSS segment to avoid dos4gw
         # commit-chain hang).
-        # Owned data items are emitted in ail_data_all.obj, not here.
 
         # --- Collect all code fixups as (seg_off_int, ext_name, self_rel) ---
         # (seg_off is offset within AIL_CODE segment, i.e. base_off + intra)
@@ -502,8 +497,7 @@ class BinToOmfBuilder:
         fn_code_fixups.sort(key=lambda t: t[0])
 
         # --- Pre-scan for cross-range intra-fn E8/E9 disp32 ---
-        # Body-fragmented fns (currently only AIL_internal_init_runtime_defaults
-        # has num_ranges > 1) may have an E8/E9 instruction in one range whose
+        # Body-fragmented fns (num_ranges > 1) may have an E8/E9 instruction in one range whose
         # disp32 targets another range of the same fn. The original FD2.LE
         # disp32 is computed against the original linear addresses; in our
         # rebuild the ranges sit contiguously inside AIL_CODE instead of at
@@ -771,309 +765,158 @@ class BinToOmfBuilder:
             "fixups": fixup_count,
         }, obj_name
 
-    # -- consolidated code emit ------------------------------------------------
-    def _code_blocks(self) -> list:
-        """[(linear start, bytes)] of everything the library has in the original's code
-        object, each body range of a function and each data item, in the original's
-        order."""
-        blocks = []
-        for fn in self.inv["functions"]:
-            for r in self.fn_layout_by_name[fn["name"]]["ranges"]:
-                off = hex_int(r["ail_code_off"])
-                blocks.append((hex_int(r["linear_start"]), self.code_bin[off:off + r["size"]]))
-        for d in self.inv["data_items"]:
-            if self.in_code_segment(d) and d["addr"] not in self.subsumed_children:
-                off = hex_int(self.data_layout_by_addr[d["addr"]]["ail_data_off"])
-                blocks.append((hex_int(d["addr"]), self.data_bin[off:off + d["size"]]))
-        return sorted(blocks)
+    # -- modules of the original -----------------------------------------------
+    def modules(self) -> list:
+        """[Module]: the library cut into the modules the original's own layout shows, in its order.
 
-    def emit_ail_code_consolidated(self) -> tuple[bytes, dict]:
-        """Emit a single .obj with one _TEXT CODE segment: every AIL function and every AIL
-        data item that lies in the original's code object.
+        Code: a new module begins where functions that are not the library's lie in between, or where
+        the filling between two functions is all zero (what the linker puts in front of a segment; the
+        compiler and the assembler fill with instructions).
+        Data: the linker puts the modules' parts of one segment after each other in the modules' order,
+        so along the addresses an item belongs to the first module, from the one before on, that
+        references it, and a module that comes earlier in the order begins the next segment.
+        Everything between two items of one segment is the module's own padding and is kept."""
+        image, inventory = self.image, self.inv
+        foreign = sorted(hex_int(lo) for f in self.ghidra_functions
+                         if f["name"] not in self.fn_by_name and not f["name"].startswith("binary_artifact_")
+                         for lo, _ in f["body_ranges"])
+        items = [(hex_int(d["addr"]), self._extent(d)) for d in inventory["data_items"]
+                 if d["addr"] not in self.subsumed_children and self._extent(d)]
+        code = sorted([(lo, hi + 1 - lo) for lo, hi, _ in self.fn_ranges]
+                      + [i for i in items if self._in_code(i[0])])
+        found = []
+        for start, size in code:
+            end = found[-1].parts["_TEXT"][1] if found else None
+            if end is None or any(end <= a < start for a in foreign) \
+                    or (start > end and not any(image.img[end:start])):
+                found.append(Module({"_TEXT": [start, start + size]}))
+            else:
+                found[-1].parts["_TEXT"][1] = start + size
+        if len(found) != len(MODULES):
+            raise SystemExit(f"FAIL: {len(found)} modules in the original's code, expected {MODULES}")
+        for m, name in zip(found, MODULES):
+            m.name = name
 
-        A rel32 (E8/E9/0F8x) whose target is in the segment gets its literal disp32: it is
-        self-relative, so no FIXUPP is needed. A rel32 to another module (AIL->CRT,
-        AIL->source pool) and every LE FIXUP of the original get EXTDEF + FIXUPP32.
-        """
-        # 1. Lay the blocks out; an original address inside a block -> its segment offset
-        starts, seg_offs, seg_ends, image = [], [], [], bytearray()
-        for start, body in self._code_blocks():
-            image += b"\x00" * ((start - len(image)) % CODE_ALIGN)
-            starts.append(start)
-            seg_offs.append(len(image))
-            image += body
-            seg_ends.append(len(image))
-        placed = list(zip(starts, seg_offs, seg_ends))
+        def home(addr):         # the module whose code holds the address
+            return next((k for k, m in enumerate(found)
+                         if m.parts["_TEXT"][0] <= addr < m.parts["_TEXT"][1]), None)
+        segments, before = [], None
+        for start, size in sorted(i for i in items if not self._in_code(i[0])):
+            users = {home(s) for s, t in image.fix.items() if start <= t < start + size} - {None}
+            if before is None or (users and max(users) < before):
+                segments.append({})
+                before = min(users)
+            elif users:
+                before = min(u for u in users if u >= before)
+            part = segments[-1].setdefault(before, [start, start + size])
+            part[1] = start + size
+        if len(segments) != len(DATA_SEGMENTS):
+            raise SystemExit(f"FAIL: {len(segments)} data segments in the original, expected {DATA_SEGMENTS}")
+        for name, parts in zip(DATA_SEGMENTS, segments):
+            for k, (start, end) in parts.items():
+                if any(start <= hex_int(b["addr"]) < end for b in self.layout["bss"]) != (name == "_BSS"):
+                    raise SystemExit(f"FAIL: {start:#x} in {name}: not where the original's BSS items are")
+                found[k].parts[name] = [start, end]
+        return found
 
-        def to_seg(addr: int, end_inclusive: bool = False):
-            k = bisect.bisect_right(placed, (addr, len(image) + 1, 0)) - 1
-            if k >= 0:
-                start, off, end = placed[k]
-                if off + addr - start < end or (end_inclusive and off + addr - start == end):
-                    return off + addr - start
+    def _in_code(self, addr: int) -> bool:
+        return any(lo <= addr < hi for lo, hi in self.code_objects)
+
+    def _extent(self, d: dict) -> int:
+        """The size of a data item with the items merged into it."""
+        return max([d["size"]] + [off + size for off, _, size in self.subsumed_by_parent.get(d["addr"], []) if size])
+
+    def emit_module(self, module) -> tuple[bytes, dict]:
+        """One module's .obj: its part of each segment as the original has it, padding included.
+
+        A rel32 inside the module keeps its value: both ends keep their distance. A rel32 to another
+        module (another of the library's, the CRT, FD2's source) and every LE FIXUP of the original get
+        EXTDEF + FIXUPP32."""
+        mod = OmfModule(module_name=module.name + ".obj")
+        parts = {}              # segment name -> (index, first original address, one behind, offset of the first)
+        for name, (start, end) in module.parts.items():
+            lead = start % CODE_ALIGN if name == "_TEXT" else 0     # a paragraph segment keeps address mod 16
+            idx = mod.add_segment(name, SEGMENT_CLASS[name], length=lead + end - start, para_align=name == "_TEXT")
+            parts[name] = (idx, start, end, lead)
+        mod.add_group("DGROUP", [p[0] for n, p in parts.items() if n != "_TEXT"])
+        flat = mod.add_group("FLAT", [])
+
+        def place(addr, end_inclusive=False):       # (segment index, offset) or None
+            for idx, start, end, lead in parts.values():
+                if start <= addr < end or (end_inclusive and addr == end):
+                    return idx, lead + addr - start
             return None
 
-        # 2. rel32 sites. The cross-function ones carry a manual verdict; of the ones inside a
-        #    function only those between two of its body ranges change their disp32.
-        fixups = {}             # segment offset -> (external name, self-relative)
-        literals = {}           # segment offset -> disp32
+        # what leaves the module or carries a LE FIXUP: original address -> (external name, self-relative)
+        fixups = {}
         for s in self.synth:
-            site = to_seg(hex_int(s["inst_addr"]) + s["disp32_offset_in_inst"])
-            if site is None:
-                raise SystemExit(f"FAIL: consolidated rel32 {s['inst_addr']} not in any block")
-            target = to_seg(hex_int(s["target_addr"]))
-            if target is not None:
-                literals[site] = target - (site + 4)
-            elif s["extdef_target"]:
+            site = hex_int(s["inst_addr"]) + s["disp32_offset_in_inst"]
+            if place(site) and not place(hex_int(s["target_addr"])):
+                if not s["extdef_target"]:
+                    raise SystemExit(f"FAIL: rel32 {s['inst_addr']} no extdef_target")
                 fixups[site] = (s["extdef_target"], True)
-            else:
-                raise SystemExit(f"FAIL: consolidated rel32 {s['inst_addr']} no extdef_target")
-        intra_resolved = len(literals)
         judged = {s["inst_addr"] for s in self.synth}
         for s in self.rel32_sites:
-            if s["inst_addr"] in judged:
-                continue
-            target = hex_int(s["target_addr"])
-            if not any(lo <= target <= hi and name == s["parent_fn"]
-                       for lo, hi, name in self.fn_ranges):
-                raise SystemExit(f"FAIL: rel32 {s['inst_addr']} leaves {s['parent_fn']} "
-                                 f"without a verdict")
-            site = to_seg(hex_int(s["inst_addr"]) + s["disp32_offset_in_inst"])
-            literals[site] = to_seg(target) - (site + 4)
+            if s["inst_addr"] not in judged and place(hex_int(s["inst_addr"])) \
+                    and not place(hex_int(s["target_addr"])):
+                raise SystemExit(f"FAIL: rel32 {s['inst_addr']} leaves its module without a verdict")
+        for site, target in self.image.fix.items():
+            if place(site):
+                _, name = self.resolve_le_target(target)
+                if name is None:
+                    raise SystemExit(f"FAIL: LE FIXUP src={site:#x} target={target:#x} unresolved")
+                if site in fixups:
+                    raise SystemExit(f"FAIL: two fixups at {site:#x}")
+                fixups[site] = (name, False)
 
-        # 3. LE FIXUPs of the original with their source in a block
-        for sa_int, rec in self.le_by_src.items():
-            site = to_seg(sa_int)
-            if site is None:
-                continue
-            tgt = hex_int(rec["target_addr"])
-            _, ext_name = self.resolve_le_target(tgt)
-            if ext_name is None:
-                raise SystemExit(f"FAIL: consolidated LE FIXUP src=0x{sa_int:x} "
-                                 f"target=0x{tgt:x} unresolved")
-            if site in fixups or site in literals:
-                raise SystemExit(f"FAIL: two fixups at 0x{sa_int:x}")
-            fixups[site] = (ext_name, False)
-
-        for site, disp in literals.items():
-            image[site:site + 4] = (disp & 0xFFFFFFFF).to_bytes(4, "little")
-        for site in fixups:
-            image[site:site + 4] = b"\x00\x00\x00\x00"      # R-3: wlink adds what is stored
-
-        # 4. Module, segment, public symbols
-        mod = OmfModule(module_name="ail_code.obj")
-        code_seg_idx = mod.add_segment("_TEXT", "CODE", length=len(image), para_align=True)
-        mod.add_group("DGROUP", [])
-        flat_grp_idx = mod.add_group("FLAT", [])
+        # public symbols: every function, every data item, every label inside one or at its end
+        def public(name, addr, end_inclusive=False):
+            at = place(addr, end_inclusive)
+            if at:
+                mod.add_pubdef(seg_idx=at[0], name=name, offset=at[1])
         for fn in sorted(self.inv["functions"], key=lambda f: hex_int(f["entry"])):
-            mod.add_pubdef(seg_idx=code_seg_idx, name=fn["name"],
-                           offset=to_seg(hex_int(fn["entry"])))
+            public(fn["name"], hex_int(fn["entry"]))
         for fn_name, alts in sorted(self.alts_per_fn.items()):
             ranges = self.fn_layout_by_name[fn_name]["ranges"]
             if len(ranges) > 1:
                 raise SystemExit(f"FAIL: {fn_name} has several body ranges and labels inside "
                                  f"them: a label does not say which range it counts from")
             for (intra_off, label) in sorted(alts):
-                mod.add_pubdef(seg_idx=code_seg_idx, name=label,
-                               offset=to_seg(hex_int(ranges[0]["linear_start"]) + intra_off))
-        data_items = 0
+                public(label, hex_int(ranges[0]["linear_start"]) + intra_off)
         for d in self.inv["data_items"]:
-            if not self.in_code_segment(d):
-                continue
-            data_items += 1
-            d_addr = hex_int(d["addr"])
-            mod.add_pubdef(seg_idx=code_seg_idx, name=d["name"], offset=to_seg(d_addr))
-            for (alt_off, alt_label) in sorted(self.alt_data_per_item.get(d["addr"], set())):
-                mod.add_pubdef(seg_idx=code_seg_idx, name=alt_label,
-                               offset=to_seg(d_addr + alt_off, end_inclusive=True))
+            addr = hex_int(d["addr"])
+            public(d["name"], addr)
+            if place(addr):
+                for (alt_off, label) in sorted(self.alt_data_per_item.get(d["addr"], set())):
+                    public(label, addr + alt_off, end_inclusive=True)
 
-        # 5. LEDATA + FIXUPP; a record never ends inside a fixup's 4 bytes
+        # LEDATA + FIXUPP; a record never ends inside a fixup's 4 bytes; _BSS has no contents
         CHUNK_SIZE = 1024
         sites = sorted(fixups)
-        pos = 0
-        while pos < len(image):
-            end = min(pos + CHUNK_SIZE, len(image))
-            k = bisect.bisect_left(sites, end) - 1
-            if k >= 0 and sites[k] + 4 > end:
-                end = sites[k]
-            subs = []
-            for site in sites[bisect.bisect_left(sites, pos):bisect.bisect_left(sites, end)]:
-                ext_name, self_rel = fixups[site]
-                subs.append(fixupp_subrecord(
-                    self_relative=self_rel, location=9, data_record_offset=site - pos,
-                    frame_method=1, frame_index=flat_grp_idx,
-                    target_method=6, target_index=mod.add_extdef(ext_name)))
-            mod.add_ledata(seg_idx=code_seg_idx, offset=pos, data=bytes(image[pos:end]),
-                           fixupp_subs=subs)
-            pos = end
-
-        return mod.build(), {
-            "kind": "consolidated_code",
-            "total_code_size": len(image),
-            "fn_count": len(self.inv["functions"]),
-            "data_count": data_items,
-            "intra_ail_resolved": intra_resolved,
-            "extern_fixups": len(fixups),
-            "extdefs": len(mod.extdefs),
-            "pubdefs": len(mod.pubdefs),
-        }
-
-    # -- consolidated data emit ------------------------------------------------
-    def emit_ail_data_consolidated(self) -> tuple[bytes, dict]:
-        """Emit a single .obj containing the AIL data items outside the original's code
-        object in one _DATA segment.  Items are sorted by vendor address (ascending) and packed
-        tightly (non-AIL gaps removed).  ISR stack padding is inserted
-        before data_ail_isr_saved_caller_ss.
-
-        Vendor-adjacent AIL items remain adjacent in the compact layout,
-        so MERGE_GROUPS is automatically satisfied.
-        """
-        # 1. Sort data items by vendor addr, excluding subsumed children
-        sorted_items = sorted(
-            [d for d in self.inv["data_items"]
-             if d["addr"] not in self.subsumed_children
-             and not self.in_code_segment(d)],
-            key=lambda d: hex_int(d["addr"]))
-
-        # 2. Compute compact offsets (no explicit padding — ISR stack gap
-        #    is now a proper data item in the inventory)
-        item_compact_off = {}  # d_addr_str → offset in compact segment
-        cum = 0
-        for d in sorted_items:
-            d_addr = d["addr"]
-            item_compact_off[d_addr] = cum
-            effective_size = d["size"]
-            for (child_off, _, child_size) in \
-                    self.subsumed_by_parent.get(d_addr, []):
-                if child_size > 0:
-                    effective_size = max(effective_size,
-                                        child_off + child_size)
-            cum += effective_size
-        total_data_size = cum
-
-        # 3. Build OmfModule
-        mod = OmfModule(module_name="ail_data.obj")
-        data_seg_idx = mod.add_segment("_DATA", "DATA",
-                                        length=total_data_size)
-        mod.add_group("DGROUP", [data_seg_idx])
-        flat_grp_idx = mod.add_group("FLAT", [])
-
-        # 4. PUBDEFs for all items + subsumed children + mid-data alt labels
-        for d in sorted_items:
-            d_addr_str = d["addr"]
-            compact = item_compact_off[d_addr_str]
-            mod.add_pubdef(seg_idx=data_seg_idx, name=d["name"],
-                           offset=compact)
-            # Subsumed children (size-0 labels + MERGE_GROUPS merges)
-            for (child_off, child_name, _) in sorted(
-                    self.subsumed_by_parent.get(d_addr_str, [])):
-                mod.add_pubdef(seg_idx=data_seg_idx, name=child_name,
-                               offset=compact + child_off)
-            # Mid-data alt-offset labels
-            for (alt_off, alt_label) in sorted(
-                    self.alt_data_per_item.get(d_addr_str, set())):
-                mod.add_pubdef(seg_idx=data_seg_idx, name=alt_label,
-                               offset=compact + alt_off)
-
-        # 5. Emit LEDATA + FIXUPP per item
-        CHUNK_SIZE = 1024
-        total_fixups = 0
-        for d in sorted_items:
-            d_addr_str = d["addr"]
-            d_addr = hex_int(d_addr_str)
-            d_size = d["size"]
-            d_name = d["name"]
-            compact = item_compact_off[d_addr_str]
-
-            # Effective size (including MERGE_GROUPS tail extension)
-            effective_size = d_size
-            for (child_off, _, child_size) in \
-                    self.subsumed_by_parent.get(d_addr_str, []):
-                if child_size > 0:
-                    effective_size = max(effective_size,
-                                        child_off + child_size)
-
-            if d_size == 0:
-                continue  # symbol-only label, PUBDEF emitted above
-
-            # Determine if BSS or file-backed
-            is_bss = d_addr_str in self.bss_layout_by_addr
-            if is_bss:
-                pos = 0
-                while pos < effective_size:
-                    take = min(CHUNK_SIZE, effective_size - pos)
-                    mod.add_ledata(seg_idx=data_seg_idx,
-                                   offset=compact + pos,
-                                   data=b"\x00" * take, fixupp_subs=[])
-                    pos += take
-            else:
-                d_layout = self.data_layout_by_addr.get(d_addr_str)
-                if d_layout is None:
-                    raise SystemExit(
-                        f"FAIL: consolidated data {d_name} @ {d_addr_str} "
-                        f"not in layout")
-                d_file_off = hex_int(d_layout["ail_data_off"])
-                d_bytes = bytearray(
-                    self.data_bin[d_file_off:d_file_off + d_size])
-
-                # LE FIXUPs within this item
-                item_fixups = []
-                for sa_int, rec in self.le_by_src.items():
-                    if d_addr <= sa_int < d_addr + d_size:
-                        tgt = hex_int(rec["target_addr"])
-                        kind, ext_name = self.resolve_le_target(tgt)
-                        if ext_name is None:
-                            raise SystemExit(
-                                f"FAIL: consolidated data LE FIXUP "
-                                f"src=0x{sa_int:x} in {d_name} "
-                                f"target=0x{tgt:x} unresolved")
-                        drec_off = sa_int - d_addr
-                        d_bytes[drec_off:drec_off+4] = b"\x00\x00\x00\x00"
-                        item_fixups.append((drec_off, ext_name))
-                        total_fixups += 1
-
-                # Emit data bytes in chunks
-                pos = 0
-                while pos < d_size:
-                    take = min(CHUNK_SIZE, d_size - pos)
-                    chunk = bytes(d_bytes[pos:pos + take])
-                    chunk_subs = []
-                    for (fix_off, ext_name) in item_fixups:
-                        if pos <= fix_off < pos + take:
-                            ext_idx = mod.add_extdef(ext_name)
-                            sub = fixupp_subrecord(
-                                self_relative=False, location=9,
-                                data_record_offset=fix_off - pos,
-                                frame_method=1,
-                                frame_index=flat_grp_idx,
-                                target_method=6,
-                                target_index=ext_idx,
-                            )
-                            chunk_subs.append(sub)
-                    mod.add_ledata(seg_idx=data_seg_idx,
-                                   offset=compact + pos,
-                                   data=chunk, fixupp_subs=chunk_subs)
-                    pos += take
-
-                # Zero-fill tail extension for MERGE_GROUPS merges
-                if effective_size > d_size:
-                    tail_pos = d_size
-                    while tail_pos < effective_size:
-                        take = min(CHUNK_SIZE, effective_size - tail_pos)
-                        mod.add_ledata(seg_idx=data_seg_idx,
-                                       offset=compact + tail_pos,
-                                       data=b"\x00" * take, fixupp_subs=[])
-                        tail_pos += take
-
-        return mod.build(), {
-            "kind": "consolidated_data",
-            "total_data_size": total_data_size,
-            "item_count": len(sorted_items),
-            "padded_items": [],
-            "fixups": total_fixups,
-            "extdefs": len(mod.extdefs),
-            "pubdefs": len(mod.pubdefs),
-        }
+        for name, (idx, start, end, lead) in parts.items():
+            if name == "_BSS":
+                continue
+            content = bytearray(self.image.img[start:end])
+            for site in sites[bisect.bisect_left(sites, start):bisect.bisect_left(sites, end)]:
+                content[site - start:site - start + 4] = bytes(4)       # R-3: wlink adds what is stored
+            if lead:
+                mod.add_ledata(seg_idx=idx, offset=0, data=bytes(lead))
+            pos = start
+            while pos < end:
+                stop = min(pos + CHUNK_SIZE, end)
+                k = bisect.bisect_left(sites, stop) - 1
+                if k >= 0 and sites[k] + 4 > stop:
+                    stop = sites[k]
+                subs = [fixupp_subrecord(
+                            self_relative=fixups[s][1], location=9, data_record_offset=s - pos,
+                            frame_method=1, frame_index=flat, target_method=6,
+                            target_index=mod.add_extdef(fixups[s][0]))
+                        for s in sites[bisect.bisect_left(sites, pos):bisect.bisect_left(sites, stop)]]
+                mod.add_ledata(seg_idx=idx, offset=lead + pos - start,
+                               data=bytes(content[pos - start:stop - start]), fixupp_subs=subs)
+                pos = stop
+        return mod.build(), {"parts": {n: (p[1], p[2]) for n, p in parts.items()}, "fixups": len(fixups),
+                             "extdefs": len(mod.extdefs), "pubdefs": len(mod.pubdefs)}
 
 
 # ============================================================================
@@ -1081,10 +924,10 @@ def main():
     import argparse
     ap = argparse.ArgumentParser(
         description="Emit OMF .obj for AIL extraction pipeline")
-    ap.add_argument("--mode", choices=["per-item", "consolidated"],
+    ap.add_argument("--mode", choices=["per-item", "modules"],
                     default="per-item",
                     help="per-item (default): one .obj per fn/data. "
-                         "consolidated: single ail_code.obj + ail_data.obj")
+                         "modules: one .obj per module of the original")
     args = ap.parse_args()
 
     OBJ_DIR.mkdir(parents=True, exist_ok=True)
@@ -1095,36 +938,14 @@ def main():
 
     builder = BinToOmfBuilder()
 
-    if args.mode == "consolidated":
-        print("=== CONSOLIDATED mode ===\n")
-        # 1. ail_code.obj — every AIL fn and the code object's data items
-        print("Emitting ail_code.obj ...")
-        code_bytes, code_stats = builder.emit_ail_code_consolidated()
-        (OBJ_DIR / "ail_code.obj").write_bytes(code_bytes)
-        print(f"  code: {code_stats['total_code_size']} bytes, "
-              f"{code_stats['fn_count']} fns, "
-              f"{code_stats['data_count']} data items, "
-              f"{code_stats['intra_ail_resolved']} intra-AIL resolved, "
-              f"{code_stats['extern_fixups']} extern fixups, "
-              f"{code_stats['extdefs']} extdefs, "
-              f"{code_stats['pubdefs']} pubdefs")
-
-        # 2. ail_data.obj — the other data items
-        print("Emitting ail_data.obj ...")
-        data_bytes, data_stats = builder.emit_ail_data_consolidated()
-        (OBJ_DIR / "ail_data.obj").write_bytes(data_bytes)
-        print(f"  data: {data_stats['total_data_size']} bytes, "
-              f"{data_stats['item_count']} items, "
-              f"{data_stats['fixups']} fixups, "
-              f"{data_stats['extdefs']} extdefs, "
-              f"{data_stats['pubdefs']} pubdefs")
-        if data_stats["padded_items"]:
-            for name, pad in data_stats["padded_items"]:
-                print(f"  ISR stack pad: {name} = {pad} bytes")
-
-        print(f"\n=== consolidated summary ===")
-        print(f"  ail_code.obj: {len(code_bytes)} bytes")
-        print(f"  ail_data.obj: {len(data_bytes)} bytes")
+    if args.mode == "modules":
+        for module in builder.modules():
+            data, stats = builder.emit_module(module)
+            (OBJ_DIR / f"{module.name}.obj").write_bytes(data)
+            print(f"{module.name}.obj: {len(data)} bytes, {stats['fixups']} fixups, "
+                  f"{stats['extdefs']} extdefs, {stats['pubdefs']} pubdefs")
+            for name, (start, end) in stats["parts"].items():
+                print(f"  {name:7} {start:05x}-{end - 1:05x} {end - start} bytes")
 
     else:
         # Per-item mode (original)

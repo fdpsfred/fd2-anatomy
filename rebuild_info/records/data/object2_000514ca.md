@@ -7,7 +7,7 @@
 
 本單位是資料區 .object2 的 0x514CA～0x51EE4，分成兩段：
 
-- 0x514CA～0x51A0B：外部函式庫的唯讀資料，沒有任何遊戲資料。0x514CA～0x516CB 是 Miles AIL（`libs/ailv3/ailv3.lib`）的錯誤訊息與 XMIDI 識別字字串，0x516CC～0x51A0B 是 Watcom C 執行期函式庫的字串、時間表與浮點常數（唯一掛著 `data_ail_` 名稱的 0x51840 字元分類表也只被 AIL 函式引用）。這一段不設計任何 src/ 的宣告，標籤的處置都是 `外部`。
+- 0x514CA～0x51A0B：外部函式庫的唯讀資料，沒有任何遊戲資料。0x514CA～0x516CB 是 Miles AIL（`libs/ailv3/ailv3.lib`）的錯誤訊息與 XMIDI 識別字字串，0x516CC～0x51A0B 是 Watcom C 執行期函式庫的字串、時間表與浮點常數（其中 0x51840 的字元分類表 `_IsTable` 只被 AIL 函式引用）。這一段不設計任何 src/ 的宣告，標籤的處置都是 `外部`。
 - 0x51A0C～0x51EE4：遊戲的 36 個全域（見「全域型別」）。設計分七部分。
 
 外部那一段歸屬的依據是資料證據（`access.tsv`）中每一筆引用的來源函式：來源全部是 `AIL_` 開頭的函式或 CRT 函式（`mktime`、`_matherr`、`_Scale10V` 等），沒有任何 `fd2_` 函式。其中 AIL 的 13 處字串複製序列與 CRT 的時間表、10 的次方表的讀取指令逐處讀過 asm（見第 7 部分）；其餘 CRT 字串只依引用事實（來源函式與位址）歸屬，沒有逐條讀指令。
@@ -296,7 +296,7 @@ const int32 data_fd2_ui_game_options_menu_slots_template[4] = { OPTIONS_SPRITE_G
 | 000517fc | data_crt_string_ieee_text_inf_517fc | 外部 | Watcom C 執行期函式庫的字串 inf；只被 __Nan_Inf 讀取 | 0004d433 |
 | 00051800 | data_crt_string_ieee_text_nan_51800 | 外部 | Watcom C 執行期函式庫的字串 nan；只被 __Nan_Inf 讀取 | 0004d43b |
 | 00051804 | data_crt_string_asctime_month_wday_packed_51804 | 外部 | Watcom C 執行期函式庫的月份與星期名稱字串；只被 _asctime 引用 | 0003fc6f, 0003fc4e |
-| 00051840 | data_ail_ctype_table | 外部 | 外部函式庫的字元分類表；只被 AIL_internal_parse_int_with_base 與 AIL_internal_API_read_INI_inner 引用 | 0003f298, 0003f369 |
+| 00051840 | data_crt_IsTable | 外部 | 外部函式庫（Watcom C 執行期函式庫）的字元分類表 `_IsTable`，257 byte；只被 AIL_internal_parse_int_with_base 與 AIL_internal_API_read_INI_inner 引用 | 0003f298, 0003f369 |
 | 00051946 | data_crt_time_const_31_days_max_51946 | 刪除 | | 000473c1 |
 | 00051948 | data_crt_time_const_59_max_min_or_sec_51948 | 刪除 | | 00047491, 00047592 |
 | 0005194a | data_crt_year_day_cumulative_nonleap_mar_to_dec_5194a | 刪除 | | 00046e72 |

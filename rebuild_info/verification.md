@@ -549,6 +549,27 @@ python tools/code_emit/build_test.py
 - 原版結果在共用快取中缺少或過期時，由工具自動重新產生；產生時同時不超過 4 個（名額上限大於 4 時工具拒絕產生）、沒有其他
   重負載（工具查不出，由執行的人負責）。
 
+### 改到 AIL 程式庫或連結的排列
+
+重建 `libs/ailv3/ailv3.lib`、改動 wlink 的指示檔（`build_fd2.py` 的 `gen_lnk`）、增減目的檔，或改變了程式庫模組取用的次序時，除了上面的關卡
+另跑：
+
+```
+python tools/ail_extract/verify_lib.py
+python tools/ail_extract/verify_lib.py --exe workspace/fd2_build/exe/out/FD2.EXE --map workspace/fd2_build/exe/out/fd2.map
+```
+
+兩個都要結束碼 0。前者以程式庫本身對照原版，後者以連結後的執行檔對照原版：每個函式、資料與參照，以及程式庫的每一個
+`VMM_lock_range`、`VMM_lock`、`VMM_unlock_range`、`VMM_unlock` 呼叫的範圍（起點、終點、長度、範圍內依序的每個函式與資料、對齊填充）。
+下列任一項都會以結束碼 1 結束：
+
+- 上述的比對有任何差異。
+- 有既不在程式庫的比對之列、也不屬於 `DLLLOAD.C` 與遊戲的呼叫。
+- 整支執行檔對這四個函式的引用數與原版不同。
+
+先讓這兩個歸零，再跑整局差分等長的測試。中間檔怎麼產生見 `tools/ail_extract/_index.md`，鎖定的內容見
+`ail/inventory.md`「鎖定的記憶體」。改到程式庫時另跑 `run_test.py` 與 `sound_run.py`（同資料夾）：整局差分沒有音效卡，走不到音效的初始化與中斷。
+
 ### 不經合併佇列的改動
 
 直接在主線 checkout 改 src/ 的工作（第 3 階段以外的票）照樣過第 1、2 項（`base` 是 HEAD 的建置），不送件、不合併，也不寫

@@ -3,7 +3,7 @@ rem build_test.bat - compile + link test_audio.exe inside DOSBox-X (Watcom 9.5a)
 rem Assumes:
 rem   C: = WATCOM_9.5a root (mounted by run script)
 rem   D: = working dir containing test_audio.c + ailv3.h + ailv3.lib, the C files
-rem        the library needs from FD2's source (dllload.c, crt.c, inc\) and
+rem        the library needs from FD2's source (dllload.c, inc\) and
 rem        buildsrc.bat that compiles them (written by run_test.py)
 rem Outputs into D:: test_audio.obj test_aud.exe test_aud.map
 
@@ -34,7 +34,7 @@ c:\bin\wcc386 -bt=dos -mf -fpi87 -3s -zq -zp1 -d0 -i=. -i=c:\h -fo=test_audio.ob
 if errorlevel 1 goto compile_failed
 
 :link_step
-rem The DLLLOAD.C module and the crt_equivalent helpers come from FD2's source.
+rem The DLLLOAD.C module comes from FD2's source.
 if exist build_result.txt del build_result.txt
 call buildsrc.bat
 if exist build_result.txt goto end
