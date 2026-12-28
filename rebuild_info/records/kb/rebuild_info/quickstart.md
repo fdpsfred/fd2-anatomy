@@ -65,6 +65,7 @@ commit：be492d71e
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 建置加上測試掛鉤的 `FD2RP.EXE` | repo tools/fd2_play/build_replay.py；run `python tools/fd2_play/build_replay.py`，exit 0 | 修改 | 原寫正式版因此 byte-identical 等內部細節，正本是 `verification.md` |
+| 指令 `run_all.py --build` 先建置再跑場景 | repo tools/fd2_play/run_all.py；run `python tools/fd2_play/run_all.py --changes <compare.json> --build`，先建置一般版的 `FD2RP.EXE`，挑出的 2 個場景 2/2 passed，exit 0；run 接著以同一份 `FD2RP.EXE` 執行 `python tools/fd2_play/run_all.py`，5/5 passed，exit 0 | 修改 | 原來沒有寫出指令。不挑場景的 `--build` 就是這兩次執行合起來的動作 |
 | 跑每個有 golden 的場景，比對畫面與狀態，全部 `PASS` 才通過 | repo tools/fd2_play/run_all.py；repo tools/fd2_play/compare.py；repo tests/play/golden | 修改 | 比對的演算法與傷害公式的核對留在 `tools/fd2_play/` 的文件 |
 
 ## L51-53 3:980313c6b2fe
