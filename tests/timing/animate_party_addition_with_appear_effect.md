@@ -24,7 +24,7 @@
 | `fd2_wait_n_bios_ticks`（`marker`） | 無 | 等 BIOS tick 前進，模擬器中 tick 不會動 |
 | `fd2_load_dat_resource` | 回傳測試緩衝區 0 | 讀檔需要 DOS。緩衝區 0 放 FDOTHER.DAT 第 9 筆（閃光精靈表，0x329BE）；另一次載入的音效庫（0x329AA）只傳給下一列的播放函式與 `free`，內容不影響路徑 |
 | `fd2_play_sfx_with_handle` | 無 | 進入 AIL 音效程式庫；沒有回傳值，也不寫會影響本函式路徑的狀態 |
-| `malloc` | 回傳測試緩衝區 1 | 0x329D8 配置工作區備份；快照的 heap 中沒有這麼大（0x25680 bytes）的空閒區塊，CRT 會以 INT 31h 要記憶體（0x3D465），模擬器無法執行。位址不影響路徑 |
+| `malloc` | 回傳測試緩衝區 1 | 0x329D8 配置工作區備份；快照的 heap 中沒有這麼大（0x25680 bytes）的空閒區塊，CRT 會以 INT 31h 要記憶體（0x3D465），模擬器無法執行。`memmove` 依來源與目的位址的先後選擇路徑（0x373D2-0x373DD），測試緩衝區在兩邊都位於工作區之後，所以走同一條路徑 |
 | `free` | 無 | 釋放上面三個緩衝區 |
 | `fd2_place_spawn_group_and_dump_tmp` | 寫人數與 11 號單位的欄座標 | 讀寫檔案需要 DOS；效果見「驅動」 |
 | `fd2_paint_char_sprite_at_world_pos`、`fd2_composite_battle_tile_map`、`fd2_composite_all_chars_overlay`、`fd2_redraw_terrain_tiles_under_chars` | 無 | 工作量隨兩邊快照不同的 BIOS tick 與動畫相位改變；各有自己的計數規格，沒有回傳值，也不寫會影響本函式路徑的狀態 |

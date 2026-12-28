@@ -41,7 +41,7 @@ commit：b08da3283
 | 其餘 7 次由新單位的迴圈跳過 9 號；閃光精靈不看死亡位元 | ghidra 0x32B65-0x32B6A, 0x32C8F-0x32C94, 0x32A24-0x32AB5 fd2_animate_party_addition_with_appear_effect | 保留 | |
 | 八次呼叫走過本函式的每條指令與每個條件跳躍的兩個方向 | run 以 Unicorn 對原版第 1 章待命快照逐次執行規格的八個驅動呼叫：0x32999-0x32D17 沒有未執行的指令，也沒有只走一個方向的條件跳躍 | 修改 | 新增；讓讀者知道沒有未涵蓋的路徑 |
 
-## L22-30 9:fabc51a9e129
+## L22-30 9:806069524947
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -49,6 +49,7 @@ commit：b08da3283
 | `fd2_load_dat_resource` 回傳緩衝區 0；閃光精靈表是 FDOTHER.DAT 第 9 筆；音效庫只傳給播放函式與 `free` | ghidra 0x329AA-0x329CF, 0x32BCB, 0x32BEE-0x32BFD, 0x32D05 fd2_animate_party_addition_with_appear_effect；src src/rsrc/rsrc.c:33-69 fd2_load_dat_resource；data FDOTHER.DAT[9] | 保留 | 第 9 筆有 12 格，每格開頭是寬與高 |
 | `fd2_play_sfx_with_handle` 進入 AIL，沒有回傳值 | src src/audio/audio.c:181-207 fd2_play_sfx_with_handle；ghidra 0x32BCF-0x32BD7 fd2_animate_party_addition_with_appear_effect | 修改 | 原寫「不寫本函式讀的狀態」，改成「不寫會影響本函式路徑的狀態」，與下面繪圖函式的說法一致 |
 | `malloc` 配置工作區備份；heap 不夠時以 INT 31h 要記憶體 | ghidra 0x329D3-0x329E0 fd2_animate_party_addition_with_appear_effect；ghidra 0x3D51E-0x3D530, 0x3D574-0x3D57E；ghidra 0x3D465；run 走訪原版第 1 章待命快照的 heap：最大的空閒區塊是 0x15EC4 bytes，0x52832 的值是 1，走 INT 31h 的一邊；repo tools/timing/CallCount.java | 修改 | 原來只說「heap 不夠時」；查證這張快照確實不夠，補上大小與 INT 31h 的位址 |
+| 測試緩衝區在工作區之後，`memmove` 在兩邊走同一條路徑 | ghidra 0x373D2-0x373DD memmove；repo tests/timing/animate_party_addition_with_appear_effect.md | 修改 | 原寫位址不影響路徑；來源在目的之前時 `memmove` 多執行 3 條指令 |
 | 備份的位址不影響路徑 | ghidra 0x373D2-0x373DD memmove；run 以 Unicorn 對原版第 1 章待命快照逐次執行規格的八個驅動呼叫：備份與工作區不重疊，都走往前複製的一邊 | 保留 | |
 | `free` 釋放三個緩衝區 | ghidra 0x32CED-0x32D08 fd2_animate_party_addition_with_appear_effect | 保留 | |
 | `fd2_place_spawn_group_and_dump_tmp` 讀寫檔案 | src src/rsrc/rsrc.c:482-523 fd2_place_spawn_group_and_dump_tmp | 修改 | 只把「第 11 個單位」改成「11 號單位」 |
