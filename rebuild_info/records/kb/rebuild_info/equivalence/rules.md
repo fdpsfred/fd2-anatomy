@@ -178,13 +178,13 @@ commit：57c44b3fd
 | --- | --- | --- | --- |
 | 教會復活收費的實證 | ghidra 0x30B5A fd2_render_revive_members_grid；ghidra 0x30EE1 fd2_run_revive_menu_main；commit 68bddc104；src src/ui_menu/promote.c:933 | 修改 | 原寫重建版把兩個符號隔開 0x2E4 bytes；那是當時的建置，目前不同，改成「不相鄰」 |
 
-## L233-244 10:ba3663ae71d5
+## L233-244 10:ae1b3e064040
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 暴擊率表的定義域 | ghidra 0x1EE0C；ghidra 0x2A0E5；ghidra 0x5239B-0x523B6 data_fd2_battle_job_crit_rate_table；src src/battle/battle.c:556；src src/table/btltab.c:232-240 data_fd2_battle_job_crit_rate_table；ghidra 0x61AF9；ghidra 0x61DA1 | 修改 | 原寫「沼澤怪 Dakuse 會物理攻擊」，把沼澤怪物與達克塞混成一個；敵方資料表第 53 筆與角色基本資料第 28 筆是兩個單位，職業都是 0x1C |
 | 魔法抗性表索引 27 的值是 7 | ghidra 0x51F96-0x52005；ghidra 0x1C76E-0x1C77A fd2_calc_magic_damage | 保留 |  |
-| 掃描工具能查 (a)、不能查 (b) | repo tools/oob_index_audit/scan_oob_index.py；run `python tools/oob_index_audit/scan_oob_index.py`：越界三類都是 0 筆，`UNKNOWN_SIZE` 121 筆 | 修改 | 補上工具解析不出大小的陣列要自己核對 |
+| 掃描工具能查 (a)、不能查 (b)；掃不到的寫法見工具的限制 | repo tools/oob_index_audit/scan_oob_index.py；repo tools/oob_index_audit/_index.md；run `python tools/oob_index_audit/scan_oob_index.py`：越界三類與 `UNKNOWN_SIZE` 都是 0 筆 | 修改 | 補上 `UNKNOWN_SIZE` 的意義與限制的連結 |
 | eqcheck 看不出這類修正，要讀 fixup 的符號名 | repo tools/src_refine/eqcheck.py:10-41；repo rebuild_info/build_test/workflow.md:52-62 | 修改 | 做法的連結改指向寫有步驟的文件，並註明在 DOSBox-X 內執行 |
 
 ## L248-250 3:f4aeadb0cb45

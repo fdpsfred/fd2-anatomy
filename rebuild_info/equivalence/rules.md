@@ -236,7 +236,7 @@ C 就指向錯誤的符號。判準是：**還原出的索引最大值若超出�
 27，宣告成 `[27]` 就會讀到鄰居；正解是 `[28]`，最後一筆的值是 0（0x523B6）。平行的
 職業魔法抗性表（0x51F96，28 項）在索引 27 的值是 7，佐證定義域就是 28。
 
-(a) 可用 `tools/oob_index_audit/scan_oob_index.py` 對整個 `src/` 做靜態掃描；宣告的元素數不是數字（例如 enum 常數）的陣列，工具解析不出大小，列在 `UNKNOWN_SIZE`，要自己核對。(b) 需要 reader
+(a) 可用 `tools/oob_index_audit/scan_oob_index.py` 對整個 `src/` 做靜態掃描；找不到宣告或算不出元素數的陣列列在 `UNKNOWN_SIZE`，要自己核對；它掃不到的寫法見[限制](../../tools/oob_index_audit/_index.md#限制)。(b) 需要 reader
 索引變數的值域知識，掃描器無法判定，只能逐一從 disasm 與平行表確認。
 
 兩者都**不能靠 eqcheck 把關**：改動落在 fixup site 與其 fixup record 上，而 eqcheck 的 RELOC

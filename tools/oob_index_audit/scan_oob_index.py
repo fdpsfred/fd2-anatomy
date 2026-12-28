@@ -23,7 +23,7 @@ symbol ends, a source index of `i - k` folds to a constant term of
 just below the declared element count, added to an otherwise unbounded index.
 
 Buckets emitted:
-  OOB_CONST      constant index >= declared element count
+  OOB_CONST      constant index < 0 or >= declared element count
   OOB_OFFSET     `[x + N]` with N >= count-1     (folded-base signature, k<=1)
   NEAR_END       `[x + N]` with count-1 > N >= count-NEAR_SLACK (k = 2..slack)
   UNKNOWN_SIZE   subscript on a data_fd2_* array whose size we could not parse
@@ -45,6 +45,7 @@ import json
 import os
 import re
 import sys
+import tempfile
 
 NEAR_SLACK = 4  # how far below `count` a constant term still looks folded
 
@@ -163,9 +164,10 @@ def iter_subscripts(code):
             yield m.start(), m.group("name"), " ".join(code[start:i - 1].split())
 
 
-def split_trailing_const(idx, consts=None):
-    """Split `expr + N` / `expr - N` at the *top level* (outside any bracket
-    or paren). Returns (op, N) or (None, None)."""
+def split_const_term(idx, consts=None):
+    """The constant term of `expr + N`, `expr - N` or `N + expr` at the *top
+    level* (outside any bracket or paren), the last one when there are several.
+    Returns (op, N) or (None, None)."""
     depth = 0
     for i in range(len(idx) - 1, -1, -1):
         c = idx[i]
@@ -179,7 +181,10 @@ def split_trailing_const(idx, consts=None):
             if not before or before[-1] in OPS:
                 continue
             tail = eval_const(idx[i + 1:], consts or {})
-            return (c, tail) if tail is not None else (None, None)
+            if tail is not None:
+                return c, tail
+            head = eval_const(before, consts or {})
+            return ("+", head) if head is not None else split_const_term(before, consts)
     return None, None
 
 
@@ -246,9 +251,9 @@ def classify(idx, count, is_ptr, consts=None):
 
     const = eval_const(idx, consts or {})
     if const is not None:
-        return ("OOB_CONST", const) if const >= count else (None, None)
+        return ("OOB_CONST", const) if const < 0 or const >= count else (None, None)
 
-    op, off = split_trailing_const(idx, consts)
+    op, off = split_const_term(idx, consts)
     if op != "+" or off is None:
         return None, None
     if off >= count - 1:
@@ -334,16 +339,13 @@ def selftest():
         print("  [%s] %s: got %r want %r" % ("PASS" if good else "FAIL",
                                              label, got, want))
 
-    here = os.path.dirname(os.path.abspath(__file__))
-
     def run_on(src_text, fname):
-        path = os.path.join(here, fname)
-        open(path, "w", encoding="utf-8").write(src_text)
-        try:
-            d = collect_decls([path], here)
-            return d, scan([path], d, here)
-        finally:
-            os.remove(path)
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, fname)
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(src_text)
+            d = collect_decls([path], folder)
+            return d, scan([path], d, folder)
 
     # 1. declaration parsing across qualifier / type shapes
     d, _ = run_on(
@@ -398,15 +400,19 @@ def selftest():
     check("in bounds +1", classify("i + 1", 30, False)[0], None)
     check("const oob", classify("7", 6, False)[0], "OOB_CONST")
     check("const ok", classify("5", 6, False)[0], None)
+    check("negative const oob", classify("-1", 6, False), ("OOB_CONST", -1))
+    check("constant first", classify("5 + i", 6, False), ("OOB_OFFSET", 5))
+    check("constant first, two terms", classify("5 + i - j", 6, False), ("OOB_OFFSET", 5))
+    check("constant first, in bounds", classify("1 + i", 30, False), (None, None))
     check("near end", classify("i + 28", 30, False)[0], "NEAR_END")
     check("ptr", classify("i", None, True)[0], "POINTER")
     check("unknown", classify("i", None, False)[0], "UNKNOWN_SIZE")
 
     # 3. top-level split must ignore +N nested inside brackets/parens
-    check("nested + ignored", split_trailing_const("a[i + 5]"), (None, None))
-    check("paren + ignored", split_trailing_const("f(i + 5)"), (None, None))
-    check("top-level +", split_trailing_const("rc[x].job_id + 5"), ("+", 5))
-    check("unary + skipped", split_trailing_const("i * +5"), (None, None))
+    check("nested + ignored", split_const_term("a[i + 5]"), (None, None))
+    check("paren + ignored", split_const_term("f(i + 5)"), (None, None))
+    check("top-level +", split_const_term("rc[x].job_id + 5"), ("+", 5))
+    check("unary + skipped", split_const_term("i * +5"), (None, None))
 
     # 4. END-TO-END on the real church-revive bug shape: the subscript sits on
     #    the line AFTER the symbol and the index itself contains brackets.
