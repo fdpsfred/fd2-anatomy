@@ -17,7 +17,7 @@ commit：0b0f442aa
 | 改動後兩個檢查都要以結束碼 0 結束 | repo rebuild_info/verification.md:292-307；run `python tools/data_design/transcribe.py --complete --settled`，約 1 分鐘，failures 0、not settled 0；run `python tools/data_design/renames.py`，3.5 秒，沒有要改的取代、沒有殘留舊名 | 保留 |  |
 | 前者需要 Ghidra，後者不需要；執行時間 | repo tools/data_design/transcribe.py:29-32,317-367；repo tools/data_design/renames.py:291-305；run `python tools/data_design/transcribe.py --complete --settled`，約 1 分鐘，failures 0、not settled 0；run `python tools/data_design/renames.py`，3.5 秒，沒有要改的取代、沒有殘留舊名 | 保留 |  |
 
-## L16-26 11:63da9ece4044
+## L16-26 11:0fe516ad20bc
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -25,7 +25,7 @@ commit：0b0f442aa
 | transcribe.py 的用途 | repo tools/data_design/transcribe.py:6-20,157-200；run `python tools/data_design/transcribe.py --complete --settled`，約 1 分鐘，failures 0、not settled 0 | 保留 |  |
 | renames.py 的用途 | repo tools/data_design/renames.py:1-40；run `python tools/data_design/renames.py`，3.5 秒，沒有要改的取代、沒有殘留舊名 | 保留 |  |
 | ghidra_apply.py 與 GhidraApply.java 的用途 | repo tools/data_design/ghidra_apply.py:5-30；repo tools/data_design/GhidraApply.java:1-13 | 保留 |  |
-| unit.py 的用途，事實快取由其他工具共用 | repo tools/data_design/unit.py:13-45,264-293；repo tools/data_design/transcribe.py:336-347；repo tools/data_design/plan.py:475-477 | 保留 |  |
+| unit.py 的用途，事實快取由 transcribe.py 與 plan.py 共用 | repo tools/data_design/unit.py:13-45,264-293；repo tools/data_design/transcribe.py:336-347；repo tools/data_design/plan.py:475-477 | 修改 | 原寫事實依 Ghidra 狀態共用，沒有說哪些工具使用 |
 | decisions.py 的用途 | repo tools/data_design/decisions.py:1-31；repo tools/data_design/unit.py:215-233,335-338 | 保留 |  |
 | plan.py 的用途，unit.py 讀它的輸出 | repo tools/data_design/plan.py:1-67；repo tools/data_design/unit.py:180-194,220-226,303-305 | 保留 |  |
 | GhidraState.java 印出的內容，tools/emu/ 也使用 | repo tools/data_design/GhidraState.java:1-7,24-69；repo tools/emu/origout.py:24-44 | 保留 |  |

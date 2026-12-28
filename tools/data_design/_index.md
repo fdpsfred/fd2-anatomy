@@ -19,7 +19,7 @@ python tools/data_design/renames.py
 | `transcribe.py` | 檢查逐筆歸類紀錄的 `target` 是否就是資料物件紀錄認領的 src/ 寫法；`--write` 把寫法寫進逐筆歸類紀錄 |
 | `renames.py` | 找出逐筆歸類與函式層級判斷中已經不存在的識別字；`--write` 把同位址改了名的標籤換成新名 |
 | `ghidra_apply.py`、`GhidraApply.java` | 依一份資料物件紀錄與 src/ 的 header，把型別、標籤、引用、全域與函式簽章套用到 Ghidra |
-| `unit.py` | 一個單位的展開、檢查與 commit；取得資料點名事實的快取也在這裡，其他工具都用它 |
+| `unit.py` | 一個單位的展開、檢查與 commit；取得資料點名事實的快取也在這裡，`transcribe.py` 與 `plan.py` 也用它 |
 | `decisions.py` | 決定表（`## 決定`、`## 個別決定`）與 `## 紀錄對應` 之間的格式轉換，由 `unit.py` 使用 |
 | `plan.py` | 依單位清單為每個單位列出候選紀錄與 Ghidra 項目；`unit.py` 的 `expand`、`check`、`commit` 讀它的輸出 |
 | `GhidraState.java` | 回報 Ghidra 目前程式有沒有未存的修改、修改序號與存檔時間；參數 `digest` 另外印出全部引用與 equate 的雜湊（文字快照不含這兩者）。`tools/emu/` 也使用它 |

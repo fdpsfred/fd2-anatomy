@@ -11,16 +11,16 @@ commit：048f8748e
 | 不含 `DLLLOAD.C`，連結的程式自己編譯它 | repo rebuild_info/ail/calling_convention.md | 改成連結 | 原來在這裡重述契約 |
 | 程式庫的內容、目的檔規約在別處 | repo rebuild_info/ail/inventory.md；repo rebuild_info/ail/omf_emit_rules.md | 改成連結 | 原文多處寫函式、資料與模組的數目，與正本重複 |
 
-## L13-27 13:cf4e1b6c3abc
+## L13-27 13:89169108cfca
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 不帶參數依序執行，輸出在 `workspace/ail_extract/`，會覆寫 | repo tools/ail_extract/dump_ghidra_supplements.py；repo tools/ail_extract/dump_ail_set.py；repo tools/ail_extract/pack_libs.py | 修改 | 原來是純文字的示意圖，沒有寫怎麼執行 |
+| 不帶參數依序執行，檔案在 `workspace/ail_extract/`，輸出會覆寫；`FD2.LE`、遊戲檔、`src_pool.py`、`tau.c`、`le_fixups.json` 在別處 | repo tools/ail_extract/dump_ghidra_supplements.py；repo tools/ail_extract/dump_ail_set.py；repo tools/ail_extract/pack_libs.py；repo tools/ail_extract/extract_ail_bytes.py；repo tools/ail_extract/bin_to_omf.py；repo tools/ail_extract/run_test.py | 修改 | 原來是純文字的示意圖，沒有寫怎麼執行，也沒有寫各檔案在哪個資料夾 |
 | 先執行 `parse_le_fixup.py` 產生 `le_fixups.json` | repo tools/program_analysis/data_audit/parse_le_fixup.py；repo tools/ail_extract/bin_to_omf.py；run 把輸出改到暫存資料夾執行 `parse_le_fixup.py`，三個自我檢查通過，內容與現有的檔逐 byte 相同 | 修改 | 補上完整的指令 |
 | 步驟 0：輸入，與七個輸出檔 | repo tools/ail_extract/dump_ghidra_supplements.py；run 把輸出改到暫存資料夾執行，寫出七個檔，與現有的檔逐 byte 相同 | 修改 | 原寫 `raw/*.json` 是 7 個；實際是 `raw/` 六個、`audit/` 一個 |
 | 步驟 1、2、3 的輸入與輸出 | repo tools/ail_extract/dump_ail_set.py；repo tools/ail_extract/extract_ail_bytes.py；repo tools/ail_extract/enumerate_pcrel32_sites.py；run 把輸出改到暫存資料夾依序執行，結果與現有的檔逐 byte 相同 | 修改 | 原寫步驟 3 讀 `ail_code.bin` 並掃描 byte；它讀的是 Ghidra 匯出的指令清單，另外還寫 `pcrel32_summary.json` |
 | 步驟 4 是人工判定，已完成 | run `python tools/ail_extract/list_pending_sites.py`，1395 筆全部有判定 | 保留 | |
-| 步驟 5 的輸入與輸出 | repo tools/ail_extract/bin_to_omf.py；run 把輸出改到暫存資料夾執行 `--mode modules`，六個目的檔與現有的逐 byte 相同 | 修改 | 原來漏了 `rebuild_info/crt/lookup_9.5a.json`，也沒有說明判定檔讀的是 `tools/ail_extract/` 的正本 |
+| 步驟 5 的輸入與輸出 | repo tools/ail_extract/bin_to_omf.py；run 把輸出改到暫存資料夾執行 `--mode modules`，六個目的檔與現有的逐 byte 相同 | 修改 | 原來漏了 `rebuild_info/crt/lookup_9.5a.json`，也沒有說明判定檔讀的是 `tools/ail_extract/` 的正本；rel32 的清單讀的是步驟 0 的 `raw/pcrel32_sites_raw.json`，不讀步驟 3 的輸出 |
 | 步驟 6 的輸入與輸出 | repo tools/ail_extract/pack_libs.py；run `python tools/ail_extract/pack_libs.py`，結束碼 0，六個目的檔、WLIB 沒有錯誤，產生的 `ailv3.lib` 與 `libs/ailv3/ailv3.lib` 逐 byte 相同 | 修改 | 補上 `ailv3.lst` |
 | 步驟 7 的輸入與輸出 | repo tools/ail_extract/gen_ailv3_h.py；run 把輸出改到暫存資料夾執行，結果與 `libs/ailv3/ailv3.h` 逐 byte 相同 | 修改 | 原來在檔案清單中另外寫原型與 `#pragma aux` 的寫法和理由，已刪，見「刪除」 |
 | 步驟 8 的輸入與輸出 | repo tools/ail_extract/run_test.py；repo tools/ail_extract/src_pool.py；run `python tools/ail_extract/run_test.py`，結束碼 0，`BUILD_OK`，`trace.log` 以 `[FINAL]` 結尾 | 修改 | 原來漏了 `src/include/`；遊戲檔原寫只有 `FDMUS`、`FDOTHER`，還要驅動程式與音色庫 |
@@ -48,22 +48,22 @@ commit：0b0f442aa
 | 1395 筆的分類與筆數 | repo tools/ail_extract/ail_fixups_synth.jsonl；run 自寫腳本計數，726、301、124、244，與紀錄相同 | 修改 | 數字沒有改，改寫成看得懂的類別說明 |
 | 244 筆的細節 | repo tools/ail_extract/ail_fixups_midfn.jsonl；run 自寫腳本比對，兩個檔的這 244 筆指令位址相同 | 保留 | |
 
-## L46-52 6:3cbc5fc5440c
+## L46-52 6:d521fdb05fa3
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 三支工具讀寫副本，要自己複製 | repo tools/ail_extract/append_verdict.py；repo tools/ail_extract/list_pending_sites.py；repo tools/ail_extract/carryover_synth_verdicts.py | 修改 | 原來只說 `workspace/` 下是工作副本，沒有說步驟 5 不讀它 |
 | `list_pending_sites.py` 與旗標 | repo tools/ail_extract/list_pending_sites.py；run `python tools/ail_extract/list_pending_sites.py`，Pending 0 | 修改 | 補上旗標 |
 | `append_verdict.py` 一次一筆 | repo tools/ail_extract/append_verdict.py；run `python tools/ail_extract/append_verdict.py --help`，結束碼 0 | 保留 | |
-| `carryover_synth_verdicts.py` 沿用判定與失敗的條件 | repo tools/ail_extract/carryover_synth_verdicts.py | 修改 | 補上什麼時候會失敗 |
+| `carryover_synth_verdicts.py` 沿用判定與失敗的條件 | repo tools/ail_extract/carryover_synth_verdicts.py | 修改 | 補上什麼時候會失敗、更新哪些欄位，以及不處理 `ail_fixups_midfn.jsonl` |
 
-## L58-68 9:57dc0135c54a
+## L58-68 9:39e032eb4534
 
 commit：be492d71e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| `omf_writer.py` 的用途與使用者 | repo tools/ail_extract/omf_writer.py；repo tools/stkdiag/gen_stkdiag.py | 修改 | 補上 `tools/stkdiag/` 也使用 |
+| `omf_writer.py` 的用途與使用者 | repo tools/ail_extract/omf_writer.py；repo tools/stkdiag/gen_stkdiag.py；repo tools/fd2_diff/make_pro_obj.py；repo tools/wgd/blockcov.py | 修改 | 原寫只有 `bin_to_omf.py` 依賴它 |
 | `src_pool.py` 的名單與 `stage()` | repo tools/ail_extract/src_pool.py；repo tools/fd2_build/build_fd2.py；repo tools/snd_kbd_diag/run_sfxdiag.py | 修改 | 原來列出內部的變數與步驟，縮短成用途；符號清單的正本是程式與 `calling_convention.md` |
 | `split_to_objs.py` 只供 `per-item` | repo tools/ail_extract/split_to_objs.py；run 把輸出改到暫存資料夾執行，接著 `bin_to_omf.py --mode per-item` 成功 | 修改 | 補上在哪一步執行 |
 | `per-item` 每個函式、資料各一個目的檔，有例外 | repo tools/ail_extract/bin_to_omf.py；run 把輸出改到暫存資料夾執行，423 個函式與 272 筆資料各一個，其餘 82 筆併在別的資料裡 | 修改 | 原寫每筆資料都各一個 |
@@ -79,13 +79,13 @@ commit：be492d71e
 | 兩個 INI 的 IRQ、DMA 是 −1，表示沒有指定 | repo tools/ail_extract/MDI.INI；repo tools/ail_extract/DIG.INI | 保留 | |
 | 實際的值怎麼決定 | repo rebuild_info/ail/public_api_semantics.md | 改成連結 | 原來連到 `build_quirks.md`，完整的說明在這一份 |
 
-## L81-84 4:6c3afc1be73e
+## L81-84 4:5ed8b777d988
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | `verify_lib.py` 的比對內容、旗標與結束碼 | repo tools/ail_extract/verify_lib.py；run `python tools/ail_extract/verify_lib.py`，結束碼 0，差異 0；run `python tools/ail_extract/verify_lib.py --exe workspace/fd2_build/exe/out/FD2.EXE --map workspace/fd2_build/exe/out/fd2.map`，結束碼 0，80 個呼叫的範圍都相同 | 修改 | 補上旗標與結束碼 |
 | `verify_lib.py` 需要的檔案 | repo tools/ail_extract/verify_lib.py | 修改 | 原寫步驟 0～3 的中間檔與 `le_fixups.json`；程式只讀步驟 0、1 的輸出，fixup 直接從 `FD2.LE` 讀 |
-| `sound_run.py` 的用途、指令、結束碼與需要的檔案 | repo tools/ail_extract/sound_run.py；run `python tools/ail_extract/sound_run.py --exe workspace/fd2_build/exe/out/FD2.EXE --map workspace/fd2_build/exe/out/fd2.map`，結束碼 0，兩邊的音樂與音效驅動程式都安裝成功，256 個跳躍表項目與其他觀察項目都相同 | 修改 | 補上指令；原來列出的觀察項目是內部細節，寫在程式開頭的說明 |
+| `sound_run.py` 的用途、指令、結束碼與需要的檔案、LLVM | repo tools/ail_extract/sound_run.py；repo tools/wgd/dosrun.py；repo tools/wgd/keyinj.py；run `python tools/ail_extract/sound_run.py --exe workspace/fd2_build/exe/out/FD2.EXE --map workspace/fd2_build/exe/out/fd2.map`，結束碼 0，兩邊的音樂與音效驅動程式都安裝成功，256 個跳躍表項目與其他觀察項目都相同 | 修改 | 補上指令；原來列出的觀察項目是內部細節，寫在程式開頭的說明 |
 | 會開視窗，約 8 分鐘 | repo tools/ail_extract/sound_run.py | 修改 | 時間是新增的：每一邊依序執行 90、30、60、60 秒 |
 
 ## L88-97 10:c1846e082de6

@@ -10,7 +10,7 @@
 
 ## 重建的步驟
 
-依序執行。除了註明的以外都不帶參數，寫法是 `python tools/ail_extract/<腳本>`。沒有寫資料夾的輸入與輸出都在 `workspace/ail_extract/` 下，每次執行都覆寫。
+依序執行。除了註明的以外都不帶參數，寫法是 `python tools/ail_extract/<腳本>`。表中沒有寫資料夾的檔案都在 `workspace/ail_extract/` 下，輸出每次執行都覆寫；例外是 `FD2.LE` 與遊戲檔在 `fd2_game_files/`，`src_pool.py` 與 `tau.c` 在 `tools/ail_extract/`，`le_fixups.json` 在 `workspace/data_audit/`。
 
 開始之前先執行一次 `python tools/program_analysis/data_audit/parse_le_fixup.py`，產生步驟 5 要讀的 `workspace/data_audit/le_fixups.json`。
 
@@ -21,7 +21,7 @@
 | 2 | `extract_ail_bytes.py` | `ail_inventory.json`、`FD2.LE` | `ail_code.bin`、`ail_data.bin`、`ail_layout.json` |
 | 3 | `enumerate_pcrel32_sites.py` | `ail_inventory.json`、`raw/pcrel32_sites_raw.json` | `pcrel32_worklist.jsonl`、`pcrel32_summary.json` |
 | 4 | 人工判定，已完成；清單改變時見「人工判定的檔案」 | `pcrel32_worklist.jsonl` | `ail_fixups_synth.jsonl`、`ail_fixups_midfn.jsonl` |
-| 5 | `bin_to_omf.py --mode modules` | 步驟 0～3 的輸出、`tools/ail_extract/` 的兩個判定檔、`le_fixups.json`、`rebuild_info/crt/lookup_9.5a.json`、`FD2.LE` | `objs/` 下六個目的檔 |
+| 5 | `bin_to_omf.py --mode modules` | 步驟 0～2 的輸出、`tools/ail_extract/` 的兩個判定檔、`le_fixups.json`、`rebuild_info/crt/lookup_9.5a.json`、`FD2.LE` | `objs/` 下六個目的檔 |
 | 6 | `pack_libs.py` | `objs/ail_*.obj` | `out/ailv3.lib`、`out/ailv3.lst` |
 | 7 | `gen_ailv3_h.py` | `ail_inventory.json` | `out/ailv3.h` |
 | 8 | `run_test.py` | `out/ailv3.lib`、`out/ailv3.h`、`tau.c`、`src/ail/dllload.c`、`src/include/`、遊戲檔 | 測試程式與執行紀錄，在 `run_stage/` |
@@ -49,7 +49,7 @@
 |---|---|
 | `list_pending_sites.py` | 列出 `pcrel32_worklist.jsonl` 中還沒有判定的項目。`--next [N]` 只列前 N 筆（預設 1），`--snapshot` 另存 `pcrel32_pending.jsonl` |
 | `append_verdict.py` | 加入一筆判定，一次一筆；參數見 `--help` |
-| `carryover_synth_verdicts.py` | 重新執行步驟 0～3 之後，沿用原有的判定，只更新所在函式的名稱與位址。項目或目標有增減、變動，或各類的筆數與腳本中記的不同時失敗 |
+| `carryover_synth_verdicts.py` | 重新執行步驟 0～3 之後，沿用 `ail_fixups_synth.jsonl` 原有的判定，把所在函式與指令的欄位換成新清單的內容；不處理 `ail_fixups_midfn.jsonl`。項目或目標有增減、變動，或各類的筆數與腳本中記的不同時失敗 |
 
 ## 檔案清單
 
@@ -59,7 +59,7 @@
 
 | 檔案 | 用途 |
 |---|---|
-| `omf_writer.py` | 寫出 OMF 目的檔的模組，`bin_to_omf.py` 與 `tools/stkdiag/` 使用 |
+| `omf_writer.py` | 寫出 OMF 目的檔的模組，`bin_to_omf.py`、`tools/stkdiag/`、`tools/fd2_diff/make_pro_obj.py` 與 `tools/wgd/blockcov.py` 使用 |
 | `src_pool.py` | 由 `src/` 定義、程式庫不收的符號名單。`stage()` 供連結程式庫的獨立程式使用：把 `dllload.c` 與標頭複製到工作目錄，並傳回與正式建置相同編譯器、選項的編譯命令 |
 | `split_to_objs.py` | 只供 `per-item` 模式：在步驟 2 之後執行，產生 `ail_obj_grouping.json` |
 | [`ghidra_align_nop.md`](ghidra_align_nop.md) | Ghidra 把函式之間的對齊填充併進函式時的修正步驟 |
@@ -81,7 +81,7 @@
 | 檔案 | 用途 |
 |---|---|
 | `verify_lib.py` | 逐一比對程式庫的函式、資料與引用和原版是否相同。不帶參數時比對 `libs/ailv3/ailv3.lib`，`--lib` 指定別的檔；`--exe` 與 `--map` 比對連結後的執行檔，並加上鎖定的記憶體範圍。結束碼 0 是沒有差異。需要步驟 0、1 的輸出與 `ghidra_snapshot/data.txt`（改過 Ghidra 要先重新匯出） |
-| `sound_run.py` | 開著音效卡執行原版與重建版，對照音效驅動程式的安裝與計時器中斷中的行為。指令是 `python tools/ail_extract/sound_run.py --exe workspace/fd2_build/exe/out/FD2.EXE --map workspace/fd2_build/exe/out/fd2.map`，結束碼 0 是兩邊都正常而且相同。會開 DOSBox-X 視窗，約 8 分鐘；需要的檔案與 `verify_lib.py` 相同，輸出在 `sound_run/` |
+| `sound_run.py` | 開著音效卡執行原版與重建版，對照音效驅動程式的安裝與計時器中斷中的行為。指令是 `python tools/ail_extract/sound_run.py --exe workspace/fd2_build/exe/out/FD2.EXE --map workspace/fd2_build/exe/out/fd2.map`，結束碼 0 是兩邊都正常而且相同。會開 DOSBox-X 視窗，約 8 分鐘；需要的檔案與 `verify_lib.py` 相同，另外需要 LLVM（組譯送鍵程式），輸出在 `sound_run/` |
 
 ### 單元測試
 
