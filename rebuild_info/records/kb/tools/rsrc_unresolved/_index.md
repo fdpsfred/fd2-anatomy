@@ -16,7 +16,7 @@ commit：b7acea758
 | --- | --- | --- | --- |
 | 指令與結束碼 | run `python tools/rsrc_unresolved/verify_dead.py`，exit 0；run `python tools/rsrc_unresolved/test_verify_dead.py`，2 項 OK；repo tools/rsrc_unresolved/verify_dead.py | 修改 | 原來沒有寫指令 |
 | 數字、enum 常數與 TABLES 的編號表會比對，變數與算式只列出來 | repo tools/rsrc_unresolved/verify_dead.py；run `python tools/rsrc_unresolved/test_verify_dead.py`，0x00、0x04、0x2B、0x3D、0x52 等都找得到載入處 | 修改 | 原來的程式不比對 enum 常數，也把三張表寫死；已修正 |
-| 變數的值是固定文字，來自呼叫者 | src src/anim/anicine.c；src src/anim/anispell.c；src src/rsrc/rsrc.c；src src/ui_menu/chintro.c | 修改 | 算式的值由呼叫者逐一核對，都到不了 0x60～0x62 |
+| 變數的值是固定文字，來自呼叫者 | repo src/anim/anicine.c；repo src/anim/anispell.c；repo src/rsrc/rsrc.c；repo src/ui_menu/chintro.c | 修改 | 算式的值由呼叫者逐一核對，都到不了 0x60～0x62 |
 
 ## 刪除
 
