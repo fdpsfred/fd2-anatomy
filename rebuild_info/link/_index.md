@@ -1,42 +1,17 @@
 # rebuild_info/link/
 
-FD2.LE 連結環境的解析：LE binary 靜態 layout、wlink 命令列重建、Watcom Easy OMF-386 格式、
-DOS/4GW bind stub。
+原版執行檔的 LE 模組結構，以及重建版的連結設定與目的檔格式。
 
-## 文件
-
-- `le_layout.md` -- FD2.LE 靜態 layout 唯一正典：LE header 全欄位 + 3 個 object（`_TEXT` /
-  DGROUP / FAR_DATA）的 base / virtual_size / flags + DGROUP 內部排列（CONST -> _DATA -> _BSS
-  -> STACK + cmdline buffer 共用 4K）、object 3 大型 data table 的位址分布、page map / fixup
-  section 統計（含以 Ghidra relocation 表判定位址立即數）、entry point（`_cstart_ @ 0x3C964`）、FD2.EXE 的 10424-byte Watcom DOS bind
-  stub 與 DOS/4GW（含執行時把物件載入到哪裡）、「不能用位址範圍判斷 function 類別」的 interleave 原則、FD2.LE <-> 另一
-  發行版 FD2.EXE 的跨版本 offset 對照
-- `code_coverage.md` -- object 1 的函式涵蓋：全部遊戲程式碼都在遊戲函式內、每條指令都屬於某個
-  函式；不屬於任何函式的每一段 byte 的內容、引用者與判斷；遊戲函式中沒有 fixup 的誤建參考；
-  夾在資料之間、由 lib obj 逐 byte 確認的 CRT 函式（檢查工具 `tools/coverage/`）
-- `wlink_settings.md` -- 實測 `fd2.lnk` directive 與編譯旗標（遊戲檔用 WPP386、`ail/dllload.c` 用 WCC386）的唯一正典：`system
-  dos4g` + `name FD2.EXE` + 顯式列 Miles AIL / CLIB3S / MATH387S / EMU387、`-s`（stack-check）
-  （load-bearing）、`-fpi`（帶進 387 模擬器）兩個旗標政策、math 函式以具名的 CRT 函式呼叫、每條 directive 對 binary 內哪個特徵負責的
-  證據鏈；`system dos4g` 不自動加 C runtime 的結論
-- `omf_386.md` -- Watcom Easy OMF-386 目標檔格式的 quirks（32-bit SEGDEF record type、FIXUPP
-  LOCAT 10-bit offset、32-bit segment 內 4-byte fixup width），讀寫 `.obj` 共用的格式結論
-
-## 結論摘要
-
-| 項目 | 值 |
+| 檔案 | 內容 |
 |---|---|
-| wlink system | `system dos4g`（cstart 內建多 extender 偵測：DOS/4G / Phar Lap 386&#124;DOS / Intel Code Builder）|
-| LE format | `'LE'` signature；page size 4096；71 個 page；3 個 object |
-| 輸出 | `FD2.EXE`（10424-byte Watcom 預設 DOS bind stub + LE 模組）|
-| 模組內部名 | `"f2"`（resident name @ ordinal 0；來自 main `.obj` 的 basename）|
-| Code 區 | obj 1 @ 0x10000，~257 KB，全部 code（function 總數以 Ghidra `get_function_count` 即時取得）|
-| DGROUP | obj 2 @ 0x50000，~22 KB；CONST + _DATA + _BSS + 4 KB STACK（與 cmdline buffer 共用）|
-| FAR_DATA | obj 3 @ 0x60000，~13.5 KB；FD2 大型遊戲 data table（source-level segment rename 推入）|
-| Stack | 4096 byte（原版 `option stack=4K`，比 dos4g 預設 8K 小）；初始 ESP = `0x556B0` |
-| Heap | LE header heap=0；DOS/4GW DPMI INT 31h 動態 alloc |
-| Imports | 0 個 DLL import；全 INT 21h / DPMI / Miles static lib |
-| Resources | 0 個 |
-| Debug info | 0 byte（連結時關掉或事後 `wstrip`）|
-| Watcom 版本 | 9.5a（見 `../crt/fid_match.md`）|
-| Watcom CRT lib | CLIB3S + MATH387S + EMU387（src-only 建置實測不需 GRAPH）|
-| Audio lib | Miles AIL（AIL3DIG + AIL3MDI）static lib |
+| [`le_layout.md`](le_layout.md) | FD2.LE 靜態結構的正本：LE header、三個 object 的位址範圍與內部排列（程式碼、DGROUP、不屬於 DGROUP 的遊戲資料）、stack 與命令列字串的重疊、page map、fixup 統計與判定立即數是不是位址的方法、進入點 `_cstart_`、`FD2.EXE` 的 DOS stub、DOS/4GW 執行時把 object 載入到哪裡，以及 1995 年初版的檔案 offset 對照 |
+| [`code_coverage.md`](code_coverage.md) | 程式碼 object 的函式涵蓋：遊戲程式碼與指令是否都在函式內、不屬於任何函式的每一段 byte 是什麼、函式本體內的非指令 byte，以及沒有直接呼叫的 CRT 函式。檢查工具是 [`tools/coverage/`](../../tools/coverage/_index.md) |
+| [`wlink_settings.md`](wlink_settings.md) | 重建版連結設定與編譯旗標的正本：`fd2.lnk` 每一行的作用與理由、只影響 map 的選項、每個編譯旗標加或不加的理由，以及原版連結設定在執行檔中的證據 |
+| [`omf_386.md`](omf_386.md) | Watcom 9.5a 目的檔（`.obj` 與程式庫模組）的格式：標準 32 位元 OMF 與 Easy OMF-386 的分辨、欄位寬度、FIXUPP，以及求函式大小與比對 FD2.LE 時要注意的地方。寫讀取目的檔的程式之前先看 |
+
+## 相關文件
+
+- 原版的編譯器與編譯選項：[`original_compiler.md`](../original_compiler.md)
+- 原版 CRT 的版本與來源程式庫：[`fid_match.md`](../crt/fid_match.md)
+- 連入的 Miles AIL 音效程式庫：[`inventory.md`](../ail/inventory.md)
+- 執行建置：[`tools/fd2_build/_index.md`](../../tools/fd2_build/_index.md)
