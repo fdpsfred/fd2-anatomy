@@ -10,14 +10,14 @@ commit：392888303
 | 內容編進 replay 建置 `FD2RP.EXE`，以腳本按鍵驅動、在檢查點擷取 | repo tests/play/replay.c；repo tests/play/capture.c；repo tools/fd2_play/build_replay.py:77-100 | 保留 | |
 | 工具、指令與這個關卡能證明什麼 | repo tools/fd2_play/_index.md；repo rebuild_info/verification.md | 改成連結 | 原在本文說明決定論與 `run_all.py`、`compare.py` 等用法，正本在工具的文件與驗證文件 |
 
-## L7-15 9:0e892fc41a03
+## L7-15 9:a6bf9ade552e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 三個程式檔的用途 | repo tests/play/playharn.h；repo tests/play/replay.c；repo tests/play/capture.c | 修改 | 原把各檔的內部步驟與輸出格式寫在索引裡，移到 harness.md |
 | 場景檔的欄位 `script`、`sav`、`jump_chapter`、`oracle` | repo tools/fd2_play/run_play.py:46-88；repo tools/fd2_play/run_all.py:72-84 | 修改 | 原只列 `script` 與 `sav` |
 | golden 只有畫面與狀態兩種檔 | run 列出 tests/play/golden/ 的全部檔案；repo tools/fd2_play/compare.py:39 | 保留 | |
-| 函式名單只由合併佇列寫入 | repo tools/fd2_play/golden_cov.py；run 比對 5 份名單的 sha256 與場景現在的內容，全部相同 | 保留 | |
+| 函式名單只由合併佇列寫入，規則在 usage.md | repo tools/fd2_play/usage.md；repo tools/fd2_play/golden_cov.py；run 比對 5 份名單的 sha256 與場景現在的內容，全部相同 | 保留 | |
 
 ## L17-17 1:de0eed2fbfcf
 
@@ -35,6 +35,14 @@ commit：392888303
 | `continue_load` 擷取選單三個選項、戰場與系統選單 | repo tests/play/scenarios/continue_load.json；run 以 `fb2png.py` 看五張畫面 | 修改 | 原只寫載入內建存檔，補上前三張與最後一張的內容 |
 | `combat_move` 在空地上開系統選單 | repo tests/play/scenarios/combat_move.json；src src/ui_menu/menu.c:246-262 fd2_game_main_loop；run 以 `fb2png.py` 看五張畫面，最後一張是有 END 的系統選單 | 修改 | 原寫「開動作選單」；游標所在的格子沒有單位，開的是系統選單 |
 | `combat_attack` 攻擊前後，固定種子並比對公式 | repo tests/play/scenarios/combat_attack.json；run `python tools/fd2_play/expect.py --scenario combat_attack`，預算與實際都是 12 | 修改 | 原在索引列出種子、單位編號與傷害，這些寫在場景檔內 |
+
+## L30-32 3:df96f4d8fb32
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| `bootdown` 的畫面與 `boot` 的 golden 不同 | repo tests/play/scenarios/bootdown.json；run `python tools/fd2_play/run_play.py --scenario bootdown` 後 `python tools/fd2_play/compare.py --scenario bootdown --against tests/play/golden/boot`，結束碼 1，畫面有 41335 個像素不同 | 保留 | |
+| `atk_probe` 擷取選單位到選目標的畫面 | repo tests/play/scenarios/atk_probe.json；run `python tools/fd2_play/run_play.py --scenario atk_probe`，看過擷取的畫面：游標移到單位、移動後的動作選單、游標在敵人上 | 保留 | |
+| `ch05_jump` 載入第 5 章的戰場 | repo tests/play/scenarios/ch05_jump.json；run `python tools/fd2_play/run_play.py --scenario ch05_jump`，狀態檔的 chapter_id 是 4，畫面是戰場與系統選單 | 修改 | 原來的場景表漏了這一個 |
 
 ## L34-34 1:c32f1147c741
 
