@@ -13135,8 +13135,8 @@ fd2_chapter_event_handler_02__ch1_dialog_with_state @ 0x3431D
      chapter 1 turn event, turn 5, phase 0 (the TEAM_ENEMY turn is
      about to start).
 
-The pirate reinforcements arrive at the lower left (walkthrough: at the
-end of the player's turn 5 the pirate leader appears with four men in
+The 盜賊 reinforcements arrive at the lower left (walkthrough: at the
+end of the player's turn 5 the 盜賊頭目 appears with four 盜賊 in
 the lower-left corner). In order:
   - pan the view window to tile origin (0, 0x10), the left map edge;
   - place the units of spawn group 5 with the appear effect; in the

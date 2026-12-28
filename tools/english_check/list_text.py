@@ -21,7 +21,7 @@ OUT = ec.WORKSPACE / "english_check_list"
 MARKS = re.compile(r"(?m)^[ \t]*(?:/\*+|//+|\*(?!/))|\*+/|[-=]{4,}")   # comment marks, line stars, rules
 CALLERS = re.compile(r"\n+Callers:.*\Z", re.S)                     # the caller list of a plate
 LOADER = re.compile(r"fix_off32_\w+|fixup to -> \w+")              # written by the LE loader
-ESCAPE = re.compile(r"\\.")                                        # in a string: \n and so on
+ESCAPE = re.compile(r"\\(?:x[0-9A-Fa-f]+|.)")                      # in a string: \n, \xAB and so on
 IDENT = re.compile(r"(?<!\w)[A-Za-z_]\w*")
 
 
@@ -60,7 +60,7 @@ def collect(src: Path, texts: list[tuple[str, str, str]]) -> tuple[dict[str, str
             if seg.strip() or seg.count("\n") > 1:
                 add(comments, block, place)
                 block = ""
-            for m in IDENT.finditer(ESCAPE.sub("  ", seg) if kind in ("string", "char") else seg):
+            for m in IDENT.finditer(ESCAPE.sub(lambda e: " " * len(e.group()), seg) if kind in ("string", "char") else seg):
                 names.setdefault(m.group(), at(a + m.start()))
         add(comments, block, place)
     for kind, where, text in texts:

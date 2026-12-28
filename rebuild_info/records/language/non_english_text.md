@@ -1,6 +1,6 @@
 # src/ 與 Ghidra 中英文以外的文字
 
-規定的正本是 [`src_conventions.md`](../../src_conventions.md)「真相來源與語言」。判斷者：agent，全部逐筆讀過：約 7800 個名稱、6300 則註解、1261 段放行的中文（相同文字與上下文只算一段）、737 個 src/ 字串常數。除了本文列出的，每一筆都是英文。
+規定的正本是 [`src_conventions.md`](../../src_conventions.md)「真相來源與語言」。判斷者：agent，下述範圍的每一筆都讀過，沒有抽查；本文沒有列出的名稱與註解都是英文。
 
 ## 判斷的範圍
 
@@ -24,14 +24,14 @@
 
 | 寫法 | 理由 |
 | --- | --- |
-| bandits、pirates | 劇情中的統稱（強盜、海盜），對照表沒有這個名詞；指某個出場群組的盜賊時寫盜賊 |
+| bandits | 劇情中的統稱（強盜），對照表沒有這個名詞；指某個出場群組的盜賊時寫盜賊 |
 | villagers | 男村民、女村民兩種單位的統稱 |
 | the three dragons、dragons | 火龍、雷龍、暗黑龍的統稱 |
 | kingdom soldiers、kingdom troops、royal garrison、royal-army squad captain | 描述所屬軍隊或職務的一般名詞，不是指某一種單位 |
 | the king's pardon、the princess's pardon、the king | 轉述對話內容的稱謂，不是用來指出哪一筆角色或單位 |
 | mercenary band | 主角一行人的統稱 |
 | mech reinforcements、mech units | 機甲突擊兵、機甲射手等的統稱 |
-| teleport effect、teleport destination、teleport test | 指移動效果本身；同時包含法術傳送術與道具傳送法杖 |
+| teleport effect、teleport test、teleport destination | 描述效果種類、它的檢查與目的地的一般名詞，不是用來指出哪一個法術或道具；法術與道具都能產生這個效果 |
 | heal、fire、silence、recover、diamond 等 | 一般動詞或名詞，與法術同字但不指那個法術 |
 | spears、lances、war hammers | 武器的分類，不是單一道具 |
 | earthquake（第 25 章的畫面震動與它的音效） | 指劇情中的地震；指法術時寫碎岩術、地震術、裂地術 |
