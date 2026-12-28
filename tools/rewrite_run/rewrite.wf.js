@@ -196,7 +196,7 @@ ${COMMON}
 }
 
 function milestonePrompt(k) {
-  return `FD2 專案第 3 階段里程碑（已合併 ${k} 個單位）。在主工作目錄依 rebuild_info/verification.md「里程碑」一節執行：區塊涵蓋率版跑全部案例並以 merge-lists 整份重寫區塊涵蓋名單、完整案例集用正式建置只跑重建版（原版取共用快取）、golden 與單元測試整套跑、golden 函式名單整份重新產生並 commit。發現的差異依差異處理流程查到函式為止並寫在 message。${COMMON}
+  return `FD2 專案第 3 階段里程碑（已合併 ${k} 個單位）。在主工作目錄依 rebuild_info/verification.md「里程碑」一節執行：區塊涵蓋率版跑全部案例並以 merge-lists 整份重寫區塊涵蓋名單、static_only.py check 核對「只做靜態 review」清單、完整案例集用正式建置只跑重建版（原版取共用快取）、golden 與單元測試整套跑、golden 函式名單整份重新產生並 commit。發現的差異依差異處理流程查到函式為止並寫在 message。${COMMON}
 回傳 status=done（全部通過）或 failed（有差異）。`
 }
 

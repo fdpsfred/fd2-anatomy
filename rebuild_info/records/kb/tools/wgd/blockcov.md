@@ -33,14 +33,14 @@ commit：631082835
 | `verify` 的結束碼、`verify.json` 與 `timing_<案例>.json` | repo tools/wgd/blockcov.py | 修改 | 原來沒寫輸出與結束碼 |
 | `timing` 量測時不要有其他重負載 | run `python tools/wgd/blockcov.py timing ch01_new_game --rounds 2` 在有其他工作時執行，區塊涵蓋率版兩輪是 40.5 與 74.8 秒 | 修改 | 新增的注意事項 |
 
-## L21-21 1:5020acf5924e
+## L21-21 1:1e277a89a629
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 程式碼逐 byte 相同，只有指向資料的 fixup 不同 | run 對兩支建置呼叫 `check_text`，7532 個 fixup 位置相同，移動的只指向 `YI` 與 `_BSS` | 保留 | |
 | `XI` 多 6 byte，`YI` 與 `_BSS` 後移，`STACK` 不一定 | run 比較兩份 map：`XI` 48 變 54 byte，`YI` 後移 6，`_BSS` 後移 8，`STACK` 都在 0x7B40；commit 3bb0199de | 修改 | 原寫 `STACK` 也後移；目前的建置沒有移動，因為對齊的空隙吸收了多出的 byte |
 | 程式碼物件可能高一個分頁，資料物件在它之後時跟著後移 | repo tools/wgd/blockcov.py；run 兩支 EXE 的表長 0xE33D 與 0xE466，差 0x129 byte | 保留 | |
-| 遊戲時間相同，或相差 1 tick 左右 | run 同一份 src/ 的 12 個案例比較兩邊的 `done_tick`，7 個相同、5 個多 1；commit 3bb0199de | 修改 | 原寫「可能多 1 tick 左右」；紀錄中也有少 2 tick 的案例，所以改成「相差」 |
+| 遊戲時間相同，或相差一兩個 tick | run 同一份 src/ 的 12 個案例比較兩邊的 `done_tick`，7 個相同、5 個多 1；commit 3bb0199de | 修改 | 原寫「可能多 1 tick 左右」；紀錄中 `ch10_macro_1` 少 2 tick，所以寫成「相差一兩個」 |
 | 牆鐘約慢兩成 | commit 71c651e6b | 保留 | |
 | 里程碑另以正式建置跑一次完整案例集 | repo rebuild_info/verification.md | 改成連結 | 補上理由（只在這些差異下才顯現的錯誤）與正本的連結 |
 

@@ -18,7 +18,7 @@ python tools/wgd/blockcov.py timing 案例 [--rounds 2]       # 先 build，再�
 - `blocks.json` 的 `functions` 是進入過（入口區塊執行過）的函式，`partial` 是其中只執行了部分區塊的，`hits` 是執行過的區塊位址。
 - `verify` 的結果另寫到 `workspace/wgd/blockcov/verify.json`；有案例跑不完、讀不出位元圖、與原版不一致或與名單不同時，結束碼是 1，還沒有名單的案例不因此算失敗。`timing` 一次只跑一個，結果另寫到同一處的 `timing_<案例>.json`；量測時不要有其他重負載。
 
-**與正式建置的差異**：程式碼逐 byte 相同，只有指向資料的 fixup 不同；`XI` 初始化表多 6 byte，使 `YI` 與 `_BSS` 後移（`STACK` 只有在這幾個 byte 跨過它的對齊邊界時才後移）；程式碼物件在記憶體中可能高一個分頁，資料物件在程式碼物件之後時跟著後移（見「載入的位置」）；同一個案例的遊戲時間與正式建置相同，或相差 1 個 BIOS tick 左右；牆鐘約慢兩成。只在這些差異下才顯現的錯誤要靠正式建置抓，所以里程碑另以正式建置跑一次完整案例集（[`verification.md`](../../rebuild_info/verification.md)「里程碑」）。
+**與正式建置的差異**：程式碼逐 byte 相同，只有指向資料的 fixup 不同；`XI` 初始化表多 6 byte，使 `YI` 與 `_BSS` 後移（`STACK` 只有在這幾個 byte 跨過它的對齊邊界時才後移）；程式碼物件在記憶體中可能高一個分頁，資料物件在程式碼物件之後時跟著後移（見「載入的位置」）；同一個案例的遊戲時間與正式建置相同，或相差一兩個 BIOS tick；牆鐘約慢兩成。只在這些差異下才顯現的錯誤要靠正式建置抓，所以里程碑另以正式建置跑一次完整案例集（[`verification.md`](../../rebuild_info/verification.md)「里程碑」）。
 
 ### 建置被拒時
 
