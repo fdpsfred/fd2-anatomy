@@ -11,8 +11,8 @@
  *   - g_dlg_blit_last_dst   : the background blit dst == the buf passed to the
  *                             panel (so a caller's computed screen offset is
  *                             recoverable as g_dlg_blit_last_dst).
- *   - g_rle_blit_log_*      : digit glyphs; the panel renders the sleep
- *                             indicator (status_flags_block[0]) first, so the
+ *   - g_rle_blit_log_*      : digit glyphs; the panel renders the level
+ *                             (runtime_char.level) first, so the
  *                             selected char's slot is recoverable from it.
  *
  * Every offset-table slot points at one shared safe sprite (a valid, bounded,

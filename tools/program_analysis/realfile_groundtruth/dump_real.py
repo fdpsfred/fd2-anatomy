@@ -94,8 +94,8 @@ def dump_sav():
         "sfx_enabled_30D4": data[0x30D4],
         "stored_checksum_59C7": u32(data, 0x59C7),
     }
-    # saved runtime_char records at 0x12A3, 0x50 stride; portrait_id at +0x07
-    f["roster_portrait_ids"] = [data[0x12A3 + k * 0x50 + 0x07] for k in range(8)]
+    # saved runtime_char records at 0x12A3, 0x50 stride; form_id at +0x07
+    f["roster_form_ids"] = [data[0x12A3 + k * 0x50 + 0x07] for k in range(8)]
     return f
 
 

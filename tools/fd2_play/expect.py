@@ -73,8 +73,8 @@ OFF_HP = 0x40
 OFF_HP_MAX = 0x42
 OFF_AP = 0x48
 OFF_DP = 0x4A
-OFF_HIT = 0x4C          # dx_current = attacker hit stat
-OFF_EVADE = 0x4E        # stat4_current = defender evade stat
+OFF_HIT = 0x4C          # runtime_char.hit of the attacker
+OFF_EVADE = 0x4E        # runtime_char.evade of the defender
 
 ST_HDR_WORDS = 16
 ST_SEED_WORD = 11       # header[11] = rng_seed

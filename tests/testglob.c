@@ -129,7 +129,7 @@ void AIL_start_sample(HSAMPLE sample) { (void)sample; g_ail_start_sample_calls++
  * fd2_chapter_10_end copies each 11-byte table into an on-stack placement block
  * and places chars 0..0xA at those tiles. X/Y are battle-tile coords; chapter
  * 10 has no facing table (the handler writes the inline fixed facing value 2
- * into sprite_state[1] for every placed char). */
+ * into runtime_char.facing of every placed char). */
 /* data_fd2_chapter_ch10_end_scene_char_pos_x_table now has its real const
  * definition in src/table/chtab.c (emitted), so no stand-in here. */
 /* data_fd2_chapter_ch10_end_scene_char_pos_y_table now has its real const
