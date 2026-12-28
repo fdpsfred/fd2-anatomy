@@ -14,10 +14,10 @@ is moved, in the copy, to its own source file (own_file_split), as the wrapped o
      and the declarations the asm versions need are inserted (see EDITS);
   3. tools/fd2_build/build_fd2.py builds the copy (its SRC / output paths / CF are
      redirected; flags = production CF, plus -DFD2_PORTABLE_C for variant "c") with a
-     wlink map, and the LE module is cut out of the MZ bind stub (as proto_build_with_map.py).
+     wlink map, and the LE module is cut out of the MZ bind stub.
 
 The asm bodies are transcribed from the original FD2.LE disassembly (Ghidra) instruction by
-instruction; whether they match is checked afterwards (proto_asmalign_insncmp.java), not
+instruction; whether they match is checked afterwards (tools/asm_align/), not
 assumed here.
 
 Output: workspace/src_ghidra_refine/asmalign/build_<variant>/out/{FD2.EXE,FD2.LE,fd2.map}
@@ -122,7 +122,7 @@ RLE = [
     # JA Tint: the 9.5a inline assembler encodes every forward Jcc as short (near /
     # near ptr are ignored) and Tint is out of short range, so the near form 0F 87 rel32 is
     # written as bytes; rel32 = the original's 0x4E772 - 0x4E688 (the instructions in
-    # between have the original lengths -- checked by proto_asmalign_insncmp.java).
+    # between have the original lengths -- checked by tools/asm_align/).
     # JZ Pass / JMP short Sil: the targets are in later bursts (labels are local to a burst)
     # -> 74 rel8 / EB rel8 with the original's 0x4E68C - 0x4E67E and 0x4E6FB - 0x4E68C.
     "cmp eax,-1", "db 74h,0eh", "cmp ax,0ffh", "db 0fh,87h,0eah,0,0,0", "mov ah,al",

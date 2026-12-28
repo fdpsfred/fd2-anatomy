@@ -4,5 +4,4 @@ tools/ail_extract/run_test.py	AIL 函式庫抽取的一次性驗證：建置並�
 tools/snd_kbd_diag/run_sfxdiag.py	音效與鍵盤問題調查的一次性診斷：錄下一段音效確認真的有聲音，日常的建置、測試與差分流程不呼叫它
 tools/src_ghidra_refine/proto_asmalign_probe.py	試做腳本：探測建置的編譯器對手寫組語寫法的輸出，正式工具是 tools/asm_align/，日常的建置、測試與差分流程不呼叫它
 tools/src_ghidra_refine/proto_asmalign_tailmerge_probe.py	試做腳本：量測建置的編譯器的尾端合併條件，正式工具是 tools/asm_align/，日常的建置、測試與差分流程不呼叫它
-tools/src_ghidra_refine/proto_autotype_race.py	試做腳本：重現 DOSBox-X autotype 的競爭，正式送鍵工具是 tools/wgd/，日常的建置、測試與差分流程不呼叫它
 tools/src_ghidra_refine/proto_keyinj_run.py	試做腳本：送鍵 TSR 的試做執行器，正式版是 tools/wgd/，日常的建置、測試與差分流程不呼叫它
