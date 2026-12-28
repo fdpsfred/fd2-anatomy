@@ -50,13 +50,24 @@ commit：392888303
 | `--only` 用章號，不給就是 30 章 | repo tools/fd2_play/gen_battle_saves.py:229-246；repo tools/fd2_diff/verify_battle_saves.py:153-163 | 保留 | |
 | 兩支都用 `FD2RP.EXE`，產生時可加 `--build` | repo tools/fd2_play/run_play.py:40；repo tools/fd2_play/gen_battle_saves.py:235-236；repo tools/fd2_diff/verify_battle_saves.py:66-75 | 修改 | 新增：原文沒有說執行前要先有這個建置 |
 
-## L53-55 3:ffbc0b10e82d
+## L42-48 7:ba20de098635
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
+| 產生的指令、起點與輸出位置，不覆寫這裡的檔案 | run `python tools/fd2_play/gen_battle_saves.py --build`，exit 0，30/30 ok；repo tools/fd2_play/gen_battle_saves.py:52-59,163-219 | 修改 | 新增指令與輸出位置；原文只寫程式名稱 |
+| 做法見工具的說明 | repo tools/fd2_play/_index.md | 改成連結 | 原文逐步描述選單操作 |
+| 驗證的指令，30 章全部一致 | run `python tools/fd2_diff/verify_battle_saves.py --dir tests/saves/battle`，exit 0，30/30 ok，每章的狀態全域與堆積區塊都沒有差異 | 保留 | |
+| 結果與畫面對照圖的位置，左邊重建版、右邊原版；`--dir` 換資料夾 | repo tools/fd2_diff/verify_battle_saves.py:49,114-117,143,155 | 修改 | 新增輸出位置、左右哪一邊與 `--dir`；原文只說會輸出對照圖 |
+
+## L53-61 7:b678055c1dab
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 少則差幾個 byte，多則近一千個，其餘內容相同 | run `python tools/fd2_play/gen_battle_saves.py --build` 後以自寫腳本與版控的 30 組檔案逐 byte 比對：24 章不同，差 4～967 bytes，全部落在下列兩處與檢查碼，另外 6 章與 30 份按鍵紀錄完全相同 | 修改 | 原寫只有第 26、29、30 章各有兩個值不同，那只對當時的建置成立 |
 | 存檔固定寫出 0x8A3 bytes 的章節戰場設定 | ghidra 0x19FE9-0x19FF5 fd2_field_menu_status_save_load_quit_dispatch；src src/ui_menu/menufld.c:305-307 fd2_field_menu_status_save_load_quit_dispatch | 修改 | 原寫「地形事件表段」；這一段是整份章節戰場設定（回合事件、踩格事件、撿拾、出場單位） |
-| 多數章節載入的設定比較短，超出的部分不是載入寫入的 | run 自寫腳本由 `FDFIELD.DAT` 算出 30 章的大小，只有第 15、21、27 章剛好是 0x8A3，其餘是 937～2107 bytes；src src/rsrc/rsrc.c:59-66 fd2_load_dat_resource | 修改 | 說明成記憶體中接在後面的內容；刪掉第 26、29、30 章各有兩個值不同這種只對某次建置成立的數字 |
-| 不影響差分 | repo tools/fd2_diff/verify_battle_saves.py:125-145 | 保留 | |
+| 多數章節載入的設定比較短，超出的部分不是載入寫入的 | run 自寫腳本由 `FDFIELD.DAT` 算出 30 章的大小，只有第 15、21、27 章剛好是 0x8A3，其餘是 937～2107 bytes；src src/rsrc/rsrc.c:59-66 fd2_load_dat_resource | 保留 | |
+| 第 1 章索爾的座標與小圖編號加入隊伍時沒有填值，進戰場時才填 | ghidra 0x11337-0x1144C fd2_init_runtime_char_from_base_growth；src src/rsrc/rsrc.c:432-435 fd2_load_chapter_battle_data；run 比對重新產生的第 1 章存檔，隊伍名單只有 `+0x8A3`～`+0x8A5` 不同，戰場角色陣列中的索爾相同 | 修改 | 新增：原文沒有提到這一處 |
+| 不影響差分 | repo tools/fd2_diff/verify_battle_saves.py | 保留 | |
 
 ## 刪除
 

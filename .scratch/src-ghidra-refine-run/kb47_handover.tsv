@@ -1,5 +1,5 @@
 id	doc	source	text	conclusion
-K-73	tests/saves/_index.md	kb39_followups.tsv n=73	第 35 行附近的「劇情章／戰鬥章」是舊稱，改成「有城鎮／沒有城鎮」；tests/wgd/_index.md、tools/wgd/schedules.md、tools/src_ghidra_refine/_index.md 也有。	
+K-73	tests/saves/_index.md	kb39_followups.tsv n=73	第 35 行附近的「劇情章／戰鬥章」是舊稱，改成「有城鎮／沒有城鎮」；tests/wgd/_index.md、tools/wgd/schedules.md、tools/src_ghidra_refine/_index.md 也有。	成立，本文件部分已處理：「劇情章／戰鬥章」改成有沒有城鎮，並依 FD2.LE 的 data_fd2_chapter_no_town_flag_table 列出沒有城鎮的是第 23～25、28～30 章；其他文件的同一舊稱列在回報第 4 項。
 K-73	tests/wgd/_index.md	kb39_followups.tsv n=73	第 35 行附近的「劇情章／戰鬥章」是舊稱，改成「有城鎮／沒有城鎮」；tests/wgd/_index.md、tools/wgd/schedules.md、tools/src_ghidra_refine/_index.md 也有。	已改：tests/wgd/_index.md 與新文件 case_values.md 用「有城鎮的章／沒有城鎮的章」，依 data_fd2_chapter_no_town_flag_table（0x526B9）；同資料夾的 town.tsv 註解與說明欄仍是 story／battle chapter，因為 tools/wgd/town.py 產生的排程註解用同樣的字，要一起改
 K-73	tools/wgd/schedules.md	kb39_followups.tsv n=73	第 35 行附近的「劇情章／戰鬥章」是舊稱，改成「有城鎮／沒有城鎮」；tests/wgd/_index.md、tools/wgd/schedules.md、tools/src_ghidra_refine/_index.md 也有。	tools/wgd/schedules.md 已改：「劇情章／戰鬥章」改成「有城鎮的章／沒有城鎮的章」，依 data_fd2_chapter_no_town_flag_table（0x526B9，CH23～25、CH28～30 為 1）；story／battle 是 town.py 輸出與 town.tsv 的代號，文件中加了對照，程式不改名。
 K-73	tools/src_ghidra_refine/_index.md	kb39_followups.tsv n=73	第 35 行附近的「劇情章／戰鬥章」是舊稱，改成「有城鎮／沒有城鎮」；tests/wgd/_index.md、tools/wgd/schedules.md、tools/src_ghidra_refine/_index.md 也有。	
