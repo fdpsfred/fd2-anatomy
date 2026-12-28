@@ -79,7 +79,7 @@ def collect_fresh(out_dir: Path) -> list[str]:
     """Empties out_dir, enumerates the universe into out_dir/universe, runs FrameFacts.java into
     out_dir and returns the universe check failures. out_dir must be inside workspace/."""
     out_dir = out_dir.resolve()
-    if not out_dir.is_relative_to(WORKSPACE):
+    if WORKSPACE not in out_dir.parents:
         raise ValueError(f"output directory must be inside {WORKSPACE}: {out_dir}")
     shutil.rmtree(out_dir, ignore_errors=True)
     udir = out_dir / "universe"

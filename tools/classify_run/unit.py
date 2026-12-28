@@ -281,7 +281,7 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--work", type=Path, default=WORK, help="working directory inside workspace/ (tests)")
     a = ap.parse_args(argv)
     repo, work = a.repo.resolve(), a.work.resolve()
-    if not work.is_relative_to(REPO / "workspace"):
+    if REPO / "workspace" not in work.parents:
         raise SystemExit(f"--work must be inside {REPO / 'workspace'}: {work}")
     if a.cmd == "done":
         for u in committed_units(repo):

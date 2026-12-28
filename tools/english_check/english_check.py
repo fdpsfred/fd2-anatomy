@@ -298,7 +298,7 @@ def post_script(args: str, program: str = PROGRAM, timeout: int = 3600, script: 
 def prepare_out(out_dir: Path) -> Path:
     """out_dir resolved against the repo, checked to be inside workspace/, emptied and created."""
     out_dir = (REPO / out_dir).resolve()
-    if not out_dir.is_relative_to(WORKSPACE):
+    if WORKSPACE not in out_dir.parents:
         raise ValueError(f"output directory must be inside {WORKSPACE}: {out_dir}")
     shutil.rmtree(out_dir, ignore_errors=True)
     out_dir.mkdir(parents=True)

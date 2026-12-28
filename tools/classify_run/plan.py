@@ -68,7 +68,7 @@ def plan(out: Path, after_vocabulary: bool = False, more_groups=None,
     renames, retired: the rename log and the retired log of tools/rewrite_run/rename_log.py (read
     from the checkout when None; tests pass their own)."""
     out = out.resolve()
-    if not out.is_relative_to(REPO / "workspace"):
+    if REPO / "workspace" not in out.parents:
         raise SystemExit(f"--out must be inside {REPO / 'workspace'}: {out}")
     shutil.rmtree(out, ignore_errors=True)
     rc_out = out / "rollcall"

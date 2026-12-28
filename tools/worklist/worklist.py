@@ -92,7 +92,7 @@ def collect_fresh(out: Path) -> tuple[list[str], list[str], str]:
     each enumerating its own universe. Returns their universe check failures and the evidence
     script's summary line. out must be inside workspace/."""
     out = out.resolve()
-    if not out.is_relative_to(WORKSPACE):
+    if WORKSPACE not in out.parents:
         raise ValueError(f"output directory must be inside {WORKSPACE}: {out}")
     shutil.rmtree(out, ignore_errors=True)
     ffails = frame.collect_fresh(out / "frame")

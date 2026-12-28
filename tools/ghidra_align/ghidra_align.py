@@ -65,7 +65,7 @@ def collect(out_dir: Path, only: list[str] | None = None, data_only: bool = Fals
     """Empties out_dir (which must be inside workspace/), then fills it with the facts of
     AlignFacts.java (data_only: DATA_FACT_FILES alone, without decompiling). Raises when the script did not run on FD2.LE or did not complete."""
     out_dir = out_dir.resolve()
-    if not out_dir.is_relative_to(WORKSPACE):
+    if WORKSPACE not in out_dir.parents:
         raise ValueError(f"output directory must be inside {WORKSPACE}: {out_dir}")
     if only is not None and (not only or any(not n or "," in n or " " in n for n in only)):
         raise ValueError(f"bad function list: {only}")

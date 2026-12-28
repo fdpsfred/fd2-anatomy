@@ -74,7 +74,7 @@ def post_script(args: str, program: str = universe.PROGRAM, timeout: int = 900) 
 
 def inside_workspace(d: Path) -> Path:
     d = d.resolve()
-    if not d.is_relative_to(WORKSPACE):
+    if WORKSPACE not in d.parents:
         raise ValueError(f"output directory must be inside {WORKSPACE}: {d}")
     return d
 

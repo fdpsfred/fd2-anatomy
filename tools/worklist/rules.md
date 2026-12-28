@@ -8,7 +8,7 @@
 
 | 理由（`units.tsv` 的 `reasons`） | 併在一起的函式 |
 | --- | --- |
-| `fragment:<片段>` | 帶著框架被進入的片段（定義見 [`tools/frame/`](../frame/_index.md) 的檢查 3）與所有走到它入口的函式 |
+| `fragment:<片段>` | 帶著框架被進入的片段（定義見 [`tools/frame/rules.md`](../frame/rules.md#片段)）與所有走到它入口的函式 |
 | `ani` | ANI 解碼的分派函式 `fd2_ani_decoder_decode_frame_bytes` 與它的間接呼叫的全部候選目標。分派函式把串流游標放在 ESI，每個處理函式都讀取並推進同一個 ESI |
 | `group:<函式,…>` | `--group` 指定的函式 |
 | `cycle` | 呼叫圖上互相可達的單位。成環的邊列在上下文的「edges inside the unit」。環可能要靠 `indirect` 的候選才成立，例如 `fd2_process_battle_drop_entries` 在 0x1AC1A 經表呼叫章節事件處理函式，其中四個又直接呼叫它 |

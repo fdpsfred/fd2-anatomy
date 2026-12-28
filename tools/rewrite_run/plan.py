@@ -440,7 +440,7 @@ def plan(out: Path, records: Path = RECORDS, occ: Occurrences | None = None,
          stage1: dict | None = None) -> dict:
     """occ, stage1: already collected inputs (tests); otherwise collected afresh."""
     out = out.resolve()
-    if not out.is_relative_to(WORKSPACE):
+    if WORKSPACE not in out.parents:
         raise SystemExit(f"--out must be inside {WORKSPACE}: {out}")
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)

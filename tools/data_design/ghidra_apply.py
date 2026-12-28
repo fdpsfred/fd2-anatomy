@@ -104,7 +104,7 @@ def src_at(rev: str, dst: Path, repo: Path = REPO) -> Path:
     """The .c and .h files of src/ as committed in rev, written under dst (inside workspace/);
     returns dst/src."""
     dst = dst.resolve()
-    if not dst.is_relative_to(WORKSPACE):
+    if WORKSPACE not in dst.parents:
         raise ValueError(f"the src/ of a revision is written inside {WORKSPACE}: {dst}")
     r = subprocess.run(["git", "-C", str(repo), "rev-parse", "--verify", "-q", f"{rev}^{{commit}}"],
                        capture_output=True, text=True)
@@ -609,7 +609,7 @@ def run_unit(unit: str, base_rev: str, dry: bool, work: Path = WORK, repo: Path 
     if not rec.is_file():
         raise SystemExit(f"no record {rec}")
     d = work.resolve() / unit
-    if not d.is_relative_to(WORKSPACE):
+    if WORKSPACE not in d.parents:
         raise SystemExit(f"the output directory must be inside {WORKSPACE}: {d}")
     shutil.rmtree(d, ignore_errors=True)
     base_root = src_at(base_rev, d / "base", repo)

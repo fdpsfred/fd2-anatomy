@@ -123,7 +123,7 @@ def run_facts(out_dir: Path) -> str:
     """Runs RollcallFacts.java into out_dir (emptied first, inside workspace/); returns its summary
     line. Raises when the script did not run on FD2.LE, did not complete or wrote no fact file."""
     out_dir = out_dir.resolve()
-    if not out_dir.is_relative_to(WORKSPACE):
+    if WORKSPACE not in out_dir.parents:
         raise ValueError(f"output directory must be inside {WORKSPACE}: {out_dir}")
     shutil.rmtree(out_dir, ignore_errors=True)
     resp = post_script(out_dir.as_posix())
@@ -144,7 +144,7 @@ def collect_fresh(out: Path) -> tuple[list[str], str, str]:
     """Empties out, collects tools/evidence/ into out/evidence (with its own fresh universe) and
     RollcallFacts.java into out/facts. Returns the universe check failures and both summaries."""
     out = out.resolve()
-    if not out.is_relative_to(WORKSPACE):
+    if WORKSPACE not in out.parents:
         raise ValueError(f"output directory must be inside {WORKSPACE}: {out}")
     shutil.rmtree(out, ignore_errors=True)
     efails, esummary = evidence.collect_fresh(out / "evidence")
