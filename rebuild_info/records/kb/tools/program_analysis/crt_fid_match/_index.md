@@ -41,9 +41,9 @@ commit：3d0dad371
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 四支腳本的順序、manifest、語言、輸出資料夾與分數下限 0 | repo tools/program_analysis/crt_fid_match/ghidra_scripts/FidAnalyzeAll.java；repo tools/program_analysis/crt_fid_match/ghidra_scripts/FidPopulate.java；repo tools/program_analysis/crt_fid_match/ghidra_scripts/FidQuery.java；run 現有的 9.5a 查詢結果，檔頭的 threshold 是 0.0 | 修改 | 原寫透過 Ghidra MCP 對 9.5a 的資料庫查詢；腳本會查詢資料夾中的每一份 .fidb |
-| `FidWipeFolder.java` 給 `/` 會刪到 `FD2.LE` | repo tools/program_analysis/crt_fid_match/ghidra_scripts/FidWipeFolder.java；run Ghidra MCP `list_project_files`，FD2.LE 在專案的根資料夾 | 修改 | 原來沒有警告；腳本把 `/` 當成根資料夾並刪除其中所有檔案 |
-| `FidImportBatch.java` 會略過已經有的檔案 | repo tools/program_analysis/crt_fid_match/ghidra_scripts/FidImportBatch.java；ext Ghidra 12.1.2 的 Loaded.save（沿用匯入檔的檔名）；run 以 Ghidra 12.1.2 的類別路徑用 javac 編譯五支腳本，都通過，沒有在 Ghidra 中執行 | 修改 | 原來沒有寫；腳本現在以 `<key>.obj` 判斷是否已存在 |
+| 四支腳本的順序、manifest、語言、輸出資料夾與分數下限 0 | repo tools/program_analysis/crt_fid_match/ghidra_scripts/FidAnalyzeAll.java；repo tools/program_analysis/crt_fid_match/ghidra_scripts/FidPopulate.java；repo tools/program_analysis/crt_fid_match/ghidra_scripts/FidQuery.java；run 現有的 9.5a 查詢結果，檔頭的 threshold 是 0.0；run 在 Ghidra 中以另開的專案資料夾依序執行四支腳本，試了四個版本的 CLIB3S 7 個模組與 MATH387S 3 個模組（去除重複後共 13 個 .obj，其中 3 個經 omf_patch_segdef.py 改過），全部匯入與分析成功，四個版本都沒有缺檔。9.5a 的資料庫放進 23 個函式，對 FD2.LE 查到 26 筆，其中 23 筆的名稱與 Ghidra 相同（IF@DCOS、IF@DSIN、IF@DTAN 是 IF@COS、IF@SIN、IF@TAN 在同一位址的另一個公開名稱），其餘 3 筆是 log、log2、log10 對到相似的 sin、cos、tan，分數 8.3，因為試跑沒有放入 log387 | 修改 | 原寫透過 Ghidra MCP 對 9.5a 的資料庫查詢；腳本會查詢資料夾中的每一份 .fidb |
+| `FidWipeFolder.java` 給 `/` 會刪到 `FD2.LE` | repo tools/program_analysis/crt_fid_match/ghidra_scripts/FidWipeFolder.java；run Ghidra MCP `list_project_files`，FD2.LE 在專案的根資料夾；run 對試跑的資料夾執行，其中的 10 個檔全部刪除，其他資料夾的檔案不變 | 修改 | 原來沒有警告；腳本把 `/` 當成根資料夾並刪除其中所有檔案 |
+| `FidImportBatch.java` 會略過已經有的檔案 | repo tools/program_analysis/crt_fid_match/ghidra_scripts/FidImportBatch.java；ext Ghidra 12.1.2 的 Loaded.save（沿用匯入檔的檔名）；run 在 Ghidra 中先匯入編號 0～3 的 4 個，再執行 0～9，匯入 6 個、略過 4 個，第三次執行匯入 0 個、略過 10 個 | 修改 | 原來沒有寫；腳本現在以 `<key>.obj` 判斷是否已存在 |
 | `FidQuery.java` 會移除使用者加入的 `.fidb` | repo tools/program_analysis/crt_fid_match/ghidra_scripts/FidQuery.java；ext Ghidra 12.1.2 的 FidFileManager.getUserAddedFiles 與 removeUserFile | 修改 | 原來沒有寫；結束時只恢復啟用狀態，不會加回清單 |
 
 ## L92-118 20:b75f4fe91d58
