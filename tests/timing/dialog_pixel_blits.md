@@ -2,7 +2,7 @@
 
 `fd2_blit_sprite_with_decoded_pixels`（透明版，0x4E85B）、`fd2_dialog_sprite_blit_normal`（不透明版，0x4E8AF）、`fd2_dialog_sprite_blit_mirrored`（鏡像版，0x4E8E1）都在 `src/gfx/blitspr.c`，各自把一張 `image_header` 加編碼像素串流的圖畫到目的緩衝區，每個像素呼叫一次 `fd2_decode_dialog_pixel_byte`（0x4E916，以 AX 與 ESI 傳遞狀態）。四個函式執行的指令只取決於標頭的寬高與串流內容：目的位址、列距與目的原有的內容都不影響（透明版只依解出的像素值是否為 0 決定寫不寫，0x4E880）。
 
-戰場的兩種計時快照（待命與顯示移動範圍）用 `fd2_composite_battle_frame` 畫戰場時不會呼叫透明版與鏡像版，所以從補拍快照 [`snap/battle_march_prompt.md`](snap/battle_march_prompt.md)（CH02 戰場，「出擊」確認框開著，說話者的肖像已載入 `data_fd2_portrait_sprite_buf_ptr`）直接呼叫三個繪製函式，輸入都是遊戲以同一個函式畫的圖：
+戰場的兩種計時快照（待命與顯示移動範圍）用 `fd2_composite_battle_frame` 畫戰場時不會呼叫透明版與鏡像版，所以從補拍快照 [`snap/battle_march_prompt.md`](snap/battle_march_prompt.md)（CH02 戰場，「行軍」確認框開著，說話者的肖像已載入 `data_fd2_portrait_sprite_buf_ptr`）直接呼叫三個繪製函式，輸入都是遊戲以同一個函式畫的圖：
 
 - 透明版：死亡動畫的 12 格（`src/anim/anicombt.c` 的 `fd2_play_death_animation_and_mark_dead`：`data_fd2_ui_anim_sprite_sheet_ptr` 的第 0x44～0x4F 張，位移表在 sheet + 6 + 編號 × 4），列距 0x1C8。目的是戰場工作區的視窗左上角（`data_fd2_graphics_work_area_ptr + 0x8088`）；遊戲是畫在死亡單位的位置，但目的位址不影響路徑。
 - 不透明版：`fd2_render_mini_char_status_panel` 的底圖（同一張 sheet 的第 0x16 張，位移表 +0x5E，畫在緩衝區開頭）、狀態畫面的面板（`src/gfx/rndstat.c` 的 `fd2_render_status_screen_static_layout`，第 0x14 張，位移表 +0x56，畫在第 7 列第 0x5C 欄 = 0x91C），以及已載入的肖像的四格（肖像資源開頭四個 dword 是各格的位移），畫在上方對白位置（`DIALOG_PORTRAIT_POS_TOP` = 0x728）；目的是清零的測試緩衝區 1，列距 0x140。
