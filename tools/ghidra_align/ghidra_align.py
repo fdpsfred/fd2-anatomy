@@ -1,6 +1,6 @@
-"""Ghidra alignment check, function level: every game function in Ghidra against src/.
+"""Ghidra alignment check: game functions, types, globals and data comments in Ghidra against src/.
 
-    python tools/ghidra_align/ghidra_align.py [--out DIR] [--only NAME,NAME] [--list]
+    python tools/ghidra_align/ghidra_align.py [--out DIR] [--only NAME,NAME | --data] [--list]  (or --src-only [--only ...])
 
 Runs AlignFacts.java in the live Ghidra (FD2.LE open, Ghidra MCP on 127.0.0.1:8089) into an
 emptied output directory (default workspace/ghidra_align/), parses the function definitions and
@@ -2365,7 +2365,7 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--only", help="comma separated game function names (partial run)")
     ap.add_argument("--list", action="store_true", help="print every difference")
     ap.add_argument("--src-only", action="store_true",
-                    help="only the checks that read src/ alone (proto-type, header-missing, hungarian-name, enum-width); no Ghidra")
+                    help="only the checks that read src/ alone (listed in _index.md); no Ghidra")
     ap.add_argument("--data", action="store_true",
                     help="only the comments on data (global-header, comment-*); nothing is decompiled")
     a = ap.parse_args(argv)
