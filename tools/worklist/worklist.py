@@ -8,7 +8,8 @@ then forms the processing units, orders them from the leaves of the call graph t
 writes one worklist per unit: every universe key of the unit with its instruction text, the frame
 offset evidence of tools/frame/, the use-site evidence of the immediates and the address-source
 evidence of tools/evidence/ (DIR/units/<unit>.tsv), plus the unit's context (DIR/units/<unit>.txt).
-Exit 1 when any check fails. The rules, the columns and the checks are in tools/worklist/_index.md.
+Exit 1 when any check fails. The columns are in tools/worklist/_index.md, the rules and the
+checks in tools/worklist/rules.md.
 
 Nothing here classifies a key. The worklist only lists keys and joins the evidence; the order and
 the units only schedule the reading.
@@ -23,8 +24,8 @@ Checks:
   4. every indirect call's candidates are exactly the fixed-up code addresses tools/frame/ counted;
   5. every game function is in one unit; every forced group (fragment and entrants, ANI decoding,
      --group) lies in one unit; a unit of several functions is held together by forced groups and
-     cycles of the call graph (it cannot be split); every ordering edge between two units goes from a later unit to an earlier one at
-     a lower level;
+     cycles of the call graph (it cannot be split); every ordering edge between two units goes
+     from a later unit to an earlier one at a lower level;
   6. every unit's worklist holds exactly the keys of its members, once each, in universe order.
 """
 from __future__ import annotations
@@ -46,7 +47,7 @@ import universe  # noqa: E402
 WORKSPACE = REPO / "workspace"
 WORK = WORKSPACE / "worklist"
 
-# The ANI decoding group (spec, planning ticket 20): the dispatcher keeps the stream cursor in ESI
+# The ANI decoding group: the dispatcher keeps the stream cursor in ESI
 # and every handler it calls through its table reads and advances the same ESI, so the dispatcher
 # and the candidates of its indirect calls are one unit.
 ANI_DISPATCHER = "fd2_ani_decoder_decode_frame_bytes"

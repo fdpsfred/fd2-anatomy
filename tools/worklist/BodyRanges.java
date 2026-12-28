@@ -1,6 +1,7 @@
 // Address ranges of the body of every game function of FD2.LE (a name starting with "fd2_", or
-// "main"), for tools/worklist/test_worklist.py: the test disassembles these ranges of the real game
-// file with capstone. Read-only; the program is not modified.
+// "main"). The tests of tools/worklist/, tools/rollcall/ and tools/data_evidence/ disassemble these
+// ranges of the real game file with capstone; tools/english_check/english_check.py takes the range of
+// a function from them. Read-only; the program is not modified.
 //
 // Run through Ghidra MCP; the only argument is the output file and it is required (the script is
 // copied to ~/ghidra_scripts before it runs, so it cannot find the repo from its own path). Refuses
