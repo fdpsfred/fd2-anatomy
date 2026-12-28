@@ -8,7 +8,7 @@ DataFacts.java of tools/data_evidence/ (into DIR/facts/). Checks the data record
 data-definition exceptions (exceptions/*.md) of the records directory (default
 rebuild_info/records/) and writes report.txt, failures.txt, destinations.tsv, defects.tsv and the
 data evidence (DIR/data_evidence/). Exit 1 when any check fails. The record formats are in
-rebuild_info/records/_index.md; the rules and the checks are in tools/data_rollcall/_index.md.
+rebuild_info/records/_index.md; the rules and the checks are in tools/data_rollcall/checks.md.
 
 The roll-call only checks that every label, unnamed address and unsupported reference has a
 judge's record and that the data definitions have no defect without a judge's exception. It never
@@ -83,12 +83,12 @@ CLAIM_COLS = ("key", "src/ 寫法", "說明")
 GTYPE_HEAD = "全域型別"
 GTYPE_COLS = ("位址", "全域", "型別", "依據")
 # check 11's closed list: the file-scope uint32 objects that src/*.c defined at this commit, the
-# last before the stage-2 tools (ticket 32); planning ticket 08 asked for each of them to be decided
+# last before the data objects were designed
 UINT32_BASE = "1c1b8713"
 UINT32_DEF = re.compile(r"^(?:(?:static|const|volatile)\s+)*uint32\s+([A-Za-z_]\w*)\s*(?:\[[^\]]*\])?\s*[;=]", re.M)
 RELEASE = "-"                       # the src/ cell of a key the object does not own
 # the classes whose every key must be claimed by a data object (--complete): their targets name
-# vocabulary that the transcription of stage 2 rewrites into the src/ writing of the claim
+# vocabulary that tools/data_design/transcribe.py rewrites into the src/ writing of the claim
 VOCAB_CLASSES = ("named_const", "struct_field", "field_selector", "field_offset", "global")
 REVIEWER = re.compile(r"^審核者：(.*)$")
 REVIEW_RESULT = re.compile(r"^審核結果：(.*)$")
@@ -515,7 +515,7 @@ def data_rollcall(f: Facts, rec_dir: Path, src_ids: set[str] | None = None,
                   headers: set[str] | None = None, complete: bool = False,
                   reviewed: bool = True, repo: Path = REPO) -> Result:
     """complete: check 10 requires every key of the vocabulary classes to be claimed and check 11
-    every uint32 global of the closed list to be typed; reviewed: every data record carries its
+    every uint32 global of the closed list to be decided; reviewed: every data record carries its
     review and its typed globals are applied (False while designs are being written); repo: the
     git repository holding check 11's base commit."""
     res = Result()
@@ -717,7 +717,7 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--out", type=Path, default=WORK, help="output directory inside workspace/ (emptied first)")
     ap.add_argument("--complete", action="store_true",
                     help="check 10: every key of the vocabulary classes is claimed by a data record; "
-                         "check 11: every uint32 global of the closed list is typed")
+                         "check 11: every uint32 global of the closed list is decided")
     a = ap.parse_args(argv)
     out = de.inside_workspace(a.out)
     f = load(out, collect_fresh(out))
