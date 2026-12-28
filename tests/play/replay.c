@@ -183,10 +183,12 @@ static void replay_fail(const char *why)
 /*
  * True while the game waits for a command on the battlefield. The chapter
  * dispatchers clear data_fd2_ui_play_active_flag around the town menus and
- * the chapter init handler and set it again just before main's inner loop
- * calls fd2_game_main_loop, and the runtime_char array exists only once a
- * chapter's battle data is loaded -- so both conditions hold first at the
- * battlefield input wait after a chapter starts.
+ * the chapter init handler and set it again before main's inner loop calls
+ * fd2_game_main_loop, so after a title menu choice this holds first at the
+ * battlefield input wait. It also holds on the title screen: the flag starts
+ * as 1 and fd2_title_attract_and_main_menu allocates a two-record
+ * runtime_char array. A script must confirm the title menu choice before it
+ * uses UNTILMAIN.
  */
 static int at_battlefield(void)
 {
@@ -222,8 +224,8 @@ static int mode_step(void)
             return 0;
         }
         /* 'G' (0x22) is a no-op at the battlefield input wait and advances
-         * any dialog page, so mid-turn story dialogs and level-up messages
-         * move on; the original side gets the same key typed repeatedly. */
+         * any dialog page (not a yes/no prompt), so mid-turn story dialogs
+         * and level-up messages move on; the original side gets the same key typed repeatedly. */
         if (++g_mode_keys > MODE_KEY_LIMIT) {
             fd2_play_capture(g_cap_idx);   /* show where it is stuck */
             replay_fail("WAITTURN key limit");
@@ -367,7 +369,8 @@ void fd2_replay_pump(void)
          * is fully set up before the first pump (video/AIL/large+roster
          * buffers malloc'd in main() ahead of fd2_replay_init), and
          * fd2_load_chapter_battle_data rebuilds the runtime_char array from the
-         * chapter's own FDFIELD data, so the handler is self-sufficient. The
+         * chapter's own FDFIELD data. The party roster is not loaded, so from
+         * chapter 2 on the player units are not the right ones. The
          * init handler's own dialog loops call fd2_replay_pump re-entrantly and
          * consume the KEY lines that follow this command; a one-shot guard
          * blocks re-entry. On return we capture and finish -- the interrupted

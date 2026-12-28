@@ -7,7 +7,7 @@
 
 ### [測試系統]
 
-**測試內容擴充（P3-E / P4 / P5）** — 引擎與各核心機制已驗證並 blessed（狀態表見 `tests/play/_index.md`），剩內容量
+**測試內容擴充（P3-E / P4 / P5）** — 引擎與各核心機制已驗證並 blessed，剩內容量
 工作：P3-E 擴充（12 種 AI behavior class / 法術傷害 / 命中 / 狀態效果，依 `combat_attack` 範式）、P4（招募 / 兌換 /
 結局 / 商店 / options 的狀態斷言，需母本鏈到達章節點）、P5（cinematic golden + 原版差分背書；`diff_original.py`
 未建，原版差分基礎見 `tools/fd2_diff/`）。

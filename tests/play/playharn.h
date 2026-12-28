@@ -20,9 +20,11 @@
 
 FD2_EXTERN_C_BEGIN
 
-/* Dump one checkpoint to the current dir (= tests/OUT, the EXE cwd):
+/* Dump one checkpoint to the current dir (the run dir, the EXE cwd):
  *   FBnn.BIN  raw VGA mode-13h framebuffer (0xA0000, 64000 bytes)
- *   STnn.BIN  16 x int32 key-global header + party_count x 0x50 runtime_char
+ *   PALnn.BIN the 256-entry DAC palette (768 bytes)
+ *   STnn.BIN  16 x int32 key-global header + the runtime_char records, 0x50
+ *             bytes each, at most 64
  * idx is the capture sequence number (00..99). */
 void fd2_play_capture(int idx);
 

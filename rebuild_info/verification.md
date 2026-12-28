@@ -1,68 +1,67 @@
 # 驗證手段
 
-重建 `src/` 的正確性靠四種互補的驗證手段：兩種在 binary 層確認重建碼與 baseline 的關係，兩種在
-runtime 層：playthrough golden 是重建版自己的回歸，原版 runtime 差分以原版為正解確認遊戲行為一致。本檔是這四種
-手段的 KB 級說明，最後是改動 src/ 後依改動性質要過的關卡；各段指向對應工具實跑。
+重建 `src/` 的正確性靠幾種互補的驗證手段。binary 層的 `hash_check.py` 與 `eqcheck.py` 確認重建碼與 baseline 的關係；
+runtime 層的 playthrough golden 是重建版自己的回歸，原版 runtime 差分以原版為正解確認遊戲行為一致。本檔說明這些
+手段的原理與限制，最後是改動 src/ 後依改動性質要過的關卡；各段指向對應工具的用法。
 
 ## eqcheck — rename 功能等價 gate
 
-**用途**：`src_refine` Stage 2 對 symbol 改名時，證明「只改了名字、沒改到 code / data / 邏輯」。
-一般 `src/` 改動用 byte-identical gate（`hash_check.py`，重建 EXE 的 sha256 必等於 baseline）；但
-symbol rename 會合法擾動 binary，byte-identical 會誤判，改用 eqcheck。
+**用途**：只改符號名稱時，證明「只改了名字、沒改到 code / data / 邏輯」。只改註解的改動用 byte-identical gate
+（`hash_check.py`，重建 EXE 的 sha256 必等於 baseline）；改名會合法擾動 binary，byte-identical 會誤判，所以改用 eqcheck。
 
-**機制**：rename 有兩個 binary 可見但行為中性的效果——(1) **fixup 重排**：wlink 依 symbol 名排序
-emit LE fixup record，改名讓 Fixup Record Table 的 byte 重排（multiset 不變）；(2) **資料重定位**：
-某個資料符號與鄰居換位或位移幾個 byte，連帶改變每個指向被移動 symbol 的 fixup site 值與對應 record 的 target 欄。
-兩者對載入後的映像都無影響。效果 2 來自編譯器把未初始化全域排進 `_BSS` 的順序：WCC386 的順序隨翻譯單元中的宣告改變，
-所以只搬移或重排 header 中的 extern 宣告就會發生；WPP386 依定義的先後排列，不受宣告影響（`equivalence/rules.md`
-「相鄰性不變式」）。遊戲檔以 WPP386 編譯，會有效果 2 的只有以 WCC386 編譯的 `ail/dllload.c`
-（實測：把 `battle.h` 每一段連續的 extern 宣告反序、並在 `common.h` 多宣告一個 typedef，64 個目的檔的區段內容、符號與 fixup 全部不變）。
+**機制**：改名有兩個 binary 可見但行為中性的效果——(1) **fixup 重排**：wlink 寫出 LE fixup record 的次序會隨符號名稱
+改變，Fixup Record Table 的 byte 因此重排（multiset 不變）；(2) **資料重定位**：
+某個資料符號與鄰居換位或位移幾個 byte，連帶改變每個指向被移動符號的 fixup site 值與對應 record 的 target 欄。
+效果 1 載入後的映像完全相同；效果 2 只改變資料放在哪裡，每個引用仍指向同一個符號。效果 2 來自編譯器把未初始化全域排進
+`_BSS` 的順序：WCC386 的順序隨翻譯單元中的宣告改變，所以只搬移或重排 header 中的 extern 宣告就會發生；WPP386 依定義的
+先後排列，不受宣告影響（由 `tools/compiler_id/test_compiler_id.py` 的 `bss`、`bssdecl` 兩個小型測試固定）。遊戲檔以 WPP386 編譯，會有效果 2
+的只有以 WCC386 編譯的 `ail/dllload.c`。
 
-**判定**：eqcheck 兩級通過即算功能等價——STRICT：Fixup Record Table 以外全部 byte-identical 且該表
-byte multiset 相同（只發生效果 1，沒有資料移動）；RELOC（STRICT 失敗時的 fallback）：把 candidate
+**判定**：eqcheck 兩級中通過任一級即算功能等價——STRICT：Fixup Record Table 以外全部 byte-identical 且該表
+byte multiset 相同（只發生效果 1，沒有資料移動）；RELOC（STRICT 失敗時才用）：把 candidate
 與 baseline 的每個 fixup site 值與整個 Fixup Record Table 抹零後比殘差，殘差相同代表差異只有重定位值
-＋fixup 重排（效果 1＋2）、零 code/data/邏輯改動。任何真的改到 code/data 都落在 fixup site 之外、會
-破壞殘差而 FAIL。LE 表界與 fixup site 從 EXE header 即時 parse，不硬編。
+與 fixup 重排（效果 1 與 2）。真的改到指令或資料的 byte 都落在 fixup site 之外，會使殘差不同而 FAIL。LE 表界與
+fixup site 從 EXE header 即時解析，不寫死。
 
 **盲點**：RELOC 比對前會把 fixup site 與 Fixup Record Table 塗白，所以「換掉某個 fixup 指向的符號」
-（例如修正跨符號讀取，見 `equivalence/rules.md`「跨符號讀取不變式」）會被判成 PASS[RELOC]。eqcheck PASS
+（例如修正跨符號讀取，見 [等價規則「跨符號讀取不變式」](equivalence/rules.md#跨符號讀取不變式禁越界索引)）會被判成 PASS[RELOC]。eqcheck PASS
 只保證沒有新增的 code/data 位元組差異，不保證每個 fixup 都指向原本的符號。
 
 **實跑**：`tools/src_refine/_index.md`（`eqcheck.py`；baseline 為 `data/baseline_eq.json`）。
 
 ## FD2_REPLAY — gated replay 建置
 
-**用途**：把生產遊戲碼原封不動地放進一個可決定論驅動、可在檢查點擷取狀態的測試載體，供
-playthrough golden 與傷害 oracle 使用。
+**用途**：把遊戲程式碼放進一個可決定論驅動、可在檢查點擷取狀態的測試載體，供 playthrough golden 與傷害 oracle 使用。
 
-**機制**：`build_replay.py` 以 `build_fd2.py` 為範本、ABI 旗標完全一致，唯一差別是加 `-DFD2_REPLAY`
-並把 `tests/play/` 的 guest harness（`replay.c` 輸入注入 + `capture.c` 檢查點 dump）
-一起編譯連結，輸出 `FD2RP.EXE`。所有 src/ 端 hook 都包在 `#ifdef FD2_REPLAY` 內（`life/main.c`、
-`input/input.c`、`anim/aniend.c`、`save/save.c`），
-生產版不定義此宏、hook 全不編入。
+**機制**：`build_replay.py` 用與 `build_fd2.py` 相同的編譯器與編譯旗標，另加 `-DFD2_REPLAY`，並把 `tests/play/` 的
+guest harness（`replay.c` 輸入注入、`capture.c` 檢查點 dump）一起編譯連結，輸出 `FD2RP.EXE`。src/ 端的差別都包在
+`#ifdef FD2_REPLAY` 內，正式版不定義這個巨集，一個都不編入：
 
-**判定**：生產 `FD2.EXE` 與未加 harness 的建置 byte-identical（已 hash 驗證），確保 replay 建置測到的
-遊戲 codegen 與出貨版完全相同。replay 建置與正式建置一樣在連結後跑組語逐條比對關卡（見「改動 src/ 後的驗證關卡」）。
+- `life/main.c`、`input/input.c`、`anim/aniend.c`、`save/save.c` 的 hook。
+- `src/include/common.h` 的 `BIOS_TICK_WORD`：正式版直接讀 BIOS tick（0x46C），replay 版改成呼叫虛擬時鐘 `fd2_replay_tick`。
 
-**實跑**：`tools/fd2_play/_index.md`（`build_replay.py`）、guest 端與 gated hook 清單見 `tests/play/_index.md`。
+**與正式版的差別**：有 hook 或讀 `BIOS_TICK_WORD` 的函式，機器碼與正式版不同；其他函式的原始碼與編譯選項都相同。replay
+測到的是同一份遊戲邏輯，不是出貨的那支 EXE，所以不能證明時序，也不能代替以正式建置跑的關卡。replay 建置與正式建置
+一樣在連結後跑組語逐條比對關卡（見「改動 src/ 後的驗證關卡」）。
+
+**實跑**：`tools/fd2_play/_index.md`（`build_replay.py`）、guest 端與 hook 清單見 `tests/play/harness.md`。
 
 ## playthrough golden — 決定論 playthrough 比對
 
 **用途**：整合回歸。用腳本驅動 `FD2RP.EXE` 跑完一段遊玩流程，在邏輯檢查點擷取畫面與狀態，對凍結的
 golden 逐一比對。
 
-**機制**：`run_play.py` 把遊戲環境 + `SCRIPT.TXT` + 起始 `FD2.SAV` staging 好後於 DOSBox-X silent 啟動，
-`replay.c` 把 scancode 注入 BIOS 鍵盤環驅動既有輸入路徑，`capture.c` 在檢查點 dump framebuffer
-（`FBnn`）+ DAC 調色盤（`PALnn`）+ 關鍵全域狀態（`STnn`：16 個 int32 header + 每單位 0x50 byte
-runtime_char）。決定論靠虛擬時鐘（replay 下 `BIOS_TICK_*` 改成每讀遞增的計數器）與「選單/對話確認鍵
-看 ASCII」等機制。虛擬時鐘換不掉手寫組語函式組語版的讀取：色盤循環（`fd2_update_palette_cycle_anim` 經
+**機制**：`run_play.py` 把遊戲檔、`SCRIPT.TXT` 與起始 `FD2.SAV` 放好後，在 DOSBox-X silent 模式啟動，
+`replay.c` 把 scancode 注入 BIOS 鍵盤環，走遊戲原有的輸入路徑，`capture.c` 在檢查點 dump framebuffer
+（`FBnn`）、DAC 調色盤（`PALnn`）與關鍵全域狀態（`STnn`：16 個 int32 header 加每單位 0x50 byte 的
+runtime_char）。決定論靠兩件事：虛擬時鐘（`BIOS_TICK_WORD` 改成每讀一次就加 1 的計數器），以及輪詢鍵盤時才
+注入下一個鍵，等待迴圈不會依真實時間空轉。虛擬時鐘換不掉手寫組語函式組語版的讀取：色盤循環（`fd2_update_palette_cycle_anim` 經
 `fd2_read_bios_midnight_tick`）在 replay 中照真實時鐘推進，所以 `PALnn` 中循環的那幾色每次執行可能不同；`PALnn` 只用來
-把畫面轉成圖檔，不在比對之內（`equivalence/rules.md`「手寫組語函式」）。
+把畫面轉成圖檔，不在比對之內（[等價規則「手寫組語函式」](equivalence/rules.md#手寫組語函式)）。
 
-**判定**：`compare.py` framebuffer 走 Hamming distance、state 走 byte-equality，比 `tests/play/golden/`；
-帶 `oracle` 區塊的 scenario（如 `combat_attack`）再跑 `expect.py`，用與遊戲同一條亂數遞推 + 傷害公式從
-擷取的攻防 runtime_char 預算傷害並斷言 hp 減少量。golden 保證擷取 byte 穩定、oracle 保證數值符合公式，
-兩者皆過才 PASS。`run_all.py` 跑整個套件。
+**判定**：`compare.py` 與 `tests/play/golden/` 比對，framebuffer 不同的像素數必須不超過容許值（預設 0），state 必須逐 byte 相同；
+帶 `oracle` 區塊的 scenario（如 `combat_attack`）再跑 `expect.py`，用與遊戲同一條亂數遞推與傷害公式從
+擷取的攻防 runtime_char 預算傷害，並斷言 HP 減少量。兩者都過才 PASS。`run_all.py` 跑整個套件。
 
 golden 只證明「與上一次凍結的重建版相同」，跑的是 replay 建置不是正式 EXE，不能當作與原版行為一致的證據。它保留下來
 負責整局差分沒有比對的兩項：畫面比對與 `combat_attack` 的傷害公式 oracle；狀態比對保留，作為畫面比對有效的前提（在
@@ -72,13 +71,14 @@ golden 只證明「與上一次凍結的重建版相同」，跑的是 replay �
 
 ## 原版 runtime 差分 — 以原版為正解回填期望值
 
-**用途**：補足 golden「只是回歸 oracle（重建版自己跟自己比）」的缺口——用未修改的原版 `~FD2.EXE`
-執行結果當正解，證明重建版忠實複刻原版行為。
+**用途**：補足 golden 只是重建版跟自己比的缺口——用未修改的原版 `fd2_game_files/FD2.EXE`
+的執行結果當正解，檢查重建版的行為是否與原版一致。
 
 **機制**：以開環按鍵驅動原版在 DOSBox-X 內跑到同一檢查點，取 DOSBox-X 全記憶體 save-state 快照。
-原版在 DOS/4GW 下被重定位，無法用 link-time vaddr 直接定址；靠 DGROUP 開頭的一段唯讀 CONST
-字串簽章在快照記憶體中定位 DGROUP 的本次物理基底（per-run 導出的 runtime 值，絕不硬編），再於
-基底 + 各 scalar 全域的 link-time vaddr 讀值，輸出與 `capture.c` 的 `STnn` 完全相同的 16-int32 layout。
+原版在 DOS/4GW 下被重定位，無法用連結時的位址直接定址；靠 DGROUP 開頭的一段唯讀 CONST
+字串簽章在快照記憶體中定位 DGROUP 這次執行的實體基底，再於
+基底加上各全域的連結位址讀值，輸出的欄位順序與 `capture.c` 的 `STnn` header 相同（16 個 int32）。其中亂數種子在原版的
+FAR_DATA 物件而不在 DGROUP，這種讀法讀不到，要用下面「兩邊快照的讀法」；第 16 欄是保留欄。
 
 - **堆積區塊**：save-state 的 `Memory` 元件依序是固定標頭、整塊實體記憶體（頁數 × 4096）、每頁 4 byte 的
   MemHandle、0x40000 byte 的頁 handler 索引（DOSBox-X `SerializeMemory`），所以標頭長度 = 元件長度 − 後三段
@@ -88,18 +88,18 @@ golden 只證明「與上一次凍結的重建版相同」，跑的是 replay �
 - **畫面**：`Vga` 元件中的顯示記憶體是 2 MB（DOSBox-X 預設 vmemsize），後面還接著 0xA0000 視窗的對映、顯示記憶體大小
   與顯示卡狀態，所以要以那段對映定出結尾，不能從元件尾端往回算；以平面交錯存放，mode 13h 下
   像素 x 位於 byte `((x & ~3) << 2) + (x & 3)`，取 64000 個即得調色盤索引畫面。整局差分不比對畫面：遊戲狀態
-  穩定時原版畫面仍在動（人物踏步、游標閃爍、調色盤循環）；踏步的格數取決於一個 tick 內迴圈轉幾圈，連原版加速與
-  不加速都不同；重建版讀到每個按鍵的 BIOS tick 也與原版不同；試過的判準連原版自己跟自己比都會誤報。所以快照的
-  畫面只用來確認場景，畫面的回歸由 playthrough golden 負責。
-- **輸入時序**：開機後約 33 秒的開場片頭依模擬時間推進；有些場景中的按鍵會跳過片頭、直達標題選單，有些場景
-  （如龍與老人）中的按鍵不會被讀取，片頭結束後的按鍵才會被選單讀到。所以開環按鍵的結果取決於它在模擬時間上
-  落在哪個場景。不受時機影響的讀檔序列是：連按數個 Esc（跳過片頭，標題選單不理會 Esc）→ Up（游標從 START
-  繞到第 3 項）→ Enter。
-- **autotype 的限制**：DOSBox-X 的 `autotype` 在獨立的主機執行緒依真實時間送鍵（`-w`、`-p`、逗號停頓都是
-  主機時鐘），並且不加鎖地改寫 PIC 事件串列。送鍵越多，越可能把串列弄成環：模擬執行緒在串列走訪中無限打轉
-  （autosave 停止、吃滿一個核心），或只丟失鍵盤傳送事件（之後的按鍵都送不進去），與客體程式無關。按鍵在模擬
-  時間上的落點也隨模擬／真實時間比漂移（cycles=max 時模擬時間落後主機，turbo 在輕負載段超前），所以 autotype
-  只適合送少數按鍵，不能長串連打，也不能搭配 turbo。autosave 的間隔同樣依主機時鐘。
+  穩定時原版畫面仍在動（人物踏步、游標閃爍、調色盤循環）；踏步的畫格每呼叫一次 `fd2_tick_map_anim_phases`
+  就前進一格，不看 tick，所以連原版加速與不加速執行時的踏步畫面都不同；重建版讀到每個按鍵的 BIOS tick 也與原版不同；
+  試過的判準連原版自己跟自己比都會誤報。所以快照的畫面只用來確認場景，畫面的回歸由 playthrough golden 負責。
+- **輸入時序**：開機後的開場片頭依模擬時間推進，不按鍵時全長約半分鐘。`fd2_title_attract_and_main_menu` 顯示標題圖時不看
+  按鍵；接著的開場動畫播放中有按鍵就結束這段動畫；之後先清空鍵盤緩衝區，才開始捲動長圖，捲動中有按鍵就直達標題
+  選單。捲動途中插入的動畫（如龍與老人）每播一格就清空一次鍵盤緩衝區，這時按的鍵會被丟掉；選單出現前也會再清空。
+  所以開環按鍵的結果取決於它在模擬時間上落在哪個場景。不受時機影響的讀檔序列是：連按數個 Esc（跳過片頭，標題選單
+  不理會 Esc）→ Up（游標從 START 繞到最後一項）→ Enter。
+- **autotype 的限制**：DOSBox-X 的 `autotype` 在獨立的主機執行緒依真實時間送鍵，並且不加鎖地改寫 PIC 事件串列。送鍵
+  越多，越可能把串列弄成環，模擬執行緒從此在串列走訪中無限打轉，或丟失鍵盤事件而使之後的按鍵都送不進去；這與客體
+  程式無關。按鍵在模擬時間上的落點也隨模擬／真實時間比漂移。所以 autotype 只適合送少數按鍵，不能長串連打，也不能
+  搭配 turbo。autosave 的間隔同樣依主機時鐘。
 - **依模擬時間送鍵**：在原版之前載入一支 DOS TSR，掛 INT 1Ch，依排程在 BIOS tick 上把鍵碼字組寫進 BIOS
   鍵盤緩衝區（0040:001A／001C）。原版只透過 BIOS 讀鍵（輪詢緩衝區指標、INT 16h AH=10h 讀取），所以等同使用者
   按鍵；送鍵在模擬執行緒內、不經 8042 與 PIC 事件。搭配固定 cycles（`cycles=fixed N`），同一排程每次執行
@@ -108,8 +108,8 @@ golden 只證明「與上一次凍結的重建版相同」，跑的是 replay �
   `tools/fd2_diff/run_original.py` 也用它送鍵。
 - **原版與重建版的對稱差分要用邏輯按鍵流**：重建版的機器碼與原版不完全相同，固定 cycles 下有些鍵的處理
   時間差 1 tick；而三個等待迴圈依等待時間抽亂數（`fd2_wait_for_input_dialog_with_blink`、
-  `fd2_wait_input_with_town_menu_blink`、`fd2_dialog_yes_no_prompt_loop`：進入時抽 1 次，之後每 2 tick
-  遞減的倒數歸零才再抽），動畫結束時 `fd2_clear_keyboard_buffer`（tail := head）也會丟掉提早到的鍵。所以
+  `fd2_wait_input_with_town_menu_blink`、`fd2_dialog_yes_no_prompt_loop`：進入時抽 1 次，之後倒數每 2 tick
+  減 1，歸零後先閉眼，下一步睜眼時才再抽），動畫結束時 `fd2_clear_keyboard_buffer`（tail := head）也會丟掉提早到的鍵。所以
   依絕對 tick 送同一串鍵，兩邊會在讀鍵時刻差 1 tick 處分歧。送鍵 TSR 改成一次一鍵：緩衝區空了才送、被讀走
   （head 前進）才換下一鍵、被丟掉（tail 拉回）就重送，每個鍵都在其後第一個輸入等待開始的 1 tick 內被讀到。
   兩個眨眼等待每讀一個鍵就返回、下次呼叫重新倒數，所以只抽入口那一次。Yes/No 確認框
@@ -117,22 +117,24 @@ golden 只證明「與上一次凍結的重建版相同」，跑的是 replay �
   眨眼步進以全域 tick latch 計時，會跨過這些鍵累積；確認框裡連續吞掉的鍵一多，累積的 tick 數就取決於每鍵的
   處理時間，兩邊會差一次抽數（實測：賣出確認框裡連續 6 個方向鍵，重建版多抽 1 次）。所以隨機巨集裡不結束
   確認框的鍵要限制連續個數（城鎮巨集上限 2 個，之後強制 Enter）。這樣兩邊與 cycles 數、turbo、涵蓋率儀器
-  都無關，第 0 章隨機巨集的每個靜置檢查點（種子與全部 runtime_char）逐 byte 一致。代價是狀態比對看不到執行速度
+  都無關，CH01 隨機巨集的每個靜置檢查點（種子與全部 runtime_char）逐 byte 一致。代價是狀態比對看不到執行速度
   造成的差異（動畫長度、與音效的相對時序），由計數（「改動 src/ 後的驗證關卡」第 5 項）與整局計時
   （`tools/key_timing/_index.md`）另行驗證。
 - **城鎮與新遊戲路徑的檢查點**：城鎮裡唯一不抽亂數的等待是地點選單（`fd2_chapter_transition_menu` 自己的
   輸入迴圈），商店、教會、酒店的所有等待都依時間抽亂數，所以城鎮的靜置檢查點只能設在地點選單上；地點選單
   不理會 Esc，服務內任何層按 Esc 都會退出，連按足夠的 Esc 就一定回到地點選單。往戰場的路上，出戰編成畫面
   （`fd2_wait_input_with_recruitment_repaint` 只輪詢鍵盤並每 tick 重繪）也不抽亂數，「要進入戰場嗎」與戰鬥章的
-  「存檔嗎」是／否對話和章節開場的對話都會抽，所以城鎮到戰場的檢查點只有地點選單、編成畫面與戰場待命。新遊戲路徑上，標題主選單直接以
+  「存檔嗎」是／否對話和章節開場的對話都會抽，所以城鎮到戰場的檢查點只有地點選單、編成畫面與戰場待命。存檔欄位選單
+  （`fd2_save_slot_selector_ui`）依參數決定等鍵的方式：酒店存檔與讀檔傳 1，用會抽亂數的眨眼等待；標題讀檔與沒有城鎮的
+  章節存檔傳 0，直接以 INT 16h 等鍵。新遊戲路徑上，標題主選單直接以
   INT 16h 等鍵、不抽亂數，可當檢查點；序章全程是會抽亂數的對話，檢查點只能設在抵達戰場之後。堆積區塊在
-  這些檢查點上有幾處不是遊戲狀態：事件已觸發旗標區塊在城鎮階段尚未寫入（原版引用它指標的函式中，城鎮流程
+  這些檢查點上有幾處不是遊戲狀態：事件已觸發旗標區塊在城鎮階段沒有用到（原版引用它指標的函式中，城鎮流程
   只執行 `main`，而 `main` 只配置；每次進入戰場都先整塊寫過才讀，依例外紀錄
   `rebuild_info/records/exceptions/town-consumed-flags.md` 在地點選單與編成畫面上不比對）；開機後第一次的標題
   主選單上，名單與事件已觸發旗標兩塊都還沒被任何流程寫過（`boot-title-heap-residue.md`）；新遊戲路徑上名單
   每筆的 +0～+4 一直是 `main` 配置時的殘值，到章末才被寫回（`new-game-roster-position-bytes.md`）。
 - **戰敗後的標題主選單**：`fd2_title_attract_and_main_menu` 把 runtime_char 指標換成自己的 `malloc(0xA0)`
-  （0x1FA78），之後不寫入，戰場人數與回合數、play-active 旗標也保留戰敗前的值。所以 runtime_char 區塊要以
+  （0x1FA78），之後不寫入；戰場人數與回合數保留戰敗前的值，play-active 旗標由 `main` 在戰敗畫面前後清成 0 再設回 1。所以 runtime_char 區塊要以
   堆積區塊的可用長度為上限讀取（Watcom CLIB3S `__MemAllocator` 寫在區塊前 4 byte 的大小欄位，兩邊連結同一個
   程式庫物件）；這 0xA0 byte 是堆積殘值，其中的空閒串列指標在兩支執行檔中不同，依例外紀錄
   `rebuild_info/records/exceptions/title-attract-runtime-char.md` 不比對。
@@ -149,7 +151,7 @@ golden 只證明「與上一次凍結的重建版相同」，跑的是 replay �
   `src/include/` 各 header 中全域宣告的位址註解、重建版依它自己的 wlink map。整局差分的涵蓋在基本區塊層級，由區塊
   涵蓋率版量測（做法、與正式建置的差異見 `tools/wgd/blockcov.md`「區塊涵蓋率」）；golden 的涵蓋只到函式層級，由
   replay 建置的涵蓋率版量測（`tools/fd2_play/_index.md`「golden 函式名單」）。兩者的位元圖都在執行中的映像裡。
-- **沒有音效卡**：`tools/wgd/dosrun.py` 的 DOSBox-X 設定沒有指定音效卡，也沒有設定 `BLASTER` 環境變數，兩邊的音樂與音效
+- **沒有音效卡**：`tools/wgd/dosrun.py` 以 `-silent` 執行 DOSBox-X，這個模式沒有音效卡，兩邊的音樂與音效
   驅動程式都裝不起來（`data_fd2_audio_bgm_driver_available_flag`、`data_fd2_audio_sfx_driver_available_flag` 都是 0）。
   所以整局差分不執行音樂與音效的載入與播放，堆積裡也沒有音樂緩衝區，區塊的排列與有音效卡時不同。
 
@@ -233,14 +235,14 @@ python tools/code_compare/code_compare.py compare base workspace/fd2_build/exe
   （含組語逐條比對）、機器碼比對與靜態 review 點名（第 2 項第 2 點；單位改寫的函式是計算類時另跑第 2 項第 4 點，見該點
   「第 2 層不分路徑」），合併後照常過 Ghidra 對齊佇列（第 4b 項）。改寫前
   已通過的執行期證據沿用，不重跑。這只證明「這次改寫沒有改變編譯結果」，不證明與原版一致；與原版一致由當初的證據與
-  第 3 階段的找差異步驟負責。
+  改寫流程的找差異步驟（`tools/rewrite_run/rewrite.wf.js` 的改寫者提示）負責。
 - **時序關卡不分路徑**：單位中的手寫組語函式與時序敏感函式（`records/functions/<函式>.md`）沒有「當初的證據」可以沿用，
   因為計數等於原版這件事在改寫前沒有驗過。所以即使走快速通道，第 2 項第 5 點也要跑：`tests/timing/` 要有追蹤它的計數
   規格（沒有就由判斷者寫），而且這次的建置對原版的計數通過。原版沒有呼叫者、或試過仍到不了的函式列進「只做靜態 review」
   清單。送件時工具會檢查：單位改寫的函式（靜態 review 對照紀錄有改動的）中，手寫組語或時序敏感而既沒有計數規格追蹤、
   也不在這次送件的「只做靜態 review」清單上的，拒絕收件。單位改寫的函式在 src/ 有英文檢查的待處理段落時同樣拒絕
   （Ghidra 那一邊由第 4b 項的 `finish` 檢查）。單位改寫的函式的原型與定義型別不同（含 `/* enum X */`），或把 enum 標在
-  與 src/ 別處不同的寬度上時也拒絕（`ghidra_align.py --src-only`；`src_conventions.md`「一個 enum 只註明在一種寬度上」；同一個檢查也拒絕帶型別前綴的名稱）：
+  與 src/ 別處不同的寬度上時也拒絕（`ghidra_align.py --src-only`；規則見 `src_conventions.md`「列舉、旗標與常數」；同一個檢查也拒絕帶型別前綴的名稱）：
   這種宣告在 Ghidra 對齊不了。單位改寫的函式沒有自己的標頭（以函式名稱開頭的註解；幾個函式共用一段註解時每個都沒有）
   或標頭不只一份時同樣拒絕：plate 就是那一份標頭。只是連帶受影響、屬於別的單位的函式不在此列：已有計數規格的
   照第 2 項第 5 點重跑，還沒改寫的由它自己的單位負責。
@@ -340,7 +342,7 @@ python tools/rewrite_run/merge_queue.py submit --unit <U> [--behavior-fix] [--st
    位址，記在這個單位為該函式更新的靜態 review 對照紀錄。不需要替身就跑得動的計算類函式不適用，照上一段當下寫規格。
    登記的函式由合併佇列寫進 `rebuild_info/records/emulation/layer2_pending.tsv`（`func stub unit`）；規格由函式自己的
    單位改寫時寫出並跑過第 2 層（單位自己的函式不能登記），主線有了它的 `records/emulation/<函式>.md` 之後，合併佇列
-   在下一次合併把它從清單移除。第 3 階段結案時清單必須是空的（`problems.py check`）。
+   在下一次合併把它從清單移除。改寫流程結案時清單必須是空的（`problems.py check`）。
 
    送件工具在機器碼比對之後檢查：受影響的計算類函式每一個都要有 `records/emulation/<函式>.md`、或以 `--layer2-pending`
    登記、或以 `--static-only <函式>=nocaller` 列出（原版到不了，沒有可比的執行），否則拒絕收件；登記了而這次建置
@@ -501,7 +503,7 @@ python tools/rewrite_run/merge_queue.py worktree remove --unit <U>
 
 #### 5. 里程碑
 
-第 3 階段開始前、每合併滿 100 個單位、第 3 階段結束時（單位見 `tools/rewrite_run/_index.md`）。workflow 到這裡停止派工，
+開始派工前、每合併滿 100 個單位、全部單位完成時各跑一次（單位見 `tools/rewrite_run/_index.md`）。workflow 到這裡停止派工，
 等進行中的單位送件、兩條佇列清空後，由一個 agent 在主線 checkout 依序執行：
 
 ```
@@ -523,21 +525,20 @@ python tools/code_emit/build_test.py
 
 #### 6. 流程問題與重看
 
-第 3 階段進行中發現流程、工具、工作包、關卡文件或先前紀錄的問題時（指令與格式見 `tools/rewrite_run/problems.md`「problems.py」）：
+改寫流程進行中發現流程、工具、工作包、關卡文件或先前紀錄的問題時（指令與格式見 `tools/rewrite_run/problems.md`「problems.py」）：
 
 - 發現的 agent 以 `problems.py report` 記下並在回傳中說明；問題擋住工作時回報失敗，不繞過、不改做較少的事。workflow
   在有 agent 回報可能影響其他單位的問題、或有單位被放棄時停止派工，進行中與已送件的單位照常做完。
 - 知識庫（`chapters/`、`resource_info/`、`program_info/`、`assets/` 與產生它們的工具）中過時或與 asm 不符的說法不算
-  流程問題：知識庫翻新時每一句都會對照證據核對。發現的 agent 以 `problems.py report --scope kb` 記下，不因此停下；
-  編排者在每次執行結束時以 `problems.py kb` 把它們抄進 `.scratch/src-ghidra-refine-run/phase3_kb_followups.tsv`，
-  由知識庫翻新的各張票依所指的文件處理。句子說的正是 agent 這次處理的函式、而且已有 asm 依據時，可以在它自己的
+  流程問題，不因此停下。發現的 agent 以 `problems.py report --scope kb` 記下，編排者在每次執行結束時以
+  `problems.py kb` 彙整成待修正清單。句子說的正是 agent 這次處理的函式、而且已有 asm 依據時，可以在它自己的
   commit 中改正。
 - 處理的人確認問題成立後記進問題帳本（`add`），從根本修正、補測試、commit，再記下修正的 commit（`fix`）。
 - 以 `problems.py affected --fix <commit>` 列出每個已合併單位當時所接的主線 commit 與走的路徑，判斷者依問題的內容逐一
   決定哪些單位可能受影響（不能以「在修正之前合併」整批套用，也不能整批排除），以 `revisit` 要求重看。
 - 被要求重看的單位回到未完成，重跑 `plan.py` 後由 workflow 派工：改寫者依工作包列出的問題重看，要改就照第 1～4b 項
   重新走一次；確認不需要改動時記下依據（`verified`）。
-- 第 3 階段結案時 `python tools/rewrite_run/problems.py check` 結束碼 0：帳本沒有未修正的問題，沒有單位還待重看，「待補第 2 層」清單（第 2 項第 4 點）也是空的。
+- 改寫流程結案時 `python tools/rewrite_run/problems.py check` 結束碼 0：帳本沒有未修正的問題，沒有單位還待重看，「待補第 2 層」清單（第 2 項第 4 點）也是空的。
 
 #### 7. 共用的限制
 
@@ -568,12 +569,12 @@ python tools/ail_extract/verify_lib.py --exe workspace/fd2_build/exe/out/FD2.EXE
 - 整支執行檔對這四個函式的引用數與原版不同。
 
 先讓這兩個歸零，再跑整局差分等長的測試。中間檔怎麼產生見 `tools/ail_extract/_index.md`，鎖定的內容見
-`ail/inventory.md`「鎖定的記憶體」。改到程式庫時另跑 `run_test.py` 與 `sound_run.py`（同資料夾）：整局差分沒有音效卡，走不到音效的初始化與中斷。
+[AIL 清單「鎖定的記憶體」](ail/inventory.md#鎖定的記憶體)。改到程式庫時另跑 `run_test.py` 與 `sound_run.py`（同資料夾）：整局差分沒有音效卡，走不到音效的初始化與中斷。
 
 ### 不經合併佇列的改動
 
-直接在主線 checkout 改 src/ 的工作（第 3 階段以外的票）照樣過第 1、2 項（`base` 是 HEAD 的建置），不送件、不合併，也不寫
-區塊涵蓋名單與 golden 函式名單（案例與場景進入哪些函式不因忠於原版的改動而變，名單由里程碑整份更新；唯一的例外函式見 `tools/wgd/cases.md`「案例集與挑選」的「過期的記錄」）。FD2.EXE 改變時，
+直接在主線 checkout 改 src/、不屬於改寫單位的工作照樣過第 1、2 項（`base` 是 HEAD 的建置），不送件、不合併，也不寫
+區塊涵蓋名單與 golden 函式名單（案例與場景進入哪些函式不因忠於原版的改動而變，名單由里程碑整份更新；唯一的例外函式見 `tools/wgd/cases.md`「區塊涵蓋名單」的「過期的記錄」）。FD2.EXE 改變時，
 過關後自己更新 baseline，與改動放在同一個 commit：把新 sha256 寫進 `tools/src_refine/data/baseline_hash.txt` 第一行（檔內
 註明這次差異的位置與原因），再重產 `baseline_eq.json`：
 
@@ -600,7 +601,7 @@ python tools/src_refine/eqcheck.py --gen workspace/fd2_build/exe/out/FD2.EXE
   rename 這種行為中性擾動。
 - `tools/code_compare/` 的機器碼比對只比重建版自己的兩次建置，決定一次改動走快速通道或完整路徑、受影響的函式有哪些，
   不證明與原版一致。
-- FD2_REPLAY 是讓生產碼可被決定論驅動 + 擷取的載體，本身不判對錯，但保證被測 codegen == 出貨版。
+- FD2_REPLAY 是讓遊戲程式碼可被決定論驅動與擷取的載體，本身不判對錯；有 hook 或讀 tick 的函式機器碼與正式版不同。
 - 行為一致以原版為正解，由三層證明：第 1 層靜態 review、第 2 層函式級模擬差分、第 3 層整局差分；時序另以組語逐條
   比對與逐次呼叫計數驗收，並以整局計時逐鍵列出剩下的差異。
 - playthrough golden 只證明與上一次凍結的重建版相同，負責整局差分不比對的畫面與 `combat_attack` 的傷害公式 oracle；

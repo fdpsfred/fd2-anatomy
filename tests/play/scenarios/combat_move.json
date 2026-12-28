@@ -1,5 +1,5 @@
 {
-  "_desc": "P3 combat-ops: load the stock battle (CONTINUE), then move the cursor (arrows) and open a unit action menu (Space). Asserts cursor_world_x/y change and the action UI renders. Base state = chapter 1 main battle, turn 6, 23 units.",
+  "_desc": "Load the stock battle (CONTINUE), then move the cursor (arrows) and open the system menu on an empty tile (Space). The golden holds the cursor_world_x/y changes and the menu screen. Base state = chapter 1 main battle, turn 6, 23 units.",
   "script": [
     "KEY 1C 0D",
     "KEY 1C 0D",
