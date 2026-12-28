@@ -1,8 +1,8 @@
 # 角色基礎表查表的逐次呼叫計數
 
-`fd2_get_char_base_entry(idx)`（`src/table/table.c`）以 char_id 為索引，回傳 `data_fd2_battle_character_base_table` 中該筆的位址。本體是沒有分支的直線碼（0x4E4E8-0x4E4FE：`PUSH EBP`、`MOV EBP,ESP`、`MOV EAX,[EBP+8]`、`MOV EDX,0x18`、`MUL EDX`、`LEA EDX,[0x61DA1]`、`ADD EAX,EDX`、`POP EBP`、`RET`），執行的指令與參數的值、記憶體內容都無關。
+`fd2_get_char_base_entry(idx)`（`src/table/table.c`）以 char_id 為索引，回傳 `data_fd2_battle_character_base_table` 中該筆 24 byte `character_base` 的位址。本體是沒有分支的直線碼（0x4E4E8-0x4E4FE：`PUSH EBP`、`MOV EBP,ESP`、`MOV EAX,[EBP+8]`、`MOV EDX,0x18`、`MUL EDX`、`LEA EDX,[0x61DA1]`、`ADD EAX,EDX`、`POP EBP`、`RET`），不論參數與記憶體內容是什麼，執行的指令都相同。
 
-不讀會隨遊戲狀態改變的資料（只算位址，不讀表），所以只用一張快照。驅動以表的第一筆、第二筆、中間兩筆與最後一筆（0、1、0x0F、0x10、0x1F）各直接呼叫一次。只有一條路徑，全部涵蓋。
+函式只讀堆疊上的參數，不讀遊戲狀態，也不讀表的內容，所以只用一張快照。驅動以表（32 筆）的第一筆、第二筆、中間兩筆與最後一筆（索引 0、1、0x0F、0x10、0x1F）各直接呼叫一次。只有一條路徑，全部涵蓋。
 
 指紋：
 
