@@ -1,14 +1,14 @@
 # tools/data_design/usage.md
 
 判斷者：agent
-commit：f76f56e0c
+commit：0b0f442aa
 
 ## L3-3 1:e78d2b2d7165
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 輸出都在 workspace/data_design/，先清空，--out 只能在 workspace/ 底下 | run 以 workspace/ 以外的 --out 執行 transcribe.py，拋出 ValueError；repo tools/data_design/renames.py:211-215,295-300；repo tools/data_design/plan.py:458-472；repo tools/data_design/transcribe.py:111-115 | 保留 |  |
-| 哪些指令不需要 Ghidra | repo tools/data_design/renames.py:291-305；repo tools/data_design/unit.py:216-234,440-456,540-547；run 執行 renames.py 與 `unit.py done`，都不連 Ghidra | 保留 |  |
+| 輸出都在 workspace/data_design/，先清空，--out 只能在 workspace/ 底下 | run 以 workspace/ 以外的 --out 執行 transcribe.py，拋出 ValueError；repo tools/data_design/renames.py:211-215,295-300；repo tools/data_design/plan.py:464-474；repo tools/data_design/transcribe.py:111-115 | 保留 |  |
+| 哪些指令不需要 Ghidra | repo tools/data_design/renames.py:291-305；repo tools/data_design/unit.py:215-233,418-434,516-523；run 執行 renames.py 與 `unit.py done`，都不連 Ghidra | 保留 |  |
 
 ## L7-12 5:553a3516cd6c
 
@@ -21,7 +21,7 @@ commit：f76f56e0c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 資料物件紀錄讀 HEAD，逐筆歸類讀工作目錄，--unit 加讀該單位 | repo tools/data_design/unit.py:133-155；repo tools/data_design/transcribe.py:336-347；run `transcribe.py --unit consts_bgm_track`，正常完成 | 保留 |  |
+| 資料物件紀錄讀 HEAD，逐筆歸類讀工作目錄，--unit 加讀該單位 | repo tools/data_design/unit.py:132-154；repo tools/data_design/transcribe.py:336-347；run `transcribe.py --unit consts_bgm_track`，正常完成 | 保留 |  |
 | --write 的條件、寫回前比對、不能與 --unit、--settled 併用 | repo tools/data_design/transcribe.py:237-250,327-335,349-366；run 兩種併用各試一次，都以錯誤拒絕 | 保留 |  |
 | --complete 要求每一筆 named_const | repo tools/data_design/transcribe.py:36-39,231-232；repo tools/rollcall/rollcall.py:621-630 | 保留 |  |
 | --settled 的兩個條件與詞彙類別 | repo tools/data_design/transcribe.py:278-293；repo tools/data_rollcall/data_rollcall.py:90-92 | 保留 |  |
@@ -67,55 +67,51 @@ commit：f76f56e0c
 
 ## L50-54 4:96bb140dc821
 
-commit：6677d87aa
-
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 旗標、用途、預設輸出、約兩分鐘 | repo tools/data_design/plan.py:3,88,548-552；run `python tools/data_design/plan.py --units .scratch/src-ghidra-refine-run/data_units.tsv`，結束碼 0，未涵蓋的紀錄、Ghidra 項目、uint32 全域都是 0 | 修改 | `--only` 與它產生的 workflow 資料檔已從工具移除，指令列去掉這個旗標 |
+| 旗標、用途、預設輸出、約兩分鐘 | repo tools/data_design/plan.py:3,88,552-556；run `python tools/data_design/plan.py --units .scratch/src-ghidra-refine-run/data_units.tsv`，結束碼 0，未涵蓋的紀錄、Ghidra 項目、uint32 全域都是 0 | 修改 | `--only` 與它產生的 workflow 資料檔已從工具移除，指令列去掉這個旗標 |
 | unit.py 的三個指令要先有它的輸出 | repo tools/data_design/unit.py:189-195,215-222,296-306 | 保留 |  |
-| 單位清單的欄位與種子種類 | repo tools/data_design/plan.py:5-22,91-95 | 修改 | 種子的細節改指向 plan.py 開頭的說明，不重複 |
+| 單位清單的欄位與種子種類 | repo tools/data_design/plan.py:5-22,94-98 | 修改 | 種子的細節改指向 plan.py 開頭的說明，不重複 |
 
 ## L56-58 3:0d87ee984bfc
 
-commit：6677d87aa
-
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| key 清單的欄位與唯一性 | repo tools/data_design/plan.py:145-172 | 保留 |  |
-| 停下的情形 | repo tools/data_design/plan.py:116-142,465-470 | 保留 |  |
-| 最後一段的三個筆數 | repo tools/data_design/plan.py:570-572；run `python tools/data_design/plan.py --units .scratch/src-ghidra-refine-run/data_units.tsv`，結束碼 0，未涵蓋的紀錄、Ghidra 項目、uint32 全域都是 0 | 保留 |  |
+| key 清單的欄位與唯一性 | repo tools/data_design/plan.py:148-175 | 保留 |  |
+| 停下的情形 | repo tools/data_design/plan.py:119-145,468-473 | 保留 |  |
+| 最後一段的三個筆數 | repo tools/data_design/plan.py:574-576；run `python tools/data_design/plan.py --units .scratch/src-ghidra-refine-run/data_units.tsv`，結束碼 0，未涵蓋的紀錄、Ghidra 項目、uint32 全域都是 0 | 保留 |  |
 
 ## L62-69 7:d83426860946
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 四個指令與旗標 | repo tools/data_design/unit.py:523-552；run `unit.py done` 與 `unit.py check`，正常執行 | 保留 |  |
-| --plan 的預設 | repo tools/data_design/unit.py:88,534 | 保留 |  |
+| 四個指令與旗標 | repo tools/data_design/unit.py:499-528；run `unit.py done` 與 `unit.py check`，正常執行 | 保留 |  |
+| --plan 的預設 | repo tools/data_design/unit.py:89,510 | 保留 |  |
 
 ## L71-75 5:5e1eaec72198
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| expand 寫回並在有錯時結束碼 1 | repo tools/data_design/unit.py:216-234 | 修改 | 原文沒有寫有錯時仍會改寫紀錄檔 |
-| check 的範圍與兩個階段 | repo tools/data_design/unit.py:78-87,318-380；run `python tools/data_design/unit.py check --unit runtime_char`，結束碼 1，127 筆失敗，決定表找不到成員 | 保留 |  |
-| commit 的步驟與 --redo | repo tools/data_design/unit.py:425-437,459-520 | 保留 |  |
-| commit 前要先設定署名行 | repo tools/data_design/unit.py；repo tools/classify_run/unit.py；repo tools/rewrite_run/queues.md | 修改 | 原文沒有寫；`cmd_commit` 在檢查之前就呼叫 `attribution`，沒有設定時拒絕 |
-| done | repo tools/data_design/unit.py:440-456,540-543 | 保留 |  |
-| --also | repo tools/data_design/unit.py:112-126,535-537 | 保留 |  |
+| expand 寫回並在有錯時結束碼 1 | repo tools/data_design/unit.py:215-233 | 修改 | 原文沒有寫有錯時仍會改寫紀錄檔 |
+| check 的範圍與兩個階段 | repo tools/data_design/unit.py:79-88,296-358；run `python tools/data_design/unit.py check --unit runtime_char`，結束碼 1，127 筆失敗，決定表找不到成員 | 保留 |  |
+| commit 的步驟與 --redo | repo tools/data_design/unit.py:403-415,437-496 | 保留 |  |
+| commit 前要先設定署名行 | repo tools/data_design/unit.py:461；repo tools/classify_run/unit.py:56-61；repo tools/rewrite_run/queues.md:14,75 | 修改 | 原文沒有寫；`cmd_commit` 在檢查之前就呼叫 `attribution`，沒有設定時拒絕 |
+| done | repo tools/data_design/unit.py:418-434,516-519 | 保留 |  |
+| --also | repo tools/data_design/unit.py:111-125,511-513 | 保留 |  |
 
 ## L77-79 2:84bc59102da8
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 已 commit 單位的 check 失敗不代表紀錄錯，以紀錄對應為準 | run `python tools/data_design/unit.py check --unit runtime_char`，結束碼 1，127 筆失敗，決定表找不到成員；run `python tools/data_design/transcribe.py --complete --settled`，約 1 分鐘，failures 0、not settled 0；run `python tools/data_rollcall/data_rollcall.py --complete`，零失敗；repo tools/data_design/decisions.py:77-139,173-185 | 保留 |  |
-| 不要對舊的決定表執行 expand | run 以 decisions.py 的 expand 在記憶體中展開 runtime_char：1321 列只剩 1121 列，有 126 個錯誤；repo tools/data_design/unit.py:228-229 | 修改 | 原文沒有這個警告；照原文執行會刪掉 200 列認領 |
-| 事實快取與單一收集 | repo tools/data_design/unit.py:286-315 | 保留 |  |
+| 不要對舊的決定表執行 expand | run 以 decisions.py 的 expand 在記憶體中展開 runtime_char：1321 列只剩 1121 列，有 126 個錯誤；repo tools/data_design/unit.py:227-228 | 修改 | 原文沒有這個警告；照原文執行會刪掉 200 列認領 |
+| 事實快取與單一收集 | repo tools/data_design/unit.py:264-293 | 保留 |  |
 
 ## L83-92 8:7b67bab692a8
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 旗標 | repo tools/data_design/ghidra_apply.py:645-655 | 保留 |  |
+| 旗標 | repo tools/data_design/ghidra_apply.py:645-655；run `python tools/data_design/ghidra_apply.py --unit consts_bgm_track --dry --hand-done`，5 秒，0 項操作，印出 0 changes: Ghidra already is in the target state，結束碼 0 | 保留 |  |
 | 型別的範圍、位置與 enum 大小 | repo tools/data_design/ghidra_apply.py:129-134,160-196,254-277；repo tools/data_design/GhidraApply.java:355-358 | 保留 |  |
 | 標籤、引用、拆開與全域 | repo tools/data_design/ghidra_apply.py:381-463；repo tools/data_design/GhidraApply.java:612-756 | 修改 | 原文把拆開寫在全域一項 |
 | 函式簽章與呼叫慣例檢查 | repo tools/data_design/ghidra_apply.py:473-503；repo tools/data_design/GhidraApply.java:783-827 | 保留 |  |
@@ -124,8 +120,8 @@ commit：6677d87aa
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 先試跑再真正套用、回滾、不存檔、可重跑 | repo tools/data_design/ghidra_apply.py:561-599；repo tools/data_design/GhidraApply.java:5-13,100-142 | 保留 |  |
-| 不要與其他 transaction 同時執行 | repo tools/data_design/unit.py:412-416；commit a4e3a9c58 | 修改 | 原文寫在 workflow 的說明中 |
+| 先試跑再真正套用、回滾、不存檔、可重跑 | repo tools/data_design/ghidra_apply.py:561-599；repo tools/data_design/GhidraApply.java:5-13,100-142；run `python tools/data_design/ghidra_apply.py --unit consts_bgm_track --dry --hand-done`，5 秒，0 項操作，印出 0 changes: Ghidra already is in the target state，結束碼 0 | 保留 |  |
+| 不要與其他 transaction 同時執行 | repo tools/data_design/unit.py:390-394；commit a4e3a9c58 | 修改 | 原文寫在 workflow 的說明中 |
 
 ## L96-103 7:89b6f718e6f0
 
@@ -134,8 +130,8 @@ commit：6677d87aa
 | 含函式型別的項目 | repo tools/data_design/ghidra_apply.py:199-236 | 保留 |  |
 | 以值使用的型別改大小 | repo tools/data_design/GhidraApply.java:332-353 | 保留 |  |
 | 參數與回傳大小不同 | repo tools/data_design/GhidraApply.java:797-817 | 保留 |  |
-| 算不出值的 enum、bitfield 與非 pack(1) 的版面 | repo tools/data_design/ghidra_apply.py:136-157；repo tools/ghidra_align/ghidra_align.py:868-871,1463-1473 | 保留 |  |
-| 註明在不同寬度整數上的 enum | repo tools/data_design/ghidra_apply.py | 修改 | 原文沒有寫；`type_ops` 列為做不到 |
+| 算不出值的 enum、bitfield 與非 pack(1) 的版面 | repo tools/data_design/ghidra_apply.py:136-157；repo tools/ghidra_align/ghidra_align.py:870-873,1465-1475 | 保留 |  |
+| 註明在不同寬度整數上的 enum | repo tools/data_design/ghidra_apply.py:262-277 | 修改 | 原文沒有寫；`type_ops` 列為做不到 |
 | 多個標籤 | repo tools/data_design/GhidraApply.java:636-650 | 保留 |  |
 | header 已移除的型別、參數改名、欄位註解 | repo tools/data_design/ghidra_apply.py:473-503,517-520；repo tools/data_design/GhidraApply.java:14-35 | 保留 |  |
 
@@ -145,8 +141,8 @@ commit：6677d87aa
 | --- | --- | --- | --- |
 | --hand-done 的條件 | repo tools/data_design/ghidra_apply.py:309-328,627-640 | 保留 |  |
 | note 的內容 | repo tools/data_design/GhidraApply.java:355-392,466-479,742-748；repo tools/data_design/ghidra_apply.py:516-520 | 保留 |  |
-| note 也列出 header 已移除的型別 | repo tools/data_design/ghidra_apply.py | 修改 | 原文沒有寫；由 `build` 加入 |
-| 四個結束碼 | repo tools/data_design/ghidra_apply.py:561-599,627-638 | 保留 |  |
+| note 也列出 header 已移除的型別 | repo tools/data_design/ghidra_apply.py:515-520 | 修改 | 原文沒有寫；由 `build` 加入 |
+| 四個結束碼 | repo tools/data_design/ghidra_apply.py:561-599,627-638；run `python tools/data_design/ghidra_apply.py --unit consts_bgm_track --dry --hand-done`，5 秒，0 項操作，印出 0 changes: Ghidra already is in the target state，結束碼 0 | 保留 |  |
 
 ## L114-114 1:734b93a03b0a
 
@@ -155,8 +151,6 @@ commit：6677d87aa
 | 輸出目錄 | repo tools/data_design/ghidra_apply.py:70,602-615 | 保留 |  |
 
 ## L118-127 9:d6b3209cd7ff
-
-commit：6677d87aa
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
