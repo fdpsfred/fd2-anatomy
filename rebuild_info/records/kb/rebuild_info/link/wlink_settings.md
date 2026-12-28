@@ -38,7 +38,7 @@ commit：cdef6e162
 | 不需要 GRAPH.LIB | run 讀 wlink map 的 Libraries Used，只有四個程式庫，0 個未解析符號；repo rebuild_info/crt/lookup_9.5a.json | 修改 | 補上原版的情形：辨識出的 204 個函式沒有一個來自 GRAPH |
 | `DLLLOAD.C` 模組由 src/ 定義 | src src/ail/dllload.c:1-750；repo rebuild_info/ail/calling_convention.md；run 用腳本核對，`ailv3.lib` 引用的 12 個非 CRT 符號全部定義在 `dllload.obj` | 改成連結 | 清單的正本在 calling_convention.md |
 
-## L37-46 9:ade9484fcae4
+## L37-46 9:1c0b7acd796f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

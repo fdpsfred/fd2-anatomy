@@ -41,7 +41,7 @@ A～G 的修正都由使用者在實機確認。H 沒有使用者確認的紀錄
 **修法**：`libs/ailv3/ailv3.h` 的每個公開宣告都有 `#pragma aux`，列出會被破壞的四個暫存器；遊戲經 `src/include/audio.h` 引用它。
 
 **教訓**：程式庫函式會破壞哪些暫存器是介面的一部分，宣告必須完整列出，只列一部分會把問題搬到沒列出的暫存器。
-機制與寫法見 [AIL 的暫存器破壞慣例](../ail/calling_convention.md#caller-saved-暫存器-clobber-convention)。
+機制與寫法見 [AIL 的暫存器破壞慣例](../ail/calling_convention.md#呼叫後會改變的暫存器)。
 
 ## B. 未初始化全域不保證順序與相鄰
 

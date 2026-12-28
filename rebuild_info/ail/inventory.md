@@ -1,4 +1,4 @@
-# AIL library inventory
+# 音效程式庫 AIL 的函式與資料
 
 FD2 的音效系統使用 Miles Design 的音效程式庫 AIL（Audio Interface Library）。原版的 `FD2.LE` 靜態連結了它，
 函式在 Ghidra 中以 `AIL_` 開頭。log 的標題寫的版本是 3.02（0x50380）。
@@ -32,7 +32,7 @@ mcp__ghidra__search_functions(name_pattern="AIL_", limit=1000)
 ```
 
 `tools/program_analysis/build_call_graph.py` 的 `categorise()` 依名稱把 `AIL_` 開頭的函式歸入 `ail`；`DLLLOAD.C` 模組的函式也歸在這一類，
-但它們不在程式庫裡（見「Library 邊界」）。
+但它們不在程式庫裡（見「程式庫的邊界」）。
 
 ## 公開函式的 log
 
@@ -50,7 +50,7 @@ mcp__ghidra__search_functions(name_pattern="AIL_", limit=1000)
 ## 函式之間的對齊填充
 
 `ail_dig` 與 `ail_mdi` 兩個模組（見「原版的模組」）的主要部分，也就是 0x3FDB0～0x417A3 與 0x41DC0～0x4511F，每個函式的進入點都對齊到 16 byte，
-函式之間以沒有作用的指令填滿。這些填充在 Ghidra 中建成獨立的函式 `binary_artifact_align_nop_<位址>`，不屬於程式庫的函式清單；`ailv3.lib` 照原樣保留它們。
+函式之間以沒有作用的指令填滿。這些填充在 Ghidra 中建成獨立的函式 `binary_artifact_align_nop_<位址>`，不屬於程式庫的函式清單；兩個函式之間夾著跳躍表時，表後面的填充（0x40354、0x41558）建成資料 `data_align_*`。`ailv3.lib` 照原樣保留全部填充。
 其他部分的函式一個接一個，中間沒有填充。
 
 填充指令的編碼見 [`pool_classification.md`](../equivalence/pool_classification.md)「Compiler alignment NOP」；Ghidra 把填充誤併進函式時的修正步驟見
@@ -125,7 +125,7 @@ DPMI 以 4 KB 的頁為單位鎖定，所以範圍頭尾兩頁中的其他內容
 兩邊同樣用到、但沒有指定鎖定的有：
 
 - CRT 的 `memmove`，以及一個錯誤訊息字串（0x514AC），由 `AIL_internal_sequence_timer_isr` 使用。
-- `data_ail_log_call_depth`（0x54178）：公開函式每次被呼叫都會增減它，中斷中也一樣。前一個變數的鎖定只多蓋到它的第一個 byte。
+- `data_ail_log_call_depth`（0x54178）：會寫 log 的公開函式每次被呼叫都會增減它，中斷中也一樣。前一個變數的鎖定只多蓋到它的第一個 byte。
 - 波表合成器換算音高的頻率表 `data_ail_dig_pitch_bend_freq_scale_table`（0x45120）。遊戲沒有使用波表合成器。
 
 ## 內部函式的分工
@@ -145,7 +145,7 @@ DPMI 以 4 KB 的頁為單位鎖定，所以範圍頭尾兩頁中的其他內容
 | 數位音效 | `AIL_internal_audio_mix_isr` | 計時器的 callback：清空混音緩衝區（`AIL_internal_clear_build_buffer`），逐一混入播放中的音效（`AIL_internal_mix_dispatch_sample`），再轉成輸出格式（`AIL_internal_mix_dispatch_format`） |
 | 音樂 | `AIL_internal_mdi_driver_setup_full` | 設定音樂驅動程式 |
 | 音樂 | `AIL_internal_sequence_timer_isr` | 計時器的 callback：逐一推進播放中的曲子，處理速度、拍號與曲尾的 meta event，曲尾依播放次數重播或停止 |
-| 音樂 | `AIL_internal_sequence_handle_midi_event`、`AIL_internal_sequence_controller_write` | 執行一個 MIDI 事件；記下頻道的控制值，供之後還原 |
+| 音樂 | `AIL_internal_sequence_handle_midi_event`、`AIL_internal_sequence_controller_write` | 執行一個 MIDI 事件；記下頻道的控制值、音色與彎音，供之後還原 |
 | 音樂 | `AIL_internal_midi_send_message`、`AIL_internal_midi_flush_pending` | 把 MIDI 訊息放進緩衝區；把緩衝區交給驅動程式 |
 | XMIDI | `AIL_internal_xmidi_find_chunk`、`AIL_internal_init_sequence_inner`、`AIL_internal_xmidi_read_vlq` | 找出第幾首曲子的 `FORM XMID`；找出曲子裡的 `TIMB`、`RBRN`、`EVNT`；讀可變長度的數值 |
 
@@ -178,9 +178,9 @@ DPMI 以 4 KB 的頁為單位鎖定，所以範圍頭尾兩頁中的其他內容
 - 驅動程式 `.MDI` 與 `.DIG` 的清單與用途見 [`program_info/audio.md`](../../program_info/audio.md#隨遊戲附的音效驅動程式)。
 - 音色庫、`AILDRVR.LST`、設定程式 `SETSOUND.EXE` 與 INI 檔見 [`resource_info/overview.md`](../../resource_info/overview.md#miles-音效程式庫的檔案)。
 
-## Library 邊界
+## 程式庫的邊界
 
-程式庫的函式在原版中分成六段（「原版的模組」），每一段之內沒有別的程式，段與段之間是 CRT 的函式或連結器補的 0。判斷一個函式是不是程式庫的，看它的名稱是否以 `AIL_` 開頭。
+程式庫在原版中的六段位置見「原版的模組」，每一段之內沒有別的程式。判斷一個函式是不是程式庫的，看它的名稱是否以 `AIL_` 開頭。
 
 程式庫隨附的支援模組 `DLLLOAD.C`（原版 `0x36107`～`0x36AE6` 的 18 個函式：`MEM_*`、`VMM_*`、`DLL_*`、
 `FILE_*`，與全域 `MEM_alloc`、`MEM_free`、`disk_err`）不在這個邊界內。原廠以 C 原始碼提供它、由使用程式庫的程式
@@ -188,7 +188,7 @@ DPMI 以 4 KB 的頁為單位鎖定，所以範圍頭尾兩頁中的其他內容
 （模組做什麼見 [`program_info/ail.md`](../../program_info/ail.md)，判定依據見
 [`original_compiler.md`](../original_compiler.md#音效程式庫的-dllloadc-模組)）。
 
-## ailv3.lib build artifact
+## ailv3.lib 與原版的次序
 
 重建的程式庫是一份靜態程式庫 `ailv3.lib`，包含「重建目標」所說的全部函式與資料。每個函式與資料項目都有公開符號（PUBDEF），
 包括 `AIL_internal_*`。資料項目取自 Ghidra 中 `data_ail_*` 與 `ail_*` 的標籤；同一個模組的兩筆之間，原版的對齊填充照樣保留。

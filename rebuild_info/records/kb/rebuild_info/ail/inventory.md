@@ -29,7 +29,7 @@ commit：57c44b3fd
 | mixer callback 的名稱 | ghidra 0x47A38 AIL_internal_mix_finalize_00；ghidra 0x48676 AIL_internal_mix_loop_00 | 保留 |  |
 | 兩個 `_inner` 結尾的內部函式沒有對應的公開函式 | ghidra 0x42B50 AIL_internal_sequence_release_channel_inner；ghidra 0x45348 AIL_internal_wave_synth_dispatch_midi_status_inner；run 逐一比對 110 個 `_inner` 名稱與公開函式名稱 | 修改 | 原寫所有 `_inner` 都有公開函式配對 |
 
-## L28-35 6:cf5cab8645c3
+## L28-35 6:714d224dee6f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -46,11 +46,11 @@ commit：57c44b3fd
 | 105 個公開函式的字串都是自己的名稱，內部函式沒有 | run 反組譯全部函式並讀出引用的字串：105 個相符，0 個不符，內部函式 0 個含 `AIL_` 字串 | 修改 | 原寫部分內部函式也有 log，實際沒有 |
 | 逆向時只需要知道公開函式做什麼 | repo rebuild_info/ail/public_api_semantics.md | 改成連結 | 原寫「vendor SDK 文件可查」，改成連到本專案的說明 |
 
-## L52-57 5:3a35b158620d
+## L52-57 5:7784c01cce88
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 兩個模組主要部分的函式都對齊到 16 byte，填充建成 `binary_artifact_align_nop_*`，`ailv3.lib` 照樣保留 | ghidra 0x3FDB0-0x417A3；ghidra 0x41DC0-0x4511F；run 逐一檢查 43 個與 64 個進入點都是 16 的倍數，94 個填充函式全部在這兩段；run `python tools/ail_extract/verify_lib.py`，exit 0：填充 0 差異 | 修改 | 原寫「Watcom 9.5a 把某些 hot function（多為 ISR／driver entry）對齊」；實際是這兩段的每一個函式，與是不是中斷處理無關，用哪個編譯器也沒有證據 |
+| 兩個模組主要部分的函式都對齊到 16 byte，填充建成 `binary_artifact_align_nop_*`，跳躍表後面的兩段建成 `data_align_*` 資料，`ailv3.lib` 照樣保留 | ghidra 0x3FDB0-0x417A3；ghidra 0x41DC0-0x4511F；run 逐一檢查 43 個與 64 個進入點都是 16 的倍數，94 個填充函式全部在這兩段；ghidra 0x40354-0x4035F；ghidra 0x41558-0x4155F；repo ghidra_snapshot/data.txt；run `python tools/ail_extract/verify_lib.py`，exit 0：填充 0 差異 | 修改 | 原寫「Watcom 9.5a 把某些 hot function（多為 ISR／driver entry）對齊」；實際是這兩段的每一個函式，與是不是中斷處理無關，用哪個編譯器也沒有證據 |
 | 其他部分的函式之間沒有填充 | run 掃描模組內相鄰函式與資料的間隔，這兩段以外都是 0 | 修改 | 新增 |
 | 編碼表見 pool_classification.md，修正步驟見工具文件 | repo rebuild_info/equivalence/pool_classification.md；repo tools/ail_extract/_index.md | 改成連結 | 原來重抄了編碼、判定方法與拆開的做法 |
 
@@ -91,17 +91,17 @@ commit：57c44b3fd
 | mixer 變數範圍的最後一個 byte 屬於 CRT | ghidra 0x49604-0x4960E AIL_internal_register_mix_globals；ghidra 0x538C0 data_crt_math_function_name_ptr_table；repo rebuild_info/link/wlink_settings.md；run `python tools/ail_extract/verify_lib.py --exe workspace/fd2_build/exe/out/FD2.EXE --map workspace/fd2_build/exe/out/fd2.map`，exit 0：這個範圍相同 | 保留 |  |
 | 程式庫以外的四個呼叫者與它們的算法 | ghidra 0x25A07-0x25A0E fd2_set_bgm_track_with_fade；src src/audio/audio.c:63-65 fd2_set_bgm_track_with_fade；src src/ail/dllload.c:134-140 MEM_alloc_lock；src src/ail/dllload.c:177-194 MEM_alloc_DOS；run 反組譯兩邊的 EXE，指令序列相同，只有位址不同 | 保留 |  |
 
-## L120-129 8:61f25c87d39c
+## L120-129 8:9000f8a5b49d
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | DPMI 以 4 KB 的頁鎖定；兩邊都蓋到程式碼 17 頁、資料 3 頁 | ext DPMI 0.9 規格，功能 0x0600；run 以 `verify_lib.py` 列出的範圍算頁數，兩邊都是 17 與 3 | 保留 |  |
 | 中斷用到的程式庫函式本體都在範圍內，終點函式只有第一個 byte 在內而且中斷中不執行 | ghidra 0x3E73E AIL_internal_timer_isr_master；ghidra 0x40170 AIL_internal_audio_mix_isr；ghidra 0x3F215 AIL_internal_driver_timer_isr；ghidra 0x42F20 AIL_internal_sequence_timer_isr；run 從各個中斷 callback 逐指令追蹤呼叫與跳躍，走到的函式都在鎖定範圍內 | 保留 |  |
 | 沒有指定鎖定的：`memmove` 與 0x514AC | ghidra 0x432C6 AIL_internal_sequence_timer_isr；ghidra 0x43403 AIL_internal_sequence_timer_isr | 保留 |  |
-| 沒有指定鎖定的：`data_ail_log_call_depth`，只有第一個 byte 被蓋到 | ghidra 0x54178 data_ail_log_call_depth；ghidra 0x3785C-0x37863 AIL_internal_init_globals_once；ghidra 0x37F9C-0x37FA3 AIL_call_driver | 修改 | 原寫「可寫變數都在指定的範圍內」，不對：這個變數在中斷中會被公開函式增減，鎖定卻只多蓋到第一個 byte |
+| 沒有指定鎖定的：`data_ail_log_call_depth`，只有第一個 byte 被蓋到 | ghidra 0x54178 data_ail_log_call_depth；ghidra 0x3785C-0x37863 AIL_internal_init_globals_once；ghidra 0x37F9C-0x37FA3 AIL_call_driver；ghidra 0x37D1A AIL_lock；ghidra 0x37F86 AIL_disable_interrupts | 修改 | 增減它的是會寫 log 的公開函式，沒有 log 的五個不碰它。原寫「可寫變數都在指定的範圍內」，不對：這個變數在中斷中會被公開函式增減，鎖定卻只多蓋到第一個 byte |
 | 沒有指定鎖定的：波表合成器的頻率表；遊戲沒有使用波表合成器 | ghidra 0x45632 AIL_internal_dig_apply_pitch_bend；ghidra 0x45120 data_ail_dig_pitch_bend_freq_scale_table；run 搜尋 `src/`，沒有呼叫 `AIL_create_wave_synthesizer` | 修改 | 原來的清單漏了這張表 |
 
-## L133-150 17:3f5b00b6499d
+## L133-150 17:25fca1f7de79
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -110,7 +110,7 @@ commit：57c44b3fd
 | 頻率或除數換算成微秒週期 | ghidra 0x3F078 AIL_internal_set_timer_frequency_inner；ghidra 0x3F0A8 AIL_internal_set_timer_divisor_inner | 修改 | 原寫 `AIL_internal_set_timer_divisor_inner` 把頻率換算成除數，方向與單位都不對 |
 | 垂直回掃 | ghidra 0x3EE9D AIL_internal_busy_wait_vsync；ghidra 0x380A1 AIL_delay | 保留 |  |
 | 數位音效的函式 | ghidra 0x409A0 AIL_internal_dig_driver_setup_full；ghidra 0x3FEF0 AIL_internal_build_pan_volume_table；ghidra 0x40170 AIL_internal_audio_mix_isr；ghidra 0x495D3 AIL_internal_clear_build_buffer | 修改 | 原寫「DMA buffer 清 0」，清的是 32 位元的混音緩衝區；原寫音量表是 8／16-bit，實際是 256 格的 dword |
-| 音樂的函式 | ghidra 0x43780 AIL_internal_mdi_driver_setup_full；ghidra 0x42F20-0x43645 AIL_internal_sequence_timer_isr；ghidra 0x42630 AIL_internal_sequence_handle_midi_event；ghidra 0x42470 AIL_internal_sequence_controller_write；ghidra 0x41F70 AIL_internal_midi_send_message；ghidra 0x41F20 AIL_internal_midi_flush_pending | 修改 | 原來把 meta event 歸在 XMIDI 解析、寫成 tempo／loop；實際在計時器 callback 中處理速度（0x51）、拍號（0x58）與曲尾（0x2F） |
+| 音樂的函式 | ghidra 0x43780 AIL_internal_mdi_driver_setup_full；ghidra 0x42F20-0x43645 AIL_internal_sequence_timer_isr；ghidra 0x42630 AIL_internal_sequence_handle_midi_event；ghidra 0x42470-0x42622 AIL_internal_sequence_controller_write；ghidra 0x42C00 AIL_internal_sequence_restore_channel_state；ghidra 0x41F70 AIL_internal_midi_send_message；ghidra 0x41F20 AIL_internal_midi_flush_pending | 修改 | 原來把 meta event 歸在 XMIDI 解析、寫成 tempo／loop；實際在計時器 callback 中處理速度（0x51）、拍號（0x58）與曲尾（0x2F）。`AIL_internal_sequence_controller_write` 除了控制值（0xB0），也記下音色（0xC0）與彎音（0xE0） |
 | XMIDI 的函式 | ghidra 0x421D0 AIL_internal_xmidi_find_chunk；ghidra 0x44080 AIL_internal_init_sequence_inner；ghidra 0x42160 AIL_internal_xmidi_read_vlq | 修改 | 原寫有搜尋 EVNT chunk 的函式；`AIL_internal_xmidi_find_chunk` 找的是第幾首曲子的 `FORM XMID`，EVNT 由 `AIL_internal_init_sequence_inner` 找 |
 
 ## L154-157 4:2828ad15d952
@@ -139,11 +139,11 @@ commit：57c44b3fd
 | 驅動程式清單見 audio.md | repo program_info/audio.md | 改成連結 | 原來是純文字路徑 |
 | 音色庫與設定程式見 overview.md | repo resource_info/overview.md | 改成連結 | 原來在開頭另寫一次 `SETSOUND.EXE` 的說明，併到這裡，內容以 overview.md 為正本 |
 
-## L183-189 6:54f436d4a89b
+## L183-189 6:e48affb48acd
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 六段之內沒有別的程式，依名稱判斷歸屬 | ghidra 0x3783C-0x3C6F8；run `python tools/ail_extract/test_modules.py`，8 項通過 | 修改 | 原寫程式庫的函式與遊戲、CRT 交錯，不能用位址判斷，並引用不存在的筆記；實際每段連續，沒有遊戲函式夾在中間 |
+| 六段的位置見「原版的模組」；段內沒有別的程式，依名稱判斷歸屬 | ghidra 0x3783C-0x3C6F8；run `python tools/ail_extract/test_modules.py`，8 項通過 | 修改 | 原寫程式庫的函式與遊戲、CRT 交錯，不能用位址判斷，並引用不存在的筆記；實際每段連續，沒有遊戲函式夾在中間。段與段之間是什麼只在「原版的模組」寫一次 |
 | `DLLLOAD.C` 模組不在程式庫內，由 src/ 編譯 | ghidra 0x36107-0x36AE6；src src/ail/dllload.c:1-22；repo tools/ail_extract/src_pool.py | 保留 |  |
 | 模組做什麼見 ail.md，判定依據見 original_compiler.md | repo program_info/ail.md；repo rebuild_info/original_compiler.md | 改成連結 | 原來是純文字路徑 |
 

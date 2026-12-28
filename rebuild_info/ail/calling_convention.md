@@ -11,9 +11,9 @@
 引用這份標頭的程式因此必須以堆疊傳遞的旗標編譯，預設的呼叫慣例才會正確：遊戲與 `tools/ail_extract/` 的測試程式 `tau.c` 用 `-3s`，
 `src/ail/dllload.c` 用 `-4s`。以暫存器傳遞（`-3r`）編譯的程式不能用這份標頭。
 
-## Caller-saved 暫存器 clobber convention
+## 呼叫後會改變的暫存器
 
-程式庫的函式保存 ESI、EDI、EBP，但會改動 EAX、ECX、EDX，多數也改動 EBX 而不還原：110 個公開函式中，81 個的本體有改寫 EBX 的指令，
+公開函式返回時 ESI、EDI、EBP 不變，但會改動 EAX、ECX、EDX，多數也改動 EBX 而不還原：110 個公開函式中，81 個的本體有改寫 EBX 的指令，
 另有 12 個經由它呼叫的程式庫函式改寫，其餘 17 個不改動。例如 `AIL_init_sample`（0x391D1）本身不碰 EBX，
 它間接呼叫的 `AIL_internal_build_pan_volume_table` 在 0x3FEF6 覆寫 EBX。也有會保存 EBX 的內部函式，例如計時器的函式。
 
@@ -36,7 +36,7 @@ extern <ret> AIL_<fn>(<args>);
 再呼叫 `AIL_init_sample`，之後才傳給 `AIL_set_sample_address`；重建版與原版一樣把這兩個值放在堆疊上。
 缺少這個宣告時音效全部靜音，見 [`playtest_bugs.md`](../build_test/playtest_bugs.md#a-跨程式庫呼叫的暫存器破壞音效全部靜音)。
 
-## Handle 與 buffer-pointer 型別
+## handle 與緩衝區指標的型別
 
 `ailv3.h` 定義 7 個 handle 型別：
 

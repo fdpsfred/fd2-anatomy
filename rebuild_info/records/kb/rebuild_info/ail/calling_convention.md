@@ -18,11 +18,11 @@ commit：54f0aa113
 | 遊戲與 `tau.c` 用 `-3s`，`dllload.c` 用 `-4s`，都經這份標頭 | repo tools/fd2_build/build_fd2.py:91-96,147；repo tools/ail_extract/build_test.bat；src src/include/fd2.h:24-26；src src/include/audio.h:13 | 修改 | 原文只寫 `-3s`；補上 `dllload.c` 的 `-4s`，它同樣是堆疊傳遞 |
 | 以 `-3r` 編譯的程式不能用這份標頭 | repo libs/ailv3/ailv3.h:7-9；ghidra 0x391D1-0x39239 AIL_init_sample | 保留 | |
 
-## L16-18 3:97e0183e38c8
+## L16-18 3:8a9a0cec4a24
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 公開函式保存 ESI、EDI、EBP | run 同一支腳本：110 個函式與它們直接、間接呼叫的程式庫函式合起來，返回時沒有留下改變的 ESI、EDI、EBP；ghidra 0x37F05-0x37F11 | 修改 | 原文沒有寫；這是標頭不必列出這三個暫存器的理由 |
+| 公開函式返回時 ESI、EDI、EBP 不變 | run 同一支腳本：110 個函式與它們直接、間接呼叫的程式庫函式合起來，返回時沒有留下改變的 ESI、EDI、EBP；ghidra 0x37F05-0x37F11；ghidra 0x48685-0x48696 AIL_internal_mix_loop_00；ghidra 0x49344-0x49345 AIL_internal_mix_dispatch_sample | 修改 | 原文沒有寫；這是標頭不必列出這三個暫存器的理由。只對公開函式成立：mixer 的 callback 改寫 ESI、EDI 而不保存，由呼叫它們的分派函式保存 |
 | 81 個本體改寫 EBX，另有 12 個經呼叫的函式改寫，17 個不改動 | run 同一支腳本對 EBX 的統計：直接 81、含直接與間接呼叫共 93、不改動 17（這 17 個沒有間接呼叫） | 修改 | 原寫「AIL 的 helper 內部 clobber EBX」，沒有範圍；改成逐一統計的結果 |
 | `AIL_init_sample` 本身不碰 EBX，間接呼叫的函式在 0x3FEF6 覆寫 | ghidra 0x391D1-0x39239 AIL_init_sample；ghidra 0x41234 AIL_internal_init_sample_inner；ghidra 0x3FEF0-0x3FEF6 AIL_internal_build_pan_volume_table；ghidra 0x4015B-0x40161 AIL_internal_build_pan_volume_table | 修改 | 原文沒有實例 |
 | 計時器的函式會保存 EBX | ghidra 0x3EEE9 AIL_internal_register_timer_inner；ghidra 0x3EF2A AIL_internal_register_timer_inner | 修改 | 原文沒有寫，讀起來像所有內部函式都不保存 |

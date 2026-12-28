@@ -42,7 +42,7 @@ option verbose
   - `reference sqrt`：讓 `sqrt387` → `math87e` → `math2err` 這一串緊跟在音效程式庫的各層引用之後。少了它，mixer 與 `math2err` 之間會排進別的有資料的模組。
 
   兩個都是程式本來就引用的符號，不會多連任何模組，遊戲目的檔的次序也不變。結果由 `tools/ail_extract/verify_lib.py --exe` 檢查。
-- **其他 CRT 模組的次序不重現**，理由見 [`inventory.md`](../ail/inventory.md#ailv3lib-build-artifact)「ailv3.lib build artifact」。
+- **其他 CRT 模組的次序不重現**，理由見 [`inventory.md`](../ail/inventory.md#ailv3lib-與原版的次序)「ailv3.lib 與原版的次序」。
 - **不下 `option stack`**。4 KB 的 stack 是 CRT 啟動模組自己定義的區段，與原版相同（[`le_layout.md`](le_layout.md#stack-與命令列字串重疊)「Stack 與命令列字串重疊」）。
 
 ### 只影響 map 的選項
