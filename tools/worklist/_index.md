@@ -22,7 +22,7 @@ python tools/worklist/worklist.py --group F1,F2,...       # 另外把這些函�
 python tools/worklist/worklist.py --out DIR               # 輸出到 workspace/ 底下的其他目錄
 ```
 
-- 每次執行先清空輸出目錄，再重新收集全部證據，不沿用任何既有資料。輸出目錄必須在 `workspace/` 底下，否則拋例外。
+- 每次執行先清空輸出目錄，再重新收集全部證據，不沿用任何既有資料。輸出目錄要是 `workspace/` 底下的子目錄，否則拋例外（`workspace/` 本身也不行）。
 - `--func` 只影響寫出哪些清單；單位、順序與檢查永遠涵蓋全部遊戲函式。
 - `--group` 用在需要一起讀、但規則不會自動併組的函式，例如共用尾段的擁有者與進入它的函式（[共用尾段](../rollcall/checks.md#共用尾段)）。
 - 報告同時印出來。任一檢查失敗就以 exit 1 結束，失敗的項目列在報告最後；`--func` 或 `--group` 給的名稱不是遊戲函式也算檢查失敗。
