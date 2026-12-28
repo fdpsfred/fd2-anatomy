@@ -23,7 +23,7 @@ commit：ba4f583b5
 | --- | --- | --- | --- |
 | usage.md 的內容 | repo tools/dosbox_slots/dosbox_slots.py:28-482 | 修改 | 介面、啟動點、規則、等待紀錄與檢查規則原來都寫在 _index.md；依「_index.md 只寫用途與指引」移到新增的 usage.md |
 | dosbox_slots.py 的用途 | repo tools/dosbox_slots/dosbox_slots.py:1-28 | 保留 | |
-| exempt.tsv 的內容與收錄條件 | repo tools/dosbox_slots/exempt.tsv:1-7；run 以 `git grep` 查這 6 支腳本的引用者，建置、測試與差分的工具都沒有呼叫它們 | 保留 | |
+| exempt.tsv 的內容與收錄條件 | repo tools/dosbox_slots/exempt.tsv:1-6；run 以 `git grep` 查這 5 支腳本的引用者，建置、測試與差分的工具都沒有呼叫它們 | 保留 | |
 | test_dosbox_slots.py 是測試 | repo tools/dosbox_slots/test_dosbox_slots.py:1-13 | 修改 | 原來在表格裡列出每個測試類別驗證什麼；依規範刪去，執行的條件移到「跑法」 |
 
 ## L16-24 9:e93326a495b1

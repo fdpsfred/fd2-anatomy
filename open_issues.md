@@ -87,7 +87,7 @@ FDOTHER dead idx 由 src 全載入點窮舉重驗＝只 3 個真 dead（0x60 til
 **重建分類／audit**（見 `rebuild_info/crt`·`ail`·`equivalence`·`link` 與 Ghidra plate）：
 全 1342 個 function 端到端 re-review（name / cc / plate）/ 四 pool + emit_action 分類架構 / CRT byte_match lookup
 （見 `crt/matched_function_sources.md`、`lookup_9.5a.json`；產生器 `tools/program_analysis/crt_fid_match/gen_matched_sources.py`）/
-AIL 422 個 function 分類 / jump-table·fall-through·全 binary 完整化 audit（見 `tools/program_analysis/jump_table_audit/`；
+AIL 422 個 function 分類 / jump-table·fall-through·全 binary 完整化 audit（見 `rebuild_info/link/code_coverage.md`；
 `__int7` 本體內被自身跳躍表使用的 5-byte JMP 0x4A8E8 留 Ghidra label 交 vendor relink）/ Decompiler fragment·shared epilogue
 （見 `equivalence/watcom_abi.md`）/ 0-arg dispatch callee signature / 28 個 unref chapter event handler（cut content 分類）/
 soft-FP long-double primitive / XI ctor table·CRT ctor 邊界（見 `crt/symbol_inventory.md`）/ AIL timer 16-vs-15 slot

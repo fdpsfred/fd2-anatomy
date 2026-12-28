@@ -245,4 +245,4 @@ commit：57c44b3fd
 | --- | --- | --- | --- |
 | AIL 的 voc 分派函式由前一個函式做初始化後落入迴圈（模式 F） | ghidra 0x41834-0x41A8A AIL_internal_voc_dispatcher | 刪除 | `XOR EBP,EBP` 與迴圈在同一個函式之內，前面的 0x4180B 是 `RET`，沒有函式之間的落入；它由 `ailv3.lib` 連結 |
 | 資料片段不輸出成函式（結構性不變式第 3 項） | repo rebuild_info/link/code_coverage.md | 刪除 | 與模式 E 重複 |
-| 全 binary 間接跳躍的查核工具與結論見 `tools/program_analysis/jump_table_audit/` | repo tools/program_analysis/jump_table_audit/_index.md | 刪除 | 那裡只有做法，沒有結論；數字已直接寫在模式 E |
+| 全 binary 間接跳躍的查核工具與結論見 `tools/program_analysis/jump_table_audit/` | commit fdcb37b54 | 刪除 | 那裡只有做法，沒有結論；數字已直接寫在模式 E |

@@ -28,7 +28,7 @@ Usage : python tools/src_ghidra_refine/proto_asmalign_build.py asm|c [--replay-f
         longest flag set) instead, to check the switch fits that build's command line too.
         --merge-rle: keep pixels_decode_rle's asm version in anim/anidec.c next to
         palette_load_rle's (no OWN_FILE move), so the compiler's tail merge happens; output
-        suffix _merge (input for proto_asmalign_insncmp_cs.py flow's tail-merge records).
+        suffix _merge (its gate records: tools/asm_align/testdata/flow_exceptions_merge.tsv).
 """
 import re
 import shutil
