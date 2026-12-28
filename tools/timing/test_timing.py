@@ -9,7 +9,8 @@ every function tests/timing/ tracks, given to the tool as side asm=EXE,MAP) and 
 the ANI RLE pair in one source file (asm --merge-rle, side asm_merge: the compiler's tail-merge JMP
 that tools/asm_align/testdata/flow_exceptions_merge.tsv records), and snaps the battle-start saves of
 CH02 and of the chapters of the specs without a CH02 snapshot on the original and on the three
-builds into an emptied workspace/timing/test/; nothing is assumed to exist there.
+builds into an emptied workspace/timing/test/; nothing is assumed to exist there. This also holds for
+a run of one class, so only one run at a time may use the folder: a second one stops with an error.
 
 What the tools produce is checked against data they do not use: the counting emulator against
 hand-assembled code whose counts are known, the state facts against tools/wgd's state reader
@@ -21,6 +22,7 @@ from __future__ import annotations
 
 import gzip
 import json
+import msvcrt
 import re
 import shutil
 import struct
@@ -97,7 +99,21 @@ def asm_side(spec) -> str:
     return MERGE if spec.tailmerges else "asm"
 
 
+def lock_folder():
+    """Hold workspace/timing/test.lock until this process ends; another run of these tests keeps it."""
+    TEST.parent.mkdir(parents=True, exist_ok=True)
+    f = open(TEST.with_suffix(".lock"), "a+b")
+    f.seek(0)
+    try:
+        msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+    except OSError:
+        f.close()
+        raise RuntimeError("another test_timing.py is using %s" % TEST) from None
+    LIVE["lock"] = f
+
+
 def setUpModule():
+    lock_folder()
     shutil.rmtree(TEST, ignore_errors=True)
     TEST.mkdir(parents=True)
     texts = [proto_side(s) if s in ("asm", MERGE) else s for s in SIDES]
