@@ -4,6 +4,7 @@
     python tools/data_comments/data_comments.py show UNIT       path of the evidence of a unit
     python tools/data_comments/data_comments.py check UNIT      check what the judges wrote
     python tools/data_comments/data_comments.py done UNIT       check, then commit the src/ files
+                                                [--line TEXT]  a line at the end of the commit message, repeatable
     python tools/data_comments/data_comments.py status          units and their state
     python tools/data_comments/data_comments.py apply [--trial] write the finished units to Ghidra
 
