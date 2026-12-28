@@ -30,7 +30,7 @@ commit：925cbca26
 | 解碼器的計數由 `ani_decode.md` 逐格比對 | repo tests/timing/ani_decode.md | 保留 |  |
 | `fd2_set_vga_palette_range`、`memset` 與淡出的迴圈照常執行，`out` 不做事 | repo tools/timing/spec.md；repo tests/timing/cinematic_playback.md；run 自寫模擬腳本以 Unicorn 從 CH02 待命快照照規格執行五個驅動呼叫，原版與重建版：三者都有執行 | 保留 |  |
 
-## L11-20 10:d0d4ff825aa0
+## L11-20 10:197926827249
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -43,7 +43,7 @@ commit：925cbca26
 | 解碼器沒有真實的輸入，照常執行會跳離正常的程式 | ghidra 0x36CA4-0x36CC6 fd2_ani_decoder_decode_frame_bytes；data ANI.DAT[1]；run 自寫模擬腳本讓兩個解碼函式照常執行：第一格的區塊數是殘值 0xFFFF、第一個區塊編號是 0x41（文字 A），原版從 0x36CBC 跳到程式碼之外，重建版跳進不相干的函式後停在無效的記憶體存取 | 修改 | 原寫「沒有內容的資料」與「跑到程式碼之外」；緩衝區其實有檔頭的文字，重建版則是跳進別的函式 |
 | 解碼器只寫畫面與調色盤緩衝區，不影響路徑 | ghidra 0x36C7D-0x36C9D fd2_ani_decoder_set_target_buffer；ghidra 0x36B01-0x36B0E fd2_ani_decoder_chunk_palette_load_literal；ghidra 0x36AE7-0x36C7C；ghidra 0x2047F-0x2048A, 0x2052C-0x2053B fd2_play_ani_file_animation_sequence | 修改 | 原寫「調色盤」，寫明是傳進去的調色盤緩衝區 |
 | `fd2_check_keyboard_buffer_nonempty` 回傳 0 時動畫播到最後一格 | ghidra 0x20561-0x2056F fd2_play_ani_file_animation_sequence；ghidra 0x10620-0x10651 fd2_check_keyboard_buffer_nonempty | 修改 | 原寫 0x20566，那是略過查鍵盤的跳躍；呼叫在 0x20568 |
-| 清鍵盤緩衝區與播音效不影響路徑 | ghidra 0x2043A, 0x204F9, 0x2054D-0x20552, 0x20595-0x2059A fd2_play_ani_file_animation_sequence | 修改 | 補上理由：沒有使用回傳值 |
+| 清鍵盤緩衝區（BIOS 資料區）與播音效（進入 AIL 音效程式庫）不影響路徑 | ghidra 0x2043A, 0x204F9, 0x2054D-0x20552, 0x20595-0x2059A fd2_play_ani_file_animation_sequence；ghidra 0x4E031-0x4E03F fd2_clear_keyboard_buffer；ghidra 0x25AA4-0x25B44 fd2_play_sfx_with_handle | 修改 | 理由改寫成函式做什麼、沒有使用回傳值 |
 
 ## L22-22 1:d7dac2c49f6f
 

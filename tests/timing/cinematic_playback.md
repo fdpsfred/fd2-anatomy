@@ -17,7 +17,7 @@
 | `fd2_load_dat_resource` | 回傳測試緩衝區 1（FDOTHER.DAT 第 0x63 筆：標題動畫的調色盤） | 0x2044F 載入音效庫、0x1F852 載入調色盤，都是檔案 I/O；回傳載入好的資源位址。調色盤編號是 0 時也回傳這一塊。音效庫只交給不執行的 `fd2_play_sfx_with_handle` 與 `free`，本函式只看它是否為 0（0x20586） |
 | `fd2_ani_decoder_set_target_buffer`、`fd2_ani_decoder_decode_frame_bytes` | 無 | ANI 解碼器（手寫組語函式與它的設定函式），計數由 `ani_decode.md` 負責。在這份規格中它沒有真實的輸入：`fread` 不執行，區塊數是堆疊上的殘值，緩衝區開頭是動畫檔頭的文字，照常執行時分派（0x36CBC）會讀到分派表之外而跳離正常的程式。它只寫畫面與調色盤緩衝區，不影響本函式的路徑 |
 | `fd2_check_keyboard_buffer_nonempty` | 回傳 0 | 0x20568 呼叫、0x2056D 判斷：沒有按鍵，動畫播到最後一格 |
-| `fd2_clear_keyboard_buffer`、`fd2_play_sfx_with_handle` | 無 | 屬於別的單位；沒有使用回傳值，不影響路徑 |
+| `fd2_clear_keyboard_buffer`、`fd2_play_sfx_with_handle` | 無 | 清空 BIOS 鍵盤緩衝區、把音效交給 AIL 音效程式庫；沒有使用回傳值，不影響路徑 |
 
 套用的共用結尾紀錄：`fd2_play_ani_file_animation_sequence`（0x205AF 的 `JMP 0x19518`）與 `fd2_load_and_fade_in_cinematic_image`（原版在 0x1F882 直接接上 `fd2_play_palette_fade_to_black`，重建版以一條 `JMP` 進入它）。
 
