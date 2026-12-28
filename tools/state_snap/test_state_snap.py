@@ -28,6 +28,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
@@ -506,6 +507,17 @@ class UnitToolsTest(TempDir, unittest.TestCase):
                 with self.assertRaises(Exception):
                     T.parse_spec("```timing\nsnapshots idle 2\n%s\ncall f\ntrack f seq\n```\n" % bad,
                                  "t")
+
+    def test_sides(self):
+        old = "old=C:/x/FD2.EXE,C:/x/fd2.map"
+        for text, sides in ((old, [old]), ("orig,rebuild", ["orig", "rebuild"]),
+                            ("orig;" + old, ["orig", old])):
+            with self.subTest(text), mock.patch.object(SS, "take_spec", return_value=[]) as take, \
+                    mock.patch.object(SS, "check_spec", return_value=[]) as check:
+                self.assertEqual(SS.main(["take", "s.md", "--sides", text]), 0)
+                self.assertEqual(take.call_args.args[1], sides)
+                self.assertEqual(SS.main(["check", "s.md", "--sides", text]), 0)
+                self.assertEqual(check.call_args.args[1], [T.side_name(s) for s in sides])
 
     def test_missing_side_names_the_command_that_takes_it(self):
         with self.assertRaisesRegex(RuntimeError, r"run `state_snap\.py take %s --sides c` first"

@@ -115,6 +115,14 @@ def build_side(name: str, snap_dir: Path) -> tuple:
     return build / "out" / "FD2.EXE", build / "out" / "fd2.map"
 
 
+def snap_sides(text: str) -> list:
+    """The sides of `snap --sides` and `state_snap.py take --sides`: ';'-separated when there is
+    one, else ','-separated; a NAME=EXE,MAP given alone is one side, its comma no separator."""
+    if ";" in text or "=" in text.split(",")[0]:
+        return text.split(";")
+    return text.split(",")
+
+
 def side_name(text: str) -> str:
     return text.split("=", 1)[0]
 
@@ -1171,7 +1179,7 @@ def main(argv=None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("snap")
     p.add_argument("--sides", default="orig,rebuild",
-                   help="orig, rebuild, c, or NAME=EXE,MAP (';'-separated when a path has a comma)")
+                   help="orig, rebuild, c, or NAME=EXE,MAP (with others: ';'-separated)")
     p.add_argument("--chapters", default="1-30")
     p.add_argument("--jobs", type=int, default=4)
     p = sub.add_parser("count")
@@ -1184,8 +1192,7 @@ def main(argv=None) -> int:
     p.add_argument("functions", nargs="+")
     a = ap.parse_args(argv)
     if a.cmd == "snap":
-        sides = a.sides.split(";") if ";" in a.sides else a.sides.split(",")
-        failed = snap(E.chapters(a.chapters), sides, a.jobs)
+        failed = snap(E.chapters(a.chapters), snap_sides(a.sides), a.jobs)
         for f in failed:
             print("FAIL", f)
         return 1 if failed else 0

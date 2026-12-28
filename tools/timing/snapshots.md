@@ -22,7 +22,7 @@
 | `c` | 同一份 src/ 加 `-DFD2_PORTABLE_C`：手寫組語函式是可攜 C 版，不跑關卡 |
 | `名稱=EXE,MAP` | 自己給的建置 |
 
-- `名稱=EXE,MAP` 本身有逗號，所以各邊改以 `;` 分隔：`--sides "orig;old=舊.EXE,舊.map"`；`timing.py` 與 `state_snap.py` 至少要寫兩邊，`func_io.py` 可以只寫這一邊。這種寫法只用在拍攝（`snap` 與 `state_snap.py take`），之後的 `count`、`run` 只寫名稱：`--sides orig,old`。
+- `名稱=EXE,MAP` 本身有逗號，所以各邊改以 `;` 分隔：`--sides "orig;old=舊.EXE,舊.map"`；只寫這一邊時不必分隔。這種寫法只用在拍攝（`snap` 與 `state_snap.py take`），之後的 `count`、`run` 只寫名稱：`--sides orig,old`。
 - `tools/emu` 只有 `orig` 與 `rebuild` 兩邊，自己給的建置用 `--exe` 與 `--map`（[`tools/emu/_index.md`](../emu/_index.md)）。
 - 寫了 `rebuild` 或 `c` 時，每次 `snap` 都重新建置那一邊。原版以外各邊的 EXE 與 map 複製到快照目錄的 `<邊>/`，之後的 `count`、`run` 用的就是它們；同名的邊換了 EXE 再拍時，這一邊的舊快照整批刪除，用到的章都要重拍。
 

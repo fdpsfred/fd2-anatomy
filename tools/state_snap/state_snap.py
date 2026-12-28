@@ -406,22 +406,22 @@ def check_spec(spec_path, side_names: list, snap_dir: Path = None) -> list:
 # --- commands --------------------------------------------------------------------------------
 
 def main(argv=None) -> int:
+    import timing as T
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name in ("take", "check"):
         p = sub.add_parser(name)
         p.add_argument("spec", type=Path, nargs="+")
         p.add_argument("--sides", default="orig,rebuild",
-                       help="orig, rebuild, c, or NAME=EXE,MAP (';'-separated when a path has a "
-                            "comma)")
+                       help="orig, rebuild, c, or NAME=EXE,MAP (with others: ';'-separated)")
     a = ap.parse_args(argv)
-    sides = a.sides.split(";") if ";" in a.sides else a.sides.split(",")
+    sides = T.snap_sides(a.sides)
     failed = []
     for sp in a.spec:
         if a.cmd == "take":
             failed += take_spec(sp, sides)
         else:
-            failed += check_spec(sp, [s.split("=", 1)[0] for s in sides])
+            failed += check_spec(sp, [T.side_name(s) for s in sides])
     return 1 if failed else 0
 
 

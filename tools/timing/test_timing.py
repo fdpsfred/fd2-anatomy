@@ -1118,6 +1118,14 @@ class CommandTest(unittest.TestCase):
                 T.main(["count", str(spec), "--chapters", "9"])
             count.assert_not_called()
 
+    def test_snap_sides(self):
+        for text, sides in (("old=C:/x/FD2.EXE,C:/x/fd2.map", ["old=C:/x/FD2.EXE,C:/x/fd2.map"]),
+                            ("orig,rebuild,c", ["orig", "rebuild", "c"]),
+                            ("orig;old=a.exe,a.map;c", ["orig", "old=a.exe,a.map", "c"])):
+            with self.subTest(text), mock.patch.object(T, "snap", return_value=[]) as snap:
+                self.assertEqual(T.main(["snap", "--sides", text]), 0)
+                self.assertEqual(snap.call_args.args[1], sides)
+
     def test_missing_side_names_the_command_that_snaps_it(self):
         with self.assertRaisesRegex(RuntimeError, r"run `timing\.py snap --sides c` first"):
             T.count(T.parse_spec("```timing\nsnapshots idle 2\ncall f 0\ntrack g arg0:v\n```\n", "t"),
