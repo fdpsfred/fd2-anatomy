@@ -51,11 +51,7 @@ for tool in ("asm_align", "shared_cache"):
 import asm_align  # noqa: E402  (Image: an LE file as loaded)
 import shared_cache  # noqa: E402
 from src_pool import SRC_FUNCTIONS, SRC_DATA
-from omf_writer import (
-    OmfModule, fixupp_subrecord, REC_THEADR, REC_COMENT, REC_MODEND32,
-    REC_EXTDEF, REC_PUBDEF32, REC_LNAMES, REC_SEGDEF32, REC_GRPDEF,
-    REC_FIXUPP32, REC_LEDATA32,
-)
+from omf_writer import OmfModule, fixupp_subrecord
 
 REPO = Path(__file__).resolve().parents[2]
 WS = REPO / "workspace" / "ail_extract"

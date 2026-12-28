@@ -69,7 +69,6 @@ REPO = Path(__file__).resolve().parents[2]
 for _d in ("universe", "evidence", "rollcall", "data_evidence"):
     sys.path.insert(0, str(REPO / "tools" / _d))
 import data_evidence as de  # noqa: E402
-import evidence  # noqa: E402
 import rollcall  # noqa: E402
 from rollcall import rename_log  # noqa: E402
 

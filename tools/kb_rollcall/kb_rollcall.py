@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import refs  # noqa: E402
 from compare_cli import RECORDS, doc_name, run_rule  # noqa: E402
 from facts import OUT, REPO, Facts, code_only, defined, definition_lines  # noqa: E402
-from kb_doc import DELETED, Claim, Doc, Outcome, Record, Segment, read_record, relocate, runs  # noqa: E402
+from kb_doc import Claim, Doc, Outcome, Record, Segment, read_record, relocate, runs  # noqa: E402
 
 # (ticket or None for excluded, pattern of the path, what it is); each .md must match exactly one row
 SCOPE = [

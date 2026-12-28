@@ -34,7 +34,9 @@ with a rebuild made from the original that holds fd2_play_palette_fade_to_black'
 """
 from __future__ import annotations
 
+import contextlib
 import copy
+import io
 import re
 import shutil
 import struct
@@ -43,6 +45,7 @@ import sys
 import threading
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
@@ -256,6 +259,16 @@ class CommandLine(unittest.TestCase):
                                    capture_output=True, text=True, encoding="utf-8")
                 self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
                 self.assertIn("cannot judge", p.stdout)
+
+    def test_only_the_not_an_le_file_exception_means_cannot_judge(self):
+        """An EXE that is not an LE file raises P.NotLEFile, which ends the gate with 2; another
+        SystemExit (of a tool the gate uses) is not taken for one."""
+        argv = ["asm_align.py", "--exe", str(A.FUNCTIONS), "--map", "no_such.map"]
+        with mock.patch.object(sys, "argv", argv), contextlib.redirect_stdout(io.StringIO()):
+            self.assertRaises(P.NotLEFile, A.Image, A.FUNCTIONS)
+            self.assertEqual(A.main(), 2)
+            with mock.patch.object(A, "run_gate", side_effect=SystemExit("another end")):
+                self.assertRaisesRegex(SystemExit, "another end", A.main)
 
 
 class ByteRule(unittest.TestCase):

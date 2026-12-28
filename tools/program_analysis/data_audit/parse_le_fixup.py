@@ -69,15 +69,19 @@ OUT = WORKSPACE / "le_fixups.json"
 LE_FILE = shared_cache.game_dir() / "FD2.LE"
 
 
+class NotLEFile(SystemExit):
+    """The file is not an LE file. A command that does not catch it ends with the message."""
+
+
 def parse_le_header(blob: bytes) -> dict:
-    """Decode the LE header fields used by the fixup table walker."""
+    """Decode the LE header fields used by the fixup table walker. NotLEFile for another file."""
     if blob[:2] == b"MZ":
         new_hdr_off = struct.unpack_from("<I", blob, 0x3C)[0]
     else:
         new_hdr_off = 0
     sig = blob[new_hdr_off:new_hdr_off + 2]
     if sig not in (b"LE", b"LX"):
-        raise SystemExit(
+        raise NotLEFile(
             f"ERROR: expected 'LE'/'LX' magic at offset {new_hdr_off:#x}, got {sig!r}"
         )
 

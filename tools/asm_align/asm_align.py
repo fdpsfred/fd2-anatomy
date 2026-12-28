@@ -875,7 +875,7 @@ def build_gate(exe, mapf, exe_dir, gate=True) -> int:
 
 
 def main() -> int:
-    global GHIDRA, ORIG_PROGRAM
+    global ORIG_PROGRAM
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--exe", required=True)
     ap.add_argument("--map", required=True)
@@ -889,7 +889,7 @@ def main() -> int:
     ORIG_PROGRAM = a.program
     try:
         r = run_gate(a.exe, a.map, a.functions, a.records, a.tag, a.ghidra, noreturn=a.noreturn)
-    except (GateError, FileNotFoundError, SystemExit) as e:     # SystemExit: not an LE file
+    except (GateError, FileNotFoundError, P.NotLEFile) as e:
         print("cannot judge: %s" % e)
         return 2
     return 0 if r.passed else 1

@@ -21,7 +21,7 @@ WORK = REPO / "workspace" / "compiler_id"
 for _d in ("asm_align", "fd2_build", "shared_cache", "dosbox_slots"):
     sys.path.insert(0, str(REPO / "tools" / _d))
 import asm_align as AA  # noqa: E402
-import build_fd2  # noqa: E402
+import build_fd2  # noqa: E402, F401  (compile.py, datalay.py and others take it from here)
 import shared_cache  # noqa: E402
 
 import omf  # noqa: E402

@@ -249,7 +249,6 @@ def join(ef: dict[str, list[dict]], eres: evidence.Result, df: dict[str, list[di
     fails.extend(f"1. tools/evidence/: {x}" for x in eres.fails)
     items = Items(df["items"])
     check_facts(df, items, fails)
-    blocks = blocks_of(df["blocks"])
     stored = collections.defaultdict(list)
     for r in df["labels"]:
         stored[r["addr"]].append(r["name"])

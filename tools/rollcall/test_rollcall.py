@@ -17,15 +17,12 @@ from __future__ import annotations
 import collections
 import contextlib
 import copy
-import csv
 import io
-import json
 import re
 import shutil
 import sys
 import unittest
 import urllib.parse
-import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))

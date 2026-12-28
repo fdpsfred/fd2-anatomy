@@ -591,7 +591,7 @@ def epilogue_marks(snap: Snap, funcs: list, rows: list) -> dict:
     JMP to the target of a fall row. Every row is checked against this side's code first; a row
     that does not hold, or a function without a row, raises."""
     code = snap.code()
-    lo, hi = code.runtime_base, code.runtime_base + code.size
+    hi = code.runtime_base + code.size
     entries = sorted(snap.layout.to_linear(a) for a in snap.syms.functions.values()
                      if code.static_base <= a < code.static_base + code.size)
     marks = {}
