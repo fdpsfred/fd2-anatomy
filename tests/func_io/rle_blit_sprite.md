@@ -2,7 +2,7 @@
 
 `fd2_rle_blit_sprite(rle_stream, dst_x, dst_y, dst_buf, stride, palette_op)`（`src/gfx/blitspr.c`，原版 0x4E63D）把 RLE 圖像以原色、剪影或疊色模式畫進緩衝區，並把圖像的寬度與列數存進 `data_fd2_graphics_blit_width`、`data_fd2_graphics_blit_row_count`；後者每畫完一列減 1，結束時是 0。圖像取自遊戲檔 BG.DAT、TAI.DAT（施法演出畫的背景與地形底座）與 FIGANI.DAT（單位畫格），快照是 CH02 待命（函式不讀遊戲狀態，只需要能執行程式碼）。
 
-選的 11 張圖像與 [`tests/timing/rle_blit_sprite.md`](../timing/rle_blit_sprite.md) 相同，案例名稱中的數字是資源在檔中的編號：
+選的 11 張圖像與 [`tests/timing/rle_blit_sprite.md`](../timing/rle_blit_sprite.md) 相同，案例名稱中 `bg`、`tai`、`figani` 後面的數字是資源在檔中的編號：
 
 - BG.DAT 0：只有連續填色；
 - BG.DAT 5：連續填色與逐像素複製，長度都到 64；
@@ -13,6 +13,8 @@
 - TAI.DAT 17、24、29：四種命令都有，隔點填色各 1、1、2 個；
 - TAI.DAT 32：39 列的地形底座，四種命令都有，隔點填色 4 個；
 - FIGANI.DAT 343 的第 11 個畫格（從 0 起算）：150 × 118，四種命令都有，隔點填色 23 個，長度 1～64。只有這張的隔點填色長度大於 1，隔點填色的迴圈（0x4E6BC、0x4E72F、0x4E7B1）會跑一圈以上。
+
+案例沒有走到的情形：以隔點填色結束的列（0x4E6C5、0x4E738、0x4E7BA 的 `JMP`）、命令減過頭而使剩餘欄數繞回的列，以及寬度或列數為 0 的圖像。BG.DAT、TAI.DAT 與 FIGANI.DAT 的圖像都沒有這些情形。
 
 座標與列距照遊戲的呼叫：背景 (0, 0x32)，地形底座 (0xA4, 0x9D)，單位畫格用它的畫格檔頭記的座標 (0x16, 0x20)，列距都是 0x140。每張各以三種 `palette_op` 一個案例：
 

@@ -1,6 +1,6 @@
 # 是否確認框收起的逐次呼叫計數
 
-從補拍快照 `snap/battle_march_prompt.md`（CH02 戰場，指令選單第 1 項的「決定要行軍嗎？」確認框開著，遊戲在 `fd2_dialog_yes_no_prompt_loop` 等是／否）呼叫一次 `fd2_animate_dialog_page_advance_collapse()`（`src/dialog/dialog.c`）。`fd2_field_command_menu_loop` 在確認框傳回答案後，不論選了什麼，下一步就是呼叫它（0x1704E）。
+從補拍快照 `snap/battle_march_prompt.md`（CH02 戰場，在指令選單選「行軍」之後的「決定要行軍嗎？」確認框開著，遊戲在 `fd2_dialog_yes_no_prompt_loop` 等是／否）呼叫一次 `fd2_animate_dialog_page_advance_collapse()`（`src/dialog/dialog.c`）。`fd2_field_command_menu_loop` 在確認框傳回答案後，不論選了什麼，下一步就是呼叫它（0x1704E）。
 
 `data_fd2_battle_tile_map_ptr` 大於 1（在戰場）時先在工作區重畫一次圖塊與角色（0x1981B-0x19851），然後用 4 格把是／否兩個選項框往中間收（0x19856-0x1990D）：每格從開框時存下的畫面複本（`data_fd2_ui_slide_composed_target_buf_ptr`）還原工作區的 86 列對話框列帶、畫兩個選項框、把戰場視窗拷到畫面。最後把畫面複本的對話框列帶直接拷回畫面（0x1990F-0x1994C），選項框就消失了。格與格之間沒有等待，函式與它呼叫的函式都不等 BIOS tick，所以不需要 `marker`。
 

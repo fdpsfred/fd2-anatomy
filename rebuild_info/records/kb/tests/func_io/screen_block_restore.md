@@ -25,7 +25,7 @@ commit：b8245aa7a
 | 緩衝區 1 是存下區塊的表面，起點與長度；只有保存函式讀它 | ghidra 0x4E98C-0x4E998 fd2_save_screen_block_to_buffer；ghidra 0x4E9A0-0x4E9BA fd2_save_block_loop；run 自寫腳本計算區塊的結尾：0xBF63 ≤ 0xC000、0xA9D8 ≤ 0xC000、0xA77B ≤ 0xA800 | 保留 | |
 | 緩衝區 0 由保存函式寫入，還原函式讀它 | ghidra 0x4E973, 0x4E97F-0x4E992 fd2_save_screen_block_to_buffer；ghidra 0x4E930-0x4E946 fd2_restore_screen_block_from_buffer；repo tools/func_io/spec.md | 保留 | |
 
-## L7-7 1:cd6d227b28cb
+## L7-7 1:81a327befdee
 
 commit：b8245aa7a
 
@@ -33,7 +33,7 @@ commit：b8245aa7a
 | --- | --- | --- | --- |
 | 目的從快照複製工作區的另一處，區塊外的 byte 保持原有內容 | ghidra 0x4E964-0x4E96A fd2_restore_block_loop；repo tools/func_io/compare.md | 保留 | |
 | dialog_band 的區塊有許多值為 0 的像素，目的是真實的戰場畫面 | run 自寫腳本讀原版 CH02 待命快照：26660 個像素中 19296 個是 0，目的區塊外 16348 bytes 中 11631 個不是 0 | 修改 | 原文籠統寫目的若清零就分不出寫錯位置的 0；這只適用於這個案例 |
-| 其他案例的目的落在戰場視窗中的另一處；區塊沒有值為 0 的像素 | src src/include/gfx.h:47-53；run 自寫腳本讀原版 CH02 待命快照：87 × 20 與 75 × 14 的區塊沒有值為 0 的像素，目的原有的內容與區塊有 1304 與 608 個像素不同 | 修改 | 原寫目的在視窗上方，幾乎都是 0；改用橫幅的位移之後，目的落在視窗中 |
+| 其他案例的目的落在戰場視窗中的另一處，第四個案例有一部分像素落在視窗右邊的留白；區塊沒有值為 0 的像素 | src src/include/gfx.h:47-53；run 自寫腳本讀原版 CH02 待命快照：87 × 20 與 75 × 14 的區塊沒有值為 0 的像素，目的原有的內容與區塊有 1304 與 608 個像素不同，第四個案例以列距 0x140 還原，1740 個像素有 1191 個在 312 欄寬的視窗內 | 修改 | 原寫目的在視窗上方，幾乎都是 0；改用橫幅的位移之後，目的落在視窗中 |
 
 ## L8-9 2:bf86b694017e
 

@@ -3,11 +3,11 @@
 判斷者：agent
 commit：5c25ae1b9
 
-## L3-3 1:acf265308352
+## L3-3 1:9390b157d847
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 快照是 CH02 戰場，指令選單第 1 項的行軍確認框開著，遊戲在等是／否 | ghidra 0x16FF4-0x17047 fd2_field_command_menu_loop；data FDTXT.DAT[0]+0x10CC；repo tests/timing/snap/battle_march_prompt.md；run 還原原版快照的呼叫鏈：`fd2_field_command_menu_loop` 呼叫 `fd2_dialog_yes_no_prompt_loop`，還沒返回 | 修改 | 原稱「出擊」確認框；遊戲顯示的文字是「決定要行軍嗎？」 |
+| 快照是 CH02 戰場，在指令選單選「行軍」之後的確認框開著，遊戲在等是／否 | ghidra 0x16FF4-0x17047 fd2_field_command_menu_loop；data FDTXT.DAT[0]+0x10CC；repo tests/timing/snap/battle_march_prompt.md；run 還原原版快照的呼叫鏈：`fd2_field_command_menu_loop` 呼叫 `fd2_dialog_yes_no_prompt_loop`，還沒返回 | 修改 | 原稱「出擊」確認框；遊戲顯示的文字是「決定要行軍嗎？」。選單的值從 0 起算，行軍是值 1、左邊的那一項，所以寫名稱而不寫第幾項 |
 | 函式沒有參數，所在檔案 | src src/dialog/dialog.c:770-836 fd2_animate_dialog_page_advance_collapse；ghidra 0x197E5-0x1994E fd2_animate_dialog_page_advance_collapse | 保留 | |
 | 確認框傳回答案後，不論選了什麼，下一步就是呼叫它 | ghidra 0x17047-0x17056 fd2_field_command_menu_loop；src src/ui_menu/menu.c:73 fd2_field_command_menu_loop | 保留 | |
 
