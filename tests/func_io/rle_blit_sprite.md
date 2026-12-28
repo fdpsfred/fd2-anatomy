@@ -2,7 +2,7 @@
 
 `fd2_rle_blit_sprite(rle_stream, dst_x, dst_y, dst_buf, stride, palette_op)`（`src/gfx/blitspr.c`，原版 0x4E63D）把 RLE 圖像以原色、剪影或疊色模式畫進緩衝區，並把圖像的寬度與列數存進 `data_fd2_graphics_blit_width`、`data_fd2_graphics_blit_row_count`；後者每畫完一列減 1，結束時是 0。圖像取自遊戲檔 BG.DAT、TAI.DAT（施法演出畫的背景與地形底座）與 FIGANI.DAT（單位畫格），快照是 CH02 待命（函式不讀遊戲狀態，只需要能執行程式碼）。
 
-選了 11 張圖像，案例名稱中的數字是資源在檔中的編號；BG.DAT 與 TAI.DAT 的 10 張與 [`tests/timing/rle_blit_sprite.md`](../timing/rle_blit_sprite.md) 相同：
+選的 11 張圖像與 [`tests/timing/rle_blit_sprite.md`](../timing/rle_blit_sprite.md) 相同，案例名稱中的數字是資源在檔中的編號：
 
 - BG.DAT 0：只有連續填色；
 - BG.DAT 5：連續填色與逐像素複製，長度都到 64；

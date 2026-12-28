@@ -14,14 +14,14 @@ commit：61a35d758
 | 施法演出以這個函式畫 BG.DAT 與 TAI.DAT 的圖像；FIGANI.DAT 的單位畫格也以它畫 | ghidra 0x2A90F-0x2A942, 0x2A9A2-0x2A9AF, 0x2B436-0x2B476 fd2_play_spell_cast_sequence；ghidra 0x52381, 0x52388, 0x52393；src src/anim/anicine.c:701-710 fd2_blit_indexed_sprite | 修改 | 補上 FIGANI.DAT |
 | 函式不讀遊戲狀態，快照只提供程式碼 | ghidra 0x4E63D-0x4E7F7 fd2_rle_blit_sprite | 保留 | 讀的只有參數、圖像與自己剛寫入的兩個全域 |
 
-## L5-15 10:784f6b7514d0
+## L5-15 10:949968214c9e
 
 
 commit：61a35d758
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| BG.DAT 與 TAI.DAT 的 10 張與計數規格相同；案例名稱的數字是資源編號 | repo tests/timing/rle_blit_sprite.md；run 自寫腳本解析規格區塊並對照兩個檔的位移表：30 個案例的位移都等於名稱所寫編號的資源 | 修改 | 改成逐張列出編號，並加連結；FIGANI.DAT 的圖像只有這份規格有 |
+| 11 張圖像與計數規格相同；案例名稱的數字是資源編號 | repo tests/timing/rle_blit_sprite.md；run 自寫腳本解析規格區塊並對照兩個檔的位移表：BG.DAT 與 TAI.DAT 的 30 個案例的位移都等於名稱所寫編號的資源，另 3 個案例與計數規格都取 FIGANI.DAT 第 343 筆的 0xF883 | 修改 | 改成逐張列出編號，並加連結 |
 | 各張的寬度、列數與用到的命令、最大長度 | data BG.DAT[0]；data BG.DAT[5]；data BG.DAT[11]；data BG.DAT[34]；data BG.DAT[36]；data TAI.DAT[4]；data TAI.DAT[32]；run 自寫腳本逐命令解碼這兩個檔的全部圖像 | 保留 | |
 | 用到隔點填色的是 TAI.DAT 17、24、29、32，各 1、1、2、4 個 | data TAI.DAT[17]；data TAI.DAT[24]；data TAI.DAT[29]；data TAI.DAT[32]；run 自寫腳本逐命令解碼：TAI.DAT 17、24、29、32 的隔點填色數是 1、1、2、4 | 修改 | 原寫「用到隔點填色的三張、39 列的地形底座」；39 列的 TAI.DAT 32 也用到，是四張 |
 | FIGANI.DAT 343 的第 11 個畫格是 150 × 118，四種命令都有，隔點填色 23 個、長度 1～64；只有它的長度大於 1，迴圈跑一圈以上 | data FIGANI.DAT[343]+0xF87A；data FIGANI.DAT[343]+0xF883；ghidra 0x4E6BC-0x4E6BE, 0x4E72F-0x4E731, 0x4E7B1-0x4E7B3 fd2_rle_blit_sprite；run 自寫腳本逐命令解碼，圖像長 5834 bytes，TAI.DAT 的隔點填色長度全部是 1，BG.DAT 沒有隔點填色；run 自寫的 Unicorn 腳本以 func_io.py 的 parse_spec、build_cases 產生案例，在原版快照的映像上執行：三個案例分別在 0x4E6BE、0x4E731、0x4E7B3 跳回 369 次，另外 30 個案例都沒有跳回 | 修改 | 新增案例：原本沒有案例走到這三個跳躍 |
@@ -60,7 +60,7 @@ commit：61a35d758
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 規格區塊：第 2 章待命快照、回傳值不比；33 個案例是 11 張圖像乘三種 `palette_op` | repo tools/func_io/func_io.py:121-255；run 自寫腳本解析規格區塊：33 個案例，資源位移、座標、列距與 `palette_op` 都與正文相同 | 修改 | 原來是 10 張圖像、30 個案例；加上 FIGANI.DAT 的三個案例 |
+| 規格區塊：第 2 章待命快照、回傳值不比；33 個案例是 11 張圖像乘三種 `palette_op` | repo tools/func_io/func_io.py:121-255；run 自寫腳本解析規格區塊：33 個案例，資源位移、座標、列距與 `palette_op` 都與正文相同；run 以 func_io.py 的 run 跑 orig、c、asm、rebuild 四邊，33 個案例全部相同 | 修改 | 原來是 10 張圖像、30 個案例；加上 FIGANI.DAT 的三個案例 |
 
 ## 引用例外
 
