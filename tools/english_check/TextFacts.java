@@ -310,8 +310,8 @@ public class TextFacts extends GhidraScript {
 		while (it.hasNext()) {
 			String name = it.next();
 			add("property-map", "-", name);
+			if (!(maps.getPropertyMap(name) instanceof StringPropertyMap)) continue;
 			StringPropertyMap m = maps.getStringPropertyMap(name);
-			if (m == null) continue;
 			AddressIterator at = m.getPropertyIterator();
 			while (at.hasNext()) {
 				Address a = at.next();

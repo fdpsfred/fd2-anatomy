@@ -9,6 +9,7 @@ Needs Ghidra with FD2.LE open. The output is described in tools/english_check/_i
 from __future__ import annotations
 
 import argparse
+import bisect
 import re
 import sys
 from pathlib import Path
@@ -17,9 +18,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import english_check as ec  # noqa: E402
 
 OUT = ec.WORKSPACE / "english_check_list"
-MARKS = re.compile(r"(?m)^[ \t]*(?:/\*+|//+|\*(?!/))|\*+/")          # comment marks and line stars
+MARKS = re.compile(r"(?m)^[ \t]*(?:/\*+|//+|\*(?!/))|\*+/|[-=]{4,}")   # comment marks, line stars, rules
 CALLERS = re.compile(r"\n+Callers:.*\Z", re.S)                     # the caller list of a plate
 LOADER = re.compile(r"fix_off32_\w+|fixup to -> \w+")              # written by the LE loader
+ESCAPE = re.compile(r"\\.")                                        # in a string: \n and so on
 IDENT = re.compile(r"(?<!\w)[A-Za-z_]\w*")
 
 
@@ -35,7 +37,13 @@ def collect(src: Path, texts: list[tuple[str, str, str]]) -> tuple[dict[str, str
         names.setdefault(p.stem, rel)
         if p.suffix.lower() not in (".c", ".h"):
             continue
-        text = p.read_text(encoding="utf-8")
+        raw = p.read_text(encoding="utf-8")
+        text = raw.replace(ec.SPLICE, "")
+        spliced = [m.start() - 2 * i for i, m in enumerate(re.finditer(re.escape(ec.SPLICE), raw))]
+
+        def at(pos: int) -> str:      # the place in the file: each splice before pos took a line away
+            return f"{rel}:{text.count(chr(10), 0, pos) + bisect.bisect_right(spliced, pos) + 1}"
+
         regions = ec.c_regions(text) + [(len(text), "end")]
         block, place = "", ""      # consecutive // lines are one comment
         for (a, kind), (b, _) in zip(regions, regions[1:]):
@@ -43,7 +51,7 @@ def collect(src: Path, texts: list[tuple[str, str, str]]) -> tuple[dict[str, str
             if kind == "comment":
                 if not (block and seg.startswith("//")):
                     add(comments, block, place)
-                    block, place = "", f"{rel}:{text.count(chr(10), 0, a) + 1}"
+                    block, place = "", at(a)
                 block += seg + "\n"
                 if seg.startswith("/*"):
                     add(comments, block, place)
@@ -52,8 +60,8 @@ def collect(src: Path, texts: list[tuple[str, str, str]]) -> tuple[dict[str, str
             if seg.strip() or seg.count("\n") > 1:
                 add(comments, block, place)
                 block = ""
-            for m in IDENT.finditer(text, a, b):
-                names.setdefault(m.group(), f"{rel}:{text.count(chr(10), 0, m.start()) + 1}")
+            for m in IDENT.finditer(ESCAPE.sub("  ", seg) if kind in ("string", "char") else seg):
+                names.setdefault(m.group(), at(a + m.start()))
         add(comments, block, place)
     for kind, where, text in texts:
         if LOADER.fullmatch(text) or where.startswith("/_le"):

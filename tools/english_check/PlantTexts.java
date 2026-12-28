@@ -36,12 +36,18 @@ public class PlantTexts extends GhidraScript {
 			m.add(f.getEntryPoint(), "planted property");
 			planted("property-map", "planted map");
 			planted("property", "planted property");
+			// a map of another type holds no text; only its name is collected
+			currentProgram.getUsrPropertyManager().createIntPropertyMap("planted int map").add(f.getEntryPoint(), 1);
+			planted("property-map", "planted int map");
 			currentProgram.getOptions(Program.PROGRAM_INFO).setString("planted option", "planted value");
 			planted("option", "planted option");
 			planted("option-value", "planted value");
 			currentProgram.getExternalManager().addExternalLibraryName("planted_library",
 				ghidra.program.model.symbol.SourceType.USER_DEFINED);
 			planted("symbol:Library", "planted_library");
+			currentProgram.getExternalManager().addExtLocation("planted_library", "planted_label", f.getEntryPoint(),
+				ghidra.program.model.symbol.SourceType.USER_DEFINED);
+			planted("symbol:Label", "planted_label");
 			runScript("TextFacts.java", new String[] { getScriptArgs()[0] });
 		}
 		finally {

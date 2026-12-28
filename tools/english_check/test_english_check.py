@@ -570,14 +570,16 @@ class Ghidra(unittest.TestCase):
         rolls back; afterwards the program is as it was."""
         out = fresh("ghidra_planted")
         user = Path.home() / "ghidra_scripts" / ec.SCRIPT.name   # a script runs another one from there only
-        had = user.read_bytes() if user.exists() else None
-        shutil.copyfile(ec.SCRIPT, user)
-        try:
-            console = ec.post_script(out.as_posix(), script=Path(__file__).with_name("PlantTexts.java")).get("console_output", "")
-        finally:
-            user.unlink(missing_ok=True) if had is None else user.write_bytes(had)
+        plant = Path(__file__).with_name("PlantTexts.java")
+        with ec.ghidra_slot.slot("english_check"):               # the directory is shared by every worktree
+            had = user.read_bytes() if user.exists() else None
+            shutil.copyfile(ec.SCRIPT, user)
+            try:
+                console = ec.post_script(out.as_posix(), script=plant).get("console_output", "")
+            finally:
+                user.unlink(missing_ok=True) if had is None else user.write_bytes(had)
         want = re.findall(r"^planted (\S+)\t(.+?)\r?$", console, re.M)
-        self.assertEqual(len(want), 6, console[-1500:])
+        self.assertEqual(len(want), 8, console[-1500:])
         got = {(k, t) for k, _, t in ec.read_texts(out / "texts.tsv")}
         self.assertEqual([w for w in want if w not in got], [])
         self.assertIn(("program", "FD2.LE"), got)

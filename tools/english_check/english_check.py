@@ -246,8 +246,9 @@ def c_data_lines(text: str) -> set[int]:
 def scan_src(root: Path = SRC, rel_to: Path = REPO) -> tuple[list[Segment], list[str]]:
     """Segments of every file under root (first those of its name, and of each folder's name, kind
     "path"), and errors for files that are not UTF-8. .c and .h files are split into C regions
-    after joining backslash-newline splices; other files are kind "text". Scope: data for every segment of a header and for the segments on the data
-    definition lines of a .c file (c_data_lines), code for the rest."""
+    after joining backslash-newline splices; other files are kind "text". Scope: data
+    for every segment of a header and for the segments on the data definition lines of a .c file
+    (c_data_lines), code for the rest."""
     segs: list[Segment] = []
     errs: list[str] = []
     for p in sorted(root.rglob("*")):

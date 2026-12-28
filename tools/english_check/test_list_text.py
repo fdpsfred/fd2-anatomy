@@ -42,17 +42,27 @@ class Collect(unittest.TestCase):
     def test_comments(self):
         """Every comment once, whole, with its first place: consecutive // lines are one comment; a
         Ghidra comment that only repeats a src/ comment (its Callers: list aside) is not listed."""
-        src = source("list_comments", {"a.c": "/* The header\n * of f. */\nint f(void);\n// one\n// two\nint g;\n"
+        src = source("list_comments", {"a.c": "/* ----------\n * The header\n * of f.\n * ---------- */\nint f(void);\n// one\n// two\nint g;\n"
                                               "int h; /* The header of f. */\n"})
         texts = [("comment:PLATE", "00010010", "The header\nof f.\n\nCallers: g"),
                  ("comment:PRE", "00010020", "only in Ghidra"), ("comment:PRE", "00010030", "fixup to -> 00051234"),
                  ("symbol:Label", "00010020", "data_y"), ("symbol:Label", "00010030", "fix_off32_00010030")]
         names, comments = lt.collect(src, texts)
         rel = src.relative_to(ec.REPO).as_posix()
-        self.assertEqual(comments, {"The header of f.": f"{rel}/a.c:1", "one two": f"{rel}/a.c:4",
+        self.assertEqual(comments, {"The header of f.": f"{rel}/a.c:1", "one two": f"{rel}/a.c:6",
                                     "only in Ghidra": "comment:PRE 00010020"})
         self.assertEqual(names["data_y"], "symbol:Label 00010020")
         self.assertNotIn("fix_off32_00010030", names)
+
+    def test_splices_and_escapes(self):
+        """A backslash-newline joins lines before anything else is read, places keep the line of
+        the file, and an escape in a string is not part of the name after it."""
+        src = source("list_splices", {"a.c": "// one \\\r\ntwo\r\nint ab\\\r\ncd;\r\nchar *s = \"\\nmov\";\r\n"})
+        names, comments = lt.collect(src, [])
+        rel = src.relative_to(ec.REPO).as_posix()
+        self.assertEqual(comments, {"one two": f"{rel}/a.c:1"})
+        self.assertEqual((names.get("abcd"), names.get("mov")), (f"{rel}/a.c:3", f"{rel}/a.c:5"))
+        self.assertFalse({"ab", "cd", "two", "nmov"} & set(names))
 
 
 if __name__ == "__main__":

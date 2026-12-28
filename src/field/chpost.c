@@ -625,7 +625,7 @@ void fd2_chapter_26_post_action(uint32 event_arg)
  *      dragons set these bytes (handlers 0x49, 0x4D and 0x4E), so this
  *      means all three dragons are down. The && short-circuits like the
  *      original: the first zero byte skips the rest.
- *   2. If battle slot 0 (the protagonist) is dead, write
+ *   2. If battle slot 0 (索爾) is dead, write
  *      BATTLE_END_DEFEAT.
  *   3. If battle slot 1 is dead, show page 9 of the chapter text and
  *      write BATTLE_END_DEFEAT.

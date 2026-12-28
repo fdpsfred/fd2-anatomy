@@ -1,6 +1,6 @@
 # src/ 與 Ghidra 中英文以外的文字
 
-規定的正本是 [`src_conventions.md`](../../src_conventions.md)「真相來源與語言」。判斷者：agent；每一筆都由兩個互不知道對方結論的判斷者各讀一次，再逐項裁決。
+規定的正本是 [`src_conventions.md`](../../src_conventions.md)「真相來源與語言」。判斷者：agent，全部逐筆讀過：約 7800 個名稱、6300 則註解、1261 段放行的中文（相同文字與上下文只算一段）、737 個 src/ 字串常數。除了本文列出的，每一筆都是英文。
 
 ## 判斷的範圍
 
@@ -16,7 +16,7 @@
 
 ## 註解中的名詞怎麼分
 
-- 指對照表中某一筆的，寫中文名：人名、敵我軍單位、道具、法術、職業、章節副標題、地名。單位名用在複數（八個士兵、六個魔鬼）也一樣。
+- 指對照表中某一筆的，寫中文名：人名、敵我軍單位、道具、法術、職業、章節副標題、地名。單位名用在複數（八個士兵、六個魔鬼、第二波的六個盜賊）也一樣；前面加所屬軍隊的描述時，只有單位名寫中文（coast guard 士兵）。
 - 註解要指識別字時寫完整的識別字（`UNIT_CANAAN_III`、`JOB_GLADIATOR`），不寫去掉前綴的半截。
 - 對照表沒有的統稱與一般名詞寫英文。
 
@@ -24,10 +24,11 @@
 
 | 寫法 | 理由 |
 | --- | --- |
-| bandits、pirates | 劇情中的統稱（強盜、海盜），對照表沒有這個名詞 |
+| bandits、pirates | 劇情中的統稱（強盜、海盜），對照表沒有這個名詞；指某個出場群組的盜賊時寫盜賊 |
 | villagers | 男村民、女村民兩種單位的統稱 |
 | the three dragons、dragons | 火龍、雷龍、暗黑龍的統稱 |
-| kingdom soldiers、kingdom troops、coast guard soldiers、the captain's soldiers、royal garrison | 描述所屬軍隊的一般名詞，不是單位名 |
+| kingdom soldiers、kingdom troops、royal garrison、royal-army squad captain | 描述所屬軍隊或職務的一般名詞，不是指某一種單位 |
+| the king's pardon、the princess's pardon、the king | 轉述對話內容的稱謂，不是用來指出哪一筆角色或單位 |
 | mercenary band | 主角一行人的統稱 |
 | mech reinforcements、mech units | 機甲突擊兵、機甲射手等的統稱 |
 | teleport effect、teleport destination、teleport test | 指移動效果本身；同時包含法術傳送術與道具傳送法杖 |

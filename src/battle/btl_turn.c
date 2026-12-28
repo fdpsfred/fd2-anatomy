@@ -351,7 +351,7 @@ void fd2_set_combat_aux_block_byte_d_low4_for_char_range(
  * post-action handlers. Sets data_fd2_battle_end_code:
  *   BATTLE_END_VICTORY  - no living enemy unit is left;
  *   BATTLE_END_DEFEAT   - entry 0 of the runtime char array (the
- *                         protagonist) is dead; this is checked last,
+ *                         protagonist 索爾) is dead; this is checked last,
  *                         so it wins over victory;
  *   BATTLE_END_CONTINUE - otherwise.
  * ---------------------------------------------------------------- */

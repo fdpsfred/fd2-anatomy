@@ -294,7 +294,7 @@ void fd2_chapter_event_handler_02__ch1_dialog_with_state(uint32 event_arg)
  *      chapter 1 turn event, end of the player's turn 6 (phase 1).
  *
  * The 亞克斯王國 coast guard arrives: per the walkthrough, four coast
- * guard soldiers come out of the top-right corner to help the party.
+ * guard 士兵 come out of the top-right corner to help the party.
  * The view pans to tile (0xB, 0xB), then
  * spawn group 6 is placed: in the chapter 1 FDFIELD.DAT spawn records
  * that group is records 19-22, four team-1 UNIT_SOLDIER_ALLY units.
@@ -379,7 +379,7 @@ void fd2_chapter_event_handler_04__ch1_hawat_berserk(uint32 event_arg)
  *
  * Chapter 2 second bandit wave. Steps:
  *   - pan the view window to (9, 1) and wait 100 ms;
- *   - place the characters of spawn group 3 (the six bandits of the
+ *   - place the characters of spawn group 3 (the six 盜賊 of the
  *     second wave) with data_fd2_chapter_spawn_exact_position_flag set, so each
  *     one stands on its spawn record's desired tile instead of the
  *     nearest free tile; the flag is cleared again afterwards;
@@ -976,7 +976,7 @@ void fd2_chapter_event_handler_16__ch6_char_cond(uint32 event_arg)
  * asks who the party really are). The rest runs only while the battle
  * turn counter is below 0xF: spawn group 2 is placed, the view pans to
  * (5, 0x11), cutscene event 0x19 plays, dialog page 5 is shown (runtime
- * char 0x21, one of the captain's soldiers, finds him, and the captain
+ * char 0x21, one of the captain's 士兵, finds him, and the captain
  * sends him to warn the border guard), the view pans to (5, 0x11) again, cutscene event 0x1A plays,
  * slot 0x21 is marked dead (he leaves the field), and the cursor overlay
  * is set back to CURSOR_OVERLAY_CURSOR_ONLY.
@@ -1470,7 +1470,7 @@ void fd2_chapter_event_handler_05__ch13_thunk(uint32 event_arg)
  * fd2_chapter_event_handler_21__ch10_dialog_with_state @ 0x34C1E
  *
  * Chapter 10 dialog and AI switch: show dialog page 2 of the chapter text
- * (the boss orders the captive king killed), then give runtime_char slots
+ * (the boss orders the captive 卡納恩三世 killed), then give runtime_char slots
  * 0x0C and 0x0D the AI class AI_CLASS_ATTACK_SEEK_ADVANCE. Unlike
  * fd2_set_combat_aux_block_byte_d_low4_for_char_range, each store writes
  * the whole ai_class byte, so the AI_FLAG_* bits of both slots are

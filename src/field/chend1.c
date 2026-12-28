@@ -52,7 +52,7 @@ void fd2_chapter_01_end(void)
  *     current chapter to CH03. The chapter id is stored outright rather
  *     than incremented.
  * Original bug: cutscene events 0xE and 0x10 move unit 0x1B, which is 希莉亞
- * only after the turn 3 bandits have entered; she does not move if the
+ * only after the 盜賊 of turn 3 have entered; she does not move if the
  * battle ends before that.
  *
  * Dialog pages are pages of the chapter's own text, drawn straight to the
