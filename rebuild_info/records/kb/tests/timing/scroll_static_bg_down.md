@@ -25,11 +25,11 @@ commit：3728c4782
 | 重繪迴圈中每次 BIOS tick 改變時搬移一次 | ghidra 0x1209F-0x120C1 fd2_composite_battle_tile_map | 保留 | |
 | `memmove` 照常執行；沒有等 tick 的呼叫，不需要 `marker` | ghidra 0x24D27, 0x24D4F, 0x24D7E, 0x24DBC, 0x24DDE, 0x24DE7 fd2_scroll_map_bg_down_by_rows | 保留 | 本函式只呼叫堆疊探測、malloc、memmove、free |
 
-## L9-14 5:d334adb3a22d
+## L9-14 5:63c77dd8fb01
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| `malloc` 配置 N × 0x138 byte；不執行的理由 | ghidra 0x24D41-0x24D57 fd2_scroll_map_bg_down_by_rows；ghidra 0x3D2A5-0x3D2C0；ghidra 0x373D2-0x373DD memmove；run 讀原版 CH24 待命快照的 heap：最大空閒區塊 0x2F3DC bytes，最多只要 14 × 0x138 = 0x1110 bytes；run 以 Unicorn 對原版 CH24 待命快照依規格的順序執行（`malloc`、`free` 用規格的替身）：`memmove` 沒有走過反向複製的路徑 | 修改 | 原寫「快照的 heap 不夠時還會以 INT 31h 要記憶體」，這份快照的空閒區塊足夠，不會發生，刪去；真正的理由是走訪空閒區塊的指令數隨 heap 而變。並補上位址不影響 `memmove` 路徑的依據 |
+| `malloc` 配置 N × 0x138 byte；不執行的理由 | ghidra 0x24D41-0x24D57, 0x24D7E, 0x24DDE fd2_scroll_map_bg_down_by_rows；ghidra 0x3D2A5-0x3D2C0；ghidra 0x373D2-0x373DD memmove；run 讀原版 CH24 待命快照的 heap：最大空閒區塊 0x2F3DC bytes，最多只要 14 × 0x138 = 0x1110 bytes；run 以 Unicorn 對原版 CH24 待命快照依規格的順序執行（`malloc`、`free` 用規格的替身）：`memmove` 沒有走過反向複製的路徑；run 同上，把暫存區分別放在圖的後面（0x1000000）與前面（0x20000）：存入與搬回這兩次中，前者是存入那次走 0x373D8-0x373DD，後者是搬回那次走，列數 1～14 的總指令數兩種位置都相同 | 修改 | 原寫「快照的 heap 不夠時還會以 INT 31h 要記憶體」，這份快照的空閒區塊足夠，不會發生，刪去；真正的理由是走訪空閒區塊的指令數隨 heap 而變。並補上位址不影響計數的依據：暫存區在圖的哪一邊只決定哪一次搬移多 3 條指令，合計不變 |
 | `free` 釋放暫存區；測試緩衝區不是 heap 的區塊 | ghidra 0x24DE6-0x24DE7 fd2_scroll_map_bg_down_by_rows；repo tools/timing/spec.md | 保留 | |
 
 ## L16-18 3:6cc33ec23650
