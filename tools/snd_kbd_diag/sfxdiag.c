@@ -2,8 +2,8 @@
  * driver install or in actual PCM output. Replicates main's AIL init via the
  * INI path (AIL_install_MDI_INI / AIL_install_DIG_INI), then plays one FDOTHER
  * SFX sample exactly as fd2_play_sfx_with_handle does (entry+6 = offset,
- * entry+10 = end), and polls AIL_sample_status. The DOSBox conf wraps this in
- * `mixer wavstart/wavstop`, so the captured WAV shows whether real sound came
+ * entry+10 = end), and polls AIL_sample_status. The DOSBox conf runs this under
+ * DX-CAPTURE /A, so the captured WAV shows whether real sound came
  * out (non-silent waveform) independent of any human listening.
  *
  * Each log line is open-append-CLOSE so a mid-run fault still leaves a trace.
@@ -101,10 +101,8 @@ int main(void)
     logln(buf);
 
     /* Play a sequence of the longer FDOTHER[0x1F] SFX (each 0.2-0.6 s) so a
-     * human listener can clearly tell sound-vs-silence. Status alone is
-     * unreliable: it reaches DONE within one 250 ms poll regardless of loop
-     * count (220x tested) or whether BLASTER IRQ matches the card -- so the
-     * audible playout below is what actually answers "does PCM come out".
+     * human listener can clearly tell sound-vs-silence. The recorded
+     * WAV, not the status, is what answers "does PCM come out".
      * Each entry resolved exactly as fd2_play_sfx_with_handle:
      * entry = bank + id*4; off = [entry+6]; end = [entry+10]. */
     {

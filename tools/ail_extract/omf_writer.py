@@ -319,7 +319,7 @@ class OmfModule:
         """Emit PUBDEF32 records for (group=0, seg_idx) combination.
 
         Splits into multiple records if the single-record payload would
-        exceed ~16KB. wlib 9.5a (v3.0) has a smaller record-buffer limit
+        exceed ~1000 bytes. wlib 9.5a (v3.0) has a smaller record-buffer limit
         than the OMF spec's 64KB; a single huge PUBDEF32 (with hundreds of
         symbols, as a module of the AIL library has) causes wlib to misparse subsequent
         bytes as empty-named symbols and eventually 'Unexpected end of

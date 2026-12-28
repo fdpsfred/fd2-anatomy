@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """run_sfxdiag.py -- build + run sfxdiag.c under DOSBox-X, play one FDOTHER SFX
-via FD2's AIL_install_DIG_INI path, record the mixer output to WAV, and report
+via FD2's AIL_install_DIG_INI path, record the sound to WAV (DX-CAPTURE /A), and report
 whether real sound came out (non-silent waveform) plus the AIL_sample_status
 poll. This is a programmatic "did PCM actually play" check (no human listening),
 so it is the kind of DOSBox test that stays on the tooling side.
@@ -10,10 +10,8 @@ workspace/snd_kbd_diag/sfxdiag_stage/{SFXDIAG.LOG, captures/*.wav}.
 """
 import io, os, shutil, struct, subprocess, sys, time, wave
 
-# Negative-control knob: BLASTER IRQ advertised to AIL's autodetect. When it
-# mismatches the emulated card IRQ ([sblaster] irq below), AIL hooks the wrong
-# vector and PCM should silent-fail -- a probe for whether AIL_sample_status
-# reaching DONE actually requires a real IRQ (i.e. real DMA consumption).
+# The IRQ BLASTER names. SB16.DIG reads the card's IRQ from the card itself, so a value that
+# differs from the emulated card's ([sblaster] irq below) plays all the same.
 BLASTER_IRQ = sys.argv[1] if len(sys.argv) > 1 else "5"
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -48,8 +46,6 @@ C:\BIN\WLINK.EXE @sfxdiag.lnk >> build.log
 echo BUILD_END >> build.log
 """
 
-# DIG.INI is IRQ=-1/DMA=-1 -> AIL reads IRQ/DMA from BLASTER; I5/D1 matches the
-# [sblaster] irq=5 dma=1 below (the known-good ail_extract combo).
 # network redirector=false: DOSBox-X 2026.08.02 (Win32 build) routes INT 21h/3Eh
 # on the inherited AUX handle (3) into its network-redirector close path, which
 # fails; WLINK closes stdaux at startup and aborts with Error 2010.
@@ -85,9 +81,7 @@ set BLASTER=A220 I{birq} D1 H5 P330 T6
 call buildsfx.bat
 if not exist sfxdiag.exe goto done
 set DOS4G=quiet
-mixer wavstart
-sfxdiag.exe
-mixer wavstop
+DX-CAPTURE /A sfxdiag.exe
 :done
 echo done > run.done
 exit

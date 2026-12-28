@@ -99,7 +99,7 @@ Step  Script                         Input                          Output
 | `tau.c` | DOS test client（S0 baseline + S2-S6 scenario），Watcom 9.5a C89 |
 | `build_test.bat` | DOSBox-X 內 wcc386 + wlink build script；來源池的 C 檔由 `run_test.py` 寫出的 `buildsrc.bat` 編譯 |
 | `taudio.lnk` | wlink directive（dos4g + `dllload.obj` + ailv3.lib + CLIB3S / MATH387S / EMU387） |
-| `MDI.INI` / `DIG.INI` | Miles driver INI config（IRQ=-1 → BLASTER env autodetect） |
+| `MDI.INI` / `DIG.INI` | Miles driver INI config（IRQ、DMA 是 -1：由驅動程式決定，見 `rebuild_info/ail/build_quirks.md`） |
 
 ### 與原版對照
 
@@ -112,9 +112,7 @@ Step  Script                         Input                          Output
 
 | 檔案 | 用途 |
 |---|---|
-| `test_audio.c` | 舊 test client（pre-tau.c），沒有腳本編譯它；`ailv3.h` 只適用堆疊傳遞（`-3s`）的 client，要編譯它得用 `-3s` |
 | `split_to_objs.py` | per-item mode 的 fn/data grouping |
-| `verify_baseline.py` | FD2 原 binary baseline 比對 |
 
 ### Unit tests
 

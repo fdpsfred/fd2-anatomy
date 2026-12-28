@@ -13,11 +13,9 @@ surface only) and emits a Watcom 9.5a-compatible client header containing:
     symbol byte-identical to the PUBDEF in `ailv3.lib` and knows the clobber set
   - Header preamble + extern "C" guards
 
-Opaque-handle typedefs (`HSAMPLE` / `HDIGDRIVER` / ...) and callback typedefs
-are NOT emitted here — Ghidra signatures presently expose handles as raw
-`int` / `void *`. Type abstraction PENDING a Phase C signature audit that
-maps each handle-using API to a vendor SDK typedef (per
-[[feedback_no_unverified_claim]]: don't invent types without evidence).
+The opaque-handle typedefs (`HSAMPLE` / `HDIGDRIVER` / ...) are in the preamble; Ghidra's
+signatures have the handles as raw `int` / `void *`, and HANDLE_RETURN_TYPE and
+HANDLE_PARAM_NAMES say which of them the header writes as a handle type.
 
 Signature transforms applied:
 

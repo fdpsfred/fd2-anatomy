@@ -10,9 +10,9 @@ Stages:
        MDI.INI + DIG.INI (SETSOUND-equivalent text-INIs sourced from
        tools/ail_extract/).
   2. Generate DOSBox-X conf that mounts WATCOM_9.5a + run_stage/ and runs
-       build_test.bat then test_audio.exe.
+       build_test.bat then test_aud.exe.
   3. Launch dosbox-x -silent.
-  4. Collect build_result.txt + test_audio.log + WAV (if mixer wavstart ran).
+  4. Collect build_result.txt + the logs of the build and of the run.
 
 Run with `python tools/ail_extract/run_test.py [--build-only|--run-only]`.
 """
@@ -102,7 +102,7 @@ def stage_assets():
           f"SFX_BANK.DAT ({sfx_off1 - sfx_off0} bytes, "
           f"contains {struct.unpack_from('<I', fdother, sfx_off0 + 6 + 4)[0] // 4} SFX entries)")
 
-    # MDI + DIG drivers (test_audio.c hardcodes the IO_PARMS for these).
+    # MDI + DIG drivers (tau.c hardcodes the IO_PARMS for these).
     # Timbre patches (.AD/.OPL/.BNK) get auto-loaded by OPL3.MDI from the
     # working dir; copy them so the FM bank is available.
     for fname in ("OPL3.MDI", "SBPRO2.MDI", "SBLASTER.MDI", "PCSPKR.MDI", "SB16.DIG",
@@ -128,10 +128,8 @@ def write_conf(conf_path: Path, build_only: bool, run_only: bool):
         # Dump pre-set env so we know what DOSBox-X auto-sets (for SB-class
         # driver compatibility check).
         "set > envdump.log",
-        # BLASTER env var: required by AIL SB-class drivers' fn 0x303 env-parse
-        # path (.E BLASTER directive in AILDRVR.LST). MUST match [sblaster]
-        # conf (irq=5, dma=1, hdma=5, sb16=T6) — IRQ mismatch silently breaks
-        # PCM playback (driver hooks IRQ N but emulator fires on IRQ M).
+        # BLASTER: the driver takes the card's I/O address from it; SB16.DIG reads
+        # IRQ and DMA from the card itself.
         "set BLASTER=A220 I5 D1 H5 P330 T6",
     ]
     if not run_only:
@@ -179,7 +177,7 @@ def report():
     print("--- build_result.txt ---")
     bres = STAGE / "build_result.txt"
     print(bres.read_text() if bres.exists() else "(missing)")
-    for name in ("wcc386.log", "wlink.log", "test_aud.stdout.log", "test_aud.stderr.log", "test_audio.log", "trace.log"):
+    for name in ("wcc386.log", "wlink.log", "test_aud.stdout.log", "test_aud.stderr.log", "trace.log"):
         p = STAGE / name
         if p.exists():
             print(f"--- {name} ({p.stat().st_size} bytes) ---")
@@ -218,10 +216,8 @@ def main():
             print(f"  dosbox stderr (panic excerpt): {res.stderr[-2000:]}")
     except subprocess.TimeoutExpired as ex:
         # When test_aud.exe IRETDs or hangs the IPC inside DPMI, DOSBox-X
-        # stays alive emulating the failed state. Force-kill so subsequent
-        # runs can stage cleanly.
+        # stays alive emulating the failed state; subprocess.run has killed it.
         print(f"  dosbox-x TIMEOUT after {ex.timeout}s — likely test_aud.exe IRETD/hang")
-        subprocess.run(["taskkill", "/F", "/IM", "dosbox-x.exe"], capture_output=True)
 
     print()
     report()

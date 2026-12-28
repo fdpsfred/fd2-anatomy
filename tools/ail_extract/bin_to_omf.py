@@ -235,7 +235,7 @@ class BinToOmfBuilder:
             tgt = hex_int(s["target_addr"])
             self._record_mid_data(tgt)
 
-        # Mid-fn alt-entry labels (CP-4 fix): unify the alt-entry set from
+        # Mid-fn alt-entry labels: unify the alt-entry set from
         # all three origin sources so target .obj PUBDEFs cover every EXTDEF
         # `resolve_le_target` / synth might emit on the caller side:
         #   (a) midfn.jsonl rel32 sites (already added by _build_indexes)
@@ -368,8 +368,7 @@ class BinToOmfBuilder:
                                  self.crt_by_addr[target_addr].get("symbol")
         # 7. CRT data extern (Watcom CLIB3S 9.5a PUBDEF for data symbols).
         # Heuristic: Ghidra symbol `data_crt_<X>` maps to Watcom PUBDEF `_<X>`
-        # (Watcom convention). EXTDEF name resolution at wlink time. PENDING
-        # VERIFY: confirm wlink resolves each CRT data extern.
+        # (Watcom convention). wlink resolves the EXTDEF name.
         if target_addr in self.crt_data_by_addr:
             ghidra_name = self.crt_data_by_addr[target_addr]
             extern_name = "_" + ghidra_name[len("data_crt_"):]
@@ -388,13 +387,12 @@ class BinToOmfBuilder:
         mod = OmfModule(module_name=fn_obj["obj_name"])
 
         # --- Segments ---
-        # AIL_CODE: total fn body size
+        # _TEXT: total fn body size
         code_size = sum(r["size"] for r in layout["ranges"])
         code_seg_idx = mod.add_segment("_TEXT", "CODE", length=code_size)
 
         # A fn .obj holds only code; the data items are .objs of their own (emit_data_item_obj) and are
         # reached through EXTDEF/PUBDEF at link time.
-        bss_seg_idx = None  # legacy alias, unused
 
         # GRPDEFs for Watcom dos4gw flat memory model. wlink emits a runtime
         # LE FIXUP relocation for every FIXUPP32 record whose frame references
@@ -407,10 +405,10 @@ class BinToOmfBuilder:
         mod.add_group("DGROUP", [])
         flat_grp_idx = mod.add_group("FLAT", [])
 
-        # --- Layout: linear -> AIL_CODE offset mapping ---
+        # --- Layout: linear -> _TEXT offset mapping ---
         # When the fn has multiple body ranges (body-fragmented via intra-fn
         # JMP), all ranges share
-        # AIL_CODE; their LEDATA32 offsets are computed cumulatively. Compute
+        # _TEXT; their LEDATA32 offsets are computed cumulatively. Compute
         # this BEFORE PUBDEF emit because the fn entry's code-seg offset
         # depends on which range it falls in.
         range_starts = []  # (linear_start, linear_end_excl, code_offset_start)
@@ -442,7 +440,7 @@ class BinToOmfBuilder:
             )
         mod.add_pubdef(seg_idx=code_seg_idx, name=fn_name, offset=entry_code_off)
 
-        # 2. mid-fn alt-entry labels in this fn's body (方法 B)
+        # 2. mid-fn alt-entry labels in this fn's body
         for (off_int, label) in sorted(self.alts_per_fn.get(fn_name, set())):
             mod.add_pubdef(seg_idx=code_seg_idx, name=label, offset=off_int)
 
@@ -452,12 +450,9 @@ class BinToOmfBuilder:
         # every owned data so wlink can resolve from any direction.)
         # Build the per-segment LEDATA32 blocks below; track data item
         # offsets within each segment.
-        # BSS items follow file-backed DATA items inside the unified AIL_DATA
-        # segment (CP-4 fix: no separate AIL_BSS segment to avoid dos4gw
-        # commit-chain hang).
 
         # --- Collect all code fixups as (seg_off_int, ext_name, self_rel) ---
-        # (seg_off is offset within AIL_CODE segment, i.e. base_off + intra)
+        # (seg_off is offset within _TEXT, i.e. base_off + intra)
         fn_code_fixups = []
         for s in self.synth_by_parent.get(fn_name, []):
             inst_addr = hex_int(s["inst_addr"])
@@ -500,11 +495,11 @@ class BinToOmfBuilder:
         # Body-fragmented fns (num_ranges > 1) may have an E8/E9 instruction in one range whose
         # disp32 targets another range of the same fn. The original FD2.LE
         # disp32 is computed against the original linear addresses; in our
-        # rebuild the ranges sit contiguously inside AIL_CODE instead of at
+        # rebuild the ranges sit contiguously inside _TEXT instead of at
         # their original spread positions, so disp32 needs recomputing.
         # We patch the LEDATA bytes in-place (no FIXUP emit — both src and
         # target are in the same .obj segment, so a literal disp32 is the
-        # right encoding). Bin-time disp32 zero-out (CP-4) only applies to
+        # right encoding). Bin-time disp32 zero-out only applies to
         # FIXUP positions; cross-range JMP disp32 must remain literal.
         cross_range_disp32_patches = {}  # code_seg_off -> new_disp32
         fixup_offsets = {seg_off for (seg_off, _, _) in fn_code_fixups}
@@ -542,7 +537,7 @@ class BinToOmfBuilder:
                             continue
                     i += 1
 
-        # --- Emit AIL_CODE LEDATA32 + FIXUPP32 per chunk (max CHUNK_SIZE bytes
+        # --- Emit _TEXT LEDATA32 + FIXUPP32 per chunk (max CHUNK_SIZE bytes
         # per LEDATA32; data_record_offset is a 10-bit field max 0x3FF) ---
         CHUNK_SIZE = 1024
         for r in layout["ranges"]:
@@ -556,7 +551,7 @@ class BinToOmfBuilder:
                 chunk_end = min(chunk_start + CHUNK_SIZE, r_size)
                 chunk_size = chunk_end - chunk_start
                 # bytearray copy so we can zero out the disp32/imm32 bytes
-                # at every fixup site (CP-4 fix). wlink resolves a FIXUPP32
+                # at every fixup site. wlink resolves a FIXUPP32
                 # record by computing (target + addend [- src - 4 if M=0]),
                 # where addend = the existing 4 bytes in LEDATA at the fixup
                 # location. If we leave the binary-time disp32 / imm32 in the
@@ -669,9 +664,7 @@ class BinToOmfBuilder:
         # Data LEDATA(s)
         is_bss = d_addr_str in self.bss_layout_by_addr
         if is_bss:
-            # BSS items: zero-init bytes (CP-4 coalesce — emit as DATA class
-            # so dos4gw doesn't page-commit-chain on own BSS selector).
-            # BSS items: write zeros up to tail_extension (covers any
+            # BSS items: an initialised _DATA segment of zeros. Write zeros up to tail_extension (covers any
             # MERGE_GROUPS merged children appended after parent body).
             zero_total = max(d_size, tail_extension)
             if zero_total > 0:

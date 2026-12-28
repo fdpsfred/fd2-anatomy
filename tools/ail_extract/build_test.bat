@@ -1,8 +1,8 @@
 @echo off
-rem build_test.bat - compile + link test_audio.exe inside DOSBox-X (Watcom 9.5a).
+rem build_test.bat - compile + link test_aud.exe inside DOSBox-X (Watcom 9.5a).
 rem Assumes:
 rem   C: = WATCOM_9.5a root (mounted by run script)
-rem   D: = working dir containing test_audio.c + ailv3.h + ailv3.lib, the C files
+rem   D: = working dir containing tau.c + ailv3.h + ailv3.lib, the C files
 rem        the library needs from FD2's source (dllload.c, inc\) and
 rem        buildsrc.bat that compiles them (written by run_test.py)
 rem Outputs into D:: test_audio.obj test_aud.exe test_aud.map
@@ -15,7 +15,7 @@ set LIB=c:\lib386;c:\lib386\dos
 d:
 cd \
 
-rem 1. Compile - smoke.c if present (smoke test), else test_audio.c (full).
+rem 1. Compile - smoke.c if present (smoke test), else tau.c (full).
 rem    -bt=dos     target DOS
 rem    -mf         flat model 32-bit
 rem    -fpi87      387 FPU inline
