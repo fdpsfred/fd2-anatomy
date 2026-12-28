@@ -20,20 +20,20 @@ commit：f06f98d7b
 | 寫完後自我檢查，通過 exit 0，不符 exit 1 | repo tools/program_analysis/data_audit/parse_le_fixup.py:289-342,366-369；data FD2.LE+0x22F-0xE378；ghidra 0x47638 data_ail_dig_mixer_format_finaliser_dispatch_table_a；ghidra 0x47838 data_ail_dig_mixer_run_dispatch_table_b；ghidra 0x53896 data_crt_tzname_ptr_array | 修改 | 原來列出三項檢查的名稱，屬於內部步驟，移到程式的 docstring。另寫小腳本從 FD2.LE 的資料頁讀出兩張 128 格的表，不為零的格數是 60 與 72，位置與 fixup 的來源完全相同 |
 | tools/ail_extract 的 bin_to_omf.py 讀這個 JSON，要先執行 | repo tools/ail_extract/bin_to_omf.py:74,111；repo tools/ail_extract/_index.md:58 | 修改 | 原來沒有寫誰使用這個輸出 |
 
-## L22-28 6:46bb21c0104b
+## L22-28 6:55a2efdece29
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 三個供 import 的函式與用途 | repo tools/program_analysis/data_audit/parse_le_fixup.py:90-132,143-287 | 修改 | 原來沒有說明可以 import，但實際的使用者大多是這樣用 |
+| 三個供 import 的函式與用途 | repo tools/program_analysis/data_audit/parse_le_fixup.py:90-132,143-287；repo tools/src_ghidra_refine/proto_le_flatten.py:28-49 | 修改 | 原來沒有說明可以 import，但實際的使用者大多是這樣用。檔頭的欄位也包括頁對照表與資料頁的位置，攤平映像的腳本要用 |
 | 四個資料夾直接呼叫這些函式 | repo tools/ail_extract/extract_ail_bytes.py:41,67-68；repo tools/asm_align/asm_align.py:126-145；repo tools/emu/layout.py:69-73；repo tools/src_ghidra_refine/proto_le_flatten.py:28-49 | 修改 | 新增；原來沒有寫使用者 |
 | 也用來解析重建版 FD2.EXE | repo tools/emu/layout.py:86-91；repo tools/asm_align/asm_align.py:223 | 修改 | 新增；layout.py 的 locate 對傳入的任一版 EXE 解析 fixup |
 | emu 與 state_snap 把這支程式列入快取指紋，不含註解與 docstring | repo tools/emu/battlesnap.py:218-226；repo tools/state_snap/state_snap.py:312-318；repo tools/wgd/origcache.py:77-107 | 修改 | 新增；改動這支程式的人要知道原版快照會因此重拍 |
 
-## L32-34 3:d55d3478acff
+## L32-34 3:c902b35e5715
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 支援 32 位元位移的內部參考；來源清單與外部參考拋 NotImplementedError | repo tools/program_analysis/data_audit/parse_le_fixup.py:191-203；data FD2.LE+0x22F-0xE378 | 保留 | |
+| 支援 32 位元位移的內部參考；來源清單與其他種類的參考拋 NotImplementedError | repo tools/program_analysis/data_audit/parse_le_fixup.py:191-203；data FD2.LE+0x22F-0xE378 | 修改 | 補上經由進入點表的參考：程式對種類不是 0 的一律拋例外，不只指向外部的 |
 | 其他來源種類只計入 skipped_records；附加值略過而不加到目標 | repo tools/program_analysis/data_audit/parse_le_fixup.py:224-239；data FD2.LE+0x22F-0xE378 | 修改 | 原寫附加值也會拋 NotImplementedError；程式只跳過它的 byte，不報錯。FD2.LE 的 7944 筆紀錄都沒有附加值，種類全是 7，所以結果不受影響 |
 | 跨頁界的 fixup 有兩筆紀錄，來源位址在反向清單中出現兩次 | run `python tools/program_analysis/data_audit/parse_le_fixup.py`，7944 筆紀錄對應 7940 個來源位址，0x10FFF、0x38FFD、0x3AFFD、0x48FFE 各出現兩次；data FD2.LE+0x22F-0xE378 | 修改 | 新增；使用反向索引計數的人會多算 |
 

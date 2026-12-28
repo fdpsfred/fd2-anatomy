@@ -4,7 +4,7 @@
 
 | 檔案 | 用途 |
 |---|---|
-| `gen_stkdiag.py` | 產生 `STKDIAG.OBJ`，寫到 `workspace/fd2_build/exe/out/obj/`。連結時它取代 Watcom 程式庫 `CLIB3S.LIB` 的 `stk` 模組（`__CHK` 等堆疊檢查函式）：檢查的條件相同，觸發時先印出 `PROBE=xxxxxxxx ESP=xxxxxxxx`，再印出 `Stack Overflow!` 並結束程式 |
+| `gen_stkdiag.py` | 產生 `STKDIAG.OBJ`，寫到 `workspace/fd2_build/exe/out/obj/`。連結時它取代 Watcom 程式庫 `CLIB3S.LIB` 的 `stk` 模組（`__CHK` 等堆疊檢查函式）：ESP 與堆疊下限的比較相同，只省略「SS 與程式啟動時不同就放行」這一項（主堆疊與 AIL 私有堆疊的 SS 相同，不影響結果）；觸發時先印出 `PROBE=xxxxxxxx ESP=xxxxxxxx`，再印出 `Stack Overflow!` 並結束程式 |
 
 探測誤判的實例與原因見[堆疊探測的分布](../../rebuild_info/build_test/playtest_bugs.md#g-堆疊探測的分布音效初始化時顯示-stack-overflow-後結束)。
 

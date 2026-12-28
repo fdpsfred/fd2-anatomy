@@ -3,11 +3,11 @@
 判斷者：agent
 commit：c5b4e09a3
 
-## L3-3 1:6b798d1df2bd
+## L3-3 1:164dd295d6b6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 從遊戲檔解出名稱表、與知識庫比對、與人工撰寫的識別字表合併，產生 `assets/proper_nouns.md` | repo tools/proper_noun_inventory/extract_names.py:103-139；repo tools/proper_noun_inventory/compare_kb.py:72-92；repo tools/proper_noun_inventory/render_table.py:56-127；repo assets/proper_nouns.md:9 | 保留 | |
+| 從遊戲檔解出名稱表、與知識庫比對、與人工撰寫的識別字表合併，產生 `assets/proper_nouns.md` | repo tools/proper_noun_inventory/extract_names.py:103-139；repo tools/proper_noun_inventory/compare_kb.py:72-92；repo tools/proper_noun_inventory/render_table.py:56-127；repo assets/proper_nouns.md:9 | 修改 | 原寫「所有名稱表」；城鎮選單的招牌（0x1EF～0x1F4）也是以索引定位的名稱，工具沒有當成名稱表，只列在 `gap_pages` |
 | 要改識別字、既有寫法或備註，改 `data/proper_nouns.tsv` 後重新產生 | repo tools/proper_noun_inventory/render_table.py:33,59-62,110-127 | 修改 | 新增：原來沒有說明對照表不可直接改，直接改的內容會在下次產生時消失 |
 
 ## L7-13 7:ea419254da64

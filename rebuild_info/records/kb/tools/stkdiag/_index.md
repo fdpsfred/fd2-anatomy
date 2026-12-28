@@ -3,13 +3,13 @@
 判斷者：agent
 commit：11365b0c2
 
-## L3-9 5:1aaf0ab3711a
+## L3-9 5:89620e9bc9e7
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 工具的用途 | repo tools/stkdiag/gen_stkdiag.py；ghidra 0x36CEA __STK | 修改 | 原寫「堆疊探測診斷模組產生器」，看不出什麼時候要用。工具保留：以後改動 src/ 時仍可能出現探測誤判 |
 | gen_stkdiag.py 寫出 STKDIAG.OBJ 的位置 | repo tools/stkdiag/gen_stkdiag.py | 保留 | |
-| 取代 CLIB3S.LIB 的 stk 模組，檢查條件相同，先印 PROBE 與 ESP 再印 Stack Overflow! 後結束 | repo tools/stkdiag/gen_stkdiag.py；ghidra 0x36CD7 __CHK；ghidra 0x36CE7 __GRO；ghidra 0x36CEA __STK；ghidra 0x36D07 __STKOVERFLOW；run 把產生的機器碼反組譯，與原版四個函式逐條對照：比較 ESP 與 _STACKLOW 的指令相同 | 修改 | 原來把手工機器碼、omf_writer.py 與省略 SS 檢查等內部做法寫在表中；這些改寫在程式開頭的說明 |
+| 取代 CLIB3S.LIB 的 stk 模組，ESP 與下限的比較相同而省略 SS 的檢查，先印 PROBE 與 ESP 再印 Stack Overflow! 後結束 | repo tools/stkdiag/gen_stkdiag.py；ghidra 0x36CD7 __CHK；ghidra 0x36CE7 __GRO；ghidra 0x36CEA-0x36D06 __STK；ghidra 0x3E76C-0x3E77E AIL_internal_timer_isr_master；ghidra 0x36D07 __STKOVERFLOW；run 把產生的機器碼反組譯，與原版四個函式逐條對照：比較 ESP 與 _STACKLOW 的指令相同 | 修改 | 原來把手工機器碼、omf_writer.py 等內部做法寫在表中，這些改寫在程式開頭的說明。與原版不同的 SS 檢查（0x36CFB～0x36D06）留在表中 |
 | 探測誤判的實例與原因 | repo rebuild_info/build_test/playtest_bugs.md；ghidra 0x3E77E；ghidra 0x3F22A；ghidra 0x4019A；ghidra 0x37F86 | 改成連結 | 原來的「背景」一節與 playtest_bugs.md 的 G 條重複 |
 
 ## L11-16 5:5ee850f82066

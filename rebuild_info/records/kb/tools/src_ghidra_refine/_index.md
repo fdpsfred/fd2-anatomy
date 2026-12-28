@@ -3,11 +3,11 @@
 判斷者：agent
 commit：97fe92807
 
-## L3-3 1:a481122128a5
+## L3-3 1:3f5e05e08963
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 只留下還被引用的試做腳本；正式工作用正式工具 | run `git grep proto_`，每支腳本都在 L5-11 列出的地方出現；repo tools/asm_align/_index.md；repo tools/wgd/_index.md；repo tools/fd2_play/golden_cov.py | 修改 | 原寫輸出一律寫到固定的資料夾；`proto_le_flatten.py` 寫到參數指定的位置、`proto_cov_map.py` 只印在畫面，所以移到各腳本說明 |
+| 只留下還被引用的試做腳本；正式工作用正式工具 | run `git grep proto_`，每支腳本都在 L5-11 列出的地方出現；repo tools/asm_align/_index.md；repo tools/wgd/_index.md；repo tools/fd2_play/golden_cov.py | 修改 | 原寫輸出一律寫到固定的資料夾；`proto_le_flatten.py` 寫到參數指定的位置、`proto_cov_map.py` 只印在畫面，所以移到各腳本說明。組語比對的正式工具另外寫出，表中沒有它 |
 
 ## L5-9 5:6f08b0319f50
 
@@ -23,11 +23,11 @@ commit：97fe92807
 | --- | --- | --- | --- |
 | 旗標、案例與輸出檔寫在檔案開頭；輸出路徑的根目錄 | repo tools/src_ghidra_refine/proto_asmalign_build.py:1-37；repo tools/src_ghidra_refine/proto_asmalign_probe.py:1-26；repo tools/src_ghidra_refine/proto_asmalign_tailmerge_probe.py:1-35；repo tools/src_ghidra_refine/proto_asmalign_auxsyntax_probe.py:1-37 | 修改 | 新增；細節原來整段抄在索引，現在指到檔案開頭的說明 |
 
-## L13-20 8:72fd1b224bde
+## L13-20 8:42ee1b1dbb5c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| proto_asmalign_build.py 的變體、--merge-rle、不跑關卡、輸出位置 | repo tools/src_ghidra_refine/proto_asmalign_build.py:325-327,371-373,402-452；run 讀 `wrapped_edits()`，結果是空的，`asm_funcs()` 的 68 個函式全部來自 src/ | 修改 | 原寫把目標函式包成 C 與組語兩份；src/ 已有全部的組語版，現在沒有要包裝的函式，實際只搬動 `pixels_decode_rle` |
+| proto_asmalign_build.py 的變體、--merge-rle、不跑關卡、輸出位置 | repo tools/src_ghidra_refine/proto_asmalign_build.py:325-327,371-373,402-452；run 讀 `wrapped_edits()`，結果是空的，`asm_funcs()` 的 68 個函式全部來自 src/ | 修改 | 原寫把目標函式包成 C 與組語兩份；src/ 已有全部的組語版，現在沒有要包裝的函式，實際只搬動 `pixels_decode_rle`。補上 `--replay-flags` 的輸出資料夾 |
 | proto_asmalign_probe.py 實測哪些寫法 | repo tools/src_ghidra_refine/proto_asmalign_probe.py:37,46-60,252-275,352-370,416-456 | 修改 | 縮短，案例細節在檔案內 |
 | proto_asmalign_tailmerge_probe.py 實測尾段合併；compile_cases() 是共用函式 | repo tools/src_ghidra_refine/proto_asmalign_tailmerge_probe.py:1-35,46,581-649 | 修改 | 縮短，案例細節在檔案內 |
 | proto_asmalign_auxsyntax_probe.py 實測註解位置與長度上限 | repo tools/src_ghidra_refine/proto_asmalign_auxsyntax_probe.py:52,83-122,146-161 | 修改 | 縮短，案例細節在檔案內 |

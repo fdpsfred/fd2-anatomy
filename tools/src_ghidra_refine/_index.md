@@ -1,6 +1,6 @@
 # tools/src_ghidra_refine/ -- 仍被引用的試做腳本
 
-這裡的 `proto_*` 是試做腳本，只留下還被測試、其他工具或文件引用的。要做正式的比對或涵蓋率統計，用「正式工具」欄列的工具。
+這裡的 `proto_*` 是試做腳本，只留下還被測試、其他工具或文件引用的。正式的組語比對用 [`tools/asm_align/`](../asm_align/_index.md)，涵蓋率統計用表中「正式工具」欄列的工具。
 
 | 誰在引用 | 腳本 | 正式工具 |
 |---|---|---|
@@ -12,7 +12,7 @@
 
 | 檔案 | 用途 |
 |---|---|
-| `proto_asmalign_build.py` | 把 src/ 複製一份再建置，src/ 不動。`asm` 是組語版，並把 `fd2_ani_decoder_chunk_pixels_decode_rle` 的組語版移到獨立的原始檔，避開編譯器的尾段合併；加 `--merge-rle` 就不移，保留合併。`c` 是可攜 C 版（`-DFD2_PORTABLE_C`）。不跑組語逐條比對關卡。輸出在 `asmalign/build_<變體>/out/`，`<變體>` 是 `asm`、`asm_merge`、`c` |
+| `proto_asmalign_build.py` | 把 src/ 複製一份再建置，src/ 不動。`asm` 是組語版，並把 `fd2_ani_decoder_chunk_pixels_decode_rle` 的組語版移到獨立的原始檔，避開編譯器的尾段合併；加 `--merge-rle` 就不移，保留合併。`c` 是可攜 C 版（`-DFD2_PORTABLE_C`）。不跑組語逐條比對關卡。輸出在 `asmalign/build_<變體>/out/`，`<變體>` 是 `asm`、`asm_merge`、`c`；加 `--replay-flags`（改用 replay 建置的旗標）時再接 `_replay` |
 | `proto_asmalign_probe.py` | 編譯器實測：`memset`／`memcpy` 的展開、整個本體寫成 `#pragma aux` 的結果、aux 內引用全域的寫法、單一 aux 區段的 byte 上限。輸出在 `asmalign/` |
 | `proto_asmalign_tailmerge_probe.py` | 編譯器實測：同一原始檔的兩個 aux 函式結尾相同時，編譯器在什麼條件下把後一個的結尾換成跳進前一個的 `JMP`。`compile_cases()` 是在 DOSBox-X 內編譯並反組譯一批案例的共用函式。輸出在 `asmalign/tailmerge/` |
 | `proto_asmalign_auxsyntax_probe.py` | 編譯器實測：aux 區段裡註解能放在哪裡、區段帶有全域 fixup 時的長度上限。輸出在 `asmalign/auxsyntax/` |

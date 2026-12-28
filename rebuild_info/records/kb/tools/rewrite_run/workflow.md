@@ -60,14 +60,14 @@ commit：c4349225f
 | 審核推翻意義時的處理 | repo tools/rewrite_run/rewrite.wf.js:190,319-326,396-408,431 | 保留 | |
 | 等著記錄「不需要改動」的單位被翻案時不記錄，直接重新派工 | commit 087471f37；repo tools/rewrite_run/rewrite_common.py:155-166；run test_rewrite_wf.py，32 項 OK，拿掉這個處理時對應的測試失敗 | 修改 | 腳本原本不會再派它，已修正 |
 
-## L59-68 6:0d6551c9dd7c
+## L59-68 6:5dd5a6a3f5ca
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 什麼算一個問題 | repo tools/rewrite_run/rewrite.wf.js:114-126,251-254 | 保留 | |
 | 停止後的收尾與 `stopped` | repo tools/rewrite_run/rewrite.wf.js:279,313-315,482-497 | 保留 | |
 | 對齊被放棄時不再對齊也不再審核，下次先以 `only` 指名 | repo tools/rewrite_run/rewrite.wf.js:67-70,372,414,433-437,457-460；run 測試模式：第一個單位對齊失敗，其餘兩個是 stopped | 修改 | 補上後面已合併的單位在回傳中也標成 `stopped` |
-| 里程碑或 Ghidra 重啟失敗停止派工 | repo tools/rewrite_run/rewrite.wf.js:267,419,432,477 | 修改 | 補上這兩種不看 `halt`，以及重啟失敗後不再對齊 |
+| 對齊被放棄、里程碑失敗或 Ghidra 重啟失敗停止派工 | repo tools/rewrite_run/rewrite.wf.js；commit 087471f37 | 修改 | 補上這三種不看 `halt`，以及重啟失敗後合併、重看確認、審核與對齊都不再執行：`callAgain` 與對齊的迴圈都以 `ghidraDead` 為條件 |
 
 ## L72-76 3:3ae6dcd620b6
 

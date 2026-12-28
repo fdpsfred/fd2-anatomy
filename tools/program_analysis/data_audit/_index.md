@@ -21,7 +21,7 @@ python tools/program_analysis/data_audit/parse_le_fixup.py
 
 | 函式 | 用途 |
 | --- | --- |
-| `parse_le_header(blob)` | 取出檔頭中解析物件表與 fixup 表要用的欄位 |
+| `parse_le_header(blob)` | 取出檔頭中的頁數、頁大小，以及物件表、頁對照表、fixup 表與資料頁的位置 |
 | `parse_object_table(blob, hdr)` | 列出每個物件的基底位址、大小、旗標與頁範圍 |
 | `parse_fixup_records(blob, hdr, objects)` | 走訪全部 fixup 紀錄，回傳與 JSON 相同的索引 |
 
@@ -29,6 +29,6 @@ python tools/program_analysis/data_audit/parse_le_fixup.py
 
 ## 限制
 
-- 只支援 FD2.LE 用到的紀錄種類：32 位元位移、指向程式內部的參考。遇到來源清單或指向外部的參考時拋出 `NotImplementedError`。
+- 只支援 FD2.LE 用到的紀錄種類：32 位元位移、直接指向程式內部位址的參考。遇到來源清單，或其他種類的參考（指向外部的、經由進入點表的）時拋出 `NotImplementedError`。
 - 其他種類的來源只計入 `stats` 的 `skipped_records`，不會進入索引，也不會報錯。附加值會略過，不加到目標位址。用在別的執行檔時，要先確認它沒有這兩種紀錄。
 - 跨越頁界的 fixup 在前後兩頁各有一筆紀錄，所以它的來源位址會在由目標查來源的清單中出現兩次。

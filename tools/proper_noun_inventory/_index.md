@@ -1,6 +1,6 @@
 # tools/proper_noun_inventory/
 
-遊戲專有名詞識別字對照表 [`assets/proper_nouns.md`](../../assets/proper_nouns.md) 的產生工具：從遊戲檔解出所有名稱表，與知識庫比對，再與人工撰寫的識別字表合併。要改識別字、既有寫法或備註，改 `data/proper_nouns.tsv` 後重新產生，不直接改對照表。
+遊戲專有名詞識別字對照表 [`assets/proper_nouns.md`](../../assets/proper_nouns.md) 的產生工具：從遊戲檔解出專有名詞的名稱表，與知識庫比對，再與人工撰寫的識別字表合併。要改識別字、既有寫法或備註，改 `data/proper_nouns.tsv` 後重新產生，不直接改對照表。
 
 ## 檔案
 
