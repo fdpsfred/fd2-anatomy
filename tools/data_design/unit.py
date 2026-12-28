@@ -1,8 +1,9 @@
 """One unit of the data-object design (stage 2): its roll-call, its Ghidra snapshot and its commit.
 
     python tools/data_design/unit.py expand --unit U
-    python tools/data_design/unit.py check  --unit U [--stage design|final]
-    python tools/data_design/unit.py commit --unit U --n n --total N --summary TEXT
+    python tools/data_design/unit.py check  --unit U [--stage design|final] [--also U2[,U3]]
+    python tools/data_design/unit.py commit --unit U --n n --total N --summary TEXT [--redo COMMIT]
+                                            [--also U2[,U3]]
     python tools/data_design/unit.py done
 
 The workflow hands a unit (tools/data_design/plan.py) to a designer, a reviewer and then the single

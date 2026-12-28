@@ -197,8 +197,8 @@ def minimal_enum_size(values: list[int]) -> int:
 
 
 def function_type(desc: str) -> Inexpressible:
-    """GhidraApply.java builds no function types (tools/data_design/_index.md, what the script does
-    not do): a descriptor that holds one is reported before any Ghidra call, so that --hand-done
+    """GhidraApply.java builds no function types (tools/data_design/usage.md, what the tool cannot
+    do): a descriptor that holds one is reported before any Ghidra call, so that --hand-done
     counts it."""
     return Inexpressible(f"a function type in {desc}: this tool builds no function (pointer) types; "
                          f"type the global and set its name by hand ('### {MANUAL_HEAD}')")

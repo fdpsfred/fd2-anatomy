@@ -5,7 +5,7 @@
 Run before every launch (and every relaunch) of tools/data_design/design.wf.js, with Ghidra open
 (FD2.LE, Ghidra MCP on 127.0.0.1:8089). A unit is one data object (a struct type, a global or a
 table, a group of constants) or a batch of scattered Ghidra labels; the orchestrator lists the units
-in UNITS.tsv (columns `unit seeds followups note`, see _index.md). Seeds say where a unit's evidence
+in UNITS.tsv (columns `unit seeds followups note`). Seeds say where a unit's evidence
 lies; they are facts to search by, never a decision:
 
   struct:<type>        records whose stage-1 target names <type> in backticks; immediates whose use
@@ -31,7 +31,8 @@ longer covers it: until another unit lists it, it is a rest: candidate or uncove
 
 Into the emptied output directory (default workspace/data_design/plan/, inside workspace/):
 
-  facts/                        the data roll-call's facts, collected afresh (tools/data_rollcall/)
+  facts/                        the data roll-call's facts (tools/data_rollcall/), from unit.py's cache while
+                                Ghidra's state is unchanged; data_evidence/ holds the data evidence
   units/<unit>/records.tsv      the candidate classification records:
                                 key func class required target note basis why also value subject
                                 required  yes for the vocabulary classes (every key of them must
@@ -48,14 +49,20 @@ Into the emptied output directory (default workspace/data_design/plan/, inside w
   units/<unit>/fields.tsv       for struct seeds: offset count classes keys -- the offsets written
                                 as "<type> +0x.." in the candidates' stage-1 targets (a reading aid)
   units/<unit>/followups.tsv    n text -- the stage-1 follow-ups the orchestrator assigned
-  units.wf.js                   the workflow data: {total, dir, done, units}
+  units.wf.js                   the workflow data: {total, dir, done, done_commits, units}
   units.tsv                     n unit committed -- every unit of the list (unit.py checks the
                                 destinations of released keys against it)
   followup_suggestions.tsv      n units why text -- for every follow-up of ticket 32 that no unit
                                 lists: the units whose ranges hold an address its text names or
                                 whose name: seed is a data_fd2_ name it names (a suggestion only)
+  uncovered_records.tsv         vocabulary-class records no committed record claims and no unit lists
+  uncovered_ghidra.tsv          Ghidra items without a place that no unit covers
+  uncovered_uint32.tsv          uint32 globals without a decided type that no unit covers
+  open_items.tsv                kind addr label -- every Ghidra item without a place now (unit.py's
+                                final check reports any other one as made by the apply)
 
-A committed unit (trailer Data-Object) that is not in UNITS.tsv stops the plan. Every follow-up of
+A committed unit (trailer Data-Object) that is not in UNITS.tsv stops the plan, unless a later
+commit deleted its record. Every follow-up of
 ticket 32 in .scratch/.../phase1_followups.tsv that no unit lists is printed (the orchestrator
 assigns each one). Nothing here judges, claims or designs anything.
 """
