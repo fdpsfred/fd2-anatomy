@@ -45,11 +45,27 @@ commit：10bb091b7
 | `compare.py --bless` | run 在隔離的資料夾執行 `--scenario boot --bless` 與之後的比對，都是 exit 0 | 修改 | 註解原寫「首次凍結」；重新凍結也用同一個指令 |
 | `expect.py --scenario combat_attack` | run 同一行指令，exit 0，預算與實際都是 12 | 保留 | |
 
+## L39-39 1:5ab5c0e14315
+
+commit：3d005be57
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 跑全部 golden 場景 | run `python tools/fd2_play/run_all.py`，5/5 passed，exit 0 | 保留 | |
+
 ## L40-40 1:b168f98b2230
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 只跑指定的場景 | run `python tools/fd2_play/run_all.py boot combat_move`，2/2 passed，exit 0 | 保留 | |
+
+## L41-41 1:9a5e1b0b4f63
+
+commit：3d005be57
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 依改動挑場景，先重建再跑 | run `python tools/fd2_play/run_all.py --changes <compare.json> --build`，比對結果有兩個受影響函式，一個沒有場景進入，只建置並執行 ch01_intro 與 combat_attack，2/2 passed，exit 0 | 保留 | |
 
 ## L42-43 2:a9bd694d58cd
 
