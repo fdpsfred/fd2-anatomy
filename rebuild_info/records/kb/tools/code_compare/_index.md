@@ -27,14 +27,14 @@ commit：b7acea758
 | `coverage` 列出沒有被比到的非零 byte | repo tools/code_compare/code_compare.py:1013-1045；run `coverage workspace/fd2_build/exe`，110 段、1940 bytes、exit 0 | 保留 | |
 | `vs-original` 的例子 | run `vs-original workspace/fd2_build/exe data_fd2_battle_item_effect_table`，same、4945 bytes、exit 0 | 保留 | |
 
-## L23-26 4:fb5331dfc5cc
+## L23-26 4:3526ba657c1e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 建置可以給資料夾（含 `out/`）、commit、`base`、`base:分支` | repo tools/code_compare/code_compare.py:1174-1197；run 給 exe、exe/out、commit、`base:57c44b3fd` 都能比 | 保留 | |
 | 快取沒有時當場建置 | repo tools/shared_cache/shared_cache.py:252-306 | 保留 | |
 | 結束碼 0、1、2 與 `cannot judge:`；`coverage` 一律 0 | repo tools/code_compare/code_compare.py:1217-1262；run 相同 0、不同 1、沒有建置的資料夾 2、不存在的 commit 2、不存在的符號 2、連不上 Ghidra 2 | 保留 | |
-| commit 建置失敗或太舊時以 Python 錯誤中止，結束碼也是 1 | repo tools/shared_cache/shared_cache.py:273-300；run `compare 41a01595 workspace/fd2_build/exe`，印出 RuntimeError、exit 1 | 修改 | 新增；原寫 1 就是有不同，這種中止會被誤認成比對結果 |
+| commit 建置失敗或太舊時也是 2 | commit 087471f37；run test_code_compare.py -k failed_mainline，OK | 修改 | 工具原以 Python 錯誤中止、結束碼 1，會被誤認成有不同；已改成 2 |
 | 輸出位置與 `--tag` 不給時的覆蓋 | repo tools/code_compare/code_compare.py:1208-1235 | 修改 | 新增；原文沒有寫預設會覆蓋上一次的結果 |
 | `vs-original` 需要 Ghidra，`--ghidra` 指定位址，可以給多個名稱，同名 static 要寫 `名稱@模組` | repo tools/code_compare/code_compare.py:1048-1102,1114-1145,1217-1235；run 給 `--ghidra http://127.0.0.1:1`，exit 2，一次給 3 個名稱，逐一列出結果 | 修改 | 補上 `--ghidra`、多個名稱與同名時的寫法；比對長度的說明以 output.md 為正本，不再重複 |
 | 沒有比全部資料的選項，給很多名稱時要逐筆判讀 | repo tools/code_compare/code_compare.py:1114-1145；run 對目前建置全部 324 個 `data_fd2_` 符號執行 `vs_original()`：321 個相同、3 個不同 | 修改 | 原寫「全部比只會得到大量不是問題的不同」，實際只有 3 個不同；改成連到判讀方法 |

@@ -81,7 +81,7 @@ commit：10bb091b7
 | 預設比對 golden、清單也要相同、結束碼 | repo tools/fd2_play/compare.py:81-118；run 在隔離的資料夾比對 boot，全部 pass，exit 0 | 修改 | 補上檔案清單必須相同與結束碼 |
 | 各旗標 | repo tools/fd2_play/compare.py:56-79,92-108 | 修改 | 補上 `--out`、`--fb-tol`，以及 `--bless` 不刪舊檔 |
 
-## L62-67 5:b6d5052ce4a8
+## L62-67 5:10f3c0bba31b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -89,7 +89,7 @@ commit：10bb091b7
 | 數值與種子取自擷取，特效、爆擊率、地形修正表取自 FD2.LE | repo tools/fd2_play/expect.py:182-189,225-226,269-280 | 保留 | |
 | 結束碼與旗標 | repo tools/fd2_play/expect.py:256-307；run `expect.py --scenario combat_attack --golden`，exit 0，兩邊都是 12 | 保留 | |
 | 地形修正不為 0 就判定失敗 | repo tools/fd2_play/expect.py:166-170,230-233,286-291 | 修改 | 原文沒有寫這個限制 |
-| 沒有計算特效 3 多出的一擊 | src src/anim/anicine.c:855-858 fd2_execute_combat_hit_cinematic；ghidra 0x2A13B-0x2A146 fd2_calculate_combat_hit_outcome；repo tools/fd2_play/expect.py:194-201,235-245 | 修改 | 原文沒有寫這個限制 |
+| 攻擊者裝備特效 3 的武器時拒絕預測 | src src/anim/anicine.c:855-858 fd2_execute_combat_hit_cinematic；ghidra 0x2A13B-0x2A146 fd2_calculate_combat_hit_outcome；commit 087471f37；run 以 FD2.LE 的 0x47 號武器呼叫 `calc_hit_outcome`，拒絕並說明，0 號武器照常算出傷害 | 修改 | 工具原本少算一擊而不說明，已改成拒絕 |
 
 ## L71-78 7:00cf03499cb4
 

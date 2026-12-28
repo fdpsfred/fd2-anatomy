@@ -41,7 +41,7 @@ commit：3d0dad371
 | 已合併、已對齊的條件 | repo tools/rewrite_run/rewrite_common.py:129-137,163-166；repo tools/rewrite_run/test_problems.py:75-116,172-181 | 保留 |  |
 | 重看要求何時算處理過；已在佇列中的送件不算 | repo tools/rewrite_run/rewrite_common.py:132-135,155-162；repo tools/rewrite_run/test_problems.py:95-115 | 保留 |  |
 
-## L41-58 12:b8131d0e15e9
+## L41-58 12:d465512c0af4
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -51,7 +51,7 @@ commit：3d0dad371
 | `--list` 有一個被拒就全部不改 | repo tools/rewrite_run/rename.py:92-115,178-206；repo tools/rewrite_run/test_rename.py:117-123 | 修改 | 原寫「全有或全無」；檢查不過時確實一個都不改，但檔案改了之後 Ghidra 那一步仍可能失敗，檔案不會自動還原 |
 | 由誰、在什麼時候執行 | repo tools/rewrite_run/rewrite.wf.js:191；commit 87b9b4433 | 修改 | 原寫一律由審核者在 Ghidra 對齊佇列的時段執行；沒有 workflow 在跑時的改名也用它，所以限定為 workflow 執行中 |
 | 取代的範圍、改名紀錄、請求紀錄維持原文 | repo tools/rewrite_run/rename.py:51-64,92-127,154-165；repo tools/rewrite_run/GhidraSync.java:333-394；run 在小 repo 執行後，`src/`、`tests/`、紀錄與改名紀錄都改了 | 修改 | 補上兩種函式名單（區塊涵蓋名單、golden 函式名單）也會改 |
-| 一併改檔名的四種紀錄；其他檔名不改也不列出 | repo tools/rewrite_run/rename.py:51,110-122,137-151；repo tests/emu/fd2_calc_magic_damage.md；run 在小 repo 放 `tests/fd2_old.md`，執行後內容改了、檔名沒變，也沒有 `left` 行 | 修改 | 原寫「以函式名為檔名的紀錄一併改名」；只有四個資料夾，`tests/emu/` 以函式命名的規格不會改檔名，補上要自己改 |
+| 四種紀錄與 `tests/emu/` 的規格一併改檔名 | commit 087471f37；run test_rename.py -k emulator_test_file，OK | 修改 | 工具原本不改 `tests/emu/` 的檔名，也不列出 |
 | 結束碼 2 的情形 | repo tools/rewrite_run/rename.py:78-80,97-115,179-184,197-199,239-241；repo tools/rewrite_run/GhidraSync.java:369；run 在小 repo 測新名已有人用、目標檔已存在，都是 2 而且檔案不變 | 修改 | 只在列舉前加「例如」：名稱不合法、同一個名稱給兩次、清單格式錯也是 2 |
 | 結束碼 1 的情形 | repo tools/rewrite_run/rename.py:194-206,242-244；run 在小 repo 把 Ghidra 的位址換成連不上的埠，拋例外而且檔案不變 | 修改 | 原寫一定是檔案改了之後才失敗；先試跑 Ghidra，連不上時在改檔案之前就以例外結束 |
 | `left` 的意思與處理 | repo tools/rewrite_run/rename.py:130-151,251-252；repo tools/rewrite_run/test_rename.py:73-94；repo tools/rewrite_run/rewrite.wf.js:191 | 保留 |  |

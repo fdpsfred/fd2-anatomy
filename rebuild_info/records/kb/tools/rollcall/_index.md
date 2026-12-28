@@ -47,14 +47,14 @@ commit：ba4f583b5
 | worktree 還沒接上改名時，名稱先換回這個 checkout 的寫法 | repo tools/rollcall/rollcall.py:151-155；repo tools/rewrite_run/rename_log.py:134-161；repo tools/rewrite_run/problems.md:56-62 | 修改 | 意思不變，縮短並改成連結 |
 | 直接執行 RollcallFacts.java 要給輸出目錄 | repo tools/rollcall/RollcallFacts.java:52-59,99-103；run 不給參數執行 RollcallFacts.java，success 是 False，沒有寫檔 | 修改 | 補上這樣只得到 facts/ 的兩個檔 |
 
-## L38-50 11:483e2ce58ba5
+## L38-50 11:4225d11669fa
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 編碼、換行、分隔與位址寫法 | repo tools/rollcall/rollcall.py:860-877；repo tools/rollcall/RollcallFacts.java:99-102,178-184 | 修改 | 原寫「全部是 tab 分隔」，但 report.txt 不是；改成只指 `.tsv` |
 | 同樣的狀態重複執行，輸出逐 byte 相同 | run `diff -r workspace/kb47_rollcall/a workspace/kb47_rollcall/c`，沒有差異 | 保留 | |
 | report.txt 的內容 | repo tools/rollcall/rollcall.py:809-857 | 保留 | |
-| 加上 --overlap 時未記錄會少算，可能是負數 | repo tools/rollcall/rollcall.py:822-835；run `python tools/rollcall/rollcall.py --overlap --transcribed --complete classify,functions --complete review --out workspace/kb47_rollcall/a`，memory 的 unrecorded 是 -5，重疊的紀錄 5 筆 | 修改 | 新增；報告上的負數沒有說明會讓人誤解 |
+| 加上 --overlap 時，重疊的 key 同時算進封閉事實與已記錄 | commit 087471f37；repo tools/rollcall/test_rollcall.py | 修改 | 未記錄的欄位原本把重疊的 key 扣兩次而出現負數，工具已改成數兩者都沒有的 key |
 | 五個 .tsv 的欄名與意義 | repo tools/rollcall/rollcall.py:565-597,760-778,867-877；repo tools/rollcall/RollcallFacts.java:10-31,79-102,110-130；run 讀完整點名輸出的五個 .tsv，欄名相同，且有 RET 後繼為空、JZ 有兩個後繼、CALL 接下一條的例子 | 保留 | |
 | evidence/ 是重新收集的 tools/evidence/ 輸出 | repo tools/rollcall/rollcall.py:143-150；repo tools/evidence/evidence.py:91-114 | 保留 | |
 | 測試以這個表核對欄名 | repo tools/rollcall/test_rollcall.py:142-156 | 修改 | 新增；改這一節的格式會讓測試失敗，要讓改文件的人知道 |

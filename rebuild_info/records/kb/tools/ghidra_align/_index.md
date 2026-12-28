@@ -27,7 +27,7 @@ commit：10bb091b7
 | --data 只比對全域標頭與資料位址的註解，幾秒完成 | repo tools/ghidra_align/ghidra_align.py:2342-2359；run `python tools/ghidra_align/ghidra_align.py --data --out <workspace 下的目錄>`，零差異，exit 0，約 4 秒 | 保留 | |
 | --src-only 不需要 Ghidra，可加 --only | repo tools/ghidra_align/ghidra_align.py:2324-2339；run `python tools/ghidra_align/ghidra_align.py --src-only`，零差異，exit 0；run `python tools/ghidra_align/ghidra_align.py --src-only --only main,fd2_nope`，零差異，exit 0 | 保留 | |
 
-## L24-29 6:42bce0267424
+## L24-29 6:1efdbc2a7c0d
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -38,7 +38,7 @@ commit：10bb091b7
 | --only 有不是遊戲函式的名稱時以錯誤結束、不寫報告 | repo tools/ghidra_align/ghidra_align.py:2285-2287；run `python tools/ghidra_align/ghidra_align.py --only fd2_nope --out <workspace 下的目錄>`，RuntimeError: not game functions in Ghidra | 修改 | 新增的使用限制 |
 | --data 不能與 --only、--src-only 合用 | repo tools/ghidra_align/ghidra_align.py:2372-2373；run `python tools/ghidra_align/ghidra_align.py --data --only main`，印出 --data takes neither --only nor --src-only | 修改 | 新增的使用限制 |
 | --src-only 檢查的項目，不寫檔 | repo tools/ghidra_align/ghidra_align.py:2089-2157,2324-2339 | 保留 | |
-| --src-only 略過 src/ 沒有定義的名稱 | repo tools/ghidra_align/ghidra_align.py:2097,2125,2147,2329；run `python tools/ghidra_align/ghidra_align.py --src-only --only main,fd2_nope`，不報錯，exit 0 | 修改 | 新增；拼錯名稱時會得到零差異 |
+| --src-only 略過 src/ 沒有定義的名稱並印在 stderr，不影響結束碼 | commit 087471f37；run test_ghidra_align.py SrcParsing，21 項 OK | 修改 | 工具原本不提醒，拼錯名稱會得到零差異 |
 | 送件時以它檢查單位改寫的函式 | repo tools/rewrite_run/merge_queue.py:368-383,440 | 修改 | 原寫「第 3 階段的送件」；階段編號是流水帳，改成寫明由哪支程式執行 |
 | src/ 程式碼的 hungarian-name 只有 --src-only 檢查，完整執行只檢查 Ghidra 的區域變數 | repo tools/ghidra_align/ghidra_align.py:1964-1968,2137-2157,2251-2277,2331 | 保留 | |
 

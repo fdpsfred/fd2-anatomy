@@ -26,21 +26,20 @@ commit：4b2fb4777
 | --- | --- | --- | --- |
 | 紀錄改動後的檢查是整批點名，見 verification.md | repo rebuild_info/verification.md:274-284 | 修改 | 新增；避免把單位檢查當成驗證關卡 |
 
-## L15-17 2:f804a0061997
+## L15-15 1:48f41878f79e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| rewrite_run 以 after_vocabulary=True 呼叫；參數、輸出與停下來的情形寫在檔案開頭與函式說明 | repo tools/classify_run/plan.py:1-30,64-75；run 以 Python 呼叫 `plan(…, after_vocabulary=True)`，約 77 秒，工作清單檢查全部通過，寫出 units.wf.js | 修改 | 原來在 _index.md 詳列內部步驟；併組、改名與退出紀錄的規則移到（或已在）檔案開頭的說明 |
-| 直接執行會以 exit 1 停在點名，原因是命令列不加 --overlap | run `python tools/classify_run/plan.py --out workspace/kb47_classify_plan`，exit 1，5 筆「closed facts are not recorded」；repo tools/classify_run/plan.py:80-83,123-127；repo tools/rollcall/checks.md:37-45 | 修改 | 原來說每次派工前執行這個指令；實跑已不能通過，紀錄本身沒有錯，是命令列用了資料定義修正之前的點名方式 |
+| 由 rewrite_run 呼叫，也可以直接執行；參數、輸出與停下來的情形寫在檔案開頭與函式說明 | repo tools/classify_run/plan.py；commit 087471f37 | 修改 | 原來在 _index.md 詳列內部步驟；併組、改名與退出紀錄的規則移到（或已在）檔案開頭的說明。工具原本直接執行時點名一定失敗，已改成和整批點名用同樣的選項 |
 
-## L21-28 7:01d885e390c4
+## L19-26 7:01d885e390c4
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 四個子命令的寫法與必要參數 | repo tools/classify_run/unit.py:274-303；run todo、check、commit、done 都執行過；run 缺 --unit、--members 或缺 --n、--total 時 exit 2 | 保留 | |
 | done 只讀 git 歷史，其餘需要 Ghidra，約 30 秒，會排隊 | repo tools/classify_run/unit.py:80-86,261-271,289-292；repo tools/rollcall/rollcall.py:118；run `check` 與 `todo` 各 25～40 秒 | 修改 | 補上 done 不需要 Ghidra 與排隊 |
 
-## L30-35 6:b53550fd6a44
+## L28-33 6:b53550fd6a44
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -49,16 +48,16 @@ commit：4b2fb4777
 | commit 先檢查，只 commit 成員的檔案並附 trailer，別人 stage 的檔案不進去 | repo tools/classify_run/unit.py:215-258；run 在暫存的 git repository 以 --repo 執行：commit 只含兩個紀錄檔，trailer 正確，另外 stage 的檔案仍留在 index | 保留 | |
 | done 列出有 trailer 的單位，包括退出的 | repo tools/classify_run/unit.py:261-271；run `python tools/classify_run/unit.py done`，517 個，含退出紀錄的 fd2_delay_ms 等 8 個 | 修改 | 補上包括已退出的單位 |
 
-## L37-40 4:5e0eae11ee39
+## L35-38 4:9c6de7661868
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 輸出位置、每次先清空、--work 與 --repo | repo tools/classify_run/unit.py:48,80-86,283-288；run `unit.py done --work tools`，exit 1，訊息說必須在 workspace 底下 | 保留 | |
-| check 與 commit 不加 --overlap，有重疊紀錄的成員會失敗 | repo tools/classify_run/unit.py:89-103；run `unit.py check` 對 fd2_show_miss_indicator，exit 1，M:0001e1ee:R 是封閉事實 | 修改 | 新增；原來沒有說明這個限制 |
+| check 與 commit 點名時加上 --overlap | commit 087471f37；run test_unit.py，19 項 OK，包括成員有重疊紀錄的一項 | 修改 | 工具原本不加，有重疊紀錄的成員一定失敗 |
 | 拒絕已 commit 的單位；--redo；unchanged 時 exit 0 | repo tools/classify_run/unit.py:234-246；run 在暫存的 git repository：再 commit 一次 exit 1「already committed」，加 --redo 而紀錄沒變時印出 unchanged、exit 0，改過一筆 note 後加 --redo 只 commit 那一個檔 | 保留 | |
-| 署名寫死在 ATTRIBUTION，data_design 也用，執行前要改 | repo tools/classify_run/unit.py:54-55,230-232；repo tools/data_design/unit.py:101,503 | 修改 | 新增；原文只說訊息有共同作者行，沒有說它是固定的舊模型名稱與 session 連結 |
+| 署名與 tools/rewrite_run/ 共用，沒有設定就拒絕；data_design 也一樣 | commit 087471f37；repo tools/rewrite_run/rewrite_common.py:195-230 | 修改 | 原本寫死舊的模型名稱與 session 連結 |
 
-## L44-49 5:ce2722238bcc
+## L42-47 5:ce2722238bcc
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
