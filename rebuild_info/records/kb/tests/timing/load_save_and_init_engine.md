@@ -36,13 +36,13 @@ commit：92920360d
 | 橫幅的繪圖與還原 | ghidra 0x104D6-0x104DE, 0x104B0, 0x1054C-0x10551, 0x105CA fd2_load_save_and_init_engine；ghidra 0x15F0E-0x15F7F fd2_alloc_and_blit_indexed_sprite_chunk；ghidra 0x15E71-0x15E9D fd2_cleanup_dialog_sprite_buffer；ghidra 0x187D6-0x1888F fd2_render_decimal_number_to_buffer | 修改 | 刪去「屬於別的單位」，改寫它們做什麼 |
 | `fd2_clear_keyboard_buffer` | ghidra 0x4E031-0x4E03F fd2_clear_keyboard_buffer；repo tests/timing/clear_keyboard_buffer.md | 修改 | 原寫「屬於別的單位」；改寫它做什麼並連到負責計數的規格 |
 
-## L27-33 5:419fc8539e0f
+## L27-33 5:6ec4dccedf0b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 套用的共用結尾紀錄 | ghidra 0x1061B fd2_load_save_and_init_engine；ghidra 0x22BBE；repo tests/timing/shared_epilogue.tsv:3 | 保留 | |
 | 指紋是第幾次呼叫，與決定路徑的輸入兩邊相同 | ghidra 0x1016F, 0x1029F, 0x10330 fd2_load_save_and_init_engine；ghidra 0x1066C, 0x1068D fd2_load_chapter_background_layers；ghidra 0x11D91-0x11D97, 0x11DB9-0x11DBF, 0x11DE1-0x11DED fd2_set_vga_palette_range；run 讀兩邊的 CH02 待命快照：前三個指標都不是 0，後兩個都是 0，調色盤 768 byte 相同，模擬兩邊，各函式的呼叫次數相同 | 修改 | 原寫輸入只有存檔；快照中的調色盤與五個指標也決定路徑，補上並說明為什麼兩邊相同 |
-| 沒有走到的路徑 | ghidra 0x10034, 0x100BD-0x10105, 0x1019C, 0x102CC fd2_load_save_and_init_engine；ghidra 0x10675, 0x10696, 0x106C9-0x10883 fd2_load_chapter_background_layers；src src/rsrc/rsrc.c:102-190 fd2_load_chapter_background_layers；run 模擬原版：這兩個函式中只有這些路徑沒有執行到 | 修改 | 新增；規格沒有走到的路徑要寫明 |
+| 沒有走到的路徑 | ghidra 0x10034, 0x100BD-0x10105, 0x1019C, 0x102CC fd2_load_save_and_init_engine；ghidra 0x10675, 0x10696, 0x106C9-0x106CB, 0x106F8-0x107D3, 0x107DD-0x10849, 0x1085C-0x10883 fd2_load_chapter_background_layers；src src/rsrc/rsrc.c:102-190 fd2_load_chapter_background_layers；run 模擬原版：這兩個函式中只有這些路徑沒有執行到 | 修改 | 新增；規格沒有走到的路徑要寫明。準備背景的各段之間是章號的比較，第 2 章會執行，不列入 |
 
 ## L35-61 27:80f77b73b3de
 

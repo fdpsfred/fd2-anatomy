@@ -42,17 +42,17 @@ commit：27e9ed597
 | 沒有走到相位反向的路徑 | ghidra 0x20032, 0x2003A, 0x202B4-0x202D2 fd2_open_tactical_overview_zoom | 修改 | 原寫「相位越界時反向的兩條路徑中，走到的是不反向的那一條」，不易懂；改寫成相位 7 減 1 是 6、沒有越界，反向的 0x202CA-0x202D2 沒有執行 |
 | 差值 0、1 與負數的判斷沒有執行 | ghidra 0x201E1-0x201EC fd2_open_tactical_overview_zoom | 修改 | 原文沒有寫出這條沒走到的路徑，補上；差值是 0x1232 與 0x0C，0x201E8 一定跳 |
 
-## L13-22 10:5605114913fc
+## L13-22 10:73b05cbd0772
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| `fd2_convert_battle_tiles_to_24px` 的回傳值只當基底與釋放的對象 | ghidra 0x2004B-0x20050, 0x20108, 0x20394 fd2_open_tactical_overview_zoom；ghidra 0x1399C fd2_convert_battle_tiles_to_24px | 保留 | |
+| `fd2_convert_battle_tiles_to_24px` 解出 24×24 的圖塊，回傳值只當基底與釋放的對象 | ghidra 0x2004B-0x20050, 0x20108, 0x20394 fd2_open_tactical_overview_zoom；ghidra 0x139DE-0x13A3B fd2_convert_battle_tiles_to_24px | 修改 | 原寫「屬於別的單位」，與戰場單位混淆，也沒有說它做什麼；改寫函式的用途 |
 | `malloc` 配置 0x4000 byte 的圖塊指標表，緩衝區 0 放得下；`free` 成對 | ghidra 0x200DF-0x200EC, 0x20388-0x2039F fd2_open_tactical_overview_zoom；repo tools/timing/spec.md | 保留 | 測試緩衝區 0x100000 byte |
-| `fd2_read_tile_attribute_at_pos` 的輸出只用來算指標 | ghidra 0x200F4-0x2012B fd2_open_tactical_overview_zoom；ghidra 0x12E38-0x12EA9 fd2_read_tile_attribute_at_pos | 保留 | |
+| `fd2_read_tile_attribute_at_pos` 讀一格的圖塊編號與屬性，輸出只用來算指標 | ghidra 0x200F4-0x2012B fd2_open_tactical_overview_zoom；ghidra 0x12E38-0x12EA9 fd2_read_tile_attribute_at_pos | 修改 | 原寫「屬於別的單位」；改寫函式的用途 |
 | `fd2_blit_scaled_tile_map_view` 的計數由 `blit_scaled_tile_map_view.md` 負責 | repo tests/timing/open_tactical_overview_zoom.md；ghidra 0x1F558-0x1F6EA fd2_blit_scaled_tile_map_view；ghidra 0x201A2-0x201A7, 0x20363-0x20368 fd2_open_tactical_overview_zoom；run `python tools/timing/timing.py count tests/timing/blit_scaled_tile_map_view.md --sides orig,rebuild` 兩邊 10 次呼叫的指令數都相同 | 修改 | 原來沒有規格追蹤這個函式，補上規格後改成連結 |
-| `fd2_fill_screen_rect_with_byte` 的效果是把 0x41C 寫成 0x20 | ghidra 0x20278, 0x202AC fd2_open_tactical_overview_zoom；ghidra 0x1F6EF-0x1F73E fd2_fill_screen_rect_with_byte | 保留 | |
+| `fd2_fill_screen_rect_with_byte` 填一個方塊，效果是把 0x41C 寫成 0x20 | ghidra 0x20278, 0x202AC fd2_open_tactical_overview_zoom；ghidra 0x1F6EF-0x1F73E fd2_fill_screen_rect_with_byte | 修改 | 原寫「屬於別的單位」；改寫函式的用途 |
 | `int386` 讀出的鍵沒有被使用 | ghidra 0x202E7-0x203BC fd2_open_tactical_overview_zoom；repo tools/timing/spec.md | 保留 | |
-| `fd2_composite_battle_frame` 在離開前重畫戰場，沒有使用回傳值 | ghidra 0x203AB-0x203BC fd2_open_tactical_overview_zoom | 保留 | |
+| `fd2_composite_battle_frame` 在離開前重畫戰場，沒有使用回傳值 | ghidra 0x203AB-0x203BC fd2_open_tactical_overview_zoom | 修改 | 刪去「屬於別的單位」 |
 
 ## L24-24 1:b981009181f1
 

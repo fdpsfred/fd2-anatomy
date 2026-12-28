@@ -24,11 +24,11 @@ commit：f4b156f1f
 | 0 號單位沒有學會法術 | run 讀快照的單位陣列：0 號 +0x1A 起的 5 byte 全是 0；ghidra 0x17B1E fd2_open_char_status_screen | 保留 | 補上接著等一次按鍵後滑出 |
 | 1 號單位只會火炎術，執行法術面板那一段，按鍵等兩次 | run 讀快照的單位陣列：1 號 +0x1A 起是 01 00 00 00 00；repo assets/proper_nouns.md:406；ghidra 0x17B24-0x17CEB fd2_open_char_status_screen | 修改 | 原寫「學會一個法術」，補上是哪一個，並補上滑上之後再等一次按鍵 |
 
-## L10-10 1:7cef74ba1b1e
+## L10-10 1:f3b8cafaa73c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 函式自己的指令全部執行到；畫面內容中沒有走到的路徑 | run 以 x86 模擬器從原版與重建版的 CH02 待命快照執行規格的兩個驅動呼叫並列出沒有執行到的指令；ghidra 0x18101, 0x1812E, 0x18178, 0x18251, 0x18288-0x182AB fd2_render_full_char_stat_panel；ghidra 0x1864D-0x186DC fd2_render_inventory_item_grid；ghidra 0x187FF, 0x1880F-0x1882A, 0x18838-0x1883A fd2_render_decimal_number_to_buffer；ghidra 0x15FCD-0x1645A fd2_display_dialog_scene | 修改 | 新增；規格沒有走到的路徑要寫明 |
+| 函式自己的指令全部執行到；畫面內容中沒有走到的路徑 | run 以 x86 模擬器從原版與重建版的 CH02 待命快照執行規格的兩個驅動呼叫並列出沒有執行到的指令；ghidra 0x18101, 0x1812E, 0x18178, 0x18251, 0x18288-0x182AB fd2_render_full_char_stat_panel；ghidra 0x18549, 0x1864D-0x186DC fd2_render_inventory_item_grid；ghidra 0x17E95 fd2_open_status_screen_with_slide_in；ghidra 0x17C3E fd2_open_char_status_screen；ghidra 0x1CFE6 fd2_draw_spell_selection_list；ghidra 0x187FF, 0x1880F-0x1882A, 0x18838-0x1883A fd2_render_decimal_number_to_buffer；ghidra 0x15FCD-0x1645A, 0x1648F, 0x164A2 fd2_display_dialog_scene；ghidra 0x10647 fd2_check_keyboard_buffer_nonempty；ghidra 0x4EA74-0x4EA94 fd2_blit_glyph_1bpp_with_outline；ghidra 0x4E67E-0x4E68A, 0x4E6FB-0x4E7F7 fd2_rle_blit_sprite；ghidra 0x1689D fd2_blit_indexed_sprite_rle | 修改 | 新增；規格沒有走到的路徑要寫明 |
 
 ## L12-18 6:6ae83ed0a49d
 
