@@ -18,7 +18,7 @@ commit：f67121bdb
 | 清掉而重送時從第一次送出算起 | repo tools/wgd/keyinj.S:80-83；repo tools/key_timing/key_timing.py | 保留 | |
 | 編號從 0 起算 | repo tools/key_timing/key_timing.py | 保留 | |
 
-## L11-15 5:fe16a6258974
+## L11-15 5:61d8a0ef8c63
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -27,10 +27,10 @@ commit：f67121bdb
 | 在延遲之內做完就量不到 | repo tools/key_timing/key_timing.py；repo tools/wgd/keyinj.S:97-103 | 修改 | 原寫靜置前那一鍵一律量不到；處理時間超過延遲時仍量得到，補上條件 |
 | 等待迴圈輪流檢查緩衝區與 tick，tick 前進 1 或 2 就重畫或走一步動畫 | ghidra 0x11AB3-0x11AF5 fd2_wait_for_input_with_idle；ghidra 0x12DB8-0x12DE4 fd2_wait_for_input_v2；ghidra 0x18BAB-0x18C68 fd2_wait_input_with_status_panel_repaint；ghidra 0x16CF3-0x16DA6 fd2_wait_for_input_dialog_with_blink；ghidra 0x2D901-0x2D9A1 fd2_wait_input_with_town_menu_blink；ghidra 0x10620-0x10651 fd2_check_keyboard_buffer_nonempty | 修改 | 原寫「先看緩衝區、再看 tick（tick 變了就重畫）」；城鎮選單的迴圈是先看 tick 再看緩衝區，它與對話的迴圈要滿 2 tick 才走一步 |
 | 十字選單的迴圈每圈都重畫 | ghidra 0x178AD-0x1797D fd2_wait_input_with_dialog_repaint | 修改 | 原寫「或每圈都重畫」，沒說是哪一個；補上函式名 |
-| 差一條指令就可能讓後面的鍵翻轉；125 個與 103 個的實測 | commit a152046a6 | 修改 | 數字保留。刪去「這個相位不會重新對齊」：等 tick 的迴圈會把較大的差別對齊，這句說得太絕對 |
-| 翻轉的差幾乎都是 1 tick、兩個方向都有、整局長度幾乎不變 | commit a152046a6 | 保留 | 當時 140 個不同的鍵中 139 個差 1 tick，重建版慢 65、快 75，各案例的差加總最多 6 tick |
+| 差一條指令就可能讓後面的鍵翻轉；`NOP` 的 125 個鍵；原版對重建版約 100 個 | commit a152046a6；run `python tools/key_timing/key_timing.py diff ch01_macro_1 ch02_macro_2 ch26_macro_1 ch30_macro_2`，102 個鍵不同，全部差 1 tick，重建版慢 47、快 55，各案例長度最多差 9 tick | 修改 | 原寫 103 個；現在的重建版是 102 個，會隨重建版改變，改成約數。刪去「這個相位不會重新對齊」：等 tick 的迴圈會把較大的差別對齊，這句說得太絕對 |
+| 翻轉的差幾乎都是 1 tick、兩個方向都有、整局長度幾乎不變 | commit a152046a6；run `python tools/key_timing/key_timing.py diff ch01_macro_1 ch02_macro_2 ch26_macro_1 ch30_macro_2`，102 個鍵不同，全部差 1 tick，重建版慢 47、快 55，各案例長度最多差 9 tick | 保留 | 當時 140 個不同的鍵中 139 個差 1 tick，重建版慢 65、快 75，各案例的差加總最多 6 tick |
 | 等過很多次 tick 的鍵可能差 2 tick | infer 140 個鍵中只有一個差 2 tick，它的處理中有 152 次等 tick 的呼叫（紀錄在 commit a152046a6），沒有直接觀察到兩次翻轉 | 修改 | 原寫成確定的結論「少數鍵會差 2 tick」；實測只有一個，原因也沒有直接證據，改寫為推論 |
-| 真的變慢時同一種操作每次往同一個方向差 | repo tools/key_timing/test_key_timing.py | 保留 | |
+| 真的變慢時同一種操作每次往同一個方向差 | repo tools/key_timing/test_key_timing.py；run `python tools/key_timing/test_key_timing.py`，14 項通過，其中故意變慢的函式使經過它的 4 個鍵全部變慢 | 保留 | |
 
 ## L19-26 7:aeb3c48b13e6
 
@@ -39,7 +39,7 @@ commit：f67121bdb
 | 輸出位置；畫面依排程的行列出，最後是總數 | repo tools/key_timing/key_timing.py；run `python tools/key_timing/key_timing.py diff ch01_new_game`，結果在該資料夾 | 保留 | |
 | keys_<a>_<b>.tsv 的欄 | repo tools/key_timing/key_timing.py；run 讀 `diff ch01_new_game` 產生的檔，標題列是 key、line、handled、name、delay、兩個 wait、diff、兩個 read | 修改 | 補上差的方向是 b 減 a |
 | keys_<a>_<b>.json 的內容 | repo tools/key_timing/key_timing.py；run 讀 `diff ch01_new_game` 產生的檔，欄位相同 | 修改 | 補上快慢指 b、長度指最後一鍵被讀走的 tick |
-| run.json 與 dosbox.log 的內容 | repo tools/key_timing/key_timing.py；run 讀 `diff ch01_new_game` 產生的檔，log 有 125 行 FD2KEY | 修改 | 補上按鍵與存檔的雜湊（`UnitResults` 的測試核對這兩個欄位） |
+| run.json 與 dosbox.log 的內容 | repo tools/key_timing/key_timing.py；run 讀 `diff ch01_new_game` 產生的檔，log 有 125 行 FD2KEY；run `python tools/key_timing/key_timing.py diff ch01_new_game --sides orig,orig2,rebuild`，三邊的 run.json 都有這兩個雜湊而且相同 | 修改 | 補上按鍵與存檔的雜湊（`UnitResults` 的測試核對這兩個欄位） |
 
 ## L30-35 4:89975b9f6f54
 
