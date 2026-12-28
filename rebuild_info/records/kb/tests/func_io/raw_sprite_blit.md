@@ -19,13 +19,13 @@ commit：3c7436b1b
 | 緩衝區 0 的長度正好是 4 + 寬 × 高，各張圖的編號、寬高與長度 | data FDOTHER.DAT[5]；run 自寫腳本由規格的位移算出編號（位移 = 6 + 編號 × 4）並讀標頭：十張的寬高與長度都和正文相同 | 保留 | |
 | 函式只讀它，範圍不超過標頭加像素 | ghidra 0x4E9C8, 0x4E9CD, 0x4E9D5-0x4E9DF fd2_blit_sprite_raw_with_header | 保留 | |
 
-## L6-6 1:0ce71ad81769
+## L6-6 1:e425d7e1201a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 目的從快照複製，寫入範圍之外以原有內容比對 | repo tools/func_io/func_io.py:340-356；ghidra 0x4E9D4-0x4E9DB fd2_blit_sprite_raw_with_header | 保留 | |
+| 函式只寫目的，底從快照複製，寫入範圍之外以原有內容比對 | repo tools/func_io/func_io.py:340-356；ghidra 0x4E9BF, 0x4E9D4-0x4E9DB fd2_blit_sprite_raw_with_header | 修改 | 原寫「目的區是輸入」；函式不讀目的區 |
 | 列距 0x1C8 的案例最高 16 列，複製戰場視窗左上角起的 0x2400 bytes，是真實的戰場畫面 | src src/include/gfx.h:47-53；ghidra 0x53A49 data_fd2_graphics_work_area_ptr；run 自寫腳本讀原版 CH02 待命快照：這 0x2400 bytes 有 66 種值，五個案例寫到的最後位置都在長度之內 | 保留 | |
-| 列距 0x140 的案例最高 24 列，複製工作區開頭起的 0x1E00 bytes，這一段在視窗上方，只有 9 個 byte 不是 0 | src src/include/gfx.h:47-53；run 自寫腳本讀原版 CH02 待命快照：0x1E00 bytes 中 9 個不是 0，五個案例寫到的最後位置都在長度之內 | 修改 | 原寫兩種案例複製的都是真實的戰場畫面；戰場視窗從 +0x8088 才開始，工作區開頭這一段幾乎全是 0 |
+| 列距 0x140 的案例最高 24 列，複製工作區開頭起的 0x1E00 bytes，這一段在視窗上方，幾乎全是 0 | src src/include/gfx.h:47-53；run 自寫腳本讀原版 CH02 待命快照：0x1E00 bytes 中 9 個不是 0，五個案例寫到的最後位置都在長度之內 | 修改 | 原寫兩種案例複製的都是真實的戰場畫面；戰場視窗從 +0x8088 才開始，工作區開頭這一段幾乎全是 0 |
 | 這些圖沒有值為 0 的像素，寫到底為 0 的地方看得出來 | data FDOTHER.DAT[5]；run 自寫腳本數十張圖中值為 0 的像素：都是 0 個 | 修改 | 新增；說明底幾乎全是 0 時比對仍然有效的理由 |
 
 ## L8-8 1:497576ddca20
