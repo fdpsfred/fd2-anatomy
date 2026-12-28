@@ -32,21 +32,21 @@ commit：428cceaf3
 | PLIB、PLBX、CPLX 與編譯器的關係 | run 以自己寫的 OMF 解析程式讀四個版本 LIB386 與 LIB386/DOS 的全部 .LIB、.OBJ，各模組的程式碼略過重定位欄位後在 FD2.LE 中搜尋，這些程式庫沒有任何模組相符；ext WATCOM 9.5、9.5a、9.5b、9.5c 的 LIB386；repo rebuild_info/original_compiler.md | 改成連結 | 原列有意義不明的「pcomp」，刪去；編譯器的判定留在正本 |
 | 三個 AutoCAD 啟動目的檔 | ext WATCOM 9.5a 的 BINB/WLSYSTEM.LNK（ads、eadi、fadi）與三個 .OBJ；run 以自己寫的 OMF 解析程式讀四個版本 LIB386 與 LIB386/DOS 的全部 .LIB、.OBJ，各模組的程式碼略過重定位欄位後在 FD2.LE 中搜尋，沒有相符 | 保留 |  |
 
-## L53-57 5:e047f519a141
+## L53-57 5:d790799e4e08
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 以 memcpy 判斷是 S 版，18 個模組兩邊相同 | ghidra 0x3CBD6-0x3CBFF memcpy；run 以自己寫的 OMF 解析程式讀四個版本 LIB386 與 LIB386/DOS 的全部 .LIB、.OBJ，各模組的程式碼略過重定位欄位後在 FD2.LE 中搜尋，CLIB3S 的 memcpy 42 byte 相同、CLIB3R 的 37 byte 不同，用到的 100 個模組在 CLIB3R 有 18 個程式碼相同；ext WATCOM 9.5、9.5a、9.5b、9.5c 的 LIB386 | 修改 | 原寫編譯選項相當於「-ec=cdecl 或 -mf」；決定以堆疊傳參數的是 -3s 這類選項，-mf 只是記憶體模型。刪去並補上模組數 |
+| 以 memcpy 判斷是 S 版，16 個模組兩邊相同 | ghidra 0x3CBD6-0x3CBFF memcpy；run 以自己寫的 OMF 解析程式讀四個版本 LIB386 與 LIB386/DOS 的全部 .LIB、.OBJ，各模組的程式碼略過重定位欄位後在 FD2.LE 中搜尋，CLIB3S 的 memcpy 42 byte 相同、CLIB3R 的 37 byte 不同，另直接比較 CLIB3S 與 CLIB3R 同名模組的程式碼與重定位位置，用到的 100 個模組有 16 個相同；ext WATCOM 9.5、9.5a、9.5b、9.5c 的 LIB386 | 修改 | 原寫編譯選項相當於「-ec=cdecl 或 -mf」；決定以堆疊傳參數的是 -3s 這類選項，-mf 只是記憶體模型。刪去並補上模組數 |
 | sqrt387、trig387、log387 只有 MATH387 有 | run 列出 9.5a 的 MATH3S 與 MATH387S 的模組名稱；ghidra 0x3C6FC sqrt；ext WATCOM 9.5、9.5a、9.5b、9.5c 的 LIB386 | 修改 | 原來沒有說明怎麼區分 MATH387 與 MATH3 |
 | GRAPH 的模組都不在 FD2.LE（太短的不比對） | run 以自己寫的 OMF 解析程式讀四個版本 LIB386 與 LIB386/DOS 的全部 .LIB、.OBJ，各模組的程式碼略過重定位欄位後在 FD2.LE 中搜尋，GRAPH 沒有任何模組相符，另以 24 byte 的片段搜尋解析不了的 font8x8 目的檔，也沒有 | 修改 | 原列為連結的程式庫 |
 | RATIONAL DOS/4G 屬於 hook387 | ghidra 0x51760；run 搜尋 9.5a 全部目的檔的資料，含這個字串的只有 CLIB3R 與 CLIB3S 的 hook387；ext WATCOM 9.5、9.5a、9.5b、9.5c 的 LIB386 | 修改 | 原來把它當成使用 DOS/4G 的證據 |
 
-## L61-83 21:84955df431c8
+## L61-83 21:3c4f7f77ab7b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 收錄 204 個函式 | run 統計 lookup_9.5a.json 的 by_address；repo rebuild_info/crt/lookup_9.5a.json | 修改 | 原寫 199；後來補上 cos、sin、strtod、log、log2 |
-| 各欄的意義與 memcpy 的例子 | repo rebuild_info/crt/lookup_9.5a.json；repo tools/program_analysis/crt_fid_match/build_final_lookup.py；repo tools/program_analysis/crt_fid_match/build_manifest.py；ghidra 0x3CBD6 memcpy；run 逐筆檢查 name 與 current_name 全部相同 | 修改 | 原來沒有 source_summary，也沒有說明 score 為 0 與 source_obj 開頭數字的意義 |
+| 各欄的意義與 memcpy 的例子 | repo rebuild_info/crt/lookup_9.5a.json；repo tools/program_analysis/crt_fid_match/build_final_lookup.py；repo tools/program_analysis/crt_fid_match/build_manifest.py；ghidra 0x3CBD6 memcpy；ghidra 0x46B41 __FpAbort；run 9.5a 的 noefgfmt 目的檔沒有 __FpAbort 這個公開名稱；run 逐筆檢查 name 與 current_name 全部相同 | 修改 | 原來沒有 source_summary，也沒有說明 score 為 0 與 source_obj 開頭數字的意義 |
 | by_name 收錄名稱與 aliases | run 逐筆比對 by_name 與 name、aliases；repo rebuild_info/crt/lookup_9.5a.json | 保留 |  |
 | 少數幾筆的額外欄位 | run 統計各筆的欄位，四筆有這些欄位，在 repo 搜尋欄位名稱，沒有程式讀取；repo rebuild_info/crt/lookup_9.5a.json | 修改 | 原來沒有說明 |
 
@@ -78,6 +78,7 @@ commit：428cceaf3
 
 | 引用 | 理由 |
 | --- | --- |
+| CLIB3R.LIB | Watcom 9.5a 附的程式庫檔名，在 repo 之外 |
 | MATH387R.LIB | Watcom 9.5a 附的程式庫檔名，在 repo 之外 |
 | MATH3R.LIB | Watcom 9.5a 附的程式庫檔名，在 repo 之外 |
 | MATH3S.LIB | Watcom 9.5a 附的程式庫檔名，在 repo 之外 |

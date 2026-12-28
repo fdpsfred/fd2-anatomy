@@ -52,13 +52,13 @@ commit：e1be140f2
 | --- | --- | --- | --- |
 | 多行 if/else 的每一行都執行 | repo tools/compiler_id/quirks.py:78-79；run 讀 quirks.py 的輸出，ifyes、ifno、ifafter 三個檔都寫出 | 保留 | |
 
-## L36-42 6:df6bb250ae37
+## L36-42 6:194e1700a4ba
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 尾端最多 126 個字元，包含開頭的空格 | repo tools/compiler_id/quirks.py:44-54,115-117；repo tools/compiler_id/test_compiler_id.py:1435-1450 | 修改 | 補上開頭的空格也計入 |
 | 編譯器第 127 個字元以後消失，照殘缺的命令列執行 | run 讀 quirks.py 的輸出，WPP386 尾端 122 到 126 個字元時最後的旗標有效，127 到 131 個時 E080，旗標展開成 175 個字元時沒有寫出 -fo= 指定的目的檔 | 修改 | 註明是以 WPP386 實測；「不報錯地消失」改成沒有「太長」的訊息，因為殘缺的旗標本身會引起編譯錯誤 |
-| DOS/4G 程式的路徑加尾端超過 126 個字元不啟動 | run 讀 quirks.py 的輸出，路徑 13 個字元，尾端 113 個時正常、114 個起印出 Stub exec failed、Z:\BIN\dos4gw.exe、Argument list too big | 修改 | 訊息分三行，原來以「…」帶過中間的路徑 |
+| DOS/4G 程式的路徑加尾端超過 125 個字元不啟動 | run 讀 quirks.py 的輸出，路徑 13 個字元，尾端 112 個時正常、113 個起印出 Stub exec failed、Z:\BIN\dos4gw.exe、Argument list too big；ext Watcom 9.5a 的 SRC/WSTUB.C，stub 把路徑與尾端當成兩個參數交給 DOS4GW；ext DOSBox-X 原始碼標籤 dosbox-x-v2026.08.02 的 src/shell/shell_cmds.cpp DOS_Shell::DoCommand，執行前去掉行尾的空格 | 修改 | 原寫超過 126 個；那是把轉向符號之前的空格也算進尾端，這個空格不會傳給程式。訊息分三行，原來以「…」帶過中間的路徑 |
 | 內部命令不受限制，實測 295 個字元 | repo tools/compiler_id/test_compiler_id.py:1432-1434；run 讀 quirks.py 的輸出，`set LEN=` 加 287 個字元全部保留 | 保留 | |
 
 ## L44-46 3:54e1634cc8b9
@@ -98,13 +98,13 @@ commit：e1be140f2
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | conf 加上 network redirector=false | repo tools/fd2_build/build_fd2.py:252-256；run 讀 quirks.py 的輸出，這個設定下 WLINK 產生 EXE | 保留 | |
-| 跑 Watcom 工具的 conf 都已寫入 | repo tests/dosbox.conf:7-8；repo tools/fd2_play/build_replay.py:146；repo tools/compiler_id/compile.py:107；repo tools/ail_extract/pack_libs.py:89；repo tools/ail_extract/run_test.py:158；repo tools/snd_kbd_diag/run_sfxdiag.py:64；repo tools/t108_86box/build.py:29；repo tools/src_ghidra_refine/proto_asmalign_probe.py:492；repo tools/src_ghidra_refine/proto_asmalign_tailmerge_probe.py:615；repo tools/snd_kbd_diag/lib_probe.py:16,35 | 修改 | 原來列出七個檔，漏了三個；改成說明搜尋方法，清單不會過時 |
+| 跑 Watcom 工具的 conf 都已寫入 | repo tests/dosbox.conf:7-8；repo tools/fd2_play/build_replay.py:146；repo tools/compiler_id/compile.py:107；repo tools/ail_extract/pack_libs.py:89；repo tools/ail_extract/run_test.py:158；repo tools/snd_kbd_diag/run_sfxdiag.py:64；repo tools/t108_86box/build.py:29；repo tools/src_ghidra_refine/proto_asmalign_probe.py:492；repo tools/src_ghidra_refine/proto_asmalign_tailmerge_probe.py:615 | 修改 | 原來列出七個檔，漏了三個；改成說明搜尋方法，清單不會過時 |
 
-## L72-73 2:484c82e9286d
+## L72-73 2:c4312fcbe166
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| DOS4GW.EXE 在 PATH 或目前目錄就能執行，都沒有時的訊息 | repo tools/compiler_id/quirks.py:123-130；run 讀 quirks.py 的輸出，只在目前目錄與只在 PATH 時都印出 fd2_m_hello ran，都沒有時印出 Stub exec failed 等三行 | 修改 | 訊息分三行，原寫成一行 |
+| DOS4GW.EXE 在 PATH 或目前目錄就能執行，都沒有時的訊息 | repo tools/compiler_id/quirks.py:123-130；run 讀 quirks.py 的輸出，只在目前目錄與只在 PATH 時都印出 fd2_m_hello ran，都沒有時印出 Stub exec failed 等三行；ext Watcom 9.5a 的 SRC/WSTUB.C，依 DOS4GPATH、PATH 的次序找 | 修改 | 訊息分三行，原寫成一行；補上 DOS4GPATH |
 
 ## L75-78 4:0308ee1399f1
 
@@ -141,3 +141,9 @@ commit：e1be140f2
 | --- | --- | --- | --- |
 | DOSBox-X 2026.05.02 版沒有這個問題 | commit a6df59239 | 刪除 | 原在 redirector 一節；沒有留下當時的測試紀錄，本機也沒有這一版可以重測，現在的工具用不到 |
 | 用名稱開啟的 AUX、COM1、NUL、PRN、CON 都能正常關閉 | commit a6df59239 | 刪除 | 原在同一句；沒有留下測試紀錄，也不影響對策 |
+
+## 引用例外
+
+| 引用 | 理由 |
+| --- | --- |
+| WSTUB.C | Watcom 9.5a 附的 stub 原始碼（SRC 資料夾），在 repo 之外 |

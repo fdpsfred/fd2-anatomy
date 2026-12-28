@@ -42,7 +42,7 @@ LONG_OBJ = "longobjectname"
 HALF = ["-dFD2_M_FLAG_%s%d=%d" % (c, i, i) for c in "AB" for i in range(4)]
 FLAGS = [" ".join(HALF[:4]), " ".join(HALF[4:])]
 # command tails of these lengths are given to micro/args.c (the tail starts with the blank after
-# the program's name)
+# the program's name; COMMAND.COM drops the blank in front of the redirection)
 TAILS = range(108, 120)
 # command tails of these lengths are given to WPP386: they end in the last flag micro/flagchk.c asks for
 CC_TAILS = range(122, 132)
@@ -112,7 +112,7 @@ def _lines():
         "set LEN=%L1% %L2% %L1% %L2%",
         r"set > E:\o\env.txt",
         "set LEN=",
-        *["%s %%L1%% %s > E:\\o\\tail%d.txt" % (ARGS_EXE, "x" * (n - len(FLAGS[0]) - 3), n) for n in TAILS],
+        *["%s %%L1%% %s > E:\\o\\tail%d.txt" % (ARGS_EXE, "x" * (n - len(FLAGS[0]) - 2), n) for n in TAILS],
         *[r"D:\BIN\WPP386.EXE flagchk.c %%L1%% -dP%s%s > E:\o\ct%d.txt"
           % ("x" * (n - len(CC_HEAD) - len(CC_LAST)), CC_LAST, n) for n in CC_TAILS],
         "D:\\BIN\\WPP386.EXE" + LINE_TAIL + " > E:\\o\\lenline.txt",

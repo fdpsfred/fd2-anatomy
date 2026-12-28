@@ -10,11 +10,11 @@ commit：f9e18c141
 | 本檔的範圍：建置、實跑、定位 | repo rebuild_info/build_test/workflow.md | 修改 | 原寫「記錄方法論與實測得到的結論」並以反引號列出來源；改成直接說明內容，連結改成 Markdown |
 | 解過的問題在另一份文件 | repo rebuild_info/build_test/playtest_bugs.md | 改成連結 | 原在文末的交叉引用 |
 
-## L8-14 6:abcb5ccf774a
+## L8-14 6:ff212a73d02e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 同一份 src/ 有三種建置，編譯器與旗標相同 | repo tools/fd2_play/build_replay.py:46-67；repo tools/code_emit/build_test.py:47-51,132-161；repo tools/fd2_build/build_fd2.py:91-118 | 修改 | 原寫「兩種連結」，漏了 replay 建置 |
+| 同一份 src/ 主要有三種建置，編譯器與基本的編譯旗標相同 | repo tools/fd2_play/build_replay.py:46-67；repo tools/code_emit/build_test.py；repo tests/dosbox.conf:20-21；repo tools/fd2_build/build_fd2.py:91-118 | 修改 | 原寫「兩種連結」，漏了 replay 建置；計時與函式比對另有可攜 C 版的建置，所以寫「主要」。replay 與測試建置在相同的旗標之後另加自己的標頭路徑 |
 | 編譯旗標的正本 | repo rebuild_info/link/wlink_settings.md | 改成連結 | 原來沒有指出旗標在哪裡說明 |
 | 正式建置只有 src/ 與程式庫，進入點是 src/life/main.c 的 main | repo tools/fd2_build/build_fd2.py:203-240；src src/life/main.c:55-60 main | 修改 | 原寫用途是「放進 fd2_game_files/ 實機跑」，這會蓋掉未修改的原版，見實跑一節 |
 | replay 建置另加 tests/play/、定義 FD2_REPLAY，保留 main | repo tools/fd2_play/build_replay.py:4-11 | 修改 | 原來沒有這一列 |
@@ -29,7 +29,7 @@ commit：f9e18c141
 | 測試建置以 -Dmain=fd2_main 編 life/main.c | repo tests/build.bat；repo tests/genbuild.py:130-143 | 保留 | |
 | 正式建置與 replay 建置不加這個選項 | repo tools/fd2_build/build_fd2.py:227-240；repo tools/fd2_play/build_replay.py:10-11；run 讀正式建置的 build.bat，life\main.c 那一行沒有 -Dmain | 修改 | 補上 replay 建置 |
 
-## L24-35 9:6e89fb2e5a8e
+## L24-35 9:eeeab1476d00
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -38,7 +38,7 @@ commit：f9e18c141
 | 編譯與連結不使用 tests/，連結後的關卡讀 tests/asm_align/ | repo tools/fd2_build/build_fd2.py:4-21,412-415 | 修改 | 原寫「零 tests/ 依賴」；組語逐條比對關卡會讀判斷者紀錄 |
 | 結束碼 0 的條件 | repo tools/fd2_build/build_fd2.py:385-416 | 修改 | 原來沒有寫 |
 | 引用了卻沒有定義的符號回報成 undefined，沒有被引用的缺漏不會出現 | repo tools/fd2_build/build_fd2.py:274-281；repo tools/fd2_build/test_build_fd2.py:210-214 | 修改 | 原寫這份清單是「還缺哪些東西」的權威名單；連結器只看得到有被引用的符號 |
-| 分類與引用它的檔案 | repo tools/fd2_build/analyze_undefined.py:49-105 | 保留 | |
+| 分類與引用它的檔案 | repo tools/fd2_build/analyze_undefined.py:49-105 | 修改 | 原寫每一類都帶「誰引用」；程式庫函式只印數量，其餘各類的引用者寫在 game_worklist.tsv |
 | 連結設定、三個程式庫、ailv3.lib 的外部符號 | repo rebuild_info/link/wlink_settings.md | 改成連結 | 原來重述 system dos4g 不會自動帶進程式庫、不下 FAR_DATA 等內容 |
 
 ## L39-42 3:77b3f5bce360

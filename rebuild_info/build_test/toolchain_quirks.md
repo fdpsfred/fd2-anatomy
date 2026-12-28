@@ -37,7 +37,7 @@ C 編譯器 WCC386 要求區塊內的宣告都在第一個敘述之前，違反�
 
 - 編譯器（以 WPP386 實測）：第 127 個字元以後的部分直接消失，沒有「命令列太長」的訊息。旗標以 `%CF%` 這類變數展開在呼叫行上、尾端超過上限時，最後的旗標或
   `-fo=<obj>` 被截掉，編譯器照著殘缺的命令列執行。
-- 以 `system dos4g` 連結的程式（開頭的 stub 把自己的路徑連同尾端交給 DOS4GW）：路徑加尾端超過 126 個字元時不啟動，
+- 以 `system dos4g` 連結的程式（開頭的 stub 把自己的路徑連同尾端交給 DOS4GW）：路徑加尾端超過 125 個字元時不啟動，
   印出 `Stub exec failed:`、DOS4GW 的路徑與 `Argument list too big`。
 - 內部命令（例如 `set`）的行不受這個上限限制（實測 295 個字元）。
 
@@ -70,7 +70,7 @@ repo 中產生這類 conf 的程式與範本 `tests/dosbox.conf` 都已寫入；
 ## DOS/4G LE binary 啟動需求
 
 WLINK 以 `system dos4g` 產生 LE 執行檔，開頭的 stub 在執行時載入 `DOS4GW.EXE`：它在 PATH 上或目前目錄就能執行，
-兩處都沒有時印出 `Stub exec failed:`、`dos4gw.exe` 與 `No such file or directory`。
+兩處都沒有時印出 `Stub exec failed:`、`dos4gw.exe` 與 `No such file or directory`。依 Watcom 附的 stub 原始碼 `WSTUB.C`，設了環境變數 `DOS4GPATH` 時先找它再找 PATH（沒有實測）。
 
 DOSBox-X 自己在 `Z:\BIN` 帶了一份 `DOS4GW.EXE`（與 Watcom 附的不是同一個檔），而且把 PATH 中的 `Z:\` 展開成 `Z:\;Z:\SYSTEM;Z:\BIN;…`。
 建置的 conf 把 `Z:\` 排在 Watcom 的 `D:\BIN` 之前，所以目前目錄沒有 DOS4GW 時，找到的是 DOSBox-X 的那一份

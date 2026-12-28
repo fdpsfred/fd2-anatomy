@@ -5,7 +5,7 @@
 
 ## 三種建置
 
-同一份 `src/` 有三種建置，都用正式建置的編譯器與編譯旗標（[編譯旗標](../link/wlink_settings.md#編譯旗標實測)），輸出的資料夾各自獨立：
+同一份 `src/` 主要有三種建置，編譯器與基本的編譯旗標都和正式建置相同（[編譯旗標](../link/wlink_settings.md#編譯旗標實測)），輸出的資料夾各自獨立：
 
 | 建置 | 內容 | C 的進入點 | 用途 |
 |---|---|---|---|
@@ -30,7 +30,7 @@ python tools/fd2_build/analyze_undefined.py      # 有 undefined symbol 時，�
 結束碼 0 代表產生了 `FD2.EXE`，而且沒有錯誤、警告與 undefined symbol，連結後的檢查也都通過。
 
 `src/` 引用了卻沒有定義的函式或資料，連結器會回報成 undefined symbol。這份清單就是 `src/` 還缺少的東西；沒有任何程式引用的缺漏不會出現在裡面。
-`analyze_undefined.py` 讀上一次建置的輸出，把符號分成程式庫函式、遊戲資料、遊戲函式、`crt_`／`AIL_` 開頭的符號與其他，並列出引用它的檔案。
+`analyze_undefined.py` 讀上一次建置的輸出，把符號分成程式庫函式、遊戲資料、遊戲函式、`crt_`／`AIL_` 開頭的符號與其他。程式庫函式以外的符號與引用它的目的檔，寫到 `workspace/fd2_build/game_worklist.tsv`。
 
 連結的設定、三個 Watcom 程式庫為什麼要明確列出、`ailv3.lib` 的外部符號由誰定義，見 [`wlink_settings.md`](../link/wlink_settings.md#fd2lnk)。
 

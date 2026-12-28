@@ -51,7 +51,7 @@
 | `ADIESTRT.OBJ`、`ADIFSTRT.OBJ`、`ADSSTART.OBJ` | AutoCAD 外掛程式的啟動碼 | 沒有 |
 
 - **以堆疊傳參數的版本**：`memcpy @ 0x3CBD6` 從堆疊讀取三個參數，42 byte 與 CLIB3S 的 `memcpy` 模組完全相同；CLIB3R 的同名模組只有 37 byte。
-  用到的 100 個 CLIB3S 模組中，只有 18 個在 CLIB3R 也有相同的程式碼，例如 `getch` 與 `errno`。
+  用到的 100 個 CLIB3S 模組中，只有 16 個在 CLIB3R 也有相同的程式碼，例如 `getch` 與 `errno`。
 - **使用 x87 指令的數學函式**：`sqrt387`、`trig387`、`log387` 等模組只有 MATH387 有，MATH3 沒有。
 - **沒有用到 `GRAPH.LIB`**：它的模組沒有任何一個的程式碼出現在 `FD2.LE` 中（重定位欄位以外不到 12 byte 的模組太短，不列入比對）。
 - `FD2.LE` 中的字串 `RATIONAL DOS/4G`（0x51760）屬於 CLIB3S 的 `hook387` 模組。它隨 387 模擬器連結進來，不是遊戲自己的字串。
@@ -64,7 +64,7 @@
 {
   "by_address": {
     "0003cbd6": {
-      "name":           "memcpy",                     // 目的檔中的公開名稱；沒有公開名稱的是自訂的 L$ 名稱
+      "name":           "memcpy",                     // 目的檔中的公開名稱；沒有公開名稱的是自訂的 L$ 名稱（__FpAbort 例外）
       "current_name":   "memcpy",                     // Ghidra 中的名稱，與 name 相同
       "score":          346.35,                       // Ghidra Function ID 的分數，不是靠它辨識的記為 0
       "body_size":      42,                           // 算法見 matched_function_sources.md

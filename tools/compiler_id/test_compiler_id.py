@@ -1455,17 +1455,17 @@ class Dosbox(unittest.TestCase):
         self.assertEqual(ln["of an internal command: kept of it"], ln["of an internal command: expanded value"])
         self.assertEqual(ln["of an internal command: expanded value"] + len("set LEN="), 295)
         # a program gets a command tail of at most 126 characters: the compiler loses what is
-        # beyond, a DOS/4G program (its stub passes its own path on) does not start
+        # beyond; a DOS/4G program, whose stub passes on its path, a blank and the tail, does not start
         self.assertEqual(ln["tail given to WPP386 -> its last flag arrived"],
                          {k: k <= 126 for k in quirks.CC_TAILS})
         self.assertIn(126, quirks.CC_TAILS)
         self.assertIn(127, quirks.CC_TAILS)
-        most = 126 - len(ln["program's path"])
+        most = 125 - len(ln["program's path"])
         self.assertIn(most, quirks.TAILS)
         self.assertIn(most + 1, quirks.TAILS)
         for k, got in ln["tail given to the program -> tail it got"].items():
             if k <= most:
-                self.assertEqual(got, k)
+                self.assertEqual(got, k + 1)    # it gets one more blank in front
             else:
                 self.assertIn("Argument list too big", got, k)
                 # the stub names the DOS4GW.EXE it found on the builds' path: DOSBox-X's own
