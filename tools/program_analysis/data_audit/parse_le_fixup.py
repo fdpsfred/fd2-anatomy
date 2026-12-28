@@ -1,20 +1,20 @@
-"""Parse FD2.LE LE FIXUP table → forward + reverse pointer-resolution index.
+"""Parse the LE header, object table and fixup table of FD2.LE into a forward + reverse
+pointer index.
 
-Output (`tools/program_analysis/data_audit/data/le_fixups.json`):
+Other tools import `parse_le_header`, `parse_object_table` and `parse_fixup_records` (they also
+read the rebuilt FD2.EXE with them); run as a script it writes
+`workspace/data_audit/le_fixups.json`:
 
     {
       "header": {
-        "num_pages": 71, "page_size": 4096,
-        "objects": [{"idx":1, "base_addr":"00010000", "virt_size":"0003ebd9",
-                     "pg_first":1, "pg_count":63}, ...],
-        "fixup_page_table_off":  "0000022f",
-        "fixup_record_table_off":"0000034f",
-        "fixup_section_bytes":   "0000e02a"
+        "num_pages", "page_size",
+        "fixup_page_table_off", "fixup_record_table_off", "fixup_section_bytes",
+        "objects": [{"idx", "base_addr", "virt_size", "pg_first", "pg_count"}, ...]
       },
       "source_addr_to_target": {
         "<source_addr_8hex>": {
-          "target_addr": "<8hex>", "src_type": 7,
-          "src_obj": 1, "trg_obj": 2
+          "target_addr": "<8hex>", "src_type": 7, "src_obj", "trg_obj",
+          "page", "page_srcoff"
         },
         ...
       },
@@ -23,40 +23,33 @@ Output (`tools/program_analysis/data_audit/data/le_fixups.json`):
         ...
       },
       "stats": {
-        "records": <N>, "pages": <P>, "objects": <O>,
-        "trg32_count": <n>, "trg16_count": <n>,
-        "src_types": {"7": <n>}
+        "records", "pages", "objects", "trg16_count", "trg32_count",
+        "src_negative", "src_overflow", "src_types": {"7": <n>}, "skipped_records"
       }
     }
 
-For FD2.LE specifically: 7944 records, all src_type=0x07 (32-bit offset),
-all internal-reference (trg_type=0), no source-list, no additive, no
-16-bit objnum. The decoder still handles the other variants defensively
-(raising on unknown shapes) so it stays robust if used on other LE files.
+Addresses and offsets are 8-digit hex strings, counts are integers. A fixup that crosses a page
+boundary has a record on both pages: the one on the later page has a negative page_srcoff, and
+the source address is listed twice in target_addr_to_sources.
 
-Used by `build_xref_graph.py` (B5 / B6 classification refinement) and
-the per-item pointer-indirect chase (plan §H' 手段 B).
+Every record of FD2.LE has src_type 0x07 (32-bit offset), is an internal reference (trg_type 0)
+and carries no source list, no additive value and no 16-bit object number. Other files:
+
+- a source list, or a target that is not an internal reference, raises NotImplementedError;
+- a src_type other than 0x07 is counted in stats and left out of the index;
+- an additive value is stepped over, not added to the target.
 
 ## Self-tests
 
-Plan §I originally assumed 0x47638 dispatch table A would produce 128
-fixup records (one per pointer slot). That assumption was incorrect:
-LE FIXUP records exist only for non-zero pointer slots — the loader has
-no work to do for slots that are zero at load time. Empirical ground
-truth for FD2.LE (verified by reading the post-load bytes):
+Run after the file is written; a failure makes the exit code 1. The fixup table has records only
+for the non-zero slots of a pointer table, so they expect
 
-  0x47638..0x47838 (table A, 128 dword slots): 60 non-zero entries
-  0x47838..0x47A38 (table B, 128 dword slots): 72 non-zero entries
-
-Hence the self-tests verify
-
-1. 0x47638 dispatch table A: 60 fixup sources at 4-byte stride covering
-   the 60 non-zero slots.
-2. 0x47838 dispatch table B: 72 fixup sources at 4-byte stride covering
-   the 72 non-zero slots.
-3. 0x53896 tzname_ptr_array (2 dword slots, both populated): 2 fixup
-   sources → targets ∈ .object2 (matches the two `tzname[]` string
-   buffers at 0x53858 / 0x53877).
+1. 0x47638 data_ail_dig_mixer_format_finaliser_dispatch_table_a (128 slots): 60 sources, all at
+   a 4-byte stride.
+2. 0x47838 data_ail_dig_mixer_run_dispatch_table_b (128 slots): 72 sources, all at a 4-byte
+   stride.
+3. 0x53896 data_crt_tzname_ptr_array (2 slots): 2 sources, with targets in object 2 (the two
+   name buffers at 0x53858 and 0x53877).
 """
 
 from __future__ import annotations
@@ -143,9 +136,8 @@ def find_owning_object(objs: list[dict], page: int) -> dict:
 def parse_fixup_records(blob: bytes, hdr: dict, objects: list[dict]) -> dict:
     """Walk fixup_page_table + fixup_record_table → forward & reverse index.
 
-    Only LE-internal-reference, src_type 0x07 (32-bit offset) is observed
-    in FD2.LE. Other variants raise so misuse on a non-FD2 binary fails
-    loudly rather than silently producing a broken index.
+    FD2.LE has only internal references of src_type 0x07 (32-bit offset). What happens to the
+    other variants is listed in the module docstring.
     """
     fpt = hdr["new_hdr_off"] + hdr["fixup_page_table_off"]
     frt = hdr["new_hdr_off"] + hdr["fixup_record_table_off"]
@@ -287,12 +279,7 @@ def parse_fixup_records(blob: bytes, hdr: dict, objects: list[dict]) -> dict:
 
 
 def self_test(out: dict, blob: bytes, hdr: dict, objs: list[dict]) -> int:
-    """Three plan §I ground-truth checks. Returns 0 on full pass.
-
-    Ground truth (post-load byte content at the addresses below) was
-    obtained via Ghidra MCP `read_memory` and confirms that LE FIXUP
-    only records non-zero pointer slots, not every potential slot.
-    """
+    """The three checks listed in the module docstring. Returns 0 when all pass, else 1."""
     fwd = out["source_addr_to_target"]
 
     EXPECTED_DISPATCH_A_COUNT = 60   # non-zero dwords in 0x47638..0x47838
