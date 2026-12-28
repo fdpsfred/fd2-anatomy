@@ -6,7 +6,8 @@
 
 - i = 0：1:1，整張來源剛好填滿輸出，沒有跳過的列與欄。
 - 表值 (10, 10)，i = 1、5、10：來源的左邊與上邊在畫面外，跳過的列（0x2FC35）與欄（0x2FC5D）隨放大倍率增加。
-- 表值 (242, 31) 與 (59, 163)，i = 10：整個輸出都在來源內，沒有跳過的列與欄；中心分別靠近來源的右上與左下。
+- 表值 (196, 8)，i = 10：只有來源的上邊在畫面外，有跳過的列，沒有跳過的欄。
+- 表值 (59, 163)，i = 10：整個輸出都在來源內，沒有跳過的列與欄；中心靠近來源的左下。
 
 呼叫者的值走不到來源的下邊與右邊之外（0x2FC3F、0x2FC65 的 `JGE`）：18 筆表值配上每一個 i 都不會超出。所以最後一次以步長 0x100（縮小一半）、中心在畫面中央直接呼叫，四邊都有跳過的列與欄；遊戲不會傳這組值。七次合起來，函式內每個條件跳躍的兩個方向都走到。
 
@@ -22,7 +23,7 @@ call fd2_blit_scaled_town_picture 20480 12800 buf0 128   # i = 0
 call fd2_blit_scaled_town_picture 18688 11648 buf0 119   # (10, 10), i = 1
 call fd2_blit_scaled_town_picture 11520 7040 buf0 83     # (10, 10), i = 5
 call fd2_blit_scaled_town_picture 2560 1280 buf0 38      # (10, 10), i = 10
-call fd2_blit_scaled_town_picture 32256 3968 buf0 38     # (242, 31), i = 10
+call fd2_blit_scaled_town_picture 26368 1024 buf0 38     # (196, 8), i = 10
 call fd2_blit_scaled_town_picture 8832 20864 buf0 38     # (59, 163), i = 10
 call fd2_blit_scaled_town_picture 20480 12800 buf0 256   # all four edges
 track fd2_blit_scaled_town_picture arg0:v arg1:v arg2:x arg3:v

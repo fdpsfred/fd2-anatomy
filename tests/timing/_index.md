@@ -21,7 +21,7 @@
 | `animate_money_increment.md` | 補拍 `snap/town_shop_menu.md` | `fd2_animate_money_increment` |
 | `animate_party_addition_with_appear_effect.md` | CH01 待命 | `fd2_animate_party_addition_with_appear_effect` |
 | `animate_town_menu_options_spread.md` | 補拍 `snap/town_shop_menu.md` | `fd2_animate_town_menu_options_spread` |
-| `chapter_intro_dialog_panels.md` | 補拍 `snap/town_shop_menu_ch10.md` | `fd2_render_town_menu_panels` |
+| `render_town_menu_panels.md` | 補拍 `snap/town_shop_menu_ch10.md` | `fd2_render_town_menu_panels` |
 | `char_intro_slide_in.md` | CH02 待命 | `fd2_play_char_intro_slide_in_anim`、`fd2_blit_indexed_sprite` |
 | `figani_char_intro.md` | CH02 待命 | `fd2_play_figani_char_intro_animation` |
 | `animate_bg_scroll_left_transition.md` | CH02 待命 | `fd2_animate_bg_scroll_left_transition` |
@@ -113,7 +113,7 @@
 | `slide_panel_step_bottom_small.md` | CH01 待命 | `fd2_slide_panel_step_bottom_small` |
 | `chapter_24_end.md` | CH24 待命 | `fd2_chapter_24_end` |
 | `slide_panel_step_bottom_main.md` | CH02 待命 | `fd2_slide_panel_step_bottom_main` |
-| `spell_selection_menu_main.md` | CH02 待命 | `fd2_spell_selection_menu_main` |
+| `spell_selection_menu_main.md` | CH20 待命 | `fd2_spell_selection_menu_main` |
 | `open_char_status_screen.md` | CH02 待命 | `fd2_open_char_status_screen` |
 | `paint_char_sprite_at_world_with_mode.md` | CH01、CH02 待命 | `fd2_paint_char_sprite_at_world_with_mode` |
 

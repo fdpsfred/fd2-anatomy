@@ -6,11 +6,11 @@
 
 | 寬 × 高 | 表面與列距 | 來源 |
 | --- | --- | --- |
-| 24 × 20 | 工作區的戰場視窗，`WORK_AREA_PITCH`（0x1C8） | 判斷者選的小尺寸，遊戲沒有 |
-| 24 × 16 | 工作區的戰場視窗，`WORK_AREA_PITCH`（0x1C8） | 判斷者選的小尺寸，遊戲沒有 |
+| 87 × 20 | 工作區的戰場視窗，`WORK_AREA_PITCH`（0x1C8） | 回合數橫幅蓋住的範圍（0x1052E-0x1054C、0x1A6AD-0x1A6CB） |
+| 75 × 14 | 工作區的戰場視窗，`WORK_AREA_PITCH`（0x1C8） | 階段橫幅蓋住的範圍（0x1F439-0x1F461） |
 | 0x136 × 0x56 | 工作區開頭當成 320 寬的表面，`SCREEN_PITCH`（0x140） | 對話框開啟動畫存下的一層（`WIDE_PANEL_WIDTH` × `DIALOG_BAND_HEIGHT`，0x16705-0x16712）；遊戲中的表面是畫面 0xA0000 |
 
-遊戲還原的區塊除了對話框的這一層，都是一張精靈蓋住的範圍，寬高以那張精靈為準。例如對話框開關時滑動的標記是 24 × 24（列距 0x140，在 0x16662、0x16C25 存下），階段橫幅是 75 × 14、63 × 14、72 × 14，回合數橫幅是 87 × 20（列距 0x1C8，在 0x1F461、0x1F48F、0x1054C、0x1A6CB 存下）。追蹤的兩個函式都只有一條路徑（每列一次 `REP MOVSB`），寬與高只改變列數與重複次數，所以驅動的尺寸與遊戲不同也不會漏掉路徑。函式不讀遊戲狀態，只用 CH02 待命一張快照。`fd2_save_screen_block_to_buffer` 在這裡不追蹤，它的計數規格是 [`screen_block_save.md`](screen_block_save.md)。
+遊戲還原的區塊除了對話框的這一層，都是一張精靈蓋住的範圍，寬高以那張精靈為準。例如對話框開關時滑動的標記是 24 × 24（列距 0x140，在 0x16662、0x16C25 存下），階段橫幅是 75 × 14、63 × 14、72 × 14，回合數橫幅是 87 × 20（列距 0x1C8，在 0x1F461、0x1F48F、0x1054C、0x1A6CB 存下）。追蹤的兩個函式都只有一條路徑（每列一次 `REP MOVSB`），寬與高只改變列數與重複次數，所以這三種尺寸就走完全部的路徑。函式不讀遊戲狀態，只用 CH02 待命一張快照。`fd2_save_screen_block_to_buffer` 在這裡不追蹤，它的計數規格是 [`screen_block_save.md`](screen_block_save.md)。
 
 遊戲還原的區塊沒有寬或高為 0 的，不放進規格；依 asm，寬為 0 時每列不複製，高為 0 時會跑 65536 列。
 
@@ -23,9 +23,9 @@
 
 ```timing
 snapshots idle 2
-call fd2_save_screen_block_to_buffer buf0 24 20 *data_fd2_graphics_work_area_ptr+0x8088 0x5598 0x1C8
+call fd2_save_screen_block_to_buffer buf0 87 20 *data_fd2_graphics_work_area_ptr+0x8088 0x9614 0x1C8
 call fd2_restore_screen_block_from_buffer buf0 *data_fd2_graphics_work_area_ptr+0x8088 0x1C8
-call fd2_save_screen_block_to_buffer buf0 24 16 *data_fd2_graphics_work_area_ptr+0x8088 0x2AF0 0x1C8
+call fd2_save_screen_block_to_buffer buf0 75 14 *data_fd2_graphics_work_area_ptr+0x8088 0x9265 0x1C8
 call fd2_restore_screen_block_from_buffer buf0 *data_fd2_graphics_work_area_ptr+0x8088 0x1C8
 call fd2_save_screen_block_to_buffer buf0 0x136 0x56 *data_fd2_graphics_work_area_ptr 0x3C05 0x140
 call fd2_restore_screen_block_from_buffer buf0 *data_fd2_graphics_work_area_ptr 0x140

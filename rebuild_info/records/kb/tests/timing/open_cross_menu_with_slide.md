@@ -34,14 +34,16 @@ commit：a93069d22
 | 四個函式沒有回傳值，沒有分支看結果 | ghidra 0x1749D-0x174A2, 0x174C2-0x174D4, 0x17544-0x1755B fd2_open_cross_menu_with_slide | 保留 |  |
 | 沒有等待 BIOS tick 的呼叫，不需要 `marker` | ghidra 0x1741C-0x175A7 fd2_open_cross_menu_with_slide；run 以 x86 模擬器從原版快照執行規格並記錄進入的函式：沒有等待 tick 的函式，兩個呼叫都返回 | 保留 |  |
 
-## L14-18 4:5bd11af8fbb6
+## L14-18 4:268820a946aa
+
+commit：61a35d758
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 其餘的 callee 照常執行並計入 | ghidra 0x17495, 0x174DF, 0x174E7, 0x1752B, 0x17570, 0x175A0 fd2_open_cross_menu_with_slide；run 以 x86 模擬器從原版快照執行規格並記錄進入的函式：列出的都執行到 | 保留 |  |
+| 其餘被呼叫的函式照常執行並計入；選項精靈在上、左、右、下 | ghidra 0x17495, 0x174DF, 0x174E7, 0x1752B, 0x17570, 0x175A0 fd2_open_cross_menu_with_slide；ghidra 0x1743F-0x1746A fd2_open_cross_menu_with_slide；run 以自寫的 Unicorn 腳本從原版 `battle_field_menu.md` 快照執行規格的 2 個驅動呼叫：列出的都執行到 | 修改 | 原寫「四角的精靈」；四個選項排成十字，不在四角 |
 | 沒有音效驅動，播音效的函式在第一個檢查就返回 | ghidra 0x25AA4-0x25AAB fd2_play_sfx_with_handle；run 讀原版快照：`data_fd2_audio_sfx_driver_available_flag` 是 0；run 以 x86 模擬器從原版快照執行規格，0x25AB1 之後到 0x25B3D 沒有執行到 | 修改 | 新增；原來寫播音效「照常執行並計入」，看不出真正播放的部分沒有執行 |
 | 地形資訊面板不換邊 | ghidra 0x1AD2A-0x1AD5A fd2_render_terrain_info_hud_panel；run 以 x86 模擬器從原版快照執行規格：0x1AD33-0x1AD46 與 0x1AD51-0x1AD5A 沒有執行到 | 修改 | 新增；規格沒有走到的路徑要寫明 |
-| 面板依隨 tick 推進的全域選單位的圖，指令數隨它改變，規格沒有固定它 | ghidra 0x1AE4D-0x1AE86 fd2_render_terrain_info_hud_panel；ghidra 0x129AC fd2_tick_map_anim_phases；run 以 x86 模擬器從原版快照執行規格，把這個全域分別設成 0、1、2、3：呼叫 1 是 170756、170692、170756、170693 條，呼叫 0 都是 167290 條 | 修改 | 新增；原文只說替身擋掉了隨 tick 變化的全域，但照常執行的面板也讀其中一個 |
+| 面板依隨 tick 推進的全域選單位的圖，驅動呼叫 1 之前以 `set` 寫成 0；驅動呼叫 0 不讀它 | ghidra 0x1AE4D-0x1AE86 fd2_render_terrain_info_hud_panel；ghidra 0x129AC fd2_tick_map_anim_phases；run 以 x86 模擬器從原版快照執行規格，把這個全域分別設成 0、1、2、3：呼叫 1 是 170756、170692、170756、170693 條，呼叫 0 都是 167290 條；run 以自寫的 Unicorn 腳本從原版 `battle_field_menu.md` 快照執行規格的 2 個驅動呼叫：兩次都返回，呼叫 1 之前這個全域是 0 | 修改 | 原來沒有固定這個值，兩邊快照不同時會誤報；改以 `set` 固定 |
 
 ## L20-20 1:2fafd7eb21f7
 
@@ -49,17 +51,21 @@ commit：a93069d22
 | --- | --- | --- | --- |
 | 地形資訊面板畫完 HP 後以 `JMP` 進入共用的結尾，重建版是自己的結尾 | ghidra 0x1AEA4-0x1AEAC fd2_render_terrain_info_hud_panel；repo tests/timing/shared_epilogue.tsv:15 | 保留 |  |
 
-## L22-26 4:31ad31f7aeca
+## L22-26 4:9fdf84761a65
+
+commit：61a35d758
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 陣列決定四角的精靈 | ghidra 0x174F9-0x1751C fd2_open_cross_menu_with_slide | 保留 |  |
+| 陣列決定四個選項的精靈 | ghidra 0x174F9-0x1751C fd2_open_cross_menu_with_slide | 修改 | 原寫「四角」；四個選項在上、左、右、下 |
 | 地圖座標決定找不找得到單位與面板的內容 | ghidra 0x12C36-0x12C44 fd2_find_char_at_cursor_pos；ghidra 0x1AD91-0x1AD9D, 0x1AE0A fd2_render_terrain_info_hud_panel | 保留 |  |
-| 畫面座標決定四角的位置 | ghidra 0x1743F-0x1746A fd2_open_cross_menu_with_slide | 保留 |  |
+| 畫面座標決定四個選項精靈的位置 | ghidra 0x1743F-0x1746A fd2_open_cross_menu_with_slide | 修改 | 同上 |
 
-## L28-41 14:d62ddf49a6e0
+## L28-42 15:b35805622d3c
+
+commit：61a35d758
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 快照、兩個驅動呼叫與游標的寫入 | repo tests/timing/snap/battle_field_menu.md；repo tools/timing/spec.md；run 以 `timing.py` 的解析程式讀規格並產生工作：2 個驅動呼叫，寫入後游標在 0 號單位的格子 | 保留 |  |
+| 快照、兩個驅動呼叫、游標與動畫相位的寫入 | repo tests/timing/snap/battle_field_menu.md；repo tools/timing/spec.md；run 以自寫的 Unicorn 腳本從原版 `battle_field_menu.md` 快照執行規格的 2 個驅動呼叫：兩次都返回，寫入後游標在 0 號單位的格子 | 修改 | 加上動畫相位的 `set` |
 | `epilogue`、`stub`、`track` 各行與正文相同 | repo tools/timing/spec.md；repo tests/timing/shared_epilogue.tsv:15 | 保留 |  |

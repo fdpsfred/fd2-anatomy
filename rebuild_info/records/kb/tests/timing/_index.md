@@ -19,9 +19,9 @@ commit：c82ff1d69
 | 沒有列進表中時測試失敗 | repo tools/timing/test_timing.py:281-289 | 修改 | 原來只寫新增的規格加進下表，補上不加的後果 |
 | 兩種起始快照各由哪個工具拍 | repo tools/timing/timing.py:12-22；repo tools/state_snap/state_snap.py:19-21 | 修改 | 新的「起始快照」欄的說明 |
 
-## L7-118 112:660e0595e4ff
+## L7-118 112:8487de4336a0
 
-commit：7eeffd694
+commit：61a35d758
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -29,6 +29,8 @@ commit：7eeffd694
 | 每一份的起始快照 | run 由每份規格的 `snapshots`、`snapshot` 行逐份讀出後寫入這一欄 | 修改 | 原是「驅動」欄的長敘述，只留執行前必須知道的章與狀態 |
 | 每一份追蹤的函式 | run 每份規格的 `track` 行與表中的函式名稱逐份比對，只有 `ani_decode.md` 以文字代替 6 個名稱 | 保留 | |
 | `ani_decode.md` 追蹤會被執行到的 6 個區塊處理函式 | data ANI.DAT[0]；repo tests/timing/ani_decode.md；run 自寫腳本走完 9 段 289 格的區塊串流，每格剛好用完，只出現 1、4、6、7、8、9 六種 | 保留 | |
+| `spell_selection_menu_main.md` 的起始快照是 CH20 待命 | repo tests/timing/spell_selection_menu_main.md | 修改 | 規格改從 CH20 出發，施法者的距離內才有目標 |
+| `render_town_menu_panels.md` 追蹤 `fd2_render_town_menu_panels` | repo tests/timing/render_town_menu_panels.md；ghidra 0x2D9FE fd2_render_town_menu_panels | 修改 | 檔名改成與函式名稱一致，原是 `chapter_intro_dialog_panels.md` |
 
 ## L120-126 6:08b80aa81042
 
@@ -91,7 +93,7 @@ commit：7eeffd694
 | --- | --- | --- | --- |
 | `bda`、`set` 的兩種用途 | repo tests/timing/palette_cycle_anim.md；repo tests/timing/animate_money_increment.md；repo tests/timing/paint_cursor_overlay_pattern.md | 修改 | 原寫只用在兩邊快照不會相同的狀態；金額、游標模式等許多規格也用 `set` 寫入別的值來走到其他路徑 |
 | 刻意取遊戲不會出現的值時要寫明 | repo tests/timing/paint_status_panel_layer_right.md；repo tests/timing/slide_panel_step_bottom_small.md | 修改 | 原來沒寫；現有規格對遊戲不會傳的邊界值都有說明 |
-| 寫入的全域以 `mem:` 或 `drv` 指認，BIOS 資料區只能用 `drv` | repo tools/timing/timing.py:194-195；run 逐份比對寫入的全域與指紋：`composite_battle_tile_map.md` 等以 `drv` 區分，寫 `bda` 的規格全部有 `drv`；repo tests/timing/blit_24x24_at_window_relative_pos.md；repo tests/timing/chapter_intro_dialog_panels.md | 修改 | 原寫寫入的全域一律以 `mem:` 放進指紋；只影響驅動函式（游標模式）或只用來算位址（候選陣列指標）的全域不必列入，改成只要求會決定路徑的 |
+| 寫入的全域以 `mem:` 或 `drv` 指認，BIOS 資料區只能用 `drv` | repo tools/timing/timing.py:194-195；run 逐份比對寫入的全域與指紋：`composite_battle_tile_map.md` 等以 `drv` 區分，寫 `bda` 的規格全部有 `drv`；repo tests/timing/blit_24x24_at_window_relative_pos.md；repo tests/timing/render_town_menu_panels.md | 修改 | 原寫寫入的全域一律以 `mem:` 放進指紋；只影響驅動函式（游標模式）或只用來算位址（候選陣列指標）的全域不必列入，改成只要求會決定路徑的 |
 
 ## L152-152 1:ddfd4bd6e171
 

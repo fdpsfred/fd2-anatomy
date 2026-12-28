@@ -1,4 +1,4 @@
-# tests/timing/chapter_intro_dialog_panels.md
+# tests/timing/render_town_menu_panels.md
 
 判斷者：agent
 commit：a5515c60d
@@ -31,7 +31,7 @@ commit：a5515c60d
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 表中的畫格與計數是呼叫之前寫入的值 | repo tests/timing/chapter_intro_dialog_panels.md | 修改 | 新增，原來沒有說明欄名 |
+| 表中的畫格與計數是呼叫之前寫入的值 | repo tests/timing/render_town_menu_panels.md | 修改 | 新增，原來沒有說明欄名 |
 | 每個條件跳躍兩個方向都走到，只有 0x2DB4B 例外 | ghidra 0x2DA17, 0x2DA26, 0x2DA4B, 0x2DA8B, 0x2DA90, 0x2DA99, 0x2DAB5, 0x2DB03, 0x2DB4B, 0x2DB58, 0x2DB98, 0x2DBE1, 0x2DBF1, 0x2DC4E fd2_render_town_menu_panels | 修改 | 新增；14 個條件跳躍逐一對照表中的案例 |
 | 遊戲的 6 個選單只傳 0～3 | ghidra 0x2D7CA, 0x2DF82, 0x2E795, 0x2E9BC, 0x30D17, 0x312D5 | 修改 | 新增；依序推入 0、1、3、2、2、2 |
 | 模式 2 項目數 0 是遊戲中不會出現的邊界值 | ghidra 0x2F13F-0x2F14D fd2_run_buy_item_menu；ghidra 0x30DDF-0x30DE1 fd2_run_revive_menu_main；ghidra 0x313A8-0x313AA fd2_run_class_promotion_menu_main | 修改 | 新增；規格的寫作要求是刻意取的邊界值要寫明 |
@@ -58,7 +58,7 @@ commit：a5515c60d
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 繪圖函式與名單格子照常執行並計入 | repo tests/timing/chapter_intro_dialog_panels.md；repo tools/timing/spec.md | 保留 | 規格沒有 `marker` 或 `stub` |
+| 繪圖函式與名單格子照常執行並計入 | repo tests/timing/render_town_menu_panels.md；repo tools/timing/spec.md | 保留 | 規格沒有 `marker` 或 `stub` |
 | 畫名字的函式在原版以 0x164E3 的 JMP 進入別的函式的結尾，以 `epilogue` 排除 | ghidra 0x164E3 fd2_display_dialog_scene；ghidra 0x15309 fd2_execute_ai_item_use；repo tests/timing/shared_epilogue.tsv | 保留 | 0x164E3 的 bytes 是 E9 21 EE FF FF，目標是 0x15309 |
 
 ## L37-132 96:5611ac5d1c9e

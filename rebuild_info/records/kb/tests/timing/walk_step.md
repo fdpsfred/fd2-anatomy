@@ -10,36 +10,45 @@ commit：54b0bab85
 | 四個函式的位置，行走一步的 6 畫格迴圈，每畫格合成戰場、複製到畫面、等待 | src src/anim/aniwalk.c:79 fd2_walk_step_down；src src/anim/aniwalk.c:174 fd2_walk_step_left；src src/anim/aniwalk.c:262 fd2_walk_step_up；src src/anim/aniwalk.c:361 fd2_walk_step_right；ghidra 0x12F21-0x12FD3 fd2_walk_step_down；ghidra 0x1307C-0x13131 fd2_walk_step_left；ghidra 0x1320B-0x132F0 fd2_walk_step_up；ghidra 0x1338B-0x1343F fd2_walk_step_right | 保留 |  |
 | 等到 BIOS tick 與上一次記下的值不同為止，所以指令數影響畫格長度 | ghidra 0x1346A-0x13482 fd2_wait_one_bios_tick | 修改 | 原寫「等一個 tick，指令數計入畫格長度」；等待是從上一次記下的 tick 起算，補上這個原因 |
 
-## L5-5 1:4a5f1b6d04f9
+## L5-5 1:37b707189306
+
+commit：61a35d758
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 從 30 章待命快照直接呼叫上 7、下 7、左 3、右 6 次 | repo tests/timing/walk_step.md；repo tools/timing/spec.md | 保留 |  |
-| 0 號單位的 y 最小 7、x 最小 3、右邊剩下最少 3 格，全程留在地圖內，結束時在原位置右邊 3 格 | run 以 x86 模擬器從 30 章的原版待命快照執行規格的 23 個呼叫（替身照規格）並讀單位座標與地圖大小：第 16 章 y=7、第 13 章 x=3、第 21 章 x=37 而地圖寬 41，每一步都在地圖內，每章結束時 x 多 3、y 不變 | 修改 | 原寫「往右最多還有 3 格」，意思是各章中的最小值，改成「右邊剩下的格數最少是 3」；補上章號 |
-| 每個條件跳躍的兩個方向都執行到 | run 以 x86 模擬器從 30 章的原版待命快照執行規格的 23 個呼叫（替身照規格）並記錄執行到的位址；ghidra 0x12EF7, 0x12F0A, 0x12F96 fd2_walk_step_down；ghidra 0x1305C, 0x13065 fd2_walk_step_left；ghidra 0x131CA, 0x131EB, 0x131F4, 0x132AD fd2_walk_step_up；ghidra 0x13361, 0x13374, 0x13400 fd2_walk_step_right | 修改 | 原寫「走到每個函式的每個分支」；往上的函式有一種跳躍的組合沒有走到，改成準確的說法 |
+| 從 30 章待命快照直接呼叫上 7、下 7、左 3、右 6 次，視窗原點 Y 寫成 0 後再上 1 次 | repo tests/timing/walk_step.md；repo tools/timing/spec.md | 修改 | 補上最後一次向上走，走到原本沒有涵蓋的 293 條那條路徑 |
+| 0 號單位的 y 最小 7、x 最小 3、右邊剩下最少 3 格，全程留在地圖內，結束時在原位置右邊 3 格、上面 1 格 | run 以自寫的 Unicorn 腳本從原版 30 章的待命快照執行規格的 24 個驅動呼叫：第 16 章 y=7、第 13 章 x=3、第 21 章 x=37 而地圖寬 41，最後一步從原位置向上走，y 少 1 | 修改 | 結束的位置隨新增的一步改變 |
+| 每個條件跳躍的兩個方向都執行到 | run 以自寫的 Unicorn 腳本從原版 30 章的待命快照執行規格的 24 個驅動呼叫：四個函式的每條指令都走到，每個條件跳躍的兩個方向都走到；ghidra 0x12EF7, 0x12F0A, 0x12F96 fd2_walk_step_down；ghidra 0x1305C, 0x13065 fd2_walk_step_left；ghidra 0x131CA, 0x131EB, 0x131F4, 0x132AD fd2_walk_step_up；ghidra 0x13361, 0x13374, 0x13400 fd2_walk_step_right | 保留 |  |
 | 差是單位座標減去視窗原點 | ghidra 0x12EEE fd2_walk_step_down；ghidra 0x13053 fd2_walk_step_left；ghidra 0x131E2 fd2_walk_step_up；ghidra 0x13358 fd2_walk_step_right | 修改 | 原來只在第一列說明，後面三列的「差」沒有定義 |
 
-## L7-12 6:88a5aaedf549
+## L7-12 6:f740ee4be154
+
+commit：61a35d758
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 下：295、299、307 與跳躍位址，299 只有第 7 章，捲動時合成 9 列 | ghidra 0x12EF4-0x12F1B, 0x12F94-0x12FD3 fd2_walk_step_down；run 以 x86 模擬器從 30 章的原版待命快照執行規格的 23 個呼叫（替身照規格）並計數，相同 | 修改 | 數字與位址都對；補上「只有」第 7 章 |
 | 左：300、302、304 與跳躍位址，302 只有第 13 章 | ghidra 0x13059-0x13076 fd2_walk_step_left；run 以 x86 模擬器從 30 章的原版待命快照執行規格的 23 個呼叫（替身照規格）並計數，相同 | 修改 | 數字與位址都對；補上「只有」第 13 章 |
-| 上：324、328、295 與跳躍位址，295 只有第 16 章 | ghidra 0x131C3-0x13205, 0x13214, 0x132A6-0x132AD fd2_walk_step_up；run 以 x86 模擬器從 30 章的原版待命快照執行規格的 23 個呼叫（替身照規格）並計數，相同，第 16 章第 7 次呼叫時單位 y 是 1、視窗原點 Y 是 0 | 修改 | 原寫 295 的條件只有「視窗原點 Y 為 0」，漏了差 < 2；差 ≥ 2 時是 293 條 |
+| 上：324、328、295、293 與跳躍位址，295 只有第 16 章，293 是視窗原點 Y 為 0 而且差 ≥ 2 | ghidra 0x131C3-0x13205, 0x13214, 0x132A6-0x132AD fd2_walk_step_up；run 以自寫的 Unicorn 腳本從原版 30 章的待命快照執行規格的 24 個驅動呼叫：最後一次向上走每一章都是 293 條，其餘各次是 324、328 或 295 條 | 修改 | 補上 293 條的路徑；原來列在「沒有走到的組合」 |
 | 右：295、299、307 與跳躍位址，299 只有第 21 章，捲動時合成 14 欄 | ghidra 0x1335E-0x13385, 0x133FE-0x1343F fd2_walk_step_right；run 以 x86 模擬器從 30 章的原版待命快照執行規格的 23 個呼叫（替身照規格）並計數，相同 | 修改 | 數字與位址都對；補上「只有」第 21 章 |
 | 指令數含 `__CHK` | ghidra 0x36CD7-0x36CE4 __CHK；run 以 x86 模擬器從 30 章的原版待命快照執行規格的 23 個呼叫（替身照規格），計數包含 `__CHK` 與它呼叫的 `__STK` | 保留 |  |
 
-## L14-14 1:4534ed7449af
+## L14-14 1:3ed23a1762ac
+
+commit：61a35d758
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 30 章合計各路徑的呼叫次數 | run 以 x86 模擬器從 30 章的原版待命快照執行規格的 23 個呼叫（替身照規格）並依路徑統計，12 個數字全部相同 | 修改 | 從文末的結果段移到路徑表之後，數字不變 |
+| 30 章合計各路徑的呼叫次數 | run 以自寫的 Unicorn 腳本從原版 30 章的待命快照執行規格的 24 個驅動呼叫：上 324／328／295／293 是 110／99／1／30，下 295／299／307 是 151／1／58，左 300／302／304 是 72／1／17，右 295／299／307 是 172／1／7 | 修改 | 補上新增的 30 次 293 條 |
 
-## L16-16 1:b74a2759c9d8
+## L16-16 1:bed0e4a7f490
+
+commit：61a35d758
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 往上的函式在視窗原點 Y 為 0 而且差 ≥ 2 時是 293 條，這份規格沒有走到 | ghidra 0x131C3-0x13205 fd2_walk_step_up；run 以 x86 模擬器從第 16 章原版待命快照把視窗原點 Y 改成 0 後往上走 2 次，都是 293 條，規格的呼叫中沒有 293 條的 | 修改 | 原來沒有寫這個沒走到的組合，補上 |
+| 最後一次向上走之前把視窗原點 Y 寫成 0；前面 7 次向上走都沒有遇到原點為 0 而且差 ≥ 2 的情形，這一步的差每一章都 ≥ 2 | ghidra 0x131C3-0x13205 fd2_walk_step_up；run 以自寫的 Unicorn 腳本從原版 30 章的待命快照執行規格的 24 個驅動呼叫：前 7 次向上走沒有 293 條的，最後一次 30 章都是 293 條 | 修改 | 原寫這個組合沒有走到；規格加了一次呼叫，改成說明它怎麼安排 |
+| 遊戲中單位在地圖最上面的 8 列之內、視窗停在最上面時就是這種狀態 | ghidra 0x131CA, 0x131EB fd2_walk_step_up；ghidra 0x51A8B data_fd2_battle_view_window_height_tiles | 修改 | 新增；說明寫入的值是遊戲中會出現的 |
 
 ## L18-18 1:ae7d627d0338
 
@@ -64,13 +73,15 @@ commit：54b0bab85
 | 視窗的寬與高只被讀取，值是 13 與 8 | ghidra 0x51A87 data_fd2_battle_view_window_width_tiles；ghidra 0x51A8B data_fd2_battle_view_window_height_tiles；run 讀 30 章的原版待命快照，都是 13 與 8 | 修改 | 原寫「唯讀常數」；它們是一般全域，只是所有引用都是讀取 |
 | 工作區指標、游標座標與五個捲動用的全域沒有分支看它們 | ghidra 0x12F1B, 0x12F40, 0x12F84-0x12F8E, 0x12FEA-0x12FFE fd2_walk_step_down；ghidra 0x13049, 0x13076, 0x130A6-0x130BA, 0x130E9, 0x13149-0x1316F fd2_walk_step_left；ghidra 0x131CC-0x131D8, 0x13205, 0x13296-0x132A0, 0x132B3, 0x132E6, 0x1330A fd2_walk_step_up；ghidra 0x13352, 0x13385, 0x133EE-0x133F8, 0x13455 fd2_walk_step_right | 修改 | 原寫「四個捲動用的全域」，實際寫入的有五個；補上位址 |
 
-## L33-70 38:8498607065bc
+## L33-72 40:e204614c3baa
+
+commit：61a35d758
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| L33-57：30 章待命快照與 23 個驅動呼叫，順序與正文相同 | repo tests/timing/walk_step.md；repo tools/timing/spec.md；run 以 `parse_spec` 解析：30 張快照、23 個呼叫、1 個 `marker`、7 個 `stub`、4 個 `track` | 保留 |  |
-| L58-65：`marker` 與 `stub` 涵蓋四個函式呼叫的全部遊戲函式 | ghidra 0x12F2A-0x12FB8 fd2_walk_step_down；ghidra 0x1308D-0x13175 fd2_walk_step_left；ghidra 0x13234-0x132DE fd2_walk_step_up；ghidra 0x13394-0x13422 fd2_walk_step_right | 保留 |  |
-| L66-69：指紋項與正文的表相同 | repo tests/timing/walk_step.md；repo tools/timing/spec.md | 保留 |  |
+| 30 章待命快照、24 個驅動呼叫與一個 `set`，順序與正文相同 | repo tests/timing/walk_step.md；repo tools/timing/spec.md；run 以 `parse_spec` 解析：30 張快照、24 個呼叫、1 個 `marker`、7 個 `stub`、4 個 `track` | 修改 | 加上最後的 `set` 與向上走 |
+| `marker` 與 `stub` 涵蓋四個函式呼叫的全部遊戲函式 | ghidra 0x12F2A-0x12FB8 fd2_walk_step_down；ghidra 0x1308D-0x13175 fd2_walk_step_left；ghidra 0x13234-0x132DE fd2_walk_step_up；ghidra 0x13394-0x13422 fd2_walk_step_right | 保留 |  |
+| 指紋項與正文的表相同 | repo tests/timing/walk_step.md；repo tools/timing/spec.md | 保留 |  |
 
 ## 刪除
 

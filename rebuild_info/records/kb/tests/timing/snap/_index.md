@@ -18,7 +18,9 @@ commit：ecd0373ec
 | --- | --- | --- | --- |
 | 沒有列進表中時測試失敗 | repo tools/state_snap/test_state_snap.py:200-212 | 修改 | 新增：原來沒有說新增規格時要更新這張表 |
 
-## L7-12 6:b5d493a6928d
+## L7-12 6:1a80c3f68d30
+
+commit：61a35d758
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -29,7 +31,8 @@ commit：ecd0373ec
 | `town_shop_menu.md` 是 CH02 城鎮武器店的買、賣、裝備、贈送選單 | repo tests/timing/snap/town_shop_menu.md:14-25；src src/include/ui_menu.h:171-176；ghidra 0x526EA data_fd2_ui_town_menu_option_x_offset_table_b；ghidra 0x2D7BD fd2_town_facility_menu_input_loop | 修改 | 原寫「四向選單」；四個選項排成一列（水平位移 -39、-13、13、39），只用左右鍵選，不是上下左右四個方向 |
 | `town_shop_menu_ch10.md` 是同一個選單，CH10、隊伍 11 人 | repo tests/timing/snap/town_shop_menu_ch10.md:17-32；run 解開 `tests/saves/town/ch10-13.sav`，第 0 格的 `chapter_id` 是 9、隊員 11 人 | 修改 | 同上，原寫「四向選單」 |
 | 商店選單等待時抽亂數，不穩定 | ghidra 0x2D85F fd2_wait_input_with_town_menu_blink；src src/input/input.c:352-399 fd2_wait_input_with_town_menu_blink；run 讀原版 `town_shop_menu.md` 的快照紀錄，檢查點狀態是 unsettled | 保留 | |
-| 引用每份規格的規格 | run 搜尋 `tests/` 中全部規格的 `snapshot` 行，共 13 個引用，與表逐一相符 | 修改 | 原來漏了 `open_cross_menu_with_slide.md`、`restore_cross_menu_area_from_buffer.md`、`chapter_intro_dialog_panels.md` 與 `tests/func_io/dialog_pixel_blits.md`；欄名原是「用它的計數規格」 |
+| 引用每份規格的規格 | run 搜尋 `tests/` 中全部規格的 `snapshot` 行，共 13 個引用，與表逐一相符 | 修改 | 原來漏了 `open_cross_menu_with_slide.md`、`restore_cross_menu_area_from_buffer.md`、`render_town_menu_panels.md` 與 `tests/func_io/dialog_pixel_blits.md`；欄名原是「用它的計數規格」 |
+| `town_shop_menu_ch10.md` 由 `render_town_menu_panels.md` 引用 | repo tests/timing/render_town_menu_panels.md | 修改 | 規格的檔名改成與函式名稱一致，原是 `chapter_intro_dialog_panels.md` |
 
 ## L14-19 5:2ab43f22b221
 

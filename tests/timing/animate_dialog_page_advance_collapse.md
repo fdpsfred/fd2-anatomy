@@ -6,7 +6,7 @@
 
 原版以 0x1994E 的 `JMP` 進入 `fd2_render_horizontal_bar_segments` 的共用結尾（0x17E03），重建版是自己的結尾，少這一條（`epilogue`）。本函式自己的指令，原版是 8934 條（其中 6 條在共用結尾），重建版是 8933 條。
 
-這份規格沒有替身，重畫、`memmove`、畫框與拷視窗都照常執行並計入這次呼叫的計數。重畫時角色用哪一張精靈圖取決於動畫相位（0x128F5-0x1292A），相位隨 BIOS tick 推進（0x12987-0x129CD）；這張快照的檢查點不穩定（見快照規格），兩邊的相位可能不同。相位不同時，重畫的指令數也不同，指紋（第幾次呼叫）分不出來，會報 `MISMATCH`，這時要看 `report.json` 中各函式本身的計數，才知道差別是否只來自重畫。重畫的兩個函式自己的計數見 [`composite_battle_tile_map.md`](composite_battle_tile_map.md) 與 [`composite_all_chars_overlay.md`](composite_all_chars_overlay.md)。
+重畫工作區的 `fd2_tick_map_anim_phases`、`fd2_composite_battle_tile_map` 與 `fd2_composite_all_chars_overlay` 設為 `stub`：它們的路徑取決於 BIOS tick 與隨 tick 推進的動畫相位（0x12987-0x129CD，例如 0x128F5-0x1292A 依相位選角色的精靈圖），這張快照的檢查點不穩定（見快照規格），兩邊的相位可能不同。三個函式都沒有回傳值，本函式沒有分支看它們的結果；後兩個自己的計數見 [`composite_battle_tile_map.md`](composite_battle_tile_map.md) 與 [`composite_all_chars_overlay.md`](composite_all_chars_overlay.md)。`memmove`、畫框與拷視窗照常執行並計入這次呼叫的計數。
 
 | 函式 | 指紋 | 理由 |
 | --- | --- | --- |
@@ -15,6 +15,9 @@
 ```timing
 snapshot tests/timing/snap/battle_march_prompt.md
 call fd2_animate_dialog_page_advance_collapse
+stub fd2_tick_map_anim_phases
+stub fd2_composite_battle_tile_map
+stub fd2_composite_all_chars_overlay
 track fd2_animate_dialog_page_advance_collapse seq
 epilogue fd2_animate_dialog_page_advance_collapse
 ```

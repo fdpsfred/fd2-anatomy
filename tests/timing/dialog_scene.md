@@ -2,18 +2,20 @@
 
 從 CH02 待命計時快照直接呼叫 `src/dialog/dialog.c` 的兩個函式。
 
-`fd2_display_dialog_scene` 十一次：
+`fd2_display_dialog_scene` 十二次：
 
 - 共用文字（`data_fd2_all_game_text_ptr`）畫進測試緩衝區 3。第 1 頁是人名（行高 0、不眨眼），第 0x257 與 0x258 頁是 CH02 的勝利與失敗條件（行高 0x13、不眨眼），用的是狀態畫面與部隊總覽的顏色與行高；部隊總覽滑入時以列距 0x140、停留時以列距 0x1C8 畫這兩頁，這裡各用一種。
 - 共用文字的第 0x1A9、0x1AA、0x1B7、0x1EA 頁是訊息頁，涵蓋內嵌文字頁（運算碼 −4、−5，遞迴呼叫自己）、內嵌數字（−6，`sprintf` 後逐位畫）、換行（−2）與換頁（−3）。前兩頁不眨眼、後兩頁眨眼；遊戲顯示這些頁時都眨眼，不眨眼的兩頁讓逐字與逐位迴圈也走到不呼叫眨眼的路徑（0x16137、0x1649C）。內嵌的頁碼與數字取快照中的全域，都是 0，所以內嵌的是第 0 頁（36 個字模）與一位數字。
 - 本章劇情文字（`data_fd2_current_chapter_text_ptr`）第 1～4 頁，照 CH02 開場與增援事件的引數（畫面、0xCD、0x4C、0x4A、行高 0x13、眨眼旗標 1）：走到三種開對話框的運算碼（−0x11～−0x13）、換行、換頁與捲動一行，其間呼叫 `fd2_play_dialog_open_animation` 28 次。第 4 頁有三個說話者是第 0x15～0x17 號單位，要到增援事件才出場，快照中沒有；函式照樣從單位陣列之後的記憶體取座標與肖像編號，但它們只傳給不執行的函式，不影響路徑。
+- 序章文字（FDTXT.DAT 第 32 筆，以 `dat` 讀進測試緩衝區 2）第 3 頁，引數與本章劇情文字相同：走到以單位編號開下方對話框的運算碼 −0x14（0x163E8-0x1645A）兩次，說話者是第 0、1 號單位。
 
-`fd2_play_dialog_open_animation(3, 3, row)` 另外直接呼叫三次：上方（2）、下方（0x70）與 0（不移動游標，也沒有飛行動畫）。
+`fd2_play_dialog_open_animation(3, 3, row)` 另外直接呼叫五次：上方（2）、下方（0x70），以及三次 0（不移動游標，也沒有飛行動畫）。0 的三次之中，第一次沒有開著的對話框，肖像位置是 0，列位置維持 0；後兩次之前以 `set` 把肖像位置寫成上方（0x728）與下方（0x9017），列位置依序改成第 2 列與第 0x70 列（0x166AD、0x166C3）。
 
 這份規格沒有走到的情形：
 
-- 以單位編號開下方對話框的運算碼 −0x14（0x163E8-0x1645A）：CH02 的文字沒有用到，FDTXT.DAT 第 6、9、10、15、25、29、32、33 筆才有。
-- 說話者找不到時列位置取 0（0x1619A、0x16284），以及第 3 個參數是 0 時依肖像位置改選第 2 列或第 0x70 列（0x166AD、0x166C3）：直接呼叫時沒有開著的對話框，肖像位置是 0，所以列位置維持 0。
+- 說話者找不到時列位置取 0（0x1619A、0x16284）。
+- 還沒有開著的對話框時遇到運算碼 −0x11（0x1614E 跳走），以及 −0x11 的運算元是肖像編號 0x27（`PORTRAIT_HERO_BADGE_GIVER`，0x161A5 跳走）。
+- 游標在視窗左上角，飛行動畫的步數是 0（0x16610 跳走）。
 - 有按鍵時清掉眨眼旗標（0x1612A、0x1648F）：替身固定回報沒有按鍵。
 
 時序敏感的是下面兩段：
@@ -40,7 +42,7 @@
 
 | 函式 | 指紋 | 理由 |
 | --- | --- | --- |
-| `fd2_display_dialog_scene(text_base, page_idx, render_pos, render_pitch, …, line_height, blink_flag)` | 第幾個驅動呼叫、頁碼、列距、行高、眨眼旗標、驅動呼叫內第幾次呼叫 | 走的路徑由文字頁的內容決定（0x1630D 逐個運算碼分派），內容由「哪一份文字、第幾頁」決定：文字的位址在兩邊不同，所以以驅動呼叫的序號代表；遞迴的內嵌頁以序號區分。列距與行高只進入位置計算，眨眼旗標決定是否呼叫眨眼（0x16132、0x16497）。路徑還取決於肖像位置（0x16322、0x15FCD）、內嵌的頁碼與數字、眨眼的計數，它們的初值在兩邊的快照都是 0，之後只隨相同的驅動呼叫改變 |
+| `fd2_display_dialog_scene(text_base, page_idx, render_pos, render_pitch, …, line_height, blink_flag)` | 第幾個驅動呼叫、頁碼、列距、行高、眨眼旗標、驅動呼叫內第幾次呼叫 | 走的路徑由文字頁的內容決定（0x1630D 逐個運算碼分派），內容由「哪一份文字、第幾頁」決定：文字的位址在兩邊不同，所以以驅動呼叫的序號代表；遞迴的內嵌頁以序號區分。列距與行高只進入位置計算，眨眼旗標決定是否呼叫眨眼（0x16132、0x16497）。路徑還取決於肖像位置（0x16322、0x15FCD）、內嵌的頁碼與數字、眨眼的計數，它們的初值在兩邊的快照都是 0，之後只隨相同的驅動呼叫與 `set` 改變 |
 | `fd2_play_dialog_open_animation(pos_x, pos_y, dst_origin)` | 第 3 個參數、游標的畫面欄與列、肖像位置 `data_fd2_dialog_active_portrait_blit_offset` | 0x165B9 以第 3 個參數分兩條路；飛行動畫的步數是游標欄加列（0x16604）；第 3 個參數是 0 時依肖像位置選列（0x166A1-0x166C3）。前兩個參數只傳給不執行的捲動函式（0x165CE、0x165D2） |
 
 ```timing
@@ -59,6 +61,12 @@ call fd2_display_dialog_scene *data_fd2_all_game_text_ptr 0x1b7 buf3 0x140 0xCD 
 call fd2_display_dialog_scene *data_fd2_all_game_text_ptr 0x1ea buf3 0x140 0xCD 0x4C 0x4A 0x13 1
 call fd2_play_dialog_open_animation 3 3 2
 call fd2_play_dialog_open_animation 3 3 0x70
+call fd2_play_dialog_open_animation 3 3 0
+dat fd2_game_files/FDTXT.DAT 32 buf2
+call fd2_display_dialog_scene buf2 3 0xA0000 0x140 0xCD 0x4C 0x4A 0x13 1
+set data_fd2_dialog_active_portrait_blit_offset 0x28 0x07 0x00 0x00
+call fd2_play_dialog_open_animation 3 3 0
+set data_fd2_dialog_active_portrait_blit_offset 0x17 0x90 0x00 0x00
 call fd2_play_dialog_open_animation 3 3 0
 marker delay
 marker fd2_wait_n_bios_ticks

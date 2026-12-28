@@ -13,32 +13,38 @@ commit：3a6760625
 | 第二次走完 22 格 | ghidra 0x1DFE5-0x1DFE8 fd2_animate_floating_damage_queue；run 以 Unicorn 對原版 CH02 待命快照執行規格的 7 個驅動呼叫：拷視窗 22 次、畫精靈 66 次、`delay(2)` 22 次與最後的 `delay(500)` 1 次 | 保留 |  |
 | 遊戲先排進佇列再播放 | ghidra 0x21B6D-0x21B94 fd2_execute_variant_b_heal_cast；ghidra 0x21190-0x2119A | 修改 | 原寫兩個函式「就是這樣接著呼叫」；中間還重畫一次戰場，並補上位址 |
 
-## L6-13 7:8f73761531fb
+## L6-16 10:66fc457c1c42
+
+commit：61a35d758
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 四次呼叫的法術名稱與編號 | data FDTXT.DAT[0]；src src/include/common.h:615-631 | 保留 |  |
-| 畫格數 7、27、13、13 | ghidra 0x51F54-0x51F74；ghidra 0x1C66F-0x1C675 fd2_animate_spell_impact_per_target；run 以 Unicorn 對原版 CH02 待命快照執行規格的 7 個驅動呼叫：拷視窗的次數相同 | 修改 | 原來只寫了咒殺術的 27 格，補上其他三個並改成表格 |
-| 第 0 格以外播放音效的畫格 | ghidra 0x1C6B0-0x1C73B fd2_animate_spell_impact_per_target；run 以 Unicorn 對原版 CH02 待命快照執行規格的 7 個驅動呼叫：咒殺術 0、15、19，行動術 0、3、6，封咒術 0、7，治療術只有 0 | 修改 | 原來只有咒殺術寫「另播」，看不出四個法術在第 0 格都有音效；並寫明畫格從 0 起算 |
+| 前七次呼叫的法術名稱與編號 | data FDTXT.DAT[0]；src src/include/common.h:606-631 | 修改 | 加上聖光彈、魔鎧術、風行術 |
+| 畫格數 7、27、13、13、11、12、11 | ghidra 0x51F54-0x51F74；ghidra 0x1C66F-0x1C675 fd2_animate_spell_impact_per_target；run 以自寫的 Unicorn 腳本從原版 CH02 待命快照執行規格的 14 個驅動呼叫：各次 `fd2_wait_n_bios_ticks` 的次數就是這些數 | 修改 | 加上三個法術 |
+| 第 0 格以外播放音效的畫格 | ghidra 0x1C6B0-0x1C73B fd2_animate_spell_impact_per_target；run 以自寫的 Unicorn 腳本從原版 CH02 待命快照執行規格的 14 個驅動呼叫：聖光彈、風行術各播 3 次，魔鎧術 2 次（含第 0 格），0x1C6DF、0x1C6FB、0x1C717 都走到 | 修改 | 加上聖光彈 3、6，魔鎧術 4，風行術 3、6 |
 | 封咒術零個目標時內層迴圈 0 次 | ghidra 0x1C55D-0x1C564 fd2_animate_spell_impact_per_target；run 以 Unicorn 對原版 CH02 待命快照執行規格的 7 個驅動呼叫：沒有畫精靈 | 保留 |  |
 
-## L15-15 1:48009cb5dcfa
+## L18-29 9:60d7a7053c19
+
+commit：61a35d758
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 測試緩衝區 2 全 0，每個目標都是 0 號單位，它在視窗內 | repo tools/timing/spec.md；ghidra 0x1C56A-0x1C587 fd2_animate_spell_impact_per_target；run 讀原版與重建版 CH02 待命快照：0 號單位在 (20, 14)，視窗原點 (10, 13)、13 × 8 格 | 修改 | 補上它在視窗內，否則什麼都不會畫 |
+| 測試緩衝區 2 全 0，每個目標都是 0 號單位；用快照的視窗原點時它在視窗內 | repo tools/timing/spec.md；ghidra 0x1C56A-0x1C587 fd2_animate_spell_impact_per_target；run 讀原版 CH02 待命快照：0 號單位在 (20, 14)，視窗原點 (10, 13)、13 × 8 格 | 修改 | 只有前七次用快照的原點 |
 | 精靈表由 `main` 在啟動時載入，快照中已經在 | src src/life/main.c:113-116 main；run 讀原版與重建版 CH02 待命快照：指標所指的 33415 bytes 與 FDOTHER.DAT 第 6 筆相同 | 保留 |  |
+| 後四次改視窗原點，讓單位落在左、右、上、下邊緣之外 | ghidra 0x1C594-0x1C5BF fd2_animate_spell_impact_per_target；run 以自寫的 Unicorn 腳本從原版 CH02 待命快照執行規格的 14 個驅動呼叫：四個邊界的跳躍各成立一次，兩個方向都走到 | 修改 | 新增；原來四個邊界都沒有走到 |
+| X = 0x16 與 Y = 0x10 超過視窗能捲到的最遠位置 (14, 13)，是刻意取的邊界值 | run 讀原版 CH02 待命快照：地圖 27 × 21，視窗 13 × 8 | 修改 | 新增；刻意取的值要寫明 |
 
-## L17-22 5:75c59902c5aa
+## L31-34 3:1b24dfc12a3a
+
+commit：61a35d758
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 聖光彈、魔鎧術、風行術的音效分支沒有走到 | ghidra 0x1C6D5-0x1C71B fd2_animate_spell_impact_per_target；run 以 Unicorn 對原版 CH02 待命快照執行規格的 7 個驅動呼叫：這幾段沒有執行 | 修改 | 新增；原來沒有寫未涵蓋的路徑 |
-| 四個邊界判斷沒有跳過任何目標 | ghidra 0x1C594-0x1C5BF fd2_animate_spell_impact_per_target；run 以 Unicorn 對原版 CH02 待命快照執行規格的 7 個驅動呼叫：四個跳躍都沒有成立 | 修改 | 新增 |
 | `malloc` 失敗的路徑 | ghidra 0x1C530-0x1C539 fd2_animate_spell_impact_per_target | 修改 | 新增 |
 | 第 0 格沒有音效的法術不會傳給這個函式 | ghidra 0x51F75-0x51F95；ghidra 0x20DCD, 0x20F80, 0x2100B fd2_apply_use_effect_dispatch；ghidra 0x2109E fd2_apply_item_stat_modifier_with_anim；src src/spell/spelleff.c:61-177 fd2_apply_use_effect_dispatch；src src/spell/spell.c:42-648；src src/spell/spellcin.c:1501-1536；run 讀原版快照的道具資料表 215 筆：以參數當法術編號的使用效果 0x14、0x15、0x18，參數只有 0、1、2、3、6、7 | 修改 | 新增；逐一看過全部 16 個呼叫處傳入的編號：0x00～0x09、0x0D～0x16、0x19～0x1B、0x20 |
 
-## L24-24 1:c41ccda8e8dd
+## L36-36 1:c41ccda8e8dd
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -46,7 +52,7 @@ commit：3a6760625
 | 命中動畫每格等 1 個 BIOS tick | ghidra 0x1C664-0x1C666 fd2_animate_spell_impact_per_target；ghidra 0x17AB7-0x17ADD fd2_wait_n_bios_ticks | 修改 | 位址原寫推入參數的 0x1C664，改成呼叫的位址 |
 | 每格還原工作區、畫精靈、拷視窗，照常執行並計入 | ghidra 0x1C692-0x1C6A1, 0x1C60A, 0x1C63B fd2_animate_spell_impact_per_target；ghidra 0x1DFEE-0x1DFFD, 0x1E0B0, 0x1DFD2 fd2_animate_floating_damage_queue；repo tests/timing/spell_target_animations.md | 保留 | 飄字動畫是逐筆畫，不是逐目標，補上「逐筆」 |
 
-## L26-32 7:bcb6272c7daf
+## L38-44 7:bcb6272c7daf
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -59,23 +65,35 @@ commit：3a6760625
 | 圖塊層的計數由另一份規格負責 | repo tests/timing/composite_battle_frame.md | 保留 | 改成連結 |
 | `fd2_play_sfx_with_handle` 不寫本函式讀的狀態 | ghidra 0x25AA4-0x25B44 fd2_play_sfx_with_handle；ghidra 0x1C65C-0x1C661 fd2_animate_spell_impact_per_target | 修改 | 補上「音效開啟時」與沒有回傳值；「屬於別的單位」改成不在計數範圍 |
 
-## L34-34 1:4139f6f254eb
+## L46-46 1:85950938e5fc
+
+commit：61a35d758
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 共用結尾紀錄 0x1E0D6 的 `JMP 0x11452`，只在走完動畫時執行 | ghidra 0x1E0D6, 0x1DF7F fd2_animate_floating_damage_queue；ghidra 0x11452-0x11459；repo tests/timing/shared_epilogue.tsv:9 | 保留 |  |
-| 暫存器搬移紀錄 0x1C5C1，每畫一個目標執行一次 | ghidra 0x1C5C1-0x1C5C9 fd2_animate_spell_impact_per_target；repo tests/timing/register_move.tsv:4 | 保留 | 補上何時執行 |
+| 暫存器搬移紀錄 0x1C5C1，每畫一個目標執行一次，目標在視窗外時不執行 | ghidra 0x1C5BF-0x1C5C9 fd2_animate_spell_impact_per_target；repo tests/timing/register_move.tsv:4 | 修改 | 補上視窗外的情形 |
 
-## L36-39 4:02d1d9ff38c5
+## L48-51 4:8b130e4d4e22
+
+commit：61a35d758
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 佇列長度決定是否返回與迴圈次數；佇列內容由同一個驅動序列排入 | ghidra 0x1DF78, 0x1E00A-0x1E01B, 0x1E03D-0x1E049 fd2_animate_floating_damage_queue；run 讀兩邊的 CH02 待命快照並執行驅動呼叫：排入的精靈編號相同 | 修改 | 補上內容影響什麼（哪幾筆不畫、畫哪一張） |
 | 法術編號決定畫格數、精靈與音效分支；目標數是迴圈次數；第 1 個參數不讀 | ghidra 0x1C66F, 0x1C67B-0x1C688, 0x1C647, 0x1C6B0-0x1C73B, 0x1C55D, 0x1C4CC-0x1C75D fd2_animate_spell_impact_per_target | 修改 | 補上選精靈與第 0 格音效的位址 |
-| 目標位置與視窗原點決定畫不畫，兩邊相同 | ghidra 0x1C587-0x1C5BF fd2_animate_spell_impact_per_target；repo tools/emu/battlesnap.py:4-6；run 讀原版與重建版 CH02 待命快照：0 號單位都在 (20, 14)，視窗原點都是 (10, 13) | 修改 | 新增；原來漏了這兩個影響路徑、但不在指紋中的輸入 |
+| 視窗原點與目標位置決定畫不畫；原點列入指紋，位置在堆積上、兩邊相同 | ghidra 0x1C587-0x1C5BF fd2_animate_spell_impact_per_target；repo tools/emu/battlesnap.py:4-6；run 讀原版與重建版 CH02 待命快照：0 號單位都在 (20, 14) | 修改 | 規格會改視窗原點，所以加進指紋 |
 
-## L41-60 20:b54878efaa00
+## L53-85 33:910d880944c7
+
+commit：61a35d758
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 規格區塊：快照、7 個驅動呼叫、2 個 `marker`、4 個替身、兩個 `track` 與兩種紀錄 | repo tools/timing/spec.md；run 以 Unicorn 對原版 CH02 待命快照執行規格的 7 個驅動呼叫：全部執行到返回，呼叫、替身與正文相同 | 保留 |  |
+| 規格區塊：快照、14 個驅動呼叫、2 個 `marker`、4 個替身、兩個 `track` 與兩種紀錄 | repo tools/timing/spec.md；run 以自寫的 Unicorn 腳本從原版 CH02 待命快照執行規格的 14 個驅動呼叫：全部返回，指紋各不相同 | 修改 | 加上三個法術與四個邊界的呼叫 |
+
+## 刪除
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 三個法術的音效分支與四個邊界判斷沒有走到 | ghidra 0x1C594-0x1C5BF, 0x1C6D5-0x1C71B fd2_animate_spell_impact_per_target | 刪除 | 新增的呼叫已走到 |
