@@ -22,7 +22,7 @@ commit：3c7436b1b
 | 第 11、47、50、77 張全部為 0 | data FDOTHER.DAT[2]；run 自寫腳本數 78 張圖的 0：全部為 0 的是第 11、38、47、50、53、56、59、62、65、68、71、74、77 張 | 修改 | 原本只列第 11、47、77 張，漏了案例也用到的第 50 張 |
 | 全部為 0 的這幾張遊戲不會選到 | ghidra 0x18A72, 0x18DE5, 0x18E38, 0x18E83, 0x18EA0, 0x18EC8, 0x19E71, 0x19EA4, 0x1BC58；ghidra 0x51E9F, 0x51EAF, 0x51ED5, 0x51EF5, 0x51F05, 0x53EF2-0x53F41；ghidra 0x53A89 data_fd2_menu_dialog_box_sprite_sheet_ptr；ghidra 0x198A5, 0x19A98, 0x19D0A-0x19D2C | 修改 | 原寫所有案例的圖「都是遊戲真正畫的圖」。五個選單的停用旗標只會寫到第 0、1、2 組與第 9、13、14 組的選項；第 3、15、25 組的選項不會停用，是否確認框（第 16、17 組）只取前兩張，所以第 11、47、77、50 張都選不到 |
 
-## L11-17 6:3e42b9ee66f3
+## L11-17 6:eef475af1af2
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -30,7 +30,7 @@ commit：3c7436b1b
 | 目的只寫不讀，複製快照而不清零，才分得出跳過與寫入 0 | ghidra 0x4EA19-0x4EA1F fd2_blit_sprite_with_stride_loop | 修改 | 原寫「目的區是輸入」；函式沒有讀目的，改成說明複製的真正理由 |
 | `work_` 案例的列距是遊戲畫這張表的列距 0x1C8，目的是工作區視窗左上角起的 0x2400 bytes | src src/include/gfx.h:47-49；ghidra 0x1751E, 0x17766, 0x17A47, 0x198B4, 0x19AA7, 0x19CEF | 修改 | 新增：讀這張表的六處呼叫都傳 0x1C8 |
 | `work_` 案例跳過的像素，目的原值都不是 0 | run 自寫腳本逐像素比對原版快照：第 0、1、2 張各跳過 4 個、第 11、47 張各跳過 480 個，目的原值沒有 0 | 修改 | 新增：跳過路徑分得出來的前提 |
-| `screen_` 案例的列距 0x140 在遊戲中用於城鎮設施選單的選項與對話開啟動畫的精靈，不是這張表的圖 | ghidra 0x2D75F, 0x2D8D7, 0x2DA64；ghidra 0x16657 fd2_play_dialog_open_animation；ghidra 0x16C1A fd2_close_dialog_panels_then_slide_out_to_cursor；ghidra 0x15EF5-0x15EFF fd2_blit_indexed_sprite_with_alloc | 修改 | 新增：原寫圖都是遊戲真正畫的，沒有說這個組合不會在遊戲中出現 |
+| `screen_` 案例的列距 0x140 在遊戲中用於城鎮設施選單的選項與對話開啟、關閉動畫的精靈，不是這張表的圖 | ghidra 0x2D75F, 0x2D8D7, 0x2DA64；ghidra 0x16657 fd2_play_dialog_open_animation；ghidra 0x16C1A fd2_close_dialog_panels_then_slide_out_to_cursor；ghidra 0x15EF5-0x15EFF fd2_blit_indexed_sprite_with_alloc | 修改 | 新增：原寫圖都是遊戲真正畫的，沒有說這個組合不會在遊戲中出現 |
 | 工作區開頭起的 0x1900 bytes 是視窗外的留白，幾乎都是 0；第 50、77 張涵蓋的 480 個目的像素只有 6 個不是 0 | src src/include/gfx.h:36-49；run 自寫腳本讀原版快照：0x1900 bytes 中 6391 個是 0，兩張圖的 480 個目的像素中 474 個是 0 | 修改 | 原寫目的複製的都是「真實的戰場畫面」；視窗從第 72 列、第 72 欄開始，這一段在它之前。據此寫明跳過路徑主要由 `work_` 案例檢查 |
 | 列距 0x101C8 的案例畫第 0 張，實際的列距是 0x1C8 | ghidra 0x4E9EE-0x4E9F1 fd2_blit_sprite_with_stride_setup；ghidra 0x4EA0B-0x4EA0D fd2_blit_sprite_with_stride_loop | 保留 | |
 | 遊戲的呼叫者只傳 0x1C8 與 0x140 | ghidra 0x1751E, 0x17766, 0x17A47, 0x198B4, 0x19AA7, 0x19CEF, 0x2D75F, 0x2D8D7, 0x2DA64, 0x16657, 0x16C1A | 修改 | 新增：0x101C8 不是遊戲中的值，寫明這個案例的目的 |
