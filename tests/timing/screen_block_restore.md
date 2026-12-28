@@ -1,16 +1,24 @@
 # 畫面區塊還原的設定與複製迴圈的逐次呼叫計數
 
-`fd2_restore_screen_block_from_buffer` 與 `fd2_restore_block_loop`（`src/gfx/blitspr.c`）把 `fd2_save_screen_block_to_buffer` 存下的區塊（`saved_screen_block_header` 加寬 × 高 byte 像素）放回原來的表面。設定函式把檔頭的寬、高存進 `data_fd2_graphics_blit_width`、`data_fd2_graphics_blit_row_count`（0x4E935、0x4E93D），以 ESI、EDI、EBP 傳像素、目的與列距呼叫複製迴圈（0x4E94C）。執行的指令只取決於寬與高：高是列計數（0x4E956、0x4E96A），寬是每列 `REP MOVSB` 的重複次數（0x4E95D、0x4E965）；檔頭的位移、像素的值、目的位址與列距都不影響路徑（位移在 0x4E947、列距在 0x4E968 只加到 EDI）。
+`fd2_restore_screen_block_from_buffer`（0x4E92C）與 `fd2_restore_block_loop`（0x4E954）在 `src/gfx/blitspr.c`，把 `fd2_save_screen_block_to_buffer` 存下的區塊（`saved_screen_block_header` 加寬 × 高 byte 像素）放回原來的表面。設定函式把檔頭的寬、高存進 `data_fd2_graphics_blit_width`、`data_fd2_graphics_blit_row_count`（0x4E935、0x4E93D），以 ESI、EDI、EBP 傳像素、目的與列距呼叫複製迴圈（0x4E94C）。執行的指令與字串重複次數只取決於寬與高：高是列計數（0x4E956、0x4E96A），寬是每列 `REP MOVSB` 的重複次數（0x4E95D、0x4E965）。檔頭的位移、像素的值、目的位址與列距都不影響路徑：位移在 0x4E947、列距在 0x4E968，都只加到 EDI。
 
-輸入是遊戲真正保存的區塊：每個驅動先以 `fd2_save_screen_block_to_buffer`（遊戲中產生這些區塊的函式，`src/gfx/blitspr.c`、`src/dialog/dialog.c`）把快照中真實的畫面存進測試緩衝區，再以同一個表面還原，與遊戲先存後還原的順序相同（`fd2_cleanup_dialog_sprite_buffer`）。尺寸照遊戲的三種：對話框精靈表的圖蓋住的 24 × 20 與 24 × 16（`fd2_blit_indexed_sprite_with_alloc` 在戰場視窗中、列距 `WORK_AREA_PITCH` = 0x1C8，位移是視窗中的一格），與對話框開啟動畫的一層 `WIDE_PANEL_WIDTH` × `DIALOG_BAND_HEIGHT` = 0x136 × 0x56（`fd2_play_dialog_open_animation` 在 320 寬的表面上、列距 `SCREEN_PITCH` = 0x140、位移是一列加上 `WIDE_PANEL_MARGIN`；這裡以工作區開頭當 320 寬的表面）。只有一條路徑（每列一次 `REP MOVSB`），三種尺寸涵蓋不同的列數與重複次數。函式不讀遊戲狀態，只用 CH02 待命一張快照。`fd2_save_screen_block_to_buffer` 不追蹤，它屬於別的單位。
+每次還原之前，驅動先以遊戲產生這種區塊的 `fd2_save_screen_block_to_buffer` 把快照中工作區的內容存進測試緩衝區，再以相同的表面與列距還原；遊戲還原時用的表面與列距也就是存下時的那一組。三種尺寸如下：
 
-寬或高為 0 的區塊（不複製、65536 列）不在真實資料中，不放進規格。
+| 寬 × 高 | 表面與列距 | 來源 |
+| --- | --- | --- |
+| 24 × 20 | 工作區的戰場視窗，`WORK_AREA_PITCH`（0x1C8） | 判斷者選的小尺寸，遊戲沒有 |
+| 24 × 16 | 工作區的戰場視窗，`WORK_AREA_PITCH`（0x1C8） | 判斷者選的小尺寸，遊戲沒有 |
+| 0x136 × 0x56 | 工作區開頭當成 320 寬的表面，`SCREEN_PITCH`（0x140） | 對話框開啟動畫存下的一層（`WIDE_PANEL_WIDTH` × `DIALOG_BAND_HEIGHT`，0x16705-0x16712）；遊戲中的表面是畫面 0xA0000 |
+
+遊戲還原的區塊除了對話框的這一層，都是一張精靈蓋住的範圍，寬高以那張精靈為準。例如對話框開關時滑動的標記是 24 × 24（列距 0x140，在 0x16662、0x16C25 存下），階段橫幅是 75 × 14、63 × 14、72 × 14，回合數橫幅是 87 × 20（列距 0x1C8，在 0x1F461、0x1F48F、0x1054C、0x1A6CB 存下）。追蹤的兩個函式都只有一條路徑（每列一次 `REP MOVSB`），寬與高只改變列數與重複次數，所以驅動的尺寸與遊戲不同也不會漏掉路徑。函式不讀遊戲狀態，只用 CH02 待命一張快照。`fd2_save_screen_block_to_buffer` 在這裡不追蹤，它的計數規格是 [`screen_block_save.md`](screen_block_save.md)。
+
+遊戲還原的區塊沒有寬或高為 0 的，不放進規格；依 asm，寬為 0 時每列不複製，高為 0 時會跑 65536 列。
 
 指紋：
 
 | 函式 | 指紋 | 理由 |
 | --- | --- | --- |
-| `fd2_restore_screen_block_from_buffer` | 區塊開頭 4 bytes（寬、高）的雜湊 | 路徑只取決於寬與高（檔頭 +0、+2，0x4E933-0x4E93D）；+4 的位移只加到目的位址；目的與列距不影響路徑 |
+| `fd2_restore_screen_block_from_buffer` | 區塊開頭 4 bytes（寬、高）的雜湊 | 路徑只取決於寬與高（檔頭 +0、+2，0x4E933-0x4E93D）；+4 的位移只加到目的位址（0x4E947），目的（第 2 個參數）與列距（第 3 個參數）只決定寫到哪裡 |
 | `fd2_restore_block_loop` | 入口時兩個全域（寬、高）各 2 bytes | 迴圈次數取自 0x627B6（0x4E956）與每列的 0x627B4（0x4E95D），都是呼叫者剛寫入的；入口的 ESI、EDI、EBP 只決定讀寫的位址 |
 
 ```timing
