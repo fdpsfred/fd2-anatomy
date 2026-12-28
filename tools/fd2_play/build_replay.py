@@ -176,9 +176,9 @@ COV_CF = " -ep -DFD2_COV -DFD2_PORTABLE_C"
 
 def build(cov=False, timeout=300, gate=True, extra_cf=""):
     """Build FD2RP.EXE from SRC into EXE_DIR. gate: True = the asm_align gate with the judge's
-    files in tests/asm_align/; a (functions, records) pair = the gate with those files; False =
-    no gate (a modified src copy). The cov build is never gated. extra_cf is appended to both
-    compilers' flags (a variant build)."""
+    files in tests/asm_align/; a (functions, records) or (functions, records, no-return list) tuple
+    = the gate with those files; False = no gate (a modified src copy). The cov build is never
+    gated. extra_cf is appended to both compilers' flags (a variant build)."""
     if not (LIBS / "ailv3" / "ailv3.lib").is_file():
         raise SystemExit("missing libs/ailv3/ailv3.lib")
     if not PLAY.is_dir():

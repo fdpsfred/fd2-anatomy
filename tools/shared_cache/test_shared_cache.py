@@ -3,9 +3,10 @@
 
 Unit tests use a temporary cache directory and temporary git repositories. The integration tests
 (class Worktree) check the committed HEAD in a temporary git worktree of this repository, so they
-need src/, libs/, tools/ and tests/ without uncommitted changes; they build with Watcom in
-DOSBox-X and run one whole-game differential case, build_test.py and one golden scenario both in
-the worktree and in the main working directory, and compare the results.
+need src/, libs/, tools/ and tests/ without uncommitted changes and a running Ghidra with FD2.LE
+open (the assembly gate of the builds); they build with Watcom in DOSBox-X and run one whole-game
+differential case, build_test.py and one golden scenario both in the worktree and in the main
+working directory, and compare the results.
 
 Usage: python tools/shared_cache/test_shared_cache.py            # everything
        python tools/shared_cache/test_shared_cache.py -k Unit    # no DOSBox-X

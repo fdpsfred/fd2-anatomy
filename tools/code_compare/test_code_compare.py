@@ -540,6 +540,29 @@ class Head(unittest.TestCase):
         self.assertEqual(self._cli_mutated(self.B.data[k][0], "data"), 1)
         self.assertEqual(C.main(["compare", str(self.dir), str(WS / "nonexistent-build")]), 2)
 
+    def test_coverage_lists_the_fixup_fields_nothing_compares(self):
+        """A fixup position in the code object that no token of any function (an operand or an
+        entry of a jump table) and no data segment holds is listed."""
+        B = self.B
+        held = set()
+        for fn in B.functions:
+            toks, order = B.function_tokens(fn)
+            for a, (_, refs) in zip(order, toks):
+                for pos, _ in refs:
+                    if isinstance(pos, int):
+                        held.add(a + pos)
+                    elif pos[0] == "T":
+                        held.add(B.fix[a + pos[1]] + 4 * pos[2])
+        for t in B.code_data:
+            lo, hi = B.data[B.names_at[t][0]]
+            held.update(B.fixups_in(lo, hi))
+        left = [s for s in B.fix_sorted if B.code_lo <= s < B.code_hi and s not in held]
+        self.assertTrue(left)               # the CRT start-up has one
+        runs = C.coverage(B)
+        for s in left:
+            self.assertTrue(any(lo <= s < hi for lo, hi, _, _ in runs), "%#x" % s)
+        self.assertFalse([s for s in held if any(lo <= s < hi for lo, hi, _, _ in runs)])
+
     def test_coverage_game_functions_only_fill(self):
         """Every uncovered non-zero run inside a game function is alignment fill right after an
         instruction that ends a path (the fill encodings Watcom emits), or bytes the build's

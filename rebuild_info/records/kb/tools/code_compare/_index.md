@@ -24,7 +24,7 @@ commit：582d8faad
 | --- | --- | --- | --- |
 | `compare` 接受兩個建置與 `--tag` | repo tools/code_compare/code_compare.py:1248-1293；run `compare 57c44b3fd workspace/fd2_build/exe/out`，ALL SAME，另 `compare 0fda62bfa 57c44b3fd`，DIFFERENT、exit 1 | 保留 | |
 | `base` 是所接的主線 commit | repo tools/code_compare/code_compare.py:1198-1221；run `compare base workspace/fd2_build/exe`，兩邊各 1323 個函式，ALL SAME、exit 0；run `compare base main`，兩邊各 1323 個函式，ALL SAME、exit 0 | 保留 | |
-| `coverage` 列出沒有被比到的非零 byte | repo tools/code_compare/code_compare.py:1037-1069；run `coverage workspace/fd2_build/exe`，110 段、1940 bytes、exit 0 | 保留 | |
+| `coverage` 列出沒有被比到的非零 byte | repo tools/code_compare/code_compare.py:1037-1069；run `coverage workspace/fd2_build/exe`，110 段、1943 bytes、exit 0 | 保留 | |
 | `vs-original` 的例子 | run `vs-original workspace/fd2_build/exe data_fd2_battle_item_effect_table`，same、4945 bytes、exit 0 | 保留 | |
 
 ## L23-26 4:3526ba657c1e
@@ -51,7 +51,7 @@ commit：582d8faad
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 測試的 `-k` 與各類別需要的環境 | repo tools/code_compare/test_code_compare.py:99-154,309-314,585-629,689-697,785-813,1041-1048,1110-1121,1230-1237,1284-1328；run `test_code_compare.py` 整支 46 項 OK、exit 0，測試資料改名後另跑 `VsOriginal` 3 項 OK | 修改 | 原來逐一列類別，改成「其他類別」都需要建置；`VsOriginal` 自己也要建置 |
+| 測試的 `-k` 與各類別需要的環境 | repo tools/code_compare/test_code_compare.py:99-154,309-314,585-629,689-697,785-813,1041-1048,1110-1121,1230-1237,1284-1328；run `test_code_compare.py` 整支 47 項 OK、exit 0，測試資料改名後另跑 `VsOriginal` 3 項 OK | 修改 | 原來逐一列類別，改成「其他類別」都需要建置；`VsOriginal` 自己也要建置 |
 
 ## 刪除
 

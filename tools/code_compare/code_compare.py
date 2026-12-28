@@ -1036,18 +1036,17 @@ def compare(A: Build, B: Build, modules: bool = True, padding: bool = True) -> R
 # ---------------------------------------------------------------- coverage ---------------
 def coverage(B: Build) -> list:
     """[(lo, hi, window symbol, bytes)]: non-zero runs of the code object that no walked
-    instruction of any function, no fixup position and no data segment of the code object
-    covers."""
+    instruction of any function, no jump table such an instruction refers to and no data
+    segment of the code object covers."""
     cov = bytearray(B.code_hi - B.code_lo)
     for fn in B.functions:
         for a in B.walk(fn):
             d = B.decode(a)
             for x in range(a, min(a + d.size, B.code_hi)):
                 cov[x - B.code_lo] = 1
-    for s in B.fix_sorted:
-        for x in range(s, s + 4):
-            if B.code_lo <= x < B.code_hi:
-                cov[x - B.code_lo] = 1
+            for s in B.fixups_in(a, a + d.size):
+                for e in B.table_at(B.fix[s]):
+                    cov[e - B.code_lo:e - B.code_lo + FIXUP_SIZE] = b"\1" * FIXUP_SIZE
     for t in B.code_data:                       # compared as data segments
         lo, hi = B.data[B.names_at[t][0]]
         cov[lo - B.code_lo:hi - B.code_lo] = b"\1" * (hi - lo)

@@ -25,13 +25,13 @@ commit：582d8faad
 | --- | --- | --- | --- |
 | 第一個 byte 不是位址的常數表仍當成函式解碼，內容像相對跳躍時會隨相對位置判定不同 | repo tools/code_compare/code_compare.py；run 對目前建置取 `data_ail_dig_pitch_bend_freq_scale_table` 的比對內容：508 byte 中沒有 fixup，解出 199 條指令，其中有寫成 `AIL_internal_dpmi_lock_wave_synth`、`VMM_lock_range` 等符號加位移的假跳躍 | 修改 | 新增；改成認得位址表之後仍然留下的情形，只會多報 |
 
-## L17-19 3:17cd4902c0db
+## L17-19 3:7f1c66facba4
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 版面改變而程式碼與資料不變時判定相同，越界讀到的鄰居卻不同 | repo tools/code_compare/code_compare.py:748-780；repo rebuild_info/equivalence/rules.md:216-233；repo tools/oob_index_audit/scan_oob_index.py:1-30；repo tools/rewrite_run/rewrite.wf.js:151 | 修改 | 「第 3 階段找差異的步驟」改成讀原版 asm 的靜態 review |
 | 結尾真的增減 1～3 個 0 時會當成只差填充，界內讀到的 byte 仍相同 | repo tools/code_compare/code_compare.py:780-810 | 保留 | |
-| 沒有被比到的 byte 由 `coverage` 列出 | repo tools/code_compare/code_compare.py:1037-1069；run `coverage workspace/fd2_build/exe`，110 段、1940 bytes；run 列出目前建置中走不到、也不屬於跳躍表或資料區段的 fixup 欄位：1 個，0x3D7FC，在 CRT 的 `_cstart_` 內 | 修改 | 新增；原來沒有列在判斷不到的情況中。fixup 欄位一律算作有涵蓋，所以不會列出 |
+| 沒有被比到的 byte 由 `coverage` 列出 | repo tools/code_compare/code_compare.py:1037-1069；run `coverage workspace/fd2_build/exe`，110 段、1943 bytes，其中包含走不到的 fixup 欄位（0x3D7FC，在 CRT 的 `_cstart_` 內）；run `test_code_compare.py -k test_coverage_`，2 項 OK | 修改 | 新增；原來沒有列在判斷不到的情況中 |
 
 ## L23-26 3:43a009a8f933
 
