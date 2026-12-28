@@ -1,5 +1,5 @@
 """Survey of the game data for content nothing uses: every item of every resource kind, who refers to
-it, and the clue list that ticket 68 reads. Usage and the clue format: _index.md; rules: reference_rules.md.
+it, and the clue list that clue_list.py reads. Usage and the clue format: usage.md; rules: reference_rules.md.
 """
 from __future__ import annotations
 

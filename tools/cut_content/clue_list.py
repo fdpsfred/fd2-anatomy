@@ -1,5 +1,5 @@
 """The clue list of the cut-content survey: collects the clues of every source and puts clues about the
-same function or data object in one bucket. It never decides whether a clue is cut content; usage: _index.md.
+same function or data object in one bucket. It never decides whether a clue is cut content; usage: usage.md.
 """
 from __future__ import annotations
 
@@ -298,7 +298,7 @@ def write(path: Path, columns, table) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="刪減與未用的線索清單（用法見 _index.md）")
+    ap = argparse.ArgumentParser(description="刪減與未用的線索清單（用法見 usage.md）")
     ap.add_argument("command", choices=("clues", "batches", "passed-over", "entries", "check"))
     command = ap.parse_args(argv).command
     sys.stdout.reconfigure(encoding="utf-8")

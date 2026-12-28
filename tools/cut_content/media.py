@@ -1,5 +1,5 @@
 """The pictures and sounds the entries of cut_content/ show: makes them from the original game files and checks
-that the list in cut_content/media/_index.md, the files and the entries agree. Usage: _index.md.
+that the list in cut_content/media/_index.md, the files and the entries agree. Usage: usage.md.
 """
 from __future__ import annotations
 
@@ -231,7 +231,7 @@ def media_problems(root: Path) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="cut_content/ 的素材（用法見 _index.md）")
+    ap = argparse.ArgumentParser(description="cut_content/ 的素材（用法見 usage.md）")
     ap.add_argument("command", choices=("make", "check"))
     ap.add_argument("files", nargs="*", help="make 只產生清單上的這幾個檔，例如 story/c074-fireball.png；省略就是全部")
     ap.add_argument("--root", type=Path, default=REPO, help="另一個含有 cut_content/ 的資料夾，供測試使用")

@@ -67,7 +67,7 @@ class Kind:
             (self.entries[k].refs if live else self.entries[k].dead).append(why)
 
     def limit(self, keys, why: str) -> None:
-        """A use the player never meets: only enemies have the item, only a debug key plays the music."""
+        """A use the player never meets: only computer-controlled units have the item or cast the spell."""
         for k in keys:
             self.entries[k].limited.append(why)
 

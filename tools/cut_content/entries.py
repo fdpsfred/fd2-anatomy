@@ -1,5 +1,5 @@
 """The roll call of the cut-content entries: whether every candidate has a judge's record and every record rests
-on evidence that exists. It never decides whether an entry is cut content; usage: _index.md.
+on evidence that exists. It never decides whether an entry is cut content; usage: usage.md.
 """
 from __future__ import annotations
 
@@ -156,7 +156,7 @@ def dossier(entry: dict[str, str], clues: list[Clue], verdicts: list[dict[str, s
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="刪減與未用條目的紀錄（用法見 _index.md）")
+    ap = argparse.ArgumentParser(description="刪減與未用條目的紀錄（用法見 usage.md）")
     ap.add_argument("command", choices=("dossier", "check"))
     ap.add_argument("entries", nargs="*", help="條目編號；省略就是全部")
     a = ap.parse_args(argv)
