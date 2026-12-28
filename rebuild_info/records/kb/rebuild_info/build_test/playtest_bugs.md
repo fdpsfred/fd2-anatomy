@@ -15,7 +15,7 @@ commit：cb9be7560
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | A～G 由使用者實機確認 | commit e8dc10e；commit 329ca2a；commit 4ca8ad0；commit a9b772e；commit a195696；commit f44a0a1；commit fea1328e9；commit 395221d7 | 修改 | 原寫每個問題都已由使用者實機確認；H 沒有這種紀錄 |
-| H 由 `ch07_town_menu` 案例驗證，兩邊金錢相同 | commit af9353828；commit a3acb81f7（tests/wgd/case_values.md「復活」） | 修改 | 原來沒有說明 H 的依據 |
+| H 由 `ch07_town_menu` 案例驗證，兩邊金錢相同 | commit af9353828；commit a3acb81f7 | 修改 | 原來沒有說明 H 的依據 |
 | 建置與定位流程的正本 | repo rebuild_info/build_test/workflow.md | 改成連結 | 原來是反引號檔名，改成 Markdown 連結 |
 
 ## L12-16 4:dfe9cdf60f90
