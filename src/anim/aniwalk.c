@@ -68,7 +68,7 @@ void fd2_tick_tile_event_animations(void)
  * WALK_STEP_PIXELS_PER_FRAME pixel rows further down the work area.
  *
  * Each frame: footstep sound, palette cycling, unit walk_phase = frame
- * number (1 to 6), chapter palette animation, compose tiles and units,
+ * number (1 to 6), map animation phases, compose tiles and units,
  * copy to the screen, wait one tick. Afterwards the unit's pos_y, the view
  * origin (when scrolling) and data_fd2_battle_cursor_world_y advance,
  * walk_phase and the scroll globals return to 0, and the event of the tile

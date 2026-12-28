@@ -38,7 +38,7 @@ commit：884731333
 | 滑入 9 格、每格 10 像素、由暗變亮、敵軍從左、其他從右、沒有等待 | src src/anim/anicine.c:640-675 fd2_play_char_intro_slide_in_anim；ghidra 0x29164 fd2_play_char_intro_slide_in_anim | 保留 | |
 | 播放施法者姿勢表的第一段，用於 0x00～0x09、劍技與召喚，戰鬥特寫不用 | src src/anim/anicine.c:1155-1158 fd2_play_figani_animation_loop；src src/anim/anispell.c:744-746 fd2_play_spell_cast_sequence；src src/spell/spellcin.c:1373-1374 fd2_execute_summon_spell_cast；src src/anim/anicine.c:354-590 fd2_play_full_combat_cinematic | 修改 | 原寫劍技與召喚的播放器，漏了一般攻擊法術 |
 | 循環播放、每次一格、進度存在兩個共用的全域變數 | src src/anim/anicine.c:1293-1314 fd2_step_figani_pose_animation；ghidra 0x2B9A1 fd2_step_figani_pose_animation | 修改 | 原寫「單一 pose 的 stepper」；它會依序走完整張姿勢表再從頭開始 |
-| 0x2A289 重畫小狀態面板，敵軍左下、其他右上，第 25 章第 0x11 格固定左下 | src src/battle/battle.c:632-643 fd2_flash_char_hit_sprite；src src/include/common.h:59；ghidra 0x2A289 fd2_flash_char_hit_sprite | 修改 | 原寫「受擊高光／施法閃光」與「ch24 char 0x11」；函式畫的是狀態面板，章號是第 25 章，0x11 是陣列索引不是角色編號 |
+| 0x2A289 重畫小狀態面板，敵軍左下、其他右上，第 25 章第 0x11 格固定左下 | src src/battle/battle.c:632-643 fd2_render_mini_char_status_panel_by_team；src src/include/common.h:59；ghidra 0x2A289 fd2_render_mini_char_status_panel_by_team | 修改 | 原寫「受擊高光／施法閃光」與「ch24 char 0x11」；函式畫的是狀態面板，章號是第 25 章，0x11 是陣列索引不是角色編號 |
 
 ## L35-41 6:2d0830dbc420
 

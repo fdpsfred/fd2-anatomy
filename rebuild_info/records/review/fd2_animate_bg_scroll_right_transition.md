@@ -12,7 +12,7 @@
 | 00029cff-00029d0c | src/anim/anispell.c:160 | 行為相同 | memset（0x375C0）：`workspace`、0、0x1F400（`COMPOSITE_AREA_SIZE`） |
 | 00029d0f-00029d1f | src/anim/anispell.c:161 | 行為相同 | memset：入口 +0xC 的 `backdrop`、0、0xFA00（`SCREEN_SIZE`） |
 | 00029d22-00029d3a | src/anim/anispell.c:162 | 行為相同 | fd2_rle_blit_sprite 參數 `background`（入口 +0x14）、0、0x32、`backdrop`、0x140、-1，`ADD ESP,0x18` |
-| 00029d3d-00029d4a | src/anim/anispell.c:163 | 行為相同 | fd2_flash_char_hit_sprite（0x2A289）參數 `backdrop`、`char_idx`（入口 +4），`ADD ESP,0x8`：在背景上畫單位的小狀態面板 |
+| 00029d3d-00029d4a | src/anim/anispell.c:163 | 行為相同 | fd2_render_mini_char_status_panel_by_team（0x2A289）參數 `backdrop`、`char_idx`（入口 +4），`ADD ESP,0x8`：在背景上畫單位的小狀態面板 |
 | 00029d4d-00029d6b | src/anim/anispell.c:164-165 | 行為相同 | fd2_blit_rectangle 參數 `workspace`、0x280、`backdrop`、0x140、0x140、0xC8：把背景與面板複製到工作區左半邊 |
 | 00029d6e-00029d81 | src/anim/anispell.c:166-167 | 行為相同 | fd2_blit_indexed_sprite（0x2935B）參數 `char_sheet`（入口 +8）、0、`workspace`、0x280、-1，`ADD ESP,0x14`：姿勢 0 以原色畫在左半邊 |
 | 00029d84-00029d89 | src/anim/anispell.c:171 | 行為相同 | `frame_iter` = 9，跳到條件判斷 |

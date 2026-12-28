@@ -1,4 +1,4 @@
-# fd2_flash_char_hit_sprite
+# fd2_render_mini_char_status_panel_by_team
 
 判斷者：agent
 

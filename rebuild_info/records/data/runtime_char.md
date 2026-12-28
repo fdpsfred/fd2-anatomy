@@ -419,7 +419,7 @@ enum facing {
 | param:fd2_cinematic_warp_char_to_tile#0 | 0x19 | 1 | 0x19 | 00033f51,00033f53,00033fa2,00033fa6 | 保留字面：第 30 章劇情指定要傳送的角色槽 0x19，由出場資料順序決定，沒有可重用的名稱 |
 | param:fd2_cinematic_warp_char_to_tile#0 | 0x1a | 1 | 0x1A | 00033f5f,00033f61,00033fa2,00033fa6 | 保留字面：第 30 章劇情指定要傳送的角色槽 0x1A，由出場資料順序決定，沒有可重用的名稱 |
 | param:fd2_find_template_char_by_id#0 | 0x12 | 1 | - | 00024836,00024838,0002483d,00024840,00024842 | → consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（0x12 蜜蒂） |
-| param:fd2_flash_char_hit_sprite#1 | 0x11 | 1 | 0x11 | 0002a2c5-0002a2cc | 保留字面：第 25 章劇情指定的角色槽 0x11（0x2A2BC 先比對章節 0x18，再把第 2 個參數與它比較），由出場資料順序決定，沒有可重用的名稱 |
+| param:fd2_render_mini_char_status_panel_by_team#1 | 0x11 | 1 | 0x11 | 0002a2c5-0002a2cc | 保留字面：第 25 章劇情指定的角色槽 0x11（0x2A2BC 先比對章節 0x18，再把第 2 個參數與它比較），由出場資料順序決定，沒有可重用的名稱 |
 | param:fd2_kill_runtime_chars_from_index_to_end#0 | 0x10 | 1 | 0x10 | 00035988,0003598a,0003598f,00035bc5,00035be9 | 保留字面：第 27 章事件清 HP 的起始角色槽，即我方之後的第一個角色槽（fd2_kill_runtime_chars_from_index_to_end 的參數，0x35BC5 起清到 [0x53BEB] 為止）。16 是第 27 章出場資料檔頭 +1 的我方角色槽數（FDFIELD.DAT 的值；我方角色槽數不是固定常數：0x1098B 把該章出場資料檔頭 +1 載入 0x53BE7，0x10AD9 以它當我方填入迴圈的上限），是該章劇情寫死的數，不設全域常數 |
 | param:fd2_kill_runtime_chars_from_index_to_end#0 | 0x12 | 1 | 0x12 | 00035352,00035354,00035359,00035bc5,00035be9 | 保留字面：第 23 章事件清 HP 的起始角色槽 0x12（fd2_kill_runtime_chars_from_index_to_end 的參數，0x35BC5），由出場資料順序決定，沒有可重用的名稱 |
 | param:fd2_kill_runtime_chars_from_index_to_end#0 | 0x14 | 3 | 0x14 | 000254be,000254c0,000254c5 | 保留字面：章節劇情指定的 runtime_char 陣列角色槽編號，由出場資料順序決定，沒有可重用的名稱 |

@@ -762,9 +762,9 @@ enum exp_rule {
 /* Class-promotion rules. A form is a value of runtime_char.form_id (enum
  * char_id): forms 0x00-0x11 are the basic forms, all but 0x07 able to promote
  * (0x317F0), 0x20-0x31 their default promoted forms and 0x32-0x43 the promoted
- * forms reached with a key item. Exceptions: form 0x02 has no key item, so 0x34 is reached from form
- * 0x09 with item 0x5A instead (0x31829-0x31846), and forms 0x10 and 0x11 have
- * none either. */
+ * forms reached with a key item. Exceptions: form 0x02 has no key item, so 0x34
+ * is reached from form 0x09 with item 0x5A instead (0x31829-0x31846), and forms
+ * 0x10 and 0x11 have none either. */
 enum promotion_rule {
     PROMOTABLE_FORM_COUNT       = 0x12, /* 18 basic forms; entries of data_fd2_ui_per_basic_form_class_change_key_item_id_table */
     PROMOTION_MIN_LEVEL         = 0x14, /* 20: lowest runtime_char.level that can promote */

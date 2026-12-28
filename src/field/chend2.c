@@ -1046,6 +1046,11 @@ void fd2_chapter_28_end(void)
  *   after page 14: shake 20, 200 ms, shake 20, 100 ms, shake 40, 200 ms, then
  *     three white palette-flash pulses each followed by 300 ms, page 15.
  *
+ * Page 13 is spoken by 悠妮 and moves the view to her, so when she stands on
+ * one of the two bottom rows of the map (pos_y 62 or 63) the view is at the
+ * bottom edge and the shakes after page 13 read past the end of the tile map
+ * (see fd2_animate_screen_shake), which can hang the game.
+ *
  * Finishes by brightening the whole palette to white in 64 steps (brightness
  * add 0..0x3F, 4 ms per step), clearing the screen to index 0, holding 800 ms,
  * and bringing the palette back in 63 steps (brightness add 0x3E..0, 4 ms per

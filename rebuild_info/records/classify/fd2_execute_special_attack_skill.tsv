@@ -82,7 +82,7 @@ I:00027954:0	named_const	`COMPOSITE_AREA_SIZE`	00027954,00027959,00027961	agent	
 S:00027961:W	local_var	框架 −0x34 的 dword 區域變數：0x1F400 byte 的 640×200 合成工作區指標	00027959,00027961	agent	ESP 為入口 −0xDC，+0xA8 得 −0x34
 I:00027968:0	named_const	`SCREEN_SIZE`	00027968,00027970	agent	memset 的第 3 個參數（長度），目標是 ESI 的背景緩衝區 【中性寫法】320×200 一個畫面緩衝區的 byte 數 0xFA00；src/ 寫成字面值 64000，沒有具名常數
 I:0002796d:0	plain_value	memset 的填入值 0	0002796d,00027970	agent	把背景緩衝區清成 0
-I:00027982:1	named_const	`SPELL_BLEAK_RADIANCE_SLASH`	00027982,0002798a	agent	等於時跳到 0x279A3 畫目標地形背景並以目標 0 呼叫 fd2_flash_char_hit_sprite 【中性寫法】法術編號 0x1C 淒煌斬（assets/proper_nouns.md 法術表識別字 BLEAK_RADIANCE_SLASH，src/ 尚無對應常數）
+I:00027982:1	named_const	`SPELL_BLEAK_RADIANCE_SLASH`	00027982,0002798a	agent	等於時跳到 0x279A3 畫目標地形背景並以目標 0 呼叫 fd2_render_mini_char_status_panel_by_team 【中性寫法】法術編號 0x1C 淒煌斬（assets/proper_nouns.md 法術表識別字 BLEAK_RADIANCE_SLASH，src/ 尚無對應常數）
 S:00027982:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：法術編號	00027982	agent	ESP 為入口 −0xDC，[ESP+0xE4] 即入口 +8
 I:0002798c:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	0002798c,00027999	agent	最先推入，成為第 6 個參數；callee 紀錄 0xFFFFFFFF 是原色複製，屬列舉值 【中性寫法】fd2_rle_blit_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 0xffffffff
 I:0002798e:0	named_const	`SCREEN_PITCH`	0002798e,00027993,00027999	agent	畫面幾何：fd2_rle_blit_sprite 第 5 個參數（目的列距），目的是 0x27993 推入的背景緩衝區 ESI 【中性寫法】320×200 緩衝區列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數
@@ -93,7 +93,7 @@ I:000279a5:0	named_const	`SCREEN_PITCH`	000279a5,000279aa,000279b0	agent	畫面�
 I:000279ab:0	plain_value	背景 RLE 圖像的目的 y 座標 0x32（第 50 列）	000279ab,000279b0	agent	fd2_rle_blit_sprite 第 3 個參數，畫面座標
 I:000279ad:0	plain_value	背景 RLE 圖像的目的 x 位移 0	000279ad,000279b0	agent	fd2_rle_blit_sprite 第 2 個參數；第 1 個參數是 0x279AF 推入的 EDI（目標地形的 BG.DAT 圖像）
 S:000279b8:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標單位索引 byte 陣列的位址	000279b5,000279b8	agent	ESP 為入口 −0xDC，[ESP+0xEC] 即入口 +0x10
-M:000279bf:R	array_elem	第 4 個參數所指的目標單位索引 byte 陣列第 0 項：第一個目標的 `runtime_char` 索引	000279bf,000279c2,000279c4	agent	推入成為 fd2_flash_char_hit_sprite 的第 2 個參數（單位編號）
+M:000279bf:R	array_elem	第 4 個參數所指的目標單位索引 byte 陣列第 0 項：第一個目標的 `runtime_char` 索引	000279bf,000279c2,000279c4	agent	推入成為 fd2_render_mini_char_status_panel_by_team 的第 2 個參數（單位編號）
 I:000279ce:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：索引 ×4（SHL 2）	000279cc-000279d3	agent	EAX = 施法者索引 EBP，SHL 2、ADD EBP 得 ×5，再 SHL 4 得 ×0x50
 I:000279d3:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：idx*5 ×16（SHL 4）	000279d1,000279d3,000279dc	agent	idx*0x50 在 0x279DC 當 [EDX+EAX*1+7] 的索引
 M:000279dc:R	struct_field	`runtime_char.form_id`	000279d6,000279dc,000279e1-000279e6	agent	×3 當 FIGANI.DAT 資源編號 【中性寫法】`runtime_char` +0x07（uint8，`form_id`），元素為施法者
@@ -226,8 +226,8 @@ S:00027d46:R	local_var	框架 −0x38 的 dword 區域變數：第 i 個目標�
 M:00027d4d:W	struct_field	`runtime_char.hp_current`	00027d39-00027d4d	agent	寫入 攻擊前 HP − 命中次數×實際傷害/分段數 的低 16 bit 【中性寫法】`runtime_char` +0x40（uint16，`hp_current`），元素為第 i 個目標
 S:00027d51:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標單位索引 byte 陣列的位址	00027d51,00027d58	agent	ESP 為入口 −0xDC，[ESP+0xEC] 即入口 +0x10
 S:00027d58:R	local_var	框架 −0x2C 的 dword 區域變數：目標迴圈計數 i	00027d58,00027d5f	agent	ESP 為入口 −0xDC，+0xB0 得 −0x2C
-M:00027d5f:R	array_elem	第 4 個參數所指的目標單位索引 byte 陣列第 i 項：第 i 個目標的 `runtime_char` 索引	00027d5f,00027d62,00027d6a	agent	推入成為 fd2_flash_char_hit_sprite 第 2 個參數（單位編號），重畫目標的小狀態面板
-S:00027d63:R	local_var	框架 −0x30 的 dword 區域變數：320×200 背景緩衝區指標	00027d63,00027d6a	agent	一次 PUSH 後 ESP 為入口 −0xE0，+0xB0 得 −0x30；成為 fd2_flash_char_hit_sprite 第 1 個參數（目的緩衝區）
+M:00027d5f:R	array_elem	第 4 個參數所指的目標單位索引 byte 陣列第 i 項：第 i 個目標的 `runtime_char` 索引	00027d5f,00027d62,00027d6a	agent	推入成為 fd2_render_mini_char_status_panel_by_team 第 2 個參數（單位編號），重畫目標的小狀態面板
+S:00027d63:R	local_var	框架 −0x30 的 dword 區域變數：320×200 背景緩衝區指標	00027d63,00027d6a	agent	一次 PUSH 後 ESP 為入口 −0xE0，+0xB0 得 −0x30；成為 fd2_render_mini_char_status_panel_by_team 第 1 個參數（目的緩衝區）
 I:00027d76:1	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	00027d76,00027dd9	agent	每個子畫格結束後把閃光模式恢復原色，屬列舉值 【中性寫法】fd2_step_figani_pose_animation 的繪製模式 0xFFFFFFFF（原色）；src/ 寫成字面值 0xffffffff，沒有具名常數
 S:00027d76:W	local_var	框架 −0x20 的 dword 區域變數：目標姿勢的繪製模式	00027d76	agent	ESP 為入口 −0xDC，+0xBC 得 −0x20
 M:00027d82:R	struct_field	`anim_frame.hold_count`	00027d82,00027d86,00027d88	agent	子畫格計數 EBP 有號大於等於它時換下一個姿勢；fd2_play_figani_animation_loop 紀錄 +0x6 是停留的子畫格數 【中性寫法】姿勢精靈資料塊 +0x6（uint8，停留的子畫格數）

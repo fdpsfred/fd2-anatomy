@@ -735,8 +735,8 @@ char_spawn_pos_table *data_fd2_chapter_char_spawn_pos_table;
 
 /* data_fd2_map_sprite_cache @ 0x53A61
  *
- * Cache of the 24x24 map sprites (FDICON.B24) of the units in use: MAP_SPRITE_CACHE_SIZE bytes, allocated and filled by
- * fd2_load_map_sprites_to_cache.
+ * Cache of the 24x24 map sprites (FDICON.B24) of the units in use:
+ * MAP_SPRITE_CACHE_SIZE bytes, allocated and filled by fd2_load_map_sprites_to_cache.
  *
  * The buffer starts with a table of int32 offsets, MAP_SPRITE_CACHE_SLOT_FRAME_COUNT
  * per cache slot, each counted from the start of the buffer to one RLE sprite.

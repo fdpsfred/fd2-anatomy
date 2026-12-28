@@ -30,7 +30,7 @@
 | `fd2_play_char_intro_slide_in_anim` @ 0x29164 | 開場：單位用 9 格滑入，每格移動 10 像素，畫面同時由暗變亮。敵軍從左邊進來，其他單位從右邊進來。格與格之間沒有等待 |
 | `fd2_play_figani_animation_loop` @ 0x2B659 | 播放施法者姿勢表的第一段，用於法術 0x00～0x09、劍技與召喚；戰鬥特寫不用它 |
 | `fd2_step_figani_pose_animation` @ 0x2B9A1 | 循環播放一張姿勢表，每呼叫一次前進一格。進度存在兩個全域變數，由所有呼叫者共用 |
-| `fd2_flash_char_hit_sprite` @ 0x2A289 | 名稱有 flash，但不會閃爍：它把單位的小狀態面板重畫到背景緩衝區，敵軍在左下，其他單位在右上。第 25 章戰場陣列第 0x11 格的單位固定畫在左下 |
+| `fd2_render_mini_char_status_panel_by_team` @ 0x2A289 | 把單位的小狀態面板重畫到背景緩衝區，敵軍在左下，其他單位在右上。第 25 章戰場陣列第 0x11 格的單位固定畫在左下 |
 
 `fd2_play_figani_animation_loop` 播到觸發效果的姿勢時，扣除施法者的 MP 並重畫他的小狀態面板。
 法術 0x00～0x09 與召喚（0x20 以上）這時還會：

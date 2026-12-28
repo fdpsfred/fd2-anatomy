@@ -19,13 +19,9 @@
  *     FILE_CF): 486 instruction selection.
  * With these the C compiler's output for all 18 functions is the original's,
  * instruction for instruction. The order of the local declarations matters
- * to that too.
- *
- * One setting of the original is not reproduced: the vendor compiled the
- * module for the flat memory model (-mf), which places the two initial values
- * of cword in the code segment in front of the first function (0x360FF and
- * 0x36103). Here they are in the data segment; the instructions that read
- * them are the same.
+ * to that too. The flat memory model (-mf, the compiler's default) places the
+ * two 4-byte initial values of cword in the code segment in front of the first
+ * function, as in the original (0x360FF for DLL_size, 0x36103 for DLL_load).
  *
  * No unit tests: the functions reach DPMI and DOS only through int386() and
  * the C library's file calls, and have no deterministic seam in the DOS/4GW
@@ -417,9 +413,10 @@ uint32 DLL_size(void *source, uint32 flags /* enum dll_flags */)
  *      flags, 16-bit source offset, 8-bit target object number and 16-bit
  *      target offset. A record whose source type has none of the low
  *      three bits set, that has an additive value which is not 32 bits wide,
- *      or that carries a source list ends the load with NULL. Otherwise the dword at (page start + source offset) receives
- *      (start of the target object + target offset), unless the source
- *      offset is greater than the page size. A 32-bit additive value is neither
+ *      or that carries a source list ends the load with NULL. Otherwise the
+ *      dword at (page start + source offset) receives (start of the target
+ *      object + target offset), unless the source offset is greater than the
+ *      page size. A 32-bit additive value is neither
  *      added nor skipped (0x3680B-0x36851), so the next record is misread.
  * ---------------------------------------------------------------- */
 void *DLL_load(void *source, uint32 flags /* enum dll_flags */, void *dll)

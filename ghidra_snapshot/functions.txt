@@ -2366,7 +2366,7 @@
     var Stack[-0x44]:4 | /uint | def_hp_max
     var Stack[-0x47]:1 | /byte | tile_attr_byte
     var Stack[-0x4c]:4 | /uint | tile_attr_word
-0002a289 | 0x5f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_flash_char_hit_sprite(uint workspace_buf, uint char_unit_id)
+0002a289 | 0x5f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_mini_char_status_panel_by_team(uint workspace_buf, uint char_unit_id)
     var EAX:4 | /uint | screen_off
 0002a2e8 | 0x2e8 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_class_promotion_cinematic(uint promoting_char_idx, uint target_form)
     var EAX:4 | /uchar * | composite

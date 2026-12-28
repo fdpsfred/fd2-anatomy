@@ -426,7 +426,7 @@ const int32 data_fd2_ui_game_options_menu_slots_template[4] = { OPTIONS_SPRITE_G
 | m:g:data_fd2_battle_cursor_overlay_mode | 0x0 | 118 | CURSOR_OVERLAY_NONE | 00011b87-00011b8e, 00012d1f-00012d26, 000126d0-000126f6 | 游標疊圖模式「不畫疊圖」；118 筆都是對 0x51A83 的立即數寫入或相等比較，說明一致 |
 | m:g:data_fd2_battle_cursor_overlay_mode | 0x1 | 27 | CURSOR_OVERLAY_CURSOR_ONLY | 000122e6-000122ef | 只在游標格畫精靈 0；26 筆寫入與 0x122E6 的比較 |
 | m:g:data_fd2_chapter_pending_event_handler_idx | 0xff | 11 | CHAPTER_EVENT_HANDLER_NONE | 0001198a-000119a6, 00013a87-00013a95 | 沒有待處理的格事件；行動前寫入、行動後比較 |
-| m:g:data_fd2_battle_cursor_overlay_mode | 0x6 | 4 | CURSOR_OVERLAY_CLEAR_MARK | 000126d0-000126f1, 00012d28-00012d2f, 000151dd | 清掉游標格的殘餘步數標記；平移時不等 tick |
+| m:g:data_fd2_battle_cursor_overlay_mode | 0x6 | 4 | CURSOR_OVERLAY_CLEAR_MARK | 000126d0-000126f1, 00012d28-00012d2f, 000151dd | 把游標格的 `range_mark` 設成 0（在範圍內）；平移時不等 tick |
 | m:b:ret:fd2_get_item_effect_entry+0x12 | 0x2 | 2 | CURSOR_OVERLAY_AREA_0 | 00015139-00015140, 0001bd0d-0001bd14 | 道具的範圍值加上這個基底得疊圖模式 |
 | m:b:ret:fd2_get_spell_effect_entry+0x4 | 0x2 | 2 | CURSOR_OVERLAY_AREA_0 | 000153aa-000153b1, 0001d181-0001d188 | 法術的範圍值加上這個基底得疊圖模式 |
 | local:fd2_field_command_menu_loop:input_result_or_iter | 0x4 | 1 | MENU_SLOT_COUNT | 00016f65-00016f71 | REP MOVSD 的次數，整張範本的 dword 數；src/ 寫成區域陣列 sprite_groups 的初值，長度是 `MENU_SLOT_COUNT` |
@@ -490,11 +490,11 @@ const int32 data_fd2_ui_game_options_menu_slots_template[4] = { OPTIONS_SPRITE_G
 | I:00012309:1 | CURSOR_OVERLAY_AREA_1 | switch 的 case：半徑 1 的菱形 |
 | I:00012385:1 | CURSOR_OVERLAY_AREA_2 | switch 的 case：半徑 2 的菱形 |
 | I:000124b8:1 | CURSOR_OVERLAY_AREA_3 | switch 的 case：半徑 3 的菱形（畫 21 格，距離 1 的 4 個同軸格不畫） |
-| I:000126d0:1 | CURSOR_OVERLAY_CLEAR_MARK | 清掉游標格的殘餘步數標記；平移時不等 tick |
+| I:000126d0:1 | CURSOR_OVERLAY_CLEAR_MARK | 把游標格的 `range_mark` 設成 0（在範圍內）；平移時不等 tick |
 | I:00012d1f:1 | CURSOR_OVERLAY_NONE | 游標疊圖模式「不畫疊圖」；118 筆都是對 0x51A83 的立即數寫入或相等比較，說明一致 |
-| I:00012d28:1 | CURSOR_OVERLAY_CLEAR_MARK | 清掉游標格的殘餘步數標記；平移時不等 tick |
+| I:00012d28:1 | CURSOR_OVERLAY_CLEAR_MARK | 把游標格的 `range_mark` 設成 0（在範圍內）；平移時不等 tick |
 | I:00012d58:1 | CURSOR_OVERLAY_NONE | 游標疊圖模式「不畫疊圖」；118 筆都是對 0x51A83 的立即數寫入或相等比較，說明一致 |
-| I:00012d61:1 | CURSOR_OVERLAY_CLEAR_MARK | 清掉游標格的殘餘步數標記；平移時不等 tick |
+| I:00012d61:1 | CURSOR_OVERLAY_CLEAR_MARK | 把游標格的 `range_mark` 設成 0（在範圍內）；平移時不等 tick |
 | I:000135bb:1 | CURSOR_OVERLAY_NONE | 游標疊圖模式「不畫疊圖」；118 筆都是對 0x51A83 的立即數寫入或相等比較，說明一致 |
 | I:000135ca:1 | CURSOR_OVERLAY_CURSOR_ONLY | 只在游標格畫精靈 0；26 筆寫入與 0x122E6 的比較 |
 | I:000135f2:1 | CURSOR_OVERLAY_NONE | 游標疊圖模式「不畫疊圖」；118 筆都是對 0x51A83 的立即數寫入或相等比較，說明一致 |
@@ -512,7 +512,7 @@ const int32 data_fd2_ui_game_options_menu_slots_template[4] = { OPTIONS_SPRITE_G
 | M:00014573:R | data_fd2_battle_tile_attr_dp_modifier_table | 表改名；以地形類別索引的防禦力修正百分比 |
 | I:00015041:1 | CURSOR_OVERLAY_NONE | 游標疊圖模式「不畫疊圖」；118 筆都是對 0x51A83 的立即數寫入或相等比較，說明一致 |
 | I:0001513d:1 | CURSOR_OVERLAY_AREA_0 | 道具的範圍值加上這個基底得疊圖模式 |
-| I:000151dd:1 | CURSOR_OVERLAY_CLEAR_MARK | 清掉游標格的殘餘步數標記；平移時不等 tick |
+| I:000151dd:1 | CURSOR_OVERLAY_CLEAR_MARK | 把游標格的 `range_mark` 設成 0（在範圍內）；平移時不等 tick |
 | I:0001528f:1 | CURSOR_OVERLAY_NONE | 游標疊圖模式「不畫疊圖」；118 筆都是對 0x51A83 的立即數寫入或相等比較，說明一致 |
 | I:000153ae:1 | CURSOR_OVERLAY_AREA_0 | 法術的範圍值加上這個基底得疊圖模式 |
 | I:000153ca:1 | CURSOR_OVERLAY_NONE | 游標疊圖模式「不畫疊圖」；118 筆都是對 0x51A83 的立即數寫入或相等比較，說明一致 |

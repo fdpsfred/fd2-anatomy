@@ -1,6 +1,8 @@
 # address | byte size | data type | primary symbol name | symbol source
 # Every defined data item, so that both global naming and type application are covered.
 00010000 | 0x10 | /byte[16] | data_crt_obj1_head_int3_trap_nop_pad | USER_DEFINED
+000360ff | 0x4 | /char[4] | data_dllload_dll_size_cword_init_360ff | USER_DEFINED
+00036103 | 0x4 | /char[4] | data_dllload_dll_load_cword_init_36103 | USER_DEFINED
 00036ccf | 0x1 | /byte[1] | data_align_36ccf | USER_DEFINED
 000375b7 | 0x9 | /byte[9] | data_align_375b7 | USER_DEFINED
 000377a1 | 0x3 | /byte[3] | data_align_377a1 | USER_DEFINED

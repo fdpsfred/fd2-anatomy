@@ -123,7 +123,7 @@ and exit(1) at the end of fd2_load_save_and_init_engine for this
 === 00010b43 [PLATE]
 DECOMPILER FRAGMENT — DO NOT DECLARE INDEPENDENTLY
 
-fd2_noop_stub_b43 — shared epilogue chunk (parent stack cleanup), NOT a callable C function. It is the tail of multiple compiler-emitted epilogues with identical frame layout, hoisted by the Watcom code generator into one instruction sequence to save code size. Consumers reach it WITHOUT a CALL: by fall-through or tail-JMP into the middle of their own frame unwind. In C it is the end of each of those functions, not a function of its own.
+fd2_noop_stub_b43 — shared epilogue chunk (parent stack cleanup), NOT a callable C function. It is the tail of multiple compiler-emitted epilogues with identical frame layout, hoisted by the Watcom code generator into one instruction sequence to save code size. Consumers reach it WITHOUT a CALL: by fall-through or a jump into the middle of their own frame unwind. In C it is the end of each of those functions, not a function of its own.
 
 Disasm (7 inst, 11 B):
   0x10B43:  ADD ESP, 0x4
@@ -135,13 +135,13 @@ Disasm (7 inst, 11 B):
   0x10B4D:  RET
 
 Entry points:
-  +0x00  (locals=0xC, ADD ESP 0x4 then 0x8; 4 saved regs EBP/EDI/ESI/EBX): 3 consumers —
+  +0x00  (locals=0x8; ADD ESP,0x4 removes the argument of the last call, ADD ESP,0x8 the locals; 4 saved regs EBP/EDI/ESI/EBX): 3 consumers —
     fd2_load_chapter_battle_data @ 0x1088d (FALL-THROUGH: body ends 0x10b42 at 'CALL 0x10b4e', no RET, falls into 0x10b43)
     fd2_play_rising_pre_cast_effect @ 0x2189a (tail-JMP: 'JMP 0x10b43' @ 0x219a8)
     fd2_play_variant_b_slide_pre_effect @ 0x21eb1 (tail-JMP: 'JMP 0x10b43' @ 0x22041)
-  +0x03  (locals=0x8, ADD ESP 0x8 only; 4 saved regs; label L_noop_stub_b43_alt_3): 26 tail-JMP consumers —
-    fd2_composite_battle_tile_map, fd2_paint_char_sprite_at_world_pos, fd2_paint_chars_shadow_overlay,
-    fd2_close_dialog_panels_then_slide_in_at, fd2_render_full_char_stat_panel, fd2_scan_chars_within_manhattan_range,
+  +0x03  (locals=0x8, ADD ESP 0x8 only; 4 saved regs; label L_noop_stub_b43_alt_3): 26 jumps, conditional and unconditional, from 10 functions —
+    fd2_composite_battle_tile_map, fd2_paint_char_sprite_at_world_pos, fd2_redraw_terrain_tiles_under_chars,
+    fd2_close_dialog_panels_then_slide_out_to_cursor, fd2_render_full_char_stat_panel, fd2_scan_chars_within_manhattan_range,
     fd2_run_full_turn_cycle, fd2_ai_seek_optimal_position, fd2_show_damage_number, fd2_cast_screen_wide_spell_with_fade
 
 Note: Ghidra labels the two +0x00 tail-JMP xrefs as UNCONDITIONAL_CALL — that is a display quirk for a JMP whose target lands on a function entry; the actual instruction at both sites is JMP (e9 rel32), not CALL. Name fd2_noop_stub_b43 is historical (it does stack cleanup, not nothing) but kept stable because both entry points have live xref sets.
@@ -174,7 +174,7 @@ fd2_load_save_and_init_engine for this (0x10B99 -> 0x10056); the two
 calls are written out here.
 
 === 00010c49 [PLATE]
-fd2_noop_stub_c49 — shared epilogue chunk. NOT a callable C function; it's a Watcom-emitted cleanup tail entered via tail-JMP from multiple parents.
+fd2_noop_stub_c49 — shared epilogue chunk. NOT a callable C function; it's a Watcom-emitted cleanup tail that several functions share, reached by fall-through or JMP.
 
 Disasm (5 inst, 7 B):
   0x10C49:  ADD ESP, 0x4
@@ -183,10 +183,13 @@ Disasm (5 inst, 7 B):
   0x10C4E:  POP EBX
   0x10C4F:  RET
 
-Locals=0x4, 3 saved regs (no EBP). Callers (3):
-  fd2_convert_battle_tiles_to_24px @ 0x1399C
-  fd2_equip_unequip_inventory_menu @ 0x1BFFE
-  fd2_open_party_status_overview_screen @ 0x1B1E7
+3 saved regs (no EBP). What ADD ESP,0x4 removes depends on the function (4):
+  the argument of the last call, no locals:
+    fd2_place_spawn_group_and_dump_tmp @ 0x10B4E (fall-through from 0x10C44)
+    fd2_equip_unequip_inventory_menu @ 0x1BFFE (JMP at 0x1C13D)
+  4 bytes of locals:
+    fd2_convert_battle_tiles_to_24px @ 0x1399C (JMP at 0x13A3F)
+    fd2_open_party_status_overview_screen @ 0x1B1E7 (JMP at 0x1B418)
 
 Name `fd2_noop_stub_c49` is historical (does cleanup, not nothing) but kept stable for xref locality.
 
@@ -341,7 +344,7 @@ equipment-dependent stats of the new member.
 
 === 00011452 [PLATE]
 fd2_noop_stub_1452 — DECOMPILER FRAGMENT — DO NOT DECLARE INDEPENDENTLY.
-SHARED EPILOGUE chunk (Watcom-emitted cleanup tail). NOT a callable C function; entered via tail/cond-JMP from parents. In C it is the end of each parent, not a function of its own. See watcom_abi.md "Shared epilogue / out-of-line tail", epilogue cluster 0x11452.
+SHARED EPILOGUE chunk (Watcom-emitted cleanup tail). NOT a callable C function; entered by fall-through or a jump from its parents. In C it is the end of each parent, not a function of its own. See watcom_abi.md "Shared epilogue / out-of-line tail", epilogue cluster 0x11452.
 
 Disasm (6 inst, 8 B):
   0x11452:  ADD ESP, 0x20
@@ -351,9 +354,10 @@ Disasm (6 inst, 8 B):
   0x11458:  POP EBX
   0x11459:  RET
 
-Locals=0x20, 4 saved regs. emulate_function ESP 0x100000->0x100034 (=+0x20 locals +0x10 four POPs +0x4 RET) = pure caller-frame unwind.
+Locals=0x20, 4 saved regs.
 
 Full-epilogue parents (+0x00, all have PUSH EBX/ESI/EDI/EBP + SUB ESP,0x20):
+  fd2_init_runtime_char_from_base_growth @ 0x112A5  (fall-through from 0x1144C)
   fd2_animate_floating_damage_queue @ 0x1DF58  (JZ 0x11452 @0x1df7f; JMP 0x11452 @0x1e0d6)
   fd2_assemble_dialog_frame_layered  @ 0x168B6  (JGE 0x11452 @0x16b39)
   fd2_render_inventory_item_grid     @ 0x184C0  (JGE 0x11452 @0x186e4)
@@ -621,7 +625,7 @@ Compose one frame of the battle view and show it. The view window
 BATTLE_VIEW_HEIGHT pixels) is drawn into the work area at
 WORK_AREA_VIEW_OFFSET (pitch WORK_AREA_PITCH) in this order:
 
-  1. advance the chapter palette animation; when skip_palette_cycle
+  1. advance the two map animation phases; when skip_palette_cycle
      is 0 also advance the palette cycle animation (non-zero lets the
      caller hold the cycle still for this frame);
   2. the tile map, scrolled to the view window origin;
@@ -876,7 +880,7 @@ once every 5 ticks, or when the difference is negative (the tick word
 wrapped or was reset at midnight). A step latches the current tick.
 Fast phase (data_fd2_graphics_walk_anim_phase): steps
 on every call.
-Both phases count 0..CHAPTER_PALETTE_ANIM_PHASE_COUNT-1 and wrap.
+Both phases count 0..MAP_ANIM_PHASE_COUNT-1 and wrap.
 
 === 000129ec [PLATE]
 fd2_redraw_terrain_tiles_under_chars @ 0x129EC (4 callers)
@@ -1042,7 +1046,7 @@ extra row of tiles below the view and copies the view to the screen from
 WALK_STEP_PIXELS_PER_FRAME pixel rows further down the work area.
 
 Each frame: footstep sound, palette cycling, unit walk_phase = frame
-number (1 to 6), chapter palette animation, compose tiles and units,
+number (1 to 6), map animation phases, compose tiles and units,
 copy to the screen, wait one tick. Afterwards the unit's pos_y, the view
 origin (when scrolling) and data_fd2_battle_cursor_world_y advance,
 walk_phase and the scroll globals return to 0, and the event of the tile
@@ -1270,8 +1274,9 @@ Disasm (6 inst, 8 B):
   0x1399A:  POP EBX
   0x1399B:  RET
 
-Locals=0x5C, 4 saved regs. Direct caller (1):
-  fd2_play_ending_and_record_clear @ 0x1F894
+Locals=0x5C, 4 saved regs. Reached from (2), never by CALL:
+  fd2_cutscene_event_trigger @ 0x1366A (fall-through from 0x13991)
+  fd2_title_attract_and_main_menu @ 0x1F894 (JMP at 0x1FF74)
 
 Name historical — kept stable.
 
@@ -2610,7 +2615,7 @@ key, does the following:
    0x178CE-0x178D5). The tick word is
    sign-extended; the latch is taken from a second read of the tick
    (0x178F5), not from the read the difference was made with;
- - advances the chapter palette animation, then redraws the whole
+ - advances the two map animation phases, then redraws the whole
    battlefield view in the work area (tile map, units, terrain info
    panel, and the menu sprites with fd2_repaint_cross_menu_icons)
    and copies the view to the screen.
@@ -2766,7 +2771,7 @@ DECOMPILER FRAGMENT — DO NOT DECLARE INDEPENDENTLY
 Shared epilogue at 0x17ee8: CALL fd2_clear_keyboard_buffer; POP EBX; RET.
 
 Two parents tail-enter this fragment to share final cleanup (parent saved 1 reg: EBX, 0 locals on ESP):
-  - fd2_open_status_screen_with_slide_in @ 0x17e0b — JL 0x17ee8 at 0x17ec8 (conditional fall-through after EBX countdown loop)
+  - fd2_open_status_screen_with_slide_in @ 0x17e0b — JL 0x17ee8 at 0x17ec8 (conditional jump)
   - fd2_init_battle_state_for_chapter @ 0x205da — JMP 0x17ee8 at 0x20678 (tail JMP)
 
 Watcom C shares this 3-instruction epilogue across multiple parents to save code size. When emitting parent C source, expand each parent's last logical step to inline `fd2_clear_keyboard_buffer();` then the standard POP EBX/RET cleanup (handled by the parent's local-frame layout).
@@ -3035,8 +3040,8 @@ pixel row 5 of the view.
 Every pass of the polling loop, until the BIOS keyboard buffer holds a
 key, advances the palette cycle (fd2_update_palette_cycle_anim). When the
 BIOS timer tick differs from the tick of the last redraw, the pass also
- - calls fd2_update_palette_cycle_anim once more and advances the
-   chapter's palette animation;
+ - calls fd2_update_palette_cycle_anim once more and advances the two
+   map animation phases (fd2_tick_map_anim_phases);
  - redraws the battle view in the work area: tile map, cursor overlay,
    units, mini status panel, terrain info panel;
  - copies the view to the screen and reads the tick again.
@@ -3082,8 +3087,9 @@ hp_current, hp_max, mp_current and mp_max are read once at entry and
 sign-extended (MOVSX); level and char_id are zero-extended.
 
 Callers: fd2_wait_input_with_status_panel_repaint (the panel of the
-selected unit while waiting for input) and fd2_flash_char_hit_sprite (the
-panel of a unit that is hit).
+selected unit while waiting for input) and
+fd2_render_mini_char_status_panel_by_team (the panels of the units in a
+combat or spell cinematic).
 
 Cdecl, 3 stack params; void return. The binary's __CHK(0x44) stack-probe
 prologue is compiler-generated and omitted here; its return jumps to the
@@ -3768,12 +3774,12 @@ runs the frames backwards with fd2_slide_panel_step_left_main
 instead.
 
 While waiting, each pass that finds the BIOS tick different from
-last_tick advances the palette animations, composes the battle view
-again, draws the overview content over it in the work area and
-copies the view to the screen. last_tick is never assigned: the
-original compares the tick with EBP, which it never writes
-(0x1B2FE), so the value is whatever the caller left there and the
-redraw runs on practically every pass. The key that ends the wait is
+last_tick advances the two map animation phases and the palette
+cycle, composes the battle view again, draws the overview content
+over it in the work area and copies the view to the screen. last_tick
+is never assigned: the original compares the tick with EBP, which it
+never writes (0x1B2FE), so the value is whatever the caller left there
+and the redraw runs on practically every pass. The key that ends the wait is
 not read; the keyboard buffer is cleared after the wait and again at
 the end, after the screen is restored from snapshot and both buffers
 are freed.
@@ -3866,11 +3872,12 @@ zero-extended to 32 bits (MOVZX at 0x1B74C; every caller uses the whole
 of EAX). The slot's flags byte is not looked at, so an empty slot gives
 whatever id it still holds.
 
-Neither index is range-checked. Callers pass the result of
-fd2_find_equipped_item_by_kind without testing it: for
-EQUIPPED_SLOT_NONE (-1) the byte read is the one just before the
-inventory, runtime_char.reserved_09, which the init functions set to 0,
-so the unit is treated as holding ITEM_SHORT_SWORD (item 0).
+Neither index is range-checked. Four callers (0x1E89C, 0x1E9B4,
+0x1ED61, 0x2A039) pass the result of fd2_find_equipped_item_by_kind
+without testing it: for EQUIPPED_SLOT_NONE (-1) the byte read is the one
+just before the inventory, runtime_char.reserved_09, which the init
+functions set to 0, so the unit is treated as holding ITEM_SHORT_SWORD
+(item 0).
 
 === 0001b750 [PLATE]
 fd2_recalculate_combat_stats @ 0x1B750  (12 callers)
@@ -3886,8 +3893,8 @@ status_turns[STATUS_DX_UP] is not 0; then the ap, dp, ht and ev of
 every inventory slot flagged SLOT_EQUIPPED are added to the AP, DP,
 hit and evade totals. While status_turns[STATUS_AP_UP] (or
 STATUS_DP_UP) is not 0 the AP (or DP) total, equipment included, is
-multiplied by 1.15 and truncated toward zero. The sums are ints
-truncated to 16 bits when stored; nothing clamps them.
+multiplied by STAT_BUFF_MULTIPLIER (1.15) and truncated toward zero.
+The sums are ints truncated to 16 bits when stored; nothing clamps them.
 
 The original ends with a JMP into the ending of
 fd2_recompute_runtime_char_total_stats (0x1B838 -> 0x114FB: the
@@ -4928,7 +4935,7 @@ data_fd2_battle_ai_best_physical_target_idx as defender_idx and the
 acting character as attacker_idx, 0x155F3-0x155FA).
 
   1. compose the tile map and the characters into the view window in
-     the work area (no palette animation, cursor overlay or terrain
+     the work area (no animation phase, cursor overlay or terrain
      panel, unlike fd2_composite_battle_frame);
   2. the defender's panel: the panel frame sprite
      EFFECT_SHEET_COMBAT_PANEL with its top left corner at the entry
@@ -7246,26 +7253,26 @@ SPELL_CURE_PARALYSIS, after the MP cost) and fd2_apply_use_effect_dispatch
 (items with USE_EFFECT_CURE_POISON and USE_EFFECT_CURE_PARALYSIS).
 
 === 00022bb7 [PLATE]
-composite_battle_frame_zero — small wrapper that calls fd2_composite_battle_frame(0), AND serves as a widely-shared epilogue stub at +7 offset for many functions with matching prologue (4 register saves).
+fd2_composite_battle_frame_zero — shared epilogue chunk that starts with a call of fd2_composite_battle_frame(0). NOT a callable C function: it saves no registers and pops four that the function jumping to it has saved.
 
 Body (8 inst, 0x22BB7..0x22BC5):
   0x22BB7: PUSH 0x0
   0x22BB9: CALL fd2_composite_battle_frame
-  0x22BBE: ADD ESP, 0x4                   <- SHARED-EPILOGUE LABEL (other functions JMP here)
+  0x22BBE: ADD ESP, 0x4                   <- second entry
   0x22BC1: POP EBP
   0x22BC2: POP EDI
   0x22BC3: POP ESI
   0x22BC4: POP EBX
   0x22BC5: RET
 
-Two distinct uses:
-  (a) ENTRY at 0x22BB7 — call as a 0-arg fn that composites battle frame mode 0 (skip_palette_cycle == 0, i.e. the palette-cycle-advancing variant) then returns; treats {POP EBP/EDI/ESI/EBX} as its own register-save epilogue (despite no matching PUSHes at entry — relies on the reaching frame to have saved). Used as a 0-arg dispatch helper. Reaching sites: fd2_cast_status_cure_spell @ 0x22B49 (conditional tail-JMP) and fd2_play_chapter_intro_sprite_slideshow @ 0x244B1 (unconditional CALL).
+Entry points:
+  0x22BB7 — draws a battle frame with skip_palette_cycle 0 (the palette cycle advances), then returns from the function that jumped here. Two functions:
+    fd2_cast_status_cure_spell (JGE at 0x22B49)
+    fd2_play_chapter_21_hidden_stage_unlock_cinematic (JMP at 0x244B1; Ghidra shows it as a call because the target is a function entry)
+  0x22BBE — cleanup only: ADD ESP,0x4 (a call argument or 4 bytes of locals), four POPs, RET. 22 jumps from 12 functions:
+    fd2_blit_indexed_sprite_with_alloc, fd2_compute_aoe_targets, fd2_load_save_and_init_engine, fd2_score_item_candidate_tail_15983, fd2_process_battle_drop_entries (4), fd2_build_usable_spell_list, fd2_attack_action_dispatch (2), fd2_paint_char_sprite_at_world_with_mode (7), fd2_apply_hp_heal_and_award_xp, fd2_cast_speed_boost_spell, fd2_cast_status_inflict_spell, fd2_setup_chars_and_camera_for_intro
 
-  (b) SHARED EPILOGUE at 0x22BBE — 22 functions JMP/branch here to reuse the {ADD ESP, 4 + POP EBP/EDI/ESI/EBX + RET} sequence as their own cleanup. Functions: fd2_blit_indexed_sprite_with_alloc, fd2_compute_aoe_targets, fd2_load_save_and_init_engine, fd2_score_item_candidate_tail_15983, fd2_process_battle_drop_entries (4 sites), fd2_build_usable_spell_list, fd2_attack_action_dispatch (2 sites), fd2_paint_char_sprite_at_world_with_mode (7 sites), fd2_apply_hp_heal_and_award_xp, fd2_cast_speed_boost_spell, fd2_cast_status_inflict_spell, fd2_setup_chars_and_camera_for_intro — 22 distinct JMPs total.
-
-This is one of the most heavily-shared epilogue stubs in the FD2 binary, an extreme example of Watcom epilogue-fold optimization. All sharing fns must use identical prologue: PUSH EBX/ESI/EDI/EBP (in opposite order for POP) with a single +4 stack offset (saved by some caller frame allocation matching the ADD ESP, 4).
-
-System=infrastructure (composite-then-epilogue stub).
+All of them save EBX, ESI, EDI and EBP, so the compiler merged their endings. In C it is the end of each function, not a function of its own.
 
 === 00022bc6 [PLATE]
 fd2_cast_spell_15_dispatch @ 0x22BC6
@@ -8253,6 +8260,11 @@ top row on even frames and from one row lower on odd frames, and waits
 20 ms. num_frames <= 0 only redraws the frame (signed loop test at
 0x24BD7).
 
+When the view is at the bottom edge of the map the extra row lies
+outside the map: fd2_composite_battle_tile_map does not check for that
+(0x12199-0x121B3) and draws the memory after the tile map as tiles.
+This can happen in fd2_chapter_29_end.
+
 Callers (chapter event scripts only):
   fd2_chapter_23_end  -- 2 calls
   fd2_chapter_25_init -- 4 calls
@@ -8513,6 +8525,11 @@ frame count:
   after page 13: shake 20, 200 ms, shake 20, 200 ms, shake 20, page 14;
   after page 14: shake 20, 200 ms, shake 20, 100 ms, shake 40, 200 ms, then
     three white palette-flash pulses each followed by 300 ms, page 15.
+
+Page 13 is spoken by 悠妮 and moves the view to her, so when she stands on
+one of the two bottom rows of the map (pos_y 62 or 63) the view is at the
+bottom edge and the shakes after page 13 read past the end of the tile map
+(see fd2_animate_screen_shake), which can hang the game.
 
 Finishes by brightening the whole palette to white in 64 steps (brightness
 add 0..0x3F, 4 ms per step), clearing the screen to index 0, holding 800 ms,
@@ -9209,9 +9226,10 @@ Flow:
     into data_fd2_battle_special_cinematic_bg_layers;
   - allocates a screen-sized buffer (screen_buf) and a composite area
     (COMPOSITE_AREA_SIZE, pitch COMPOSITE_AREA_PITCH); paints the
-    caster's mini status panel (fd2_flash_char_hit_sprite) into
-    screen_buf and the caster background at (0, 0x32); for 0x1C the
-    target background instead, followed by the first target's panel;
+    caster's mini status panel
+    (fd2_render_mini_char_status_panel_by_team) into screen_buf and the
+    caster background at (0, 0x32); for 0x1C the target background
+    instead, followed by the first target's panel;
   - loads the caster's idle and cast pose sheets (FIGANI.DAT form_id * 3
     + FIGANI_SHEET_IDLE / FIGANI_SHEET_CAST), the SFX bank of the cast
     sheet, and each target's idle sheet; fades to black;
@@ -9577,8 +9595,8 @@ Each strike:
      far in this strike; the defender's hp_current becomes
      hp_before - hits * damage_value / hit poses (signed, at least 0);
      outside scripted mode the defender's mini status panel is redrawn in
-     the backdrop (fd2_flash_char_hit_sprite); on a hit (miss_flag 0) the
-     shake restarts and the defender is drawn as a
+     the backdrop (fd2_render_mini_char_status_panel_by_team); on a hit
+     (miss_flag 0) the shake restarts and the defender is drawn as a
      HIT_FLASH_SILHOUETTE_COLOR silhouette for one sub-frame.
      A frame's SFX is started when sfx_index is non-zero; a hit pose that
      missed starts SFX 0 of the bank instead.
@@ -9652,9 +9670,10 @@ data_fd2_battle_special_cinematic_bg_layers.
      frame. The old picture leaves to the right, the layers follow it.
   2. The scene of the unit: workspace and backdrop buffer are cleared,
      background is drawn in the backdrop buffer at row 0x32, then the
-     mini status panel of the unit (fd2_flash_char_hit_sprite); the
-     buffer is copied to the left half of the workspace and the first
-     pose of the unit is drawn over it, in its own colours.
+     mini status panel of the unit
+     (fd2_render_mini_char_status_panel_by_team); the buffer is copied to
+     the left half of the workspace and the first pose of the unit is
+     drawn over it, in its own colours.
   3. 10 frames: the same window movement with the layers drawn in the
      right half, so the layers leave to the right and the scene of the
      unit follows them. The last frame shows the whole scene.
@@ -9696,9 +9715,9 @@ data_fd2_battle_special_cinematic_bg_layers.
   2. The scene of the unit: workspace and backdrop are cleared,
      background is drawn in backdrop at row 0x32, then the terrain
      platform at (0xA4, 0x9D) and the mini status panel of the unit
-     (fd2_flash_char_hit_sprite); backdrop is copied to the right half
-     of the workspace and the first pose of the unit is drawn over it,
-     in its own colours.
+     (fd2_render_mini_char_status_panel_by_team); backdrop is copied to
+     the right half of the workspace and the first pose of the unit is
+     drawn over it, in its own colours.
   3. 10 frames: the window moves from column 32 to column 320 with the
      layers drawn in the left half, so the layers leave to the left and
      the scene of the unit follows them. The last frame shows the whole
@@ -9782,13 +9801,12 @@ returns with the damage left in EAX; its only caller does not read
 it.
 
 === 0002a289 [PLATE]
-fd2_flash_char_hit_sprite @ 0x2A289
+fd2_render_mini_char_status_panel_by_team @ 0x2A289
 
 Paint the mini status panel of one unit into a 320-pitch (SCREEN_PITCH)
 buffer through fd2_render_mini_char_status_panel; the combat and spell
-cinematics call it to show the panels of the units taking part. Despite
-the name, nothing flashes here: the function only picks where the panel
-goes.
+cinematics call it to show the panels of the units taking part. The
+function only picks where the panel goes.
 
 Panel position (pixel offset added to workspace_buf):
   team == TEAM_ENEMY     (0, 154), bottom-left
@@ -9996,7 +10014,7 @@ screen for anim_frame.hold_count sub-frames of one BIOS tick each.
 Args (cdecl, 8x on stack; void return, the caller pops them):
   caster_idx    -- runtime_char index of the caster: its team picks the
                    draw order, and it is passed to fd2_deduct_caster_mp
-                   and fd2_flash_char_hit_sprite
+                   and fd2_render_mini_char_status_panel_by_team
   spell_id      -- spell id (enum spell_id); selects the tint ramp, the
                    pose SFX, the tinted backdrop and platform, and
                    whether the target sheet is drawn, and indexes the
@@ -15628,9 +15646,10 @@ Steps:
      flags, 16-bit source offset, 8-bit target object number and 16-bit
      target offset. A record whose source type has none of the low
      three bits set, that has an additive value which is not 32 bits wide,
-     or that carries a source list ends the load with NULL. Otherwise the dword at (page start + source offset) receives
-     (start of the target object + target offset), unless the source
-     offset is greater than the page size. A 32-bit additive value is neither
+     or that carries a source list ends the load with NULL. Otherwise the
+     dword at (page start + source offset) receives (start of the target
+     object + target offset), unless the source offset is greater than the
+     page size. A 32-bit additive value is neither
      added nor skipped (0x3680B-0x36851), so the next record is misread.
 
 === 000368fa [PLATE]
@@ -17768,7 +17787,7 @@ If end_ptr is not NULL it receives the address of the stopping character (or of 
 base must not exceed 16, the length of the digit table. Overflow is not detected.
 
 === 0003f306 [PLATE]
-AIL internal: AIL_API_read_INI implementation. Parses MILES.INI sections via fopen/fgets, recognises DRIVER/DEVICE/IO_ADDR/IRQ/DMA_8_bit/DMA_16_bit keys; populates IO_PARMS struct.
+AIL internal: AIL_API_read_INI implementation. Parses the INI file named by its second argument (for example DIG.INI) via fopen/fgets, recognises DRIVER/DEVICE/IO_ADDR/IRQ/DMA_8_bit/DMA_16_bit keys; populates IO_PARMS struct.
 
 === 0003f5e7 [PLATE]
 Implementation of AIL_set_preference: stores value as preference pref_id and returns the previous
@@ -22238,8 +22257,10 @@ Nothing calls or jumps to this entry.
 
 === 0004cbce [PLATE]
 Does nothing. Initial value of both pointers in data_crt_fpu_state_save_restore_fnptrs, which stand
-for "save FPU state" and "restore FPU state"; __init_8087 replaces them when a real coprocessor is
-present.
+for "save FPU state" and "restore FPU state". __init_8087 replaces them only when
+data_crt_real_coprocessor_type is nonzero; __chk8087 clears that byte before it calls
+__init_8087 (0x460E1), and nothing references the other caller, _fpreset, so they keep this
+function.
 
 === 0004cbd0 [PLATE]
 Initializes the coprocessor, loads the control word given in AX and tells an 80287 from an 80387.
@@ -22539,12 +22560,13 @@ fd2_apply_palette_remap_run @ 0x4DB9C
 Recolors a run of pixels in place through a palette remap table:
 each of the byte_count bytes of buf is replaced by the byte of the
 256-byte table at remap_table that its old colour index selects
-(buf[i] = table[buf[i]]). The only callers are the circle-band
-spell animators fd2_render_circle_anim_row (0x21A10) and
-fd2_render_filled_circle_band_anim (0x2210B): buf is one clamped
-horizontal run of a scanline in the battle work area
-(data_fd2_graphics_work_area_ptr + 0x8088 + row*0x1C8 + left_clip),
-so this recolors the pixels under a circular spell effect.
+(buf[i] = table[buf[i]]). The only callers are
+fd2_render_circle_anim_row (0x21A10), for the rows of a circle, and
+fd2_render_filled_circle_band_anim (0x2210B), for the rows of the
+straight band above it: buf is one clamped horizontal run of a scanline
+in the battle work area
+(data_fd2_graphics_work_area_ptr + 0x8088 + row*0x1C8 + left_clip).
+Spells, AI item use and story scenes draw their light effects with them.
 
 The count is the 32-bit ECX of a LOOP tested at the bottom
 (0x4DBB3): the body runs once before the first test, so a
@@ -22562,7 +22584,7 @@ Hand-written assembly in the original (no __CHK stack probe): the
 body is a LODSB / table lookup / STOSB / LOOP string-instruction
 loop (0x4DBAE-0x4DBB3) inside a PUSH EBP / MOV EBP,ESP frame, which
 WPP386 9.5a does not produce from C, and the instruction count per
-pixel is part of the spell effect's timing. The default build keeps
+pixel is part of the effect's timing. The default build keeps
 the whole body as #pragma aux inline assembly that executes the
 original's instructions one for one, with no stack probe; the
 portable C version, compiled only with FD2_PORTABLE_C, is the
@@ -22623,7 +22645,9 @@ data_fd2_shared_rng_seed. The low byte of the new state is XORed into
 the buffer byte (0x4DBF3). The keystream depends only on the fixed
 starting state, so the routine is its own inverse: the callers run
 it once after reading the file (decrypt) and before writing it
-(encrypt), and once more after the write to get the plain image back.
+(encrypt). fd2_save_current_state_to_slot runs it once more after the
+write to get the plain image back (0x3016F); the save command of the
+battle menu frees the buffer after the write instead (0x1A131).
 The three keystream parameters are kept as literals, like the step
 constants of fd2_advance_rng_state.
 
@@ -22745,7 +22769,8 @@ is the readable form of the same body. The body saves and restores EBX,
 ESI, EDI and EBP and changes EAX, ECX and EDX; the declaration in gfx.h
 is #pragma aux ... modify [eax ebx ecx edx], as for every hand-written
 function called from C. Nothing sets EAX after the loops (AL holds the
-last pixel, AH the tint offset), so there is no return value.
+last pixel written, or the command byte when the stream ends with a
+skip, and AH the tint offset), so there is no return value.
 
 Args (cdecl):
   rle_stream  -- linear address of the first command byte
@@ -22961,9 +22986,10 @@ sprite cache in its dimmed form:
   - fd2_paint_char_sprite_at_world_pos @ 0x127E0 draws a battle map unit
     that has CHARFLAG_ACTED set this way (stride WORK_AREA_PITCH pushed
     at 0x12961) and the others with fd2_tile_blit_24x24_passthrough;
-  - fd2_render_recruitment_select_screen @ 0x31E80 draws every portrait
-    of the grid that is not picked this way (stride SCREEN_PITCH pushed
-    at 0x31FEF) and the picked ones in full colour 3 rows lower.
+  - fd2_render_recruitment_select_screen @ 0x31E80 draws the map sprite
+    of every unit of the grid that is not picked this way (stride
+    SCREEN_PITCH pushed at 0x31FEF) and the picked ones in full colour 3
+    rows lower.
 
 The stream is a sequence of command bytes. Bits 7..6 hold the operation
 and bits 5..0 the run length minus 1 (len = 1..64):
@@ -23002,7 +23028,8 @@ form of the same body. The body saves and restores EBX, ESI, EDI and
 EBP and changes EAX, ECX and EDX; the declaration in gfx.h is
 #pragma aux ... modify [eax ebx ecx edx], as for every hand-written
 function called from C. Nothing sets EAX after the loops (AL holds the
-last pixel, AH the ramp mask), so there is no return value.
+last command byte or pixel, AH the ramp mask), so there is no return
+value.
 
 Args (cdecl):
   src     -- linear address of the first command byte
@@ -23061,7 +23088,8 @@ the same body. The body saves and restores EBX, ESI, EDI and EBP and
 changes EAX, ECX and EDX; the declaration in gfx.h is
 #pragma aux ... modify [eax ebx ecx edx], as for every hand-written
 function called from C. Nothing sets EAX after the loops (AL holds the
-last byte read), so there is no return value.
+last byte LODSB read: a command byte or the pixel of a fill), so there
+is no return value.
 
 Args (cdecl):
   src    -- linear address of the first command byte
@@ -23126,8 +23154,8 @@ declaration in gfx.h is #pragma aux ... modify [eax ebx ecx edx], as
 for every hand-written function called from C. ECX is cleared once
 (0x4DF5E) so that the runs counted in CL leave its upper bits 0; EAX
 is never cleared and only AL is set. Nothing sets EAX after the loops
-(AL holds the last command byte or pixel), so there is no return
-value.
+(AL holds the last command byte, fill pixel or
+MENU_LIST_SCROLL_BG_COLOR, 0x4DFAD), so there is no return value.
 
 Args (cdecl):
   rle_stream -- linear address of the sprite
@@ -23855,7 +23883,8 @@ high half of the product, 0x4E4DC; then the table address, 0x4E4DE)
 without saving them; the declaration in table.h
 (#pragma aux ... modify [eax ebx ecx edx]) covers both.
 
-Args:    idx  form id, 0x00-0x43 (read as a full 32-bit stack argument)
+Args:    idx  form id (read as a full 32-bit stack argument); only
+              0x00-0x43 have a record
 Returns: &data_fd2_battle_character_growth_table[idx]
 
 === 0004e4e8 [PLATE]
@@ -24031,7 +24060,7 @@ path search as their cost table. Callers pass a unit's job_id or,
 under their own conditions, borrow another job's row: JOB_SWORDSMAN
 (0x116C4, 0x14175, 0x14BD5), JOB_GLADIATOR (0x18902),
 JOB_DRAGON_KNIGHT (0x116D6, 0x14167, 0x142E1, 0x14BC7, 0x188F2), and
-JOB_NONE pushed as a constant (0x15699, 0x159A5).
+JOB_NONE pushed as a constant (0x14852, 0x15699, 0x159A5).
 
 No range check: 0x4E560 MUL EDX keeps only the low 32 bits of
 job_id * 0x14 in EAX, and 0x4E568 ADD EAX,EDX adds the table address,
@@ -24255,14 +24284,14 @@ Draws the battle view of a SCREEN_PITCH-wide source image into a
 SCREEN_PITCH-wide destination as a mosaic of block_size x block_size
 squares. Both start at BATTLE_VIEW_SCREEN_OFFSET (0x504, row 4 column
 4); the function writes BATTLE_VIEW_HEIGHT (0xC0) rows of
-BATTLE_VIEW_WIDTH (0x138) pixels and nothing outside them. Every source
-pixel is repeated block_size times across and its row block_size times
-down: the source column moves on by block_size after every block_size
-written pixels (0x4E83E-0x4E844), and the source row start moves on by
-block_size rows after every block_size written rows (0x4E84C-0x4E852).
-So each square shows the pixel at its top left corner, block_size 1 is
-an exact copy of the view, and the source is only read. There is no
-modulo and no return to an earlier source position.
+BATTLE_VIEW_WIDTH (0x138) pixels and nothing outside them. Each square
+shows only the source pixel at its top left corner, repeated across and
+down; the other source pixels are skipped: the source column moves on by
+block_size after every block_size written pixels (0x4E83E-0x4E844), and
+the source row start moves on by block_size rows after every block_size
+written rows (0x4E84C-0x4E852). block_size 1 is an exact copy of the
+view, and the source is only read. There is no modulo and no return to
+an earlier source position.
 
 The callers are fd2_animate_phase_banner_slide_in (0x1F26C, block_size
 1..16) and fd2_animate_phase_banner_slide_out (0x1F34E, block_size
@@ -24273,7 +24302,7 @@ Counts and widths: the column counter (0x4E835 MOV CX,0x138 with ECX
 cleared at 0x4E82E, LOOP at 0x4E846) and the row counter (0x4E830
 MOV AH,0xC0, DEC AH at 0x4E854) are fixed. The two block counters are
 the byte registers DL and DH, reloaded from BL; a block_size whose low
-byte is 0 therefore repeats each source pixel and row 256 times. The
+byte is 0 therefore repeats each sampled pixel and row 256 times. The
 column step adds all 32 bits of block_size to the source (0x4E844);
 the row step is the low 16 bits of SCREEN_PITCH * (uint16)block_size
 (0x4E824 MOV AX,0x140, 0x4E828 MUL BX, 0x4E82B MOV BP,AX after EBP is
@@ -24944,11 +24973,12 @@ data_fd2_graphics_sprite_blit_scaler_loop_state.rows_remaining.
 
 Both outer loops test at the bottom. The column count is the 32-bit
 ECX of a LOOP (0x4EB78; ECX is zeroed at 0x4EB0C and CX loaded with
-dst_width at 0x4EB5B), so a dst_width of 0 runs 2^32 pixels per row;
-the row count is the word DEC at 0x4EB84, so a dst_height of 0 runs
-65536 rows. The two sampling loops test at the top (0x4EB35, 0x4EB61)
-and never end when their step is 0 and the accumulator is below the
-source size. The accumulators are 16-bit (DX, BP) and wrap without a
+dst_width at 0x4EB5B) and the row count is the word DEC at 0x4EB84. The
+two sampling loops test at the top (0x4EB35, 0x4EB61) and never end when
+their step is 0 and the source size is not: a dst_height of 0 hangs at
+0x4EB35 unless the source height is 0 too, and then runs 65536 rows; a
+dst_width of 0 hangs at 0x4EB61 unless the source width is 0 too, and
+then runs 2^32 pixels per row. The accumulators are 16-bit (DX, BP) and wrap without a
 check; the source and destination ranges are not checked.
 
 Hand-written assembly in the original (no __CHK stack probe): PUSHAD /
@@ -25373,8 +25403,8 @@ away for a const scalar of the same module.
 data_fd2_graphics_range_mark_remap_table_idx_lookup @ 0x51A97
 
 Number of the palette-remap table (enum palette_remap_ramp, in the buffer at
-data_fd2_graphics_palette_remap_tables_base) through which map tiles marked as in range are drawn,
-indexed by data_fd2_battle_tile_map_anim_frame_counter. Remap tables 0 to 10 brighten
+data_fd2_graphics_palette_remap_tables_base) through which map tiles marked as in range
+are drawn, indexed by data_fd2_battle_tile_map_anim_frame_counter. Remap tables 0 to 10 brighten
 the picture less and less, so the marked tiles fade from bright to nearly normal and
 back in one cycle of the counter. The length is also the limit at which
 fd2_composite_battle_tile_map sets the counter back to 0 (0x12138).
@@ -26403,8 +26433,9 @@ data_fd2_chapter_town_facility_y_table holds the Y at the same index.
   (0x2D031-0x2D053).
 - The zoom into a facility (fd2_enter_town_facility) and back out
   (fd2_run_town_shop_menu, fd2_run_town_tavern_menu,
-  fd2_run_town_church_menu) moves the point of the town screen that is shown in the middle between the screen centre and (x + 10, y): the
-  offsets are x - 0x96 and y - 0x64, scaled by frame / 10 (0x2D1EB-0x2D227).
+  fd2_run_town_church_menu) moves the point of the town screen that is shown in the
+  middle between the screen centre and (x + 10, y): the offsets are x - 0x96 and
+  y - 0x64, scaled by frame / 10 (0x2D1EB-0x2D227).
 
 === 00052647 [PLATE]
 data_fd2_chapter_town_facility_y_table @ 0x52647
@@ -27796,8 +27827,8 @@ and load the sheet again when they end. void * because the layout varies.
 === 00053a61 [PLATE]
 data_fd2_map_sprite_cache @ 0x53A61
 
-Cache of the 24x24 map sprites (FDICON.B24) of the units in use: MAP_SPRITE_CACHE_SIZE bytes, allocated and filled by
-fd2_load_map_sprites_to_cache.
+Cache of the 24x24 map sprites (FDICON.B24) of the units in use:
+MAP_SPRITE_CACHE_SIZE bytes, allocated and filled by fd2_load_map_sprites_to_cache.
 
 The buffer starts with a table of int32 offsets, MAP_SPRITE_CACHE_SLOT_FRAME_COUNT
 per cache slot, each counted from the start of the buffer to one RLE sprite.
@@ -28232,8 +28263,8 @@ frees it after. The pointer is not cleared by the free (0x1A804).
 === 00053b13 [PLATE]
 data_fd2_audio_spell_sfx_bank_buf_ptr @ 0x53B13
 
-Loaded SFX bank of the spell animations, passed to fd2_play_sfx_with_handle. fd2_load_spell_sfx_bank loads
-FDOTHER_SPELL_SFX_BANK into it. fd2_chapter_25_init loads
+Loaded SFX bank of the spell animations, passed to fd2_play_sfx_with_handle.
+fd2_load_spell_sfx_bank loads FDOTHER_SPELL_SFX_BANK into it. fd2_chapter_25_init loads
 FDOTHER_EARTHQUAKE_SFX_BANK instead, for its earthquake.
 
 fd2_stop_and_free_spell_sfx_bank frees the bank and leaves the old address here;
@@ -29240,9 +29271,10 @@ is passed on (0x28EFB), as for data_fd2_audio_figani_sfx_bank_buf_ptr.
 === 0005411f [PLATE]
 data_fd2_audio_cast_cinematic_sfx_bank_buf_ptr @ 0x5411F
 
-SFX bank (FDOTHER.DAT entry, heap) of the spell being cast. fd2_play_spell_cast_sequence loads the bank of
-spells 0x00-0x09 (0x2AA40), fd2_execute_summon_spell_cast the one of the summons
-0x20-0x23 (0x28156). Both free it at the end without clearing the pointer.
+SFX bank (FDOTHER.DAT entry, heap) of the spell being cast.
+fd2_play_spell_cast_sequence loads the bank of spells 0x00-0x09 (0x2AA40),
+fd2_execute_summon_spell_cast the one of the summons 0x20-0x23 (0x28156). Both free it
+at the end without clearing the pointer.
 Sample 0 is the sound of the cast itself (0x2B7CB); the animation handlers of the
 spells and fd2_execute_summon_spell_cast play the others.
 

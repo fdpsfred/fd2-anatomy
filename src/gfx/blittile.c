@@ -412,7 +412,8 @@ void fd2_blit_24x24_sheet_tile_at_pos(uint32 atlas_base, uint32 tile_index,
  * changes EAX, ECX and EDX; the declaration in gfx.h is
  * #pragma aux ... modify [eax ebx ecx edx], as for every hand-written
  * function called from C. Nothing sets EAX after the loops (AL holds the
- * last byte read), so there is no return value.
+ * last byte LODSB read: a command byte or the pixel of a fill), so there
+ * is no return value.
  *
  * Args (cdecl):
  *   src    -- linear address of the first command byte
@@ -607,7 +608,8 @@ void fd2_tile_blit_24x24_passthrough(uint32 src, uint32 dst, uint32 stride)
  * ESI, EDI and EBP and changes EAX, ECX and EDX; the declaration in gfx.h
  * is #pragma aux ... modify [eax ebx ecx edx], as for every hand-written
  * function called from C. Nothing sets EAX after the loops (AL holds the
- * last pixel, AH the tint offset), so there is no return value.
+ * last pixel written, or the command byte when the stream ends with a
+ * skip, and AH the tint offset), so there is no return value.
  *
  * Args (cdecl):
  *   rle_stream  -- linear address of the first command byte
@@ -1276,8 +1278,8 @@ void fd2_tile_blit_24x24_solid_color(uint32 src, uint32 dst,
  * for every hand-written function called from C. ECX is cleared once
  * (0x4DF5E) so that the runs counted in CL leave its upper bits 0; EAX
  * is never cleared and only AL is set. Nothing sets EAX after the loops
- * (AL holds the last command byte or pixel), so there is no return
- * value.
+ * (AL holds the last command byte, fill pixel or
+ * MENU_LIST_SCROLL_BG_COLOR, 0x4DFAD), so there is no return value.
  *
  * Args (cdecl):
  *   rle_stream -- linear address of the sprite
@@ -1670,9 +1672,10 @@ void fd2_tile_blit_24x24_with_remap_table(uint32 src, uint32 dst,
  *   - fd2_paint_char_sprite_at_world_pos @ 0x127E0 draws a battle map unit
  *     that has CHARFLAG_ACTED set this way (stride WORK_AREA_PITCH pushed
  *     at 0x12961) and the others with fd2_tile_blit_24x24_passthrough;
- *   - fd2_render_recruitment_select_screen @ 0x31E80 draws every portrait
- *     of the grid that is not picked this way (stride SCREEN_PITCH pushed
- *     at 0x31FEF) and the picked ones in full colour 3 rows lower.
+ *   - fd2_render_recruitment_select_screen @ 0x31E80 draws the map sprite
+ *     of every unit of the grid that is not picked this way (stride
+ *     SCREEN_PITCH pushed at 0x31FEF) and the picked ones in full colour 3
+ *     rows lower.
  *
  * The stream is a sequence of command bytes. Bits 7..6 hold the operation
  * and bits 5..0 the run length minus 1 (len = 1..64):
@@ -1711,7 +1714,8 @@ void fd2_tile_blit_24x24_with_remap_table(uint32 src, uint32 dst,
  * EBP and changes EAX, ECX and EDX; the declaration in gfx.h is
  * #pragma aux ... modify [eax ebx ecx edx], as for every hand-written
  * function called from C. Nothing sets EAX after the loops (AL holds the
- * last pixel, AH the ramp mask), so there is no return value.
+ * last command byte or pixel, AH the ramp mask), so there is no return
+ * value.
  *
  * Args (cdecl):
  *   src     -- linear address of the first command byte
@@ -1804,13 +1808,13 @@ extern void fd2_tile_blit_24x24_dimmed_grayscale_copy_skip(void);
     modify [eax ecx edx];
 
 #pragma aux fd2_tile_blit_24x24_dimmed_grayscale_fill = \
-    "GF1: mov bh,18h" \
-    "GF2: lodsb" \
+    "F1: mov bh,18h" \
+    "F2: lodsb" \
     "mov cl,al" \
     "shl cl,1" \
-    "db 72h,30h" /* JC GC1 */ \
+    "db 72h,30h" /* JC C1 */ \
     "shl cl,1" \
-    "jc GF3" \
+    "jc F3" \
     "shr cl,2" \
     "inc cl" \
     "sub bh,cl" \
@@ -1819,46 +1823,46 @@ extern void fd2_tile_blit_24x24_dimmed_grayscale_copy_skip(void);
     "add al,dl" \
     "rep stosb" \
     "or bh,bh" \
-    "jnz GF2" \
-    "db 0ebh,3eh" /* JMP GC4 */ \
-    "GF3: shr cl,2" \
+    "jnz F2" \
+    "db 0ebh,3eh" /* JMP C4 */ \
+    "F3: shr cl,2" \
     "inc cl" \
     "sub bh,cl" \
     "sub bh,cl" \
     "lodsb" \
     "and al,ah" \
     "add al,dl" \
-    "GF4: inc edi" \
+    "F4: inc edi" \
     "stosb" \
-    "loop GF4" \
+    "loop F4" \
     "or bh,bh" \
-    "jnz GF2" \
-    "db 0ebh,26h" /* JMP GC4 */ \
+    "jnz F2" \
+    "db 0ebh,26h" /* JMP C4 */ \
     modify [eax ecx edx];
 
 #pragma aux fd2_tile_blit_24x24_dimmed_grayscale_copy_skip = \
-    "GC1: shl cl,1" \
-    "jc GC3" \
+    "C1: shl cl,1" \
+    "jc C3" \
     "shr cl,2" \
     "inc cl" \
     "sub bh,cl" \
-    "GC2: lodsb" \
+    "C2: lodsb" \
     "and al,ah" \
     "add al,dl" \
     "stosb" \
-    "loop GC2" \
+    "loop C2" \
     "or bh,bh" \
-    "db 75h,0b2h" /* JNZ GF2 */ \
-    "db 0ebh,0dh" /* JMP GC4 */ \
-    "GC3: shr cl,2" \
+    "db 75h,0b2h" /* JNZ F2 */ \
+    "db 0ebh,0dh" /* JMP C4 */ \
+    "C3: shr cl,2" \
     "inc cl" \
     "add edi,ecx" \
     "sub bh,cl" \
     "or bh,bh" \
-    "db 75h,0a3h" /* JNZ GF2 */ \
-    "GC4: add edi,ebp" \
+    "db 75h,0a3h" /* JNZ F2 */ \
+    "C4: add edi,ebp" \
     "dec bl" \
-    "db 75h,9bh" /* JNZ GF1 */ \
+    "db 75h,9bh" /* JNZ F1 */ \
     "pop ebx" \
     "pop esi" \
     "pop edi" \

@@ -148,7 +148,8 @@ const uint8 data_fd2_chapter_combat_cinematic_default_terrain_table[30] = {
     3, 3, 3, 3, 3, 3, 3, 3, 0, 0, 0, 3, 0, 0
 };
 
-/* 0x525DC-0x52617 (60 bytes) is the initial value of fd2_play_game_ending_cinematic's local arrays top_form, bottom_form and duel_terrain. */
+/* 0x525DC-0x52617 (60 bytes) is the initial value of fd2_play_game_ending_cinematic's
+ * local arrays top_form, bottom_form and duel_terrain. */
 
 /* data_fd2_chapter_town_facility_x_table @ 0x52635
  *
@@ -163,8 +164,9 @@ const uint8 data_fd2_chapter_combat_cinematic_default_terrain_table[30] = {
  *   (0x2D031-0x2D053).
  * - The zoom into a facility (fd2_enter_town_facility) and back out
  *   (fd2_run_town_shop_menu, fd2_run_town_tavern_menu,
- *   fd2_run_town_church_menu) moves the point of the town screen that is shown in the middle between the screen centre and (x + 10, y): the
- *   offsets are x - 0x96 and y - 0x64, scaled by frame / 10 (0x2D1EB-0x2D227). */
+ *   fd2_run_town_church_menu) moves the point of the town screen that is shown in the
+ *   middle between the screen centre and (x + 10, y): the offsets are x - 0x96 and
+ *   y - 0x64, scaled by frame / 10 (0x2D1EB-0x2D227). */
 const uint8 data_fd2_chapter_town_facility_x_table[18] = {
     29,  41,  59, 154, 182,  10,
     90,  33,  53, 148, 222, 196,

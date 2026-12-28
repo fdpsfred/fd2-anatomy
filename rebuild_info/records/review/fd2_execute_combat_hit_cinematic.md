@@ -23,7 +23,7 @@
 | 000296d4-00029705 | src/anim/anicine.c:944-946 | 行為相同 | fd2_animate_bg_scroll_left_transition（0x29DED）參數 F+0xA4、F+0xAC、F+0xB8、F+0xB4、F+0xB0、[0x54107]，`ADD ESP,0x18`；`JMP 0x29708` |
 | 00029707-00029720 | src/anim/anicine.c:950-952 | 行為相同 | `INC EDI`；EDI 與 `frame_count`（[EBP] byte）有號 `JGE` 到 0x29B4C；EBX = EBP + `frame_offsets[pose]`；`CMP byte ptr [EBX+4],0` 為 0 跳到 0x297AC |
 | 00029726-0002975a | src/anim/anicine.c:953-958 | 行為相同 | `INC` F+0x64；EDX = F+0x64 × F+0x2C（有號 `IMUL`），`SAR EDX,0x1F`、`IDIV` F+0x60（有號除法）；F+0x58 = F+0x50 − 商；有號 `JGE` 不小於 0，否則 F+0x58 = 0；以 `MOV word ptr [EDX+0x40],AX` 寫防守方 `hp_current`（截成 uint16）。腳本模式下 F+0x50 是沒有寫入的槽，與原版相同 |
-| 0002975e-0002977a | src/anim/anicine.c:959-961 | 行為相同 | 腳本模式旗標為 0 時 fd2_flash_char_hit_sprite（0x2A289）參數 F+0xB4、F+0xA4，`ADD ESP,0x8` |
+| 0002975e-0002977a | src/anim/anicine.c:959-961 | 行為相同 | 腳本模式旗標為 0 時 fd2_render_mini_char_status_panel_by_team（0x2A289）參數 F+0xB4、F+0xA4，`ADD ESP,0x8` |
 | 0002977d-000297aa | src/anim/anicine.c:962-970 | 行為相同 | F+0x18（`miss_flag`）為 0：ESI = 5、F+0x74 = 0x21（`HIT_FLASH_SILHOUETTE_COLOR`），`sfx_index` 非 0 時推入 1、`sfx_index` 後跳到 0x297B9；非 0（未命中）而 `sfx_index` 非 0 時推入 1、0 後跳到 0x297B9 |
 | 000297ac-000297d0 | src/anim/anicine.c:971-975 | 行為相同 | 非命中姿勢的 `sfx_index` 非 0 時推入 1、`sfx_index`；共用的 0x297B9 推入 F+0xBC 呼叫 fd2_play_sfx_with_handle，`ADD ESP,0xC`；F+0x70 = 0（`subframe`），`JMP` 到 0x29A3C 的測試 |
 | 000297d5-000297f0 | src/anim/anicine.c:1001-1005 | 行為相同 | TEAM_ENEMY 的子畫格：`TEST byte ptr [EBX+7],1`（`ANIM_FRAME_FLAG_LAYER_ORDER`）為 0 時 fd2_blit_indexed_sprite 參數 EBP、EDI、F+0x7C（`workspace` + 0x3EA8）、0x190、−1 |

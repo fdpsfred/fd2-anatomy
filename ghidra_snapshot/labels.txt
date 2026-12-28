@@ -123,6 +123,8 @@
 00035c18 | Label | USER_DEFINED | primary | L_set_battle_anim_phase_to_1_alt_3
 00035c22 | Label | USER_DEFINED | primary | L_set_battle_anim_phase_to_1_alt_d
 000360dd | Label | USER_DEFINED | primary | L_chapter_event_handler_55_unref_sentinel_alt_5
+000360ff | Label | USER_DEFINED | primary | data_dllload_dll_size_cword_init_360ff
+00036103 | Label | USER_DEFINED | primary | data_dllload_dll_load_cword_init_36103
 000362a7 | Label | USER_DEFINED | primary | L_crt_dpmi_lock_region_alt_23
 00036ccf | Label | USER_DEFINED | primary | data_align_36ccf
 000375b7 | Label | USER_DEFINED | primary | data_align_375b7

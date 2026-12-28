@@ -48,8 +48,8 @@ S:0002b738:R	local_var	框架 −0x24 的 int32 區域變數：目前姿勢的�
 M:0002b73c:R	struct_field	`anim_frame.kind`	0002b73c, 0002b740, 0002b743	agent	等於 1 時扣 MP、閃爍施法者並視法術畫背景 【中性寫法】姿勢精靈資料塊 +0x4（uint8，姿勢種類，1 是施法畫格）	
 I:0002b740:1	named_const	`ANIM_FRAME_KIND_IMPACT`	0002b740, 0002b743	agent	【中性寫法】姿勢種類值 1：施法畫格；src/ 寫成字面值 1，沒有具名常數	
 S:0002b74a:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的角色索引	0002b749, 0002b74a, 0002b74e	agent	PUSH ESI 後 [ESP+0x38] 為入口 +4；以第 1 個參數傳給 fd2_deduct_caster_mp（施法者角色索引），ESI 是第 2 個參數（法術編號）	
-S:0002b756:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的角色索引	0002b756, 0002b75e	agent	ADD ESP,8 後 [ESP+0x34] 為入口 +4；以第 2 個參數傳給 fd2_flash_char_hit_sprite（單位編號）	
-S:0002b75a:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：列距 0x140 的背景緩衝區基底線性位址（src/ 的 dst_buf）	0002b75a, 0002b75e	agent	一次 PUSH 後 [ESP+0x4c] 為入口 +0x18；以第 1 個參數傳給 fd2_flash_char_hit_sprite（目的緩衝區）	
+S:0002b756:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的角色索引	0002b756, 0002b75e	agent	ADD ESP,8 後 [ESP+0x34] 為入口 +4；以第 2 個參數傳給 fd2_render_mini_char_status_panel_by_team（單位編號）	
+S:0002b75a:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：列距 0x140 的背景緩衝區基底線性位址（src/ 的 dst_buf）	0002b75a, 0002b75e	agent	一次 PUSH 後 [ESP+0x4c] 為入口 +0x18；以第 1 個參數傳給 fd2_render_mini_char_status_panel_by_team（目的緩衝區）	
 I:0002b766:1	named_const	`SPELL_STONE_BREAK`	0002b766, 0002b769	agent	法術編號 0～9 是攻擊法術 【中性寫法】法術編號 0xA（碎岩術）：有號小於它時畫背景圖與地形底座	
 I:0002b76b:1	named_const	`SPELL_SERAPH`	0002b76b, 0002b76e	agent	0xA～0x1F 跳過背景與閃光 【中性寫法】法術編號 0x20（熾天使，召喚類的起點）：有號 ≥ 它時畫背景圖與地形底座	
 I:0002b770:1	plain_value	色盤閃光持續的子畫格數 6	0002b770, 0002b83b, 0002b8da	agent	每個子畫格減 1，之後 6 個子畫格寫閃光色	

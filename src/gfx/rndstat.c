@@ -608,8 +608,9 @@ void fd2_render_decimal_number_to_buffer(uint32 dst, uint32 dst_pitch,
  * sign-extended (MOVSX); level and char_id are zero-extended.
  *
  * Callers: fd2_wait_input_with_status_panel_repaint (the panel of the
- * selected unit while waiting for input) and fd2_flash_char_hit_sprite (the
- * panel of a unit that is hit).
+ * selected unit while waiting for input) and
+ * fd2_render_mini_char_status_panel_by_team (the panels of the units in a
+ * combat or spell cinematic).
  *
  * Cdecl, 3 stack params; void return. The binary's __CHK(0x44) stack-probe
  * prologue is compiler-generated and omitted here; its return jumps to the

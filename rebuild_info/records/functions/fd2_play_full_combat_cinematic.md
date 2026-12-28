@@ -3,8 +3,8 @@
 判斷者：agent
 
 ## 參數
-- 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫，本函式以不帶位元組數的 RET 返回、不清除參數）：攻擊方單位的 `runtime_char` 陣列索引，乘 0x50 得攻擊方紀錄 ESI（讀 +0x06 `team`、+0x07 `form_id`），並傳給 fd2_flash_char_hit_sprite、fd2_check_can_counter_attack 的第 1 個參數、fd2_play_char_intro_slide_in_anim 的第 1 個參數，以及 fd2_execute_combat_hit_cinematic（第一輪當第 1 個參數、反擊輪當第 2 個參數）。依據：00028aaf, 00028ade, 00028b51, 00028ce2, 00028cf3, 00028e72, 00028e96, 00028ed8, 00029116
-- 第 2 個堆疊參數（入口 ESP +8）：防守方單位的 `runtime_char` 陣列索引，乘 0x50 得防守方紀錄（讀 +0x07 `form_id`），並傳給 fd2_check_can_counter_attack 的第 2 個參數、非接近段時的 fd2_flash_char_hit_sprite，以及 fd2_execute_combat_hit_cinematic（第一輪當第 2 個參數、反擊輪當第 1 個參數）。依據：00028ac6, 00028ad6, 00028cef, 00028d5d, 00028e92, 00028edc, 00028f13
+- 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫，本函式以不帶位元組數的 RET 返回、不清除參數）：攻擊方單位的 `runtime_char` 陣列索引，乘 0x50 得攻擊方紀錄 ESI（讀 +0x06 `team`、+0x07 `form_id`），並傳給 fd2_render_mini_char_status_panel_by_team、fd2_check_can_counter_attack 的第 1 個參數、fd2_play_char_intro_slide_in_anim 的第 1 個參數，以及 fd2_execute_combat_hit_cinematic（第一輪當第 1 個參數、反擊輪當第 2 個參數）。依據：00028aaf, 00028ade, 00028b51, 00028ce2, 00028cf3, 00028e72, 00028e96, 00028ed8, 00029116
+- 第 2 個堆疊參數（入口 ESP +8）：防守方單位的 `runtime_char` 陣列索引，乘 0x50 得防守方紀錄（讀 +0x07 `form_id`），並傳給 fd2_check_can_counter_attack 的第 2 個參數、非接近段時的 fd2_render_mini_char_status_panel_by_team，以及 fd2_execute_combat_hit_cinematic（第一輪當第 2 個參數、反擊輪當第 1 個參數）。依據：00028ac6, 00028ad6, 00028cef, 00028d5d, 00028e92, 00028edc, 00028f13
 - 沒有回傳值：返回前最後一次寫 EAX 的是 callee 呼叫（fd2_play_palette_fade_in 或 free 等），本函式沒有設定結果。依據：0002910a, 0002910f-00029116
 
 ## 手寫組語函式

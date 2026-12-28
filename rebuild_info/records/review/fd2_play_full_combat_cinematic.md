@@ -14,9 +14,9 @@
 | 00028c15-00028c3c | src/anim/anicine.c:469-476 | 行為相同 | 0x540FF 非 0 時 spotlight_terrain 與 EAX 都取它的值；攻擊方 form 等於 0x1A、0x36 或防守方 form 等於 0x37 時 EAX 改為 3（`TAI_EMPTY`） |
 | 00028c41-00028cb4 | src/anim/anicine.c:478-489 | 行為相同 | fd2_load_dat_resource（cdecl 三參數，0xC 清除）：TAI.DAT（0x52393）以 platform_idx、舊緩衝區 platform（0）；FIGANI.DAT（0x52388）防守方 form×3、攻擊方 form×3、攻擊方 form×3+1（×3 為 `SHL 2` 後 `SUB`，+1 為 `INC EBX`），舊緩衝區各是自己的變數（0）；回傳寫回各變數；攻擊姿勢表 +1 byte（`lead_in_scene`，MOVZX）存 dword |
 | 00028cb8-00028cd4 | src/anim/anicine.c:490-495 | 行為相同 | fd2_play_palette_fade_to_black；BG.DAT（0x52381）以 spotlight_terrain、舊緩衝區 0x54107（0）載入，回傳寫 0x54107 |
-| 00028cd9-00028cec | src/anim/anicine.c:496-498 | 行為相同 | 0x540FF 為 0 時 fd2_flash_char_hit_sprite(EBP, 攻擊方索引)，cdecl 8 清除 |
+| 00028cd9-00028cec | src/anim/anicine.c:496-498 | 行為相同 | 0x540FF 為 0 時 fd2_render_mini_char_status_panel_by_team(EBP, 攻擊方索引)，cdecl 8 清除 |
 | 00028cef-00028d2b | src/anim/anicine.c:499-504 | 行為相同 | fd2_check_can_counter_attack(攻擊方, 防守方) 等於 1，或 0x540FF 非 0 時，載入 FIGANI.DAT 防守方 form×3+1（舊緩衝區 defender_attack_sheet＝0），回傳寫回 |
-| 00028d2f-00028d6a | src/anim/anicine.c:506-512 | 行為相同 | lead_in_scene 為 0：fd2_rle_blit_sprite(0x54107, 0, 0x32, EBP, 0x140, −1)，cdecl 0x18 清除；0x540FF 為 0 時 fd2_flash_char_hit_sprite(EBP, 防守方索引)；之後跳到 0x28E35 |
+| 00028d2f-00028d6a | src/anim/anicine.c:506-512 | 行為相同 | lead_in_scene 為 0：fd2_rle_blit_sprite(0x54107, 0, 0x32, EBP, 0x140, −1)，cdecl 0x18 清除；0x540FF 為 0 時 fd2_render_mini_char_status_panel_by_team(EBP, 防守方索引)；之後跳到 0x28E35 |
 | 00028d6f-00028df8 | src/anim/anicine.c:513-533 | 行為相同 | lead_in_scene 非 0：0x54103 與 0x5410B/0F/13 寫 0；BG.DAT 以 other_terrain、舊緩衝區常數 0 載入寫 0x54103；三個圖層以資源 0、1、2、舊緩衝區為各自的全域（0）載入寫回 |
 | 00028dfd-00028e32 | src/anim/anicine.c:534-544 | 行為相同 | 攻擊方 `team` 為 0 時交換 0x54107 與 0x54103（EAX 讀 0x54107、EDX 讀 0x54103 再交叉寫回）；fd2_rle_blit_sprite(0x54103, 0, 0x32, EBP, 0x140, −1) |
 | 00028e35-00028e5b | src/anim/anicine.c:546-551 | 行為相同 | 0x540FF 為 0 時 fd2_load_figani_sfx_bank(攻擊姿勢表) 寫 0x54117、fd2_load_figani_sfx_bank(防守方攻擊姿勢表) 寫 0x5411B；腳本模式不寫，兩者保留先前呼叫留下的值 |

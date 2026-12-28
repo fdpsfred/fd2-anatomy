@@ -1344,8 +1344,6 @@ enum /fd2/gfx/battle_view_tiles | size=0x1
 enum /fd2/gfx/cast_anim_blaze_layout | size=0x1
     CAST_ANIM_BLAZE_FRAME_COUNT = 0xf
     CAST_ANIM_BLAZE_SLOT_COUNT = 0x8
-enum /fd2/gfx/chapter_palette_anim | size=0x1
-    CHAPTER_PALETTE_ANIM_PHASE_COUNT = 0x4
 enum /fd2/gfx/char_sprite_layout | size=0x1
     CHAR_SPRITE_FRAMES_PER_FACING = 0x3
 enum /fd2/gfx/char_sprite_paint_mode | size=0x4
@@ -1410,6 +1408,8 @@ struct /fd2/gfx/image_header | size=0x4 | align=0x1 | packing=disabled
     +0x002 | 0x2    | /ushort | height
 enum /fd2/gfx/inventory_grid_highlight | size=0x1
     INVENTORY_GRID_NO_HIGHLIGHT = 0xffffffffffffffff
+enum /fd2/gfx/map_anim_phase | size=0x1
+    MAP_ANIM_PHASE_COUNT = 0x4
 enum /fd2/gfx/money_digit_geometry | size=0x1
     MONEY_DIGIT_HEIGHT = 0x9
     MONEY_DIGIT_WIDTH = 0x6

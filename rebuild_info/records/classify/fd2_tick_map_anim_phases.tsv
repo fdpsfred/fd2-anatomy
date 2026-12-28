@@ -4,9 +4,9 @@ M:0001298c:R	global	`BIOS_TICK_WORD`	00012987,0001298c,0001298f	agent	位址是�
 I:00012995:1	named_const	`4`	0001298f,00012995,00012998	agent	時序規則數值：CMP EAX,4 後 JG 跳到 0x129AC 的前進路徑，差值等於 4 時不前進，所以實際間隔是 5 個 tick 【中性寫法】環境調色盤動畫的 tick 間隔門檻 4：tick 差值大於 4（至少 5 個 tick）才前進一個階段，src/ 寫作字面 4	
 I:0001299a:1	named_const	`BIOS_TICK_WORD`	0001299a,0001299f	agent	硬體位址：差值不大於 4 時再載入一次，由 0x1299F 的 MOVSX 以 word 讀取 【中性寫法】BIOS 資料區計時器 tick 計數的線性位址 0x46C，src/ 以 `BIOS_TICK_WORD` 讀同一位址的 word	
 M:0001299f:R	global	`BIOS_TICK_WORD`	0001299a,0001299f,000129a2,000129a8,000129aa	agent	第二次讀取 tick 並重新減去 latch，TEST/JGE 判斷差值是否為負（tick 在午夜歸零或 word 回繞時），負值也走前進路徑；asm 重讀 tick 而不是沿用 0x1298C 的差值，src/ 的兩個判斷各寫一次讀取 【中性寫法】BIOS 資料區 0x46C 計時器 tick 計數的低 16 bit word（以 MOVSX 有號延伸成 int32）	
-I:000129b2:1	named_const	`CHAPTER_PALETTE_ANIM_PHASE_COUNT`	000129ac,000129b2,000129b9,000129bb	agent	INC 後與 4 比較，相等時歸零，值只會在 0..3；等於動畫階段的個數 【中性寫法】環境調色盤動畫的階段數 4：`data_fd2_graphics_ambient_anim_phase` 循環 0..3 的上界	
+I:000129b2:1	named_const	`MAP_ANIM_PHASE_COUNT`	000129ac,000129b2,000129b9,000129bb	agent	INC 後與 4 比較，相等時歸零，值只會在 0..3；等於動畫階段的個數 【中性寫法】環境調色盤動畫的階段數 4：`data_fd2_graphics_ambient_anim_phase` 循環 0..3 的上界	
 I:000129bb:1	plain_value	0：`data_fd2_graphics_ambient_anim_phase` 回到第 0 階段	000129b2,000129b9,000129bb	agent	階段索引達到 4 時寫回 0 的歸零值	
 I:000129c5:1	named_const	`BIOS_TICK_WORD`	000129c5,000129ca	agent	硬體位址：前進路徑的最後再載入一次，由 0x129CA 的 MOVSX 以 word 讀取 【中性寫法】BIOS 資料區計時器 tick 計數的線性位址 0x46C，src/ 以 `BIOS_TICK_WORD` 讀同一位址的 word	
 M:000129ca:R	global	`BIOS_TICK_WORD`	000129c5,000129ca,000129cd	agent	第三次讀取 tick，有號延伸後寫入 `data_fd2_graphics_ambient_anim_tick_latch`（0x53C0F）作為下一次比較的基準 【中性寫法】BIOS 資料區 0x46C 計時器 tick 計數的低 16 bit word（以 MOVSX 有號延伸成 int32）	
-I:000129d8:1	named_const	`CHAPTER_PALETTE_ANIM_PHASE_COUNT`	000129d2,000129d8,000129df,000129e1	agent	每次呼叫都 INC 後與 4 比較，相等時歸零，值只會在 0..3；等於動畫階段的個數 【中性寫法】章節步行動畫替代調色盤的階段數 4：`data_fd2_graphics_walk_anim_phase` 循環 0..3 的上界	
+I:000129d8:1	named_const	`MAP_ANIM_PHASE_COUNT`	000129d2,000129d8,000129df,000129e1	agent	每次呼叫都 INC 後與 4 比較，相等時歸零，值只會在 0..3；等於動畫階段的個數 【中性寫法】章節步行動畫替代調色盤的階段數 4：`data_fd2_graphics_walk_anim_phase` 循環 0..3 的上界	
 I:000129e1:1	plain_value	0：`data_fd2_graphics_walk_anim_phase` 回到第 0 階段	000129d8,000129df,000129e1	agent	階段索引達到 4 時寫回 0 的歸零值	

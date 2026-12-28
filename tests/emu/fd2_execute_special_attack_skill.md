@@ -27,7 +27,7 @@ stub fd2_animate_bg_scroll_right_transition
 stub fd2_blit_indexed_sprite
 stub fd2_blit_rectangle
 stub fd2_composite_battle_frame
-stub fd2_flash_char_hit_sprite
+stub fd2_render_mini_char_status_panel_by_team
 stub fd2_load_figani_sfx_bank
 stub fd2_play_char_intro_slide_in_anim
 stub fd2_play_figani_animation_loop

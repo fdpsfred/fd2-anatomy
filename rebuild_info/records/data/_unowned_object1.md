@@ -5,7 +5,7 @@
 
 ## 設計
 
-本單位是程式碼物件 .object1（0x10000～0x4EBD8）內不屬於任何資料物件的零散項目：118 個標籤、1 個沒有名稱的位址、25 筆沒有 fixup 支持的引用與 1 個資料定義缺陷。範圍內沒有 src/ 的全域，也沒有候選紀錄，所以本單位不新增任何型別、常數或 src/ 宣告，只決定每個 Ghidra 項目的去留。全部項目分成下列幾類，每一類的判斷都逐項讀過 asm 或資料 byte。
+本單位是程式碼物件 .object1（0x10000～0x4EBD8）內不屬於任何資料物件的零散項目：120 個標籤、1 個沒有名稱的位址、25 筆沒有 fixup 支持的引用與 1 個資料定義缺陷。範圍內沒有 src/ 的全域，也沒有候選紀錄，所以本單位不新增任何型別、常數或 src/ 宣告，只決定每個 Ghidra 項目的去留。全部項目分成下列幾類，每一類的判斷都逐項讀過 asm 或資料 byte。
 
 ### 1. `LE_PAGE_n`（42 個）：刪除
 
@@ -29,6 +29,8 @@
 
 Ghidra 的 switch 分析替 AIL 跳躍表產生的 `switchdataD_00040344`、`switchdataD_0004180c`（來源 ANALYSIS、在 `switchD_…` namespace 內）也歸為外部：它們由分析自動產生，刪除後重新分析會再出現。
 
+另有兩筆標籤對應 src/：音效程式庫的支援模組 `DLLLOAD.C` 以 flat 記憶體模型編譯，區域陣列 `cword` 的兩份初值（0x360FF、0x36103）因此放在程式碼段、第一個函式之前。
+
 ### 4. 沒有 fixup 支持的引用（25 筆）
 
 判斷準則：運算元是數值、不是位址的，刪除；Ghidra 依暫存器的某一個可能值推出、而且取代了指令 fixup 所指的表起點的，刪除並補回對表起點的引用；目標確實是該指令會存取的位址、而且指令 fixup 所指的表起點引用仍在的，保留。
@@ -44,11 +46,13 @@ Ghidra 的 switch 分析替 AIL 跳躍表產生的 `switchdataD_00040344`、`swi
 
 ## 型別、長度、邊界與依據
 
-本單位沒有 src/ 的型別。Ghidra 資料項目只改一處：
+本單位沒有 src/ 的型別。Ghidra 資料項目改三處：
 
 | 位址 | 現況 | 改成 | 依據 |
 | --- | --- | --- | --- |
 | 0x45120 | `uint[127]`（508 byte） | `uint[128]`（512 byte，到 0x4531F 為止） | 0x4562A `MOV EDX,0x7f`、0x45640 `MOV EDX,[EDX*4+0x45120]` 讀索引 127；0x45320 是 `AIL_internal_dpmi_lock_wave_synth` 的入口 |
+| 0x360FF | 誤反組譯成指令，沒有標籤 | `char[4]`，標籤 `data_dllload_dll_size_cword_init_360ff` | 0x3634D 以 dword 讀到 `DLL_size` 的框架；內容 `20 20 00 00`，不屬於任何函式 |
+| 0x36103 | 誤反組譯成指令，沒有標籤 | `char[4]`，標籤 `data_dllload_dll_load_cword_init_36103` | 0x3648B 以 dword 讀到 `DLL_load` 的框架；內容 `20 20 00 00`，在第一個函式 `DLL_read`（0x36107）之前 |
 
 LE page 位置的依據：FD2.LE 檔頭 +0x80（data pages offset）= 0xE548、page size 0x1000、object 1 的基底 0x10000、佔 page 1～63（`rebuild_info/link/le_layout.md` 的 object table 與本次直接讀 `fd2_game_files/FD2.LE` 檔頭所得相同）。
 
@@ -108,6 +112,8 @@ src/、tests/ 不需要任何修改；FD2.EXE 不變。Ghidra 的標籤刪除與
 | 00030548 | LE_PAGE_35 | 刪除 | | 00030545 |
 | 00031548 | LE_PAGE_36 | 刪除 | | 00031544 |
 | 00032548 | LE_PAGE_37 | 刪除 | | 00032547 |
+| 000360ff | data_dllload_dll_size_cword_init_360ff | 對應 | `DLL_size`（`src/ail/dllload.c`）的區域陣列 `cword` 的初值，4 byte `20 20 00 00` | 0003634d |
+| 00036103 | data_dllload_dll_load_cword_init_36103 | 對應 | `DLL_load`（`src/ail/dllload.c`）的區域陣列 `cword` 的初值，4 byte `20 20 00 00` | 0003648b |
 | 00036548 | LE_PAGE_41 | 刪除 | | 00036545 |
 | 00036ccf | data_align_36ccf | 外部 | 對齊空白：1 byte 00，在 fd2_ani_decoder_decode_frame_bytes 結尾與 0x36CD0 的 CRT 函式之間，沒有引用 | 00036ccf, 00036cd0 |
 | 00037548 | LE_PAGE_42 | 刪除 | | 00037547 |

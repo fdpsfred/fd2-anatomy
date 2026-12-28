@@ -104,9 +104,9 @@ S:0002a958:W	local_var	框架 −0x28（指標）：320×200 背景緩衝區指�
 I:0002a95f:0	named_const	`COMPOSITE_AREA_PITCH * 270`	0002a95f,0002a964,0002a96c	agent	malloc 的參數，回傳存在 ESI 全程當工作區基底 【中性寫法】合成工作區的 byte 數 0x2A300（列距 0x280 × 0x10E 列）；src/ 寫成字面值 0x2a300，沒有具名常數	
 I:0002a96e:0	named_const	`SCREEN_SIZE`	0002a96e,0002a976	agent	memset 的第 3 個參數（長度），目標是 EBX 的背景緩衝區 【中性寫法】320×200 一個畫面緩衝區的 byte 數 0xFA00；src/ 寫成字面值 64000，沒有具名常數	
 I:0002a973:0	plain_value	memset 的填入值 0	0002a973,0002a976	agent	清空背景緩衝區	
-S:0002a97e:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的 `runtime_char` 陣列索引	0002a97e,0002a986	agent	以第 2 個參數傳給 fd2_flash_char_hit_sprite	
+S:0002a97e:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的 `runtime_char` 陣列索引	0002a97e,0002a986	agent	以第 2 個參數傳給 fd2_render_mini_char_status_panel_by_team	
 S:0002a98e:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標單位索引 byte 陣列的位址	0002a98e,0002a995	agent	讀第 0 項	
-M:0002a995:R	array_elem	第 4 個參數指向的目標單位索引 byte 陣列第 0 項：第一個目標的 `runtime_char` 陣列索引	0002a995,0002a998,0002a99a	agent	零擴展後以第 2 個參數傳給 fd2_flash_char_hit_sprite	
+M:0002a995:R	array_elem	第 4 個參數指向的目標單位索引 byte 陣列第 0 項：第一個目標的 `runtime_char` 陣列索引	0002a995,0002a998,0002a99a	agent	零擴展後以第 2 個參數傳給 fd2_render_mini_char_status_panel_by_team	
 I:0002a9a2:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	0002a9a2,0002a9af	agent	callee 紀錄：0xFFFFFFFF 為原色複製 【中性寫法】fd2_rle_blit_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 0xffffffff，沒有具名常數	
 I:0002a9a4:0	named_const	`SCREEN_PITCH`	0002a9a4,0002a9af	agent	fd2_rle_blit_sprite 的第 5 個參數，目的是背景緩衝區 【中性寫法】320×200 緩衝區列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 I:0002a9aa:0	plain_value	BG.DAT 背景 RLE 圖像的目的 y 座標 0x32（第 50 列）	0002a9aa,0002a9af	agent	fd2_rle_blit_sprite 的第 3 個參數	
@@ -295,8 +295,8 @@ S:0002af02:R	local_var	框架 −0x44（指標）：目前目標的 `runtime_cha
 M:0002af09:W	struct_field	`runtime_char.hp_current`	0002aeda-0002af09	agent	寫入分段內插的 HP；命中次數等於分段數那一次寫的就是攻擊後 HP 【中性寫法】`runtime_char` +0x40（uint16，`hp_current`），元素為目前目標	
 S:0002af0d:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標單位索引 byte 陣列的位址	0002af0d,0002af14	agent	加上目前目標索引	
 S:0002af14:R	local_var	框架 −0x34（int32）：目前目標的索引	0002af14,0002af1b	agent	byte 陣列的索引	
-M:0002af1b:R	array_elem	第 4 個參數指向的目標單位索引 byte 陣列第「目前目標」項	0002af1b,0002af1e,0002af26	agent	零擴展後以第 2 個參數傳給 fd2_flash_char_hit_sprite	
-S:0002af1f:R	local_var	框架 −0x28（指標）：320×200 背景緩衝區指標	0002af1f,0002af26	agent	已推入 1 個 dword，[ESP+0x11C] 即框架 −0x28；fd2_flash_char_hit_sprite 的第 1 個參數	
+M:0002af1b:R	array_elem	第 4 個參數指向的目標單位索引 byte 陣列第「目前目標」項	0002af1b,0002af1e,0002af26	agent	零擴展後以第 2 個參數傳給 fd2_render_mini_char_status_panel_by_team	
+S:0002af1f:R	local_var	框架 −0x28（指標）：320×200 背景緩衝區指標	0002af1f,0002af26	agent	已推入 1 個 dword，[ESP+0x11C] 即框架 −0x28；fd2_render_mini_char_status_panel_by_team 的第 1 個參數	
 S:0002af2e:R	local_var	框架 −0x24（int32）：本目標的命中次數	0002af2e	agent	INC 讀改寫	
 S:0002af2e:W	local_var	框架 −0x24（int32）：本目標的命中次數	0002af2e	agent	INC 讀改寫	
 I:0002af35:1	plain_value	晃動索引歸 0（晃動從第一項重新開始）	0002af35	agent	命中旗標為 1 時執行	
@@ -341,8 +341,8 @@ S:0002b04b:R	local_var	框架 −0x2C（指標）：法術效果精靈表指標	
 S:0002b052:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的 `runtime_char` 陣列索引	0002b052,0002b059	agent	已推入 7 個 dword，[ESP+0x160] 即入口 +4；第 1 個參數；第 8 個參數是 0x2B02C 推入的 EBP（法術編號）	
 S:0002b061:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標單位索引 byte 陣列的位址	0002b061,0002b068	agent	加上目前目標索引	
 S:0002b068:R	local_var	框架 −0x34（int32）：目前目標的索引	0002b068,0002b06f	agent	byte 陣列索引	
-M:0002b06f:R	array_elem	第 4 個參數指向的目標單位索引 byte 陣列第「目前目標 +1」項（下一個目標）	0002b06f,0002b073,0002b07b	agent	零擴展後以第 2 個參數傳給 fd2_flash_char_hit_sprite	
-S:0002b074:R	local_var	框架 −0x28（指標）：320×200 背景緩衝區指標	0002b074,0002b07b	agent	已推入 1 個 dword，[ESP+0x11C] 即框架 −0x28；fd2_flash_char_hit_sprite 的第 1 個參數	
+M:0002b06f:R	array_elem	第 4 個參數指向的目標單位索引 byte 陣列第「目前目標 +1」項（下一個目標）	0002b06f,0002b073,0002b07b	agent	零擴展後以第 2 個參數傳給 fd2_render_mini_char_status_panel_by_team	
+S:0002b074:R	local_var	框架 −0x28（指標）：320×200 背景緩衝區指標	0002b074,0002b07b	agent	已推入 1 個 dword，[ESP+0x11C] 即框架 −0x28；fd2_render_mini_char_status_panel_by_team 的第 1 個參數	
 S:0002b083:R	local_var	框架 −0x34（int32）：目前目標的索引	0002b083	agent	INC 讀改寫	
 S:0002b083:W	local_var	框架 −0x34（int32）：目前目標的索引	0002b083	agent	INC 讀改寫	
 I:0002b08c:1	stride_part	`data_fd2_battle_spell_cast_cinematic_phase_handler_table` 每項 4 byte 的移位量 SHL 2	0002b08a,0002b08c,0002b0b9,0002b166	agent	EAX = 法術編號 ×4，0x2B0B9 與 0x2B166 以 [EAX+0x523B9] 取函式指標	
