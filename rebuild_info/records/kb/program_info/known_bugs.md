@@ -97,7 +97,7 @@ commit：e2bc24fa6
 | 第 30 章：還沒來的魔神都留在上方；再打倒一個魔神階段才繼續，但空魔神一定不會傳送到中央 | ghidra 0x35F79-0x35F8E fd2_chapter_event_handler_51__ch30_boss_defeat_pump；ghidra 0x35FF0-0x36083 fd2_chapter_event_handler_52__ch30_major_cinematic；data FDFIELD.DAT[88]+0x83-0x1D4 | 修改 | 原寫少一段對話與兩名機甲隊長。階段 1～3 才放機甲隊長，階段 4 只有對話與傳送空魔神；四個魔神都要親手打倒才到得了階段 4，所以少掉的一定是空魔神那一階段 |
 | 第 30 章的空魔神死於中毒時仍然過關 | ghidra 0x20BF5-0x20C6E fd2_chapter_30_post_action；ghidra 0x1A941-0x1A94D fd2_tick_status_effects_and_show_messages | 修改 | 原與第 7、10、23 章寫在同一句，容易與表中的魔神混淆 |
 
-## L168-183 10:c62e97cd4121
+## L168-183 10:cbb0cf005a29
 
 commit：ff7ee21ca
 
@@ -108,7 +108,7 @@ commit：ff7ee21ca
 | 震動時多畫一列，不檢查是否在地圖內 | ghidra 0x24B5D-0x24B7D fd2_animate_screen_shake；ghidra 0x12199-0x121B3 fd2_composite_battle_tile_map；src src/anim/aniui.c:107-128 fd2_animate_screen_shake | 修改 | 新增；原文沒有 |
 | 地圖高 64 格，圖磚 384 張 | data FDFIELD.DAT[84]；data FDSHAP.DAT[56]；run 讀第 84 筆的開頭：寬 31、高 64，讀第 56 筆的圖片位移表：384 項，圖磚組編號 0x1C 取自 FDFIELD.DAT 第 85 筆的第一個 byte | 修改 | 新增；原文沒有 |
 | 地圖資料之後是戰場單位陣列，索爾 +0x28 的欄位被當成第 457 號圖磚，查到的位址在記憶體之外 | run 讀原版執行時的快照：單位陣列的位址比地圖資料多 7944 bytes（地圖 7940 bytes 加 4 bytes 的區塊標頭），由戰場存檔載入與由城鎮進度開戰都相同，第 64 列 x 11 的 4 bytes 就是單位 0 的 +0x28～+0x2B，編號是 0x1C9，查到的位址是 0x6389EA7D；run 停住時的 ESI 從 0x638A0729 起一路增加；ghidra 0x121EC-0x121F8 fd2_composite_battle_tile_map；ghidra 0x112A5-0x1144C fd2_init_runtime_char_from_base_growth；run 解開 tests/saves/ 的 30 個戰場存檔與 8 個城鎮存檔，索爾 +0x28～+0x30 的值都相同 | 修改 | 新增；原文沒有。加入隊伍的函式不寫這個欄位 |
-| 0xFF 解讀成把底下的 64 點換色，剩餘點數不會歸零，迴圈不結束並改寫後面的記憶體 | ghidra 0x4DCC6-0x4DD50 fd2_tile_blit_24x24_remap；run 停住時的快照：EDI 從工作區之後一路增加，工作區後面的堆積區塊標頭已經損壞；run 計算：剩餘點數是 1 byte（BH），從 24 每次減 64，只會是 24、216、152、88 | 修改 | 新增；原文沒有 |
+| 實測用的 DOSBox-X 從不存在的記憶體讀到 0xFF；0xFF 解讀成把底下的 64 點換色，剩餘點數不會歸零，迴圈不結束並改寫後面的記憶體 | ghidra 0x4DCC6-0x4DD50 fd2_tile_blit_24x24_remap；run 停住時的快照：EDI 從工作區之後一路增加，工作區後面的堆積區塊標頭已經損壞；run 計算：剩餘點數是 1 byte（BH），從 24 每次減 64，只會是 24、216、152、88 | 修改 | 新增；原文沒有 |
 | 結尾演完之前不能存檔；悠妮陣亡就戰敗 | src src/field/chend2.c:1059-1124 fd2_chapter_29_end；ghidra 0x20B72-0x20BF4 fd2_chapter_29_post_action | 修改 | 新增；原文沒有。戰敗的判定寫在過關之後，會蓋過它 |
 | 出發點走得到最下面兩列，從 (15,21) 走回 y 62 至少要 44 點移動力 | data FDFIELD.DAT[84]；data FDSHAP.DAT[57]；repo assets/tables/movement_cost.md；run 以一般職業的移動花費在地圖上算最短路徑：到 (14,62) 與 (16,62) 都是 44，y 63 的 x 12～18 也走得到，不計單位阻擋 | 修改 | 新增；原文沒有。開場她在 (15,60) |
 | 實機讀取不存在的記憶體沒有驗證 | run 以模擬器執行 fd2_composite_battle_tile_map，記憶體之外讀到 0 時正常返回，讀到 0xFF 時不返回 | 修改 | 新增；原文沒有 |
