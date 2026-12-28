@@ -9,7 +9,7 @@ Ghidra 專案本身不進版控；它的分析成果（函式與簽章、呼叫�
 
 ## Consequences
 
-- 「src/、知識庫、Ghidra 保持同步」變成可驗證：一次 commit 的 diff 同時涵蓋三者的變化；只讀 Ghidra 的工作可以用「快照不變」證明沒有改到快照涵蓋的內容（不含的項目見 `tools/ghidra_snapshot/_index.md`）。
+- 「src/、知識庫、Ghidra 保持同步」變成可驗證：一次 commit 的 diff 同時涵蓋三者的變化；只讀 Ghidra 的工作可以用「快照不變」證明沒有改到 Ghidra。
 - 匯出的是整個程式的狀態，所以同一時間只能有一個 agent 修改 Ghidra 並匯出；平行作業中的 Ghidra 修改要排成佇列。
 - 快照不是資料庫本身，不能直接載回成 Ghidra 專案，只能依快照重建分析成果。
 - 每次改過 Ghidra 的 commit 多一道匯出步驟，快照檔會產生大量 diff；這是為了可追溯性接受的成本。
