@@ -35,13 +35,16 @@ commit：3d0dad371
 | `same` 的欄位順序，每個記號一行 | repo tools/func_io/func_io.py:185-192,428-433；run `parse_spec` 拒絕重複的記號 | 保留 | |
 | `maxsteps` 是每次呼叫的上限，預設 20000000 | repo tools/func_io/func_io.py:115,224-225,284-286,513；repo tools/func_io/FuncIo.java:302-318；run 以 FuncIo.java 把上限設為 80，同一案例呼叫三次各 52 步的函式，三次都正常返回，重複 50 次的 `REP STOSB` 函式共 55 步 | 修改 | 補上 `log` 的驅動呼叫也用這個上限，以及 REP 每次重複算一步 |
 
-## L22-28 6:4fe5e209195b
+## L22-28 6:e0bb6198e0a1
+
+commit：371b556d4
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | `log` 是原版快照上的驅動呼叫，可寫多行 | repo tools/func_io/func_io.py:148-153,280-298 | 保留 | |
 | `from` 的每個不同呼叫是一個案例，一個函式一行，三種參數處理，每個參數都要列 | repo tools/func_io/func_io.py:154-165,316-342；run 以原版 CH02 顯示移動範圍快照跑 `battle_frame_blits.md` 的 `log`，記到 128 次呼叫，去掉重複並加上變體後是 96 個案例 | 保留 | |
 | `vary` 只能用在 `value` 參數，從 0 起算，每個值各跑一次 | repo tools/func_io/func_io.py:166-169,237-242,344-347；run 同上，每個 `fd2_rle_blit_sprite` 案例都多出 `arg5` 的兩個變體 | 保留 | |
+| 驅動呼叫一次都沒有呼叫到的 `from` 函式被拒絕 | repo tools/func_io/func_io.py；run `test_func_io.py` 的 SpecTest.test_a_from_function_the_drivers_never_call_is_refused 通過：紀錄中三個函式有兩個沒有呼叫時被拒絕，訊息列出這兩個，三個都有呼叫時照常產生案例 | 修改 | 工具原本不報錯，文件寫的是要從報告確認；改成工具拒絕 |
 
 ## L30-43 13:61db2582d62c
 
@@ -79,19 +82,13 @@ commit：61a35d758
 | --- | --- | --- | --- |
 | 路徑相對 repo 根目錄，遊戲檔取自主工作目錄或 `FD2_GAME_DIR` | repo tools/shared_cache/shared_cache.py:99-118；repo tools/func_io/func_io.py:354,374 | 修改 | 原來沒寫這個環境變數 |
 
-## L48-48 1:1aef1551c472
-
-| 說法 | 證據 | 結論 | 說明 |
-| --- | --- | --- | --- |
-| 沒有被呼叫到的 `from` 函式不會有案例，也不報錯 | repo tools/func_io/func_io.py:295-298,326-347,761-762；run 把 `battle_frame_blits.md` 紀錄中一個函式的呼叫清空再產生案例，只剩另外兩個函式的案例，沒有錯誤 | 修改 | 新增；不知道這點會誤以為每個 `from` 函式都驗過 |
-
-## L49-49 1:98790fa2743b
+## L48-48 1:98790fa2743b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 案例名稱與去除重複 | repo tools/func_io/func_io.py:313-347；run 產生的名稱是 `fd2_rle_blit_sprite#0:arg5=45`、`fd2_rle_blit_sprite#0:arg5=312`，規格寫的是 0x45、0x312 | 修改 | 補上 k 從 0 起算、值是不帶 `0x` 的十六進位；去除重複也包括變體，比的是參數與緩衝區內容 |
 
-## L53-53 1:29f05d0d0598
+## L52-52 1:29f05d0d0598
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -99,7 +96,7 @@ commit：61a35d758
 | 不屬於任何符號，不保證兩邊相同 | repo tools/func_io/func_io.py:443-457；run 對三邊的 CH01 待命快照取 0x46C 與 0x41A，都沒有名稱，tick 三邊都不同，兩個鍵盤指標三邊相同 | 修改 | 原寫兩邊不會相同；實際的快照中鍵盤指標就相同 |
 | 沒有寫就讀到會失敗；兩次呼叫之間可以換值；寫入以位址與值比對 | repo tools/func_io/func_io.py:366-369,463-471,709-724；run 以 FuncIo.java 執行：沒寫時 4 bytes 列為讀入，寫了就沒有，兩次呼叫各讀到各自的值，函式寫入 0x41C 的 bytes 有紀錄 | 保留 | |
 
-## L57-57 1:1abe2b0ea154
+## L56-56 1:1abe2b0ea154
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -107,14 +104,14 @@ commit：61a35d758
 | 例子：計時器推進的畫格計數與上一次的 tick | repo tests/func_io/palette_cycle_anim.md；src src/gfx/palette.c:222-240 | 保留 | |
 | 什麼時候該用、值怎麼選 | repo tests/func_io/_index.md | 改成連結 | 原來在這裡重述值要是遊戲會出現的、要附 asm 理由；正本已有完整規定 |
 
-## L61-61 1:533b5198637c
+## L60-60 1:533b5198637c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 過場腳本在原版逐段有標籤，在 src/ 是一個 static 陣列 | ghidra 0x62980 data_fd2_chapter_cutscene_event_script_000；ghidra 0x6299B data_fd2_chapter_cutscene_event_script_001；src src/table/chtab3.c:101 cutscene_event_script_data | 保留 | |
 | 指進這段的回傳值與 `pointer` 欄位換成 `&same:記號+位移` | repo tools/func_io/func_io.py:435-441,478,634-635；run 對三邊的 CH01 待命快照把指標表 106 個元素換成記號，三邊完全相同（例如 `&same:script+1b`），不用 `same` 時三邊各不相同 | 保留 | |
 
-## L63-65 3:56cae970aa09
+## L62-64 3:56cae970aa09
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -122,7 +119,7 @@ commit：61a35d758
 | 執行前逐 byte 核對，不同就拒絕 | repo tools/func_io/func_io.py:602-619,759；run 在三邊的快照上核對 `cutscene_event_script.md` 的宣告，通過，重建版位移改成 +1 時被拒絕，指出第一個不同的位移 | 保留 | |
 | 只改指標的記號，讀寫資料本身照各邊的名稱歸類 | repo tools/func_io/func_io.py:443-471；run 同一段資料的第 27 個 byte，原版歸為 `data_fd2_chapter_cutscene_event_script_001`，`c` 邊歸為檔案層級的 static | 保留 | |
 
-## L67-67 1:14f3761441d5
+## L66-66 1:14f3761441d5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

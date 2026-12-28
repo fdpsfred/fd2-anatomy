@@ -327,6 +327,10 @@ def build_cases(spec: Spec, snap: T.Snap, out_dir: Path, both: bool = False) -> 
 
     if spec.froms:
         logged = logged_calls(spec, snap, out_dir, both)
+        uncalled = [x.fn for x in spec.froms if not logged[x.fn]]
+        if uncalled:
+            raise ValueError("the log's driver calls never call the from function(s) %s"
+                             % ", ".join(uncalled))
         for x in spec.froms:
             k = 0
             for vals in logged[x.fn]:

@@ -27,6 +27,7 @@ import subprocess
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
@@ -412,6 +413,17 @@ class SpecTest(unittest.TestCase):
         steps = F.build_cases(s, None, TEST)[0].steps
         self.assertEqual(steps, [("load", BUF1, d[at[0]:at[1]]), ("call", "f", [BUF1 + 8]),
                                  ("load", BUF1, d[at[1]:at[2]]), ("call", "f", [BUF1])])
+
+    def test_a_from_function_the_drivers_never_call_is_refused(self):
+        s = F.parse_spec(spec_text("snapshot range 2\nlog drive\nfrom f value\nfrom g\nfrom h value\n"
+                                   "case own\ncall h 1"), "n")
+        # the log is the emulator's; here it says what the driver called
+        with mock.patch.object(F, "logged_calls", return_value={"f": [[7], [7]], "g": [[]], "h": [[2]]}):
+            self.assertEqual([c.name for c in F.build_cases(s, None, TEST)], ["f#0", "g#0", "h#0", "own"])
+        # one or more without a call: refused by name, although every other function has cases
+        with mock.patch.object(F, "logged_calls", return_value={"f": [[7]], "g": [], "h": []}):
+            with self.assertRaisesRegex(ValueError, r"never call.*\bg, h$"):
+                F.build_cases(s, None, TEST)
 
     def test_code_span_runs_to_the_end_of_the_last_page(self):
         class Code:
