@@ -3,14 +3,16 @@
 // saves. Step 5 of the CRT FidDb pipeline; see rebuild_info/crt/fid_match.md.
 //
 // Args (whitespace-separated, in order):
-//   manifestPath  - JSON manifest produced by build_manifest.py
-//                   (e.g. workspace/crt_fid_match/manifest.json)
+//   manifestPath  - JSON manifest written by build_dedup_dir.py
+//                   (e.g. workspace/crt_fid_match/dedup/manifest.json)
 //   destFolder    - Ghidra project folder (e.g. /watcom_libs)
 //   startIndex    - 0-based start index in manifest.modules[]
 //   endIndex      - exclusive end index
 //
-// Skips modules whose target DomainFile already exists, so it is safe to
-// re-run for partial / resumed batches.
+// The src of every module must be a file named <key>.obj (the manifest.json that
+// build_dedup_dir.py writes): the program keeps the name of the imported file, and
+// FidPopulate looks for <key>.obj. Modules already in the folder are skipped, so a
+// partial batch can be run again.
 
 import java.io.File;
 import java.nio.file.Files;
@@ -82,7 +84,7 @@ public class FidImportBatch extends GhidraScript {
             String key = m.get("key").getAsString();
             String src = m.get("src").getAsString();
 
-            if (existing.contains(key)) {
+            if (existing.contains(key + ".obj")) {
                 skipped++;
                 continue;
             }
@@ -122,15 +124,6 @@ public class FidImportBatch extends GhidraScript {
                     }
                 }
                 results.save(monitor);
-                // Rename the saved file to the manifest key.
-                it = results.iterator();
-                while (it.hasNext()) {
-                    Loaded<Program> ld = it.next();
-                    DomainFile df = ld.getSavedDomainFile();
-                    if (df != null && !df.getName().equals(key)) {
-                        try { df.setName(key); } catch (Throwable ignore) {}
-                    }
-                }
                 results.release(this);
                 imported++;
             } catch (Throwable t) {

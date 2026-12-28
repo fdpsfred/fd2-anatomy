@@ -51,14 +51,20 @@ commit：7658b2e1a
 | pairs.json 的格式，kind 與 notes 只會印出、可以省略 | repo tools/program_analysis/crt_callee_match/verify_pairs.py；ghidra 0x3D7F6 __get_errno_ptr；run 有省略 kind 與 notes 的配對，正常執行 | 修改 | 新增可以省略的說明；範例不變 |
 | fd2_bytes.json 的格式，範例的 6 byte 是 b8a4410500c3 | ghidra 0x3D7F6-0x3D7FB；repo tools/program_analysis/crt_callee_match/verify_pairs.py | 保留 | |
 
-## L86-91 5:ec12c4cce2d5
+## L86-89 3:5aa27c195597
+
+commit：3d0dad371
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 改過的 `.obj` 不再被認作 Easy OMF-386，4 byte 的 fixup 當成 2 byte；`__STK` 用原來的是 PASS，改過的是 FAIL(2) | repo tools/program_analysis/crt_callee_match/extract_obj_bytes.py；repo tools/program_analysis/crt_fid_match/omf_patch_segdef.py；ghidra 0x36CEA __STK；run 兩種 `.obj` 各執行一次 verify_pairs.py，結果如左，cstart 與 stk 改過後 fixup 寬度由 4 變成 2 | 修改 | 新增；原文以改過的資料夾當輸入，照做會得到錯誤的 FAIL |
-| FAIL 集中在 fixup 位置的後兩個 byte 時的檢查 | run 改過的 stk 不同的是第 12、24 個 byte，fixup 在第 10、22 個 byte | 修改 | 原寫「4-byte 區域」與「quirky 32-bit fix 可能漏 patch」；真正的原因是模組被改過 |
 | `--objs` 只寫模組名稱時取第一個符合的；找不到只印 NOT FOUND | repo tools/program_analysis/crt_callee_match/extract_obj_bytes.py；run `--objs cstart.obj` 取到 73721e07b4f4_cstart.obj，不是原版使用的 ec67ee7a9d15_cstart.obj，不存在的檔名印出 NOT FOUND，exit 0 | 修改 | 新增 |
 | 只列公開名稱；第一個公開名稱之前的內容以 `__static_pre_` 列出，另一支不列 | repo tools/program_analysis/crt_callee_match/extract_obj_bytes.py；repo tools/program_analysis/crt_callee_match/extract_obj_funcs.py；run `__static_pre___CHK` 對 0x36CD0 的 7 byte 是 PASS | 修改 | 新增；原文沒有寫限制 |
+
+## 刪除
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 不同的 byte 集中在 fixup 區域時，可能是 Easy OMF-386 的 fixup 寬度判斷錯誤 | repo tools/program_analysis/crt_callee_match/extract_obj_bytes.py；repo tools/program_analysis/crt_callee_match/test_extract_obj.py；run 改過的 stk 模組，`__STK` 與開頭的 7 byte 原來是 FAIL(2) 與 FAIL(1)，現在都是 PASS | 刪除 | 腳本改以 COMENT 的 80386 判斷 fixup 寬度，omf_patch_segdef.py 改過的 `.obj` 也讀得對，不必再避開 |
 
 ## 引用例外
 

@@ -1,7 +1,8 @@
-"""Audit: which CRT functions in crt_lookup_9.5a.json call non-CRT functions?
+"""Audit: which CRT functions in lookup_9.5a.json call non-CRT functions?
 
-Reads the post-rename Ghidra call graph (adjacency format) and the verified
-CRT lookup, then for each lookup entry inspects its callees and reports any
+Reads the Ghidra call graph (adjacency format, one "caller: callee, callee" per
+line, with or without an "@address" after each name) and
+rebuild_info/crt/lookup_9.5a.json, then for each lookup entry inspects its callees and reports any
 that are NOT also in the lookup. This catches:
 
 - CRT helpers missed by FidDb (small unmatched stubs called only by CRT) —
@@ -16,8 +17,8 @@ import re
 from collections import defaultdict
 from pathlib import Path
 
-LOOKUP = json.loads(Path("rebuild_info/crt/lookup_9.5a.json").read_text(encoding="utf-8"))
-_RAW_ADJ = Path("workspace/crt_fid_match/call_graph_adjacency_post_crt_rename.txt").read_text(encoding="utf-8")
+ADJACENCY = Path("workspace/crt_fid_match/call_graph_adjacency_post_crt_rename.txt")
+OUT = Path("workspace/crt_fid_match/crt_external_callees.json")
 
 
 def _unwrap_mcp_result(text: str) -> str:
@@ -31,36 +32,23 @@ def _unwrap_mcp_result(text: str) -> str:
     return text
 
 
-ADJ = _unwrap_mcp_result(_RAW_ADJ)
+def _name(entry: str) -> str:
+    """The name of "name@address" or "name"; a name may have an @ of its own (IF@COS)."""
+    return re.sub(r"@[0-9a-f]{8}$", "", entry.strip())
 
-# Build sets of CRT names (primary + aliases) and their addresses.
-crt_names = set()
-crt_addrs = set()
-for addr, e in LOOKUP["by_address"].items():
-    crt_addrs.add(addr.lower())
-    crt_names.add(e["name"])
-    for al in e.get("aliases", []):
-        crt_names.add(al)
-# 0x4d8ea was demoted to noop_stub_4d8ea_zero — not in lookup, but still in
-# binary. Plus 0x4d340 sibling JMP thunk. Track for completeness.
 
-# Parse adjacency: each line "caller: callee1, callee2, ..."
-adjacency: dict[str, list[str]] = {}
-for line in ADJ.splitlines():
-    line = line.strip()
-    if not line or ":" not in line:
-        continue
-    caller, callee_str = line.split(":", 1)
-    callees = [c.strip() for c in callee_str.split(",") if c.strip()]
-    adjacency[caller.strip()] = callees
+def parse_adjacency(text: str) -> dict[str, list[str]]:
+    """{caller: callees} of lines "caller: callee1, callee2, ..."."""
+    adjacency: dict[str, list[str]] = {}
+    for line in text.splitlines():
+        if ":" not in line:
+            continue
+        caller, callees = line.split(":", 1)
+        adjacency[_name(caller)] = [_name(c) for c in callees.split(",") if c.strip()]
+    return adjacency
 
-# For each CRT name, list its non-CRT callees.
-# A callee is "non-CRT" if its NAME is NOT in crt_names. We classify these
-# further using name patterns.
-# Bare Watcom C-RTL public symbols (no `__` / `crt_` prefix). Mirror of
-# `PUBLIC_CRT_SYMBOLS` in tools/program_analysis/build_call_graph.py, kept
-# inline (not imported) so classification rules don't silently shift when
-# the call-graph builder is touched.
+
+# Public C library names without a `__` or `crt_` prefix that may not be in the lookup.
 KNOWN_CRT_BARE_NAMES = {
     # heap
     "malloc", "free",
@@ -125,57 +113,67 @@ def classify(callee_name: str, hook_targets: set[str]) -> str:
     return "game"
 
 
-# Hooks where CRT is *expected* to call into game/user code (Watcom contract).
-HOOK_TARGETS = {
-    "fd2_main",  # __CMain calls user main (here renamed to fd2_main in FD2)
-}
+# Where the CRT is expected to call the program (Watcom contract): __CMain calls main.
+HOOK_TARGETS = {"main"}
 
 
-report = {}
-for caller_name, callees in adjacency.items():
-    if caller_name not in crt_names:
-        continue  # not a CRT function
-    non_crt = []
-    for c in callees:
-        if c in crt_names:
-            continue
-        non_crt.append({"callee": c, "class": classify(c, HOOK_TARGETS)})
-    if non_crt:
-        report[caller_name] = non_crt
+def main() -> None:
+    lookup = json.loads(Path("rebuild_info/crt/lookup_9.5a.json").read_text(encoding="utf-8"))
+    adjacency = parse_adjacency(_unwrap_mcp_result(ADJACENCY.read_text(encoding="utf-8")))
 
-# Summarize by class
-by_class = defaultdict(list)
-for caller, items in report.items():
-    for it in items:
-        by_class[it["class"]].append((caller, it["callee"]))
+    # A callee is "non-CRT" if its name is not among these (names and aliases of the lookup)
+    crt_names = set()
+    for e in lookup["by_address"].values():
+        crt_names |= {e["name"], *e.get("aliases", [])}
 
-# Output
-out = {
-    "lookup_size": len(LOOKUP["by_address"]),
-    "crt_callers_with_non_crt_callees": len(report),
-    "total_non_crt_call_edges": sum(len(v) for v in report.values()),
-    "by_class": {cls: sorted(set(items)) for cls, items in by_class.items()},
-    "by_caller": {k: report[k] for k in sorted(report.keys())},
-}
-out_path = Path("workspace/crt_fid_match/crt_external_callees.json")
-out_path.write_text(json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8")
+    report = {}
+    for caller_name, callees in adjacency.items():
+        if caller_name not in crt_names:
+            continue  # not a CRT function
+        non_crt = []
+        for c in callees:
+            if c in crt_names:
+                continue
+            non_crt.append({"callee": c, "class": classify(c, HOOK_TARGETS)})
+        if non_crt:
+            report[caller_name] = non_crt
 
-# Console summary
-print(f"Lookup CRT entries: {out['lookup_size']}")
-print(f"CRT functions with at least one non-CRT callee: {out['crt_callers_with_non_crt_callees']}")
-print(f"Total non-CRT call edges: {out['total_non_crt_call_edges']}")
-print()
-print("Breakdown by callee class:")
-for cls in sorted(by_class.keys()):
-    items = by_class[cls]
-    print(f"  {cls}: {len(items)} edges")
-    # Unique callees per class
-    callees = sorted({c for _, c in items})
-    print(f"    unique callees ({len(callees)}): {callees[:15]}{'...' if len(callees) > 15 else ''}")
-print()
-print("CRT callers with the most non-CRT callees:")
-ranked = sorted(report.items(), key=lambda kv: -len(kv[1]))[:10]
-for caller, items in ranked:
-    classes = ", ".join(f"{c['callee']}({c['class']})" for c in items[:5])
-    extra = f" ... +{len(items)-5} more" if len(items) > 5 else ""
-    print(f"  {caller} ({len(items)}): {classes}{extra}")
+    # Summarize by class
+    by_class = defaultdict(list)
+    for caller, items in report.items():
+        for it in items:
+            by_class[it["class"]].append((caller, it["callee"]))
+
+    # Output
+    out = {
+        "lookup_size": len(lookup["by_address"]),
+        "crt_callers_with_non_crt_callees": len(report),
+        "total_non_crt_call_edges": sum(len(v) for v in report.values()),
+        "by_class": {cls: sorted(set(items)) for cls, items in by_class.items()},
+        "by_caller": {k: report[k] for k in sorted(report.keys())},
+    }
+    OUT.write_text(json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8")
+
+    # Console summary
+    print(f"Lookup CRT entries: {out['lookup_size']}")
+    print(f"CRT functions with at least one non-CRT callee: {out['crt_callers_with_non_crt_callees']}")
+    print(f"Total non-CRT call edges: {out['total_non_crt_call_edges']}")
+    print()
+    print("Breakdown by callee class:")
+    for cls in sorted(by_class.keys()):
+        items = by_class[cls]
+        print(f"  {cls}: {len(items)} edges")
+        # Unique callees per class
+        callees = sorted({c for _, c in items})
+        print(f"    unique callees ({len(callees)}): {callees[:15]}{'...' if len(callees) > 15 else ''}")
+    print()
+    print("CRT callers with the most non-CRT callees:")
+    ranked = sorted(report.items(), key=lambda kv: -len(kv[1]))[:10]
+    for caller, items in ranked:
+        classes = ", ".join(f"{c['callee']}({c['class']})" for c in items[:5])
+        extra = f" ... +{len(items)-5} more" if len(items) > 5 else ""
+        print(f"  {caller} ({len(items)}): {classes}{extra}")
+
+
+if __name__ == "__main__":
+    main()

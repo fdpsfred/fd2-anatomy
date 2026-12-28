@@ -85,7 +85,5 @@ python tools/program_analysis/crt_callee_match/verify_pairs.py \
 
 ## 注意事項
 
-- **不要使用 `omf_patch_segdef.py` 改過的 `.obj`**。改過的模組不再被認作 Easy OMF-386，4 byte 的 fixup 會被當成 2 byte，相同的函式也會出現 `FAIL`。例如 `stk` 模組的 `__STK @ 0x36CEA`，用原來的 `.obj` 比對是 `PASS`，用改過的是 `FAIL(2)`。
-- 出現 `FAIL` 而不同的 byte 集中在 fixup 位置的後兩個 byte 時，先檢查是不是用了改過的 `.obj`。
 - `--objs` 要寫完整的檔名。只寫模組名稱（例如 `cstart.obj`）時會取第一個符合的檔案，而同名的模組可能有好幾個版本。找不到的檔名只印出 `NOT FOUND`，不會中止。
 - 只有公開名稱（PUBDEF）會列出，模組內部的名稱不會。程式碼區段第一個公開名稱之前的內容，`extract_obj_bytes.py` 以 `__static_pre_<第一個公開名稱>` 列出，可以寫在 `lib_func`；`extract_obj_funcs.py` 不列，所以 `candidates.md` 不會出現。

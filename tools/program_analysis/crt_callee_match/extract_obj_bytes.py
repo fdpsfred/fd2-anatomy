@@ -3,25 +3,35 @@ that should be wildcarded when comparing against linked binary.
 
 Output: JSON of {obj: {func_name: {offset, size, hex, fixups: [(pos, len)...]}}}
 where pos is the offset within the function (0..size) and len the bytes the
-linker rewrites there. The format, Easy OMF-386 ("quirky") included, is in
+linker rewrites there. The format, Easy OMF-386 included, is in
 rebuild_info/link/omf_386.md. Bytes of LIDATA records are not extracted.
-
-The .obj must not have been through omf_patch_segdef.py: a patched module no longer
-looks like Easy OMF-386, so its 4-byte type 5 fixups would be read as 2 bytes.
 """
 from __future__ import annotations
 import argparse, json, struct, sys
 from pathlib import Path
 
-from extract_obj_funcs import is_quirky, next_offsets, read_index
+from extract_obj_funcs import next_offsets, read_index
 
 # bytes a fixup rewrites, by location type; Easy OMF-386 gives types 5 and 6 another meaning
 WIDTH = {0: 1, 1: 2, 2: 2, 3: 4, 4: 1, 5: 2, 9: 4, 11: 6, 13: 4}
 WIDTH_EASY = {**WIDTH, 5: 4, 6: 6}
 
 
+def is_easy(data: bytes) -> bool:
+    """An Easy OMF-386 module: it has a COMENT of class 0xAA saying "80386". omf_patch_segdef.py
+    changes the record types of such a module and leaves the comment, and with it the meaning of
+    the location types."""
+    i = 0
+    while i + 3 <= len(data) and data[i] not in (0x8A, 0x8B):
+        end = i + 3 + int.from_bytes(data[i + 1:i + 3], "little")
+        if data[i] == 0x88 and data[i + 4:end - 1] == b"\xaa80386":
+            return True
+        i = end
+    return False
+
+
 def parse_obj(data: bytes) -> dict:
-    quirky = is_quirky(data)
+    easy = is_easy(data)
     lnames = [""]
     segments = [None]  # 1-based
     pubdefs = []  # list of {name, seg, offset}
@@ -53,7 +63,7 @@ def parse_obj(data: bytes) -> dict:
             A = (acbp >> 5) & 0x7
             if A == 0:
                 i += 3
-            seg_len_size = 4 if (rt == 0x99 or quirky) else 2
+            seg_len_size = 4 if (rt == 0x99 or easy) else 2
             if seg_len_size == 4:
                 seg_len = struct.unpack_from("<I", body, i)[0]; i += 4
             else:
@@ -75,7 +85,7 @@ def parse_obj(data: bytes) -> dict:
             base_seg, i = read_index(body, i)
             if base_seg == 0:
                 i += 2
-            off_size = 4 if (rt == 0x91 or quirky) else 2
+            off_size = 4 if (rt == 0x91 or easy) else 2
             while i < len(body):
                 ln = body[i]; i += 1
                 name = body[i : i + ln].decode("latin-1", errors="replace"); i += ln
@@ -89,7 +99,7 @@ def parse_obj(data: bytes) -> dict:
         elif rt in (0xA0, 0xA1):  # LEDATA / LEDATA32
             i = 0
             seg_idx, i = read_index(body, i)
-            data_off_size = 4 if (rt == 0xA1 or quirky) else 2
+            data_off_size = 4 if (rt == 0xA1 or easy) else 2
             if data_off_size == 4:
                 data_off = struct.unpack_from("<I", body, i)[0]; i += 4
             else:
@@ -130,7 +140,7 @@ def parse_obj(data: bytes) -> dict:
                 data_record_offset = ((first & 0x3) << 8) | body[i + 1]
                 fix_data = body[i + 2]
                 i += 3
-                width = (WIDTH_EASY if quirky else WIDTH).get(location_type)
+                width = (WIDTH_EASY if easy else WIDTH).get(location_type)
                 if width is None:
                     raise ValueError(f"FIXUPP location type {location_type}")
                 # frame method (top 4 bits of fix_data) and target method (bottom 4 bits ish)
@@ -149,7 +159,7 @@ def parse_obj(data: bytes) -> dict:
                     _, i = read_index(body, i)
                 # Skip displacement if P=0
                 if not P:
-                    i += 4 if (rt == 0x9D or quirky) else 2
+                    i += 4 if (rt == 0x9D or easy) else 2
                 # Record fixup position in last LEDATA's segment
                 if last_ledata_seg is not None:
                     abs_off = last_ledata_off + data_record_offset

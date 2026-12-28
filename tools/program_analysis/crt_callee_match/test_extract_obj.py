@@ -16,23 +16,10 @@ import extract_obj_bytes as eb  # noqa: E402
 import extract_obj_funcs as ef  # noqa: E402
 import omf  # noqa: E402
 import omf_patch_segdef as patch  # noqa: E402
+from omf_lib_extract import modules  # noqa: E402
 
 WATCOM = Path(os.environ.get("WATCOM") or Path.home() / "Documents/WATCOM_9.5_series/WATCOM_9.5a")
 DOS = WATCOM / "LIB386" / "DOS"
-
-
-def modules(path):
-    """[bytes] of the modules of an OMF library."""
-    b, page = omf._library(path)
-    out, at = [], page
-    while b[at] != 0xF1:
-        i = at
-        while b[i] not in (0x8A, 0x8B):
-            i += 3 + int.from_bytes(b[i + 1:i + 3], "little")
-        i += 3 + int.from_bytes(b[i + 1:i + 3], "little")
-        out.append(b[at:i])
-        at = -(-i // page) * page
-    return out
 
 
 def records(b):
@@ -57,7 +44,7 @@ class Extract(unittest.TestCase):
         """A 0x9D record has 4-byte target displacements; every fixup of the code is read."""
         seen = 0
         for b in modules(DOS / "EMU387.LIB") + modules(DOS.parent / "MATH387S.LIB"):
-            if eb.is_quirky(b):
+            if eb.is_easy(b):
                 continue
             o = omf._parse(b, "module", 0)[0]
             funcs = eb.parse_obj(b)["by_func"]
@@ -102,6 +89,19 @@ class Extract(unittest.TestCase):
                         self.assertEqual(off + size, min(later), name)
                     shared += sum((o, s) == (off, seg) for o, _, s in sizes.values()) > 1
         self.assertGreater(shared, 0)
+
+
+    def test_patched_modules_give_the_same_functions(self):
+        """omf_patch_segdef.py changes the record types of an Easy OMF-386 module, not what its
+        location types mean: type 5 stays 4 bytes wide."""
+        patched = 0
+        for lib in ("CLIB3S.LIB", "EMU387.LIB", "GRAPH.LIB"):
+            for b in modules(DOS / lib):
+                new, counts = patch.patch_obj(b)
+                if counts:
+                    self.assertEqual(eb.parse_obj(new), eb.parse_obj(b))
+                    patched += 1
+        self.assertGreater(patched, 50)
 
 
 class Patch(unittest.TestCase):

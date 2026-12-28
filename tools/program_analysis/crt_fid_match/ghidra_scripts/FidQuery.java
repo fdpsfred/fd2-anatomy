@@ -1,10 +1,12 @@
-// Queries one or more .fidb files against FD2.LE and writes match results
+// Queries one or more .fidb files against the current program and writes match results
 // to JSON. Uses reflection because FidQueryService is not in the exported API.
 //
 // Args:
 //   fidbDir   - directory containing watcom_<ver>.fidb files
 //   outDir    - directory to write per-version JSON results
-//   threshold - score threshold (e.g. "0" for all candidates, "14.6" default)
+//   threshold - score threshold (e.g. "0" for all candidates)
+//
+// Removes the user-added .fidb files from Ghidra and does not add them back.
 
 import java.io.File;
 import java.io.FileWriter;

@@ -7,14 +7,11 @@ Reads:
                                                 (primary input, hand-authored)
 
 Writes:
-  workspace/crt_fid_match/lookup_9.5a.json   - the final, verified lookup
-                                                (publish to rebuild_info/crt/
-                                                 manually when promoting to KB)
+  workspace/crt_fid_match/lookup_9.5a.json   - the lookup of the Function ID
+                                                matches
   workspace/crt_fid_match/verify_rejected_debug.md
-                                              - opt-in debug dump of rejected
-                                                entries (reject reasons are also
-                                                inline-logged to stderr +
-                                                lookup entry notes)
+                                              - debug dump of rejected
+                                                entries and their reasons
 
 Verification status assigned per entry:
 
@@ -25,7 +22,11 @@ Verification status assigned per entry:
                         observation; manual_verdict != "REJECT" required
 
 Entries with manual_verdict == "REJECT" in observations are dropped from the
-lookup; reject reason is logged to stderr and the dropped-entry debug dump.
+lookup; the reject reason is written only to the dropped-entry debug dump.
+A manual entry with no observation is kept.
+
+The output has no byte_match entries and no source_libs / source_summary /
+notes fields, so it cannot replace rebuild_info/crt/lookup_9.5a.json as it is.
 
 Tied candidates: if multiple candidates share the top score, every matched
 name is recorded as `aliases` and indexed in `by_name` to point back to the
@@ -72,8 +73,7 @@ def main() -> int:
                     default=Path("workspace/crt_fid_match/lookup_9.5a.json"))
     ap.add_argument("--out-rejected", type=Path,
                     default=Path("workspace/crt_fid_match/verify_rejected_debug.md"),
-                    help="Optional debug dump of rejected entries (workspace-only; reject reasons "
-                         "are inline-merged into stderr and lookup entry notes)")
+                    help="Debug dump of the rejected entries and their reasons")
     ap.add_argument("--source-json", type=str,
                     default="workspace/crt_fid_match/results/matches_9.5a.json")
     args = ap.parse_args()

@@ -1,26 +1,40 @@
-"""Watcom OMF library archive extractor — thin wrapper around `wlib -q -x`.
-
-Earlier this script was a from-scratch OMF library parser. That worked but was
-over-engineering: Watcom's own `wlib` ships with the toolchain, handles every
-Easy OMF-386 quirk (most importantly the 4-byte length field on type 0x98
-SEGDEF that pure-OMF parsers mis-read), and was verified byte-identical to the
-Python parser across 379/379 modules. Replaced with a wlib invocation.
+"""Cut a Watcom library (.LIB) into its modules (.obj), byte for byte.
 
 Usage:
-    python tools/program_analysis/crt_fid_match/omf_lib_extract.py --lib path/to/CLIB3R.LIB \
-        --out workspace/crt_fid_match/extracted/9.5c/CLIB3R
+    python tools/program_analysis/crt_fid_match/omf_lib_extract.py --lib path/to/CLIB3S.LIB \
+        --out workspace/crt_fid_match/extracted/9.5a/CLIB3S
 
-Requires `wlib.exe` (or `wlib`) on PATH. Open Watcom's bin* directory must be
-in PATH; the FD2 reverse-engineering setup already adds it.
+Only reads the library; no Watcom program runs. The library is a header page, the modules, each
+starting on a page boundary, and a 0xF1 record. A file is named after the module's THEADR record,
+which is a name or a source path: only its base name is used, in lower case.
 """
 from __future__ import annotations
 
 import argparse
-import shutil
-import subprocess
 import sys
-import tempfile
 from pathlib import Path
+
+
+def modules(path) -> list[bytes]:
+    """The modules of an OMF library, in file order."""
+    b = Path(path).read_bytes()
+    if b[:1] != b"\xf0":
+        raise ValueError(f"not an OMF library: {path}")
+    page = int.from_bytes(b[1:3], "little") + 3
+    out, start = [], page
+    while b[start] != 0xF1:
+        i = start
+        while b[i] not in (0x8A, 0x8B):  # MODEND
+            i += 3 + int.from_bytes(b[i + 1:i + 3], "little")
+        i += 3 + int.from_bytes(b[i + 1:i + 3], "little")
+        out.append(b[start:i])
+        start = -(-i // page) * page
+    return out
+
+
+def module_name(module: bytes) -> str:
+    name = module[4:4 + module[3]].decode("latin-1")
+    return name.replace("/", "\\").split("\\")[-1].split(".")[0].lower()
 
 
 def main() -> int:
@@ -33,42 +47,23 @@ def main() -> int:
     if not args.lib.is_file():
         print(f"ERROR: lib not found: {args.lib}", file=sys.stderr)
         return 2
-    if not shutil.which("wlib") and not shutil.which("wlib.exe"):
-        print("ERROR: wlib not on PATH (install Open Watcom or add binnt/binnt64)", file=sys.stderr)
+    try:
+        found = modules(args.lib)
+    except ValueError as e:
+        print(f"ERROR: {e}", file=sys.stderr)
         return 2
+    names = [module_name(m) for m in found]
+    twice = sorted({n for n in names if names.count(n) > 1})
+    if twice:
+        print(f"ERROR: several modules with one name: {', '.join(twice)}", file=sys.stderr)
+        return 3
 
     args.out.mkdir(parents=True, exist_ok=True)
-
-    # wlib extracts modules into the CWD using the module name (lowercased) as
-    # filename. Run it in a fresh temp dir to keep the .obj harvest isolated.
-    with tempfile.TemporaryDirectory() as tmp_str:
-        tmp = Path(tmp_str)
-        # Copy the .lib so wlib doesn't write files next to the original.
-        local_lib = tmp / args.lib.name
-        shutil.copyfile(args.lib, local_lib)
-
-        # `-q` quiet, `-x` extract all modules (no module-name args = all).
-        result = subprocess.run(
-            ["wlib", "-q", "-x", local_lib.name],
-            cwd=tmp,
-            capture_output=True,
-            text=True,
-        )
-        if result.returncode != 0:
-            print(f"ERROR: wlib failed (exit {result.returncode})", file=sys.stderr)
-            print(result.stdout, file=sys.stderr)
-            print(result.stderr, file=sys.stderr)
-            return 3
-
-        local_lib.unlink()  # keep the harvest, drop the lib copy
-        objs = sorted(tmp.glob("*.obj"))
-        for obj in objs:
-            dst = args.out / obj.name
-            shutil.move(str(obj), dst)
-            if not args.quiet:
-                print(f"  {obj.stem:24s}  {dst.stat().st_size:7d}  {dst.name}")
-
-    print(f"Extracted {len(objs)} modules from {args.lib.name} -> {args.out}")
+    for name, module in zip(names, found):
+        (args.out / f"{name}.obj").write_bytes(module)
+        if not args.quiet:
+            print(f"  {name:24s}  {len(module):7d}  {name}.obj")
+    print(f"Extracted {len(found)} modules from {args.lib.name} -> {args.out}")
     return 0
 
 
