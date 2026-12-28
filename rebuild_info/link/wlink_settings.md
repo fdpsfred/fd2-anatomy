@@ -72,7 +72,8 @@ wpp386 -bt=dos4g          # 建置目標是 DOS/4G
 - **`-fpi` 不能換成 `-fpi87`**。兩者的程式碼相同，但只有 `-fpi` 會把 387 模擬器連進來，而原版有連結它（[依據與模擬器的作用](../original_compiler.md#浮點選項)）。
 - **不加 `-o` 類的最佳化選項**。實測過的附加選項中，不加時最接近原版（[比較表](../original_compiler.md#版本與編譯選項)）。
 - **不加 `-s`**。它會拿掉函式開頭的堆疊探測（`PUSH n`、`CALL __CHK`），而原版由編譯器產生的完整遊戲函式都有探測；沒有探測時，stack 溢位會直接改寫緊鄰在下方的 `_BSS` 變數。
-  原版沒有探測的函式以 `#pragma off (check_stack)` 逐一對齊：`src/crt/crt.c` 與 `src/ail/dllload.c` 是整個檔，手寫組語函式的組語版是前後包住。
+  原版的 CRT 等價函式、`DLLLOAD.C` 模組與手寫組語函式沒有探測，以 `#pragma off (check_stack)` 對齊：前兩者是 `src/crt/crt.c` 與 `src/ail/dllload.c` 整個檔，手寫組語函式的組語版是前後包住。
+  編譯器合併相同結尾留下的片段也沒有探測，但不用這個 pragma（[依據](../original_compiler.md#沒有堆疊探測的函式)）。
   在音效程式庫的中斷堆疊上執行的函式若帶有探測，會被誤判成溢位而結束程式，見
   [`playtest_bugs.md`](../build_test/playtest_bugs.md)「G. 堆疊探測的分布」。
 - **不定義 `__NO_MATH_OPS`**。WPP386 本來就以名稱呼叫 `sqrt`、`sin`、`cos`，與原版相同；WCC386 不同，見

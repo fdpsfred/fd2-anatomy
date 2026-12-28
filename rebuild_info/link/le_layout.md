@@ -166,7 +166,7 @@ offset 從 LE header 起算：
 | 來源 → 目標 | 筆數 | 內容 |
 |---|---|---|
 | object 1 → 2 | 6752 | 程式碼引用 DGROUP 的資料 |
-| object 1 → 1 | 641 | 全部在 CRT 與 AIL 的範圍內，例如跳躍表與取函式位址的指令 |
+| object 1 → 1 | 641 | 639 筆在 CRT 與 AIL 的範圍內，例如跳躍表與取函式位址的指令；2 筆是 `DLLLOAD.C` 模組讀它開頭 8 byte 的資料（0x3634E、0x3648C） |
 | object 1 → 3 | 139 | 手寫組語函式引用 object 3 |
 | object 2 → 1 | 249 | 函式指標：228 筆指向遊戲函式（分派表），21 筆指向 CRT |
 | object 2 → 2 | 36 | CRT 資料中指向其他資料的指標 |
@@ -216,7 +216,7 @@ fixup，就是位址。VGA 顯示記憶體（`0xA0000` 起）與 BIOS 資料區�
 
 DOS/4GW 是 Rational Systems 的 32-bit 保護模式 DOS extender，隨 Watcom C/C++ 附送；遊戲附的 `DOS4GW.EXE` 與 Watcom 9.5a 的
 `BIN/DOS4GW.EXE` 是同一個檔案。它讓程式在單一的平坦位址空間中執行，並提供 DOS（INT 21h）與 DPMI（INT 31h）服務。
-因此遊戲可以直接以線性位址讀寫 BIOS 資料區，例如鍵盤緩衝區的指標 0x41A（0x10630、0x4E033）。
+因此遊戲可以直接以線性位址讀寫 BIOS 資料區，例如鍵盤緩衝區的指標 0x41A（0x1062F、0x4E032）。
 
 ### DOS/4GW 把物件載入到哪裡
 
@@ -246,6 +246,6 @@ DOS/4GW 是 Rational Systems 的 32-bit 保護模式 DOS extender，隨 Watcom C
 | 0x60000..0x634D1 | 0x19014 | 整個 object 3 與本版逐 byte 相同 |
 
 object 2 中間的兩段在兩個版本中次序對調，所以差不是同一個數字；其餘的差來自兩個 object 在檔案中的起點。除了指向程式碼的指標，表中各範圍的
-內容與本版相同。`CONST` 的字串與浮點常數（0x5022B 起的一段）排列也不同，不能套用這張表。
+內容與本版相同。`CONST` 中 0x5022B..0x502C3 的字串與浮點常數排列不同，在初版中沒有固定的差。
 
 本版 `FD2.EXE` 與 `FD2.LE` 的換算見 [`assets/tables/_index.md`](../../assets/tables/_index.md)「位址換算成檔案 offset」。

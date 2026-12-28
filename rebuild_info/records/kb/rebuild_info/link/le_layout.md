@@ -151,11 +151,11 @@ commit：b9c9cb667
 | 7944 筆都是 0x07，全部是內部參照 | data FD2.EXE+0x2c07；run 以自己的腳本解析 LE header、object table、page map 與 fixup section | 保留 |  |
 | 4 筆跨 page，不同位址 7940 個 | data FD2.EXE+0x2c07；run 找出 source offset 為負的紀錄：0x10FFF、0x38FFD、0x3AFFD、0x48FFE | 修改 | 新增 |
 
-## L166-173 8:8d6b9a7a6f4d
+## L166-173 8:246091420fb1
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 六種來源與目標的筆數與內容 | data FD2.EXE+0x2c07；run 依來源與目標所在的函式與資料統計 | 修改 | 筆數不變；object 1 指向自己的原寫「嵌在 code 的 const 指標」，改成跳躍表與取函式位址，並補上都在 CRT 與 AIL 內 |
+| 六種來源與目標的筆數與內容 | data FD2.EXE+0x2c07；ghidra 0x3634D DLL_size；ghidra 0x3648B DLL_load；run 依來源與目標所在的函式與資料統計 | 修改 | 筆數不變；object 1 指向自己的原寫「嵌在 code 的 const 指標」，改成跳躍表與取函式位址，並分出 `DLLLOAD.C` 模組的 2 筆 |
 
 ## L175-176 2:d844e3ea2c4e
 
@@ -209,12 +209,12 @@ commit：b9c9cb667
 | --- | --- | --- | --- |
 | 兩個檔放在同一目錄即可執行 | ext Watcom 9.5a SRC/WSTUB.C | 保留 |  |
 
-## L217-219 3:81838a5a1fa6
+## L217-219 3:08acb028ec5b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | DOS/4GW 是 Rational Systems 的產品，與 9.5a 附的檔案相同 | data DOS4GW.EXE+0x394e0；run 比較 SHA-1，與 Watcom 9.5a 的 BIN/DOS4GW.EXE 相同 | 修改 | 原寫 Tenberry Software；檔案中的版權是 Rational Systems，沒有出現 Tenberry |
-| 遊戲直接讀寫 0x41A | ghidra 0x10630 fd2_check_keyboard_buffer_nonempty；ghidra 0x4E033 fd2_clear_keyboard_buffer | 修改 | 補上位置 |
+| 遊戲直接讀寫 0x41A | ghidra 0x1062F fd2_check_keyboard_buffer_nonempty；ghidra 0x4E032 fd2_clear_keyboard_buffer | 修改 | 補上位置 |
 
 ## L223-231 8:b1b105146a02
 
@@ -237,7 +237,7 @@ commit：b9c9cb667
 | --- | --- | --- | --- |
 | 五段的差 | ext 95 初版的 FD2.EXE（509,158 byte）；run 重建兩版的 object 2 與 object 3 並逐 byte 比對：各段套用這個差之後相同，object 3 的 13,522 byte 全部相同 | 修改 | 原寫另一發行版、未複核，只給大略的範圍；已用 95 初版逐 byte 核對，object 2 的差不是固定的 |
 
-## L248-249 2:14eb182a3c96
+## L248-249 2:494623e641c9
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
