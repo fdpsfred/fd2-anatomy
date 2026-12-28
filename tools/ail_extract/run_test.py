@@ -168,7 +168,7 @@ def run_dosbox(conf_path: Path, silent: bool = False, timeout: int = 180):
     if silent:
         cmd.append("-silent")
     cmd += ["-conf", str(conf_path)]
-    return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    return subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=timeout)
 
 
 def report():

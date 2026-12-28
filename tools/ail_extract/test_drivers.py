@@ -35,6 +35,14 @@ class RunTestVerdict(unittest.TestCase):
         self.assertIn("trace.log", self.verdict(build_result_txt="BUILD_OK\n",
                                                 trace_log="[S1] init OK\n"))
 
+    def test_dosbox_messages_are_read_whatever_bytes_surround_them(self):
+        # DOSBox-X prints host names in the code page of Windows, which is not UTF-8
+        with tempfile.TemporaryDirectory() as tmp:
+            program = Path(tmp) / "dosbox.bat"
+            program.write_bytes(b"@echo LOG: device \xb3\xc1 1>&2\r\n@echo E_Exit: fault 1>&2\r\n")
+            with mock.patch.object(run_test, "DOSBOX", str(program)):
+                self.assertIn("E_Exit: fault", run_test.run_dosbox(Path(tmp) / "x.conf").stderr or "")
+
 
 class PackLibsTest(unittest.TestCase):
     def pack(self, dosbox):
