@@ -57,12 +57,15 @@ commit：c4349225f
 | 序列不同、未記錄、過期時各怎麼處理 | repo tools/asm_align/asm_align.py:813-845；repo tests/asm_align/_index.md；run 少了對應紀錄時報 `UNRECORDED` 與 `STALE`、exit 1 | 修改 | 補上過期紀錄的處理，原來只說明另外三種 |
 | 點名的五種問題 | repo tools/asm_align/asm_align.py:750-767,793-804 | 修改 | 原來名稱散在「判定」與「測試」兩節，集中在這裡 |
 
-## L64-68 4:eff0fb87e6bc
+## L64-68 4:ac30fe48bdd6
+
+commit：ff7ee21ca
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 需要 DOSBox-X、Watcom 與 Ghidra；每次清空測試資料夾、從目前的 src/ 重建 | repo tools/asm_align/test_asm_align.py:1-20,60-64,114-173 | 修改 | 刪去「55 項」與逐項的測試內容；補上會清空的資料夾與不能同時跑兩份 |
-| 測試涵蓋的情形寫在檔案開頭與各測試的 docstring | repo tools/asm_align/test_asm_align.py:1-40,185-1257 | 修改 | 原來在索引逐項重述 |
+| 需要 DOSBox-X、Watcom 與 Ghidra；每次清空測試資料夾、從目前的 src/ 重建 | repo tools/asm_align/test_asm_align.py:1-21,61-65,115-174 | 修改 | 刪去「55 項」與逐項的測試內容；補上會清空的資料夾與不能同時跑兩份 |
+| 測試涵蓋的情形寫在檔案開頭與各測試的 docstring | repo tools/asm_align/test_asm_align.py:1-41,186-1280 | 修改 | 原來在索引逐項重述 |
+| 試做建置的目錄與另外兩支測試共用，一次只有一支使用，其他的等它結束 | repo tools/src_ghidra_refine/proto_asmalign_build.py；repo tools/timing/test_timing.py；repo tools/func_io/test_func_io.py；repo tools/asm_align/test_asm_align.py；run `test_proto_asmalign_build.py`，3 項通過：占用時另一個行程的建置會等待，占用者結束後才開始，三支測試都在清空自己的資料夾之前先占用 | 修改 | 原寫不要同時跑兩份；現在由建置目錄的鎖排隊 |
 
 ## 刪除
 

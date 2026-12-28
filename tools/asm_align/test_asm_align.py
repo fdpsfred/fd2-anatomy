@@ -113,6 +113,8 @@ def static_src(dst: Path) -> Path:
 
 
 def setUpModule():
+    import proto_asmalign_build as pb
+    unittest.enterModuleContext(pb.hold())      # the prototype builds are read until the last test
     shutil.rmtree(TEST, ignore_errors=True)
     TEST.mkdir(parents=True)
     LIVE["wrapped"], LIVE["funcs"] = proto_funcs()

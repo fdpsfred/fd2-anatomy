@@ -23,7 +23,9 @@ commit：97fe92807
 | --- | --- | --- | --- |
 | 旗標、案例與輸出檔寫在檔案開頭；輸出路徑的根目錄 | repo tools/src_ghidra_refine/proto_asmalign_build.py:1-37；repo tools/src_ghidra_refine/proto_asmalign_probe.py:1-26；repo tools/src_ghidra_refine/proto_asmalign_tailmerge_probe.py:1-35；repo tools/src_ghidra_refine/proto_asmalign_auxsyntax_probe.py:1-37 | 修改 | 新增；細節原來整段抄在索引，現在指到檔案開頭的說明 |
 
-## L13-20 8:42ee1b1dbb5c
+## L13-21 9:e807dabb3087
+
+commit：ff7ee21ca
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -33,6 +35,7 @@ commit：97fe92807
 | proto_asmalign_auxsyntax_probe.py 實測註解位置與長度上限 | repo tools/src_ghidra_refine/proto_asmalign_auxsyntax_probe.py:52,83-122,146-161 | 修改 | 縮短，案例細節在檔案內 |
 | proto_le_flatten.py 的作用與輸出 | repo tools/src_ghidra_refine/proto_le_flatten.py:27-67；run `python tools/src_ghidra_refine/proto_le_flatten.py fd2_game_files/FD2.EXE OUT`，3 個物件、7944 筆 fixup，另寫 OUT.objects.json | 修改 | 刪掉「重建版以此匯入 Ghidra」：現在的使用者是直接呼叫 `flatten()` 的兩支腳本 |
 | proto_cov_map.py 可合併多次執行、只印在畫面、用目前的 map | repo tools/src_ghidra_refine/proto_cov_map.py:21,56-72；run 對 boot 與 combat_attack 兩次執行的資料夾，合併結果 141 / 620 個遊戲函式 | 修改 | 補上用的是哪一份 map：map 與產生 COV.BIN 的建置不同時結果會錯 |
+| 輸出資料夾一次只給一個行程使用，讀輸出的程式以 `hold()` 占用；`test_proto_asmalign_build.py` 測試占用與等待 | repo tools/src_ghidra_refine/proto_asmalign_build.py；repo tools/timing/test_timing.py；repo tools/func_io/test_func_io.py；repo tools/asm_align/test_asm_align.py；run `test_proto_asmalign_build.py`，3 項通過：占用時另一個行程的建置會等待，占用者結束後才開始，三支測試都在清空自己的資料夾之前先占用 | 修改 | 新增 |
 
 ## 刪除
 

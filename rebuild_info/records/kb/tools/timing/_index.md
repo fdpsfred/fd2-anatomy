@@ -50,14 +50,16 @@ commit：268fe462c
 | 兩支 Ghidra script 只讀，格式寫在開頭 | repo tools/timing/CallCount.java:1-55；repo tools/timing/FrameLoops.java:1-36；run 在兩個檔中搜尋開始 transaction 與建立、修改程式內容的呼叫，沒有 | 保留 | |
 | 檔案清單與資料夾現況相同 | run `git ls-files tools/timing`，9 個檔：這四個、上表的四份說明與本文件 | 保留 | |
 
-## L40-47 6:73d98bdb3b31
+## L40-47 6:518ee74c60a5
+
+commit：ff7ee21ca
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 測試的指令與需要的環境 | repo tools/timing/test_timing.py:1-22,1162-1163 | 保留 | |
 | 每次先清空、建置兩種版本並拍好需要的章，只跑一個類別也一樣 | repo tools/timing/test_timing.py:55-84,102-125,989-997 | 修改 | 原來把可攜 C 版也列為每次都建置，它只在 `test_portable_c_differs` 中建置；補上只跑一個類別也一樣，因為準備工作在整個模組開始時就做 |
 | 全部約 2 小時 10 分 | commit 6d02879bd | 保留 | |
-| 不要同時跑兩份，也不能與另外兩支測試同時跑 | repo tools/timing/test_timing.py:102-117；repo tools/func_io/test_func_io.py:48-69；repo tools/asm_align/test_asm_align.py:61-62,116-135；repo tools/src_ghidra_refine/proto_asmalign_build.py:44,402-410 | 修改 | 原來只寫 `tools/func_io` 的測試；`tools/asm_align` 的測試也會重建同一個試做組語版的資料夾。補上不能同時跑兩份 |
+| 不能同時跑兩份，第二份報錯結束；與另外兩支測試共用建置目錄，一次只有一支使用，其他的等它結束 | repo tools/src_ghidra_refine/proto_asmalign_build.py；repo tools/timing/test_timing.py；repo tools/func_io/test_func_io.py；repo tools/asm_align/test_asm_align.py；run `test_proto_asmalign_build.py`，3 項通過：占用時另一個行程的建置會等待，占用者結束後才開始，三支測試都在清空自己的資料夾之前先占用；repo tools/timing/test_timing.py:102-117 | 修改 | 原寫也不能與另外兩支同時跑；現在由建置目錄的鎖排隊 |
 | 從補拍快照出發的規格不在這裡執行 | repo tools/timing/test_timing.py:53-56,712-737；repo tests/timing/dialog_pixel_blits.md:24 | 修改 | 新增；測試通過不代表這種規格跑過 |
 
 ## 刪除

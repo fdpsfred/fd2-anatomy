@@ -65,4 +65,4 @@ python tools/asm_align/asm_align.py --exe EXE --map MAP [--functions F] [--recor
 python tools/asm_align/test_asm_align.py
 ```
 
-需要 DOSBox-X、Watcom 與開著 FD2.LE 的 Ghidra。每次都從目前的 src/ 重新建置，並先清空 `workspace/asm_align/test/`；試做建置寫在 `workspace/src_ghidra_refine/asmalign/`。所以不要同時跑兩份。測試涵蓋的情形寫在檔案開頭的說明與各測試的 docstring。
+需要 DOSBox-X、Watcom 與開著 FD2.LE 的 Ghidra。每次都從目前的 src/ 重新建置，並先清空 `workspace/asm_align/test/`；試做建置寫在 `workspace/src_ghidra_refine/asmalign/`，與 `tools/timing/test_timing.py`、`tools/func_io/test_func_io.py` 共用，一次只有一支使用：開始時若別支或另一份正在跑，會印出 `waiting` 並等到它結束。測試涵蓋的情形寫在檔案開頭的說明與各測試的 docstring。

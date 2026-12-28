@@ -115,6 +115,7 @@ def lock_folder():
 
 def setUpModule():
     lock_folder()
+    unittest.enterModuleContext(pb.hold())      # the prototype builds are read until the last test
     shutil.rmtree(TEST, ignore_errors=True)
     TEST.mkdir(parents=True)
     texts = [proto_side(s) if s in ("asm", MERGE) else s for s in SIDES]

@@ -67,6 +67,7 @@ def called(spec: F.Spec) -> set:
 
 
 def setUpModule():
+    unittest.enterModuleContext(pb.hold())      # the prototype build is read until the last test
     shutil.rmtree(TEST, ignore_errors=True)
     TEST.mkdir(parents=True)
     texts = [proto_side() if s == "asm" else s for s in SIDES]

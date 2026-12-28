@@ -29,7 +29,14 @@ Usage : python tools/src_ghidra_refine/proto_asmalign_build.py asm|c [--replay-f
         --merge-rle: keep pixels_decode_rle's asm version in anim/anidec.c next to
         palette_load_rle's (no OWN_FILE move), so the compiler's tail merge happens; output
         suffix _merge (its gate records: tools/asm_align/testdata/flow_exceptions_merge.tsv).
+
+One user at a time: a build empties and refills the output folder, so whoever uses a build holds
+the folder (hold()) from before it is built until it is no longer read. A run of this script
+holds it while it builds; under a holder that started it, it does not wait.
 """
+import contextlib
+import importlib.util
+import os
 import re
 import shutil
 import struct
@@ -42,6 +49,39 @@ sys.path.insert(0, str(ROOT / "tools" / "fd2_play"))
 import build_fd2 as b  # noqa: E402
 
 WS = ROOT / "workspace" / "src_ghidra_refine" / "asmalign"
+HELD_ENV = "FD2_ASMALIGN_HELD"      # the output folder the process that started this one holds
+
+
+@contextlib.contextmanager
+def hold():
+    """Hold the output folder WS against every other process, waiting for its holder as long as it
+    takes. The builds started inside run at once (HELD_ENV); the lock goes when the holder ends,
+    however it ends (tools/classify_run/unit.py commit_lock, on <WS>.lock)."""
+    if os.environ.get(HELD_ENV) == str(WS):
+        yield
+        return
+    spec = importlib.util.spec_from_file_location(
+        "classify_unit", ROOT / "tools" / "classify_run" / "unit.py")
+    unit = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(unit)
+    path = WS.with_name(WS.name + ".lock")
+    lock = unit.commit_lock(path, 0)
+    try:
+        lock.__enter__()
+    except SystemExit:
+        print("[asmalign] waiting: another process uses %s" % WS, flush=True)
+        lock = unit.commit_lock(path, float("inf"))
+        lock.__enter__()
+    before = os.environ.get(HELD_ENV)
+    os.environ[HELD_ENV] = str(WS)
+    try:
+        yield
+    finally:
+        if before is None:
+            del os.environ[HELD_ENV]
+        else:
+            os.environ[HELD_ENV] = before
+        lock.__exit__(None, None, None)
 
 
 def aux(name, lines, modify, value=None):
@@ -399,7 +439,8 @@ def wrap(text, fn, asm, pre, src_asm):
     return "\n".join(lines[:s] + new + lines[e + 1:])
 
 
-def main():
+def build():
+    """One build, by the command line."""
     variant = sys.argv[1]
     replay = "--replay-flags" in sys.argv
     assert variant in ("asm", "c")
@@ -470,6 +511,11 @@ def main():
     (b.OUT / "FD2.LE").write_bytes(exe[le_off:])
     print("[asmalign] FD2.LE = FD2.EXE[0x%X:] -> %s" % (le_off, b.OUT / "FD2.LE"))
     return 0
+
+
+def main():
+    with hold():
+        return build()
 
 
 if __name__ == "__main__":

@@ -44,5 +44,5 @@ python tools/func_io/test_func_io.py [類別]
 
 需要 DOSBox-X、Watcom、LLVM 與開著 FD2.LE 的 Ghidra。每次都先清空 `workspace/func_io/test/`、建置重建版、可攜 C 版與試做組語版，並拍好用戰場快照的規格需要的章，只跑一個類別也一樣；全部約 1.5 小時。
 
-- 不要同時跑兩份，也不能與 `tools/timing/test_timing.py`、`tools/asm_align/test_asm_align.py` 同時跑：它們共用試做組語版的建置目錄。
+- 與 `tools/timing/test_timing.py`、`tools/asm_align/test_asm_align.py` 共用試做組語版的建置目錄，一次只有一支使用：開始時若別支或另一份正在跑，會印出 `waiting` 並等到它結束。
 - 從補拍快照出發的規格不會在這裡執行，要另外用 `run` 跑。
