@@ -165,7 +165,7 @@ def cmd_sides(args) -> int:
             continue
         oc = orig.code(name)
         if oc.probe() is None:
-            continue                        # hand-written assembly in the original
+            continue                        # hand-written assembly or a merged tail
         probed += 1
         on, na, nb = oc.norm(), ca.norm(), cb.norm()
         ma, mb = explain.matched(na, on), explain.matched(nb, on)

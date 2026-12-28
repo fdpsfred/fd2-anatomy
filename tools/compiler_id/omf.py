@@ -1,4 +1,4 @@
-"""Reader for the Easy OMF-386 objects Watcom's compilers write (rebuild_info/link/omf_386.md).
+"""Reader for the standard 32-bit OMF objects Watcom's compilers write (rebuild_info/link/omf_386.md).
 
 Only reads: no Watcom tool runs on the host. parse(path) -> Obj, objects(path) -> [Obj] of a
 library; an Obj has
@@ -12,6 +12,9 @@ library; an Obj has
   comdefs  [name]           communal (uninitialised, tentative) variables
   order    [(kind, name)]   publics and communals in the order the file declares them
 A record this reader does not know raises OmfError: nothing is skipped silently.
+parse() and objects() take the width of a field from the record type, so they refuse Easy OMF-386
+modules (part of CLIB3S.LIB, for one) with an OmfError. library() reads only the symbol names and handles
+both formats.
 
 functions(obj) cuts a code segment at its public symbols; pieces(obj) gives every function the
 stretches of the segment that are its code (a compiler may lay part of a function out behind the
@@ -76,9 +79,9 @@ class Obj:
         return any(s and s.name == name for s in self.segs)
 
 
-# location type -> bytes patched, in a USE32 segment (omf_386.md quirk 4: types 1 and 5 are
-# 32-bit offsets there)
-LOC_WIDTH = {0: 1, 1: 4, 2: 2, 3: 6, 4: 1, 5: 4, 6: 6, 9: 4, 11: 6, 13: 4}
+# location type -> bytes patched, in the standard format (rebuild_info/link/omf_386.md, "FIXUPP").
+# The compilers' objects use type 9 only
+LOC_WIDTH = {0: 1, 1: 2, 2: 2, 3: 4, 4: 1, 5: 2, 9: 4, 11: 6, 13: 4}
 
 
 def _index(d: bytes, j: int):
@@ -200,6 +203,8 @@ def _parse(b: bytes, path, i: int) -> tuple:
         elif t == 0x88:                                 # COMENT
             if d[1] == 0x9F:
                 o.libs.append(d[2:].decode("latin-1"))
+            elif d[1] == 0xAA and d[2:] == b"80386":
+                raise OmfError("%s: an Easy OMF-386 module, not read here" % path)
         elif t == 0x96:                                 # LNAMES
             j = 0
             while j < len(d):

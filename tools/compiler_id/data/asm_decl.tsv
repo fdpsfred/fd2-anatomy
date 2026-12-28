@@ -1,7 +1,7 @@
 # 被 C 函式呼叫的手寫組語函式：C 這一邊的宣告（判斷者的紀錄，寫下時的 src/ 與建置）。
 # sites／ebx／other：原版中帶堆疊探測的函式呼叫它的呼叫點數、其中把值留在 EBX 跨越呼叫的、把值留在 ESI／EDI／EBP 任一個的（noprobe.py live）。
 # callers 之後四欄：它的呼叫者對原版的距離總和，宣告不加與加上 modify [eax ebx ecx edx]，WCC386 與 WPP386（asmdecl.py --each；#pragma aux (cdecl) 的結果與 modify 逐列相同）。
-# 四個距離總和量自 commit 26981e16 的 src/ 加上 4455108f 的 cpp_fixes.json（tools/compiler_id/_index.md「判讀時要知道的事」），以 omf.pieces 的切法讀目的檔。
+# 四個距離總和量自 commit 26981e16 的 src/ 加上 4455108f 的 cpp_fixes.json（tools/compiler_id/usage.md「判讀時要知道的事」），以 omf.pieces 的切法讀目的檔。
 # basis：direct＝這個函式自己的建置實驗變近；uniform＝自己的證據分不出來（建置實驗不變或變遠），依同一個組語模組的函式以同一種方式宣告歸為相同。
 func	sites	ebx	other	callers	wcc_plain	wcc_modify	wpp_plain	wpp_modify	declaration	basis	note
 fd2_ani_decoder_set_target_buffer	1	0	1	1	85	71	75	63	modify [eax ebx ecx edx]	direct	-

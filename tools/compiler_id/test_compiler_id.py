@@ -722,6 +722,24 @@ class Unit(unittest.TestCase):
         self.assertEqual(bytes(seg.data), b"\0\0ababab")
         self.assertEqual(bytes(seg.filled), b"\0\0" + b"\x01" * 6)
 
+    def test_easy_omf_module_is_refused(self):
+        """parse(): the COMENT 0xAA "80386" of Easy OMF-386 raises OmfError; the compilers' own
+        0xAA comment ("OS220") does not."""
+        def rec(t, body):
+            return bytes([t]) + (len(body) + 1).to_bytes(2, "little") + body + b"\0"
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "t.obj"
+            for text, easy in ((b"80386", True), (b"OS220", False)):
+                path.write_bytes(rec(0x80, b"\x01x") + rec(0x88, b"\x80\xaa" + text) + rec(0x8A, b"\0"))
+                if easy:
+                    self.assertRaisesRegex(omf.OmfError, "Easy OMF-386", omf.parse, path)
+                else:
+                    omf.parse(path)
+
+    def test_location_widths_of_the_standard_format(self):
+        """rebuild_info/link/omf_386.md, "FIXUPP"."""
+        self.assertEqual(omf.LOC_WIDTH, {0: 1, 1: 2, 2: 2, 3: 4, 4: 1, 5: 2, 9: 4, 11: 6, 13: 4})
+
     def test_memmodel_function_name_of_both_compilers(self):
         self.assertEqual(memmodel.function_name("m_copy_s12"), "m_copy_s12")
         self.assertEqual(memmodel.function_name("W?m_copy_s12$n(pn$s12$$pn$s12$$)v"), "m_copy_s12")
