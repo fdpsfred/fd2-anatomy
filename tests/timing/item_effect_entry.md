@@ -1,14 +1,16 @@
 # 道具效果表查表的逐次呼叫計數
 
-`fd2_get_item_effect_entry(item_id)`（`src/table/table.c`）回傳 `data_fd2_battle_item_effect_table` 中道具 `item_id` 那一筆 23 byte `item_effect` 的位址。本體是沒有分支的直線碼（0x4E56C-0x4E582：`PUSH EBP`、`MOV EBP,ESP`、`MOV EAX,[EBP+8]`、`MOV EDX,0x17`、`MUL EDX`、`LEA EDX,[0x602AD]`、`ADD EAX,EDX`、`POP EBP`、`RET`），執行的指令與參數的值、記憶體內容都無關。
+`fd2_get_item_effect_entry(item_id)`（`src/table/table.c`）回傳 `data_fd2_battle_item_effect_table` 中道具 `item_id` 那一筆 23 byte `item_effect` 的位址。本體是沒有分支的直線碼（0x4E56C-0x4E582：`PUSH EBP`、`MOV EBP,ESP`、`MOV EAX,[EBP+8]`、`MOV EDX,0x17`、`MUL EDX`、`LEA EDX,[0x602AD]`、`ADD EAX,EDX`、`POP EBP`、`RET`），不論參數與記憶體內容是什麼，執行的指令都相同。
 
-不讀任何資料（只算位址），所以只用一張快照。驅動以表的全部 215 個道具編號（0～0xD6，`ITEM_COUNT` 筆；23 個呼叫點傳的是持有道具格或選單中的道具編號 byte，例如 0x114B6 推入道具格 +1 的編號）各直接呼叫一次。只有一條路徑，全部涵蓋。
+函式只讀堆疊上的參數，不讀遊戲狀態，也不讀表的內容，所以只用一張快照。驅動以表的全部 215 個道具編號（0～0xD6，`ITEM_COUNT` 筆）各直接呼叫一次。只有一條路徑，全部涵蓋。
+
+23 個呼叫點傳的都是零延伸的 byte，從持有道具格或選單的道具編號陣列讀出，例如 0x114B6 推入道具格 +1 的編號。函式不檢查範圍，遊戲也可能傳入表以外的值：`fd2_compute_equipped_stats_with_item_preview` 在 0x2F043 對 8 個道具格逐格呼叫，之後才在 0x2F04D 檢查裝備旗標，所以空格的編號（入隊時沒有道具的格存 0xFF，0x1136F）也會傳入。這種值不影響執行的指令，驅動沒有放。
 
 指紋：
 
 | 函式 | 指紋 | 理由 |
 | --- | --- | --- |
-| `fd2_get_item_effect_entry` | `arg0:x` | 參數只在 0x4E56F 讀入 EAX、0x4E577 當乘數、0x4E57F 加上表的位址，沒有比較或條件跳躍，不影響執行的指令 |
+| `fd2_get_item_effect_entry` | `arg0:x` | 參數只在 0x4E56F 讀入 EAX、0x4E577 乘以 0x17、0x4E57F 加上表的位址，沒有比較或條件跳躍，不影響執行的指令 |
 
 ```timing
 snapshots idle 1
