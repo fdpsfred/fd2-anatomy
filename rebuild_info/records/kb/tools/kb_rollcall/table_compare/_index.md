@@ -16,7 +16,7 @@ commit：bee356386
 | --- | --- | --- | --- |
 | 資料夾只有 `table_compare.py`，點名的 `check` 也對每個規則執行它 | repo tools/kb_rollcall/table_compare/table_compare.py；repo tools/kb_rollcall/kb_rollcall.py:238；repo tools/kb_rollcall/compare_cli.py:18-31 | 保留 | |
 
-## L9-15 5:9753f837408c
+## L9-15 5:afc6d3e69667
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
