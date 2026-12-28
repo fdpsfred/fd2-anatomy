@@ -217,6 +217,54 @@ class BuildOut(unittest.TestCase):
         self.assertEqual(build_fd2.parse_undefined(text), ["fd2cov_bitmap"])
         self.assertEqual(build_fd2.parse_errors(text), [])
 
+    # What WLINK 9.5a printed for a link of a C and a C++ object that each need a function and
+    # an array nothing defines, with and without `option undefsok`: an undefined symbol is
+    # always a Warning(1028), never an Error.
+    UNDEFINED = "\n".join([
+        "loading object files",
+        "searching libraries",
+        "Warning(1028): data_fd2_x is an undefined reference",
+        "Warning(1028): fd2_y is an undefined reference",
+        "Warning(1028): char unsigned near fd2_arr[] is an undefined reference",
+        "Warning(1028): int near fd2_f( int ) is an undefined reference",
+        "creating a Rational Systems executable",
+        r"file E:\u.obj(u.c): undefined symbol data_fd2_x",
+        r"file E:\u.obj(u.c): undefined symbol fd2_y",
+        r"file E:\v.obj(C:\v.cpp): undefined symbol char unsigned near fd2_arr[]",
+        r"file E:\v.obj(C:\v.cpp): undefined symbol int near fd2_f( int )",
+    ])
+
+    def test_undefined_symbols_of_a_real_link(self):
+        self.assertEqual(build_fd2.undefined_refs(self.UNDEFINED),
+                         {"data_fd2_x": {"u.obj"}, "fd2_y": {"u.obj"},
+                          "fd2_arr": {"v.obj"}, "fd2_f": {"v.obj"}})
+
+    def test_the_replay_build_names_undefined_symbols_as_the_production_build_does(self):
+        """build_replay.build() on a build that ends with the lines above."""
+        with tempfile.TemporaryDirectory() as d:
+            exe_dir = Path(d)
+            out = exe_dir / "out"
+
+            class Slot:
+                def __enter__(self):
+                    return self
+
+                def __exit__(self, *exc):
+                    return False
+
+                def popen(self, args):
+                    (out / "build.out").write_text(BuildOut.UNDEFINED, encoding="latin-1")
+                    (out / "build.done").write_text("done")
+                    return mock.Mock(poll=mock.Mock(return_value=0))
+
+            printed = io.StringIO()
+            with mock.patch.multiple(build_replay, EXE_DIR=exe_dir, OUT=out, OBJ=out / "obj"), \
+                    mock.patch.object(build_replay.dosbox_slots, "slot", lambda tool: Slot()), \
+                    contextlib.redirect_stdout(printed):
+                self.assertEqual(build_replay.build(), 1)
+        listed = printed.getvalue().split("===== 4 undefined symbols =====\n")[1].split("=====")[0]
+        self.assertEqual(listed.split(), ["data_fd2_x", "fd2_arr", "fd2_f", "fd2_y"])
+
     def test_the_worklist_names_the_symbol_and_the_objects(self):
         """analyze_undefined.py on a build.out with undefined symbols written the C and the C++
         way: each one once, under its identifier, with the objects that need it."""

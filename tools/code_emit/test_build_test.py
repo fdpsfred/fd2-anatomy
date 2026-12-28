@@ -17,7 +17,7 @@ class Diagnostics(unittest.TestCase):
         lines = ["E:\\a.c(3): Error! E1009: Expecting ';' but found '}'",
                  "E:\\a.c(9): Warning! W131: No prototype found for function 'f'",
                  "Warning(1027): file t.obj(t.c): redefinition of fd2_x ignored",
-                 "Error(2028): fd2_y_ is an undefined reference",
+                 "Error(2008): cannot open E:\\nope.obj : file not found",
                  "loading object files"]
         errors, warnings = B.diagnostics(lines)
         self.assertEqual(errors, [lines[0], lines[3]])

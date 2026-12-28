@@ -31,7 +31,6 @@ Exit : 0 iff FD2RP.EXE produced with 0 undefined symbols, 0 compile errors, no p
 import argparse
 import io
 import os
-import re
 import sys
 import time
 from pathlib import Path
@@ -50,7 +49,7 @@ import dosbox_slots  # noqa: E402  (the shared cap on DOSBox-X processes)
 sys.path.insert(0, str(ROOT / "tools" / "fd2_diff"))
 import make_pro_obj  # noqa: E402  (__PRO of the coverage build)
 sys.path.insert(0, str(ROOT / "tools" / "fd2_build"))
-import build_fd2  # noqa: E402  (file_cc, file_cf: the compiler and the options of single source files)
+import build_fd2  # noqa: E402  (the compiler and the options of single source files, the readers of build.out)
 
 # ABI-identical to production: each compiler's flags are the production build's
 # (build_fd2.CC_CF) PLUS REPLAY_CF = -DFD2_REPLAY and -i=G:, tests/play (for playharn.h).
@@ -166,16 +165,6 @@ def gen_conf(extra_cf=REPLAY_CF):
     return "\n".join(lines) + "\n"
 
 
-def parse_undefined(txt):
-    syms = set()
-    for line in txt.splitlines():
-        m = re.search(r"undefined symbol\s+(\S+)", line) \
-            or re.search(r"(\S+)\s+is an undefined reference", line)
-        if m:
-            syms.add(m.group(1).strip())
-    return sorted(syms)
-
-
 # The coverage build: -ep makes every function call __PRO from its prologue. FD2_PORTABLE_C: the
 # hand-assembly functions (fd2_save_compute_checksum, fd2_save_crypt_buffer and the others with
 # two versions in src/) are a frameless C wrapper around #pragma aux assembly that builds
@@ -228,7 +217,7 @@ def build(cov=False, timeout=300, gate=True, extra_cf=""):
         time.sleep(1)
 
     txt = bout.read_text(encoding="latin-1", errors="replace") if bout.exists() else ""
-    syms = parse_undefined(txt)
+    syms = build_fd2.parse_undefined(txt)
     errs = build_fd2.parse_errors(txt)
     exe_ok = exe.exists()
     print("\n===== wlink / build tail =====")
