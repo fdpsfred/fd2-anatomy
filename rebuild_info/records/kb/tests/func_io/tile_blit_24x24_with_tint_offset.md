@@ -13,13 +13,13 @@ commit：fa61ecce4
 | 色帶起點依法術查表，表中的值只有 0x08、0x10、0x20、0xC8 | ghidra 0x1CD2C-0x1CD3A, 0x1CDE9 fd2_animate_spell_overlay_blink；ghidra 0x52006-0x52023 data_fd2_animation_spell_overlay_blink_color_base_table | 修改 | 補上表的位址與四個值 |
 | 呼叫者會傳的旋轉量是 0～7，案例用其中六個 | ghidra 0x1CDD3-0x1CDE8 fd2_animate_spell_overlay_blink；repo tests/func_io/tile_blit_24x24_with_tint_offset.md | 修改 | 原文容易讀成 0～7 都有案例；實際是 7、6、5、4、1、0，沒有 2 與 3 |
 
-## L10-17 7:58382bd445be
+## L10-17 7:084d8e2bf261
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 精靈、色帶起點與旋轉量和計數規格相同；真實資料沒有走到的情形見該文件 | repo tests/timing/tile_blit_24x24_with_tint_offset.md；data FDICON.B24+0x0-0x98589；run 自寫腳本解 1680 張：隔點填色長度都是 1，每列的命令都剛好扣到 24 欄 | 改成連結 | 原本只寫路徑；改成連結，並說明案例名稱中的編號 |
 | 六張精靈各走到哪些命令與長度 | ghidra 0x4DC58-0x4DCB9 fd2_tile_blit_24x24_with_tint_offset；data FDICON.B24+0x0-0x98589；run 自寫腳本由規格的位移反查編號並逐命令解碼：1 有一個長度 24 的跳過，48 有一個長度 24 的逐像素上色，61 有一個長度 24 的連續填色，72 有 8 個隔點填色且四種命令都有，468 是 24 個長度 24 的跳過 | 修改 | 原本用一句話依序列出，看不出哪一張對應哪一項；改成逐張列出 |
-| 精靈 218 是呼叫者會畫的精靈（每個肖像的第 0～2 張）中資料最長的 | ghidra 0x1CDC0, 0x1CEA1-0x1CEB4 fd2_animate_spell_overlay_blink；data FDICON.B24+0x6-0x1A49；run 自寫腳本：編號除以 12 餘 0～2 的精靈中 218 最長（504 bytes），沒有同長的 | 保留 | |
+| 精靈 218 是呼叫者會畫的精靈（每個形態的第 0～2 張）中資料最長的 | ghidra 0x1CDC0, 0x1CEA1-0x1CEB4 fd2_animate_spell_overlay_blink；data FDICON.B24+0x6-0x1A49；run 自寫腳本：編號除以 12 餘 0～2 的精靈中 218 最長（504 bytes），沒有同長的 | 修改 | 「肖像」改成「形態」：快取以 `form_id` × 12 取精靈（0x1106A-0x11073） |
 
 ## L19-22 3:3f2cfbea7c0a
 
