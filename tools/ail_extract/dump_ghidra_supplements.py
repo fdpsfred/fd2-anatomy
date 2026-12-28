@@ -313,7 +313,8 @@ println("Wrote " + lines.size() + " sites to " + outPath);
 """
 
 # === Snippet 8: ail_data_owners.json ===
-# Per-item mode only. Maps data items to owner AIL functions via xrefs.
+# Per-item mode only. Maps every data item of snippet 6 to the AIL functions that refer to it
+# (none for an item only data or nothing refers to).
 JAVA_DATA_OWNERS = r"""
 import ghidra.program.model.listing.Function;
 import ghidra.program.model.symbol.Reference;
@@ -332,7 +333,7 @@ while (symIt.hasNext()) {
     var sym = symIt.next();
     if (sym.getSymbolType() != SymbolType.LABEL) continue;
     String name = sym.getName();
-    if (!name.startsWith("data_ail_") && !name.startsWith("L_AIL_") && !name.startsWith("L_data_ail_"))
+    if (!name.startsWith("data_ail_") && !name.startsWith("ail_"))    // the labels of snippet 6
         continue;
     String addrStr = String.format("%08x", sym.getAddress().getOffset());
     if (!dataLabels.containsKey(addrStr)) dataLabels.put(addrStr, name);
@@ -352,18 +353,16 @@ for (var addrStr : dataLabels.keySet()) {
             if (!owners.contains(fnName)) owners.add(fnName);
         }
     }
-    if (!owners.isEmpty()) {
-        Collections.sort(owners);
-        StringBuilder sb = new StringBuilder();
-        sb.append("{\"name\": \"" + dataName + "\", \"owners\": [");
-        for (int i = 0; i < owners.size(); i++) {
-            if (i > 0) sb.append(", ");
-            sb.append("\"" + owners.get(i) + "\"");
-        }
-        sb.append("]}");
-        resultKeys.add(addrStr);
-        resultJson.put(addrStr, sb.toString());
+    Collections.sort(owners);
+    StringBuilder sb = new StringBuilder();
+    sb.append("{\"name\": \"" + dataName + "\", \"owners\": [");
+    for (int i = 0; i < owners.size(); i++) {
+        if (i > 0) sb.append(", ");
+        sb.append("\"" + owners.get(i) + "\"");
     }
+    sb.append("]}");
+    resultKeys.add(addrStr);
+    resultJson.put(addrStr, sb.toString());
 }
 Collections.sort(resultKeys);
 String outPath = "<REPO>/workspace/ail_extract/raw/ail_data_owners.json";

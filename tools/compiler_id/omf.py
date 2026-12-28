@@ -1,6 +1,7 @@
 """Reader for the Easy OMF-386 objects Watcom's compilers write (rebuild_info/link/omf_386.md).
 
-Only reads: no Watcom tool runs on the host. parse(path) -> Obj with
+Only reads: no Watcom tool runs on the host. parse(path) -> Obj, objects(path) -> [Obj] of a
+library; an Obj has
   segs     [None, Seg...]   1-based like the file's indices; Seg has name, cls, length, data,
                             filled (1 per byte an LEDATA or LIDATA record wrote)
   publics  [(seg index, offset, name)]
@@ -127,12 +128,17 @@ class Module:
     externs: list = field(default_factory=list)
 
 
-def library(path) -> list:
-    """[Module] of an OMF library, in file order: only the symbol names are read."""
+def _library(path) -> tuple:
+    """(the bytes of an OMF library, its page size); the first module is on the second page."""
     b = Path(path).read_bytes()
     if b[0] != 0xF0:
         raise OmfError("%s: not an OMF library" % path)
-    page = int.from_bytes(b[1:3], "little") + 3
+    return b, int.from_bytes(b[1:3], "little") + 3
+
+
+def library(path) -> list:
+    """[Module] of an OMF library, in file order: only the symbol names are read."""
+    b, page = _library(path)
     out, i, wide = [], page, False
     while b[i] != 0xF1:                                 # end of the modules
         t, n = b[i], int.from_bytes(b[i + 1:i + 3], "little")
@@ -162,12 +168,26 @@ def library(path) -> list:
     return out
 
 
+def objects(path) -> list:
+    """[Obj] of an OMF library, in file order."""
+    b, page = _library(path)
+    out, i = [], page
+    while b[i] != 0xF1:                                 # end of the modules
+        o, i = _parse(b, path, i)
+        out.append(o)
+        i = -(-i // page) * page                        # the next module starts on a page
+    return out
+
+
 def parse(path) -> Obj:
-    b = Path(path).read_bytes()
+    return _parse(Path(path).read_bytes(), path, 0)[0]
+
+
+def _parse(b: bytes, path, i: int) -> tuple:
+    """(Obj, the index after its MODEND) of the object whose records start at b[i]."""
     o = Obj(str(path))
     lnames = [None]
     last = None                 # (segment index, offset) of the latest LEDATA record
-    i = 0
     ended = False
     while i < len(b):
         t = b[i]
@@ -299,7 +319,7 @@ def parse(path) -> Obj:
             raise OmfError("%s: record type %#x at %#x" % (path, t, i - 3 - n))
     if not ended:
         raise OmfError("%s: no MODEND" % path)
-    return o
+    return o, i
 
 
 def _accesses(code: bytes, at: int) -> bool:

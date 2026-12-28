@@ -206,16 +206,27 @@ mix-loop code+data 區段（DPMI page-lock 保證 ISR ctx 不缺頁）。Layout�
 | A | `data_ail_dig_mixer_format_finaliser_dispatch_table_a` | 把 mix accumulator 寫到 driver 輸出 buffer 的 per-output-format finaliser；entry size 4B; 部分 entry NULL（不支援格式組合）|
 | B | `data_ail_dig_mixer_run_dispatch_table_b` | 讀 source PCM、依 per-channel volume table 縮放、累加進 mix accumulator 的 inner mixer，每次呼叫處理一整段連續取樣；entry size 4B; 部分 entry NULL |
 
-兩 table 共用 `data_ail_mix_format_flags` 為 7-bit index。當前 lock 區段
-範圍透過 Ghidra `get_function_callers(AIL_internal_register_mix_globals)`
-+ disasm 即時取得（不在 KB 維護具體 byte range，因 layout 可隨 Ghidra
-audit 變動）。
+兩 table 共用 `data_ail_mix_format_flags` 為 7-bit index。
 
-**重建版鎖定的範圍與原版不同（已知差異）**：`AIL_internal_register_mix_globals` 鎖定的是「Table A 的起點到它自己」，原版兩者
-都在程式碼物件（0x47638 到 0x495FF），範圍涵蓋兩張表與中間的全部 mixer 函式。重建版的 `ailv3.lib` 把 AIL 的資料都放在資料
-區段，資料物件又載入在程式碼物件之後（`../link/le_layout.md`「DOS/4GW 把物件載入到哪裡」），所以範圍變成從它自己到資料物件中的
-Table A，不含排在它前面的 mixer 函式。只有初始化數位音效驅動程式時才會執行；依 asm 推論，只有 DPMI 主機會把記憶體換出到磁碟的
-環境才可能有影響，沒有實測。
+鎖定的範圍從 Table A 的起點到 `AIL_internal_register_mix_globals` 自己，靠的是這些內容在程式碼物件中的排列：兩張表在前，
+finaliser、inner mixer 與 dispatch 函式在中間。重建版的程式庫保留同一個排列（`omf_emit_rules.md`「R-7」），所以範圍的內容與
+原版相同。執行期的依據是 `tools/ail_extract/sound_run.py`：開音效卡時，兩邊傳給 `VMM_lock_range` 的兩個位址都落在這兩處、範圍一樣大，
+計時器中斷也都經 Table B 呼叫到 inner mixer。
+
+程式庫其他呼叫 `VMM_lock_range`、`VMM_lock` 與對應解鎖函式的地方，範圍的內容也都與原版相同
+（`tools/ail_extract/verify_lib.py --exe` 逐一列出），除了下列兩處：
+
+- `crt_equivalent_get_eflags_thunk`（0x37F86）與它跳到的 `crt_equivalent_get_eflags`（0x3ED58）。原版夾在程式庫的函式之間，
+  分別在 `AIL_internal_init_globals_once` 與 `AIL_internal_register_state_globals` 鎖定的範圍內；重建版由 `src/crt/crt.c`
+  定義（`calling_convention.md`「由 src/ 定義的符號」），連結在遊戲的程式碼中，不在任何鎖定的範圍內。
+  `AIL_internal_audio_mix_isr` 與 `AIL_internal_driver_timer_isr` 在中斷中呼叫它們，所以依 asm 推論，只有 DPMI 主機會把記憶體
+  換出到磁碟時才可能有影響，沒有實測。
+- `AIL_internal_register_mix_globals` 另外鎖定 mixer 的變數 0x538A0 到 0x538C0，兩端都算在內，所以最後一個 byte 已在變數之後。
+  原版那裡是 CRT 的 `data_crt_math_function_name_ptr_table`，重建版是程式庫的下一個變數 `data_ail_log_timer_handle`；
+  中斷中的 mixer 不讀那個 byte。
+
+程式庫以外的呼叫者（`src/ail/dllload.c` 的 `MEM_alloc_lock`、`MEM_free_lock`、`MEM_alloc_DOS`，與 `src/audio/audio.c` 載入音樂時）
+鎖定的是當場配置的緩衝區，範圍由配置的位址與大小決定，與連結的排列無關。
 
 callback 命名規約：
 

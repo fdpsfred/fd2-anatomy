@@ -1,5 +1,15 @@
-3c9da15b3afc36946446314d3173ada28983a9bc1c8dc571def2c522d16ebba6
+9421496d9cad5ba6e3ff356f3cf8f69c6a191ddbdb993f00256fffb7067baca8
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-12-28: libs/ailv3/ailv3.lib generated again. The seven AIL tables the original has in
+#   its code object (jump tables, the pitch bend table, the mixer's two dispatch tables) are in the
+#   code segment again, and the library's functions and those tables lie in the original's order
+#   (rebuild_info/ail/omf_emit_rules.md R-7), so the range the mixer locks holds the mixer. Machine
+#   code of every game function is the same. Changed: the place of the tables and of the functions
+#   in the library, and every address after them; at run time the data object is loaded below the
+#   code object. Gates: build with 0 warnings and the asm_align gate, every byte and reference of
+#   the library in the EXE compared with FD2.LE (0 differences), whole-game differential of all 143
+#   cases on the production build and on the block-coverage build (143 agree on each), golden 5/5
+#   PASS, unit tests 30/30, static review roll-call failures 0, sound card run against the original.
 # ADVANCED 2026-12-27 (second): the build option -fpi87 became -fpi (tools/fd2_build/build_fd2.py), so
 #   the game's floating-point objects name __init_387_emulator and the build links the 387 emulator
 #   as the original does (rebuild_info/original_compiler.md). Machine code of every game function

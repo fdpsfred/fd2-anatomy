@@ -41,6 +41,22 @@ PUBDEF set 來自 3 個 source 的 union：midfn.jsonl + LE FIXUP + synth.jsonl�
 
 client header 暴露名單由 `gen_ailv3_h.py` 的 name filter 控制。
 
+## R-7: 資料放在原版所在的物件，程式碼區段保留原版的排列
+
+原版在程式碼物件中的 data item（函式的跳躍表、查表 `data_ail_dig_pitch_bend_freq_scale_table`、mixer 的兩張 dispatch table）
+emit 進 `_TEXT`，其他的進 `_DATA`。屬於哪一邊由 FD2.LE 的物件表判定（executable 旗標），不看名稱。
+
+程式庫以「從一個符號到另一個符號」指定要鎖定的記憶體（`VMM_lock_range`），所以 `_TEXT` 的內容必須照原版的位址順序：
+`ail_code.obj` 是一個區段，函式的每段 body 與程式碼物件中的 data item 依原版位址排列，每一塊的位址除以 16 的餘數與原版相同
+（區段本身對齊 paragraph），中間以 0 補齊。原版各塊之間是不會執行到的對齊填充或別的模組的函式，不屬於程式庫。
+
+per-item mode 只保證區段，不保證順序，因為模組在 `_TEXT` 中的次序由 wlink 決定。
+
+## R-8: 同一區段內的 rel32 直接寫成 literal
+
+consolidated mode 的 `ail_code.obj` 中，兩端都在 `_TEXT` 的 rel32 直接填好位移，不 emit fixup；包括同一函式中跳到另一段 body 的
+跳躍。R-3 只適用於有 fixup 的位置。一筆 fixup 的 4 byte 不可跨兩筆 LEDATA。
+
 ## OMF FIXUPP32 方法 B（mid-fn jump-into-middle）
 
 Watcom 9.5a optimizer 做 tail merging — 多個 fn 共用尾段。per-fn .obj 下

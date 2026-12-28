@@ -79,13 +79,13 @@ def enc_u16(v: int) -> bytes:
 
 # -- SEGDEF32 ACBP encoding ---------------------------------------------------
 # bits: A(3) C(3) B(1) P(1)
-#  A=5 (dword align, 4-byte)
+#  A=5 (dword align, 4-byte) or 3 (paragraph align, 16-byte)
 #  C=2 (public combine)
 #  B=0 (size <= 4GB, no overflow)
 #  P=1 (USE32 segment)
 def acbp(align_dword: bool = True, combine_public: bool = True,
-         use32: bool = True) -> int:
-    a = 5 if align_dword else 1  # 5=dword, 1=byte
+         use32: bool = True, align_para: bool = False) -> int:
+    a = 3 if align_para else 5 if align_dword else 1  # 3=paragraph, 5=dword, 1=byte
     c = 2 if combine_public else 0
     b = 0
     p = 1 if use32 else 0
@@ -216,7 +216,8 @@ class OmfModule:
 
     def add_segment(self, seg_name: str, class_name: str,
                     length: int, dword_align: bool = True,
-                    combine_public: bool = True) -> int:
+                    combine_public: bool = True,
+                    para_align: bool = False) -> int:
         seg_name_idx = self.add_name(seg_name)
         class_idx = self.add_name(class_name)
         overlay_idx = self.add_name("")  # LNAMES[1] = "" by convention
@@ -226,7 +227,8 @@ class OmfModule:
             overlay_idx=overlay_idx,
             length=length,
             acbp_byte=acbp(align_dword=dword_align,
-                           combine_public=combine_public, use32=True),
+                           combine_public=combine_public, use32=True,
+                           align_para=para_align),
         )
         self.segments.append(s)
         return len(self.segments)

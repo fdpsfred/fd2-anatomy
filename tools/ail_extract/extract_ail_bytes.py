@@ -41,6 +41,9 @@ sys.path.insert(0, str(REPO / "tools" / "program_analysis" / "data_audit"))
 from parse_le_fixup import parse_le_header, parse_object_table  # noqa: E402
 
 
+OBJECT_EXECUTABLE = 0x0004  # LE object table flag
+
+
 def hex_int(s: str) -> int:
     return int(s, 16)
 
@@ -54,6 +57,7 @@ def build_object_map(le_bytes: bytes) -> list[dict]:
         virtual_size    : virtual size from LE object table
         pg_first        : first page index (1-based)
         pg_count        : page count for this object
+        executable      : the object holds code (object table flag 0x0004)
         file_off        : file offset where object's first page starts
         file_size       : total file-backed bytes for this object
                           (= sum of page sizes, last data page uses last_page_size)
@@ -89,6 +93,7 @@ def build_object_map(le_bytes: bytes) -> list[dict]:
             "virtual_size":    o["virt_size"],
             "pg_first":        o["pg_first"],
             "pg_count":        o["pg_count"],
+            "executable":      bool(o["flags"] & OBJECT_EXECUTABLE),
             "file_off":        file_off,
             "file_size":       size,
             "linear_file_end": o["base_addr"] + size,

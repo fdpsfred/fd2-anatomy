@@ -38,6 +38,7 @@ Step  Script                         Input                          Output
                                      ail_code/data.bin
                                      ail_fixups_synth.jsonl
                                      ail_fixups_midfn.jsonl
+                                     raw/pcrel32_sites_raw.json
                                      src_pool.py
                                      raw/crt_data_symbols.json
                                      raw/src_data_symbols.json
@@ -53,6 +54,8 @@ Step  Script                         Input                          Output
                                      src/ail/dllload.c, src/crt/crt.c
                                      game assets (FDMUS/FDOTHER)
 ```
+
+`le_fixups.json`（`workspace/data_audit/`）由 `tools/program_analysis/data_audit/parse_le_fixup.py` 產生，stage 5 之前先執行一次。
 
 ★ = 手動 audit 產物（1393 rel32 verdicts + 244 mid-fn details），不可自動重建。
     正本存於 `tools/ail_extract/`，workspace/ 下為工作副本。
@@ -98,6 +101,13 @@ Step  Script                         Input                          Output
 | `taudio.lnk` | wlink directive（dos4g + `dllload.obj` + `crt.obj` + ailv3.lib + CLIB3S / MATH387S / EMU387） |
 | `MDI.INI` / `DIG.INI` | Miles driver INI config（IRQ=-1 → BLASTER env autodetect） |
 
+### 與原版對照
+
+| 檔案 | 用途 |
+|---|---|
+| `verify_lib.py` | 逐一比對 `ailv3.lib`、或連結後的 `FD2.EXE` 裡的程式庫與 FD2.LE：每個函式、每筆 data item、每個參照的目標，以及 `VMM_lock_range`／`VMM_lock` 鎖定的內容。需要 stage 0～3 的中間檔 |
+| `sound_run.py` | 開音效卡在 DOSBox-X 執行原版與重建版，對照驅動程式初始化、mixer 的 dispatch table、傳給 `VMM_lock_range` 的位址，以及計時器中斷中執行到的 mixer 函式。會開 DOSBox-X 視窗：`-silent` 沒有音效卡 |
+
 ### Legacy / fallback
 
 | 檔案 | 用途 |
@@ -114,6 +124,9 @@ Step  Script                         Input                          Output
 | `test_extract_ail_bytes.py` | extract_ail_bytes 9 個 byte-identical check |
 | `test_enumerate_pcrel32_sites.py` | enumerate 分布 invariant check |
 | `test_omf_writer.py` | OMF record sequence / checksum / PUBDEF check |
+| `test_consolidated.py` | bin_to_omf 的 data item 區段與 `_TEXT` 排列 |
+| `test_verify_lib.py` | verify_lib |
+| `test_sound_run.py` | sound_run 不需要 DOSBox-X 的部分 |
 
 ## Consolidated mode vs per-item mode
 
@@ -121,10 +134,11 @@ Step  Script                         Input                          Output
 |---|---|---|
 | 指令 | `--mode consolidated` | `--mode per-item` |
 | AIL .obj | 2（ail_code + ail_data；420 個函式、356 筆 data item） | 每個函式、每筆 data item 各一個 |
-| ailv3.lib | 209408 byte | 較大（每個 `.obj` 各帶一份表頭與符號） |
+| ailv3.lib | 205824 byte | 較大（每個 `.obj` 各帶一份表頭與符號） |
 | Intra-AIL fixup | literal disp32 | EXTDEF + FIXUPP |
 | ISR stack gap | Ghidra data item 自然保留 | MERGE_GROUPS |
 | Vendor adjacency | 自動（compact vendor-order） | MERGE_GROUPS |
+| 函式與程式碼物件中資料的次序（`VMM_lock_range` 的範圍靠它） | 與原版相同 | 不保證 |
 
 ## Ghidra alignment-NOP 邊界修正 SOP
 
@@ -155,4 +169,5 @@ Pipeline 中間產物寫入 `workspace/ail_extract/`：
 | `ail_code.bin` / `ail_data.bin` / `ail_layout.json` | Binary extraction | ✓ extract_ail_bytes.py |
 | `pcrel32_worklist.jsonl` | 1393 個跨函式的 rel32 site（全部 1616 個，其中 223 個在函式內） | ✓ enumerate_pcrel32_sites.py |
 | `objs/` / `build/` / `out/` / `run_stage/` | Pipeline 各 stage 產出 | ✓ bin_to_omf + pack_libs + run_test |
+| `sound_run/` | sound_run.py 的執行目錄 | ✓ sound_run.py |
 | `handoff.md` | 狀態紀錄 | — |
