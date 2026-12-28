@@ -65,31 +65,34 @@ commit：f76f56e0c
 | 結束碼 1 的三種情形與輸出檔 | repo tools/data_design/renames.py:305-324；run `python tools/data_design/renames.py`，3.5 秒，沒有要改的取代、沒有殘留舊名 | 保留 |  |
 | 名稱仍存在的改動看不出來 | repo tools/data_design/renames.py:22-26,268-282 | 保留 |  |
 
-## L50-54 4:a9fe3f58d66c
+## L50-54 4:96bb140dc821
+
+commit：6677d87aa
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 旗標、用途、預設輸出、約兩分鐘 | repo tools/data_design/plan.py:83,568-574；run `python tools/data_design/plan.py --units .scratch/src-ghidra-refine-run/data_units.tsv`，約 2 分鐘，166 個單位都是 committed，未涵蓋的紀錄、Ghidra 項目、uint32 全域都是 0 | 保留 |  |
-| unit.py 的三個指令要先有它的輸出 | repo tools/data_design/unit.py:181-195,221-223,325-327 | 保留 |  |
-| 單位清單的欄位與種子種類 | repo tools/data_design/plan.py:5-30,85-90 | 修改 | 種子的細節改指向 plan.py 開頭的說明，不重複 |
+| 旗標、用途、預設輸出、約兩分鐘 | repo tools/data_design/plan.py:3,88,548-552；run `python tools/data_design/plan.py --units .scratch/src-ghidra-refine-run/data_units.tsv`，結束碼 0，未涵蓋的紀錄、Ghidra 項目、uint32 全域都是 0 | 修改 | `--only` 與它產生的 workflow 資料檔已從工具移除，指令列去掉這個旗標 |
+| unit.py 的三個指令要先有它的輸出 | repo tools/data_design/unit.py:189-195,215-222,296-306 | 保留 |  |
+| 單位清單的欄位與種子種類 | repo tools/data_design/plan.py:5-22,91-95 | 修改 | 種子的細節改指向 plan.py 開頭的說明，不重複 |
 
-## L56-59 4:48454ef2e256
+## L56-58 3:0d87ee984bfc
+
+commit：6677d87aa
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| --only 只影響 units.wf.js | repo tools/data_design/plan.py:486-524,546-553 | 保留 |  |
-| key 清單的欄位與唯一性 | repo tools/data_design/plan.py:141-169 | 保留 |  |
-| 停下的情形 | repo tools/data_design/plan.py:112-138,466-471 | 保留 |  |
-| 最後一段的三個筆數 | repo tools/data_design/plan.py:593-596；run `python tools/data_design/plan.py --units .scratch/src-ghidra-refine-run/data_units.tsv`，約 2 分鐘，166 個單位都是 committed，未涵蓋的紀錄、Ghidra 項目、uint32 全域都是 0 | 保留 |  |
+| key 清單的欄位與唯一性 | repo tools/data_design/plan.py:145-172 | 保留 |  |
+| 停下的情形 | repo tools/data_design/plan.py:116-142,465-470 | 保留 |  |
+| 最後一段的三個筆數 | repo tools/data_design/plan.py:570-572；run `python tools/data_design/plan.py --units .scratch/src-ghidra-refine-run/data_units.tsv`，結束碼 0，未涵蓋的紀錄、Ghidra 項目、uint32 全域都是 0 | 保留 |  |
 
-## L63-70 7:d83426860946
+## L62-69 7:d83426860946
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 四個指令與旗標 | repo tools/data_design/unit.py:523-552；run `unit.py done` 與 `unit.py check`，正常執行 | 保留 |  |
 | --plan 的預設 | repo tools/data_design/unit.py:88,534 | 保留 |  |
 
-## L72-76 5:bc20a26ddeeb
+## L71-75 5:bc20a26ddeeb
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -99,7 +102,7 @@ commit：f76f56e0c
 | done | repo tools/data_design/unit.py:440-456,540-543 | 保留 |  |
 | --also | repo tools/data_design/unit.py:112-126,535-537 | 保留 |  |
 
-## L78-80 2:84bc59102da8
+## L77-79 2:84bc59102da8
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -107,7 +110,7 @@ commit：f76f56e0c
 | 不要對舊的決定表執行 expand | run 以 decisions.py 的 expand 在記憶體中展開 runtime_char：1321 列只剩 1121 列，有 126 個錯誤；repo tools/data_design/unit.py:228-229 | 修改 | 原文沒有這個警告；照原文執行會刪掉 200 列認領 |
 | 事實快取與單一收集 | repo tools/data_design/unit.py:286-315 | 保留 |  |
 
-## L84-94 8:7b67bab692a8
+## L83-92 8:7b67bab692a8
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -116,14 +119,14 @@ commit：f76f56e0c
 | 標籤、引用、拆開與全域 | repo tools/data_design/ghidra_apply.py:381-463；repo tools/data_design/GhidraApply.java:612-756 | 修改 | 原文把拆開寫在全域一項 |
 | 函式簽章與呼叫慣例檢查 | repo tools/data_design/ghidra_apply.py:473-503；repo tools/data_design/GhidraApply.java:783-827 | 保留 |  |
 
-## L95-95 1:64637fd2dafd
+## L94-94 1:64637fd2dafd
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 先試跑再真正套用、回滾、不存檔、可重跑 | repo tools/data_design/ghidra_apply.py:561-599；repo tools/data_design/GhidraApply.java:5-13,100-142 | 保留 |  |
-| 不要與其他 transaction 同時執行 | repo tools/data_design/unit.py:412-416；commit a4e3a9c58；repo tools/data_design/design.wf.js:82 | 修改 | 原文寫在 workflow 的說明中 |
+| 不要與其他 transaction 同時執行 | repo tools/data_design/unit.py:412-416；commit a4e3a9c58 | 修改 | 原文寫在 workflow 的說明中 |
 
-## L97-104 7:4f6f57e2be73
+## L96-103 7:4f6f57e2be73
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -134,7 +137,7 @@ commit：f76f56e0c
 | 多個標籤 | repo tools/data_design/GhidraApply.java:636-650 | 保留 |  |
 | header 已移除的型別、參數改名、欄位註解 | repo tools/data_design/ghidra_apply.py:473-503,517-520；repo tools/data_design/GhidraApply.java:14-35 | 保留 |  |
 
-## L106-113 7:33871cf42c14
+## L105-112 7:33871cf42c14
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -142,16 +145,24 @@ commit：f76f56e0c
 | note 的內容 | repo tools/data_design/GhidraApply.java:355-392,466-479,742-748；repo tools/data_design/ghidra_apply.py:516-520 | 保留 |  |
 | 四個結束碼 | repo tools/data_design/ghidra_apply.py:561-599,627-638 | 保留 |  |
 
-## L115-115 1:734b93a03b0a
+## L114-114 1:734b93a03b0a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 輸出目錄 | repo tools/data_design/ghidra_apply.py:70,602-615 | 保留 |  |
 
-## L119-128 9:a737e374ccc8
+## L118-126 8:6dc2cf2af4f3
+
+commit：6677d87aa
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 需要 Ghidra 的三份與條件 | repo tools/data_design/test_data_design.py:1-11；repo tools/data_design/test_ghidra_apply.py:1-11；repo tools/data_design/test_transcribe.py:1-16；repo tools/data_design/test_renames.py:1-8 | 修改 | 原來列出每個測試驗證的內容，已刪除 |
-| 正式建置與 mini-racer | repo tools/data_design/test_data_design.py:8-10,894,1345 | 保留 |  |
-| 不改 Ghidra 的內容與判斷者紀錄 | repo tools/data_design/test_data_design.py:5-8；repo tools/data_design/test_ghidra_apply.py:5-9；repo tools/data_design/test_transcribe.py:5-8；repo tools/data_design/test_renames.py:5-7 | 保留 |  |
+| 需要 Ghidra 的三份與條件 | repo tools/data_design/test_data_design.py:1-7；repo tools/data_design/test_ghidra_apply.py:1-11；repo tools/data_design/test_transcribe.py:1-16；repo tools/data_design/test_renames.py:1-8 | 修改 | 原來列出每個測試驗證的內容，已刪除 |
+| 不改 Ghidra 的內容與判斷者紀錄 | repo tools/data_design/test_data_design.py:5-6；repo tools/data_design/test_ghidra_apply.py:5-9；repo tools/data_design/test_transcribe.py:5-8；repo tools/data_design/test_renames.py:5-7 | 保留 |  |
+
+## 刪除
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| plan.py 的 `--only` 只決定 `units.wf.js` 放哪些單位 | commit 6677d87aa | 刪除 | 只有已刪除的設計 workflow 讀這個檔，旗標與檔案都從工具移除 |
+| test_data_design.py 會執行正式建置，並需要 mini-racer | commit 6677d87aa | 刪除 | 這些測試測的是已刪除的套用關卡與 workflow，跟著工具刪除 |

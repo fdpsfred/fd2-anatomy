@@ -9,12 +9,12 @@ commit：cd4e526ec
 | --- | --- | --- | --- |
 | 本文件的範圍，共十一項檢查 | repo tools/data_rollcall/data_rollcall.py:18-54,514-660 | 修改 | 內容從 `_index.md` 搬來，索引只留用途與指引 |
 
-## L7-12 6:8f83debf79bd
+## L7-12 6:c9eec41209d7
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 資料標籤的範圍與歸宿 | repo tools/data_evidence/DataFacts.java:98-116,185-194；repo tools/data_rollcall/data_rollcall.py:98-107,537-576；repo tools/rollcall/rollcall.py:250-265；run 讀 labels.tsv 與 destinations.tsv，兩邊的資料標籤都是 1058 個 | 保留 | |
-| fix_off32_ 封閉事實的三個條件與處理 | repo tools/data_rollcall/data_rollcall.py:108,434-437,545-549,622-625；repo tools/data_design/fix_off32_purge.py:6-7；run 在事實的複本加一個符合三個條件的標籤，只在檢查 6 失敗 | 修改 | 原寫「詞彙設計時由腳本刪除」，改成指出是哪一支腳本 |
+| fix_off32_ 封閉事實的三個條件與處理 | repo tools/data_rollcall/data_rollcall.py:108,434-437,545-549,622-625；run 在事實的複本加一個符合三個條件的標籤，只在檢查 6 失敗；repo tools/ghidra_snapshot/_index.md:59-64 | 修改 | 原寫「詞彙設計時由腳本刪除」；那支腳本已刪除，改成以 Ghidra MCP 的 delete_label 處理 |
 | 沒有名稱的位址的範圍與歸宿 | repo tools/data_rollcall/data_rollcall.py:578-591,607-613 | 修改 | 補上只看非流程引用（refs.tsv 不含流程引用） |
 | 沒有 fixup 支持的引用的範圍與歸宿 | repo tools/data_evidence/DataFacts.java:117-146,203-216；repo tools/data_rollcall/data_rollcall.py:592-620；run 在紀錄複本刪掉一筆 `ref:` 列，只在檢查 5 失敗 | 修改 | 原來沒寫目標是指令起點的引用不列入，補上 |
 

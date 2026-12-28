@@ -30,7 +30,7 @@ Checks:
      its references deleted;
   5. every non-flow reference into the default space with no LE fixup supporting it has a record
      row, kept or deleted;
-  6. no fix_off32_ closed fact remains (the script of the vocabulary design deletes them);
+  6. no fix_off32_ closed fact remains (delete the label in Ghidra);
   7. the data definitions have no defect without an exception record: no direct access of a game
      instruction runs past the item holding it (outside the defined data, Ghidra's 1-byte default
      unit), none holds another stored symbol, no label (other than a fix_off32_ closed fact) is

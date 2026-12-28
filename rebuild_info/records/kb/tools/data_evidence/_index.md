@@ -9,7 +9,7 @@ commit：093b98526
 | --- | --- | --- | --- |
 | 列出每個資料項目的存取、位移、大小與標籤；沒有歸類欄位，由判斷者依 asm 決定 | repo tools/data_evidence/data_evidence.py:55-57,256-335,344-373 | 修改 | 意思不變，把一長句拆短 |
 | Ghidra 端只讀 | repo tools/data_evidence/DataFacts.java:73-182 | 保留 |  |
-| data_rollcall 與 data_design 使用同一份事實 | repo tools/data_rollcall/data_rollcall.py:69-71；repo tools/data_design/plan.py:211-221,485；repo tools/data_design/fix_off32_purge.py:34-36 | 修改 | 原來只提到資料點名，補上 tools/data_design/ |
+| data_rollcall 與 data_design 使用同一份事實 | repo tools/data_rollcall/data_rollcall.py:69-71；repo tools/data_design/plan.py:211-221,485 | 修改 | 原來只提到資料點名，補上 tools/data_design/ |
 
 ## L5-10 6:739630bcd621
 
