@@ -186,7 +186,7 @@ golden 狀態檔（`tests/play/capture.c`）的全部狀態欄位，含游標世
 失敗。`build_replay.py` 也跑同一關卡。只有下列建置不跑（理由見 `tools/asm_align/_index.md`「不跑關卡的建置」）：
 
 - 涵蓋率版：編譯的是可攜 C 版（`-DFD2_PORTABLE_C`），而且 `-ep` 讓函式入口多一個 `CALL __PRO`。
-- 區塊涵蓋率版：程式碼在執行中會被改寫；它的 `_TEXT` 改由建置時與同一份 src/ 的正式建置比對，指向資料的 fixup 以所在段與段內位移比、其餘逐 byte 比。
+- 區塊涵蓋率版：程式碼在執行中會被改寫；它的 `_TEXT` 改由 `tools/wgd/blockcov.py` 在建置時與參考建置（同一份 src/ 以同樣的旗標另外建置，不插樁，也不跑關卡）比對，指向資料的 fixup 以所在段與段內位移比、其餘逐 byte 比。
 - 加 `-DFD2_PORTABLE_C` 的可攜 C 版。
 - 從主線 commit 重建的建置（`tools/shared_cache/`）：那個 commit 進主線時已經通過。
 - 試做腳本建置的 src 複本，以及只供工具或測試取用、不當成重建版驗收的建置。
@@ -314,8 +314,8 @@ python tools/rewrite_run/merge_queue.py submit --unit <U> [--behavior-fix] [--st
      長度總和最短的案例集合。重建版那一邊跑這次 src/ 的區塊涵蓋率版，原版取共用快取；每個判定的檢查點都一致才通過
      （只在一邊穩定的檢查點不判定），結束碼 0。`<compare.json>` 的新建置必須就是這次 src/ 的建置（以 EXE 的 sha256
      檢查），比對之後又改了 src/ 就要重新建置與比對。
-   - 執行到了牆鐘時限而中止（`timeout`）時結束碼也是 1，沒走到的檢查點是 `missing`。這不表示行為不同，但關卡也還沒有
-     通過：等機器負載降下來單獨重跑那個案例（`tools/wgd/cases.md`「run」）。
+   - 執行到了牆鐘時限而中止（`timeout`）時結束碼也是 1，沒走到的檢查點是 `missing`。這只表示沒有跑完，看不出行為是否
+     不同，關卡也還沒有通過：先在沒有其他負載時單獨重跑那個案例（`tools/wgd/cases.md`「run」）。
    - 工具逐函式回報改變的區塊有沒有被執行到（`all`、`partial`、`not entered`，也寫在
      `workspace/wgd/changed_blocks.json`），看的是這次執行的位元圖，不是名單。有改變的區塊沒有被任何選中的案例執行到，
      該函式列進「只做靜態 review」清單，理由寫「案例集沒有走到」（送件的 `<函式>=case`）；原版沒有呼叫者的函式只做

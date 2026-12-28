@@ -1,7 +1,7 @@
 # rebuild_info/verification.md
 
 判斷者：agent
-commit：61a35d758
+commit：5cc4e4942
 
 ## L3-5 3:5febaf1337f5
 
@@ -49,7 +49,7 @@ commit：61a35d758
 | --- | --- | --- | --- |
 | replay 的用途 | repo tests/play/replay.c；repo tests/play/capture.c | 修改 | 刪去「原封不動」：讀 tick 的函式在 replay 版不同 |
 | 編譯器與旗標相同，另加 -DFD2_REPLAY 與 tests/play 的程式 | repo tools/fd2_play/build_replay.py；repo tools/fd2_build/build_fd2.py | 修改 | 原寫這是「唯一差別」；連結設定也不同（沒有正式版的兩個 `reference`） |
-| 四個檔有 hook | src src/life/main.c:127-138 main；src src/input/input.c:29-31 fd2_check_keyboard_buffer_nonempty；src src/anim/aniend.c:273-275 fd2_title_attract_and_main_menu；src src/save/save.c:674-676 fd2_save_slot_selector_ui | 保留 |  |
+| 四個檔有 hook | src src/life/main.c:127-138 main；src src/input/input.c:29-31 fd2_check_keyboard_buffer_nonempty；src src/anim/aniend.c:273-275 fd2_title_attract_and_main_menu；src src/save/save.c:676-678 fd2_save_slot_selector_ui | 保留 |  |
 | BIOS_TICK_WORD 在 replay 版改成虛擬時鐘 | src src/include/common.h:789-801 | 修改 | 原來沒有列這一處差別 |
 
 ## L43-45 3:4874b35b6f41
@@ -113,7 +113,7 @@ commit：61a35d758
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 以 DGROUP 的 CONST 簽章定位 | repo tools/fd2_diff/extract_state.py | 保留 |  |
-| 輸出與 STnn header 欄位順序相同，亂數種子讀不到 | repo tools/fd2_diff/extract_state.py；repo tests/play/capture.c；src src/include/battle.h:333 data_fd2_shared_rng_seed | 修改 | 原寫 layout「完全相同」；種子在另一個 LE 物件，這個工具印 n/a。該物件不叫 FAR_DATA，改稱 object 3 |
+| 輸出與 STnn header 欄位順序相同，亂數種子讀不到 | repo tools/fd2_diff/extract_state.py；repo tests/play/capture.c；src src/include/battle.h:338 data_fd2_shared_rng_seed | 修改 | 原寫 layout「完全相同」；種子在另一個 LE 物件，這個工具印 n/a。該物件不叫 FAR_DATA，改稱 object 3 |
 
 ## L83-87 5:386e3a95ff7a
 
@@ -175,7 +175,7 @@ commit：61a35d758
 | 商店、教會、酒店的等待都抽亂數 | src src/ui_menu/shop.c:93 fd2_shop_menu_input_loop；src src/ui_menu/promote.c:125 fd2_revive_member_select_loop；src src/ui_menu/chintro.c:38 fd2_town_facility_menu_input_loop；src src/input/input.c:349-405 fd2_wait_input_with_town_menu_blink | 保留 |  |
 | 服務內按 Esc 會退出 | repo tools/wgd/townmenu.py；commit 5efc6d556 | 保留 |  |
 | 編成畫面不抽亂數，是／否對話會抽 | src src/input/input.c:249-276 fd2_wait_input_with_recruitment_repaint；src src/field/chtrans.c:384 fd2_chapter_transition_menu；src src/dialog/dialog.c:904 fd2_dialog_yes_no_prompt_loop；ghidra 0x2CBF7 fd2_chapter_transition_menu；ghidra 0x526B9 data_fd2_chapter_no_town_flag_table；src src/field/chtrans.c:372-384 fd2_chapter_transition_menu | 修改 | 原寫「戰鬥章的存檔嗎」；問存檔的條件是 0x526B9 的旗標不為 0，表中是第 23～25、28～30 章 |
-| 存檔欄位選單依參數決定等鍵方式 | src src/save/save.c:671-688 fd2_save_slot_selector_ui；src src/save/save.c:521 fd2_load_state_from_selected_slot；src src/ui_menu/chintro.c:336 fd2_run_town_tavern_menu；src src/life/main.c:280 fd2_main_menu_dispatcher；src src/field/chtrans.c:393 fd2_chapter_transition_menu | 修改 | 原來沒有寫；標題讀檔與沒有城鎮的章節存檔不抽亂數，是「所有等待都抽」的例外 |
+| 存檔欄位選單依參數決定等鍵方式 | src src/save/save.c:673-690 fd2_save_slot_selector_ui；src src/save/save.c:523 fd2_load_state_from_selected_slot；src src/ui_menu/chintro.c:336 fd2_run_town_tavern_menu；src src/life/main.c:280 fd2_main_menu_dispatcher；src src/field/chtrans.c:393 fd2_chapter_transition_menu | 修改 | 原來沒有寫；標題讀檔與沒有城鎮的章節存檔不抽亂數，是「所有等待都抽」的例外 |
 | 標題主選單直接以 INT 16h 等鍵 | src src/anim/aniend.c:271-304 fd2_title_attract_and_main_menu | 保留 |  |
 | 三塊堆積區塊不是遊戲狀態 | ghidra 0x25D3D main；ghidra 0x25D61 main；repo rebuild_info/records/exceptions/town-consumed-flags.md；repo rebuild_info/records/exceptions/boot-title-heap-residue.md；repo rebuild_info/records/exceptions/new-game-roster-position-bytes.md | 修改 | 原寫旗標區塊在城鎮階段「尚未寫入」；打完一場再回城鎮時裡面留著上一場的旗標，改成城鎮階段沒有用到 |
 
@@ -237,13 +237,13 @@ commit：61a35d758
 | --- | --- | --- | --- |
 | 函式級模擬差分的做法 | repo tools/emu/emu.py；repo tools/emu/_index.md；run `python tools/emu/emu.py run fd2_calc_magic_damage --spec rebuild_info/records/emulation/fd2_calc_magic_damage.md`，exit 0，三章各 48384 次執行，0 個不一致 | 保留 |  |
 
-## L179-192 13:9154851b3087
+## L179-192 13:8c99c6a360a6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 警告、C++ 名稱、程式碼物件中的資料符號都算建置失敗 | repo tools/fd2_build/build_fd2.py；repo tools/fd2_play/build_replay.py；run `python tools/fd2_build/build_fd2.py`，exit 0 | 保留 |  |
 | W106 的寫法 | commit ba39c6928 | 保留 |  |
-| 組語逐條比對與不跑的建置 | repo tools/asm_align/asm_align.py；repo tools/asm_align/_index.md；repo tools/wgd/blockcov.py；repo tools/fd2_play/build_replay.py；repo tools/timing/timing.py；repo tools/shared_cache/shared_cache.py；repo tools/src_ghidra_refine/proto_asmalign_build.py | 修改 | 原來漏列從主線 commit 重建的建置與只供工具或測試的建置；涵蓋率版的理由補上編譯的是可攜 C 版 |
+| 組語逐條比對與不跑的建置 | repo tools/asm_align/asm_align.py；repo tools/asm_align/_index.md；repo tools/wgd/blockcov.py；repo tools/fd2_play/build_replay.py；repo tools/timing/timing.py；repo tools/shared_cache/shared_cache.py；repo tools/src_ghidra_refine/proto_asmalign_build.py | 修改 | 原來漏列從主線 commit 重建的建置與只供工具或測試的建置；涵蓋率版的理由補上編譯的是可攜 C 版；區塊涵蓋率版比對的對象原寫正式建置，`blockcov.py` 的 `build` 比的是它自己另外建置的參考版 |
 
 ## L194-200 6:f962e3043b62
 
@@ -316,13 +316,13 @@ commit：61a35d758
 | 紀錄的 target 與資料物件紀錄同步 | repo tools/data_design/transcribe.py；repo rebuild_info/records/_index.md | 保留 |  |
 | transcribe.py 與 renames.py | run `python tools/data_design/transcribe.py --complete --settled`，exit 0，failures 0；run `python tools/data_design/renames.py`，exit 0 | 保留 |  |
 
-## L307-333 23:c48de277b306
+## L307-333 23:085f211d8219
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 挑案例只看有沒有進入函式 | repo tools/wgd/cases.py；run `python tools/wgd/cases.py select fd2_calc_magic_damage --fixed fd2_calc_magic_damage`，exit 0，挑出 12 個案例 | 保留 |  |
 | 以 EXE 的 sha256 檢查、改變的區塊三種結果 | repo tools/wgd/cases.py | 保留 |  |
-| 到牆鐘時限而中止時結束碼 1，但不表示行為不同 | repo tools/wgd/cases.py；repo tools/wgd/wgd.py；run `python tools/wgd/cases.py select fd2_calc_magic_damage --fixed fd2_calc_magic_damage --run --jobs 3`，exit 1：12 個案例中 10 個全部一致，`ch30_macro_1` 與 `ch30_macro_2` 的重建版到時限而中止，已判定的檢查點都一致 | 修改 | 原來沒有寫逾時怎麼算 |
+| 到牆鐘時限而中止時結束碼 1，看不出行為是否不同 | repo tools/wgd/cases.py；repo tools/wgd/wgd.py；run `python tools/wgd/cases.py select fd2_calc_magic_damage --fixed fd2_calc_magic_damage --run --jobs 3`，exit 1：12 個案例中 10 個全部一致，`ch30_macro_1` 與 `ch30_macro_2` 的重建版到時限而中止，已判定的檢查點都一致；run `python tools/wgd/cases.py run ch30_macro_1 ch30_macro_2 --cov --jobs 1`，exit 0，單獨重跑這兩個案例，41 個與 42 個檢查點全部一致 | 修改 | 原來沒有寫逾時怎麼算 |
 | 兩種理由分開標示 | repo tools/rewrite_run/static_only.py | 保留 |  |
 | 行為修正另跑最短的 12 個 | repo tools/wgd/cases.py | 保留 |  |
 | 名單只由合併佇列與里程碑寫入 | repo tools/rewrite_run/merge_queue.py；repo tools/wgd/cases.py | 保留 |  |
