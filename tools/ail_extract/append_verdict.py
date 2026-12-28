@@ -1,4 +1,4 @@
-"""Append a single CP-2b verdict + optional unknown record. ONE site per call.
+"""Append the verdict on a single cross-function rel32 site + optional unknown record. ONE site per call.
 
 Usage:
   python tools/ail_extract/append_verdict.py \

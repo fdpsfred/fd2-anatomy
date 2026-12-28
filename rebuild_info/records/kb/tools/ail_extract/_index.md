@@ -33,8 +33,8 @@ commit：0b0f442aa
 | --- | --- | --- | --- |
 | 不寫 `--mode` 時是 `per-item`；兩種模式都先刪掉既有的目的檔 | repo tools/ail_extract/bin_to_omf.py；run `python tools/ail_extract/bin_to_omf.py --help`，預設是 per-item | 修改 | 新增；原文沒有提醒，漏寫參數會得到不能用的程式庫 |
 | 步驟 6、8 在 DOSBox-X 中執行，`WATCOM` 覆寫路徑 | repo tools/ail_extract/pack_libs.py；repo tools/ail_extract/run_test.py | 修改 | 新增；原文沒有寫 |
-| 步驟 6 失敗的條件與結束碼 1，不留下前一次的程式庫 | repo tools/ail_extract/pack_libs.py；run `python tools/ail_extract/test_drivers.py`，7 項通過，包括 WLIB 報錯、沒有產生程式庫、`out/` 有前一次的程式庫的情形 | 修改 | 新增；原文沒有寫怎麼判斷失敗 |
-| 步驟 8 失敗的條件與結束碼 1 | repo tools/ail_extract/run_test.py；repo tools/ail_extract/build_test.bat；repo tools/ail_extract/tau.c；run `python tools/ail_extract/test_drivers.py`，7 項通過，包括編譯失敗、沒有結果檔、沒有執行到結尾的情形；run `python tools/ail_extract/run_test.py`，結束碼 0，最後印出 OK | 修改 | 原來只寫輸出是 `BUILD_OK` 與 `[FINAL]`，沒有說結束碼 |
+| 步驟 6 失敗的條件與結束碼 1，不留下前一次的程式庫 | repo tools/ail_extract/pack_libs.py；run `python tools/ail_extract/test_drivers.py`，9 項通過，包括 WLIB 報錯、沒有產生程式庫、`out/` 有前一次的程式庫的情形 | 修改 | 新增；原文沒有寫怎麼判斷失敗 |
+| 步驟 8 失敗的條件與結束碼 1 | repo tools/ail_extract/run_test.py；repo tools/ail_extract/build_test.bat；repo tools/ail_extract/tau.c；run `python tools/ail_extract/test_drivers.py`，9 項通過，包括編譯失敗、沒有結果檔、沒有執行到結尾的情形；run `python tools/ail_extract/run_test.py`，結束碼 0，最後印出 OK | 修改 | 原來只寫輸出是 `BUILD_OK` 與 `[FINAL]`，沒有說結束碼 |
 | `--smoke` 只打包五個目的檔，寫進同一個 `out/ailv3.lib` | repo tools/ail_extract/pack_libs.py | 修改 | 新增；正式的目的檔是六個 |
 | 步驟 8 開視窗，因為 `-silent` 沒有音效卡；`--build-only`、`--timeout` | repo tools/ail_extract/run_test.py；repo rebuild_info/records/kb/rebuild_info/ail/build_quirks.md；run `python tools/ail_extract/run_test.py --help`，時限預設 180 秒 | 修改 | 新增；原文沒有寫旗標 |
 | 正式建置讀 `libs/ailv3/`，要自己從 `out/` 複製 | repo tools/fd2_build/build_fd2.py；run 在 `tools/ail_extract/` 的腳本中搜尋，沒有一支寫入 `libs/`；run 以現在的步驟 6、7 產生的兩個檔與 `libs/ailv3/` 的逐 byte 相同 | 修改 | 原來只在標頭檔那一列提到位置，沒有說要自己複製 |
@@ -55,7 +55,7 @@ commit：0b0f442aa
 | 三支工具讀寫副本，要自己複製 | repo tools/ail_extract/append_verdict.py；repo tools/ail_extract/list_pending_sites.py；repo tools/ail_extract/carryover_synth_verdicts.py | 修改 | 原來只說 `workspace/` 下是工作副本，沒有說步驟 5 不讀它 |
 | `list_pending_sites.py` 與旗標 | repo tools/ail_extract/list_pending_sites.py；run `python tools/ail_extract/list_pending_sites.py`，Pending 0 | 修改 | 補上旗標 |
 | `append_verdict.py` 一次一筆 | repo tools/ail_extract/append_verdict.py；run `python tools/ail_extract/append_verdict.py --help`，結束碼 0 | 保留 | |
-| `carryover_synth_verdicts.py` 沿用判定與失敗的條件 | repo tools/ail_extract/carryover_synth_verdicts.py | 修改 | 補上什麼時候會失敗、更新哪些欄位，以及不處理 `ail_fixups_midfn.jsonl` |
+| `carryover_synth_verdicts.py` 沿用判定與失敗的條件 | repo tools/ail_extract/carryover_synth_verdicts.py；run 以目前的清單與判定的副本執行，1395 筆都沿用，內容與原來相同 | 修改 | 補上什麼時候會失敗、更新哪些欄位，以及不處理 `ail_fixups_midfn.jsonl` |
 
 ## L58-68 9:39e032eb4534
 
@@ -88,7 +88,7 @@ commit：be492d71e
 | `sound_run.py` 的用途、指令、結束碼與需要的檔案、LLVM | repo tools/ail_extract/sound_run.py；repo tools/wgd/dosrun.py；repo tools/wgd/keyinj.py；run `python tools/ail_extract/sound_run.py --exe workspace/fd2_build/exe/out/FD2.EXE --map workspace/fd2_build/exe/out/fd2.map`，結束碼 0，兩邊的音樂與音效驅動程式都安裝成功，256 個跳躍表項目與其他觀察項目都相同 | 修改 | 補上指令；原來列出的觀察項目是內部細節，寫在程式開頭的說明 |
 | 會開視窗，約 8 分鐘 | repo tools/ail_extract/sound_run.py | 修改 | 時間是新增的：每一邊依序執行 90、30、60、60 秒 |
 
-## L88-97 10:c1846e082de6
+## L88-97 10:cd40e7b5523a
 
 commit：0b0f442aa
 
@@ -100,7 +100,7 @@ commit：0b0f442aa
 | `test_modules.py`：在記憶體中執行 `bin_to_omf.py`，所以需要步驟 5 的輸入 | repo tools/ail_extract/test_modules.py；run `python tools/ail_extract/test_modules.py`，8 項通過 | 修改 | 原寫測試的內容，改寫成執行前需要什麼 |
 | `test_omf_writer.py`：自己產生目的檔再讀回，不需要各步驟的檔案 | repo tools/ail_extract/test_omf_writer.py；run `python tools/ail_extract/test_omf_writer.py`，PASS，結束碼 0 | 修改 | 原寫檢查的項目，改寫成執行前需要什麼 |
 | `test_verify_lib.py`：需要步驟 5 的輸入與正式建置的兩個檔 | repo tools/ail_extract/test_verify_lib.py；run `python tools/ail_extract/test_verify_lib.py`，24 項通過 | 修改 | 補上執行前需要什麼 |
-| `test_drivers.py`：兩支腳本怎麼判定失敗，檔案由測試自己寫 | repo tools/ail_extract/test_drivers.py；run `python tools/ail_extract/test_drivers.py`，7 項通過 | 修改 | 新增；這支測試原來不存在 |
+| `test_drivers.py`：兩支腳本怎麼判定失敗、`carryover_synth_verdicts.py` 失敗時不改原檔，檔案由測試自己寫 | repo tools/ail_extract/test_drivers.py；run `python tools/ail_extract/test_drivers.py`，9 項通過 | 修改 | 新增；這支測試原來不存在 |
 | `test_sound_run.py`：不執行 DOSBox-X，不需要各步驟的檔案 | repo tools/ail_extract/test_sound_run.py；run `python tools/ail_extract/test_sound_run.py`，6 項通過 | 修改 | 補上執行前需要什麼 |
 
 ## 刪除

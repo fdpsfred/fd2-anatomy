@@ -1,4 +1,4 @@
-"""Build PC-relative rel32 cross-fn worklist for A3b per-item fixup classification.
+"""Build PC-relative rel32 cross-fn worklist for the per-site judgement of the fixups.
 
 Scans all x86-32 PC-relative rel32 instructions inside AIL function bodies
 that need cross-.obj FIXUPP32 when target is outside the parent fn:
@@ -8,7 +8,7 @@ that need cross-.obj FIXUPP32 when target is outside the parent fn:
   - 0F 8x disp32  Jcc near × 16  (6-byte, disp32 at offset 2)
 
 Other PC-relative jump opcodes are not scanned because of empirical FD2.LE
-verification (see commit history / sanity-check log):
+verification:
 
   - EB rel8 (JMP short)          0/450 cross-fn — all intra
   - 70-7F rel8 (Jcc short × 16)  0/1796 cross-fn — all intra
@@ -31,7 +31,7 @@ No KB hardcoded address ranges.
 Mechanical pre-filter (pure address-range math):
   - intra_fn: target_addr ∈ parent_fn body_ranges → no FIXUPP needed,
               SEGDEF-internal relative stays valid regardless of obj layout
-  - cross_fn: target_addr ∉ parent_fn body → needs A3b classification
+  - cross_fn: target_addr ∉ parent_fn body → needs a judgement
               (AIL→AIL / AIL→CRT / AIL→src / unknown)
 
 Inputs:

@@ -1,4 +1,4 @@
-"""A5 — Emit OMF .obj for every AIL fn / data item.
+"""Emit OMF .obj for every AIL fn / data item.
 
 Pipeline inputs:
   ail_inventory.json     fn + data list (from dump_ail_set.py)
@@ -556,7 +556,7 @@ class BinToOmfBuilder:
                 chunk_bytes = bytearray(range_bytes[chunk_start:chunk_end])
                 chunk_seg_off = base_off + chunk_start
 
-                # Apply cross-range disp32 patches (CP-5 body-fragmented fix).
+                # Apply cross-range disp32 patches (functions whose body has several ranges).
                 for patch_seg_off, new_disp32 in cross_range_disp32_patches.items():
                     if chunk_seg_off <= patch_seg_off < chunk_seg_off + chunk_size:
                         local_off = patch_seg_off - chunk_seg_off

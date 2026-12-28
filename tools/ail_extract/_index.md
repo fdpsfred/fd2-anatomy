@@ -93,5 +93,5 @@
 | `test_modules.py` | `bin_to_omf.py` | 步驟 5 的輸入 |
 | `test_omf_writer.py` | `omf_writer.py` | 無 |
 | `test_verify_lib.py` | `verify_lib.py` | 步驟 5 的輸入、正式建置的 `FD2.EXE` 與 `fd2.map` |
-| `test_drivers.py` | `run_test.py` 與 `pack_libs.py` 怎麼判定失敗 | 無 |
+| `test_drivers.py` | `run_test.py` 與 `pack_libs.py` 怎麼判定失敗；`carryover_synth_verdicts.py` 失敗時不改原有的判定 | 無 |
 | `test_sound_run.py` | `sound_run.py` 中不需要 DOSBox-X 的部分 | 無 |

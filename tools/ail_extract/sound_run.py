@@ -13,7 +13,8 @@ Four runs per side, in workspace/ail_extract/sound_run/<side>/:
          on the stack the timer interrupt switches to.
   flags  a copy that stops the same way at the RET of AIL_internal_disable_interrupts_inner, behind its
          CLI: the return addresses on that stack down to the interrupt code that called it.
-Addresses are compared as the block and the offset they fall on. Needs what verify_lib.py needs.
+Addresses are compared as the block and the offset they fall on. Needs what verify_lib.py needs, and LLVM
+(tools/wgd/keyinj.py).
 Exit code 0: both sides pass and agree.
 """
 from __future__ import annotations

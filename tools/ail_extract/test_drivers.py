@@ -1,5 +1,7 @@
-"""Tests of how run_test.py and pack_libs.py judge a DOSBox-X session by the files it left, and of
-what pack_libs.py leaves in out/ then. No DOSBox-X: the files are written by the tests."""
+"""Tests of how run_test.py and pack_libs.py judge a DOSBox-X session by the files it left, of what
+pack_libs.py leaves in out/ then, and of what carryover_synth_verdicts.py leaves of the recorded
+verdicts when a check fails. No DOSBox-X: the files are written by the tests."""
+import json
 import sys
 import tempfile
 import unittest
@@ -7,6 +9,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import carryover_synth_verdicts as carryover  # noqa: E402
 import pack_libs  # noqa: E402
 import run_test  # noqa: E402
 
@@ -42,6 +45,21 @@ class RunTestVerdict(unittest.TestCase):
             program.write_bytes(b"@echo LOG: device \xb3\xc1 1>&2\r\n@echo E_Exit: fault 1>&2\r\n")
             with mock.patch.object(run_test, "DOSBOX", str(program)):
                 self.assertIn("E_Exit: fault", run_test.run_dosbox(Path(tmp) / "x.conf").stderr or "")
+
+
+class CarryOver(unittest.TestCase):
+    def test_a_failed_check_leaves_the_recorded_verdicts_as_they_were(self):
+        site = {"site_idx": 1, "inst_addr": "0x1", "opcode": "e8", "disp32": 0, "target_addr": "0x9",
+                "parent_fn": "a", "parent_fn_entry": "0x1", "inst_size": 5, "disp32_offset_in_inst": 1}
+        with tempfile.TemporaryDirectory() as tmp:
+            synth, worklist = Path(tmp) / "synth.jsonl", Path(tmp) / "worklist.jsonl"
+            synth.write_text(json.dumps(dict(site, verdict="AIL_to_AIL")) + "\n", encoding="utf-8")
+            before = synth.read_bytes()
+            for change in ({"parent_fn": "b"}, {"target_addr": "0x8"}, {"inst_addr": "0x2"}):
+                worklist.write_text(json.dumps(dict(site, **change)) + "\n", encoding="utf-8")
+                with mock.patch.multiple(carryover, SYNTH=synth, WORKLIST=worklist, BACKUP=Path(tmp) / "audit" / "b"):
+                    self.assertRaises(SystemExit, carryover.main)      # one verdict is not the frozen counts
+                self.assertEqual(synth.read_bytes(), before, change)
 
 
 class PackLibsTest(unittest.TestCase):

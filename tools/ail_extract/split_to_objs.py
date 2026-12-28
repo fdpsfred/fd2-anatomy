@@ -1,14 +1,13 @@
-"""A4 — partition AIL fns and data items into per-.obj groups.
+"""Partition AIL fns and data items into per-.obj groups.
 
-Per the plan A4 spec:
   - every AIL fn becomes its own .obj  (name: ail_<entry_lower_no0x>_<fn_name>.obj)
   - data items owned by a single AIL fn join that fn's .obj
   - data items owned by ≥2 AIL fns become a shared .obj
     (name: ail_shared_<addr_lower_no0x>_<name>.obj)
   - data items not referenced by any AIL fn (orphan, e.g. PUSH imm32 fixup
     target / dead state struct) also become shared .obj — they are still
-    part of the vendor library export surface per the complete-lib goal,
-    so the lib must contain them; PUBDEF lets external callers (or LE FIXUP
+    part of the vendor library export surface (the library
+    is complete), so the lib must contain them; PUBDEF lets external callers (or LE FIXUP
     records pointing at them) resolve at link time.
 
 Output:

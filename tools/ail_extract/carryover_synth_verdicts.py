@@ -1,41 +1,27 @@
-"""Carry-over A3b synth verdicts from the pre-review snapshot to the
-post-review pcrel32 worklist.
+"""Keep the recorded verdicts of ail_fixups_synth.jsonl after the site worklist was made again.
 
-Justification (vs strict per-item processing):
-- The CP-2b verdict per site is a manually-classified 5-way dispatch on
-  (target_addr, target_kind, extdef_target).
-- The post-review change is purely metadata on parent_fn / parent_fn_entry
-  (12 AIL fns gained leading align-NOPs that were carved into binary_artifact
-  pool). No site's `inst_addr` moved, no site's `target_addr` is now
-  invalid (verified earlier: 0 sites target the carved-out NOP prefix).
-- Therefore the verdict + extdef_target carry over verbatim, keyed by
-  `inst_addr` (binary truth), and only the parent_fn / parent_fn_entry
-  metadata get refreshed from the new worklist.
+A verdict belongs to one instruction and its target, so it stays valid while both are where they
+were. Each site keeps its verdict, extdef_target, evidence and the other fields of the judgement;
+the fields that describe the instruction and the function it lies in (site_idx, opcode, disp32,
+parent_fn, parent_fn_entry, inst_size, disp32_offset_in_inst) are taken from the new worklist.
+No site is judged here, and ail_fixups_midfn.jsonl is not touched.
 
-This tool is NOT a Python-derived target classifier — it never re-classifies
-a verdict; it only renames metadata around the existing decision.
+Inputs, in workspace/ail_extract/:
+  pcrel32_worklist.jsonl   the new worklist (enumerate_pcrel32_sites.py)
+  ail_fixups_synth.jsonl   the recorded verdicts
+Output: ail_fixups_synth.jsonl, rewritten; the file as it was goes to
+  audit/ail_fixups_synth.pre_carryover.jsonl
 
-Inputs:
-  workspace/ail_extract/pcrel32_worklist.jsonl  (post-review, from
-                                                  enumerate_pcrel32_sites.py)
-  workspace/ail_extract/ail_fixups_synth.jsonl  (pre-review verdicts)
-
-Output (overwritten):
-  workspace/ail_extract/ail_fixups_synth.jsonl  (same path; backed up to
-                                                  audit/ail_fixups_synth.pre_carryover.jsonl)
-
-Validation gates (HARD FAIL if any fails — no graceful fallback):
-  1. New worklist must have exactly the same set of `inst_addr` as old synth
-     (else: a site appeared/disappeared, must be investigated per-item).
-  2. Each old verdict's `target_addr` must equal the new worklist's
-     `target_addr` for the same `inst_addr` (else: target moved, verdict
-     stale).
-  3. The verdict distribution must be the frozen one.
+Exits 1 and leaves ail_fixups_synth.jsonl as it was when
+  1. the worklist and the record do not name the same inst_addr,
+  2. a site's target_addr changed, or
+  3. the number of sites per verdict is not the one of main()'s `expected`.
 """
 from __future__ import annotations
 
 import json
 import shutil
+from collections import Counter
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -114,24 +100,19 @@ def main():
 
     refreshed.sort(key=lambda s: s["site_idx"])
 
+    dist = Counter(s["verdict"] for s in refreshed)
+    # A target inside a function has verdict "unknown" and target_kind "ail_internal_mid_fn_label".
+    expected = {"AIL_to_AIL": 726, "AIL_to_CRT": 301, "unknown": 244, "AIL_to_src": 124}
+    if dict(dist) != expected:
+        print(f"FAIL: verdicts {dict(dist)}, expected {expected}")
+        raise SystemExit(1)
+
     with SYNTH.open("w", encoding="utf-8") as f:
         for s in refreshed:
             f.write(json.dumps(s, ensure_ascii=False) + "\n")
-
-    # Tally verdict distribution preserved
-    from collections import Counter
-    dist = Counter(s["verdict"] for s in refreshed)
     print(f"wrote {SYNTH} ({len(refreshed)} sites)")
-    print(f"  parent_fn / parent_fn_entry metadata refreshed: {refreshed_count}")
-    print(f"  verdict distribution: {dict(dist)}")
-    # mid-fn case is written with verdict="unknown" + target_kind=
-    # "ail_internal_mid_fn_label" (per plan A3b convention).
-    expected = {"AIL_to_AIL": 726, "AIL_to_CRT": 301, "unknown": 244, "AIL_to_src": 124}
-    if dict(dist) != expected:
-        print(f"FAIL: verdict distribution diff from the frozen {expected}")
-        raise SystemExit(1)
-    print("PASS: verdict distribution matches the frozen "
-          "{AIL_to_AIL=726, AIL_to_CRT=301, unknown(mid-fn)=244, AIL_to_src=124}")
+    print(f"  parent_fn / parent_fn_entry changed: {refreshed_count}")
+    print(f"  verdicts: {dict(dist)}")
 
 
 if __name__ == "__main__":
