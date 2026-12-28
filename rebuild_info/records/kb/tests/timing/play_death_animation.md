@@ -43,12 +43,13 @@ commit：01780eb35
 | 視窗原點在本函式中只當成比較與減法的輸入，另外傳給不執行的 `fd2_composite_battle_tile_map` | ghidra 0x1DBB0-0x1DBE3, 0x1DBEA, 0x1DC05, 0x1DCB2-0x1DCB8, 0x1DD65-0x1DD6B fd2_play_death_animation_and_mark_dead | 修改 | 原寫「只當成比較與減法的輸入」，漏了兩處原樣傳給合成地圖的函式 |
 | 八次呼叫走過每條指令與每個條件跳躍的兩個方向 | run 以 Unicorn 對原版 CH02 待命快照逐次執行規格的八個驅動呼叫：0x1DB65-0x1DEBD 沒有未執行的指令，也沒有只走一個方向的條件跳躍 | 修改 | 新增；讓讀者知道沒有未涵蓋的路徑 |
 
-## L22-28 7:7fc0f215df98
+## L22-28 7:8bbf925a2ae2
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | `fd2_wait_n_bios_ticks` 是 `marker`，模擬器中 tick 不會動 | ghidra 0x17AC4-0x17ADD fd2_wait_n_bios_ticks；repo tools/timing/spec.md | 保留 | |
 | `malloc` 配置 0x25680 byte，heap 不夠時以 INT 31h 要記憶體 | ghidra 0x1DD52-0x1DD57 fd2_play_death_animation_and_mark_dead；ghidra 0x3D51E-0x3D530, 0x3D574-0x3D57E；ghidra 0x3D465；run 以 Unicorn 執行同樣的呼叫但不換掉 `malloc`：呼叫 2、5、6、7 都停在 0x3D465 的 INT 31h（功能 0x501） | 修改 | 原來只說「快照的 heap 不夠時」；實跑證實這張快照確實不夠，改成肯定句並補上 INT 31h 的位址 |
+| 測試緩衝區在工作區之後，`memmove` 在兩邊走同一條路徑 | ghidra 0x373D2-0x373DD memmove；repo tests/timing/play_death_animation.md | 修改 | 原寫位址不影響路徑；來源在目的之前時 `memmove` 多執行 3 條指令 |
 | 回傳值沒有檢查，位址不影響路徑 | ghidra 0x1DD5C-0x1DD61 fd2_play_death_animation_and_mark_dead；ghidra 0x373D2-0x373DD memmove | 保留 | |
 | `free` 釋放那個緩衝區 | ghidra 0x1DEA0-0x1DEA4 fd2_play_death_animation_and_mark_dead | 修改 | 補上不執行的理由：測試緩衝區不是 heap 區塊 |
 | `fd2_play_sfx_with_handle` 進入 AIL，沒有回傳值 | ghidra 0x1DDAA-0x1DDB2 fd2_play_death_animation_and_mark_dead；src src/audio/audio.c:181-207 fd2_play_sfx_with_handle；ghidra 0x25AC7-0x25B38 fd2_play_sfx_with_handle | 保留 | |

@@ -22,7 +22,7 @@
 | 不執行的函式 | 效果 | 理由 |
 | --- | --- | --- |
 | `fd2_wait_n_bios_ticks`（`marker`） | 無 | 等 BIOS tick 前進，模擬器中 tick 不會動 |
-| `malloc` | 回傳測試緩衝區 0 | 0x1DD57 配置 0x25680 byte；這張快照的 heap 沒有這麼大的空閒區塊，CRT 會以 INT 31h 要記憶體（0x3D465），模擬器停在那裡。本函式不檢查回傳值，緩衝區在哪個位址不影響路徑 |
+| `malloc` | 回傳測試緩衝區 0 | 0x1DD57 配置 0x25680 byte；這張快照的 heap 沒有這麼大的空閒區塊，CRT 會以 INT 31h 要記憶體（0x3D465），模擬器停在那裡。本函式不檢查回傳值。`memmove` 依來源與目的位址的先後選擇路徑（0x373D2-0x373DD），測試緩衝區在兩邊都位於工作區之後，所以走同一條路徑 |
 | `free` | 無 | 0x1DEA4 釋放 `malloc` 那一列的緩衝區，它不是真的 heap 區塊 |
 | `fd2_play_sfx_with_handle` | 無 | 進入 AIL 音效程式庫（0x1DDAA），沒有回傳值 |
 | `fd2_composite_battle_tile_map`、`fd2_composite_all_chars_overlay`、`fd2_composite_battle_frame`、`fd2_paint_char_sprite_at_world_pos`、`fd2_redraw_terrain_tiles_under_chars` | 無 | 畫出的內容與工作量隨 tick 與動畫相位改變，各有自己的計數規格；沒有回傳值，也不寫會影響本函式路徑的狀態 |
