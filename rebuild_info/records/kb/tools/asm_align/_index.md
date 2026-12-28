@@ -20,16 +20,16 @@ commit：c4349225f
 | `OrigBodies.java` 唯讀讀出本體區段 | repo tools/asm_align/OrigBodies.java:1-58；repo tools/asm_align/asm_align.py:303-341 | 保留 | |
 | 三份測試資料各對應哪種建置 | repo tools/asm_align/testdata/flow_exceptions_asm.tsv；repo tools/asm_align/testdata/flow_exceptions_merge.tsv；repo tools/asm_align/testdata/noreturn_crt.tsv；run 以 `--records tools/asm_align/testdata/flow_exceptions_asm.tsv` 對試做的 `asm` 建置跑關卡，68 個函式 fail=0 | 修改 | 刪去每份紀錄逐筆記了什麼，那些寫在檔案的 `reason` 欄 |
 
-## L19-27 8:7917dc5a3942
+## L19-27 7:aae9a1e33dea
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 用法行的旗標與預設值 | repo tools/asm_align/asm_align.py:97-102,874-885；run 本節的命令以各旗標實跑：`--records`、`--noreturn`、`--tag`、`--ghidra` 都生效 | 修改 | 原來用法行少 `--noreturn`、`--ghidra`、`--program`，也沒有寫 `--tag` 的預設值 |
 | 報告位置與建置腳本的 tag | repo tools/asm_align/asm_align.py:845-850,861-864 | 修改 | 原寫 tag 是「路徑」；實際是把路徑以 `_` 連接 |
 | 結束碼 0、1、2 | repo tools/asm_align/asm_align.py:887-892；run 目前建置 exit 0，例外紀錄不合的 exit 1，理由空白的不會返回名單 exit 2，`--ghidra http://127.0.0.1:1` exit 2 | 保留 | |
-| 結束碼 2 不寫報告；檔案不存在是未處理的例外、結束碼 1 | repo tools/asm_align/asm_align.py:780-794,845-848,886-892；run `--exe no.exe --map no.map`，FileNotFoundError、exit 1，exit 2 的兩次執行都沒有產生報告資料夾 | 修改 | 原來沒有寫；留在原處的舊報告容易被當成這一次的結果 |
+| 輸入無法判定時結束碼是 2、不寫報告；包括檔案不存在、EXE 不是 LE 檔 | repo tools/asm_align/asm_align.py:780-794,845-848,886-896；run tools/asm_align/test_asm_align.py 的 CommandLine 一類：三種輸入都印 cannot judge、exit 2 | 修改 | 原來檔案不存在時是未處理的例外、結束碼 1，工具已修正 |
 
-## L31-34 3:d561e84d4346
+## L30-33 3:d561e84d4346
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -37,7 +37,7 @@ commit：c4349225f
 | 沒有要走訪的函式時不需要 Ghidra | repo tools/asm_align/asm_align.py:796-801 | 保留 | |
 | 重建版需要 EXE、map、`obj/`；兩支建置腳本都加 `option map` 與 `option statics` | repo tools/asm_align/asm_align.py:221-226；repo tools/fd2_build/build_fd2.py:219-220；repo tools/fd2_play/build_replay.py:115-116 | 保留 | |
 
-## L38-47 9:1c3a9118e5d2
+## L37-46 9:1c3a9118e5d2
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -49,7 +49,7 @@ commit：c4349225f
 | 從 commit 重建的主線建置不跑 | repo tools/shared_cache/shared_cache.py:273-300；repo tools/fd2_build/build_fd2.py:350-353 | 修改 | 原來沒有列 |
 | 只供工具或測試取用的建置 | repo tools/header_split/hsplit.py:226-231；repo tools/code_compare/test_code_compare.py:108,136,607,698,1203；repo tools/dosbox_slots/test_dosbox_slots.py:481-484,533-535；repo tools/key_timing/test_key_timing.py:116 | 修改 | 原寫「目前有三處」卻列了四項，也漏了這些；改成表格、不寫處數 |
 
-## L51-61 10:d8be943e1c7f
+## L50-60 10:d8be943e1c7f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -57,7 +57,7 @@ commit：c4349225f
 | 序列不同、未記錄、過期時各怎麼處理 | repo tools/asm_align/asm_align.py:813-845；repo tests/asm_align/_index.md；run 少了對應紀錄時報 `UNRECORDED` 與 `STALE`、exit 1 | 修改 | 補上過期紀錄的處理，原來只說明另外三種 |
 | 點名的五種問題 | repo tools/asm_align/asm_align.py:750-767,793-804 | 修改 | 原來名稱散在「判定」與「測試」兩節，集中在這裡 |
 
-## L65-69 4:eff0fb87e6bc
+## L64-68 4:eff0fb87e6bc
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

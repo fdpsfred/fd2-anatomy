@@ -1,6 +1,6 @@
 # tests/asm_align — 組語逐條比對關卡的判斷者紀錄
 
-`tools/asm_align/` 的關卡在正式建置與 replay 建置連結成功後讀這三份檔（判定方式與不跑關卡的建置見 [`tools/asm_align/_index.md`](../../tools/asm_align/_index.md)）。內容是判斷者讀 asm 後的決定，工具不會自己新增或修改。三份都是 UTF-8、TAB 分隔；`#` 開頭的行與空行忽略，第一個其他行是表頭；任何一列不合格式，整份拒絕、建置失敗。
+`tools/asm_align/` 的關卡在正式建置與 replay 建置連結成功後讀這三份檔（判定方式見 [`tools/asm_align/rules.md`](../../tools/asm_align/rules.md)，不跑關卡的建置見 [`tools/asm_align/_index.md`](../../tools/asm_align/_index.md)）。內容是判斷者讀 asm 後的決定，工具不會自己新增或修改。三份都是 UTF-8、TAB 分隔；`#` 開頭的行與空行忽略，第一個其他行是表頭；任何一列不合格式，整份拒絕、建置失敗。
 
 | 檔案 | 內容 |
 | --- | --- |

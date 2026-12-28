@@ -889,7 +889,7 @@ def main() -> int:
     ORIG_PROGRAM = a.program
     try:
         r = run_gate(a.exe, a.map, a.functions, a.records, a.tag, a.ghidra, noreturn=a.noreturn)
-    except GateError as e:
+    except (GateError, FileNotFoundError, SystemExit) as e:     # SystemExit: not an LE file
         print("cannot judge: %s" % e)
         return 2
     return 0 if r.passed else 1

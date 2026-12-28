@@ -14,8 +14,8 @@ After a clean link it checks that no public symbol of the map has a C++ name and
 module compiled from src/ has a data symbol in the code object (as the production build
 does), then (not --cov) it runs the hand-assembly instruction gate
 (tools/asm_align/asm_align.py) on FD2RP.EXE + FD2RP.MAP with the judge's records in
-tests/asm_align/; a gate failure fails the build. The --cov build is not gated: -ep puts
-CALL __PRO at the entry of every function, the hand-assembly ones included.
+tests/asm_align/; a gate failure fails the build. The --cov build is not gated: it compiles
+the portable C versions, so it has no hand-assembly function to compare.
 
 Output: workspace/fd2_play/exe/out/FD2RP.EXE (+ FD2RP.MAP, obj/*.obj, build.out).
 Isolated dir -- never touches tests/OUT or the production FD2.EXE.

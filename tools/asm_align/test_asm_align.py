@@ -242,6 +242,20 @@ class RecordFiles(unittest.TestCase):
 
 
 # ---------------------------------------------------------------- byte rule ---------------
+class CommandLine(unittest.TestCase):
+    def test_missing_input_is_not_a_failed_gate(self):
+        """A missing or unreadable input cannot be judged: exit code 2, not the 1 of a failed
+        gate. The cases: no EXE, an EXE that is not an LE file, no map."""
+        for exe, mp in (("no_such.exe", "no_such.map"), (str(A.FUNCTIONS), "no_such.map"),
+                        (str(P.LE_FILE), "no_such.map")):
+            with self.subTest(exe=exe):
+                p = subprocess.run([sys.executable, str(HERE / "asm_align.py"), "--exe", exe,
+                                    "--map", mp, "--tag", "missing"],
+                                   capture_output=True, text=True, encoding="utf-8")
+                self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
+                self.assertIn("cannot judge", p.stdout)
+
+
 class ByteRule(unittest.TestCase):
     def test_direction_swap(self):
         yes = [("89c3", "8bd8"), ("01c3", "03d8"), ("31c0", "33c0"), ("6689c3", "668bd8"),
@@ -1242,10 +1256,18 @@ class BuildWiring(unittest.TestCase):
         self.assertEqual(len(re.findall(r"^\S+\s+PASS pairs=", txt, re.M)), len(LIVE["funcs"]))
 
     def test_variants_without_gate(self):
-        """The prototype builds ran with gate=False: the asm versions they add are not in the
-        judge's list, so a gated build of them would have failed the roll call."""
+        """Why the prototype builds run with gate=False: on the asm build, whose
+        fd2_ani_decoder_chunk_pixels_decode_rle is in its own source file, the judge's records
+        leave that function's extra RET unrecorded and its tail merge stale."""
         r = gate(BUILD["asm"], A.RECORDS, A.FUNCTIONS, tag="variant")
+        judge, own = set(A.read_records(A.RECORDS)), set(A.read_records(REC_ASM))
+        fn = "fd2_ani_decoder_chunk_pixels_decode_rle"
+        self.assertEqual([(k[0], k[1]) for k in own - judge], [(fn, "unreached")])
+        self.assertEqual([(k[0], k[1]) for k in judge - own], [(fn, "tailmerge")])
+        self.assertFalse(r.passed)
         self.assertEqual({f for f, _ in r.rollcall}, set(LIVE["wrapped"]))
+        self.assertEqual({k for d in r.funcs.values() for k in d["unrec"]}, own - judge)
+        self.assertEqual(set(r.stale), judge - own)
 
     def test_production_build_walks_src_asm(self):
         """The production build walks exactly the judge's asm rows, each equal to the original."""

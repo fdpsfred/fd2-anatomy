@@ -443,9 +443,9 @@ def main():
     for line in b.cc_env_lines(b.cc_cf(" ".join(filter(None, (
             (m.REPLAY_CF + m.COV_CF) if replay else "", extra))))):
         print("[asmalign] variant=%s %r (%d chars)" % (tag, line, len(line)))
-    # The copy's asm versions are not in tests/asm_align/functions.tsv (that list belongs to
-    # src/), so the build runs without the asm_align gate; tools/asm_align/test_asm_align.py
-    # runs the gate on these builds with their own list and records.
+    # The build runs without the asm_align gate: tests/asm_align/ records src/'s own layout,
+    # and own_file_split() changes the tail merge of these builds; tools/asm_align/
+    # test_asm_align.py runs the gate on them with their own list and records.
     if replay:
         rc = m.build(cov=True, extra_cf=extra)
     else:

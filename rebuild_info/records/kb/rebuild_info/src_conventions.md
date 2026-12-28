@@ -124,7 +124,7 @@ commit：428cceaf3
 | --- | --- | --- | --- |
 | 返回的寫法，走不到的 `RET` 記進 flow_exceptions.tsv | repo tests/asm_align/flow_exceptions.tsv；run 以腳本列出 src/ 全部 `#pragma aux` 區段（名稱、標籤、`modify`、`value`、`ret`、`db`） | 保留 |  |
 
-## L58-58 1:f98f40369774
+## L58-58 1:a370af8382b5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
