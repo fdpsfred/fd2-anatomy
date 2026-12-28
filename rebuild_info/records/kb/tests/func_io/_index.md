@@ -80,14 +80,16 @@ commit：b8245aa7a
 | --- | --- | --- | --- |
 | `log`、`from`、`vary`、`case` 的用途 | repo tools/func_io/func_io.py；repo tests/func_io/battle_frame_blits.md | 保留 |  |
 
-## L57-61 5:0815b1183f26
+## L57-61 5:be104dedd891
+
+commit：d3e8ac960
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 只讀的來源複製，長度不夠時案例失敗 | repo tools/func_io/func_io.py；repo tools/func_io/FuncIo.java | 保留 |  |
+| 只讀的來源複製，DAT 資源的一筆用 `dat`；`copy`、`snap` 的長度不夠時案例失敗 | repo tools/func_io/func_io.py；repo tools/func_io/FuncIo.java；repo tests/func_io/rle_blit_sprite.md | 修改 | 補上工具新增的 `dat`；長度是上限只適用於寫了長度的 `copy` 與 `snap` |
 | 讀回的目的區是輸入，用 `zero` 或快照 | repo tools/func_io/func_io.py；repo tests/func_io/tile_blit_24x24_remap.md；repo tests/func_io/movement_range_floodfill.md | 保留 |  |
 | 只寫的目的區何時用 `zero`、何時用快照 | repo tests/func_io/tile_blit_24x24_passthrough.md；repo tests/func_io/stride_sprite_blit.md；repo tests/func_io/screen_block_restore.md | 修改 | 原寫只寫的目的區一律用 `zero`；寫入值可能是 0 時清零的底分不出有沒有寫，現有規格都改用快照的畫面 |
-| 前一個呼叫寫好的緩衝區用 `empty` | repo tools/func_io/func_io.py；repo tests/func_io/screen_block_restore.md | 修改 | 新增：原文沒有寫到 `empty` |
+| 由前一個呼叫、`dat` 或 `ani` 寫入的緩衝區用 `empty` | repo tools/func_io/func_io.py；repo tests/func_io/screen_block_restore.md；repo tests/func_io/rle_blit_sprite.md；repo tests/func_io/ani_decode.md | 修改 | 新增：原文沒有寫到 `empty` |
 
 ## L62-62 1:41b58cd2561f
 
@@ -154,6 +156,24 @@ commit：b8245aa7a
 | --- | --- | --- | --- |
 | 樣板是可解析的規格 | run 把樣板的角括號填入函式名與數值後以 `func_io.parse_spec` 解析，成功；repo tools/func_io/func_io.py | 保留 |  |
 | 六個實例各示範的寫法 | repo tests/func_io/battle_frame_blits.md；repo tests/func_io/save_compute_checksum.md；repo tests/func_io/dialog_pixel_blits.md；repo tests/func_io/movement_range_floodfill.md；repo tests/func_io/palette_cycle_anim.md；repo tests/func_io/cutscene_event_script.md | 修改 | 補上 `bda`／`set` 與 `same` 的實例 |
+
+## L93-93 1:cea15f287363
+
+commit：d3e8ac960
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| `--chapters` 給規格用到的章 | repo tools/func_io/func_io.py；run `python tools/func_io/func_io.py snap --sides orig,c --chapters 2`，exit 0，拍出 orig 與 c 的 CH02 待命與顯示移動範圍 | 保留 |  |
+| 從補拍快照出發的規格要先以 `state_snap.py take` 拍 orig、c 兩邊 | repo tools/state_snap/state_snap.py；run `python tools/state_snap/state_snap.py take tests/timing/snap/battle_march_prompt.md --sides orig,c`，exit 0；run `python tools/func_io/func_io.py run tests/func_io/dialog_pixel_blits.md --sides orig,c`，exit 0，22 個案例全部相同 | 修改 | 新增：原文的指令只涵蓋戰場快照 |
+
+## L95-98 4:998a759d5a09
+
+commit：d3e8ac960
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 拍 orig、c 兩邊的 CH02 快照 | run `python tools/func_io/func_io.py snap --sides orig,c --chapters 2`，exit 0，兩邊的待命與顯示移動範圍都拍出 | 保留 |  |
+| 以 orig、c 兩邊執行一份規格 | run `python tools/func_io/func_io.py run tests/func_io/battle_frame_blits.md --sides orig,c`，exit 0，96 個案例全部相同 | 保留 |  |
 
 ## 刪除
 
