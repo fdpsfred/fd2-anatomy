@@ -14,10 +14,10 @@
 
 **重建版**：
 
-- 名稱與位址來自 wlink map。map 除了公開符號也列出 static 符號，所以組語版引用同檔的 static 時，fixup 名稱照樣能與原版的同名符號比對。符號行的讀法見 [`tools/fd2_build/_index.md`](../fd2_build/_index.md) 的 `wlink_map.py`。
+- 名稱與位址來自 wlink map。map 除了公開符號也列出 static 符號，所以組語版引用同檔的 static 時，fixup 名稱照樣能與原版的同名符號比對。符號行的讀法見 [`tools/fd2_build/usage.md`](../fd2_build/usage.md) 的 `wlink_map.py` 一節。
 - map 的 segment N 是 LE 物件 N。segment 0 是絕對符號（`_fltused_`、`__DOSseg__`），不屬於任何物件，略過。
 - 函式範圍只有一段：從 map 符號到下一個 code 符號，並在所屬模組程式碼段的結尾截斷。不截斷的話，模組最後一個函式會把後面的對齊填充與無名程式碼算成自己的，而那些 bytes 隨前面所有模組的版面改變。
-- map 沒有模組的段長度，所以段的結尾從 `.obj` 算（`tools/compiler_id/omf.py`）：以模組的公開符號在 `.obj` 中的位移推出段的起點，再加上段長。程式庫的成員與找不到 `.obj` 的模組不截斷，只會多報、不會少報。
+- 只有正式建置的 map 列出模組的段長度，replay 建置的沒有，所以段的結尾一律從 `.obj` 算（`tools/compiler_id/omf.py`）：以模組的公開符號在 `.obj` 中的位移推出段的起點，再加上段長。程式庫的成員與找不到 `.obj` 的模組不截斷，只會多報、不會少報。
 - 下列情形使 map 無法判定：
   - 有以位址開頭、但旗標或符號寫法讀不懂的行。
   - 同一個名稱出現在兩個位址（不同模組的同名 static）：函式名單與 fixup 名稱都分不出是哪一個。

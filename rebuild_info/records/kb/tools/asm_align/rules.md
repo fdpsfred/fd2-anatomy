@@ -18,14 +18,14 @@ commit：c4349225f
 | 兩個多段本體的例子 | ghidra 0x1F81E fd2_load_and_fade_in_cinematic_image；ghidra 0x205BE fd2_check_battle_end_condition；ghidra 0x205DA fd2_init_battle_state_for_chapter；run 以 `orig_bodies()` 列出每個遊戲函式的本體，多段的正好是這兩個，`fd2_init_battle_state_for_chapter` 的本體是 0x205DA～0x2067C | 保留 | 補上第二段的位址 |
 | `get_function_by_address` 只給最低與最高位址 | run 以 0x1F81E 查詢，回報 `Body: 0001f503 - 0001f881`，中間的其他函式也落在內 | 保留 | |
 
-## L15-24 9:9525547c0290
+## L15-24 9:ba4f39eeb4e0
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | map 列出 static，符號行由共用讀法讀 | repo tools/asm_align/asm_align.py:226-248；repo tools/fd2_build/wlink_map.py:1-75 | 保留 | 符號行兩種寫法的說明改指向正本 |
 | segment N 是 LE 物件 N，segment 0 是絕對符號 | repo tools/asm_align/asm_align.py:233-242；run 讀目前建置的 map，segment 0 只有 `_fltused_` 與 `__DOSseg__` 兩行 | 保留 | |
 | 範圍到下一個 code 符號，在模組程式碼段結尾截斷 | repo tools/asm_align/asm_align.py:200-218,258-273；run 比較有無 `.obj` 時的範圍，目前建置有 2 個函式被截短 | 保留 | |
-| 程式庫成員與找不到 `.obj` 的模組不截斷 | repo tools/asm_align/asm_align.py:197-207,264-267 | 保留 | |
+| 只有正式建置的 map 列出段長度，一律從 `.obj` 算；程式庫成員與找不到 `.obj` 的模組不截斷 | repo tools/asm_align/asm_align.py:197-207,264-267；repo tools/fd2_build/build_fd2.py:210-225；run 在 tools/fd2_play/build_replay.py 搜尋 `verbose`，沒有 | 修改 | 原寫 map 都沒有段長度 |
 | 三種無法判定的情形 | repo tools/asm_align/asm_align.py:214-218,229-232,249-257 | 保留 | 改成條列 |
 
 ## L28-34 5:115748b724a6
