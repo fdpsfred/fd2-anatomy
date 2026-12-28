@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""hash_check.py -- gate a freshly built FD2.EXE against the src_refine baseline.
+"""hash_check.py -- gate a freshly built FD2.EXE against the committed baseline.
 
-The whole refine task changes only names + comments, so the production FD2.EXE MUST
-stay byte-identical to the baseline (commit f83ec3c). This is the strongest "no logic
-changed" check. build_fd2.py does not print a hash, so this is the bolt-on comparator
-(it does NOT touch build_fd2.py).
+A change to comments or layout only must leave the production FD2.EXE byte-identical to the
+baseline: the first token of data/baseline_hash.txt, the sha256 of the mainline's current
+build. Which changes this gate is for, and when the baseline is updated:
+rebuild_info/verification.md. Renames and moved declarations go through eqcheck.py instead.
 
 Worktree-safe: ROOT is derived from this script's own location, so running the copy
 inside a worktree compares that worktree's build against the tracked baseline.
@@ -41,8 +41,8 @@ def main():
     print("  got : %s" % got)
     print("  base: %s" % base)
     if not ok:
-        print("  -> production binary CHANGED. A name/comment edit touched code, or a")
-        print("     rename broke compilation/layout. Bisect the batch's commits.")
+        print("  -> the build differs from the baseline: not a comment-only change. For renames")
+        print("     and moved declarations use eqcheck.py (rebuild_info/verification.md).")
     return 0 if ok else 1
 
 

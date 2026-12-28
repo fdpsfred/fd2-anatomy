@@ -1,39 +1,40 @@
 #!/usr/bin/env python3
-"""eqcheck.py -- Stage-2 functional-equivalence gate for FD2.EXE.
+"""eqcheck.py -- functional-equivalence gate for FD2.EXE.
 
-Stage-2 renames symbols. A rename has two binary-visible but behaviour-neutral
+For changes that only rename symbols or move declarations (which changes it is for:
+rebuild_info/verification.md). They have two binary-visible but behaviour-neutral
 effects, in increasing order of how much they perturb the image:
 
   (1) FIXUP REORDER. wlink emits LE fixup records in a symbol-name-dependent
       order, so the Fixup Record Table bytes get reordered (same multiset).
 
-  (2) COMDEF RELOCATION. Uninitialized globals are Watcom COMDEF (tentative)
-      symbols; wlink places them in a name-dependent order. Renaming one can
-      move it (and its neighbours) by a few bytes, which changes the absolute
-      address stored at every fixup SITE that targets a moved symbol, and the
-      target field of the corresponding fixup records. Proven empirically: the
-      relocated, loader-applied image is identical; only symbol placement moved.
+  (2) DATA RELOCATION. Uninitialized globals are defined in the object's _BSS
+      segment, in an order the compiler chooses: WCC386's changes with the
+      declarations in the translation unit, WPP386's is the order of the
+      definitions. A global that moves changes the address stored at every fixup
+      SITE that targets it, and the target field of the fixup records.
 
-Both are functionally inert (the loaded image behaves identically). This gate
+Both are functionally inert: every reference still reaches the same symbol. This gate
 certifies functional equivalence at two levels and PASSES if either holds:
 
   STRICT  : everything outside the LE Fixup Record Table is byte-identical to
             baseline AND the fixup table has the same byte multiset (only effect
-            (1) occurred -> no COMDEF moved). This is the original, tightest gate.
+            (1) occurred -> no data moved). The tightest level.
 
   RELOC   : (fallback when STRICT fails) blank every fixup SITE (the 4-/2-/1-byte
             relocated value at each fixup source) and the whole Fixup Record
             Table in BOTH the candidate and the baseline, then compare the
             residual. Identical residual => the ONLY differences are relocation
-            values + fixup reorder (effects (1)+(2)) => zero code/data/logic
-            change. Any real code/data edit lands OUTSIDE a fixup site and breaks
-            the residual -> FAIL. (Negative-tested.)
+            values + fixup reorder (effects (1)+(2)). An edited code/data byte
+            outside every fixup site breaks the residual -> FAIL. Blind spot: a
+            fixup that now targets ANOTHER symbol differs only in what is blanked,
+            so it passes (rebuild_info/verification.md).
 
 LE table bounds and fixup sites are parsed live from the EXE header; nothing is
 hardcoded. RELOC needs the baseline residual_sha256, stored in baseline_eq.json.
 
-Baseline reference: tools/src_refine/data/baseline_eq.json, generated from the
-byte-identical baseline build (sha256 == data/baseline_hash.txt).
+Baseline reference: tools/src_refine/data/baseline_eq.json, to be generated
+from the build whose sha256 is in data/baseline_hash.txt (--gen does not check that).
 
 Usage:
   python tools/src_refine/eqcheck.py --gen <baseline_exe>   # (re)create baseline_eq.json
@@ -163,15 +164,15 @@ def main():
     if args and args[0] == "--gen":
         exe = Path(args[1])
         prof = profile(exe.read_bytes())
-        prof["_doc"] = ("Baseline functional-equivalence profile for Stage-2. "
+        prof["_doc"] = ("Baseline functional-equivalence profile. "
                         "outside_sha256 = sha256 of the EXE minus the LE fixup record "
                         "table (STRICT: must stay identical). fixup_multiset_sha256 = "
                         "sha256 of the sorted fixup-table bytes (same relocation set, "
                         "order may differ after renames). residual_sha256 = sha256 of "
                         "the EXE with every fixup site value AND the fixup record table "
-                        "blanked (RELOC: stays identical under pure COMDEF relocation; "
-                        "any real code/data edit breaks it). From the byte-identical "
-                        "baseline build.")
+                        "blanked (RELOC: stays identical when data only moves; "
+                        "an edited code/data byte outside the fixup sites breaks it). "
+                        "From the build named in baseline_hash.txt.")
         BASE_EQ.write_text(json.dumps(prof, indent=2) + "\n", encoding="utf-8")
         print("wrote %s" % BASE_EQ)
         print(json.dumps({k: v for k, v in prof.items() if not k.startswith("_")}, indent=2))
@@ -202,9 +203,9 @@ def main():
     print("  STRICT fixup multiset (reorder-only): %s" % ok_fixup)
     print("  RELOC  residual (sites+table blanked): %s" % ok_resid)
     if ok and not strict:
-        print("  -> PASS via RELOC: differences are pure COMDEF symbol relocation +")
-        print("     fixup reorder (blanked-residual identical to baseline). Zero code/")
-        print("     data/logic change -- a rename moved a tentative-def global.")
+        print("  -> PASS via RELOC: only fixup site values and fixup records differ")
+        print("     (blanked residual identical to baseline). Data moved, or a fixup targets")
+        print("     another symbol: this level cannot tell (rebuild_info/verification.md).")
     if not ok:
         if not ok_size:
             print("  -> SIZE differs: not a rename-only change.")
