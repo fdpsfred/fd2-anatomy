@@ -46,25 +46,25 @@ src/ 與 Ghidra 的正式寫作規則：命名、函式標頭與 plate、資料�
 - **標頭**依序寫：
   1. 函式做什麼、資料的格式；
   2. 原版在極端輸入下的行為，附位址：迴圈在尾端判斷、計數暫存器的寬度與計數為 0 時跑幾次、沒有檢查的範圍；
-  3. 以 `Hand-written assembly in the original (no __CHK stack probe)` 開頭的一段：判定為手寫的寫法（字串指令、`LOOP`、`PUSHAD`、把 EBP 改作資料暫存器等），預設建置是逐條相同的內嵌組語、可攜 C 版只在 `FD2_PORTABLE_C` 下編譯，原版改寫而不保存的暫存器與 header 的 `modify` 宣告，結尾的 POPAD 之後沒有再設定 EAX 時沒有回傳值；
+  3. 以 `Hand-written assembly in the original (no __CHK stack probe)` 開頭的一段（函式連堆疊框架也沒有時，括號內接著寫 `and no stack frame`）：判定為手寫的寫法（字串指令、`LOOP`、`PUSHAD`、把 EBP 改作資料暫存器等），預設建置是逐條相同的內嵌組語、可攜 C 版只在 `FD2_PORTABLE_C` 下編譯，原版改寫而不保存的暫存器與 header 的 `modify` 宣告，結尾的 POPAD 之後沒有再設定 EAX 時沒有回傳值；
   4. 經暫存器傳遞參數或以旗標回傳的函式另寫介面：進入與返回時每個暫存器與旗標的意義、預設建置中它讀暫存器而不讀堆疊參數、只有哪些組語版呼叫它、C 版中各暫存器對應哪個參數與回傳值；
   5. `Args` 與 `Returns`；經暫存器傳遞的函式寫成 `Args (portable C version)`。
 
   一組函式共同的說明寫在入口函式的標頭，其他成員的標頭引用它。
 - **區段的名稱**：只有一段時是 `<函式>_body`；拆成多段時每段是 `<函式>_<用途>`（例如 `fd2_init_movement_range_floodfill_store_args`、`_locate_start`、`_fill`）。
 - **組語字串**：助記碼與暫存器小寫，十六進位寫成 `0ch`、`0a5h`；全域與被呼叫的函式寫名稱；常數只能寫字面值，它對應的 enum 常數寫在標頭與 C 版。運算元是記憶體而且沒有暫存器決定寬度時寫出寬度（`dec word ptr data_fd2_graphics_blit_row_count`）：不寫時內嵌組譯器當成 32 位元。同一個區段內往前的無條件 `JMP` 以助記碼寫會編成 rel32；原版是短跳（`EB`）時以 `db` 寫出原版的編碼，註解的寫法與跨段的 `db` 跳躍相同。基底加索引的記憶體運算元，兩個暫存器的先後決定編碼：原版以 EBP 為基底、帶 0 位移的 4 byte 形式（`8A 44 05 00`）寫 `[ebp+eax]`，EAX 為基底的 3 byte 形式寫 `[eax+ebp]`，每一處依原版的 bytes 選。`lea` 取 byte 陣列全域的位址時寫 `lea edx,dword ptr <全域>`，不寫寬度報 E605。原版本體以 `PUSH EBP`／`MOV EBP,ESP` 建框架再讀堆疊參數時，框架的指令照樣寫進區段（例如 `fd2_ani_decoder_set_target_buffer`）。
-- **標籤**是一個大寫字母加數字：同一個區段用同一個字母、數字依位址遞增，同一個函式的各區段用不同的字母。標籤與它後面的助記碼指令寫在同一個字串（`"T1: push edi"`）；後面是 `db` 時標籤單獨一個字串。
+- **標籤**是一個大寫字母加數字：同一個區段用同一個字母、數字依位址遞增，同一個函式的各區段用不同的字母。標籤與它後面的助記碼指令寫在同一個字串（`"T1: push edi"`）；後面是 `db`，或標籤在區段的最後、指的是編譯器補上的 `RET` 時，標籤單獨一個字串。
 - **返回**：中途的返回寫 `ret`；本體最後一條 `RET` 不寫，由編譯器在函式定義的結尾補上。本體必須以自己的 `ret` 結尾時，編譯器補的那一條是走不到的 byte，記進 `tests/asm_align/flow_exceptions.tsv`。
 - **跳進另一個函式本體的跳躍**（`fd2_pathfind_neighbor_step_with_tiebreak` 在 0x4E34D、0x4E39C 以 rel32 的條件跳躍進入 `fd2_flood_fill_neighbor_step` 結尾 0x4E1A4 的 `STC`／`RET`）：以 `db` 寫出原版的編碼與位移，註解寫助記碼與「函式+位移」（`/* JC fd2_flood_fill_neighbor_step+36h */`）。位移照原版，所以這兩個函式與位址夾在中間的函式都要是組語版，並依原版的位址順序定義在同一個檔；跳到的是不是同一條指令由組語逐條比對的配對確認。不改成跳到自己本體內相同的指令：那個位置會同時配到原版的兩個位址，依 `tools/asm_align/_index.md` 的走訪規則是序列不同。
-- **區段的 `modify` 與 `value`**：每個區段的 `modify` 都寫整個函式返回時留下改變的暫存器（本體自己保存還原的不列；PUSHAD／POPAD 包住整個本體的寫 `modify []`），同一個函式的各區段寫同一組。這一組必須在原型的可改寫集合之內（header 沒有 `modify` 宣告時是 EAX、ECX、EDX）：超出時編譯器會在函式定義中補上保存與還原的指令，組語逐條比對不通過。EBP 是例外：編譯器不接受 `modify` 中的 `ebp`，本體改寫 EBP 而不保存的函式在區段與 header 的 `modify` 都不列它，改在共用的標頭寫明（`equivalence/rules.md`「手寫組語函式」）。以 EAX 回傳的函式，最後一個區段的原型寫回傳型別、`#pragma aux` 寫 `value [eax]`（16 位元是 `value [ax]`）。
+- **區段的 `modify` 與 `value`**：每個區段的 `modify` 都寫整個函式返回時留下改變的暫存器（本體自己保存還原的不列；PUSHAD／POPAD 包住整個本體的寫 `modify []`），同一個函式的各區段寫同一組。這一組必須在原型的可改寫集合之內（header 沒有 `modify` 宣告時是 EAX、ECX、EDX）：超出時編譯器會在函式定義中補上保存與還原的指令，組語逐條比對不通過。EBP 是例外：編譯器不接受 `modify` 中的 `ebp`，本體改寫 EBP 而不保存的函式在區段與 header 的 `modify` 都不列它，改在共用的標頭寫明（`equivalence/rules.md`「手寫組語函式」）。以 EAX 回傳的函式，最後一個區段的原型寫回傳型別、`#pragma aux` 寫 `value [eax]`（16 位元是 `value [ax]`，8 位元是 `value [al]`）。
 - **位址被放進函式指標表的函式**（`src/anim/anidec.c` 的 10 個區塊處理函式）：header 的原型不帶 `modify`，與表的元素型別相同。組語版需要的 `#pragma aux <函式> modify [...];` 寫在 `.c` 開頭的 `#ifndef FD2_PORTABLE_C` 區塊，前面以註解說明原因；可攜 C 版用預設的呼叫慣例；原型由表的元素型別決定、不能加參數，所以組語版留在暫存器中跨越各次呼叫的狀態（ESI 的串流游標），在 C 版是同一個檔的 `static` 變數。
 - **經暫存器傳遞的函式的原型**：兩份實作共用一個 C 原型，就是 C 版的介面：傳入的暫存器是參數，以旗標傳回的結果是回傳值，傳入又傳回的暫存器是指標參數或回傳值（例如 `uint16 fd2_decode_dialog_pixel_byte(uint16 state, uint8 **stream)`、`int fd2_flood_fill_neighbor_step(uint8 remaining_steps, uint8 *tile_mark, const uint8 *move_cost_row, uint8 *steps_after)`）。組語版不讀這些堆疊參數，組語版的呼叫者以 `call <函式>` 呼叫、不推參數。
 - **可攜 C 版**照 src/ 一般函式的寫法（struct、enum 常數、具名的區域變數，名稱依「命名」）。迴圈的形式、計數的寬度與原版沒有檢查的輸入怎麼處理，依 `equivalence/rules.md`「手寫組語函式」的邊界行為規則。
 
 ## struct 版面
 
-- 元素意義各不相同的 byte 區塊（例如 `runtime_char` 的 `status_flags_block[5]`、`combat_aux_block[21]`），拆成各自具名的欄位。藏在 byte 區塊裡的 16 位元欄位直接宣告成 `uint16`；`#pragma pack(1)` 下奇數位移的 word 欄位照宣告順序擺放、以 word 存取（`equivalence/watcom_abi.md`「型別版面與常數的 codegen」）。
-- 元素意義相同、以索引存取的陣列保留成陣列。元素是一筆多欄位記錄時，宣告成記錄 struct 的陣列，不攤平成 byte 陣列；例如 `runtime_char` 的 `inventory_slots[16]` 是 8 筆「旗標、item_id」記錄，要宣告成 8 個記錄 struct 的陣列。
+- 意義各不相同的相鄰 byte 拆成各自具名的欄位，不宣告成一個 byte 陣列；例如 `runtime_char` 從 +0x34 起是 `ai_class`、`ai_param1`、`ai_param2`。夾在其中的 16 位元欄位直接宣告成 `uint16` 或 `int16`（例如 +0x37 的 `base_ap`）；`#pragma pack(1)` 下奇數位移的 word 欄位照宣告順序擺放、以 word 存取（`equivalence/watcom_abi.md`「型別版面與常數的 codegen」）。
+- 元素意義相同、以索引存取的陣列保留成陣列。元素是一筆多欄位記錄時，宣告成記錄 struct 的陣列，不攤平成 byte 陣列；例如 `runtime_char` 的道具欄是 8 筆「旗標、道具編號」，宣告成 `inventory_slot inventory[INVENTORY_SLOT_COUNT]`。
 - 定義 struct 的 header 緊接在 struct 定義之後，為每個欄位寫 `ASSERT_OFFSET(型別, 欄位, 原版位移);`，並為 struct 寫 `ASSERT_SIZE(型別, 原版大小);`。兩個巨集定義在 `common.h`，展開成陣列大小形式的 `typedef`，不符時編譯失敗；不要改寫成檔案範圍的陣列宣告（原因與實測見 `equivalence/watcom_abi.md`「型別版面與常數的 codegen」）。位移與大小的值取自原版的版面（Ghidra 的 struct、知識庫的表格文件、asm 的存取位移），不從 src/ 的宣告抄。
 
 ## 列舉、旗標與常數
@@ -82,16 +82,16 @@ src/ 與 Ghidra 的正式寫作規則：命名、函式標頭與 plate、資料�
   - 這組值存在 struct 欄位或全域時，寬度就是那個儲存的寬度（原版資料版面）；取同一組值而寬度不同的參數、回傳值或區域變數不加註解，在函式標頭以文字說明它取 `enum X` 的值。欄位或全域本身有兩種寬度時，由判斷者決定註明哪一種。
   - 這組值只出現在參數與回傳值（例如選單函式的回傳碼）時，寬度是參數或回傳值的寬度；Ghidra 的 enum 大小與它不同（新建 enum 時取的是放得下的最小大小）而且 Ghidra 中沒有別處以原大小使用它時，Ghidra 對齊時把 enum 改成這個大小。
   - 函式的原型與定義，型別連同 `/* enum X */` 必須相同。
-  - `tools/ghidra_align/` 以 `enum-width`、`proto-type` 報出違反的地方；`--src-only` 不需要 Ghidra，第 3 階段送件時對單位改寫的函式執行。
+  - `tools/ghidra_align/` 以 `enum-width`、`proto-type` 報出違反的地方；`--src-only` 不需要 Ghidra，逐函式改寫送件時由工具執行，有違反就拒收（`verification.md`「改動 src/ 後的驗證關卡」）。
 - **旗標**：用遮罩常數加 `&`、`|`、`&= ~` 表達；多 bit 子欄位用遮罩常數加位移常數。不用 bitfield。唯一例外是時序敏感函式（`GLOSSARY.md`）中、原版指令序列只有 bitfield 產生得出來的存取：判斷者在提出這個寫法的資料物件紀錄或詞彙補充請求中寫明 asm 理由與位址，經審核後才可以用。`tools/ghidra_align/` 不計算含 bitfield 的版面，要用之前得先擴充它的版面計算與 Ghidra 的 bitfield 對應，再改 src/。
-- **整數常數一律是 enum 常數**。`#define` 只用於帶參數的巨集與非整數常數（浮點常數寫成 `#define 名稱 字面值`，定義在使用它的子系統 header）；不用 `const` 變數當常數（原因見「唯讀資料的 `const` 與擺放」）。值是整數常數運算式的 object-like `#define` 由 `tools/ghidra_align/` 報 `define-int`。
+- **整數常數一律是 enum 常數**。`#define` 只用於帶參數的巨集與非整數常數（浮點常數寫成 `#define 名稱 字面值`，定義在使用它的子系統 header）；代表記憶體位置或全域別名的巨集（例如 `BIOS_TICK_WORD`）不是常數，不受這條限制。不用 `const` 變數當常數（原因見「唯讀資料的 `const` 與擺放」）。值是整數常數運算式的 object-like `#define` 由 `tools/ghidra_align/` 報 `define-int`。
 - **enum 常數在三種用法要寫成 `(int)常數`**。WPP386 給 enum 常數的型別是它所屬的 enum，值都在一個位元組內的 enum 佔一個位元組、都在 16 位元內的佔兩個，所以這三種用法編出的指令與字面常數不同；原版的指令是字面常數的那一種時，常數加上 `(int)` 轉型：
   - **以 enum 常數遮罩一個位元組再測試**（`if (x & FLAG)`，`x` 是 `uint8` 的全域或欄位）：不轉型時位元組先以 `MOVZX` 擴成 32 位元再測試，任何 enum 的常數都一樣；寫成 `if (x & (int)FLAG)` 才是 `TEST byte ptr [x], 遮罩`。
   - **佔不到四個位元組的 enum 的常數當作運算式的值**（`c ? A : B`）：不轉型時值以 enum 的大小產生再擴展（一個位元組的在 `AL` 產生後接 `CBW`、`CWDE`，兩個位元組的多一條 `CWDE`）；寫成 `c ? (int)A : (int)B` 才只有 `MOV EAX, 值`。
   - **32 位元無號值與 enum 常數比大小**（`<`、`<=`、`>`、`>=`，`x` 是 `uint32`、轉成 `uint32` 的指標或其他無號 32 位元運算式；任何 enum 的常數、寫在哪一邊都一樣）：不轉型時條件跳躍是有號的（`JG`、`JLE` 等），字面常數是無號的（`JA`、`JBE` 等）。這不只是指令不同，數值在 0x80000000 以上時結果也不同，所以原版是無號跳躍而 src/ 沒有轉型就是行為差異。原版是無號跳躍時寫成 `x > (int)常數`（`(uint32)常數` 也一樣）；原版是有號跳躍時不轉型。
 
-  其他用法不必轉型，指令與字面常數相同：相等比較、與有號數或不到 32 位元的值比大小（條件跳躍的號性不變）、有號的除法與取餘數、`|=`、`&= ~`、指定、乘法、當引數。與有號數比較、相除或取餘數的常數加不加 `(int)` 指令都相同，不必加。依據是 `tools/compiler_id/micro/enums.c` 的實測，由 `tools/compiler_id/test_compiler_id.py` 的 `Dosbox` 測試固定。
-- **時序敏感函式中兩種會差一條指令的寫法**（WPP386，`fd2_blit_animated_tile_at_pos` 的實例，由 `tests/timing/blit_animated_tile_at_pos.md` 的計數固定；其他函式要照自己的原版 asm 判斷）：
+  其他用法不必轉型，指令與字面常數相同：相等比較、與有號 32 位元的值比大小（條件跳躍的號性不變）、有號的除法與取餘數、`|=`、`&= ~`、指定、乘法、當引數。與有號數比較、相除或取餘數的常數加不加 `(int)` 指令都相同，不必加。不到 32 位元的值比大小前先擴展成 `int`，所以推論也不必加；小型測試沒有涵蓋這一種。其餘的依據是 `tools/compiler_id/micro/enums.c` 的實測，由 `tools/compiler_id/test_compiler_id.py` 的 `Dosbox` 測試固定。
+- **指令會隨寫法改變的三種位址與遮罩運算**（WPP386，`fd2_blit_animated_tile_at_pos` 的實例；其他函式要照自己的原版 asm 判斷）。第一、三種會差一條指令，在時序敏感函式中不能忽略，由 `tests/timing/blit_animated_tile_at_pos.md` 的計數固定；第二種只差在加法的先後：
   - **`uint16` 欄位以 enum 常數遮罩後存進 32 位元變數**：`id = tile->tile_word & BATTLE_TILE_ID_MASK` 先 `MOVZX` 再 `AND EAX, 遮罩`（兩條）；原版是 `MOV AX, 欄位`／`AND AH, 3`／`MOVZX EAX, AX`（三條）時寫成 `id = (uint16)(tile->tile_word & BATTLE_TILE_ID_MASK)`。
   - **結構指標加上陣列成員中某一項的位址**：`&p->arr[i]` 先算「指標 + 成員位移」再加索引；原版是指標加上「索引 × 元素大小」、最後才加成員位移時寫成 `(T *)((uint8 *)p + i * sizeof(T) + offsetof(S, arr))`，並以註解寫出它是哪一個成員的第幾項。
   - **「起點加上起點所指表中的位移」的位址**：`(uint32)base + *(int32 *)((uint8 *)base + 位移)` 編成 `MOV ECX, base`／`ADD ECX, [ECX+…]`（兩條）；原版是 `MOV EBX, base`／`MOV ECX, [EBX+…]`／`ADD ECX, EBX`（三條）時把起點寫在加號右邊：`*(int32 *)((uint8 *)base + 位移) + (uint32)base`。
@@ -108,7 +108,7 @@ src/ 與 Ghidra 的正式寫作規則：命名、函式標頭與 plate、資料�
 
 ## 文字 ID
 
-FDTXT.DAT 的文字 ID：判斷者能說出內容時，寫成依內容命名的 enum 常數；說不出時保留數字，註解寫明它取自 FDTXT.DAT 的哪一頁、哪一筆。
+FDTXT.DAT 的文字 ID：判斷者能說出內容時，寫成依內容命名的 enum 常數；說不出時保留數字，註解寫明它取自 FDTXT.DAT 的哪一筆資源、第幾頁。
 
 ## 全域的型別
 
@@ -126,7 +126,7 @@ FDTXT.DAT 的文字 ID：判斷者能說出內容時，寫成依內容命名的 
   | 原版的讀法 | src/ 的寫法 |
   | --- | --- |
   | x87 指令以 `double ptr [位址]` 讀，資料夾在函式的字串字面值之間（`CONST` 段） | 運算式中的浮點字面值，以 `#define` 具名 |
-  | 函式開頭把它整段複製到框架，之後只讀副本：4 byte 是 `MOV EAX,[位址]`／`MOV [ESP+n],EAX`，3 byte 是 `MOV ESI,位址`／`MOVSW`／`MOVSB`，1 byte 是 `MOV AL,[位址]`／`MOV [ESP+n],AL`，更長的是 `REP MOVSD` | 那個函式中帶初值的區域陣列（一個元素也寫成陣列；純量的初值會編成立即數） |
+  | 函式開頭把它整段複製到框架，之後只讀副本：4 byte 是 `MOV EAX,[位址]`／`MOV [ESP+n],EAX`，3 byte 是 `MOV ESI,位址`／`MOVSW`／`MOVSB`，1 byte 是 `MOV AL,[位址]`／`MOV [ESP+n],AL`，更長的是連續的 `MOVSD`（尾數接 `MOVSW`、`MOVSB`）或 `REP MOVSD` | 那個函式中帶初值的區域陣列（一個元素也寫成陣列；純量的初值會編成立即數） |
   | 多個函式以同一個基底位址加索引讀，位址相鄰的幾段各有意義 | 每段一個 `const` 陣列，依位址順序緊接著定義，不包成一個 `const` 結構 |
   | 指令以 `[位址]` 直接讀的純量（沒有索引） | 不帶 `const` 的全域 |
 
@@ -136,9 +136,9 @@ FDTXT.DAT 的文字 ID：判斷者能說出內容時，寫成依內容命名的 
 ## header 組織
 
 - 型別、常數、全域與原型依子系統拆分，對應 src/ 的子系統資料夾：每個子系統一份 header，檔名就是子系統資料夾名，放該子系統的型別、常數、全域與原型。基本整數型別與跨子系統共用的型別放在共用 header `common.h`。所有 header 都放在建置的 include 目錄 `src/include/`。
-- 函式原型放在函式定義所在資料夾的 header。全域依「它是什麼資料、哪個子系統的程式在讀寫它」決定歸屬，不看定義所在的檔案：全域的定義常為了重現原版的資料版面而放在別的子系統（例如許多未初始化全域定義在 `life/main.c`、資料表定義在 `src/table/`）。分派表跟著它所分派的函式所在的子系統。共用 header 不放全域與原型。
+- 函式原型放在函式定義所在資料夾的 header。全域依「它是什麼資料、哪個子系統的程式在讀寫它」決定歸屬，不看定義所在的檔案：全域的定義常為了重現原版的資料版面而放在別的子系統（例如許多未初始化全域定義在 `life/main.c`、資料表定義在 `src/table/`）。分派表跟著它所分派的函式所在的子系統。共用 header 不放全域與原型；唯一的例外是只在 `FD2_REPLAY` 下宣告的 `fd2_replay_tick`，它由 replay harness 定義，`BIOS_TICK_WORD` 展開時要用。
 - 子系統 header 依序放：子系統用到的外部 header（如 `ailv3.h`、`<i86.h>`）、型別與常數、`/* ---- globals ---- */` 一段全域，再依定義檔分段放原型，每段以 `/* ---- src/<子系統>/<檔名>.c ---- */` 開頭。每個 header 只用自己與 `common.h` 定義的型別；用到其他子系統 header 的型別時，要自己 include 那個 header。
-- 總 header `fd2.h` include 全部子系統 header，每個 `.c` 只 include `fd2.h`。
+- 總 header `fd2.h` include 全部子系統 header，每個 `.c` 只 include `fd2.h` 這一份專案 header，另外 include 自己用到的標準 header。
 - Ghidra 的型別放在 `/fd2/<子系統>` category，與 header 一對一對應；category 名稱就是 header 檔名的主幹，共用 header 也一樣。因此不同位置不能有同名而都定義型別的檔案。
 - 定義 struct 的 header 自己以 `#pragma pack(1)`／`#pragma pack()` 包住 struct 定義，不依賴 include 它的檔案設定 packing。
 - 每個型別、全域、函式屬於哪個子系統，由判斷者決定。
