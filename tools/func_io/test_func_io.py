@@ -186,6 +186,10 @@ class EmulatorTest(unittest.TestCase):
                       "call %x %x,%x,%x" % (entry("copy"), BUF0, BUF1, 0x210)]),
             ("zeroin", ["input %x %x" % (BUF0, 0x1000),
                         "call %x %x,%x,%x" % (entry("copy"), BUF0, BUF1, 0x300)]),
+            ("overrun", ["hash %x f0" % BUF1, "load %x %s" % (BUF0, p.as_posix()),
+                         "call %x %x,%x,%x" % (entry("copy"), BUF0, BUF1, 0x100)]),
+            ("twice", ["load %x %s" % (BUF0, p.as_posix())]
+             + ["call %x %x,%x,%x" % (entry("copy"), BUF0, BUF1, 0x100)] * 2),
             ("touch", ["call %x 1,2" % entry("touch"), "peek %x 1 out" % (DATA + 0x10),
                        "call %x -" % entry("readback")]),
             ("independent", ["call %x -" % entry("readback")]),
@@ -259,6 +263,16 @@ class EmulatorTest(unittest.TestCase):
         self.assertEqual(self.rec["past"]["P"], (0x10, BUF0 + 0x200))
         # an input range counts as provided
         self.assertEqual(self.rec["zeroin"]["P"], (0, None))
+
+    def test_writes_outside_the_buffers(self):
+        # the destination is no declared (hashed) buffer: every byte written there is counted
+        self.assertEqual(self.rec["zeroin"]["X"], (0x300, BUF1))
+        # a buffer declared shorter than what is written: the bytes past its end
+        self.assertEqual(self.rec["overrun"]["X"], (0x10, BUF1 + 0xF0))
+        # a byte written twice counts once, and in the next case the count starts again
+        self.assertEqual(self.rec["twice"]["X"], (0x100, BUF1))
+        for name in ("copy", "past", "touch", "push"):
+            self.assertEqual(self.rec[name]["X"], (0, None), name)
 
     def test_ram_reads_writes_and_peek(self):
         r = self.rec["touch"]
@@ -540,7 +554,7 @@ def rec(**kw) -> dict:
     call = {"status": "ok", "eax": 0, "saved": list(F.SAVED_IN), "esp": 4, "steps": 10,
             "hashes": ["aa"]}
     call.update(kw.pop("call", {}))
-    r = {"calls": [call], "W": {}, "R": {}, "P": (0, None), "G": {}, "O": []}
+    r = {"calls": [call], "W": {}, "R": {}, "P": (0, None), "X": (0, None), "G": {}, "O": []}
     r.update(kw)
     return r
 
@@ -754,6 +768,13 @@ class CompareTest(unittest.TestCase):
         r = self.cmp(rec(P=(3, F.buf_addr(0) + 9)), rec())
         self.assertFalse(r["same"])
         self.assertIn("did not provide", r["problems"][0])
+        # both sides wrote the same bytes past the case's buffers: still a failure of each
+        stray = rec(X=(2, F.buf_addr(1)))
+        r = self.cmp(stray, stray)
+        self.assertFalse(r["same"])
+        self.assertEqual(r["diffs"], [])
+        self.assertEqual(r["problems"], ["%s: wrote 2 bytes past the RAM outside the case's buffers "
+                                         "(first 0x%X)" % (s, F.buf_addr(1)) for s in ("orig", "rebuild")])
         r = self.cmp(rec(call={"status": "fault@1:x"}), rec())
         self.assertTrue(any("status" in p for p in r["problems"]), r)
         two = F.Case("x", "f", {}, [("call", "f", []), ("call", "f", [])])

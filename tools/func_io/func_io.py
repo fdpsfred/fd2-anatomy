@@ -21,7 +21,8 @@ whatever its layout. Every side runs every case from its own snapshot of the sam
 (tools/timing's checks), and every case starts from that snapshot again (FuncIo.java).
 
 The inputs must be controlled: a case fails when it reads RAM no name covers, reads buffer bytes
-it did not provide, or reads game data (data_fd2_) whose value differs between the sides. The one
+it did not provide, or reads game data (data_fd2_) whose value differs between the sides; so does
+one that writes past the RAM outside the buffers it declares, where nothing is compared. The one
 unnamed RAM a function may be given is the BIOS data area: a case sets its bytes itself (`bda`),
 the same bytes at the same address on every side, so they are provided input like a buffer's.
 A case may also set bytes of a game global (`set`): state the snapshots of the sides do not share
@@ -593,7 +594,7 @@ def read_output(path: Path) -> dict:
     for line in path.read_text(encoding="utf-8").splitlines():
         f = line.split("\t")
         if f[0] == "K":
-            out[f[1]] = {"calls": [], "W": {}, "R": {}, "P": None, "G": {}, "O": []}
+            out[f[1]] = {"calls": [], "W": {}, "R": {}, "P": None, "X": None, "G": {}, "O": []}
             continue
         r = out[f[1]]
         if f[0] == "C":
@@ -602,8 +603,8 @@ def read_output(path: Path) -> dict:
                                "steps": int(f[10]), "hashes": [] if f[11] == "-" else f[11].split(",")})
         elif f[0] in ("W", "R"):
             r[f[0]] = E.parse_stretches(f[2])
-        elif f[0] == "P":
-            r["P"] = (int(f[2]), None if f[3] == "-" else int(f[3], 16))
+        elif f[0] in ("P", "X"):
+            r[f[0]] = (int(f[2]), None if f[3] == "-" else int(f[3], 16))
         elif f[0] == "G":
             r["G"][f[2]] = f[3]
         elif f[0] == "O":
@@ -717,6 +718,8 @@ def side_problems(case: Case, rec: dict) -> list:
                                                   sorted({c["status"] for c in rec["calls"]})))
     if rec["P"][0]:
         bad.append("read %d buffer bytes the case did not provide (first 0x%X)" % rec["P"])
+    if rec["X"][0]:
+        bad.append("wrote %d bytes past the RAM outside the case's buffers (first 0x%X)" % rec["X"])
     return bad
 
 

@@ -12,7 +12,8 @@
 // hash region; per case, every byte written inside the RAM outside the norecord ranges (final
 // values), every live-in byte read there (read before the case wrote it: the value read), the
 // reads of buffer bytes the case did not provide (not written by it, not inside an input
-// range), every OUT in the order executed (port, operand size, value), and the peeked regions
+// range), the bytes written past the RAM outside every hash region (nothing else would show
+// them), every OUT in the order executed (port, operand size, value), and the peeked regions
 // after the last call.
 // An OUT does nothing else: no device is behind the emulator, and what the function sent is its
 // output. An INT or IN instruction stops the case (status swi / io): there is nothing to answer
@@ -42,6 +43,8 @@
 //   W name stretches        RAM bytes written (final values), ADDR:HEX ';'-joined
 //   R name stretches        RAM live-in bytes (the values read)
 //   P name count first      buffer bytes read that the case did not provide (first address)
+//   X name count first      bytes the calls wrote past the RAM outside every hash region: how
+//                           many addresses, and the one written first
 //   O name outs             every OUT of the case in order, PORT:SIZE:VALUE (hex; SIZE in bytes)
 //                           ';'-joined, '-' when none
 //   G name label hex        a peek
@@ -71,8 +74,10 @@ public class FuncIo extends GhidraScript {
   // per case: every address written (by load or by the run) -- restored afterwards
   HashSet<Long> touched = new HashSet<>();
   TreeMap<Long, Byte> written = new TreeMap<>(), liveIn = new TreeMap<>();
-  List<long[]> inputs = new ArrayList<>();
+  List<long[]> inputs = new ArrayList<>(), hashes = new ArrayList<>();
   long pastCount = 0, pastFirst = -1;
+  // addresses past the RAM and outside every hash region a call wrote, in the order written
+  LinkedHashSet<Long> stray = new LinkedHashSet<>();
   List<String> outs = new ArrayList<>();
 
   boolean recorded(long a) {
@@ -80,8 +85,8 @@ public class FuncIo extends GhidraScript {
     return true;
   }
 
-  boolean inInput(long a) {
-    for (long[] r : inputs) if (a >= r[0] && a < r[0] + r[1]) return true;
+  static boolean inside(List<long[]> ranges, long a) {
+    for (long[] r : ranges) if (a >= r[0] && a < r[0] + r[1]) return true;
     return false;
   }
 
@@ -91,7 +96,7 @@ public class FuncIo extends GhidraScript {
       for (int i = 0; i < size; i++) {
         long x = off + i;
         if (x >= ram.length) {
-          if (!touched.contains(x) && !inInput(x)) {
+          if (!touched.contains(x) && !inside(inputs, x)) {
             if (pastCount++ == 0) pastFirst = x;
           }
         } else if (recorded(x) && !touched.contains(x) && !liveIn.containsKey(x)) {
@@ -104,7 +109,9 @@ public class FuncIo extends GhidraScript {
       for (int i = 0; i < size; i++) {
         long x = off + i;
         touched.add(x);
-        if (x < ram.length && recorded(x)) written.put(x, values[i]);
+        if (x >= ram.length) {
+          if (!inside(hashes, x)) stray.add(x);
+        } else if (recorded(x)) written.put(x, values[i]);
       }
     }
   }
@@ -267,7 +274,9 @@ public class FuncIo extends GhidraScript {
         touched.clear();
         written.clear();
         liveIn.clear();
+        stray.clear();
         inputs = c.inputs;
+        hashes = c.hashes;
         pastCount = 0;
         pastFirst = -1;
         outs.clear();
@@ -335,6 +344,8 @@ public class FuncIo extends GhidraScript {
         sb.append("R\t").append(c.name).append('\t').append(stretches(liveIn)).append('\n');
         sb.append("P\t").append(c.name).append('\t').append(pastCount).append('\t')
           .append(pastFirst < 0 ? "-" : Long.toHexString(pastFirst)).append('\n');
+        sb.append("X\t").append(c.name).append('\t').append(stray.size()).append('\t')
+          .append(stray.isEmpty() ? "-" : Long.toHexString(stray.iterator().next())).append('\n');
         sb.append("O\t").append(c.name).append('\t').append(outs.isEmpty() ? "-" : String.join(";", outs)).append('\n');
         for (String[] p : c.peeks) {
           byte[] d = emu.readMemory(sp.getAddress(Long.parseLong(p[0], 16)), Integer.parseInt(p[1], 16));
