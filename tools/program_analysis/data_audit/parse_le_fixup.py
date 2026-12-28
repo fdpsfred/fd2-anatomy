@@ -67,17 +67,6 @@ WORKSPACE = REPO / "workspace" / "data_audit"
 OUT = WORKSPACE / "le_fixups.json"
 
 LE_FILE = shared_cache.game_dir() / "FD2.LE"
-RAW_IMAGE = WORKSPACE / "le_image_raw.bin"
-
-
-def open_source() -> tuple[str, bytes]:
-    if LE_FILE.exists():
-        return ("file", LE_FILE.read_bytes())
-    if RAW_IMAGE.exists():
-        return ("ghidra", RAW_IMAGE.read_bytes())
-    raise SystemExit(
-        "ERROR: neither fd2_game_files/FD2.LE nor data/le_image_raw.bin found."
-    )
 
 
 def parse_le_header(blob: bytes) -> dict:
@@ -330,9 +319,11 @@ def self_test(out: dict, blob: bytes, hdr: dict, objs: list[dict]) -> int:
 
 
 def main() -> int:
+    if not LE_FILE.is_file():
+        raise SystemExit(f"ERROR: {LE_FILE} not found")
     WORKSPACE.mkdir(parents=True, exist_ok=True)
-    mode, blob = open_source()
-    print(f"loaded LE image bytes ({len(blob)} B) via {mode}")
+    blob = LE_FILE.read_bytes()
+    print(f"loaded {LE_FILE} ({len(blob)} B)")
 
     hdr = parse_le_header(blob)
     print(f"LE header: magic={hdr['magic']}  pages={hdr['num_pages']}  "

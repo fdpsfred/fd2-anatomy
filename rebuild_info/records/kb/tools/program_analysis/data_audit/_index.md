@@ -3,24 +3,28 @@
 判斷者：agent
 commit：f06f98d7b
 
-## L3-7 4:783f46df8ff0
+## L3-8 5:aa2d0bc07390
+
+commit：ff7ee21ca
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 資料夾的用途是解析 LE 的檔頭、物件表與 fixup 表，可以雙向查指標 | repo tools/program_analysis/data_audit/parse_le_fixup.py:90-287 | 修改 | 原寫這裡是「全 data item 結構性 audit 工作流」。那是已經做完的一次性審視，不再執行；資料夾中仍有人使用的只有這支解析程式 |
-| 檔案清單只有 parse_le_fixup.py：供 import，直接執行時寫 JSON | repo tools/program_analysis/data_audit/parse_le_fixup.py:345-373；repo tools/asm_align/asm_align.py:87-88；repo tools/emu/layout.py:26-27 | 修改 | 原來列出九支腳本。其餘八支只服務審視流程，判斷應刪除，理由見「刪除」 |
+| 資料夾的用途是解析 LE 的檔頭、物件表與 fixup 表，可以雙向查指標 | repo tools/program_analysis/data_audit/parse_le_fixup.py | 修改 | 原寫這裡是「全 data item 結構性 audit 工作流」。那是已經做完的一次性審視，不再執行；資料夾中仍有人使用的只有這支解析程式 |
+| 檔案清單：parse_le_fixup.py 供 import，直接執行時寫 JSON；test_parse_le_fixup.py 測試直接執行的情形 | repo tools/program_analysis/data_audit/parse_le_fixup.py；repo tools/asm_align/asm_align.py:91；repo tools/emu/layout.py:27；run `test_parse_le_fixup.py`，2 項通過 | 修改 | 原來列出九支腳本。其餘八支只服務審視流程，判斷應刪除，理由見「刪除」 |
 
-## L11-18 7:56f00c4ea132
+## L12-19 7:c856e450adeb
+
+commit：ff7ee21ca
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 執行指令 | run `python tools/program_analysis/data_audit/parse_le_fixup.py`，exit 0，7944 筆紀錄，三項自我檢查全部 PASS | 修改 | 原來沒有寫出完整指令 |
-| 輸入是遊戲檔資料夾的 FD2.LE，可用 FD2_GAME_DIR 改指，不需要 Ghidra | repo tools/program_analysis/data_audit/parse_le_fixup.py:69-87；repo tools/shared_cache/shared_cache.py:104-108 | 修改 | 原來只寫解析 FD2.LE，沒有說檔案從哪裡來 |
-| 輸出固定在 workspace/data_audit/le_fixups.json，沒有命令列參數，含兩個方向的索引 | repo tools/program_analysis/data_audit/parse_le_fixup.py:74,265-287,345-369；run `python tools/program_analysis/data_audit/parse_le_fixup.py`，讀回的 JSON 有 source_addr_to_target 與 target_addr_to_sources | 保留 | |
-| 寫完後自我檢查，通過 exit 0，不符 exit 1 | repo tools/program_analysis/data_audit/parse_le_fixup.py:289-342,366-369；data FD2.LE+0x22F-0xE378；ghidra 0x47638 data_ail_dig_mixer_format_finaliser_dispatch_table_a；ghidra 0x47838 data_ail_dig_mixer_run_dispatch_table_b；ghidra 0x53896 data_crt_tzname_ptr_array | 修改 | 原來列出三項檢查的名稱，屬於內部步驟，移到程式的 docstring。另寫小腳本從 FD2.LE 的資料頁讀出兩張 128 格的表，不為零的格數是 60 與 72，位置與 fixup 的來源完全相同 |
-| tools/ail_extract 的 bin_to_omf.py 讀這個 JSON，要先執行 | repo tools/ail_extract/bin_to_omf.py:74,111；repo tools/ail_extract/_index.md:58 | 修改 | 原來沒有寫誰使用這個輸出 |
+| 輸入是遊戲檔資料夾的 FD2.LE，可用 FD2_GAME_DIR 改指，找不到時報錯結束，不需要 Ghidra | repo tools/program_analysis/data_audit/parse_le_fixup.py；repo tools/shared_cache/shared_cache.py:104-108；run `test_parse_le_fixup.py` 的 `test_missing_game_file_is_an_error`；run 以 FD2_GAME_DIR 指到空資料夾執行，印出找不到的路徑，exit 1 | 修改 | 原來只寫解析 FD2.LE，沒有說檔案從哪裡來 |
+| 輸出固定在 workspace/data_audit/le_fixups.json，沒有命令列參數，含兩個方向的索引 | repo tools/program_analysis/data_audit/parse_le_fixup.py；run `test_parse_le_fixup.py` 的 `test_writes_both_indexes_of_the_game_file`：兩個方向的索引互相對得上 | 保留 | |
+| 寫完後自我檢查，通過 exit 0，不符 exit 1 | repo tools/program_analysis/data_audit/parse_le_fixup.py；data FD2.LE+0x22F-0xE378；ghidra 0x47638 data_ail_dig_mixer_format_finaliser_dispatch_table_a；ghidra 0x47838 data_ail_dig_mixer_run_dispatch_table_b；ghidra 0x53896 data_crt_tzname_ptr_array | 修改 | 原來列出三項檢查的名稱，屬於內部步驟，移到程式的 docstring。另寫小腳本從 FD2.LE 的資料頁讀出兩張 128 格的表，不為零的格數是 60 與 72，位置與 fixup 的來源完全相同 |
+| tools/ail_extract 的 bin_to_omf.py 讀這個 JSON，要先執行 | repo tools/ail_extract/bin_to_omf.py；repo tools/ail_extract/_index.md:15 | 修改 | 原來沒有寫誰使用這個輸出 |
 
-## L22-28 6:55a2efdece29
+## L23-29 6:55a2efdece29
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -29,7 +33,7 @@ commit：f06f98d7b
 | 也用來解析重建版 FD2.EXE | repo tools/emu/layout.py:86-91；repo tools/asm_align/asm_align.py:223 | 修改 | 新增；layout.py 的 locate 對傳入的任一版 EXE 解析 fixup |
 | emu 與 state_snap 把這支程式列入快取指紋，不含註解與 docstring | repo tools/emu/battlesnap.py:218-226；repo tools/state_snap/state_snap.py:312-318；repo tools/wgd/origcache.py:77-107 | 修改 | 新增；改動這支程式的人要知道原版快照會因此重拍 |
 
-## L32-34 3:c902b35e5715
+## L33-35 3:c902b35e5715
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

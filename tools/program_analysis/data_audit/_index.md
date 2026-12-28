@@ -5,6 +5,7 @@
 | 檔案 | 用途 |
 | --- | --- |
 | `parse_le_fixup.py` | 其他工具以 import 使用的解析函式；直接執行時把 FD2.LE 的 fixup 索引寫成 JSON |
+| `test_parse_le_fixup.py` | 測試直接執行的情形，以真實的 FD2.LE 執行；不需要 Ghidra |
 
 ## 執行
 
@@ -12,7 +13,7 @@
 python tools/program_analysis/data_audit/parse_le_fixup.py
 ```
 
-- 輸入是遊戲檔資料夾的 `FD2.LE`（環境變數 `FD2_GAME_DIR` 可以改指別的資料夾），不需要 Ghidra。
+- 輸入是遊戲檔資料夾的 `FD2.LE`（環境變數 `FD2_GAME_DIR` 可以改指別的資料夾），找不到時報錯結束；不需要 Ghidra。
 - 輸出固定寫到 `workspace/data_audit/le_fixups.json`，沒有命令列參數。內容包括由來源位址查目標、由目標位址查來源兩個方向的索引，欄位見程式開頭的說明。
 - 寫完檔案後執行內建的自我檢查，全部通過時 exit 0，有任何一項不符時 exit 1。
 - `tools/ail_extract/` 的 `bin_to_omf.py` 會讀這個 JSON，要先執行一次，見它的 [`_index.md`](../../ail_extract/_index.md)。
