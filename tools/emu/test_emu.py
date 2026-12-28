@@ -13,6 +13,7 @@ src/include/ address comments, the RNG seed tools/wgd read from the same snapsho
 """
 from __future__ import annotations
 
+import contextlib
 import gzip
 import json
 import shutil
@@ -86,6 +87,14 @@ def ram(name: str) -> bytes:
 
 
 class SymbolsTest(unittest.TestCase):
+    def test_original_symbols_with_a_relative_path(self):
+        # Ghidra writes the file: a relative path is this process's, not Ghidra's
+        with tempfile.TemporaryDirectory() as d, contextlib.chdir(d):
+            syms = emu.original_symbols(Path("orig_symbols.tsv"),
+                                        snapshot.le_objects(emu.dosrun.ORIGINAL_EXE))
+            self.assertTrue(Path(d, "orig_symbols.tsv").is_file())
+        self.assertTrue(syms.addr("main"))
+
     OBJS = [snapshot.LEObject(1, 0x10000, 0x1000, b""), snapshot.LEObject(2, 0x50000, 0x100, b"")]
 
     def test_ghidra_dump(self):

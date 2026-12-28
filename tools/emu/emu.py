@@ -126,6 +126,7 @@ def post_script(script: Path, args: str, timeout: int = 3600) -> str:
 
 
 def original_symbols(out: Path, objects) -> Y.Symbols:
+    out = out.resolve()         # Ghidra writes the file, from its own working directory
     out.parent.mkdir(parents=True, exist_ok=True)
     if out.exists():
         out.unlink()
