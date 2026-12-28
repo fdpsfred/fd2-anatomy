@@ -772,7 +772,7 @@ def tail_padding_only(da, db, ren, next_a, next_b) -> bool:
     segment does not end at one) whose address is aligned to more than that many bytes.
     A symbol that really grew or shrank by such zero bytes is taken for the same: code that did
     not change then reads the same bytes at every offset the shorter one has, and reading past
-    it is a cross-symbol read (see the _index.md)."""
+    it is a cross-symbol read (see limits.md)."""
     (la, ba, ra), (lb, bb, rb) = da, db
     if la == lb:
         return False

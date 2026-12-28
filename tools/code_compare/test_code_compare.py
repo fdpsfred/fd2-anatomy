@@ -6,7 +6,7 @@
               none): compared with itself, mutation tests (every walked byte that is not a fixup
               byte, every fixup pointed at another symbol, every non-fixup byte of every data
               segment, every compared LE header field), the CLI on mutated EXE files, the walk's
-              coverage; a build of HEAD with one static of the same name added to two modules.
+              coverage.
   CodeData  : two builds of HEAD whose ail/dllload.c is compiled for the small and for the flat
               memory model (the flat one has the initial values of two local arrays in the code
               segment): the values are data segments, not instructions of the function before
@@ -15,11 +15,14 @@
   History   : commit pairs from git history, each side built from the commit's src/ and libs/ with
               this checkout's tools/fd2_build/build_fd2.py (the commits are older than the build
               option shared_cache needs); the builds are kept in the shared cache, namespace
-              code_compare_history. The verdicts must be the ones phase3-test-efficiency ticket 02
-              recorded for these kinds of commits.
+              code_compare_history. Each kind of commit has a known verdict (SAME and the
+              constants after it).
+  ModuleSegments: a commit that turned a global table into the initial value of a local array.
+  TailPadding   : HEAD with one more byte in the middle of a module's data.
+  StaticModules : the variant of HEAD with one static name in two modules.
 
 Needs DOSBox-X and Watcom for builds the cache does not have yet.
-  python tools/code_compare/test_code_compare.py [-k Unit|Head|StaticModules|CodeData|VsOriginal|History]
+  python tools/code_compare/test_code_compare.py [-k CLASS]
 """
 from __future__ import annotations
 
@@ -48,7 +51,7 @@ shared_cache = C.shared_cache
 HISTORY_NS = "code_compare_history"
 WS = REPO / "workspace" / "code_compare" / "test"
 
-# (commit, kind) -- each compared with its first parent. Kinds of ticket 02's Comments.
+# (commit, kind) -- each compared with its first parent.
 SAME = [("41a01595", "function rename"), ("27a15c32", "function and parameter rename"),
         ("d2cdd6f8", "data rename"), ("d464fc0f", "data rename"),
         ("2442245c", "parameter rename"), ("1f846a54", "parameter rename"),
@@ -539,7 +542,7 @@ class Head(unittest.TestCase):
               % (len(runs), sum(hi - lo for lo, hi, _, _ in runs),
                  ["%s %s" % (w, b.hex()) for _, _, w, b in game]))
         # every other run lies in a library module (the CRT), or is the code object's head before
-        # its first symbol (BEGTEXT of the CRT start-up, see the ticket's coverage record)
+        # its first symbol (BEGTEXT of the CRT start-up)
         for lo, hi, w, b in runs:
             if (lo, hi, w, b) in game:
                 continue
@@ -927,7 +930,7 @@ class CodeData(unittest.TestCase):
 
 
 # ---------------------------------------------------------------- vs the original --------
-# the data symbols ticket 73 changed and checked byte by byte against the original
+# data symbols known to be the same as the original's, byte by byte
 TICKET73_DATA = ["data_fd2_battle_item_effect_table", "data_fd2_ui_password_answer_table",
                  "data_fd2_battle_teleport_dest_world_x", "data_fd2_battle_teleport_dest_world_y"]
 
