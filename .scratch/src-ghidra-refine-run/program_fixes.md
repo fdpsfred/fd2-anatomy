@@ -10,3 +10,9 @@
 | 編號 | 發現的票 | 位置（檔案與函式、原版位址） | 原版的行為 | 重建版的行為 | 證據 | 影響 | 建議的修法 | 要跑的關卡 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | 47（matched_function_sources.md） | `src/crt/crt.c` 的四個函式與 `src/include/crt.h` 的宣告：`crt_equivalent_atexit_default_stub`（0x36DE3）、`crt_equivalent_fpe_default_handler`（0x3D26E）、`crt_equivalent_matherr_default_thunk`（0x4D340）、`crt_equivalent_matherr_default_return_zero`（0x4D8EA） | 這四個就是 Watcom 程式庫模組的內容，只有一份：`exit.obj` 的 `__null_int23_exit`、`crwdata.obj` 中 `__FPE_handler`（0x5283C）的初值（1 byte 的 RET）、`__mtherr.obj` 的 `__matherr`、`matherr.obj` 的 `matherr` | 已經連入這四個程式庫模組，另外多出 `crt.c` 的四份，沒有任何地方呼叫或引用 | 9.5a 的 CLIB3S.LIB、MATH387S.LIB 目的檔與 FD2.LE 對應位址的 byte 相同；重建版 wlink map 中 `__null_int23_exit`、`crwdata` 的 1 byte `_TEXT`、`__matherr`、`matherr` 都在，`crt_equivalent_*` 標 `*`／`+`（沒有外部引用） | 行為相同，只多幾個 byte 的死碼；原版沒有這四份 | 刪掉 `src/crt/crt.c` 與 `crt.h` 的宣告，Ghidra 的四個函式改用程式庫的原名，一併改 `tools/code_emit/data/routing.json`、`tools/program_analysis/build_call_graph.py`、`tools/fd2_build/wlink_map.py` 與知識庫中的名稱 | 建置、更新 baseline、機器碼比對、完整案例集，`test_crt_modules.py`、`test_wlink_map.py`；其餘依 `rebuild_info/verification.md` |
+
+## 會讓原版結果的快取全部失效的工具修正
+
+不改變 `FD2.EXE`，但改了要重新執行原版的長測試（`tools/wgd/origcache.py` 的內容指紋包含這些程式），所以和上表一起修，長測試只跑一次。
+
+- `tools/wgd/snapshot.py` 的 `StateReader.read`：`data_fd2_battle_tile_map_ptr` 是 1（`BATTLE_TILE_MAP_DIALOG_ONLY`，在戰場外顯示對話時設定，`src/dialog/dialog.c`）時，把低位記憶體當成地圖讀。應讀成空的。依據是讀程式，沒有重現。
