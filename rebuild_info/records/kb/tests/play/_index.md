@@ -10,14 +10,14 @@ commit：392888303
 | 內容編進 replay 建置 `FD2RP.EXE`，以腳本按鍵驅動、在檢查點擷取 | repo tests/play/replay.c；repo tests/play/capture.c；repo tools/fd2_play/build_replay.py:77-100 | 保留 | |
 | 工具、指令與這個關卡能證明什麼 | repo tools/fd2_play/_index.md；repo rebuild_info/verification.md | 改成連結 | 原在本文說明決定論與 `run_all.py`、`compare.py` 等用法，正本在工具的文件與驗證文件 |
 
-## L7-15 9:a6bf9ade552e
+## L7-15 9:7f61cd8729e2
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 三個程式檔的用途 | repo tests/play/playharn.h；repo tests/play/replay.c；repo tests/play/capture.c | 修改 | 原把各檔的內部步驟與輸出格式寫在索引裡，移到 harness.md |
 | 場景檔的欄位 `script`、`sav`、`jump_chapter`、`oracle` | repo tools/fd2_play/run_play.py:46-88；repo tools/fd2_play/run_all.py:72-84 | 修改 | 原只列 `script` 與 `sav` |
 | golden 只有畫面與狀態兩種檔 | run 列出 tests/play/golden/ 的全部檔案；repo tools/fd2_play/compare.py:39 | 保留 | |
-| 函式名單只由合併佇列寫入，規則在 usage.md | repo tools/fd2_play/usage.md；repo tools/fd2_play/golden_cov.py；run 比對 5 份名單的 sha256 與場景現在的內容，全部相同 | 保留 | |
+| 函式名單由工具寫入，時機與規則在 usage.md | repo tools/fd2_play/usage.md；repo tools/fd2_play/golden_cov.py；run 比對 5 份名單的 sha256 與場景現在的內容，全部相同 | 修改 | 原寫只由合併佇列寫入；里程碑跑完全部場景後也會寫，函式改名時由 `golden_cov.py rename` 改寫 |
 
 ## L17-17 1:de0eed2fbfcf
 

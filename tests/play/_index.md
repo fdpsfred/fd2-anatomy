@@ -12,7 +12,7 @@
 | `capture.c` | 在檢查點寫出畫面、調色盤與狀態 |
 | `scenarios/*.json` | 場景定義：`script` 是腳本的各行；`sav`（起始存檔）與 `jump_chapter`（以這個 chapter_id 合成跳章存檔）可省略；帶 `oracle` 的另外比對傷害公式 |
 | `golden/<場景>/` | 凍結的 `FBnn.BIN` 與 `STnn.BIN` |
-| `functions/<場景>.txt` | 每個 golden 場景進入過的遊戲函式，依改動挑場景時使用。只由合併佇列寫入，規則見 [`tools/fd2_play/usage.md`](../../tools/fd2_play/usage.md#golden-函式名單) |
+| `functions/<場景>.txt` | 每個 golden 場景進入過的遊戲函式，依改動挑場景時使用。不要手動修改，寫入的時機與規則見 [`tools/fd2_play/usage.md`](../../tools/fd2_play/usage.md#golden-函式名單) |
 
 三個程式檔只進 replay 建置，不進正式的 `FD2.EXE`。
 

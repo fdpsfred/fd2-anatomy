@@ -21,11 +21,11 @@
 
 ## 腳本指令
 
-一行一個指令，`#` 開頭的是註解，檔案結束等同 `END`，不認得的指令略過。數值都是十六進位。
+一行一個指令，`#` 開頭的是註解，檔案結束等同 `END`，不認得的指令略過。數值都是十六進位。一行最多 63 個字元，超過的部分會當成下一行指令。
 
 | 指令 | 作用 |
 | ---- | ---- |
-| `KEY <scancode> [ascii]` | 送一個鍵。省略 ascii 時為 0；標題選單以 ascii 判斷 Enter 與空白鍵，要寫成 `KEY 1C 0D`、`KEY 39 20` |
+| `KEY <scancode> [ascii]` | 送一個鍵。省略 ascii 時為 0；標題選單以 ascii 判斷 Enter 與空白鍵，城鎮選單與出戰編成以 ascii 判斷空白鍵，所以要寫成 `KEY 1C 0D`、`KEY 39 20` |
 | `CAP` | 擷取一次，編號從 00 起依序遞增，最多到 99 |
 | `SEED <值>` | 設定亂數種子 `data_fd2_shared_rng_seed` |
 | `UNTILMAIN` | 連按 Enter，直到回到戰場等待指令。用來跳過開場劇情、確認對話與出戰編成 |
@@ -37,7 +37,7 @@
 
 注意事項：
 
-- `UNTILMAIN`、`TOEMPTY`、`WAITTURN` 各自最多送 400 個鍵，超過就寫 `FAIL.TXT` 並結束；`WAITTURN` 會先擷取一次。
+- `UNTILMAIN`、`TOEMPTY`、`WAITTURN` 各自最多送 400 個鍵，超過就寫 `FAIL.TXT` 並結束；`WAITTURN` 會先擷取一次。`TOEMPTY` 不在戰場上執行時也這樣結束。
 - 「回到戰場等待指令」的判斷是 `data_fd2_ui_play_active_flag` 為 1 而且 `data_fd2_battle_runtime_char_array_ptr` 不是空指標。
   標題選單也符合：這個旗標的初值是 1，片頭（`fd2_title_attract_and_main_menu`）又會先配置一塊單位陣列。所以 `UNTILMAIN` 要放在
   選定標題選單項目的那個 Enter 之後，放在前面會提早結束。
@@ -46,9 +46,9 @@
   `--hang-stall` 加長。
 - `INITCH` 的 handler 執行時會繼續讀後面的 `KEY`；腳本在 handler 返回前用完，就直接結束而沒有最後那次擷取。chapter_id 要小於 1E，
   已經在執行 `INITCH` 時再遇到的 `INITCH` 不執行。
-- `INITCH` 不載入隊伍，我方的位置都是空的，handler 可能不會返回：第 2 章的過場把空的第一個單位移到地圖外，handler 最後要把
-  游標移到它的位置（`fd2_pan_cursor_to_char`），永遠到不了，加長 `--hang-stall` 也沒有用。要從各章的戰場開始時，用
-  `tests/saves/` 的存檔。
+- `INITCH` 不載入隊伍。第 1 章的 handler 會自己加入四名隊員；其餘各章若沒有先載入存檔，我方的位置都是空的，handler 可能不會返回：
+  第 2 章的過場把空的第一個單位移到地圖外，handler 最後要把游標移到它的位置（`fd2_pan_cursor_to_char`），永遠到不了，
+  加長 `--hang-stall` 也沒有用。要從各章的戰場開始時，用 `tests/saves/` 的存檔。
 
 ## 輸出的檔案
 

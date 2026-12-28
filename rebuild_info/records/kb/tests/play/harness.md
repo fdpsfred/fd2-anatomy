@@ -26,29 +26,29 @@ commit：392888303
 | 標題選單與存檔欄位選擇在讀鍵前執行腳本 | src src/anim/aniend.c:268-278 fd2_title_attract_and_main_menu；src src/save/save.c:670-679 fd2_save_slot_selector_ui；run 搜尋 src/ 中所有以 INT 16h 讀鍵的地方，其餘都在輪詢之後 | 保留 | |
 | `BIOS_TICK_WORD` 改讀虛擬時鐘 | src src/include/common.h:789-801；repo tests/play/replay.c:86-94 | 修改 | 原列的 hook 漏了這一處 |
 
-## L24-36 12:223641bcb3ce
+## L24-36 12:5e2280aee581
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 註解、檔案結束、不認得的指令、十六進位 | repo tests/play/replay.c:333-426 | 保留 | |
+| 註解、檔案結束、不認得的指令、十六進位、一行的長度 | repo tests/play/replay.c:39,333-426 | 修改 | 補上一行最多 63 個字元：`fgets` 的緩衝區是 64 bytes，超過的部分留給下一次讀取 |
 | `KEY`、`CAP`、`SEED`、`END` | repo tests/play/replay.c:345-361,407-414；run `python tools/fd2_play/run_all.py --cov --build`，用到這四個指令的場景全部通過 | 保留 | |
-| 標題選單以 ascii 判斷 Enter 與空白鍵 | src src/anim/aniend.c:300-306 fd2_title_attract_and_main_menu | 保留 | |
+| 標題選單以 ascii 判斷 Enter 與空白鍵，城鎮選單與出戰編成以 ascii 判斷空白鍵 | src src/anim/aniend.c:297-300 fd2_title_attract_and_main_menu；src src/field/chtrans.c:494-495 fd2_chapter_transition_menu；src src/input/input.c:268-270 fd2_wait_input_with_recruitment_repaint | 修改 | 原只寫標題選單；另外兩個畫面的空白鍵也看 ascii |
 | `UNTILMAIN` | repo tests/play/replay.c:202-215,395-406；repo tools/fd2_play/gen_battle_saves.py:170-179 | 保留 | |
 | `TOEMPTY` | repo tests/play/replay.c:235-256；run `python tools/fd2_play/gen_battle_saves.py --build`，30 章都以它移到空地後存檔成功；src src/ui_menu/menu.c:246-262 fd2_game_main_loop | 修改 | 原寫「撞到地圖邊就轉向」；程式判斷的是游標沒有移動 |
 | `WAITTURN` | repo tests/play/replay.c:216-234,415-424；run 以 `run_play.py` 跑載入第 2 章戰場、結束回合、`WAITTURN`、`CAP` 的場景，回合數由 1 變 2 且回到戰場 | 保留 | |
 | `DUMPMEM` | repo tests/play/replay.c:286-305；run 同一個場景寫出五個區塊的 `MEM.BIN` | 保留 | |
 | `INITCH` | repo tests/play/replay.c:375-390；run 以 `run_play.py` 跑 `INITCH 1`，handler 開始執行並消耗後面的 `KEY` | 保留 | |
 
-## L38-51 13:16cd3c40e2ae
+## L38-51 13:d46d0fea1264
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 各送 400 個鍵為上限 | repo tests/play/replay.c:55,202-256 | 修改 | 補上 `WAITTURN` 失敗前會先擷取 |
+| 各送 400 個鍵為上限 | repo tests/play/replay.c:55,202-256 | 修改 | 補上 `WAITTURN` 失敗前會先擷取、`TOEMPTY` 不在戰場上執行時也會失敗 |
 | 戰場等待指令的判斷在標題選單也成立 | repo tests/play/replay.c:191-195；src src/life/main.c:776-776；src src/anim/aniend.c:139-142 fd2_title_attract_and_main_menu；ghidra 0x51AAC data_fd2_ui_play_active_flag；run 以 `run_play.py` 在標題選單執行 `UNTILMAIN`，沒有送鍵就結束，擷取到的是標題選單 | 修改 | 原寫「runtime_char 陣列已配置」就代表在戰場；片頭也會配置這個陣列，旗標初值又是 1 |
 | `G` 在戰場沒有作用、可以翻頁、不能回答是／否 | src src/ui_menu/menu.c:308-311 fd2_game_main_loop；src src/input/input.c:617-721 fd2_wait_for_input_dialog_with_blink；repo src/dialog/dialog.c | 修改 | 原寫「在任何對話都能翻頁」；是／否提示只接受 Enter、空白、Esc 等鍵 |
 | `HB.TXT` 只在送鍵時更新，`run_play.py` 預設 20 秒判定停住 | repo tests/play/replay.c:121-128；repo tools/fd2_play/run_play.py:143-144 | 修改 | 原寫「每注入一鍵都更新」，補上使用時的後果 |
 | `INITCH` 會消耗後面的 `KEY`、chapter_id 的範圍、不重入 | repo tests/play/replay.c:362-390 | 保留 | |
-| 沒有隊伍，第 2 章的 handler 不會返回 | src src/rsrc/rsrc.c:422-450 fd2_load_chapter_battle_data；src src/field/chinit.c:219-250 fd2_chapter_02_init；src src/ui_menu/cursor.c:236-266 fd2_pan_cursor_to_tile_animated；src src/ui_menu/cursor.c:137-164 fd2_cursor_move_right；run 以 `run_play.py --hang-stall 300` 跑 `INITCH 1`，同一個鍵之後不再檢查鍵盤，擷取的第一個單位沒有資料、座標是 (250, 255)，地圖是 27×21 | 修改 | 原寫 handler「自足」；它需要隊伍，沒有隊伍時游標永遠走不到地圖外的目標 |
+| 第 1 章的 handler 自己加入四名隊員；其餘各章沒有隊伍時我方的位置是空的，第 2 章的 handler 不會返回 | src src/field/chinit.c:154-160 fd2_chapter_01_init；src src/rsrc/rsrc.c:422-450 fd2_load_chapter_battle_data；src src/field/chinit.c:219-250 fd2_chapter_02_init；src src/ui_menu/cursor.c:236-266 fd2_pan_cursor_to_tile_animated；src src/ui_menu/cursor.c:137-164 fd2_cursor_move_right；run 以 `run_play.py --hang-stall 300` 跑 `INITCH 1`，同一個鍵之後不再檢查鍵盤，擷取的第一個單位沒有資料、座標是 (250, 255)，地圖是 27×21 | 修改 | 原寫 handler「自足」；它需要隊伍，沒有隊伍時游標永遠走不到地圖外的目標。第 1 章不受影響，它的 handler 會加入隊員 |
 
 ## L55-67 12:110b6dcad201
 

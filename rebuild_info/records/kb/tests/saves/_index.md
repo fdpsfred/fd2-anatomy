@@ -50,12 +50,12 @@ commit：392888303
 | `--only` 用章號，不給就是 30 章 | repo tools/fd2_play/gen_battle_saves.py:229-246；repo tools/fd2_diff/verify_battle_saves.py:153-163 | 保留 | |
 | 兩支都用 `FD2RP.EXE`，產生時可加 `--build` | repo tools/fd2_play/run_play.py:40；repo tools/fd2_play/gen_battle_saves.py:235-236；repo tools/fd2_diff/verify_battle_saves.py:66-75 | 修改 | 新增：原文沒有說執行前要先有這個建置 |
 
-## L42-48 7:ba20de098635
+## L42-48 7:597ff320eb78
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 產生的指令、起點與輸出位置，不覆寫這裡的檔案 | run `python tools/fd2_play/gen_battle_saves.py --build`，exit 0，30/30 ok；repo tools/fd2_play/gen_battle_saves.py:52-59,163-219 | 修改 | 新增指令與輸出位置；原文只寫程式名稱 |
-| 做法見工具的說明 | repo tools/fd2_play/_index.md | 改成連結 | 原文逐步描述選單操作 |
+| 做法見工具的說明 | repo tools/fd2_play/usage.md | 改成連結 | 原文逐步描述選單操作 |
 | 驗證的指令，30 章全部一致 | run `python tools/fd2_diff/verify_battle_saves.py --dir tests/saves/battle`，exit 0，30/30 ok，每章的狀態全域與堆積區塊都沒有差異 | 保留 | |
 | 結果與畫面對照圖的位置，左邊重建版、右邊原版；`--dir` 換資料夾 | repo tools/fd2_diff/verify_battle_saves.py:49,114-117,143,155 | 修改 | 新增輸出位置、左右哪一邊與 `--dir`；原文只說會輸出對照圖 |
 

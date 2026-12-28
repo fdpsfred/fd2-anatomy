@@ -1,5 +1,5 @@
 {
-  "_desc": "P4 save-load + menu nav: skip intro (3 confirms), DOWN x2 to CONTINUE, confirm -> quick-load stock FD2.SAV. Maps menu nav and reveals the stock save's chapter.",
+  "_desc": "Save-load + menu nav: skip intro (3 confirms), DOWN x2 to CONTINUE, confirm -> quick-load stock FD2.SAV. Maps menu nav and reveals the stock save's chapter.",
   "script": [
     "KEY 1C 0D",
     "KEY 1C 0D",

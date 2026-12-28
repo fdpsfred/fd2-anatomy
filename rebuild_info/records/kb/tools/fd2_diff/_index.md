@@ -32,13 +32,13 @@ commit：fd166e868
 | 測試的指令 | run `python tools/fd2_diff/test_run_original.py`，5 項通過 | 保留 |  |
 
 
-## L22-22 1:7cc297683e81
+## L22-22 1:afc863398509
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 輸出、旗標與預設值 | repo tools/fd2_diff/run_original.py；repo tools/wgd/dosrun.py；run `python tools/fd2_diff/run_original.py --help`，旗標相符 | 保留 |  |
 | 排程語法的出處 | repo tools/wgd/schedules.md；repo tools/wgd/keyinj.py | 保留 |  |
-| 結束碼 0、2、3 與 --keep | repo tools/fd2_diff/run_original.py；repo tools/fd2_diff/test_run_original.py | 保留 |  |
+| 結束碼 0、2、3 與 --keep | repo tools/fd2_diff/run_original.py；repo tools/fd2_diff/test_run_original.py；repo tools/wgd/dosrun.py | 修改 | 原寫加了 `--keep` 時一律執行到時間上限；結束條件不看 `--keep`，按鍵讀完再過 500 tick 就結束。結束碼 0 也包括 DOSBox-X 提早自己結束的情形 |
 
 
 ## L23-23 1:d52dfdfac469

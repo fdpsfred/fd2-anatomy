@@ -41,7 +41,7 @@
 
 - **產生**：`python tools/fd2_play/gen_battle_saves.py [--only 3,7] [--build]`，以重建版從新遊戲或 `town/` 的存檔玩到戰場再存檔，
   輸出在 `workspace/fd2_play/battle_saves/`，不會直接覆寫這裡的檔案。做法見
-  [`tools/fd2_play/_index.md`](../../tools/fd2_play/_index.md) 與該程式的開頭。
+  [`tools/fd2_play/usage.md`](../../tools/fd2_play/usage.md)「產生戰場起點存檔」與該程式的開頭。
 - **驗證**：`python tools/fd2_diff/verify_battle_saves.py [--only 8,23] [--dir <資料夾>]`，讓原版與重建版各自載入同一個存檔，
   比對載入後的狀態。30 章全部一致。結果與兩邊的畫面對照圖（左邊重建版、右邊原版）寫在
   `workspace/fd2_diff/battle_saves/`，比對的項目見該程式的開頭。

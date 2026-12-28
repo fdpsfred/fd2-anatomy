@@ -17,8 +17,8 @@ Outputs (workspace/fd2_diff/run/<out>/):
 Usage:
   python tools/fd2_diff/run_original.py --sav tests/saves/battle/ch01.sav --out ch01 \
       --sched FILE [--cycles "fixed 20000"] [--no-turbo] [--keep]
-Exit code: 0 the schedule ran, 2 no snapshot, 3 the run hit the timeout (with --keep the run
-always ends that way, so a timeout is 0).
+Exit code: 0 every key was read, or DOSBox-X ended by itself (run.json "ended" tells which),
+2 no snapshot, 3 the run hit the timeout before every key was read (0 with --keep).
 """
 import argparse
 import json
@@ -59,7 +59,8 @@ def main():
     ap.add_argument("--no-turbo", action="store_true", help="run at normal speed")
     ap.add_argument("--timeout", type=int, help="wall seconds before the run is killed")
     ap.add_argument("--keep", action="store_true",
-                    help="leave DOSBox-X open after FD2.EXE exits, until the timeout (diagnosis)")
+                    help="if FD2.EXE exits before every key is read, leave DOSBox-X open until "
+                         "the timeout (diagnosis)")
     args = ap.parse_args()
     meta = run(args.sav, args.out, args.sched.read_text(encoding="utf-8"), args.cycles,
                not args.no_turbo, args.keep, args.timeout)

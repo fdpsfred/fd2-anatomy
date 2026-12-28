@@ -19,7 +19,7 @@ python tools/fd2_diff/verify_battle_saves.py [--only 1,8] [--dir tests/saves/bat
 python tools/fd2_diff/test_run_original.py
 ```
 
-- `run_original.py`：排程的語法見 [`tools/wgd/schedules.md`](../wgd/schedules.md)。輸出在 `workspace/fd2_diff/run/<--out 的名稱>/`：`snap/` 是快照（`.sav`）與灰階畫面（`.png`），`run.json` 是設定與每張快照的資訊。`--cycles` 預設 `"fixed 20000"`；`--no-turbo` 以一般速度執行；`--timeout` 是中止前等待的秒數；`--keep` 在遊戲結束後不關 DOSBox-X，直到時間上限。結束碼 0 是排程執行完，2 是沒有快照，3 是到了時間上限按鍵還沒有讀完（加了 `--keep` 時一律執行到上限，仍是 0）。
+- `run_original.py`：排程的語法見 [`tools/wgd/schedules.md`](../wgd/schedules.md)。輸出在 `workspace/fd2_diff/run/<--out 的名稱>/`：`snap/` 是快照（`.sav`）與灰階畫面（`.png`），`run.json` 是設定與每張快照的資訊。`--cycles` 預設 `"fixed 20000"`；`--no-turbo` 以一般速度執行；`--timeout` 是中止前等待的秒數；`--keep` 在遊戲結束後不關 DOSBox-X，但按鍵全部讀完再過 500 tick 仍會結束。結束碼 0 是排程執行完，或 DOSBox-X 在那之前就自己結束（`run.json` 的 `ended` 分別是 `done`、`exited`）；2 是沒有快照；3 是到了時間上限按鍵還沒有讀完（加了 `--keep` 時是 0）。
 - `extract_state.py` 讀不到亂數種子，顯示 `n/a`；遊戲還沒有載入時拍的快照讀不出來，會印出 `DGROUP CONST anchor not found` 並以 1 結束。
 - `verify_battle_saves.py`：`--only` 用章號，不給就是資料夾中的全部存檔。比對的項目寫在程式開頭，輸出在 `workspace/fd2_diff/battle_saves/`。全部一致時結束碼是 0，否則是 1。重建版那一邊用 replay 建置，改過 `src/` 時先執行 `python tools/fd2_play/build_replay.py`。
 - 執行遊戲的兩支需要 DOSBox-X 與 LLVM（組譯送鍵 TSR）。
