@@ -19,7 +19,15 @@ commit：b7acea758
 | 沒有名字的資料在同模組內搬動會誤報，跨模組不會，除非沒有模組範圍 | repo tools/code_compare/code_compare.py:406-458；commit c0d8f3c1；run 比對它與前一個 commit：有模組範圍時資料區段沒有不同、受影響 0 個，只依符號切時 1 個區段不同、受影響 3 個 | 保留 | |
 | 只有區塊的擺放位置改變時判定不同 | repo tools/code_compare/code_compare.py:646-697 | 修改 | 補上原因：分支目標以相對入口的位移比對 |
 
-## L16-18 3:7f1c66facba4
+## L13-13 1:b6a45a3910d1
+
+commit：011753a96
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 第一個 byte 不是位址的常數表仍當成函式解碼，內容像相對跳躍時會隨相對位置判定不同 | repo tools/code_compare/code_compare.py；run 對目前建置取 `data_ail_dig_pitch_bend_freq_scale_table` 的比對內容：508 byte 中沒有 fixup，解出 199 條指令，其中有寫成 `AIL_internal_dpmi_lock_wave_synth`、`VMM_lock_range` 等符號加位移的假跳躍 | 修改 | 新增；改成認得位址表之後仍然留下的情形，只會多報 |
+
+## L17-19 3:7f1c66facba4
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -27,7 +35,7 @@ commit：b7acea758
 | 結尾真的增減 1～3 個 0 時會當成只差填充，界內讀到的 byte 仍相同 | repo tools/code_compare/code_compare.py:762-792 | 保留 | |
 | 沒有被比到的 byte 由 `coverage` 列出 | repo tools/code_compare/code_compare.py:1013-1045；run `coverage workspace/fd2_build/exe`，110 段、1940 bytes | 修改 | 新增；原來沒有列在判斷不到的情況中 |
 
-## L22-25 3:43a009a8f933
+## L23-26 3:43a009a8f933
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

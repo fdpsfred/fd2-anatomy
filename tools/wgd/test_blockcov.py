@@ -30,6 +30,7 @@ import struct
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from unicorn import UC_ARCH_X86, UC_HOOK_INTR, UC_MODE_32, Uc
 from unicorn.x86_const import (UC_X86_REG_CS, UC_X86_REG_CX, UC_X86_REG_DS, UC_X86_REG_EAX,
@@ -238,13 +239,12 @@ class UnitHandler(unittest.TestCase):
 
 class UnitStarts(unittest.TestCase):
 
-    def test_starts_within_code_compare_walk(self):
+    def assert_starts_within_walk(self, R, st) -> set:
         """Every walked instruction of a function is one code_compare walks for it (which also
         starts at every fixup target of the window); the instructions only code_compare walks
         start at an unreached target that is code, the CRT routine check_unreached allows. The
         other unreached targets are the data check_unreached allows: code_compare walks nothing
-        there either."""
-        R, st = BUILT["R"], BUILT["starts"]
+        there either. -> the unreached targets that are code"""
         extra, walked = set(), set()
         for fn in st["functions"]:
             _, order = B.function_blocks(R, fn)
@@ -253,12 +253,78 @@ class UnitStarts(unittest.TestCase):
             extra |= set(full) - set(order)
             walked |= set(full)
         roots = {a for a, _, _ in st["unreached"]}
-        self.assertTrue(roots & extra)
         reach = set()
         for a, fn, _ in st["unreached"]:
             reach |= set(R.walk_from(R.functions[fn][0], [a]))
         self.assertEqual(extra, reach & extra)
         self.assertFalse((roots - extra) & walked)
+        return roots & extra
+
+    def init_routines(self, R) -> dict:
+        """{routine without a name: its fixup sites} the CRT's init and exit tables (XIB..XIE,
+        YIB..YIE) refer to, from the map's segments and the fixup records alone."""
+        segs = {n: (R.objs[o - 1]["base_addr"] + x, z) for n, o, x, z in
+                B.map_segments(B.REF_MAP.read_text(encoding="latin-1"))}
+        out = {}
+        for first, last in (("XIB", "XIE"), ("YIB", "YIE")):
+            lo, hi = segs[first][0], sum(segs[last])
+            for s in R.fixups_in(lo, hi):
+                t = R.fix[s]
+                if R.code_lo <= t < R.code_hi and t not in R.entries:
+                    out.setdefault(t, []).append(s)
+        return out
+
+    def test_starts_within_code_compare_walk(self):
+        self.assert_starts_within_walk(BUILT["R"], BUILT["starts"])
+
+    def test_init_routine_in_a_function_window(self):
+        """An unnamed routine only the CRT's init table refers to is code: code_compare walks
+        it, wherever the link put it, and never takes it for data. In the window of a game
+        function it is an unreached target check_unreached allows. Which function comes before it
+        is up to the link order, so the function there is taken for a game function here."""
+        R = BUILT["R"]
+        routines = self.init_routines(R)
+        self.assertTrue(routines)
+        walked = R.walk_all()
+        for t in routines:
+            self.assertIn(t, walked, "0x%X" % t)
+            self.assertFalse(R.in_code_data(t), "0x%X" % t)
+        owners = {t: next(n for n, (lo, hi) in R.functions.items() if lo <= t < hi) for t in routines}
+        game = B.is_game_function
+        with mock.patch.object(B, "is_game_function", lambda n: game(n) or n in owners.values()):
+            st = B.block_starts(R)
+        got = {a for a, _, _ in st["unreached"]}
+        self.assertLessEqual(set(routines), got)
+        self.assertLessEqual(set(routines), self.assert_starts_within_walk(R, st))
+        only = {**st, "unreached": [u for u in st["unreached"] if u[0] in routines]}
+        text = B.REF_MAP.read_text(encoding="latin-1")
+        B.check_unreached(R, only, text)
+        for a, fn, sites in only["unreached"]:      # the same routine referred to from code
+            bad = {**st, "unreached": [(a, fn, sites + [R.functions[fn][0]])]}
+            with self.assertRaisesRegex(B.BlockError, "reached by no walk"):
+                B.check_unreached(R, bad, text)
+
+    def test_game_code_never_enters_a_table(self):
+        """The block walk follows a branch or a jump-table entry unless it goes to another
+        function: the only other addresses follows() refuses are the named tables of the code
+        object, and no game function has one of them as a target or walks into data."""
+        R, st = BUILT["R"], BUILT["starts"]
+        for fn in st["functions"]:
+            entry = R.functions[fn][0]
+            _, order = B.function_blocks(R, fn)
+            targets = set()
+            for a in order:
+                d = R.decode(a)
+                self.assertFalse(R.in_code_data(a) or R.in_code_data(a + d.size - 1),
+                                 "%s 0x%X" % (fn, a))
+                if d.kind in ("jmp", "jcc", "call"):
+                    targets.add(d.target)
+                for s in R.fixups_in(a, a + d.size):
+                    if R.fix[s] != s:
+                        targets |= {R.fix[k] for k in R.table_at(R.fix[s])}
+            for t in targets:
+                if R.code_lo <= t < R.code_hi and not R.follows(t, entry):
+                    self.assertIn(t, R.entries, "%s -> 0x%X" % (fn, t))
 
     def test_jump_table_targets_are_starts(self):
         """Read independently from the image: a dword at a fixup position whose own target is a
@@ -618,7 +684,7 @@ class UnitChanged(unittest.TestCase):
         name = next(n for t in toks for n in sorted(B.CC.ref_names(t[1])) if n in R.data)
         want_data = {B.block_members(R, data_fn)[a] for t, a in zip(toks, order)
                      if name in B.CC.ref_names(t[1])}
-        # the CRT routine in a game function's window: walked by code_compare only
+        # an address of a game function's window that no block walk reaches
         crt, crt_fn, _ = st["unreached"][0]
         vendor = next(n for n in sorted(R.functions) if not B.is_game_function(n))
         # a deletion: reported at an instruction whose walk-order predecessor is in another block

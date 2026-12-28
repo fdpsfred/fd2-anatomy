@@ -20,6 +20,8 @@
   ModuleSegments: a commit that turned a global table into the initial value of a local array.
   TailPadding   : HEAD with one more byte in the middle of a module's data.
   StaticModules : the variant of HEAD with one static name in two modules.
+  CodeTables    : the named jump tables of the code object, HEAD against the StaticModules variant
+              (code moved): the same tables; a changed entry is a difference.
 
 Needs DOSBox-X and Watcom for builds the cache does not have yet.
   python tools/code_compare/test_code_compare.py [-k CLASS]
@@ -683,6 +685,98 @@ class StaticModules(unittest.TestCase):
             self.assertNotIn(keys[1] if k == keys[0] else keys[0], at)
 
 
+# ---------------------------------------------------------------- named tables of the code object
+class CodeTables(unittest.TestCase):
+    """Tables of code addresses that have a name of their own in the code object (the library
+    links jump tables with public labels). A / B: HEAD and HEAD with a function added to two
+    modules, so the code behind them, tables and their targets included, lies elsewhere."""
+
+    @classmethod
+    def setUpClass(cls):
+        sha = shared_cache.resolve_commit("HEAD")
+        cls.adir, (cls.bdir, _) = shared_cache.mainline_build(sha), static_variant_build(sha)
+        cls.A, cls.B = load(cls.adir, "HEAD"), load(cls.bdir, "moved")
+        # from the map and the fixup records alone: an instruction starts with its opcode, so a
+        # symbol whose first bytes are an address the loader fills in is none
+        cls.tables = sorted(n for n, seg in cls.A.seg_of.items()
+                            if seg == C.CODE_OBJ and cls.A.addr[n] in cls.A.fix)
+
+    def test_a_table_is_a_data_segment(self):
+        A = self.A
+        self.assertTrue(self.tables)
+        fns = {a for a, _ in A.functions.values()}
+        for n in self.tables:
+            self.assertNotIn(n, A.functions)
+            lo, hi = A.data[n]
+            self.assertEqual(lo, A.addr[n])
+            self.assertGreaterEqual(hi - lo, C.FIXUP_SIZE)
+            self.assertTrue(A.in_code_data(lo), n)
+            self.assertEqual([a for a in fns if lo <= a < hi], [], n)
+        walked = A.walk_all()
+        for n in self.tables:
+            lo, hi = A.data[n]
+            self.assertEqual([a for a in walked if lo - C.MAX_INSN < a < hi
+                              and a + A.decode(a).size > lo], [], n)
+        # every other code symbol is still a function
+        self.assertEqual(set(A.functions) | set(self.tables),
+                         {n for n, seg in A.seg_of.items() if seg == C.CODE_OBJ and ".pre-" not in n})
+
+    def test_moved_code_leaves_the_tables_the_same(self):
+        A, B = self.A, self.B
+        moved = [n for n in self.tables if A.addr[n] != B.addr[n]]
+        self.assertTrue(moved)
+        for n in moved:             # the stored addresses did change
+            lo, hi = A.data[n]
+            blo, bhi = B.data[n]
+            self.assertNotEqual(bytes(A.image.img[lo:hi]), bytes(B.image.img[blo:bhi]), n)
+        r = C.compare(A, B)
+        self.assertEqual(r.functions["different"], [], r.summary())
+        self.assertEqual(r.data["different"], [], r.summary())
+        self.assertFalse(set(self.tables) & C.affected_functions(r.as_json(A, B)))
+
+    def test_changed_target_is_reported(self):
+        """Every entry of every table, pointed at the code symbol after its target: the table
+        differs and each function that refers to it is affected."""
+        B = load(self.bdir, "moved")
+        readers = {}
+        for fn in B.functions:
+            for a in B.walk(fn):
+                for s in B.fixups_in(a, a + B.decode(a).size):
+                    readers.setdefault(B.fix[s], set()).add(fn)
+        starts = sorted(a for a, _ in B.functions.values())
+        A = self.A
+        ta = {n: A.data_token(n) for n in self.tables}
+        missed, first = [], {}
+        for n in self.tables:
+            for s in B.fixups_in(*B.data[n]):
+                t = B.fix[s]
+                B.fix[s] = next(a for a in starts if a > t)
+                if C.same_data(ta[n], B.data_token(n), {}):
+                    missed.append("%s %08x" % (n, s))
+                B.fix[s] = t
+                first.setdefault(n, s)
+        self.assertEqual(missed, [])
+        # the first entry of every table at once: the readers of each are affected
+        for s in set(first.values()):
+            t = B.fix[s]
+            B.fix[s] = next(a for a in starts if a > t)
+            struct.pack_into("<I", B.image.img, s, B.fix[s])
+        B.index()
+        r = C.compare(A, B)
+        self.assertEqual(r.data["different"], sorted(self.tables))
+        hit = C.affected_functions(r.as_json(A, B))
+        read = [n for n in self.tables if readers.get(B.addr[n])]
+        self.assertTrue(read)
+        for n in read:
+            self.assertLessEqual(readers[B.addr[n]], hit, n)
+
+    def test_table_moved_to_another_object_differs(self):
+        B = load(self.bdir, "moved")
+        n = self.tables[0]
+        B.seg_of[n] = C.CODE_OBJ + 1
+        self.assertIn(n, C.compare(self.A, B).data["different"])
+
+
 # ---------------------------------------------------------------- data in the code object
 DLLLOAD = "ail/dllload.c"
 DLLLOAD_OBJ = "dllload.obj"
@@ -788,10 +882,10 @@ class CodeData(unittest.TestCase):
                 k = B.names_at[t][0]
                 if k in self.keys:
                     continue
-                self.assertIn(".LIB(", B.module_of[k], k)
+                self.assertIn(".LIB(", B.module_of[k].upper(), k)
                 for s in B.sites[t]:        # and only library code refers to it
                     fn = next(n for n, (lo, hi) in B.functions.items() if lo <= s < hi)
-                    self.assertIn(".LIB(", B.module_of[fn], (k, fn))
+                    self.assertIn(".LIB(", B.module_of[fn].upper(), (k, fn))
         self.assertEqual([self.S.names_at[t] for t in self.S.code_data],
                          [self.F.names_at[t] for t in self.F.code_data
                           if self.F.names_at[t][0] not in self.keys])

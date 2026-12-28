@@ -9,10 +9,10 @@ the machine code is equal but a function reads past a neighbouring symbol at run
 moved, content unchanged); that is tools/oob_index_audit/ and the find-the-difference step's job.
 
 A build = FD2.EXE + its wlink map (`option map`, `option statics`). Map segment N = LE object N;
-object 1 is code. Every map symbol is a unit: a code symbol is a function, a symbol of another
-object is a data segment. Statics (map flag s) are keyed name@module, module = the source file in
-the map's Module line (lib modules: library file name + module), so statics of one name in
-different modules are told apart; every other symbol is keyed by its name.
+object 1 is code. Every map symbol is a unit: a code symbol is a function (but for the named tables
+below), a symbol of another object is a data segment. Statics (map flag s) are keyed name@module,
+module = the source file in the map's Module line (lib modules: library file name + module), so
+statics of one name in different modules are told apart; every other symbol is keyed by its name.
 
 Function (code symbol). Walk from the entry along the control flow; only walked instructions are
 compared, so alignment padding after a function never counts:
@@ -65,6 +65,14 @@ it in hex> (obj1.end stands in after the last symbol) and is compared and named 
 any other data segment, also by the function whose window it lies in. Windows stay as they are:
 the CRT's start-up routine jumps over data of its own, so code of a function may follow data in
 its window.
+
+A named table in the code object (the library links jump tables with public labels) is a data
+segment too: a code symbol that is itself a fixup position. An instruction starts with its
+opcode, never with an address the loader fills in, so such a symbol is no function; decoded as
+one, its instructions would change with every address the table holds when code merely moves.
+It ends where an unnamed one does, no branch is followed into it, and the window of the function
+before it goes on behind it. A data segment in the code object of one build and in another
+object of the other build differs.
 
 Names on one side only: paired as a rename when their content hash, computed without any symbol
 name, is unique among the one-sided names of that kind on both sides. Unpaired ones are added /
@@ -372,10 +380,15 @@ class Build:
         for v in self.names_at.values():
             v.sort()
         self.sorted_addrs = sorted(self.names_at)
-        code = sorted((a, n) for a, n, seg in syms if seg == CODE_OBJ)
+        # a code symbol that is a fixup position is a table, no instruction (the module docstring)
+        self.code_tables = sorted({a for a, _, seg in syms
+                                   if seg == CODE_OBJ and a in self.image.fix})
+        code = sorted((a, n) for a, n, seg in syms
+                      if seg == CODE_OBJ and a not in self.image.fix)
         if not code:
             raise CompareError("map %s: no code symbols" % self.mapf)
         self.entries = {a for a, _ in code}
+        self.table_set = frozenset(self.code_tables)
         o1 = self.objs[CODE_OBJ - 1]
         self.code_lo, self.code_hi = o1["base_addr"], o1["base_addr"] + o1["virt_size"]
         self.functions = {}           # key -> (entry, window end)
@@ -510,16 +523,20 @@ class Build:
                 break
             data = keep
         self.extra_starts = [t for t in self.code_targets if t not in data]
-        self.code_data = sorted(data)
-        if not data:
+        self.code_data = sorted(data | set(self.code_tables))
+        if not self.code_data:
             return
-        entries, order = sorted(self.entries), sorted(walked)
+        entries, order = sorted(self.entries), sorted(walked or self.walk_all())
         for t in self.code_data:
             ends = [self.code_hi]
             for seq in (entries, self.code_data, order, self.extra_starts):
                 i = bisect.bisect_right(seq, t)
                 if i < len(seq):
                     ends.append(seq[i])
+            if t not in data:                       # a table: its own names
+                for n in self.names_at[t]:
+                    self.data[n] = (t, min(ends))
+                continue
             i = bisect.bisect_right(entries, t)
             nxt = self.names_at[entries[i]][0] if i < len(entries) else "obj%d.end" % CODE_OBJ
             key = "%s.pre-%x" % (nxt, (entries[i] if i < len(entries) else self.code_hi) - t)
@@ -612,7 +629,8 @@ class Build:
 
     def follows(self, t: int, entry: int) -> bool:
         """Whether the walk for the function at `entry` goes on at the branch / call target t."""
-        return self.code_lo <= t < self.code_hi and (t not in self.entries or t == entry)
+        return (self.code_lo <= t < self.code_hi and (t not in self.entries or t == entry)
+                and t not in self.table_set)
 
     def walk(self, fn: str, seen: set | None = None) -> list:
         """Addresses of the instructions walked for fn, in walk order (walk_from's `seen`)."""
@@ -963,7 +981,13 @@ def compare(A: Build, B: Build, modules: bool = True, padding: bool = True) -> R
     dd_old = set(r.data["only_old"])
     for k in sorted(da):
         kb = ren.get(k, k)
-        if kb in db and not same_data(da[k], db[kb], ren):
+        if kb not in db:
+            continue
+        if (A.seg_of.get(k) == CODE_OBJ) != (B.seg_of.get(kb) == CODE_OBJ):
+            r.data["different"].append(kb)          # moved into or out of the code object
+            dd_new.add(kb)
+            dd_old.add(k)
+        elif not same_data(da[k], db[kb], ren):
             if padding and both and tail_padding_only(da[k], db[kb], ren, A.data_next.get(k),
                                                       B.data_next.get(kb)):
                 r.data["padding_only"].append(kb)

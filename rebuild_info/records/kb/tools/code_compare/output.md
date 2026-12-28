@@ -3,14 +3,19 @@
 判斷者：agent
 commit：e2ce94915
 
-## L5-5 1:767f77791092
+## L5-5 1:5cd702e00881
+
+commit：7332c09ad
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| map 中每個有位址的符號是一個單位，物件 1 是函式，其他物件是資料區段 | repo tools/code_compare/code_compare.py:314-396 | 修改 | 原寫「每個符號」；區段 0 的絕對符號沒有位址，會略過 |
-| 函式只比走得到的指令，包括只經由指標或跳躍表進入的位置；後面的對齊填充不影響 | repo tools/code_compare/code_compare.py:452-465,607-643 | 修改 | 原寫只有「從入口沿控制流」；fixup 指進函式範圍內的位置也是走訪的起點，`switch` 的 case 就靠它走到 |
-| 資料區段到下一個符號，或所在模組那一塊的結尾（中間只有 0 時） | repo tools/code_compare/code_compare.py:380-396,436-449 | 修改 | 補上條件：模組那一塊之後到下一個符號之間有非 0 的 byte 或 fixup 時不切 |
-| BSS 照全 0 比 | repo tools/asm_align/asm_align.py:123-152；repo tools/code_compare/code_compare.py:691-699 | 保留 |  |
+| map 中每個有位址的符號是一個單位，物件 1 是函式，其他物件是資料區段 | repo tools/code_compare/code_compare.py；run 讀 `_read_map` | 修改 | 原寫「每個符號」；區段 0 的絕對符號沒有位址，會略過 |
+| 程式碼物件中有名稱的位址表算資料區段，依據是符號的第一個 byte 就是 fixup 欄位 | repo tools/code_compare/code_compare.py；repo tools/code_compare/test_code_compare.py；run 列出目前建置：符合的符號是 8 個 AIL 跳躍表的標籤，其餘 1323 個函式的比對內容與改動前完全相同 | 修改 | 新增；工具原來把這些表當成函式解碼，程式碼一搬動就誤報，已修正 |
+| 函式只比走得到的指令，包括只經由指標或跳躍表進入的位置；後面的對齊填充不影響 | repo tools/code_compare/code_compare.py；run 讀 `walk`、`walk_from`、`_index_fixups` | 修改 | 原寫只有「從入口沿控制流」；fixup 指進函式範圍內的位置也是走訪的起點，`switch` 的 case 就靠它走到 |
+| 資料區段到下一個符號，或所在模組那一塊的結尾（中間只有 0 時） | repo tools/code_compare/code_compare.py；run 讀 `_read_map`、`_clip` | 修改 | 補上條件：模組那一塊之後到下一個符號之間有非 0 的 byte 或 fixup 時不切 |
+| 程式碼物件中的資料區段結束的位置 | repo tools/code_compare/code_compare.py；run 讀 `_place_code_data`；run 目前建置的 8 個表標籤長度是 16～512 byte，都在下一個函式或下一張表之前結束 | 修改 | 新增；原文只有資料物件的規則 |
+| 一邊在程式碼物件、另一邊不是時判定不同 | repo tools/code_compare/code_compare.py；repo tools/code_compare/test_code_compare.py | 修改 | 新增；這種搬移原來因為一邊算函式、一邊算資料而會列出，改動後要明確判定 |
+| BSS 照全 0 比 | repo tools/asm_align/asm_align.py；repo tools/code_compare/code_compare.py；run 讀 `Image` 與 `data_token` | 保留 |  |
 
 ## L7-11 4:ad2d56324b21
 
@@ -45,7 +50,7 @@ commit：e2ce94915
 | 任一邊沒有這一節時只依符號切、不判定填充、`module_segments` 是 `false` | repo tools/code_compare/code_compare.py:917-928,958-964 | 保留 |  |
 | LE 標頭比哪些欄位、不比哪些欄位 | repo tools/code_compare/code_compare.py:139-151,701-720 | 修改 | 補列固定欄位有哪些；原文只寫「固定欄位」，看不出 heap 大小也要相同 |
 
-## L25-30 6:7ec0c5da775f
+## L25-30 6:d9e34ba99301
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -53,7 +58,7 @@ commit：e2ce94915
 | `IF@COS` 這類名稱中的 `@` 不是模組 | run 讀目前建置的 `fd2.map`：`IF@COS` 的旗標是 `*`，不是 static 的 `s` | 修改 | 新增；輸出中兩種名稱都有 `@`，不說明會誤認 |
 | `obj<N>.head` 與 `obj<N>.end` | repo tools/code_compare/code_compare.py:163-166,185-206,382-388 | 修改 | 補明 head 也可能結束在沒有名稱的模組資料，end 只用來寫目標、不是一段資料 |
 | `<模組>:<區段名>` 與 `#2` | repo tools/code_compare/code_compare.py:268-272,398-429；run 列出目前建置的區段：有 `anim/anicombt.c:_DATA` 與 `cstart:STACK` | 修改 | 補上程式庫模組只寫模組名稱，與上一種寫法的 `CLIB3S.LIB(cstart)` 不同 |
-| `<符號>.pre-<距離>` 是程式碼物件中的資料 | repo tools/code_compare/code_compare.py:486-527；run 列出目前建置的區段：`DLL_read@ail/dllload.c.pre-8`、`.pre-4` 各 4 byte，其餘在程式庫函式之前 | 修改 | 補上另一個來源：這類區段大多是程式庫自己的資料，原文只提區域陣列的初值 |
+| `<符號>.pre-<距離>` 是程式碼物件中沒有名稱的資料（有名稱的表用自己的名稱） | repo tools/code_compare/code_compare.py:486-527；run 列出目前建置的區段：`DLL_read@ail/dllload.c.pre-8`、`.pre-4` 各 4 byte，其餘在程式庫函式之前 | 修改 | 補上另一個來源：這類區段大多是程式庫自己的資料，原文只提區域陣列的初值 |
 | WCC386 以 flat 模型把區域陣列初值放在第一個函式之前 | repo tools/fd2_build/build_fd2.py:106-147；src src/ail/dllload.c:339,432；run 讀目前建置：兩段的內容都是 `20 20 00 00`，與兩個 `char cword[]` 的初值相同 | 修改 | 補明是 C 編譯器（WCC386）；遊戲檔用 WPP386 編譯，初值在資料物件 |
 
 ## L34-34 1:cddd3fa2c364
