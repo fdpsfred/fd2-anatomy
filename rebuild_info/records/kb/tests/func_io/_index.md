@@ -17,7 +17,9 @@ commit：6ed2eb56c
 | --- | --- | --- | --- |
 | 輸入與路徑寫在各規格；章與狀態以 `func_io.py snap` 拍，補拍的以 `state_snap.py take` 拍 | repo tools/func_io/spec.md；repo tools/state_snap/state_snap.py；repo tools/func_io/func_io.py | 修改 | 新增：表格改成「起始快照」欄後需要的說明 |
 
-## L7-50 44:58962e957eb4
+## L7-50 44:83c3d4c53e72
+
+commit：b8245aa7a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -30,7 +32,7 @@ commit：6ed2eb56c
 | `movement_range_floodfill.md`：CH02顯示移動範圍，涵蓋的函式 | repo tests/func_io/movement_range_floodfill.md；repo tests/asm_align/functions.tsv | 修改 | 原本這一欄寫案例內容，已寫在規格自己的正文；索引只留執行前要拍的快照與涵蓋的函式 |
 | `rle_blit_with_palette_remap.md`：CH02待命，涵蓋的函式 | repo tests/func_io/rle_blit_with_palette_remap.md；repo tests/asm_align/functions.tsv | 修改 | 原本這一欄寫案例內容，已寫在規格自己的正文；索引只留執行前要拍的快照與涵蓋的函式 |
 | `rle_blit_sprite.md`：CH02待命，涵蓋的函式 | repo tests/func_io/rle_blit_sprite.md；repo tests/asm_align/functions.tsv | 修改 | 原本這一欄寫案例內容，已寫在規格自己的正文；索引只留執行前要拍的快照與涵蓋的函式 |
-| `tile_blit_24x24_remap.md`：CH08待命，涵蓋的函式 | repo tests/func_io/tile_blit_24x24_remap.md；repo tests/asm_align/functions.tsv | 修改 | 原本這一欄寫案例內容，已寫在規格自己的正文；索引只留執行前要拍的快照與涵蓋的函式 |
+| `tile_blit_24x24_remap.md`：CH26待命，涵蓋的函式 | repo tests/func_io/tile_blit_24x24_remap.md；repo tests/asm_align/functions.tsv | 修改 | 原本這一欄寫案例內容，已寫在規格自己的正文；索引只留執行前要拍的快照與涵蓋的函式。快照由 CH08 換成 CH26 |
 | `advance_rng_state.md`：CH02顯示移動範圍，涵蓋的函式 | repo tests/func_io/advance_rng_state.md；repo tests/asm_align/functions.tsv | 修改 | 原本這一欄寫案例內容，已寫在規格自己的正文；索引只留執行前要拍的快照與涵蓋的函式 |
 | `attack_anim_pattern.md`：CH01待命，涵蓋的函式 | repo tests/func_io/attack_anim_pattern.md；repo tests/asm_align/functions.tsv | 修改 | 原本這一欄寫案例內容，已寫在規格自己的正文；索引只留執行前要拍的快照與涵蓋的函式 |
 | `spell_learning_entry.md`：CH01待命，涵蓋的函式 | repo tests/func_io/spell_learning_entry.md；repo tests/asm_align/functions.tsv | 修改 | 原本這一欄寫案例內容，已寫在規格自己的正文；索引只留執行前要拍的快照與涵蓋的函式 |
@@ -56,7 +58,7 @@ commit：6ed2eb56c
 | `tile_blit_24x24_with_tint_offset.md`：CH02待命，涵蓋的函式 | repo tests/func_io/tile_blit_24x24_with_tint_offset.md；repo tests/asm_align/functions.tsv | 修改 | 原本這一欄寫案例內容，已寫在規格自己的正文；索引只留執行前要拍的快照與涵蓋的函式 |
 | `tile_blit_24x24_solid_color.md`：CH02待命，涵蓋的函式 | repo tests/func_io/tile_blit_24x24_solid_color.md；repo tests/asm_align/functions.tsv | 修改 | 原本這一欄寫案例內容，已寫在規格自己的正文；索引只留執行前要拍的快照與涵蓋的函式 |
 | `tile_blit_24x24_dimmed_grayscale.md`：CH02待命，涵蓋的函式 | repo tests/func_io/tile_blit_24x24_dimmed_grayscale.md；repo tests/asm_align/functions.tsv | 修改 | 原本這一欄寫案例內容，已寫在規格自己的正文；索引只留執行前要拍的快照與涵蓋的函式 |
-| `tile_blit_24x24_passthrough.md`：CH02待命，涵蓋的函式 | repo tests/func_io/tile_blit_24x24_passthrough.md；repo tests/asm_align/functions.tsv | 修改 | 原本這一欄寫案例內容，已寫在規格自己的正文；索引只留執行前要拍的快照與涵蓋的函式 |
+| `tile_blit_24x24_passthrough.md`：CH26待命，涵蓋的函式 | repo tests/func_io/tile_blit_24x24_passthrough.md；repo tests/asm_align/functions.tsv | 修改 | 原本這一欄寫案例內容，已寫在規格自己的正文；索引只留執行前要拍的快照與涵蓋的函式。快照由 CH02 換成 CH26 |
 | `read_bios_midnight_tick.md`：CH01顯示移動範圍，涵蓋的函式 | repo tests/func_io/read_bios_midnight_tick.md；repo tests/asm_align/functions.tsv | 修改 | 原本這一欄寫案例內容，已寫在規格自己的正文；索引只留執行前要拍的快照與涵蓋的函式 |
 | `clear_keyboard_buffer.md`：CH01待命，涵蓋的函式 | repo tests/func_io/clear_keyboard_buffer.md；repo tests/asm_align/functions.tsv | 修改 | 原本這一欄寫案例內容，已寫在規格自己的正文；索引只留執行前要拍的快照與涵蓋的函式；原本有兩列，過時的那一列已刪 |
 | `screen_block_restore.md`：CH02待命，涵蓋的函式 | repo tests/func_io/screen_block_restore.md；repo tests/asm_align/functions.tsv | 修改 | 原本這一欄寫案例內容，已寫在規格自己的正文；索引只留執行前要拍的快照與涵蓋的函式 |
@@ -94,49 +96,59 @@ commit：6ed2eb56c
 | BIOS 資料區 `0x400`～`0x4FF` 以 `bda` 寫入，位址例子 | repo tools/timing/timing.py；repo tools/func_io/func_io.py；ghidra 0x4DFC3 fd2_read_bios_midnight_tick；ghidra 0x4E032 fd2_clear_keyboard_buffer | 保留 |  |
 | 寫進這個區域的結果以位址與值比對 | repo tools/func_io/func_io.py；repo tests/func_io/clear_keyboard_buffer.md | 保留 |  |
 
-## L63-63 1:c50385e3b8a9
+## L63-63 1:4e62cf3e164a
+
+commit：b8245aa7a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 由計時器推進的全域以 `set` 寫成同一組值，其餘留給輸入檢查 | repo tools/func_io/func_io.py；ghidra 0x4DFD3-0x4DFEF fd2_update_palette_cycle_anim；repo tests/func_io/palette_cycle_anim.md | 修改 | 「live-in 檢查」改成 `compare.md` 用的名稱「輸入檢查」 |
 
-## L64-64 1:0478f7db5f66
+## L64-64 1:63afaae232ad
+
+commit：b8245aa7a
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 前一個呼叫已寫好的遊戲全域，在兩個呼叫之間以 `set` 改成別的值 | repo tests/func_io/screen_block_restore.md；repo tools/func_io/func_io.py:370-371；ghidra 0x4E979, 0x4E984 fd2_save_screen_block_to_buffer；ghidra 0x4E935, 0x4E93D fd2_restore_screen_block_from_buffer | 修改 | 新增：原本規定 `set` 只能用在由計時器推進的全域；這種案例不改值就驗不到後一個呼叫的寫入 |
+
+## L65-65 1:0478f7db5f66
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | `OUT` 依序比對；`IN`、`INT` 讓案例停下並失敗 | repo tools/func_io/FuncIo.java；repo tools/func_io/func_io.py | 修改 | 原文只寫 `IN`；`INT` 同樣會停 |
 
-## L65-65 1:ce21ae4f4b12
+## L66-66 1:ce21ae4f4b12
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | `void`、`16`、`8`、`pointer` 的用法 | repo tools/func_io/func_io.py；repo tools/emu/emu.py | 修改 | 「與原版不同」改成「可能與原版不同」 |
 
-## L66-66 1:673544bd08d6
+## L67-67 1:673544bd08d6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | `same` 的寫法、用途與逐 byte 核對 | repo tools/func_io/func_io.py；src src/table/chtab3.c:101 cutscene_event_script_data；repo tests/func_io/cutscene_event_script.md | 保留 |  |
 
-## L67-67 1:be0b4c25b324
+## L68-68 1:be0b4c25b324
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 寫入的全域依名稱比對，另外讀出的以 `global`、指標表以 `pointer` | repo tools/func_io/func_io.py | 保留 |  |
 
-## L68-68 1:d181cf350740
+## L69-69 1:d181cf350740
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 經暫存器傳遞的成員由呼叫者的案例涵蓋 | repo tests/func_io/dialog_pixel_blits.md；repo src/include/gfx.h；repo tests/func_io/movement_range_floodfill.md | 保留 |  |
 
-## L69-69 1:6d304b49cc28
+## L70-70 1:6d304b49cc28
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | `modify` 列出的暫存器對 C 編譯的函式不比對 | repo tools/func_io/func_io.py；repo tools/func_io/compare.md | 修改 | 原寫由 `modify` 宣告處理，沒說只對 C 編譯的函式成立；組語版全部比對 |
 
-## L71-90 14:34e02c47340b
+## L72-91 14:34e02c47340b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

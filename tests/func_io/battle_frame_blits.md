@@ -18,7 +18,7 @@
 
 - `fd2_tile_blit_24x24_remap`：範圍內的圖塊只有連續填色與逐像素轉換兩種命令。隔點填色，以及讀目的地的 byte 來查表的就地轉換（原版 0x4DD3A），見 [`tile_blit_24x24_remap.md`](tile_blit_24x24_remap.md)。
 - `fd2_rle_blit_sprite`：座標都是 (0, 0)。其他座標見 [`rle_blit_sprite.md`](rle_blit_sprite.md)。
-- `fd2_tile_blit_24x24_passthrough` 與 `fd2_rle_blit_sprite`：隔點填色的長度都是 1，迴圈只跑一圈；長度大於 1 的情形，這兩個函式自己的規格也沒有涵蓋。
+- `fd2_tile_blit_24x24_passthrough` 與 `fd2_rle_blit_sprite`：隔點填色的長度都是 1，迴圈只跑一圈。長度大於 1 的情形，前者見 [`tile_blit_24x24_passthrough.md`](tile_blit_24x24_passthrough.md)；後者自己的規格也沒有涵蓋。
 
 三個函式都沒有回傳值（`void`），EAX 不比。
 

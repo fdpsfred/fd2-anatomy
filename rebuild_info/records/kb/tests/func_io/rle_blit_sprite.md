@@ -12,14 +12,16 @@ commit：a5515c60d
 | 施法演出以這個函式畫 BG.DAT 與 TAI.DAT 的圖像 | ghidra 0x2A90F-0x2A942, 0x2A9A2-0x2A9AF, 0x2B436-0x2B476 fd2_play_spell_cast_sequence；ghidra 0x52381, 0x52393 | 保留 | |
 | 函式不讀遊戲狀態，快照只提供程式碼 | ghidra 0x4E63D-0x4E7F7 fd2_rle_blit_sprite | 保留 | 讀的只有參數、圖像與自己剛寫入的兩個全域 |
 
-## L5-16 10:3568774dcc8d
+## L5-16 10:21021be1be3f
+
+commit：b8245aa7a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 10 張圖像與計數規格相同；案例名稱的數字是資源編號 | repo tests/timing/rle_blit_sprite.md；run 自寫腳本解析規格區塊並對照兩個檔的位移表：30 個案例的位移都等於名稱所寫編號的資源 | 修改 | 原把涵蓋的路徑寫成一句並說「同」計數規格；改成逐張列出編號，並加連結 |
 | 各張的寬度、列數與用到的命令、最大長度 | data BG.DAT[0]；data BG.DAT[5]；data BG.DAT[11]；data BG.DAT[34]；data BG.DAT[36]；data TAI.DAT[4]；data TAI.DAT[32]；run 自寫腳本逐命令解碼這兩個檔的全部圖像 | 保留 | |
 | 用到隔點填色的是 TAI.DAT 17、24、29、32，各 1、1、2、4 個 | data TAI.DAT[17]；data TAI.DAT[24]；data TAI.DAT[29]；data TAI.DAT[32]；run 自寫腳本逐命令解碼：TAI.DAT 17、24、29、32 的隔點填色數是 1、1、2、4 | 修改 | 原寫「用到隔點填色的三張、39 列的地形底座」；39 列的 TAI.DAT 32 也用到，是四張 |
-| 隔點填色長度都是 1，迴圈只跑一圈；FIGANI.DAT 的單位畫格有長度 2～64 的，沒有涵蓋 | ghidra 0x4E6BC-0x4E6BE, 0x4E72F-0x4E731, 0x4E7B1-0x4E7B3 fd2_rle_blit_sprite；run 自寫腳本逐命令解碼 FIGANI.DAT 的 2118 個畫格：隔點填色長度 1～64 每一種都出現，TAI.DAT 的全部是 1，BG.DAT 沒有隔點填色 | 修改 | 新增：原本沒有寫出真實資料中未涵蓋的情形 |
+| 隔點填色長度都是 1，迴圈只跑一圈；FIGANI.DAT 的單位畫格有長度 2～64 的，沒有涵蓋；檔案超過一個緩衝區，不能以 `file` 讀進來，快照中也沒有它的畫格 | ghidra 0x4E6BC-0x4E6BE, 0x4E72F-0x4E731, 0x4E7B1-0x4E7B3 fd2_rle_blit_sprite；repo tools/func_io/func_io.py:351-359；run 自寫腳本逐命令解碼 FIGANI.DAT 的 2118 個畫格：隔點填色長度 1～64 每一種都出現，TAI.DAT 的全部是 1，BG.DAT 沒有隔點填色；run 自寫腳本在原版快照的 RAM 中找 FIGANI.DAT 的內容（CH01～CH10 待命與三張補拍的快照），沒有載入的畫格 | 修改 | 原本沒有寫出真實資料中未涵蓋的情形與不能涵蓋的原因 |
 
 ## L18-24 5:9339685a2108
 

@@ -7,14 +7,14 @@
 - 單位自己的 `job_id`，5 處（0x116DC、0x1417B、0x142ED、0x14BDB、0x18908）。這幾處在特定條件下改傳別的職業，借用它的列：飛行單位用 `JOB_DRAGON_KNIGHT`（0x13），達克塞用 `JOB_SWORDSMAN`（1；0x116C4、0x14175、0x14BD5）或 `JOB_GLADIATOR`（0x10；0x18902）。0x142ED 只有飛行這一種替換。
 - 固定的 `JOB_NONE`（0），3 處（0x14854、0x1569B、0x159A7）。
 
-案例取上述四個由程式指定的職業與表的最後一列（0x1C，全表 29 列）；案例 `dragon` 就是 `JOB_NONE` 那一列。本體沒有分支，只有一條路徑，全部涵蓋。函式不檢查參數的範圍。
+案例取上述四個由程式指定的職業與表的最後一列（0x1C，全表 29 列）。本體沒有分支，只有一條路徑，全部涵蓋。函式不檢查參數的範圍。
 
 回傳值是指標，以 `returns ... pointer` 比記號：兩邊都指向移動消耗表的同一位移（第 `job_id` 列是 +20 × `job_id`）才算相等。
 
 ```funcio
 snapshot idle 1
 returns fd2_get_movement_cost_table_for_job pointer
-case dragon
+case none
 call fd2_get_movement_cost_table_for_job 0
 case swordsman
 call fd2_get_movement_cost_table_for_job 1

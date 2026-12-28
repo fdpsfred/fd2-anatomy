@@ -15,7 +15,7 @@
 | `movement_range_floodfill.md` | CH02顯示移動範圍 | `fd2_init_movement_range_floodfill`、`fd2_flood_fill_movement_range_recursive`、`fd2_flood_fill_neighbor_step` |
 | `rle_blit_with_palette_remap.md` | CH02待命 | `fd2_rle_blit_with_palette_remap` |
 | `rle_blit_sprite.md` | CH02待命 | `fd2_rle_blit_sprite` |
-| `tile_blit_24x24_remap.md` | CH08待命 | `fd2_tile_blit_24x24_remap` |
+| `tile_blit_24x24_remap.md` | CH26待命 | `fd2_tile_blit_24x24_remap` |
 | `advance_rng_state.md` | CH02顯示移動範圍 | `fd2_advance_rng_state` |
 | `attack_anim_pattern.md` | CH01待命 | `fd2_get_attack_anim_pattern_for_weapon` |
 | `spell_learning_entry.md` | CH01待命 | `fd2_get_spell_learning_entry` |
@@ -41,7 +41,7 @@
 | `tile_blit_24x24_with_tint_offset.md` | CH02待命 | `fd2_tile_blit_24x24_with_tint_offset` |
 | `tile_blit_24x24_solid_color.md` | CH02待命 | `fd2_tile_blit_24x24_solid_color` |
 | `tile_blit_24x24_dimmed_grayscale.md` | CH02待命 | `fd2_tile_blit_24x24_dimmed_grayscale` |
-| `tile_blit_24x24_passthrough.md` | CH02待命 | `fd2_tile_blit_24x24_passthrough` |
+| `tile_blit_24x24_passthrough.md` | CH26待命 | `fd2_tile_blit_24x24_passthrough` |
 | `read_bios_midnight_tick.md` | CH01顯示移動範圍 | `fd2_read_bios_midnight_tick` |
 | `clear_keyboard_buffer.md` | CH01待命 | `fd2_clear_keyboard_buffer` |
 | `screen_block_restore.md` | CH02待命 | `fd2_restore_screen_block_from_buffer`、`fd2_restore_block_loop` |
@@ -60,7 +60,8 @@
   - 只寫的目的區用 `zero`；函式會略過一部分像素、而清零的底看不出有沒有寫時（例如寫進去的值本身可能是 0），改從快照複製真實的畫面。
   - 由同一案例中前一個呼叫寫好的緩衝區用 `empty`。
 - **BIOS 資料區的輸入**：函式以絕對位址讀 BIOS 資料區（`0x400`～`0x4FF`，例如 tick 的 `0x46C`、鍵盤緩衝區指標的 `0x41A`）時，快照中的值隨拍攝時刻而定、兩邊不同，由案例以 `bda 位址 byte...` 寫入；值取遊戲執行中會出現的真實值，正文寫明取自哪裡（例如原版快照中該位址的值）與涵蓋哪些情形（例如 16 位元的進位、最高位元為 1）。函式寫進這個區域的結果由工具以位址與值比對，不必另外宣告。
-- **由計時器推進的遊戲全域**：函式的路徑取決於兩邊快照不會相同的遊戲全域時（例如色盤循環的畫格索引與上一次的 tick），由案例以 `set 名稱[+位移] byte...` 寫成同一組值，每一條路徑一個案例；值取遊戲執行中會出現的真實值，正文依 asm 寫明每個值讓函式走哪一條路徑。只用在兩邊快照本來就不會相同的狀態；兩邊應該相同的遊戲資料不寫，留給工具的輸入檢查。
+- **由計時器推進的遊戲全域**：函式的路徑取決於兩邊快照不會相同的遊戲全域時（例如色盤循環的畫格索引與上一次的 tick），由案例以 `set 名稱[+位移] byte...` 寫成同一組值，每一條路徑一個案例；值取遊戲執行中會出現的真實值，正文依 asm 寫明每個值讓函式走哪一條路徑。兩邊應該相同的遊戲資料不寫，留給工具的輸入檢查。
+- **前一個呼叫已寫好的遊戲全域**：同一案例中前後兩個呼叫會把同一個全域寫成相同的值時，後一個漏寫也看不出來；在兩個呼叫之間以 `set` 改成別的值，正文寫明取自遊戲的哪個時候（例如 `screen_block_restore.md`）。
 - **寫 I/O 埠的函式**：`OUT` 送出的埠、寬度與值由工具依序比對，不必另外宣告；正文寫明每條路徑預期送出幾次。函式會執行到 `IN` 或 `INT` 時無法以這個工具驗收（案例會停在那裡並失敗）。
 - **`returns`**：每個被呼叫的函式一行。沒有回傳值的函式寫 `void`（C 版結束時留在 EAX 的值可能與原版不同）；回傳值不到 32 位元時寫 `16` 或 `8`；回傳指標的函式（例如回傳表中某一筆位址的查表函式）寫 `pointer`：各邊的表位址不同，工具改比「名稱加位移」的記號。
 - **`same`**：回傳的指標或表中的指標指向的資料，在原版與 src/ 的名稱不同時（原版逐段有標籤、src/ 是一個陣列或檔案層級的 static），兩邊的記號對不起來：以 `same 記號 長度 原版名稱[+位移] 重建版名稱[+位移]` 宣告整段是同一份資料，長度取 src/ 宣告的大小，正文寫明兩邊各是什麼；工具會逐 byte 核對。

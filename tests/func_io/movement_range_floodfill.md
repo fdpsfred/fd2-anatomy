@@ -6,7 +6,7 @@
 - 緩衝區 1：圖塊屬性表開頭 0x400 bytes（256 個圖塊；這張地圖用到的圖塊編號最大是 185）。
 - 緩衝區 2：整張 `data_fd2_battle_movement_cost_table`（29 列 × 20 = 0x244 bytes），呼叫時以位移選一列。
 
-複製的長度不夠時，函式會讀到案例沒有提供的 byte，案例就失敗。九個案例：
+複製的長度不夠時，函式會讀到案例沒有提供的 byte，案例就失敗。十個案例：
 
 | 案例 | 消耗列 | 起點 | 步數 | 涵蓋 |
 | --- | --- | --- | --- | --- |
@@ -19,8 +19,9 @@
 | `walk_bottom_right_corner` | 職業 1 | (26, 20) | 5 | 右邊界與下邊界 |
 | `no_steps` | 職業 1 | (20, 14) | 0 | 步數 0：只把起點格的標記從 4 改成 0 |
 | `fly_centre` | 職業 0x13 | (13, 10) | 10 | 從地圖中央起的大範圍，碰到上邊界與下邊界，也走進被標出單位的鄰格 |
+| `blocked_by_adjacent_unit` | 職業 1 | (4, 9) | 5 | 起點左邊的 (3, 9) 站著被標出的單位，拒絕進入（0x4E196-0x4E198 跳走） |
 
-沒有案例走到「鄰格有被標出的單位而拒絕進入」（0x4E196-0x4E198 跳走）。走進被標出單位的鄰格後剩下的步數是 0，而每種地形的消耗至少是 1，所以只有起點本身就在這種單位旁邊時才會走到這個判斷，九個案例的起點都不是。
+只有起點本身就在被標出的單位旁邊時，才會走到「鄰格有被標出的單位而拒絕進入」：走進這種單位的鄰格後剩下的步數是 0，而每種地形的消耗至少是 1，不能再走。十個案例中只有 `blocked_by_adjacent_unit` 的起點是這樣。三個函式的每個條件跳躍，跳與不跳兩個方向都有案例走到。
 
 `fd2_flood_fill_movement_range_recursive` 與 `fd2_flood_fill_neighbor_step` 的可攜 C 版與原版的介面不同（原版以暫存器與進位旗標傳遞，C 版以參數與回傳值），不能以同一組輸入單獨呼叫，由每個案例涵蓋：它們的結果是 tile map 的標記（緩衝區 0 的內容）與寫進 `data_fd2_battle_pathfind_step_stack` 的框架，工具比對案例寫過的每個遊戲資料 byte，所以 `fd2_init_movement_range_floodfill` 寫入的八個路徑搜尋全域與每一層的框架都在比對之內。框架中的格位址指向緩衝區 0，兩邊相同。
 
@@ -74,4 +75,9 @@ buf 0 snap 0x8e0 *data_fd2_battle_tile_map_ptr
 buf 1 snap 0x400 *data_fd2_tile_attribute_table_ptr
 buf 2 snap 0x244 &data_fd2_battle_movement_cost_table
 call fd2_init_movement_range_floodfill buf2+0x17C 13 10 10 buf0 buf1
+case blocked_by_adjacent_unit
+buf 0 snap 0x8e0 *data_fd2_battle_tile_map_ptr
+buf 1 snap 0x400 *data_fd2_tile_attribute_table_ptr
+buf 2 snap 0x244 &data_fd2_battle_movement_cost_table
+call fd2_init_movement_range_floodfill buf2+0x14 4 9 5 buf0 buf1
 ```

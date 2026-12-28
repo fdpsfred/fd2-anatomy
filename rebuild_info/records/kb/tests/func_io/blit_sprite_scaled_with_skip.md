@@ -38,14 +38,16 @@ commit：c1b6b0e0b
 | 累加器小於來源大小時取樣才前進；最後一列與最後一欄落在最後一個來源列與欄，讀的範圍不超過標頭加像素 | ghidra 0x4EB35-0x4EB49, 0x4EB61-0x4EB6C, 0x4EB6F fd2_blit_sprite_scaled_with_skip；run 自寫腳本照 asm 的累加方式算 15 個案例：最後一次取樣都是來源的最後一列與最後一欄，累加器沒有超過 16 位元 | 修改 | 原句「在累加器不小於來源大小時才停止前進」改成較好懂的說法，意思不變 |
 | 長度是上限，讀過結尾時案例會失敗 | repo tools/func_io/func_io.py:695-704 | 保留 | |
 
-## L13-15 3:1919ad31f99d
+## L13-15 3:d1690d59578c
+
+commit：b8245aa7a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 緩衝區 1 從快照複製工作區的內容，寫入範圍之外以原有內容比對 | repo tools/func_io/func_io.py:301-305,354-356；ghidra 0x4EB75, 0x4EB7E fd2_blit_sprite_scaled_with_skip | 保留 | |
 | 列距 0x140 的案例最多 48 列，複製工作區開頭起的 0x3C00 bytes | repo tests/func_io/blit_sprite_scaled_with_skip.md；run 計算：48 × 0x140 = 0x3C00，15 個案例寫入的最後一個位置都在複製的長度之內 | 保留 | |
-| 這一段在視窗上方，除了 13 個 byte 以外都是 0；看不看得出透明像素誤寫成 0 | ghidra 0x53A49 data_fd2_graphics_work_area_ptr；src src/include/gfx.h:47-49；run 自寫腳本讀原版 CH02 待命快照（幾次分別拍的快照結果相同）：0x3C00 bytes 中 13 個不是 0，底下原本不是 0 的透明像素在 effect7d_double 是 32 個中的 3 個、effect7d_wide 是 15 個中的 5 個、effect7d_shrink 是 1 個中的 0 個 | 修改 | 原寫這一段是真實的戰場畫面，看得出透明的跳過；戰場視窗從工作區 +0x8088 才開始，這一段在它上方，幾乎全是 0，透明像素誤寫成 0 大多看不出來 |
-| 列距 0x1C8 的案例 8 列，複製視窗左上角起的 0x2400 bytes，是真實的戰場畫面 | src src/include/gfx.h:47-49；run 自寫腳本讀同一張快照：這 0x2400 bytes 有 66 種值 | 保留 | |
+| 這一段在視窗上方，除了 13 個 byte 以外都是 0；圖的像素都不是 0，看得出寫在哪些位置 | ghidra 0x53A49 data_fd2_graphics_work_area_ptr；src src/include/gfx.h:47-49；run 自寫腳本讀原版 CH02 待命快照：0x3C00 bytes 中 13 個不是 0；data FDOTHER.DAT[5] | 修改 | 原寫這一段是真實的戰場畫面；戰場視窗從工作區 +0x8088 才開始，這一段在它上方，幾乎全是 0。第 0x7D 張的三個案例已改用戰場視窗 |
+| 列距 0x1C8 的案例複製戰場視窗，8 列的 0x2400 bytes、最多 26 列的 0x3C00 bytes；第 0x7D 張的透明像素 32、15、1 個，底下都不是 0 | src src/include/gfx.h:47-49；ghidra 0x4EB6F-0x4EB75 fd2_blit_sprite_scaled_with_skip；run 自寫的 Unicorn 腳本以 func_io.py 的 parse_spec、build_cases 產生案例，在原版快照的映像上執行：三個案例沒有寫入的像素是 32、15、1 個，底下原有的值沒有一個是 0，最後寫到的位置是 0x2C93 | 修改 | 第 0x7D 張的案例原本畫在工作區開頭，透明像素底下大多是 0，誤寫成 0 看不出來；改畫在戰場視窗 |
 
 ## L17-17 1:550dbd20e02e
 
@@ -61,8 +63,10 @@ commit：c1b6b0e0b
 | PUSHAD／POPAD 包住本體，沒有回傳值，不比 EAX | ghidra 0x4EAE9, 0x4EB8D-0x4EB8F fd2_blit_sprite_scaled_with_skip；src src/include/gfx.h:729；repo tools/func_io/func_io.py:624-631 | 修改 | 原寫 C 版留在 EAX 的值不同；改成說明原因：原版還原 EAX，C 版的原型允許改變它，不保證相同 |
 | 寫入的五個全域由工具依名稱比對 | ghidra 0x4EAF3, 0x4EAFC, 0x4EB06, 0x4EB10, 0x4EB18, 0x4EB25, 0x4EB84 fd2_blit_sprite_scaled_with_skip；repo tools/func_io/func_io.py:459-479,707-714 | 保留 | |
 
-## L21-84 64:8f6c2cdf60f4
+## L21-84 64:0a1b9b099c46
+
+commit：b8245aa7a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 規格區塊：CH02 待命快照、回傳值不比、15 個案例 | repo tools/func_io/func_io.py:121-255；run 自寫腳本解析規格區塊：15 個案例名稱中的圖編號與位移（6 + 編號 × 4）一致，參數順序是圖、目的、列距、寬、高，縮放寬高與正文相符 | 保留 | |
+| 規格區塊：CH02 待命快照、回傳值不比、15 個案例 | repo tools/func_io/func_io.py:121-255；run 自寫腳本解析規格區塊：15 個案例名稱中的圖編號與位移（6 + 編號 × 4）一致，參數順序是圖、目的、列距、寬、高，縮放寬高與正文相符；run 自寫的 Unicorn 腳本以 func_io.py 的 parse_spec、build_cases 產生案例，在原版快照的映像上執行：每個案例都執行完，沒有讀到沒提供的 byte | 修改 | 第 0x7D 張的三個案例改用戰場視窗與列距 0x1C8 |
