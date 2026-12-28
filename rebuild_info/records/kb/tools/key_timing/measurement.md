@@ -18,7 +18,7 @@ commit：f67121bdb
 | 清掉而重送時從第一次送出算起 | repo tools/wgd/keyinj.S:80-83；repo tools/key_timing/key_timing.py | 保留 | |
 | 編號從 0 起算 | repo tools/key_timing/key_timing.py | 保留 | |
 
-## L11-15 5:844350d69033
+## L11-15 5:fe16a6258974
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -26,7 +26,7 @@ commit：f67121bdb
 | 處理時間的差不是整數個 tick 時，緊接在後的鍵可能多差 1 tick | repo tools/key_timing/test_key_timing.py；ghidra 0x13460-0x13487 fd2_wait_one_bios_tick | 保留 | |
 | 在延遲之內做完就量不到 | repo tools/key_timing/key_timing.py；repo tools/wgd/keyinj.S:97-103 | 修改 | 原寫靜置前那一鍵一律量不到；處理時間超過延遲時仍量得到，補上條件 |
 | 等待迴圈輪流檢查緩衝區與 tick，tick 前進 1 或 2 就重畫或走一步動畫 | ghidra 0x11AB3-0x11AF5 fd2_wait_for_input_with_idle；ghidra 0x12DB8-0x12DE4 fd2_wait_for_input_v2；ghidra 0x18BAB-0x18C68 fd2_wait_input_with_status_panel_repaint；ghidra 0x16CF3-0x16DA6 fd2_wait_for_input_dialog_with_blink；ghidra 0x2D901-0x2D9A1 fd2_wait_input_with_town_menu_blink；ghidra 0x10620-0x10651 fd2_check_keyboard_buffer_nonempty | 修改 | 原寫「先看緩衝區、再看 tick（tick 變了就重畫）」；城鎮選單的迴圈是先看 tick 再看緩衝區，它與對話的迴圈要滿 2 tick 才走一步 |
-| 四角選單的迴圈每圈都重畫 | ghidra 0x178AD-0x1797D fd2_wait_input_with_dialog_repaint | 修改 | 原寫「或每圈都重畫」，沒說是哪一個；補上函式名 |
+| 十字選單的迴圈每圈都重畫 | ghidra 0x178AD-0x1797D fd2_wait_input_with_dialog_repaint | 修改 | 原寫「或每圈都重畫」，沒說是哪一個；補上函式名 |
 | 差一條指令就可能讓後面的鍵翻轉；125 個與 103 個的實測 | commit a152046a6 | 修改 | 數字保留。刪去「這個相位不會重新對齊」：等 tick 的迴圈會把較大的差別對齊，這句說得太絕對 |
 | 翻轉的差幾乎都是 1 tick、兩個方向都有、整局長度幾乎不變 | commit a152046a6 | 保留 | 當時 140 個不同的鍵中 139 個差 1 tick，重建版慢 65、快 75，各案例的差加總最多 6 tick |
 | 等過很多次 tick 的鍵可能差 2 tick | infer 140 個鍵中只有一個差 2 tick，它的處理中有 152 次等 tick 的呼叫（紀錄在 commit a152046a6），沒有直接觀察到兩次翻轉 | 修改 | 原寫成確定的結論「少數鍵會差 2 tick」；實測只有一個，原因也沒有直接證據，改寫為推論 |
