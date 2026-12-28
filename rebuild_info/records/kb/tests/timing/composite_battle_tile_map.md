@@ -71,13 +71,14 @@ commit：61a35d758
 | `fd2_scroll_map_bg_down_by_rows` 設為 `stub`：本函式只在 CH24 呼叫，它只搬移背景像素，不影響路徑 | ghidra 0x12096-0x120B6 fd2_composite_battle_tile_map；ghidra 0x24D41-0x24DEC fd2_scroll_map_bg_down_by_rows；ghidra 0x1083D, 0x24C82, 0x24CF3；repo tests/timing/scroll_static_bg_down.md | 修改 | 原寫「只有 CH24 呼叫」，容易誤解成沒有別的呼叫者（載入背景與 CH24 結尾也呼叫）；「它是另一個處理單位」改成連到它自己的規格 |
 | 其餘被呼叫的函式照常執行，計入總數 | ghidra 0x11F76, 0x120FE, 0x1220C, 0x12220 fd2_composite_battle_tile_map；repo tools/timing/output.md | 保留 | |
 
-## L29-38 9:66bdb4e10fc2
+## L29-38 9:2e26fd5be76d
 
 commit：61a35d758
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | `dst_buf` 只加進目的位址 | ghidra 0x11FBD-0x11FCD, 0x1207A-0x12084, 0x120DF-0x120EF, 0x121C1-0x121C5 fd2_composite_battle_tile_map | 保留 | |
+| 拷背景的 `memmove` 依先後選路徑；原版有背景的 10 章，背景緩衝區都在工作區之後；重建版相同是推論 | ghidra 0x11ED4 fd2_blit_rectangle；ghidra 0x373D2-0x373DD memmove；src src/life/main.c:119；src src/rsrc/rsrc.c:124-190；run 自寫腳本讀原版 CH10、18、22～26、28～30 的待命與顯示移動範圍快照：背景緩衝區在 0x279018 或 0x289018，工作區在 0x246018，重建版的 CH26 待命快照是 0x276018、0x286018 與 0x243018 | 修改 | 原來只寫沒有分支看 `dst_buf`；計入的 `memmove` 會比較來源與目的的位址，補上為什麼兩邊走同一條路徑。重建版的其他九章沒有看過快照，所以寫成推論 |
 | 欄數、列數是迴圈上限，視窗原點決定讀哪些格 | ghidra 0x1218F, 0x1222F, 0x12199-0x121B3 fd2_composite_battle_tile_map | 修改 | 原來與列距合成一列，改成各寫各的理由 |
 | `dst_stride` 只用來算目的位址 | ghidra 0x11FB9, 0x12076, 0x120DB, 0x121B9-0x121C5, 0x12206, 0x1221A fd2_composite_battle_tile_map；ghidra 0x4DEE6-0x4DEE9, 0x4DF41 fd2_tile_blit_24x24_passthrough；ghidra 0x4DCD2-0x4DCD8, 0x4DD47 fd2_tile_blit_24x24_remap；ghidra 0x11EC2, 0x11EDC fd2_blit_rectangle | 修改 | 原來的理由是迴圈上限與讀哪些格，列距與這兩件事無關 |
 | `drv` 指認 tick 狀態，每張快照相同 | repo tools/timing/spec.md；repo tests/timing/composite_battle_tile_map.md | 保留 | |
