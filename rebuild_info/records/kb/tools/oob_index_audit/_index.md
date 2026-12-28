@@ -23,7 +23,7 @@ commit：e2ce94915
 | --show-pointers 只影響畫面，findings.json 一律包含 POINTER | repo tools/oob_index_audit/scan_oob_index.py:304-316,447；run `python tools/oob_index_audit/scan_oob_index.py --show-pointers`，逐筆列出 POINTER | 修改 | 原寫「才會列出 POINTER 桶」；不加時畫面仍印筆數，JSON 也有完整內容 |
 | 掃描一律 exit 0，要看筆數 | repo tools/oob_index_audit/scan_oob_index.py:442-458；run 把 68bddc104 的前一個 commit 的 `src/` 展開後以 `--src` 掃描，`OOB_OFFSET` 恰好 1 筆，就是教會復活收費的 `[job_id + 5]`，仍是 exit 0 | 修改 | 原本沒有說明，容易把 exit 0 當成沒有問題 |
 
-## L26-38
+## L26-38 10:f923c2686166
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -34,7 +34,7 @@ commit：e2ce94915
 | POINTER 是對指標變數的索引，不算問題 | repo tools/oob_index_audit/scan_oob_index.py:61-65,240-243 | 保留 |  |
 | 前三類都要對照 asm 判斷，值域使存取留在表內時合法 | repo tools/oob_index_audit/scan_oob_index.py:240-258 | 保留 |  |
 
-## L39-46
+## L39-45 5:7b544df692de
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
