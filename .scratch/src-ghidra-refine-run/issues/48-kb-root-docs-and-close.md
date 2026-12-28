@@ -22,6 +22,7 @@ Blocked by: 41, 47, 70
 - [ ] 所有 `_index.md` 都已更新：各資料夾的 `_index.md`（共 76 份）已在負責該資料夾的票核對過，這裡只處理之後又被改動而被點名列為失效的段落，不重做
 - [ ] 範圍內每份文件的核對紀錄點名零缺漏、沒有失效的段落
 - [ ] 交使用者過目的三樣材料已彙整成一份白話文件：被推翻或刪除的說法摘要（由第 67 張的點名腳本從全部核對紀錄抽出結論是修改或刪除的段落，依文件分組後由 agent 分批寫成白話）、刪減與未用條目總表、需要使用者本人判斷的事項（清單見[第 71 張](71-phase4-user-review.md)）；過目本身在第 71 張
+- [ ] 會改變 `FD2.EXE` 的發現都已查證並記進 [`program_fixes.md`](../program_fixes.md)；本票結束時 `FD2.EXE` 與開工時的 baseline 相同。結案前把清單從頭核對一次：每一則仍成立、沒有重複、寫明修法與關卡，清單就此固定，交編排者開票
 
 依據：[spec](../spec.md)。
 
@@ -35,3 +36,4 @@ Blocked by: 41, 47, 70
 - 第 42 張交接：`program_info/` 被推翻或刪除的說法寫在 `rebuild_info/records/kb/program_info/` 的「修改」列與「## 刪除」段，用 `python tools/kb_rollcall/kb_rollcall.py changes --ticket 42` 列出。
 - 第 46 張交接：有些事件函式的名稱與行為不符，例如字尾 `_42__ch28_dialog_only` 的也會放置出場群組，字尾 `_37__ch25_first_time` 的可以重複觸發（註解與文件已改對）。逐一核對章節事件函式的名稱，不符的改名並同步 Ghidra、src/ 與知識庫。專有名詞的錯誤寫法 Dakuse、祛麻還留在 `GLOSSARY.md` 與 `rebuild_info/equivalence/rules.md`，是正文誤用就改，是刻意列出錯誤寫法就保留。
 - 第 106 張交接：核對章節事件函式的名稱時一併看 `_27__ch15_eye_gem_drop`、`_29__ch17_eye_gem_drop`（掉落的是光之眼、冰之眼）與 `_35__ch23_mech_boss_defeat`（死的是機甲隊長）：都是英文，但不夠精確。
+- 使用者決定（2026-12-28）：過程中發現、修正後會改變 `FD2.EXE` 的事項先不修，記進 [`program_fixes.md`](../program_fixes.md)（要記什麼、怎麼記寫在該檔開頭），等第 47、48 張都完成、清單固定後一起開票修正並跑長測試。不改變 `FD2.EXE` 的修正照常在本票做。
