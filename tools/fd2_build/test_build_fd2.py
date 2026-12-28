@@ -314,6 +314,15 @@ class FileCf(unittest.TestCase):
                 self.assertNotEqual(stripped, text)
                 self.assertEqual(len(build_test.build_bat_problems(stripped)), 1, rel)
 
+    def test_unit_test_bat_with_an_option_too_many_is_reported(self):
+        text = (ROOT / "tests" / "build.bat").read_text(encoding="latin-1")
+        for path in ("table\\table.c", "ail\\dllload.c", "E:\\testmain.c"):
+            extra = re.sub(r"(\.EXE %s .*?)(-fo=)" % re.escape(path), r"\1-od \2", text)
+            self.assertNotEqual(extra, text, path)
+            bad = build_test.build_bat_problems(extra)
+            self.assertEqual(len(bad), 1, path)
+            self.assertIn(path + " with -od", bad[0])
+
 
 if __name__ == "__main__":
     unittest.main()

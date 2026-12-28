@@ -26,7 +26,7 @@ python tools/code_emit/build_test.py [--only SUBSTRING] [--timeout 300] [--poll 
 
 單元測試用正式建置的編譯器與編譯旗標，定義取自 `tools/fd2_build/build_fd2.py`。下列情形不啟動，並印出原因：
 
-- `tests/build.bat` 編譯某個檔案的編譯器與正式建置不同（測試檔以正式建置的預設編譯器為準），或少了正式建置另外給那個檔案的旗標。
+- `tests/build.bat` 編譯某個檔案的編譯器與正式建置不同（測試檔以正式建置的預設編譯器為準），或少了正式建置另外給那個檔案的旗標，或多了正式建置沒有的旗標（`src/life/main.c` 的 `-Dmain=fd2_main` 除外，它讓遊戲的 `main` 不與測試的 `main` 重名）。
 - `tests/dosbox.conf` 沒有替每支編譯器各留一行帶 `@PRODUCTION_CF@` 的 `set <編譯器>=`。這個標記會換成該編譯器的正式旗標。
 
 `tests/dosbox.conf` 只是模板。實際使用的設定檔是每次產生的 `workspace/emit_drive/run.conf`，其中的掛載路徑指向執行這支工具的 checkout，所以可以在 worktree 中執行。

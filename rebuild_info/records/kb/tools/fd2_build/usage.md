@@ -44,14 +44,14 @@ commit：2bd9a0c0d
 | const 的寫法 | repo rebuild_info/src_conventions.md | 改成連結 | 原來重述 WPP386 把這種全域放進程式碼段的原因，正本在那裡 |
 | 關卡通過才是 0；--no-gate 只略過關卡；前面不過時後面不執行 | repo tools/fd2_build/build_fd2.py:420-428,447 | 修改 | 補上各項檢查的先後 |
 
-## L45-54 8:97205a46da2b
+## L45-54 8:0bcc8272a281
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 編譯器與旗標的表 | repo rebuild_info/link/wlink_settings.md | 改成連結 | 原來重複列出表的內容與依據 |
 | 四列函式的傳回值，不在 src/ 的檔用預設編譯器 | repo tools/fd2_build/build_fd2.py:97-132,147-153 | 保留 | |
 | 編譯 src/ 的工具由此取用 | repo tools/fd2_play/build_replay.py:130-131；repo tools/compiler_id/compile.py:150,170；repo tools/ail_extract/src_pool.py:57；repo tests/genbuild.py:140-142 | 保留 | |
-| 改表後以 genbuild.py --apply 重新產生 build.bat；用錯編譯器或少了旗標時 build_test.py 停下，多出來的旗標不會發現 | repo tests/genbuild.py:140-142,249-262；repo tools/code_emit/build_test.py:165-190,208-210 | 修改 | 原來只寫 `build_test.py` 會再核對，沒有寫改表後要做什麼，也沒有寫 `build_bat_problems()` 只查編譯器與缺少的旗標 |
+| 改表後以 genbuild.py --apply 重新產生 build.bat；用錯編譯器、少了旗標或多了旗標時 build_test.py 停下 | repo tests/genbuild.py:140-142,249-262；repo tools/code_emit/build_test.py；run `python tools/fd2_build/test_build_fd2.py`，19 項通過，其中 test_unit_test_bat_with_an_option_too_many_is_reported 加入多餘的旗標 | 修改 | 原來只寫 `build_test.py` 會再核對，沒有寫改表後要做什麼，也沒有寫 `build_bat_problems()` 檢查什麼 |
 
 ## L56-66 10:6b7ce98953a4
 

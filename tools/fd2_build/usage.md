@@ -51,7 +51,7 @@
 | `cc_cf(extra)`、`cc_env_lines(flags)` | 兩個編譯器共用的旗標，以及設定同名環境變數的 `set` 行 |
 | `compile_line(...)` | 一行編譯命令 |
 
-改了 `DEFAULT_CC`、`FILE_CC` 或 `FILE_CF` 之後，要執行 `python tests/genbuild.py --apply` 重新產生 `tests/build.bat`；有檔案用錯編譯器或少了旗標時，`tools/code_emit/build_test.py` 會列出那些行並停下；多出來的旗標它不會發現。
+改了 `DEFAULT_CC`、`FILE_CC` 或 `FILE_CF` 之後，要執行 `python tests/genbuild.py --apply` 重新產生 `tests/build.bat`；有檔案用錯編譯器、少了旗標或多了旗標時，`tools/code_emit/build_test.py` 會列出那些行並停下。
 
 `build()` 以同一套設定建置變體，傳回值就是上面的結束碼。參數：
 

@@ -52,7 +52,8 @@ import ghidra_sync as GS  # noqa: E402
 REPO = C.REPO
 IDENT = re.compile(r"^[A-Za-z_]\w*$")
 NAMED_FILES = tuple("rebuild_info/records/" + f for f in
-                    ("classify/{}.tsv", "functions/{}.md", "review/{}.md", "emulation/{}.md")) + ("tests/emu/{}.md",)
+                    ("classify/{}.tsv", "functions/{}.md", "review/{}.md", "emulation/{}.md",
+                     "kb/tests/emu/{}.md")) + ("tests/emu/{}.md",)
 LIST_DIRS = ("tests/wgd/blocks", "tests/play/functions")
 KEPT_DIRS = ("rebuild_info/records/requests/",)   # request records name the old and the new name
 TEXT_SUFFIXES = {".c", ".h", ".md", ".tsv", ".txt", ".json", ".asm", ".inc", ".S", ".s", ".lnk", ".py", ""}

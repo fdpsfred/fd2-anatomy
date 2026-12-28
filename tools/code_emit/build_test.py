@@ -12,7 +12,7 @@ DOSBox-X compile+run had finished. A finished run leaves tests/OUT/DONE.TXT. Thi
 script: clean -> launch -> poll until DONE.TXT appears, DOSBox-X exits, the test
 heartbeat stalls or --timeout passes -> parse BUILD.OUT + TEST.OUT.
 
-v1: always does a clean FULL rebuild (deletes tests/OUT/* first) for maximum
+v1: always does a clean FULL rebuild (clears tests/OUT/ first, all but the game files) for maximum
 determinism. --changed is recorded for a future incremental mode but ignored
 for compilation in v1.
 
@@ -162,10 +162,14 @@ def gen_run_conf():
     return RUN_CONF
 
 
+MAIN_AS_FUNCTION = "-Dmain=fd2_main"     # src/life/main.c next to the main of tests/testmain.c
+
+
 def build_bat_problems(bat_text):
     """One message per line of tests/build.bat that compiles a file with another compiler than
     the production build's for it (build_fd2.file_cc; a test file: build_fd2.DEFAULT_CC), or a
-    src file without the options the production build gives that file (build_fd2.FILE_CF): the
+    src file without the options the production build gives that file (build_fd2.FILE_CF), or any
+    file with an option more (the renaming of the game's main is the only one the tests need): the
     unit tests run the production build's machine code. A file of those tables the tests do not
     compile is not a problem."""
     bad = []
@@ -183,6 +187,10 @@ def build_bat_problems(bat_text):
         if missing:
             bad.append("tests/build.bat compiles %s without %s (build_fd2.FILE_CF)"
                        % (path, " ".join(missing)))
+        more = [o for o in m.group(3).split() if o not in own + ["%CF%", MAIN_AS_FUNCTION]]
+        if more:
+            bad.append("tests/build.bat compiles %s with %s, which the production build does not give it"
+                       % (path, " ".join(more)))
     return bad
 
 

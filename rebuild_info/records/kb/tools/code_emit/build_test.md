@@ -35,12 +35,12 @@ commit：4dfd5c7a1
 | --only 暫時改寫 testmain.c，結束時還原 | repo tools/code_emit/build_test.py:229-245,273-289 | 保留 | |
 | 來不及還原時用 genbuild.py --apply 重新產生 | repo tests/genbuild.py:207-214,238-246；run 在記憶體中把 testmain.c 濾成只剩一個 runner 後交給 gen_testmain()，結果與完整的檔案相同，gen_all() 產生的四個檔也與現況相同 | 保留 | |
 
-## L27-32 4:a9f8b5eb5aec
+## L27-32 4:bc4d0ccf6267
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 編譯器與旗標取自 build_fd2.py | repo tools/code_emit/build_test.py:47-60,132-161；repo tools/fd2_build/build_fd2.py:97-119,148-154 | 保留 | |
-| build.bat 的編譯器不同或少了旗標時不啟動 | repo tools/code_emit/build_test.py:165-186,217-219；run 把 build.bat 的內容在記憶體中改成錯的編譯器與缺少 -4s 後呼叫 build_bat_problems()，三處都列出，現況的 build.bat 沒有問題 | 保留 | |
+| build.bat 的編譯器不同、少了旗標或多了旗標時不啟動 | repo tools/code_emit/build_test.py:165-186,217-219；run 把 build.bat 的內容在記憶體中改成錯的編譯器與缺少 -4s 後呼叫 build_bat_problems()，三處都列出，現況的 build.bat 沒有問題；run `python tools/fd2_build/test_build_fd2.py`，19 項通過，其中 test_unit_test_bat_with_an_option_too_many_is_reported 加入多餘的旗標 | 保留 | |
 | dosbox.conf 少了任何一支編譯器的標記行時不啟動 | repo tools/code_emit/build_test.py:148-160；run 對刪掉 WCC386 那一行的副本呼叫 gen_run_conf()，拒絕並指出 WCC386 | 保留 | |
 | dosbox.conf 是模板，實際用 run.conf，掛載路徑指向這個 checkout | repo tools/code_emit/build_test.py:116-162；run gen_run_conf() 產生的內容中 C、E、F 磁碟是這個 checkout 的 src、tests、libs | 保留 | |
 

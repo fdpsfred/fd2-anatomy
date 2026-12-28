@@ -74,11 +74,16 @@ class Text(unittest.TestCase):
         """tests/emu/ has one file per function, named after it."""
         (self.r / "tests/emu").mkdir()
         (self.r / "tests/emu/fd2_old.md").write_text("# fd2_old\n", encoding="utf-8")
+        (self.r / "rebuild_info/records/kb/tests/emu").mkdir(parents=True)
+        (self.r / "rebuild_info/records/kb/tests/emu/fd2_old.md").write_text("# fd2_old\n", encoding="utf-8")
         C.git(self.r, "add", "-A")
         changed = RN.rename_text("fd2_old", "fd2_new", self.r)
         self.assertIn("tests/emu/fd2_old.md -> tests/emu/fd2_new.md", changed)
         self.assertFalse((self.r / "tests/emu/fd2_old.md").exists())
         self.assertEqual((self.r / "tests/emu/fd2_new.md").read_text(encoding="utf-8"), "# fd2_new\n")
+        self.assertIn("rebuild_info/records/kb/tests/emu/fd2_old.md -> "
+                      "rebuild_info/records/kb/tests/emu/fd2_new.md", changed)
+        self.assertFalse((self.r / "rebuild_info/records/kb/tests/emu/fd2_old.md").exists())
 
     def test_left_names_what_the_rename_does_not_reach(self):
         """Tracked files outside what rename_text rewrites that still write the old name: a tool or
