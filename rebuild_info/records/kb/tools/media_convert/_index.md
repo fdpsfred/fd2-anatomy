@@ -23,6 +23,7 @@ commit：2bd9a0c0d
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 三個轉檔指令 | run 三個指令都 exit 0（只把 `--out` 改到暫存資料夾），看圖分別是動畫的一格、標題底圖、拼好的火球 | 保留 | |
+| 測試指令 | run `python tools/media_convert/test_media_convert.py`，exit 0，25 項全部通過 | 保留 | |
 | 十進位與 0x 都可以，從 0 起算 | run `convert.py FDOTHER.DAT 30 3` 與 `0x1e 3` 輸出相同；repo tools/media_convert/convert.py | 保留 | |
 | 預設寫到 workspace/media_convert/ | repo tools/media_convert/convert.py；run 印出 `convert.OUT`，並把它改指到暫存資料夾後執行 `main()`，檔名由遊戲檔名與編號組成 | 保留 | |
 | `--palette` 是 FDOTHER.DAT 的條目編號，不給就用 rules.md 所列的；音效、樂曲與圖示檔不能指定 | repo tools/media_convert/convert.py；run 對 `FDOTHER.DAT 0x1f 0`、`FDMUS.DAT 1`、`FLAME.ICO` 指定 `--palette 0`，都拒絕並 exit 1 | 修改 | 補上不能指定調色盤的三種項目 |
