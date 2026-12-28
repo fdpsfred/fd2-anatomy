@@ -16,7 +16,7 @@ Math: 3 + 48 + 32 + 48 = 131 = 0x83.
 CLI:
     python tools/decoders/fdfield_layout_inspector.py --all
     python tools/decoders/fdfield_layout_inspector.py --chapter 5
-    python tools/decoders/fdfield_layout_inspector.py --json --out report.json
+    python tools/decoders/fdfield_layout_inspector.py --all --json --out report.json
 """
 from __future__ import annotations
 
