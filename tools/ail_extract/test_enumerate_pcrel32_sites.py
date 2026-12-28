@@ -11,7 +11,7 @@ Tests:
   T5. Every intra-fn site: target_addr is genuinely within parent fn body
   T6. Every cross-fn site: target_addr is genuinely OUTSIDE parent fn body
   T7. For each site, target_addr = inst_addr + inst_size + disp32 (decode sanity)
-  T8. no_parent_info count == 0 (all sites should have parent in 428 fn set)
+  T8. no_parent_info count == 0 (every site's parent function is in the inventory)
   T9. inst_size / disp32_offset_in_inst consistency per opcode:
       - E8/E9: inst_size=5, dispOff=1
       - 0F 8x: inst_size=6, dispOff=2

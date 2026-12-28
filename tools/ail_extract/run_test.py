@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Phase C/D/E driver: stage assets, build inside DOSBox-X, run, capture log.
+"""Driver of the library's test program: stage assets, build inside DOSBox-X, run, capture log.
 
 Stages:
   1. Stage workspace/ail_extract/run_stage/  with:
@@ -11,10 +11,12 @@ Stages:
        tools/ail_extract/).
   2. Generate DOSBox-X conf that mounts WATCOM_9.5a + run_stage/ and runs
        build_test.bat then test_aud.exe.
-  3. Launch dosbox-x -silent.
+  3. Launch dosbox-x: with its window, because -silent has no sound card; with
+       -silent for --build-only.
   4. Collect build_result.txt + the logs of the build and of the run.
 
-Run with `python tools/ail_extract/run_test.py [--build-only|--run-only]`.
+Run with `python tools/ail_extract/run_test.py [--build-only]`; it exits 1 unless the
+program was built and, without --build-only, ran to the end of trace.log.
 """
 from __future__ import annotations
 
@@ -119,7 +121,7 @@ def stage_assets():
         shutil.copy2(dos4gw, STAGE / "DOS4GW.EXE")
 
 
-def write_conf(conf_path: Path, build_only: bool, run_only: bool):
+def write_conf(conf_path: Path, build_only: bool):
     autoexec_lines = [
         f"mount c {WATCOM}",
         f"mount d {STAGE}",
@@ -132,8 +134,7 @@ def write_conf(conf_path: Path, build_only: bool, run_only: bool):
         # IRQ and DMA from the card itself.
         "set BLASTER=A220 I5 D1 H5 P330 T6",
     ]
-    if not run_only:
-        autoexec_lines.append("call build_test.bat")
+    autoexec_lines.append("call build_test.bat")
     if not build_only:
         autoexec_lines += [
             "if not exist test_aud.exe goto skip_run",
@@ -162,10 +163,7 @@ def write_conf(conf_path: Path, build_only: bool, run_only: bool):
 
 
 def run_dosbox(conf_path: Path, silent: bool = False, timeout: int = 180):
-    # -silent suppresses startup output AND may disable SB hardware
-    # emulation responses (probe fail observed under silent mode).
-    # Default to non-silent so SB-class driver probes work; user can pass
-    # silent=True for CI/headless context if needed.
+    # With -silent DOSBox-X has no sound card and both drivers fail to install.
     cmd = [DOSBOX]
     if silent:
         cmd.append("-silent")
@@ -189,10 +187,22 @@ def report():
             print(f"--- {name}: missing ---")
 
 
+def failure(build_only: bool):
+    """Why the session failed, or None when it did what was asked."""
+    result = STAGE / "build_result.txt"
+    text = result.read_text().strip() if result.exists() else "build did not finish"
+    if text != "BUILD_OK":
+        return text
+    trace = STAGE / "trace.log"
+    lines = trace.read_text(errors="replace").split("\n") if trace.exists() else []
+    if not build_only and "".join(lines[-2:]).strip() != "[FINAL]":
+        return "trace.log does not end with [FINAL]"
+    return None
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--build-only", action="store_true")
-    ap.add_argument("--run-only", action="store_true")
     ap.add_argument("--timeout", type=int, default=180,
                     help="DOSBox-X subprocess timeout in seconds (default 180)")
     args = ap.parse_args()
@@ -202,7 +212,7 @@ def main():
 
     conf_path = STAGE / "dosbox.conf"
     print(f"[2/3] writing DOSBox-X conf")
-    write_conf(conf_path, args.build_only, args.run_only)
+    write_conf(conf_path, args.build_only)
 
     print(f"[3/3] running DOSBox-X")
     try:
@@ -221,7 +231,10 @@ def main():
 
     print()
     report()
+    why = failure(args.build_only)
+    print("FAILED: %s" % why if why else "OK")
+    return 1 if why else 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

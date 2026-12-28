@@ -1,171 +1,107 @@
 # tools/ail_extract/
 
-從 FD2.LE 抽出 Miles AIL audio library 重建為 `ailv3.lib` + `ailv3.h`，並驗證可播放 FD2 的 MIDI 與 PCM 音效。
+從 `FD2.LE` 抽出 Miles 音效程式庫 AIL，重建成 `ailv3.lib` 與 `ailv3.h`，並與原版比對、實際播放遊戲的音樂與音效。
 
-程式庫不含它隨附的支援模組 `DLLLOAD.C`：它由 FD2 的 src/ 以 C 定義（`src/ail/dllload.c`），名單在 `src_pool.py`，
-程式庫對它的引用是外部符號。連結程式庫的程式（FD2 本身、這裡的測試程式）自己編譯這個 C 檔。契約見 `rebuild_info/ail/calling_convention.md`「由 src/ 定義的符號」。
+程式庫不含它隨附的支援模組 `DLLLOAD.C`，對它的引用是外部符號。連結程式庫的程式要自己編譯 `src/ail/dllload.c`，
+見 [`calling_convention.md`](../../rebuild_info/ail/calling_convention.md#由-src-定義的符號)「由 src/ 定義的符號」。
 
-## Production pipeline（module mode）
+程式庫的內容與模組見 [`inventory.md`](../../rebuild_info/ail/inventory.md)，產生目的檔的規約見
+[`omf_emit_rules.md`](../../rebuild_info/ail/omf_emit_rules.md)。
 
-```
-Step  Script                         Input                          Output
-────  ─────────────────────────────  ─────────────────────────────  ──────────────────────────────
- 0    dump_ghidra_supplements.py     Ghidra MCP (FD2.LE open)       raw/ail_fn_metadata.json
-      (snippets 1, 4-9)              src_pool.py                    raw/ail_data_items.json
-                                                                    raw/crt_data_symbols.json
-                                                                    raw/src_data_symbols.json
-                                                                    raw/ail_data_owners.json
-                                                                    raw/pcrel32_sites_raw.json
-                                                                    audit/ghidra_pool_snapshot.json
+## 重建的步驟
 
- 1    dump_ail_set.py                raw/ail_fn_metadata.json       ail_inventory.json
-                                     raw/ail_data_items.json
+依序執行。除了註明的以外都不帶參數，寫法是 `python tools/ail_extract/<腳本>`。沒有寫資料夾的輸入與輸出都在 `workspace/ail_extract/` 下，每次執行都覆寫。
 
- 2    extract_ail_bytes.py           ail_inventory.json             ail_code.bin
-                                     FD2.LE (binary)                ail_data.bin
-                                                                    ail_layout.json
+開始之前先執行一次 `python tools/program_analysis/data_audit/parse_le_fixup.py`，產生步驟 5 要讀的 `workspace/data_audit/le_fixups.json`。
 
- 3    enumerate_pcrel32_sites.py     ail_code.bin                   pcrel32_worklist.jsonl
-                                     raw/pcrel32_sites_raw.json
-                                     ail_inventory.json
+| 步驟 | 腳本 | 輸入 | 輸出 |
+|---|---|---|---|
+| 0 | `dump_ghidra_supplements.py` | 開著 FD2.LE 的 Ghidra（127.0.0.1:8089）、`src_pool.py` | `raw/` 下六個檔：`ail_fn_metadata.json`、`ail_data_items.json`、`ail_data_owners.json`、`crt_data_symbols.json`、`src_data_symbols.json`、`pcrel32_sites_raw.json`；`audit/ghidra_pool_snapshot.json` |
+| 1 | `dump_ail_set.py` | `raw/ail_fn_metadata.json`、`raw/ail_data_items.json` | `ail_inventory.json` |
+| 2 | `extract_ail_bytes.py` | `ail_inventory.json`、`FD2.LE` | `ail_code.bin`、`ail_data.bin`、`ail_layout.json` |
+| 3 | `enumerate_pcrel32_sites.py` | `ail_inventory.json`、`raw/pcrel32_sites_raw.json` | `pcrel32_worklist.jsonl`、`pcrel32_summary.json` |
+| 4 | 人工判定，已完成；清單改變時見「人工判定的檔案」 | `pcrel32_worklist.jsonl` | `ail_fixups_synth.jsonl`、`ail_fixups_midfn.jsonl` |
+| 5 | `bin_to_omf.py --mode modules` | 步驟 0～3 的輸出、`tools/ail_extract/` 的兩個判定檔、`le_fixups.json`、`rebuild_info/crt/lookup_9.5a.json`、`FD2.LE` | `objs/` 下六個目的檔 |
+| 6 | `pack_libs.py` | `objs/ail_*.obj` | `out/ailv3.lib`、`out/ailv3.lst` |
+| 7 | `gen_ailv3_h.py` | `ail_inventory.json` | `out/ailv3.h` |
+| 8 | `run_test.py` | `out/ailv3.lib`、`out/ailv3.h`、`tau.c`、`src/ail/dllload.c`、`src/include/`、遊戲檔 | 測試程式與執行紀錄，在 `run_stage/` |
 
- 4    (manual, already done)         pcrel32_worklist.jsonl         ail_fixups_synth.jsonl  ★
-                                                                    ail_fixups_midfn.jsonl  ★
+- 步驟 5 一定要寫 `--mode modules`：不寫時是備用的 `per-item`。兩種模式都會先刪掉 `objs/` 中既有的目的檔。
+- 步驟 6 與 8 在 DOSBox-X 中執行 Watcom 9.5a，路徑可用環境變數 `WATCOM` 覆寫。兩支腳本失敗時結束碼都是 1：步驟 6 是 WLIB 報錯或沒有產生程式庫，
+  這時 `out/` 不會留下前一次的程式庫；步驟 8 是 `build_result.txt` 不是 `BUILD_OK`，或 `trace.log` 不以 `[FINAL]` 結尾。
+- 步驟 6 的 `--smoke` 只打包前五個目的檔，但一樣寫進 `out/ailv3.lib`，得到的程式庫不完整。
+- 步驟 8 會開 DOSBox-X 視窗，因為 `-silent` 沒有音效卡。只編譯與連結用 `--build-only`；`--timeout` 是 DOSBox-X 的時限（秒，預設 180）。
+- 正式建置用的是 `libs/ailv3/` 的 `ailv3.lib` 與 `ailv3.h`，要自己從 `out/` 複製過去，再依
+  [`verification.md`](../../rebuild_info/verification.md#改到-ail-程式庫或連結的排列)「改到 AIL 程式庫或連結的排列」驗證。
 
- 5    bin_to_omf.py --mode modules   ail_inventory.json             objs/ail_<module>.obj
-                                     ail_layout.json                （6 個）
-                                     FD2.LE (binary)
-                                     ail_code/data.bin
-                                     ail_fixups_synth.jsonl
-                                     ail_fixups_midfn.jsonl
-                                     raw/pcrel32_sites_raw.json
-                                     src_pool.py
-                                     raw/crt_data_symbols.json
-                                     raw/src_data_symbols.json
-                                     audit/ghidra_pool_snapshot.json
-                                     le_fixups.json
+## 人工判定的檔案
 
- 6    pack_libs.py                   objs/ail_*.obj                 out/ailv3.lib
-
- 7    gen_ailv3_h.py                 ail_inventory.json             out/ailv3.h
-
- 8    run_test.py                    out/ailv3.lib + out/ailv3.h    BUILD_OK + [FINAL]
-                                     tau.c + build_test.bat
-                                     src/ail/dllload.c
-                                     game assets (FDMUS/FDOTHER)
-```
-
-`le_fixups.json`（`workspace/data_audit/`）由 `tools/program_analysis/data_audit/parse_le_fixup.py` 產生，stage 5 之前先執行一次。
-
-★ = 手動 audit 產物（1395 rel32 verdicts + 244 mid-fn details），不可自動重建。
-    正本存於 `tools/ail_extract/`，workspace/ 下為工作副本。
-
-## 檔案清單
-
-### Pipeline scripts
-
-| 檔案 | 用途 |
-|---|---|
-| `dump_ail_set.py` | Stage 1: raw dumps → `ail_inventory.json` |
-| `extract_ail_bytes.py` | Stage 2: inventory → `ail_code.bin` + `ail_data.bin` + `ail_layout.json` |
-| `enumerate_pcrel32_sites.py` | Stage 3: E8/E9/0F8x byte scan → `pcrel32_worklist.jsonl` |
-| `bin_to_omf.py` | Stage 5: **核心** — OMF .obj emit（module / per-item 雙模式）；module mode 依原版的模組切成目的檔，規約見 `rebuild_info/ail/omf_emit_rules.md`「R-7」 |
-| `omf_writer.py` | OMF 32-bit record encoder（bin_to_omf 依賴） |
-| `src_pool.py` | 「來源池」：程式庫引用、而由 FD2 的 src/ 定義的符號名單（`DLLLOAD.C` 模組的 17 個公開函式、兩個配置函式指標 `MEM_alloc`／`MEM_free`）與定義它們的 C 檔（`ail/dllload.c`）。`bin_to_omf.py` 依它把引用 emit 成 EXTDEF；`stage()` 把 C 檔與 `src/include/` 複製到獨立測試的工作目錄，並回傳以正式建置給每個檔的編譯器（`build_fd2.file_cc()`）與旗標（該編譯器的 `CC_CF` 加 `FILE_CF` 的個別旗標）編譯它們的命令列 |
-| `pack_libs.py` | Stage 6: DOSBox-X + wlib 9.5a → 把 `objs/ail_*.obj` 打包成 `ailv3.lib` |
-| `gen_ailv3_h.py` | Stage 7: inventory → `ailv3.h`（handle typedef + `#pragma aux ... "*" modify [eax ebx ecx edx]`；原型不寫 `__cdecl`，原因見 `rebuild_info/src_conventions.md`「C++ 編譯器接受的寫法」）。產物同時是 FD2 遊戲建置輸入：置於 `libs/ailv3/ailv3.h`（建置時 DOSBox 掛成 `F:`、compile `-i=F:\ailv3`），由 `src/include/audio.h` `#include`（缺少 clobber 的 `#pragma aux` 時 SFX 會靜音，見 `rebuild_info/ail/calling_convention.md`）。`SIGNATURE_OVERRIDE` 修正 Ghidra 把 `AIL_set_sample_address` handle 誤標 int |
-| `dump_ghidra_supplements.py` | Stage 0: 7 個 Ghidra inline Java snippet，產生 raw/ + audit/ 下所有 supplement 檔案。直接執行（`python tools/ail_extract/dump_ghidra_supplements.py`）：經 Ghidra MCP 的 HTTP 介面逐一跑每個 snippet 並確認檔案寫出，不修改程式。data item 取 `data_ail_*` 與 `ail_*` 標籤；`raw/src_data_symbols.json` 是來源池資料符號的位址，名稱在 Ghidra 找不到或不唯一時失敗 |
-
-### Verdict 管理工具（Stage 4 手動分類用）
-
-| 檔案 | 用途 |
-|---|---|
-| `append_verdict.py` | 逐筆寫入 synth verdict |
-| `list_pending_sites.py` | 列出尚未分類的 worklist sites |
-| `carryover_synth_verdicts.py` | re-dump 後沿用既有 verdicts |
-
-### 手動 audit 產物（不可自動重建）
+`ail_fixups_synth.jsonl` 與 `ail_fixups_midfn.jsonl` 是逐筆人工判定的結果，不能自動重建，正本在這個資料夾，步驟 5 讀的就是正本。
 
 | 檔案 | 內容 |
 |---|---|
-| `ail_fixups_synth.jsonl` | 1395 筆 rel32 cross-fn verdict：`AIL_to_AIL` 726、`AIL_to_CRT` 301、`unknown`（mid-fn）244、`AIL_to_src` 124（指向來源池的函式） |
-| `ail_fixups_midfn.jsonl` | 244 筆 mid-fn alt-entry detail（target fn + offset + label name） |
+| `ail_fixups_synth.jsonl` | 跳出所在函式的 rel32 呼叫與跳躍，共 1395 筆：到程式庫其他函式的進入點 726 筆（`AIL_to_AIL`）、到 CRT 301 筆（`AIL_to_CRT`）、到 `src/` 定義的函式 124 筆（`AIL_to_src`）、到其他函式中間 244 筆（`unknown`） |
+| `ail_fixups_midfn.jsonl` | 上述 244 筆的細節：目標在哪個函式、位移、標籤名稱 |
 
-### Test pipeline
+下面三支工具讀寫的是 `workspace/ail_extract/` 下的同名副本：先把正本複製過去，改完再複製回來。
 
 | 檔案 | 用途 |
 |---|---|
-| `run_test.py` | Host 端 driver：staging（含 `src_pool.stage()` 取來的 `dllload.c` 與 header）+ DOSBox-X conf 生成 + 執行 + log 收集 |
-| `tau.c` | DOS test client（S0 baseline + S2-S6 scenario），Watcom 9.5a C89 |
-| `build_test.bat` | DOSBox-X 內 wcc386 + wlink build script；來源池的 C 檔由 `run_test.py` 寫出的 `buildsrc.bat` 編譯 |
-| `taudio.lnk` | wlink directive（dos4g + `dllload.obj` + ailv3.lib + CLIB3S / MATH387S / EMU387） |
-| `MDI.INI` / `DIG.INI` | Miles driver INI config（IRQ、DMA 是 -1：由驅動程式決定，見 `rebuild_info/ail/build_quirks.md`） |
+| `list_pending_sites.py` | 列出 `pcrel32_worklist.jsonl` 中還沒有判定的項目。`--next [N]` 只列前 N 筆（預設 1），`--snapshot` 另存 `pcrel32_pending.jsonl` |
+| `append_verdict.py` | 加入一筆判定，一次一筆；參數見 `--help` |
+| `carryover_synth_verdicts.py` | 重新執行步驟 0～3 之後，沿用原有的判定，只更新所在函式的名稱與位址。項目或目標有增減、變動，或各類的筆數與腳本中記的不同時失敗 |
+
+## 檔案清單
+
+### 重建
+
+各步驟的腳本見上表，其餘是：
+
+| 檔案 | 用途 |
+|---|---|
+| `omf_writer.py` | 寫出 OMF 目的檔的模組，`bin_to_omf.py` 與 `tools/stkdiag/` 使用 |
+| `src_pool.py` | 由 `src/` 定義、程式庫不收的符號名單。`stage()` 供連結程式庫的獨立程式使用：把 `dllload.c` 與標頭複製到工作目錄，並傳回與正式建置相同編譯器、選項的編譯命令 |
+| `split_to_objs.py` | 只供 `per-item` 模式：在步驟 2 之後執行，產生 `ail_obj_grouping.json` |
+
+`per-item` 模式每個函式、每筆資料各產生一個目的檔（位於別的資料裡面的標籤與併入前一筆的資料除外），不保證鎖定記憶體的範圍與原版相同，正式的程式庫不能用。
+兩種模式的差別見 [`omf_emit_rules.md`](../../rebuild_info/ail/omf_emit_rules.md)。
+
+### 測試程式（步驟 8）
+
+| 檔案 | 用途 |
+|---|---|
+| `tau.c` | 測試程式：以遊戲的方式播放音樂與音效，另外呼叫一些遊戲沒有用到的公開函式 |
+| `build_test.bat` | 在 DOSBox-X 中編譯、連結 `tau.c`；`dllload.c` 由 `run_test.py` 產生的 `buildsrc.bat` 編譯 |
+| `taudio.lnk` | 連結指示檔 |
+| `MDI.INI`、`DIG.INI` | 測試程式的驅動程式設定。IRQ 與 DMA 是 −1，也就是沒有指定；實際的值怎麼決定見 [`public_api_semantics.md`](../../rebuild_info/ail/public_api_semantics.md#硬體設定的來源)「硬體設定的來源」 |
 
 ### 與原版對照
 
 | 檔案 | 用途 |
 |---|---|
-| `verify_lib.py` | 逐一比對 `ailv3.lib`、或連結後的 `FD2.EXE` 裡的程式庫與 FD2.LE，包括鎖定的記憶體範圍。改動程式庫或連結排列時的關卡（`rebuild_info/verification.md`）。需要 stage 0～3 的中間檔、`le_fixups.json` 與 `ghidra_snapshot/data.txt`（改過 Ghidra 要先重新匯出） |
-| `sound_run.py` | 開音效卡在 DOSBox-X 執行原版與重建版，對照驅動程式初始化、mixer 的 dispatch table、傳給 `VMM_lock_range` 的位址，以及計時器中斷中執行到的 mixer 函式與 `AIL_disable_interrupts`。會開 DOSBox-X 視窗：`-silent` 沒有音效卡 |
+| `verify_lib.py` | 逐一比對程式庫的函式、資料與引用和原版是否相同。不帶參數時比對 `libs/ailv3/ailv3.lib`，`--lib` 指定別的檔；`--exe` 與 `--map` 比對連結後的執行檔，並加上鎖定的記憶體範圍。結束碼 0 是沒有差異。需要步驟 0、1 的輸出與 `ghidra_snapshot/data.txt`（改過 Ghidra 要先重新匯出） |
+| `sound_run.py` | 開著音效卡執行原版與重建版，對照音效驅動程式的安裝與計時器中斷中的行為。指令是 `python tools/ail_extract/sound_run.py --exe workspace/fd2_build/exe/out/FD2.EXE --map workspace/fd2_build/exe/out/fd2.map`，結束碼 0 是兩邊都正常而且相同。會開 DOSBox-X 視窗，約 8 分鐘；需要的檔案與 `verify_lib.py` 相同，輸出在 `sound_run/` |
 
-### Legacy / fallback
+### 單元測試
 
-| 檔案 | 用途 |
-|---|---|
-| `split_to_objs.py` | per-item mode 的 fn/data grouping |
-
-### Unit tests
-
-| 檔案 | 對應 |
-|---|---|
-| `test_dump_ail_set.py` | dump_ail_set 8 個 sanity check |
-| `test_extract_ail_bytes.py` | extract_ail_bytes 9 個 byte-identical check |
-| `test_enumerate_pcrel32_sites.py` | enumerate 分布 invariant check |
-| `test_omf_writer.py` | OMF record sequence / checksum / PUBDEF check |
-| `test_modules.py` | bin_to_omf 的 module mode：模組與區段的切分、排列 |
-| `test_verify_lib.py` | verify_lib |
-| `test_sound_run.py` | sound_run 不需要 DOSBox-X 的部分 |
-
-## Module mode vs per-item mode
-
-| | Module（production） | Per-item（fallback） |
+| 檔案 | 測試的對象 | 需要 |
 |---|---|---|
-| 指令 | `--mode modules` | `--mode per-item` |
-| AIL .obj | 6（依原版的模組；423 個函式、354 筆 data item） | 每個函式、每筆 data item 各一個 |
-| ailv3.lib | 211456 byte | 較大（每個 `.obj` 各帶一份表頭與符號） |
-| Intra-AIL fixup | 同一個目的檔內 literal disp32，跨目的檔 EXTDEF + FIXUPP | EXTDEF + FIXUPP |
-| ISR stack gap | Ghidra data item 自然保留 | MERGE_GROUPS |
-| Vendor adjacency | 自動（原版的次序與距離） | MERGE_GROUPS |
-| 函式與資料的次序、距離與填充（`VMM_lock_range` 的範圍靠它） | 與原版相同 | 不保證 |
+| `test_dump_ail_set.py` | 步驟 1 的輸出 | 步驟 1 |
+| `test_extract_ail_bytes.py` | 步驟 2 的輸出 | 步驟 2 |
+| `test_enumerate_pcrel32_sites.py` | 步驟 3 的輸出 | 步驟 3 |
+| `test_modules.py` | `bin_to_omf.py` | 步驟 5 的輸入 |
+| `test_omf_writer.py` | `omf_writer.py` | 無 |
+| `test_verify_lib.py` | `verify_lib.py` | 步驟 5 的輸入、正式建置的 `FD2.EXE` 與 `fd2.map` |
+| `test_drivers.py` | `run_test.py` 與 `pack_libs.py` 怎麼判定失敗 | 無 |
+| `test_sound_run.py` | `sound_run.py` 中不需要 DOSBox-X 的部分 | 無 |
 
 ## Ghidra alignment-NOP 邊界修正 SOP
 
-Watcom 9.5a 把 hot fn（多為 ISR / driver entry）對齊到 16-byte 邊界時，前一個
-fn 尾與該 entry 之間的 alignment NOP padding 可能被 Ghidra 自動分析誤併進 AIL
-fn body，使 entry 假性落在 padding 起點。修正步驟：
+程式庫有兩段程式碼的函式都對齊到 16 byte，函式之間有填充指令（範圍見
+[`inventory.md`](../../rebuild_info/ail/inventory.md#函式之間的對齊填充)「函式之間的對齊填充」）。Ghidra 若把填充併進後面的函式，那個函式的進入點就會落在填充的起點，
+而不是對齊的位址。修正的步驟：
 
-1. `delete_function(padding_entry_addr)` 移除誤包的 fn
-2. `create_function(real_aligned_entry_addr, name=AIL_internal_<original_name>)`
-   在真實對齊 entry 建 fn
-3. 對 alignment block 各 `create_function(nop_addr, name=binary_artifact_align_nop_<addr>)`，
-   歸 `binary_artifact` pool
-4. plate 轉移到新 entry；alignment block 各 plate 寫下 NOP encoding 與對齊目的
-
-判定某段 byte 是否為 alignment NOP，須以 `read_memory` 的實際 byte 對照 NOP
-encoding 表（見 `rebuild_info/equivalence/pool_classification.md`），不可從
-Ghidra mnemonic 推——同 mnemonic 可能對應多種 encoding，只有特定 encoding 才是
-Watcom alignment NOP。
-
-## Workspace 結構
-
-Pipeline 中間產物寫入 `workspace/ail_extract/`：
-
-| 路徑 | 內容 | 可重建？ |
-|---|---|---|
-| `raw/*.json` | Ghidra dump（7 個 supplement） | ✓ dump_ghidra_supplements.py |
-| `ail_inventory.json` | 423 個函式（110 個公開、313 個 `AIL_internal_`）+ 354 筆 data item（284 筆有檔案內容、70 筆 BSS）inventory | ✓ dump_ail_set.py |
-| `ail_code.bin` / `ail_data.bin` / `ail_layout.json` | Binary extraction | ✓ extract_ail_bytes.py |
-| `pcrel32_worklist.jsonl` | 1395 個跨函式的 rel32 site（全部 1617 個，其中 222 個在函式內） | ✓ enumerate_pcrel32_sites.py |
-| `objs/` / `build/` / `out/` / `run_stage/` | Pipeline 各 stage 產出 | ✓ bin_to_omf + pack_libs + run_test |
-| `sound_run/` | sound_run.py 的執行目錄 | ✓ sound_run.py |
-| `handoff.md` | 狀態紀錄 | — |
+1. 以 `read_memory` 讀出實際的 byte，對照 [`pool_classification.md`](../../rebuild_info/equivalence/pool_classification.md)「Compiler alignment NOP」的編碼表，
+   確定那一段是填充。不能只看 Ghidra 顯示的指令：同一個指令有好幾種編碼，只有表中的才是這種填充。
+2. 以 `delete_function` 刪除從填充起點開始的函式，再以 `create_function` 在對齊的位址建立函式，沿用原來的名稱，並把 plate 移過去。
+3. 在填充的起點另外建立函式 `binary_artifact_align_nop_<位址>`，plate 寫明是對齊填充與它的長度。

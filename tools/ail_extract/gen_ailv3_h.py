@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A6 — generate ailv3.h from ail_inventory.json.
+"""Generate ailv3.h from ail_inventory.json.
 
 Pulls every `AIL_*` function that is **not** `AIL_internal_*` (public API
 surface only) and emits a Watcom 9.5a-compatible client header containing:
@@ -19,7 +19,7 @@ HANDLE_PARAM_NAMES say which of them the header writes as a handle type.
 
 Signature transforms applied:
 
-  - `undefined4` → `int`     (Watcom 32-bit; observed in 2 public sigs)
+  - `undefined4` → `int`     (Watcom 32-bit)
   - `undefined2` → `short`
   - `undefined1` → `char`
   - `uint`       → `unsigned int`

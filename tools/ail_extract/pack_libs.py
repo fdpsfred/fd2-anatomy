@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A5.C — pack ailv3.lib via wlib 9.5a in DOSBox-X.
+"""Pack ailv3.lib via wlib 9.5a in DOSBox-X.
 
 WLIB 9.5a (v3.0) does not honour LFN under DOSBox-X, so this script first
 copies every `objs/ail_*.obj` to an 8.3 short alias under `build/objshort/`
@@ -12,6 +12,8 @@ Outputs : workspace/ail_extract/build/objshort/        — 8.3 aliases
           workspace/ail_extract/build/pack_libs.conf    — DOSBox-X conf
           workspace/ail_extract/out/ailv3.lib   ailv3.lst
           workspace/ail_extract/out/pack_libs_summary.json
+
+Exits 1 when WLIB reported an error or wrote no library; out/ then holds no library.
 """
 
 import argparse
@@ -20,6 +22,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -143,13 +146,22 @@ def main():
     # Wipe stale outputs from BUILD_DIR (rerun-safe)
     for fname in ("AILV3.LIB", "AILV3.LST", "wlib_ailv3.log"):
         (BUILD_DIR / fname).unlink(missing_ok=True)
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    for fname in ("ailv3.lib", "ailv3.lst"):
+        (OUT_DIR / fname).unlink(missing_ok=True)
 
     print("[2/4] running DOSBox-X + wlib 9.5a ...")
     res = run_dosbox(conf_path)
     if res.returncode != 0:
         print(f"  dosbox-x exit={res.returncode}")
 
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    errors = collect_errors(BUILD_DIR / "wlib_ailv3.log")
+    if not (BUILD_DIR / "AILV3.LIB").exists():
+        errors.append("NO LIBRARY WRITTEN")
+    if errors:
+        print("FAILED: %s" % "; ".join(errors))
+        return 1
+
     print("[3/4] moving libs to out/ ...")
     for src_name, dst_name in (
         ("AILV3.LIB", "ailv3.lib"),
@@ -166,7 +178,8 @@ def main():
     summary = sanity_check(mapping)
     print(json.dumps(summary, indent=2))
     (OUT_DIR / "pack_libs_summary.json").write_text(json.dumps(summary, indent=2))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

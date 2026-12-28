@@ -6,19 +6,19 @@ All AIL ownership data is from Ghidra (live symbol table + xref walk).
 Per [[feedback_script_review_then_test]]: must be reviewed + tested before
 its output is trusted; see test_dump_ail_set.py.
 
-Inputs (raw Ghidra dumps from run_script_inline, written to
-`workspace/ail_extract/raw/` by `dump_ail_inventory.java`):
-  - `ail_fn_metadata.json` : 428 AIL fn metadata (entry/body/cc/signature)
-  - `ail_data_items.json`  : combined name-pattern + xref data items with
-                             source label per item
+Inputs (Ghidra dumps written to `workspace/ail_extract/raw/` by
+dump_ghidra_supplements.py):
+  - `ail_fn_metadata.json` : every AIL_* function (entry/body/cc/signature)
+  - `ail_data_items.json`  : the data items, each with its source label
 
 Output:
   - `workspace/ail_extract/ail_inventory.json`
 
 Filtering rules:
   - Functions: keep all (search by name prefix "AIL_" is the Ghidra authority).
-  - Data items: keep items whose source contains "name" (Ghidra USER_DEFINED
-    `data_ail_*` / `L_AIL_*` / `ail_*` prefix). Items without a name match
+  - Data items: keep items whose source contains "name" (a Ghidra label with
+    the `data_ail_*` / `ail_*` prefix; every item dump_ghidra_supplements.py
+    writes has it). Items without a name match
     become `dropped_xref_only`. Among the dropped, two sub-classes exist:
       • Genuine Ghidra immediate-vs-data false positives (per
         pipeline_spec §E-7c) — e.g. `MOV EAX,0x10000` mis-classified as a

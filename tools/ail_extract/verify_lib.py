@@ -4,7 +4,7 @@ every data item, every reference. Nothing is sampled.
     python tools/ail_extract/verify_lib.py [--lib LIB]                 the library (default libs/ailv3/ailv3.lib)
     python tools/ail_extract/verify_lib.py --exe EXE --map MAP         the library inside a linked EXE
 
-Needs the pipeline's workspace/ail_extract/ (steps 0-3 of _index.md): names and extents come from
+Needs the pipeline's workspace/ail_extract/ (steps 0 and 1 of _index.md): names and extents come from
 its Ghidra dumps, the bytes and the LE fixups from FD2.LE, and the self-relative branches from
 decoding FD2.LE's functions here (not from the manual verdict files the generator uses).
 

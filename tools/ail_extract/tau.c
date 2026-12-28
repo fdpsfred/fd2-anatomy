@@ -1,8 +1,8 @@
 /* tau.c — FD2 game AIL usage scenario test
  *
- * S0: Baseline audio test (BGM + 5 SFX simultaneous, identical to Step 2 verified flow)
- * S1-S5: FD2 caller function patterns (Step 4)
- * S6: Remaining public API getter/setter coverage (Step 6)
+ * S0: Baseline audio test (BGM + 5 SFX simultaneous)
+ * S2-S5: FD2 caller function patterns
+ * S6: Remaining public API getter/setter coverage
  */
 #include "ailv3.h"
 #include <stdio.h>
@@ -69,8 +69,7 @@ int main(int argc, char **argv) {
     trace_line("[1] open trace");
 
     /* ================================================================
-     * S0: Baseline audio (Step 2 verified flow — BGM + 5 SFX @ 1.5s)
-     * This is byte-identical to the original tau.c that passed 10/10.
+     * S0: Baseline audio (BGM + 5 SFX @ 1.5s)
      * ================================================================ */
     trace_line("[S0] baseline audio test");
 
