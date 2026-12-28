@@ -311,6 +311,11 @@ class SpecTest(unittest.TestCase):
         for p in SPECS:
             F.parse_spec(p.read_text(encoding="utf-8"), str(p))
 
+    def test_index_lists_every_spec_once(self):
+        d = REPO / "tests" / "func_io"
+        rows = re.findall(r"^\| `([^`]+\.md)` \|", (d / "_index.md").read_text(encoding="utf-8"), re.M)
+        self.assertEqual(sorted(rows), sorted(p.name for p in d.glob("*.md") if p.name != "_index.md"))
+
     def test_bad_specs(self):
         ok = "snapshot range 2\ncase a\nbuf 0 zero\ncall f buf0 4"
         F.parse_spec(spec_text(ok), "ok")
