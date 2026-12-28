@@ -46,6 +46,12 @@ commit：7658b2e1a
 | universe.tsv 的排列順序 | repo tools/universe/universe.py:135-148；run 檢查列舉的輸出，依函式位址、指令位址遞增 | 修改 | 原寫最後依 p-code 順序；同一條指令內立即數與 LEA 位移排在記憶體存取之後，不是 p-code 順序 |
 | 各欄的意義寫在 EnumerateUniverse.java 開頭 | repo tools/universe/EnumerateUniverse.java:8-44 | 修改 | 原來只對 raw.tsv 這樣說，operands.tsv 的欄位也寫在那裡；owner 的說明不再重複 |
 
+## L53-55 3:07bf120b1ca7
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 測試指令 | run `python tools/universe/test_universe.py`，25 項、1 項略過（只開 FD2.LE），其餘通過，exit 0，45 秒 | 保留 | |
+
 ## L57-57 1:261a58a9e06a
 
 | 說法 | 證據 | 結論 | 說明 |
