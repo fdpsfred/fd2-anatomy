@@ -13,9 +13,11 @@ Per run (workspace/wgd/<case>/<tag>/):
   checkpoints.json  per checkpoint k: status, the snapshots in it, and the settled state
   keylog.bin        the injector's buffer log as of the last readable snapshot
   snap/kNNNNN.sav   the snapshot that represents checkpoint k
+  snap/last.sav     the last readable snapshot
 Snapshots that represent no checkpoint are deleted as soon as the run is decoded. compare then
 keeps, per side, only the representatives of the last agreeing checkpoint before the first
-inconsistency and of that inconsistency (none when every checkpoint agrees).
+inconsistency and of that inconsistency, or last.sav where the side has no snapshot of the
+inconsistent checkpoint (none when every checkpoint agrees).
 
 Running and decoding one side, and judging its checkpoints, is decode.py. Only checkpoints settled
 on both sides are compared; others (an enemy phase running through the rest window, a window too
@@ -232,7 +234,7 @@ def compare(case: str, a_tag: str, b_tag: str, prune: bool = True) -> int:
             print("         %s came from the original-result cache and has no snapshots; to get "
                   "them, run the original of the case again:\n"
                   "           python tools/wgd/cases.py run %s --both" % (tag, case))
-    print("%d checkpoints, %d judged and equal, %d settled on one side only%s" % (
+    print("%d checkpoints, %d judged, %d settled on one side only%s" % (
         len(ks), judged, one_sided, "" if bad is None else "; stopped at k=%d" % bad[0]))
     keep = {}
     for tag, cps in ((a_tag, ca), (b_tag, cb)):

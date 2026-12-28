@@ -30,16 +30,15 @@ library's cstart, and wlink orders segments as it first sees them) and one XI en
 priority XI_PRIORITY, after the library's entries). Exception 3 needs the DPMI exception handler
 (0203h): the protected-mode interrupt vector (0205h) does not receive INT 3.
 
-Differences from the production build: the XI entry (6 bytes) moves YI, _BSS and STACK; at run
-time the objects are placed as the production build's are (check_placement: the data object at
-the same physical address, or on the first page after the code object in both builds, the code
-object on the first page after the loader's copy of the LE tables, which begins at the same
-address; the coverage build's tables are longer, so its code
-object is one page higher whenever the production build's tables end within that difference of
-a page's end); the traps make a run a little longer in game time (one BIOS tick on
-ch20_end_turn) and about a fifth longer in wall time. No asm_align gate: the coverage build's
-code pages are written at run time, and its _TEXT is checked against the reference build of
-the same src/ instead.
+Differences from the production build: the XI entry (6 bytes) moves YI and _BSS (and STACK when
+they cross its alignment); at run time the objects are placed as the production build's are
+(check_placement: the data object at the same physical address, or on the first page after the code
+object in both builds, the code object on the first page after the loader's copy of the LE tables,
+which begins at the same address; the coverage build's tables are longer, so its code object is one
+page higher whenever the production build's tables end within that difference of a page's end); the
+traps make a run a little longer in game time (one BIOS tick on ch20_end_turn) and about a fifth
+longer in wall time. No asm_align gate: the coverage build's code pages are written at run time,
+and its _TEXT is checked against the reference build of the same src/ instead.
 
 Output: workspace/wgd/blockcov/ref/out/ (the reference build), workspace/wgd/blockcov/cov/out/
 FD2.EXE, fd2.map and blockcov.json (the starts and the layout the reader needs, and every game
@@ -540,7 +539,7 @@ def segment_place(B: CC.Build, segs: list, t: int) -> set:
     holds it, offset) and ('end of ' + a non-empty segment that ends at it, 0). Two addresses
     are the same place when one way is the same: the CRT's pointer to the end of XI is the end
     of XI and the start of YI in both builds; its pointer to the end of _BSS is also the start of
-    STACK in the reference build only (STACK is aligned after the longer XI)."""
+    STACK only in a build whose _BSS ends on STACK's alignment."""
     out = set()
     for name, obj, off, size in segs:
         lo = B.objs[obj - 1]["base_addr"] + off
