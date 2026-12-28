@@ -20,7 +20,7 @@ src/ 怎麼解析見 [`src_side.md`](src_side.md)。比對型別時，Ghidra 的
 | `param-auto-name` | 參數名是 `param_N` 或來源為 DEFAULT |
 | `proto-type` | src/ 的原型與定義的回傳型別、參數型別（含 enum 註解）或可變參數不同；參數名稱不比 |
 | `enum-width` | 函式的定義或原型標註的 enum，在 src/ 中也標在另一種寬度的整數上（看函式的定義與原型、struct 與 union 的欄位、全域，不看函式內的區域變數） |
-| `header-missing` | src/ 定義沒有以自己名稱開頭的標頭；幾個函式共用的一段註解不是其中任何一個的標頭 |
+| `header-missing` | src/ 定義沒有以自己名稱開頭的標頭；幾個函式共用一段註解時，它開頭寫的那個函式才算有標頭 |
 | `hungarian-name` | src/ 定義的程式碼或 Ghidra 的區域變數使用帶型別前綴的名稱（`pBuf`、`dwCount`） |
 | `plate` | plate 不等於標頭，也不等於「標頭、空一行、`Callers:`、每個 Ghidra 呼叫者一行（兩個空白開頭、依名稱排序）」；行尾空白與結尾空行不計，報告列出第一個不同的行 |
 | `register-live-in` | 反編譯結果有 `in_<暫存器>`／`unaff_<暫存器>`：讀了沒有宣告成參數的暫存器 |

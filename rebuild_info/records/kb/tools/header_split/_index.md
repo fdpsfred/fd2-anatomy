@@ -10,14 +10,14 @@ commit：fd73572ad
 | 資料夾只有這支程式；第 1 行的標題 | run `git ls-files tools/header_split`，`_index.md` 與 `assert_probe.py` | 修改 | 原來以拆分工具為主；拆分已做完，工具已刪 |
 | `assert_probe.py` 實測的內容；巨集在 `common.h` | repo tools/header_split/assert_probe.py:123-151；src src/include/common.h:21-24；run `python tools/header_split/assert_probe.py`，RESULT: PASS，exit 0：不改的 header 產生空的 `.obj`，位移與大小各改錯 1 都是 E035、沒有 `.obj` | 保留 | |
 
-## L9-16 7:493f93781917
+## L9-16 7:e7b9725ae2e7
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 指令；需要 DOSBox-X 與 Watcom；沒有參數；編譯器與旗標 | repo tools/header_split/assert_probe.py:42,77-78,110-156；repo tools/compiler_id/compile.py:86-131；repo tools/fd2_build/build_fd2.py:92-119；run `python tools/header_split/assert_probe.py`，RESULT: PASS，exit 0 | 保留 | |
 | 改了巨集、編譯器或旗標之後用它確認 | repo tools/header_split/assert_probe.py:42,65-77；src src/include/common.h:21-24 | 修改 | 原來沒有說明什麼時候要跑；結果只由 header、編譯器與旗標決定 |
 | 最後一行與結束碼 | repo tools/header_split/assert_probe.py:78-79,114-119,151-156 | 修改 | 原來只寫結束碼 0，補上結束碼 1 的情形 |
-| 輸出位置與內容；每次執行先清空，不要同時跑兩份 | repo tools/header_split/assert_probe.py:41,59-61,65,74-78 | 修改 | 補上清空的限制 |
+| 輸出位置與內容；每次執行先清空，不要同時跑兩份；跑完只留下三個案例 | repo tools/header_split/assert_probe.py:24-27,44,56-62,108-130 | 修改 | 補上清空的限制；原寫每個案例的檔案都在，但編譯另外三個案例之前又清空一次，`probe` 的檔案不會留下 |
 | 只改動 `runtime_char` 的一筆位移斷言與它的大小斷言；案例寫在檔頭的說明 | repo tools/header_split/assert_probe.py:11-21,52-53,125-129；src src/include/common.h:729,737 | 修改 | 四個案例的逐項說明是內部步驟，與檔頭說明重複，從索引移除。原寫全部案例在同一個 DOSBox-X 裡編譯，實際上分兩次：先編譯 `probe` 取得實際值，再編譯另外三個；檔頭說明同樣的錯誤也已更正 |
 
 ## 刪除

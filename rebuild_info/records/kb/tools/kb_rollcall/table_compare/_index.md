@@ -16,7 +16,7 @@ commit：bee356386
 | --- | --- | --- | --- |
 | 資料夾只有 `table_compare.py`，點名的 `check` 也對每個規則執行它 | repo tools/kb_rollcall/table_compare/table_compare.py；repo tools/kb_rollcall/kb_rollcall.py:238；repo tools/kb_rollcall/compare_cli.py:18-31 | 保留 | |
 
-## L9-15 5:afc6d3e69667
+## L9-15 5:9753f837408c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -24,15 +24,15 @@ commit：bee356386
 | 文件路徑的起點、`--docs`、`--records` | repo tools/kb_rollcall/compare_cli.py:42-49；run `table_compare.py --help` 列出這些選項 | 修改 | 原文沒有提這兩個選項與路徑的起點 |
 | 結束碼 | repo tools/kb_rollcall/compare_cli.py:50-67；repo tools/kb_rollcall/table_compare/table_compare.py:297-338；run 對沒有紀錄的 README.md 與不存在的比對名稱執行，都是 exit 1；run 多一列的表列出「不在 indexes 之內」 | 修改 | 原文漏了多出的列、沒有紀錄、沒有符合的規則這三種 exit 1 的情形 |
 | 需要 Ghidra 開著 FD2.LE | repo tools/kb_rollcall/facts.py:28-29,50-59；repo tools/kb_rollcall/table_compare/table_compare.py:91-92 | 保留 | |
-| 紀錄不合格式時列出並 exit 1 | repo tools/kb_rollcall/compare_cli.py:42-67；run tools/kb_rollcall/test_kb_rollcall.py 的 SpellTable.test_command_reports_a_rule_it_cannot_read，在紀錄複本加一個讀不出來的 toml 區塊：列出「紀錄格式」、exit 1 | 修改 | 原來會略過讀不出來的規則而 exit 0，工具已修正 |
+| 紀錄不合格式時 exit 1；還有規則可以執行時才列出「紀錄格式」 | repo tools/kb_rollcall/compare_cli.py:42-67；run tools/kb_rollcall/test_kb_rollcall.py 的 SpellTable.test_command_reports_a_rule_it_cannot_read，在紀錄複本加一個讀不出來的 toml 區塊：列出「紀錄格式」、exit 1；run 把紀錄複本中唯一的規則改成讀不出來：只印「沒有符合的「比對」」、exit 1 | 修改 | 原來會略過讀不出來的規則而 exit 0，工具已修正；程式先檢查有沒有可執行的規則才印格式錯誤，補上一條規則都沒有時的情形 |
 
-## L19-39 18:8d8251c366b5
+## L19-39 18:a192dedb6ab3
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 規則寫在 `## 比對 <名稱>`，一個 `toml` 區塊，名稱不含空白也不重複 | repo tools/kb_rollcall/kb_doc.py:259-270 | 修改 | 補上名稱不能重複 |
-| 範例規則（L21-39）能套用在 `assets/spells.md` 的攻擊法術表 | run 取出本檔的範例，以 `run_rule` 對 `assets/spells.md` 執行：14 筆 98 格零差異；ghidra 0x619FD data_fd2_battle_spell_effect_table；ghidra /fd2/table/spell_effect | 保留 | |
-| 範例的 `basis`，包括實際傷害的算式 | ghidra 0x1C850-0x1C897 fd2_apply_damage_and_award_xp；src src/battle/battle.c:268-269 fd2_apply_damage_and_award_xp | 修改 | 原本只寫 struct 與名稱頁，沒有寫實際傷害的換算依據，與下表對 `basis` 的要求不符；asm 是基礎值乘 9 除以 10，再加亂數（0 到 99）乘基礎值除以 1000 |
+| 範例規則（L21-39）是 `assets/spells.md` 攻擊法術表的規則 | repo rebuild_info/records/kb/assets/spells.md:131-151；run `table_compare.py assets/spells.md --name 攻擊`：14 筆 98 格零差異；ghidra 0x619FD data_fd2_battle_spell_effect_table；ghidra /fd2/table/spell_effect | 修改 | 命中率的樣式與 `basis` 改成和該文件紀錄中的規則相同 |
+| 範例的 `basis`，包括實際傷害的算式 | ghidra 0x1C850-0x1C897 fd2_apply_damage_and_award_xp；src src/battle/battle.c:268-269 fd2_apply_damage_and_award_xp ；ghidra 0x1C947-0x1C986 fd2_apply_hp_heal_and_award_xp | 修改 | 原本只寫 struct 與名稱頁，沒有寫實際傷害的換算依據，與下表對 `basis` 的要求不符；asm 是基礎值乘 9 除以 10，再加亂數（0 到 99）乘基礎值除以 1000 |
 
 ## L41-56 14:97039a7fde33
 

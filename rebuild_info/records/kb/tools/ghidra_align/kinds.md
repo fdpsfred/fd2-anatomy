@@ -11,7 +11,7 @@ commit：7658b2e1a
 | 比對型別時先展開 Ghidra 的 typedef | repo tools/ghidra_align/ghidra_align.py:161-163,244-272 | 保留 | |
 | 全部遊戲函式檢查 Ghidra 這一邊的項目，有 src/ 定義的再比對 | repo tools/ghidra_align/ghidra_align.py:1949-1992；repo tools/ghidra_align/AlignFacts.java:131-134 | 保留 | |
 
-## L9-32 24:91736843c8b9
+## L9-32 24:c507d743d6ba
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -25,7 +25,7 @@ commit：7658b2e1a
 | param-auto-name | repo tools/ghidra_align/ghidra_align.py:1898,1959-1961 | 保留 | |
 | proto-type：比回傳型別、參數型別（含 enum 註解）、可變參數，不比參數名稱 | repo tools/ghidra_align/ghidra_align.py:2050-2051,2089-2104 | 保留 | |
 | enum-width 的比對範圍 | repo tools/ghidra_align/ghidra_align.py:2054-2081,2105-2114 | 修改 | 原寫「在 src/ 別處」；程式只看函式的定義與原型、struct 與 union 欄位、全域，不看函式內的區域變數，補上範圍 |
-| header-missing：幾個函式共用的註解不算 | repo tools/ghidra_align/ghidra_align.py:2035-2037,2118-2134,691-695 | 保留 | |
+| header-missing：共用的註解只算開頭寫的那個函式的標頭 | repo tools/ghidra_align/ghidra_align.py:2035-2037,2118-2134,691-695 | 修改 | 原寫共用的註解不是其中任何一個函式的標頭；程式只看註解是否以函式名稱開頭，所以開頭寫的那個函式有標頭 |
 | hungarian-name | repo tools/ghidra_align/ghidra_align.py:1964-1968,2137-2157 | 保留 | |
 | plate 接受的兩種文字、Callers 的格式、行尾空白與結尾空行不計、列出第一個不同的行 | repo tools/ghidra_align/ghidra_align.py:1910-1931,2038-2043；repo tools/ghidra_align/AlignFacts.java:147-153 | 保留 | |
 | register-live-in、stack-live-in | repo tools/ghidra_align/ghidra_align.py:1969-1980；repo tools/ghidra_align/test_ghidra_align.py:436-443 | 保留 | |

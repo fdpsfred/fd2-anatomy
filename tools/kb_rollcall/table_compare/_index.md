@@ -12,7 +12,7 @@ python tools/kb_rollcall/table_compare/table_compare.py <文件> [--name 比對�
 
 文件路徑從 repo 根目錄算起。`--name` 只跑一條規則，不寫就跑這份文件全部的表格規則；`--docs`、`--records` 改從別的資料夾讀文件與紀錄。零差異 exit 0；有不同的格，有缺少、多出或重複的列，或規則套用不了時，逐項列出並 exit 1；找不到紀錄或符合的規則也是 exit 1。需要 Ghidra 開著 FD2.LE。
 
-紀錄有不合格式的地方時（例如 `toml` 區塊讀不出來，那條規則就無法執行），會先列出「紀錄格式 …」，結束碼是 1。
+紀錄有不合格式的地方時（例如 `toml` 區塊讀不出來，那條規則就無法執行），結束碼是 1。還有別的規則可以執行時，會先列出「紀錄格式 …」；一條都沒有時只說沒有符合的「比對」，這時要自己檢查紀錄的格式。
 
 ## 規則
 
@@ -20,7 +20,7 @@ python tools/kb_rollcall/table_compare/table_compare.py <文件> [--name 比對�
 
 ```toml
 kind = "table"
-basis = "數值是 table.h 的 struct spell_effect；名稱是 FDTXT.DAT 第 0 筆第 0x1B9 頁起；實際傷害依 fd2_apply_damage_and_award_xp 的算式取亂數 0 與 99"
+basis = "名稱是 FDTXT.DAT 第 0 筆的 GAME_TEXT_SPELL_NAME_BASE（0x1B9）頁起；數值是 table.h 的 struct spell_effect；實際值依 fd2_apply_damage_and_award_xp（恢復是 fd2_apply_hp_heal_and_award_xp）的算式取亂數 0 與 99"
 heading = "1. 攻擊法術"
 index = '[text(0x1B9 + k) for k in range(count)].index(cells[0])'
 indexes = '[*range(0x0D), 0x20]'
@@ -35,7 +35,7 @@ symbol = "data_fd2_battle_spell_effect_table"
 "MP" = 'e.mp_cost'
 "基礎傷害" = 'e.damage'
 "實際傷害" = 'f"{e.damage * 9 // 10}-{e.damage * 9 // 10 + 99 * e.damage // 1000}"'
-'命中率 ~ ^(\d+)%' = 'e.hit_rate'
+'命中率 ~ ^(\d+)%$' = 'e.hit_rate'
 ```
 
 | 欄位 | 內容 |
