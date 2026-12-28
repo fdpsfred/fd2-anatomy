@@ -12,6 +12,7 @@ import subprocess
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
@@ -89,6 +90,17 @@ class Callees(unittest.TestCase):
     def test_main_is_the_programs_entry_not_a_game_callee(self):
         import find_crt_to_nongame_calls as f
         self.assertEqual(f.classify("main", f.HOOK_TARGETS), "hook_user_main")
+
+    def test_a_graph_without_the_call_of_main_is_refused(self):
+        """get_full_call_graph cuts its output at its limit and does not say so."""
+        import find_crt_to_nongame_calls as f
+        graph = OUT / "graph.txt"
+        graph.parent.mkdir(parents=True, exist_ok=True)
+        graph.write_text(self.LIVE.split("\n", 1)[1], encoding="utf-8")
+        with mock.patch.object(f, "ADJACENCY", graph), mock.patch.object(f, "OUT", OUT / "callees.json"):
+            with self.assertRaises(SystemExit) as e:
+                f.main()
+        self.assertIn("limit", str(e.exception))
 
 
 if __name__ == "__main__":

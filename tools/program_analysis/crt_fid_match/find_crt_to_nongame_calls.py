@@ -121,6 +121,10 @@ def main() -> None:
     lookup = json.loads(Path("rebuild_info/crt/lookup_9.5a.json").read_text(encoding="utf-8"))
     adjacency = parse_adjacency(_unwrap_mcp_result(ADJACENCY.read_text(encoding="utf-8")))
 
+    if "main" not in adjacency.get("__CMain", []):
+        raise SystemExit(f"{ADJACENCY}: __CMain does not call main in it, so the call graph is incomplete "
+                         "(get_full_call_graph cuts its output at `limit`, 1000 calls by default)")
+
     # A callee is "non-CRT" if its name is not among these (names and aliases of the lookup)
     crt_names = set()
     for e in lookup["by_address"].values():
