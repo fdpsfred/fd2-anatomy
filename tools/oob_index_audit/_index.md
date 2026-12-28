@@ -1,49 +1,46 @@
 # tools/oob_index_audit/
 
-`src/` 全域表越界索引靜態掃描器 —— 抓「折疊基底被歸錯符號」這一類還原陷阱。
+靜態掃描 `src/` 對全域表的越界索引，用來抓「折疊後的基底被歸給前一個符號」這一類還原錯誤。這類錯誤的成因、實例與修正原則見[跨符號讀取不變式](../../rebuild_info/equivalence/rules.md#跨符號讀取不變式禁越界索引)。
 
-| Script | 用途 |
+| 檔案 | 用途 |
 |---|---|
-| `scan_oob_index.py` | 掃過 `src/` 每一個對 `data_fd2_*` 陣列的 subscript，把索引可能離開宣告界線的全部列出。輸出 `workspace/oob_index_audit/findings.json`。 |
+| `scan_oob_index.py` | 檢查 `src/` 的 `.c` 與 `.h` 中直接寫成 `data_fd2_名稱[索引]` 的存取，列出從索引的寫法看來可能超出宣告元素數的項目 |
 
 ## 用法
 
+在 repo 根目錄執行：
+
 ```
 python tools/oob_index_audit/scan_oob_index.py            # 掃 src/
-python tools/oob_index_audit/scan_oob_index.py --selftest # 內建交叉驗證
+python tools/oob_index_audit/scan_oob_index.py --selftest # 測試掃描器本身，失敗時 exit 1
 ```
 
-`--src` / `--out` 可改掃描來源與輸出目錄（例如把某個 commit 的 `src/` 展開後回頭掃）。
-`--show-pointers` 才會列出 POINTER 桶。
-
-## 為什麼要掃
-
-編譯器會把常數索引調整折進位址位移：`cost_table[job_id - 1]`（`cost_table @ 0x5266B`）
-編成 `MOVSX ESI, word ptr [job_id*2 + 0x52669]`。折疊後的基底落在**前一個**符號體內，
-Ghidra 於是把它呈現成 `prev_table[job_id + 5]`。原版兩個符號相鄰所以照字面抄也碰巧正確，
-rebuild 的 linker 一把它們隔開就會讀到不相干的資料。完整鐵則見
-`../../rebuild_info/equivalence/rules.md` 的「跨符號讀取不變式」。
-
-## 分類桶
-
-| 桶 | 意義 |
+| 選項 | 作用 |
 |---|---|
-| `OOB_CONST` | 常數索引 ≥ 宣告元素數 |
-| `OOB_OFFSET` | `[x + N]` 且 `N ≥ 元素數 - 1`，折疊基底的典型特徵 |
-| `NEAR_END` | `[x + N]` 且 N 落在末端附近（折疊常數 k = 2..4 的情形） |
-| `UNPARSED` | 中括號沒有閉合，需人工看 |
-| `UNKNOWN_SIZE` | 解析不出宣告大小的 `data_fd2_*` subscript |
-| `POINTER` | 對 runtime 指標的 subscript，沒有靜態界線，非 finding |
+| `--src 資料夾` | 改掃別的資料夾，例如某個 commit 展開後的 `src/` |
+| `--out 資料夾` | 改變 `findings.json` 的輸出資料夾，預設是 `workspace/oob_index_audit/` |
+| `--show-pointers` | 在畫面上逐筆列出 `POINTER`；不加時只印筆數，但 `findings.json` 一律包含這一類 |
 
-`UNKNOWN_SIZE` 歸零代表**每一個** subscript 都對應到已解析的宣告，是覆蓋無缺口的判準。
-命中的項目一律要對照 disasm 人工裁決 —— 索引變數本身的值域若使存取留在界內，正的常數項
-是合法的。
+掃描時有沒有找到項目都是 exit 0，要看輸出的各類筆數。
 
-掃描器只能處理折疊基底這一類；「宣告元素數短於索引定義域」需要 reader 索引值域的知識，
-無法靜態判定，只能逐一從 disasm 與平行表確認。
+## 結果的分類
 
-## 驗證
+| 分類 | 意義 |
+|---|---|
+| `OOB_CONST` | 索引是常數，而且大於或等於宣告的元素數 |
+| `OOB_OFFSET` | 索引是 `[x + N]`，而且 `N ≥ 元素數 - 1`；這是折疊基底的典型特徵 |
+| `NEAR_END` | 索引是 `[x + N]`，而且 `N` 是元素數減 2 到減 4；原本的索引是 `x - 2` 到 `x - 4` 時會變成這樣 |
+| `UNPARSED` | 中括號沒有閉合，要自己看 |
+| `UNKNOWN_SIZE` | 找不到宣告，或算不出宣告的元素數，所以沒有檢查 |
+| `POINTER` | 對指標變數的索引，沒有宣告的元素數可以比較，不算問題 |
 
-`--selftest` 涵蓋宣告解析（各種修飾詞 / 多字型別 / 函式指標陣列 / 指標 / 無大小）、
-分類判斷、頂層 `+N` 切分（不可被巢狀中括號或括號內的 `+N` 誤導），以及一則端對端案例：
-符號名與 `[` 之間換行、索引內含巢狀 `[]` 的真實 bug 形狀必須被命中，而宣告本身不得自我命中。
+前三類的項目都要對照 asm 逐筆判斷：變數 `x` 的值域若使存取留在表內，這種寫法就是合法的。
+
+## 限制
+
+各類都是 0 筆不代表沒有越界。`UNKNOWN_SIZE` 是 0 筆，只表示掃到的陣列索引都有元素數可以比較。下列情形掃不到，要自己核對：
+
+- 先轉型再索引，或以指標加法存取，例如 `((uint8 *)data_fd2_x)[i]`、`data_fd2_x + i`。
+- 多維陣列第二維以後的索引；只檢查第一維。
+- 負的索引，以及常數不在最後面的寫法，例如 `[5 + x]`。
+- 索引只有變數（`[x]`）或減去常數（`[x - N]`）時，變數的值超出範圍。宣告的元素數比索引的值域短就屬於這一種，要從 asm 查出索引的值域才能判斷。
