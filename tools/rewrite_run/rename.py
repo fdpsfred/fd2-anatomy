@@ -10,7 +10,8 @@ No name may be an OLD twice, a NEW twice, or both.
 The reviewer changes the meaning; this script only carries one name to another, as a whole
 identifier, everywhere it is written (it decides nothing, and refuses when NEW is already used):
 
-- src/ (every file) and tests/ (every text file except the two function lists below);
+- src/ (every file) and tests/ (every text file except the two function lists below; the file
+  tests/emu/OLD.md is renamed too);
 - rebuild_info/records/ (every file except requests/, whose records state both names of a rename
   and stay as written; the files named after a function, classify/OLD.tsv, functions/OLD.md,
   review/OLD.md, emulation/OLD.md, are renamed too);
@@ -50,7 +51,8 @@ import ghidra_sync as GS  # noqa: E402
 
 REPO = C.REPO
 IDENT = re.compile(r"^[A-Za-z_]\w*$")
-NAMED_FILES = ("classify/{}.tsv", "functions/{}.md", "review/{}.md", "emulation/{}.md")
+NAMED_FILES = tuple("rebuild_info/records/" + f for f in
+                    ("classify/{}.tsv", "functions/{}.md", "review/{}.md", "emulation/{}.md")) + ("tests/emu/{}.md",)
 LIST_DIRS = ("tests/wgd/blocks", "tests/play/functions")
 KEPT_DIRS = ("rebuild_info/records/requests/",)   # request records name the old and the new name
 TEXT_SUFFIXES = {".c", ".h", ".md", ".tsv", ".txt", ".json", ".asm", ".inc", ".S", ".s", ".lnk", ".py", ""}
@@ -109,9 +111,8 @@ def rename_text_all(pairs: list[tuple[str, str]], repo: Path) -> list[str]:
             raise Refused(f"refused: {m.group()} is already written in {p.relative_to(repo).as_posix()}")
         if w_old.search(t):
             todo.append((p, w_old.sub(lambda m: to[m.group()], t)))
-    rec = repo / "rebuild_info" / "records"
-    moves = [(rec / f.format(old), rec / f.format(new)) for old, new in pairs for f in NAMED_FILES
-             if (rec / f.format(old)).is_file()]
+    moves = [(repo / f.format(old), repo / f.format(new)) for old, new in pairs for f in NAMED_FILES
+             if (repo / f.format(old)).is_file()]
     for _, b in moves:
         if b.exists():
             raise Refused(f"refused: {b.relative_to(repo).as_posix()} exists")

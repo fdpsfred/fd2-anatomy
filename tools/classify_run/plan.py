@@ -2,14 +2,12 @@
 
     python tools/classify_run/plan.py [--out DIR]
 
-Every unit is classified and committed; tools/rewrite_run/plan.py calls plan() for the same units
-(after_vocabulary=True). The command line roll-calls without --overlap, so it stops at step 1 while
-rebuild_info/records/ holds a record of a key that became a direct-address closed fact. Needs Ghidra
-open (FD2.LE, Ghidra MCP on 127.0.0.1:8089). Into the emptied output directory (default
+Every unit is classified and committed; tools/rewrite_run/plan.py calls plan() for the same units.
+Needs Ghidra open (FD2.LE, Ghidra MCP on 127.0.0.1:8089). Into the emptied output directory (default
 workspace/classify_run/plan/, must be inside workspace/):
 
-1. the roll-call of rebuild_info/records/ (tools/rollcall/, collected afresh into rollcall/); any
-   failure stops the plan;
+1. the roll-call of rebuild_info/records/ (tools/rollcall/ with --overlap and --transcribed,
+   collected afresh into rollcall/); any failure stops the plan;
 2. the shared tails the roll-call lists with keys to judge (only_closed_facts "no"): the owner and
    every entrant of each become one --group (implementation ticket 08's decision);
 3. tools/worklist/ with those groups into worklist/ (its checks must pass);
@@ -61,12 +59,10 @@ def read_units(path: Path) -> list[dict]:
     return out
 
 
-def plan(out: Path, after_vocabulary: bool = False, more_groups=None,
+def plan(out: Path, more_groups=None,
          renames: list[tuple[str, str]] | None = None,
          retired: list[tuple[str, str]] | None = None) -> dict:
-    """after_vocabulary: roll-call the records the way they are roll-called after the vocabulary
-    design (--overlap --transcribed), for tools/rewrite_run/plan.py; the command line runs without.
-    more_groups: called with the roll-call's facts, returns further groups for tools/worklist/ (a
+    """more_groups: called with the roll-call's facts, returns further groups for tools/worklist/ (a
     judge's record read by the caller: tools/rewrite_run/plan.py's register-state groups). A
     committed stage-1 unit that now lies inside the unit of such a group is not a stray.
     renames, retired: the rename log and the retired log of tools/rewrite_run/rename_log.py (read
@@ -77,7 +73,7 @@ def plan(out: Path, after_vocabulary: bool = False, more_groups=None,
     shutil.rmtree(out, ignore_errors=True)
     rc_out = out / "rollcall"
     fx = R.load(rc_out, *R.collect_fresh(rc_out))
-    res = R.rollcall(fx, R.RECORDS, set(), overlap=after_vocabulary, transcribed=after_vocabulary)
+    res = R.rollcall(fx, R.RECORDS, set(), overlap=True, transcribed=True)
     R.write_all(res, fx, rc_out)
     if res.fails:
         raise SystemExit("the roll-call of rebuild_info/records/ fails:\n" + "\n".join(res.fails))

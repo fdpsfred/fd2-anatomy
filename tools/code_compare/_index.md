@@ -21,7 +21,7 @@ python tools/code_compare/code_compare.py vs-original workspace/fd2_build/exe da
 ```
 
 - **建置的寫法**：可以給資料夾（內有 `FD2.EXE` 與 `fd2.map`，或在其 `out/` 底下）、git commit，或 `base`（`HEAD` 與 `main` 的 merge-base；`base:分支` 換成別的主線分支）。commit 的建置取自 `tools/shared_cache/`，快取沒有時會當場建置，要 DOSBox-X 與 Watcom。
-- **結束碼**：0 是全部相同（`compare` 印出 `ALL SAME`），1 是有不同，2 是無法判斷，原因印在 `cannot judge:` 之後。`coverage` 只列出，有沒被比到的 byte 時仍是 0。commit 建置失敗，或 commit 太舊、不能重建時，程式以 Python 的錯誤訊息中止，結束碼也是 1；有印出 `DIFFERENT` 才是比對的結果。
+- **結束碼**：0 是全部相同（`compare` 印出 `ALL SAME`），1 是有不同，2 是無法判斷，原因印在 `cannot judge:` 之後。`coverage` 只列出，有沒被比到的 byte 時仍是 0。commit 建置失敗，或 commit 太舊、不能重建，也是 2。
 - **輸出**：寫在 `workspace/code_compare/<tag>/`，`--tag` 不給時每次執行會覆蓋同一種指令的上一次結果。
 - **`vs-original`**：需要執行中的 Ghidra 開著 FD2.LE（位址可用 `--ghidra` 指定）。用來確認改動碰到的資料（例如改了初值或型別的表）仍與原版相同，一次可以給多個名稱；同名的 static 不只一個時要寫成 `名稱@模組`。沒有「比全部資料」的選項；給很多名稱時要逐筆判讀，見 [`limits.md`](limits.md)「vs-original 的不同不一定是錯」。
 

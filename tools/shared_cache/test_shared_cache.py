@@ -177,6 +177,14 @@ class UnitEntries(TempCache):
         self.assertTrue(build.is_dir())                              # mainline has its own rule
         self.assertEqual(SC.prune_unused(), [])
 
+    def test_prune_unused_leaves_directories_of_other_uses(self):
+        """The cache root also holds the queues' own directories (ghidra_slot/, dosbox_slots/,
+        rewrite_run/): an empty one of theirs is not an emptied key."""
+        queue = self.cache / "ghidra_slot" / "queue"
+        queue.mkdir(parents=True)
+        self.assertEqual(SC.prune_unused(), [])
+        self.assertTrue(queue.is_dir())
+
     def test_prune_unused_keeps_fresh_results_and_fresh_temporaries(self):
         entry = SC.store("ns", "key", self.inputs, self.fill)
         fresh = entry.parent / (SC.TEMP_PREFIX + "fresh")

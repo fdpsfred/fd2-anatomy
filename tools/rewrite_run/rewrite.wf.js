@@ -18,7 +18,8 @@ export const meta = {
 //               a unit given up at any stage, or an agent reporting a problem that may hold for other units,
 //         dry: <test mode, no agent: { request: [unit], conflict: [unit], rerun: [unit], full_path: [unit],
 //               ghidra_down: [unit], fail: [unit], align_fail: [unit], slow_ghidra: [unit], slow_review: [unit], verified: [unit],
-//               process_problem: [unit], align_down: [unit] } make those units answer so once (fail, align_fail and
+//               process_problem: [unit], align_down, review_down, merge_down, verify_down: [unit] } make those units
+//               answer so once (milestone_down, restart_fail: true do it for those two agents; fail, align_fail and
 //               the slow_ ones: always), overturn: {requesting unit: [unit]} is what its reviewer puts in redo,
 //               partial: {unit: k} makes its first k rewriters stop midway, renames: {requesting unit:
 //               ['old new']} is what its reviewer says was renamed; every other step succeeds> }
@@ -175,7 +176,7 @@ function alignPrompt(u, n) {
   return `你是 FD2 專案第 3 階段的改寫者，現在做單位 \`${u.unit}\`（成員 ${u.members.map(m => '`' + m + '`').join('、')}）合併後的 Ghidra 對齊。這是 Ghidra 對齊佇列，同一時間只有你改 Ghidra。在主工作目錄：
 1. \`python tools/rewrite_run/ghidra_sync.py apply --unit ${u.unit} --members ${u.members.join(',')}\`：腳本依 src/ 寫入簽章、呼叫慣例與 plate（失敗時整個回滾），印出剩下的差異；LEFT 列出的是腳本寫不了、由你處理的函式；CARRIED 列出的是屬於已對齊單位、src/ 後來又被改到的函式，腳本一併寫入，它們剩下的差異也由你處理；REQUEST 列出的是這個單位提出、已通過而把步驟留給這次對齊的請求紀錄（rebuild_info/records/requests/），打開它把那些步驟逐項做完，包括它要求的檢查；REMINDER 列出的是成員的殘留提醒，逐則查 Ghidra 的現況，還在的就改掉（沒有工具會檢查它們），在 finish 的 summary 寫明處理了哪幾則；GLOBAL 列出的是這個單位的合併在 src/ 改了宣告、Ghidra 還沒跟上的型別與全域（例如表的元素型別、struct 的欄位），由你以 MCP 把 Ghidra 的資料型別或型別定義改成與 src/ 相同（標籤不動），同一個位址的註解若還沿用被改掉的說法也一併改正，finish 在它們還有差異時會拒絕。
 2. 你處理剩下的項目（以 MCP；先讀 ghidra-usage skill）：反編譯結果中的區域變數名稱、漏建的 register 參數、flow override 的去留（保留的寫進 rebuild_info/records/ghidra/flow_overrides.tsv 附理由）、沒有 src/ 定義而確定的寫進 no_src.tsv。修改後檢查 error bookmark（list_bookmarks category "Bad Instruction"，有就修好並移除）並對照 rebuild_info/equivalence/watcom_abi.md 檢查呼叫慣例。
-3. \`python tools/rewrite_run/ghidra_sync.py finish --unit ${u.unit} --members ${u.members.join(',')} --n ${n} --total ${N} --summary "<一行摘要>"\`：零差異才存檔、匯出快照並 commit；它說還有已對齊單位的函式落後時，回到第 1 步再執行一次。
+3. \`python tools/rewrite_run/ghidra_sync.py finish --unit ${u.unit} --members ${u.members.join(',')} --n ${n} --total ${N} --summary "<一行摘要>"\`：零差異才匯出快照、檢查 error bookmark，通過後存檔並 commit；它說還有已對齊單位的函式落後時，回到第 1 步再執行一次。
 4. \`python tools/rewrite_run/merge_queue.py worktree remove --unit ${u.unit}\`。
 對齊只改 Ghidra 與 rebuild_info/records/ghidra/、成員的 functions/<函式>.md，以及 REQUEST 的請求紀錄指明的 rebuild_info/records/exceptions/ 檔案（刪除也算，finish 會放進同一個 commit），不改 src/、tests/ 或其他會進建置的檔：合併佇列同時在主工作目錄建置，src/ 的改動一律經改寫者的 worktree 與合併佇列。src/ 本身要改才對得齊時（例如 LEFT 列出成員沒有自己的標頭、標頭不只一份、參數沒有名稱）不要自己改：那是送件關卡該擋下的，以 problems.py report（scope process）記下，回傳 status=failed。
 回傳 status=done 與 commit。${COMMON}`
@@ -224,9 +225,10 @@ async function dryAgent(role, u) {
     if (once('process_problem')) return { ...base, status: 'submitted', problems: `tool problem seen by ${u}`, problem_scope: 'process' }
     return { ...base, status: 'submitted' }
   }
-  if (role === 'verify') { await ticks(2); return { ...base, status: 'done' } }
+  if (role === 'verify') { await ticks(2); if (once('verify_down')) return { ...base, status: 'ghidra_down' }; return { ...base, status: 'done' } }
   if (role === 'merge') {
     await ticks(3)
+    if (once('merge_down')) return { ...base, status: 'ghidra_down' }
     for (const o of ['conflict', 'rerun', 'full_path']) if (once(o)) return { ...base, status: o }
     return { ...base, status: 'merged' }
   }
@@ -236,9 +238,9 @@ async function dryAgent(role, u) {
     if (once('align_down')) return { ...base, status: 'ghidra_down' }
     return { ...base, status: 'done' }
   }
-  if (role === 'review') { await ticks((DRY.slow_review || []).includes(u) ? 40 : 4); return { ...base, status: 'approved', redo: (DRY.overturn || {})[u] || [], renames: (DRY.renames || {})[u] || [] } }
-  if (role === 'milestone') { await ticks(4); return { ...base, status: 'done' } }
-  if (role === 'restart') { await ticks(2); return { ...base, status: 'restarted' } }
+  if (role === 'review') { await ticks((DRY.slow_review || []).includes(u) ? 40 : 4); if (once('review_down')) return { ...base, status: 'ghidra_down' }; return { ...base, status: 'approved', redo: (DRY.overturn || {})[u] || [], renames: (DRY.renames || {})[u] || [] } }
+  if (role === 'milestone') { await ticks(4); return { ...base, status: DRY.milestone_down && k === 1 ? 'ghidra_down' : 'done' } }
+  if (role === 'restart') { await ticks(2); return { ...base, status: DRY.restart_fail ? 'failed' : 'restarted' } }
   throw new Error('dry: unknown role ' + role)
 }
 
@@ -270,6 +272,26 @@ async function restartGhidra() {
   })()
   return restarting
 }
+
+const AGAIN = `
+
+前一次執行中途因 Ghidra 連不上而停下，Ghidra 已恢復。先看它留下的東西（git log、git status，這項工作要寫的紀錄與檔案），已完成的不重做，從停下的地方接續。`
+
+// a step outside the rewriting and alignment loops: sent again after a restart when its agent met a dead
+// Ghidra. ghidraTurn: the caller counts itself in `aligning`, which the restart waits to reach 0
+async function callAgain(role, u, prompt, label, ph, ghidraTurn) {
+  let r = null
+  for (let k = 0; k < 6 && !ghidraDead; k++) {
+    r = await call(role, u, k ? prompt + AGAIN : prompt, label, ph)
+    if (!r || r.status !== 'ghidra_down') break
+    if (ghidraTurn) { aligning--; notify() }
+    await restartGhidra()
+    if (ghidraTurn) aligning++
+  }
+  return r
+}
+// the step was not done because Ghidra could not be restarted, not because it failed
+function noGhidra(r) { return ghidraDead && (!r || r.status === 'ghidra_down') }
 
 // ---- the per-unit loop: rewrite until submitted, then the queues take over
 
@@ -336,8 +358,17 @@ async function mergeLoop() {
     if (aligning > 0) mergeWhileAligning++
     if (reviewing > 0) mergeWhileReviewing++
     state.set(u.unit, 'merging')
+    if (verifiedNote.has(u.unit) && redoLater.has(u.unit)) {
+      // overturned while it waited to be recorded as unchanged: the record would settle the new revisit too
+      const why = redoLater.get(u.unit)
+      redoLater.delete(u.unit); verifiedNote.delete(u.unit)
+      merging--
+      releaseMain()
+      putBack(u, why)
+      continue
+    }
     if (verifiedNote.has(u.unit)) {
-      const v = await call('verify', u.unit, verifyPrompt(u, verifiedNote.get(u.unit)), `${LABEL.verify} ${u.unit}`, 'Merge')
+      const v = await callAgain('verify', u.unit, verifyPrompt(u, verifiedNote.get(u.unit)), `${LABEL.verify} ${u.unit}`, 'Merge')
       verifiedNote.delete(u.unit)
       merging--
       releaseMain()
@@ -345,10 +376,11 @@ async function mergeLoop() {
         merged.add(u.unit); mergedCount++; aligned.add(u.unit); state.set(u.unit, 'done')
         results.set(u.unit, `${u.unit} verified ${v.commit}`)
         notify()
-      } else giveUp(u.unit, 'recording the revisit failed: ' + (v ? v.message : 'no answer'))
+      } else if (noGhidra(v)) state.set(u.unit, 'stopped')
+      else giveUp(u.unit, 'recording the revisit failed: ' + (v ? v.message : 'no answer'))
       continue
     }
-    const r = await call('merge', u.unit, mergePrompt(u), `${LABEL.merge} ${u.unit}`, 'Merge')
+    const r = await callAgain('merge', u.unit, mergePrompt(u), `${LABEL.merge} ${u.unit}`, 'Merge')
     merging--
     releaseMain()
     if (r && r.status === 'merged') {
@@ -362,7 +394,8 @@ async function mergeLoop() {
     } else if (r && ['conflict', 'build', 'full_path', 'rerun'].includes(r.status)) {
       notes.set(u.unit, `合併佇列回報 ${r.status}：${r.message}。依 verification.md「合併前」處理（rerun：在已接上主線的分支重跑第 2 項的 3～6；full_path：多出的函式走完整路徑；conflict／build：接上主線、解決後重新建置），完成後再 submit。`)
       runUnit(u)
-    } else giveUp(u.unit, 'merge failed: ' + (r ? r.message : 'no answer'))
+    } else if (noGhidra(r)) state.set(u.unit, 'stopped')   // the next launch sends it again
+    else giveUp(u.unit, 'merge failed: ' + (r ? r.message : 'no answer'))
   }
 }
 
@@ -377,11 +410,12 @@ async function ghidraLoop() {
       reviewing++
       if (merging > 0) mergeWhileReviewing++
       maxAligning = Math.max(maxAligning, aligning)
-      const r = await call('review', req.unit, reviewPrompt(req), `${LABEL.review} ${req.unit}`, 'Ghidra')
+      const r = await callAgain('review', req.unit, reviewPrompt(req), `${LABEL.review} ${req.unit}`, 'Ghidra', true)
       aligning--
       reviewing--
       releaseMain()
       notify()
+      if (noGhidra(r)) { req.res({ status: 'halted', message: stopAll }); continue }
       const v = r || { status: 'rejected', message: '審核者沒有回應', redo: [] }
       // a renamed function: every unit goes on under its own name, with the member called what it is called now
       for (const pair of v.renames || []) {
@@ -470,7 +504,7 @@ while (true) {
     phase('Milestone')
     milestoneAt.push(mergedCount)
     rewritingAtMilestone = Math.max(rewritingAtMilestone, rewritingCount())
-    inMilestone = call('milestone', '', milestonePrompt(mergedCount), `${LABEL.milestone} ${mergedCount}`, 'Milestone')
+    inMilestone = callAgain('milestone', '', milestonePrompt(mergedCount), `${LABEL.milestone} ${mergedCount}`, 'Milestone')
     const r = await inMilestone
     inMilestone = null
     milestones++

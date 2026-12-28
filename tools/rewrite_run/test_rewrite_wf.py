@@ -388,6 +388,38 @@ class Dry(unittest.TestCase):
         self.assertEqual(o["calls"]["align:u1"], 2)
         self.assertEqual(o["aligned"], 3)
 
+    def test_overturn_before_a_verified_revisit_is_recorded_dispatches_it_again(self):
+        # u2 answers "nothing to change" and waits for the merge turn while u1's review, which holds the
+        # main checkout, overturns it: recording it would settle the new revisit too
+        o = run_wf(data(2, revisit={"u2": ["3"]}), {"plan": "x", "concurrency": 2, "milestone": 0, "dry": {
+            "verified": ["u2"], "request": ["u1"], "slow_review": ["u1"], "overturn": {"u1": ["u2"]}}})["r"]
+        self.assertEqual(o["redone"], ["u2"])
+        self.assertEqual(o["calls"]["rewrite:u2"], 2)
+        self.assertFalse([lb for lb in o["labels"] if lb.startswith("重看確認")])
+        self.assertEqual((o["merged"], o["aligned"]), (2, 2))
+
+    def test_every_role_that_meets_a_dead_ghidra_is_sent_again_after_the_restart(self):
+        # nobody is given up, no request is turned down and no milestone fails for it
+        o = run_wf(data(4, revisit={"u4": ["3"]}), {"plan": "x", "concurrency": 2, "milestone": 4, "dry": {
+            "request": ["u1"], "review_down": ["u1"], "merge_down": ["u2"], "verified": ["u4"],
+            "verify_down": ["u4"], "milestone_down": True, "slow_ghidra": ["u3"]}})["r"]
+        self.assertEqual((o["failed"], o["stopped"], o["aligned"]), ([], None, 4))
+        for c in ("review:u1", "merge:u2", "verify:u4", "milestone:"):
+            self.assertEqual(o["calls"].get(c), 2, c)
+        self.assertGreaterEqual(o["restarts"], 1)
+        self.assertEqual(o["restartsWhileAligning"], 0)
+        p = [pr for lb, pr in o["prompts"] if lb == "審核請求 u1"]
+        self.assertNotIn("前一次執行", p[0])
+        self.assertIn("前一次執行", p[1])                    # it goes on from what the first one left
+
+    def test_a_ghidra_that_cannot_be_restarted_gives_no_unit_up(self):
+        o = run_wf(data(3), {"plan": "x", "concurrency": 3, "milestone": 0, "dry": {
+            "request": ["u1"], "review_down": ["u1"], "merge_down": ["u2"], "restart_fail": True}})["r"]
+        self.assertEqual(o["failed"], [])
+        self.assertIn("Ghidra 重啟失敗", o["stopped"])
+        for u in ("u1", "u2"):
+            self.assertIn(f"{u} stopped", o["units"])
+
     def test_reviewer_names_only_header_identifiers_in_the_spellings_it_orders(self):
         # rollcall's check 4 takes only identifiers of the headers in a classify target: a request
         # that orders `sizeof(<local array>)` sends its unit into a roll call that cannot pass

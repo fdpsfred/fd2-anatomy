@@ -39,6 +39,11 @@ dr = U.dr
 R = dr.rollcall
 REPO = U.REPO
 TEST = REPO / "workspace" / "data_design" / "test"
+# commits end with attribution lines of the tests' own, not those of a run; outside what tests wipe
+ATTRIBUTION = TEST.parent / "test_attribution.txt"
+ATTRIBUTION.parent.mkdir(parents=True, exist_ok=True)
+ATTRIBUTION.write_text("Co-Authored-By: Test Model <test@example.invalid>\n", encoding="utf-8", newline="\n")
+os.environ["FD2_REWRITE_ATTRIBUTION"] = str(ATTRIBUTION)
 HEADER = "unit\tseeds\tfollowups\tnote\n"
 # the marker behind which a transcribed record's note keeps its neutral target (written here without
 # tools/data_design/transcribe.py, whose own tests pin its value)

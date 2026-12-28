@@ -12,9 +12,7 @@
 
 ## plan.py
 
-平常由 `tools/rewrite_run/plan.py` 以 `after_vocabulary=True` 呼叫 `plan()`；它的參數、輸出與停下來的情形寫在檔案開頭與函式的說明。
-
-直接執行 `python tools/classify_run/plan.py [--out DIR]` 目前會以 exit 1 停在點名：命令列不加 `--overlap`，而現在的紀錄中有幾筆的 key 已經成為封閉事實，要加這個選項才會通過（見[與資料定義修正的重疊](../rollcall/checks.md#與資料定義修正的重疊)）。
+平常由 `tools/rewrite_run/plan.py` 呼叫 `plan()`，也可以直接執行 `python tools/classify_run/plan.py [--out DIR]`；它的參數、輸出與停下來的情形寫在檔案開頭與函式的說明。
 
 ## unit.py
 
@@ -35,9 +33,9 @@ python tools/classify_run/unit.py done
 | `done` | 列出歷史中有 `Classify-Unit` trailer 的單位，包括後來退出的單位 |
 
 - 輸出在 `workspace/classify_run/<單位>/`，每次先清空；`--work` 可改到 `workspace/` 底下的其他目錄，`--repo` 可改用其他 repository。
-- `check` 與 `commit` 點名時同樣不加 `--overlap`，所以有上述重疊紀錄的成員（例如 `fd2_show_miss_indicator`）會失敗，即使整批點名通過。
+- `check` 與 `commit` 點名時和整批點名一樣加上 `--overlap`（見[與資料定義修正的重疊](../rollcall/checks.md#與資料定義修正的重疊)）。
 - `commit` 拒絕已經 commit 過的單位。重看過紀錄後要再 commit 時加 `--redo`；紀錄與 HEAD 完全相同時印出 `unchanged`，不 commit，exit 0。
-- `commit` 的署名是 `unit.py` 中寫死的 `ATTRIBUTION`（`tools/data_design/unit.py` 也用它），執行前要先改成現在的模型與 session。
+- `commit` 的署名與 `tools/rewrite_run/` 共用，執行前要先以 `merge_queue.py attribution set` 設定，沒有設定就拒絕（`tools/data_design/unit.py` 也一樣）。
 
 ## 測試
 

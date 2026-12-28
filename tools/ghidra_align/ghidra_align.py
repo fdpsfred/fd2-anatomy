@@ -2326,7 +2326,9 @@ def run_src_only(only: list[str] | None, src_root: Path = SRC) -> int:
     and compare_src_names of the functions in only (None: all), and with no --only compare_enum_widths,
     stale_header_names and compare_global_headers as well. One line per difference."""
     src = parse_src(src_root)
-    diffs = compare_src_signatures(src, only)     # a name src/ does not define has nothing to compare
+    if missing := [n for n in only or [] if n not in src.defs]:
+        print(f"not defined in src/, nothing compared: {', '.join(missing)}", file=sys.stderr)
+    diffs = compare_src_signatures(src, only)
     diffs += compare_src_headers(src, only)
     diffs += compare_src_names(src, only)
     if only is None:

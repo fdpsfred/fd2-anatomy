@@ -220,8 +220,9 @@ def build(repo: Path) -> str:
 
 def compare(repo: Path, old: str, new: str, tag: str) -> dict:
     """tools/code_compare/ of the checkout; raises when it cannot tell (exit 2)."""
-    r = py(repo, "tools/code_compare/code_compare.py", "compare", old, new, "--tag", tag)
     p = repo / "workspace" / "code_compare" / tag / "compare.json"
+    p.unlink(missing_ok=True)                   # an earlier run's is not the answer to this one
+    r = py(repo, "tools/code_compare/code_compare.py", "compare", old, new, "--tag", tag)
     if r.returncode == 2 or not p.is_file():
         raise RuntimeError(f"code_compare {old} {new} exit {r.returncode}: {(r.stdout + r.stderr)[-1500:]}")
     d = json.loads(p.read_text(encoding="utf-8"))

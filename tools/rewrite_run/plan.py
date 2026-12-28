@@ -446,7 +446,7 @@ def plan(out: Path, records: Path = RECORDS, occ: Occurrences | None = None,
     out.mkdir(parents=True)
     register = read_register_state()
     s1 = stage1 or stage1_plan.plan(
-        out / "stage1", after_vocabulary=True,
+        out / "stage1",
         more_groups=lambda fx: register_groups(register, set(fx.entries), fx.instrs))
     kinds = {m: read_kinds(m, records) for u in s1["units"] for m in u["members"]}
     units = []

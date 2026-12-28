@@ -35,7 +35,7 @@ class PlanTest(unittest.TestCase):
     def setUpClass(cls):
         # the records are past the vocabulary design: they roll-call with --overlap --transcribed
         with contextlib.redirect_stdout(io.StringIO()):
-            cls.d = P.plan(OUT, after_vocabulary=True)
+            cls.d = P.plan(OUT)
         cls.js = read_js(OUT / "units.wf.js")
 
     def test_groups_are_the_shared_tails_with_keys_to_judge(self):
@@ -82,7 +82,7 @@ class PlanTest(unittest.TestCase):
         P.U.committed_units = lambda repo: ["fd2_no_such_unit"]
         try:
             with self.assertRaises(SystemExit) as e, contextlib.redirect_stdout(io.StringIO()):
-                P.plan(P.U.WORK / "test" / "plan_stray", after_vocabulary=True)
+                P.plan(P.U.WORK / "test" / "plan_stray")
             self.assertIn("fd2_no_such_unit", str(e.exception))
         finally:
             P.U.committed_units = real
@@ -99,12 +99,12 @@ class PlanTest(unittest.TestCase):
         P.U.committed_units = lambda repo: ["fd2_no_such_unit"]
         try:
             with contextlib.redirect_stdout(io.StringIO()):
-                d = P.plan(P.U.WORK / "test" / "plan_stray", after_vocabulary=True,
+                d = P.plan(P.U.WORK / "test" / "plan_stray",
                            retired=[("fd2_no_such_unit", "library code")])
             self.assertEqual(d["done"], ["fd2_no_such_unit"])
             live = self.js["units"][0]["unit"]
             with self.assertRaises(SystemExit) as e, contextlib.redirect_stdout(io.StringIO()):
-                P.plan(P.U.WORK / "test" / "plan_stray", after_vocabulary=True, retired=[(live, "x")])
+                P.plan(P.U.WORK / "test" / "plan_stray", retired=[(live, "x")])
             self.assertIn(live, str(e.exception))
         finally:
             P.U.committed_units = real

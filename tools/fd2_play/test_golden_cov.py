@@ -202,6 +202,15 @@ class Unit(Temp):
         self.assertIn("scenarios to run: %s" % " ".join(want), text)
         self.assertNotIn("unknown scenario", text)
 
+    def test_select_refuses_a_changes_file_that_is_no_compare_result(self):
+        """Exit 2 as for every other input it cannot read, not the traceback's 1."""
+        p = self.tmp / "compare.json"
+        for text in ("{}", "[]"):
+            p.write_text(text, encoding="utf-8")
+            with mock.patch("sys.stderr", io.StringIO()) as err:
+                self.assertEqual(G.main(["select", "--changes", str(p)]), 2, text)
+            self.assertIn("compare.json", err.getvalue())
+
     def test_committed_lists_read(self):
         lists = G.read_lists()
         self.assertEqual(sorted(lists), G.blessed_scenarios())

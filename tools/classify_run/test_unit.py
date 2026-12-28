@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import os
 import shutil
 import subprocess
 import sys
@@ -25,6 +26,7 @@ import unit as U  # noqa: E402
 WORK = U.WORK / "test"
 LEAF = "fd2_debug_print_ans_and_length"
 REAL = U.REPO / U.RECORDS_REL
+ATTRIBUTION = ["Co-Authored-By: Test Model <test@example.invalid>", "Claude-Session: https://example.invalid/s"]
 
 
 def quiet(fn, *a, **kw):
@@ -54,6 +56,9 @@ class UnitTest(unittest.TestCase):
     def setUpClass(cls):
         shutil.rmtree(WORK, ignore_errors=True)
         cls.fx, cls.d = U.collect("probe", WORK)
+        lines = WORK / "attribution.txt"
+        lines.write_text("\n".join(ATTRIBUTION) + "\n", encoding="utf-8", newline="\n")
+        os.environ["FD2_REWRITE_ATTRIBUTION"] = str(lines)      # lines of its own, not those of a run
         res = U.roll(cls.fx, [LEAF], REAL, cls.d)
         cls.closed = res.closed
         bodies = U.rollcall.bodies(cls.fx)
@@ -108,6 +113,14 @@ class UnitTest(unittest.TestCase):
         (rc, counts), out = self.check(LEAF, [LEAF], REAL)
         self.assertEqual(rc, 0, out)
         self.assertEqual(counts, {"records": 3, "pending": 0})
+
+    def test_record_overlapping_a_closed_fact_passes(self):
+        """The records are roll-called with --overlap, as the whole of them is: a member with a
+        record of a key that became a direct-address closed fact is no failure."""
+        res = U.rollcall.rollcall(self.fx, REAL, set(), overlap=True)
+        func = res.overlaps[0]["func"]
+        (rc, _), out = self.check(func, [func], REAL)
+        self.assertEqual(rc, 0, out)
 
     def test_missing_function_judgment(self):
         root = self.scratch_records("no_md")
@@ -200,7 +213,7 @@ class UnitTest(unittest.TestCase):
         msg = git(repo, "log", "-1", "--format=%B")
         self.assertIn(f"第 1 階段全集逐筆歸類 3/517——{LEAF}（1 個函式、3 筆紀錄、待決 0 筆）：測試摘要", msg)
         self.assertIn(f"\n{U.TRAILER}: {LEAF}\n", msg)
-        self.assertIn("Co-Authored-By:", msg)
+        self.assertEqual(msg.rstrip("\n").split("\n")[-2:], ATTRIBUTION)
         status = git(repo, "status", "--porcelain")
         self.assertIn("A  other.txt", status)          # still staged, not committed
         self.assertIn("?? untracked.txt", status)

@@ -25,7 +25,7 @@ python tools/ghidra_align/ghidra_align.py --src-only [--only A,B]   # 只做不�
 - 有任何差異或紀錄錯誤時結束碼是 1。完整執行目前必定列出 `global-no-src`，所以結束碼是 1；這些標籤的資料在 src/ 有別的寫法，不是待修的差異，判斷方式見 [`kinds.md`](kinds.md) 中說明 `global-no-src` 的段落。
 - `--only` 不比對型別、常數、全域與資料的註解，也不檢查清單外函式的紀錄是否過期。清單中有不是 Ghidra 遊戲函式的名稱時，以錯誤結束、不寫報告。
 - `--data` 不能與 `--only`、`--src-only` 合用。
-- `--src-only` 只讀 src/，逐行印出差異，不寫檔。它檢查函式的 `proto-type`、`enum-width`、`header-missing`、`hungarian-name` 與標頭不只一份的 `src-ambiguous`；不加 `--only` 時另外檢查型別層級的 `enum-width` 與 `stale-name`，以及 `global-header`。清單中 src/ 沒有定義的名稱直接略過，不報錯。改寫單位送件時，`tools/rewrite_run/merge_queue.py` 以它檢查單位改寫的函式。
+- `--src-only` 只讀 src/，逐行印出差異，不寫檔。它檢查函式的 `proto-type`、`enum-width`、`header-missing`、`hungarian-name` 與標頭不只一份的 `src-ambiguous`；不加 `--only` 時另外檢查型別層級的 `enum-width` 與 `stale-name`，以及 `global-header`。清單中 src/ 沒有定義的名稱（例如共同結尾的片段）略過並印在 stderr，不影響結束碼。改寫單位送件時，`tools/rewrite_run/merge_queue.py` 以它檢查單位改寫的函式。
 - src/ 程式碼中的 `hungarian-name` 只有 `--src-only` 會檢查；完整執行只檢查 Ghidra 的區域變數。
 
 ## 輸出

@@ -98,7 +98,6 @@ STATE_LINE = re.compile(r"^state changed=(true|false) mod=(\d+) saved=(\d+) iden
 DIGEST_LINE = re.compile(r"^digest ([0-9a-f]{64}) refs=(\d+) equates=(\d+)", re.M)
 STATE_FILE = WORK / "ghidra_state.txt"   # HEAD and the digest of Ghidra's references and equates there
 COLLECT_WAIT = 3600      # seconds a check waits for another check's collection
-ATTRIBUTION = classify_unit.ATTRIBUTION
 
 
 def unit_files(records: Path, unit: str) -> list[Path]:
@@ -481,6 +480,7 @@ def cmd_commit(unit: str, n: int, total: int, summary: str, plan: Path, work: Pa
         print(f"{unit} is already committed in {done[unit]}")
         print(f"committed {done[unit]}: {unit} (earlier)")
         return 0
+    trailer = classify_unit.attribution()               # refused before the slow check when not set
     rc, st = cmd_check(unit, "final", plan, work, repo, f, also)
     if rc:
         print("not committed: the check failed")
@@ -500,7 +500,7 @@ def cmd_commit(unit: str, n: int, total: int, summary: str, plan: Path, work: Pa
         git("add", "-A", "--", *paths, repo=repo)
         kind = "重看" if redo else f"{n}/{total}"
         msg = (f"rebuild_info/records: 第 2 階段資料物件設計 {kind}——{unit}（認領 {st['claimed']} 筆紀錄、"
-               f"Ghidra 項目 {st['ghidra_rows']} 個）：{summary.strip()}\n\n{TRAILER}: {unit}\n{ATTRIBUTION}\n")
+               f"Ghidra 項目 {st['ghidra_rows']} 個）：{summary.strip()}\n\n{TRAILER}: {unit}\n{trailer}\n")
         r = subprocess.run(["git", "-C", str(repo), "commit", "-q", "-F", "-", "--", *paths], input=msg,
                            capture_output=True, text=True, encoding="utf-8")
         if r.returncode:

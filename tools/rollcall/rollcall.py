@@ -826,7 +826,8 @@ def report(res: Result, fx: Facts, funcs: set[str], rec_dir: Path, complete: set
         rc = [res.recs[k]["class"] for k in ks if k in res.recs]
         dec = sum(1 for c in rc if c in DECIDED)
         pen = sum(1 for c in rc if c in PENDING)
-        out(f"{kind:24} {len(ks):9} {cl:7} {len(rc):9} {dec:8} {pen:8} {len(ks) - cl - len(rc):11}")
+        unr = sum(1 for k in ks if k not in res.closed and k not in res.recs)
+        out(f"{kind:24} {len(ks):9} {cl:7} {len(rc):9} {dec:8} {pen:8} {unr:11}")
     pend = [(k, r["class"]) for k, r in res.recs.items() if r["class"] in PENDING]
     out(f"pending decisions {len(pend)}" + (": " + ", ".join(f"{k} ({c})" for k, c in pend[:8])
                                             + (" ..." if len(pend) > 8 else "") if pend else ""))

@@ -71,6 +71,7 @@ for _d in ("universe", "evidence", "rollcall", "data_evidence"):
 import data_evidence as de  # noqa: E402
 import evidence  # noqa: E402
 import rollcall  # noqa: E402
+from rollcall import rename_log  # noqa: E402
 
 WORKSPACE = REPO / "workspace"
 WORK = WORKSPACE / "data_rollcall"
@@ -127,6 +128,8 @@ def collect_fresh(out: Path) -> dict:
     shutil.rmtree(out, ignore_errors=True)
     efails, esummary, fsummary = rollcall.collect_fresh(out / "rollcall")
     dsummary = de.run_facts(out / "facts")
+    # as rollcall.collect_fresh does with its own facts: Ghidra may be ahead of this checkout by a rename
+    rename_log.translate_back(out / "facts", rename_log.behind(REPO))
     return {"efails": efails, "esummary": esummary, "fsummary": fsummary, "dsummary": dsummary}
 
 

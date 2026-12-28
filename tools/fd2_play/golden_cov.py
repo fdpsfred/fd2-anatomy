@@ -254,7 +254,10 @@ def select(targets, lists: dict | None = None, renames: dict | None = None) -> S
 
 
 def read_compare(compare_path) -> dict:
-    return json.loads(Path(compare_path).read_text(encoding="utf-8"))
+    res = json.loads(Path(compare_path).read_text(encoding="utf-8"))
+    if not isinstance(res, dict) or "functions" not in res:
+        raise GoldenError("%s is not a code_compare result" % compare_path)
+    return res
 
 
 def change_targets(res: dict) -> list[str]:

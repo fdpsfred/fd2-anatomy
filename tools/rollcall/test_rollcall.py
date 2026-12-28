@@ -430,6 +430,12 @@ class TrialRecords(Injecting):
         res = self.overlap("overlap_ok", k, f"`{name}` 的欄位")
         self.assertEqual(res.fails, [])
         self.assertEqual([(o["key"], o["named"]) for o in res.overlaps], [(k, name)])
+        # a key both closed and recorded is one key: the report counts what is in neither
+        rows = [re.fullmatch(r"(\S+)" + r"\s+(-?\d+)" * 6, ln) for ln in res.lines]
+        left = {m[1]: int(m[7]) for m in rows if m}
+        want = collections.Counter(key.kind for key_, key in self.fx.keys.items()
+                                   if key_ not in res.closed and key_ not in res.recs)
+        self.assertEqual({x: n for x, n in left.items() if n}, dict(want))
 
     def test_overlap_naming_another_object_fails(self):
         k = next(k for k, v in self.closed.items() if v == "fact_direct_addr" and self.fx.keys[k].func == INIT)

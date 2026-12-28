@@ -12,7 +12,7 @@ binary's player-attack damage path:
       that halves DP, jitter roll), and the cinematic applies oc.damage to
       the defender's hp_current.
 
-Not ported: the extra strike of a double-attack weapon (special_type 3). Terrain is not
+Refused: a double-attack weapon (special_type 3), whose extra strike is not ported. Terrain is not
 captured, so a stat that any terrain modifier would change makes the check fail.
 
 Driven by the SAME RNG step as the game (fd2_advance_rng_state @ 0x4E893:
@@ -188,6 +188,8 @@ def calc_hit_outcome(seed, atk, dfn, le, ap_mod, dp_mod):
                          "predict a physical attack")
     item_base = ADDR_ITEM_TABLE + weapon_id * ITEM_STRIDE
     weapon_class = le.u8(item_base + ITEM_SPECIAL_TYPE)
+    if weapon_class == 3:
+        raise SystemExit("the weapon attacks twice (special_type 3): the extra strike is not predicted")
     wpn_chance = le.u8(item_base + ITEM_SPECIAL_CHANCE)
     crit_pct = le.u8(ADDR_CRIT_TABLE + job_idx)
 
@@ -201,8 +203,7 @@ def calc_hit_outcome(seed, atk, dfn, le, ap_mod, dp_mod):
         seed = lfsr(seed)                       # poison proc roll
         if seed % 100 < wpn_chance:
             seed = lfsr(seed)                   # poison value
-    # weapon_class == 3 sets double_hit_flag (no RNG), for which the cinematic adds one
-    # strike; that strike is not predicted here. The other classes do nothing here.
+    # the other classes do nothing here
 
     miss, crit, damage = 1, 0, 0
     seed = lfsr(seed)                           # HIT roll

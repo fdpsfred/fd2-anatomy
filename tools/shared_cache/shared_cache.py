@@ -360,7 +360,8 @@ def _delete_dir(path: Path) -> bool:
 
 def prune_unused(max_age: float = UNUSED_SECONDS) -> list[Path]:
     """In every namespace but the mainline builds, delete the results not looked up (or saved)
-    within max_age seconds, abandoned temporary directories, and keys left empty.
+    within max_age seconds, abandoned temporary directories, and the keys this leaves empty (the
+    queues keep directories of their own under the root: an empty one there is not a key).
     Returns what was deleted."""
     root = cache_root()
     if not root.is_dir():
@@ -368,6 +369,7 @@ def prune_unused(max_age: float = UNUSED_SECONDS) -> list[Path]:
     now, removed = time.time(), []
     for ns in sorted(p for p in root.iterdir() if p.is_dir() and p.name != MAINLINE_NS):
         for key_dir in sorted(p for p in ns.iterdir() if p.is_dir()):
+            before = len(removed)
             for entry in sorted(p for p in key_dir.iterdir() if p.is_dir()):
                 if entry.name.startswith((TEMP_PREFIX, TRASH_PREFIX)):
                     if now - entry.stat().st_mtime > STALE_TEMP_SECONDS:
@@ -380,6 +382,8 @@ def prune_unused(max_age: float = UNUSED_SECONDS) -> list[Path]:
                     used = entry.stat().st_mtime        # no readable entry file: never valid
                 if now - used > max_age and _delete_dir(entry):
                     removed.append(entry)
+            if len(removed) == before:
+                continue
             try:
                 key_dir.rmdir()                         # only when nothing is left in it
             except OSError:

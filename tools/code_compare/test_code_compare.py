@@ -26,7 +26,9 @@ Needs DOSBox-X and Watcom for builds the cache does not have yet.
 """
 from __future__ import annotations
 
+import contextlib
 import hashlib
+import io
 import re
 import shutil
 import struct
@@ -162,6 +164,13 @@ def tokens_equal(ta, tb) -> bool:
 
 # ---------------------------------------------------------------- unit -------------------
 class Unit(unittest.TestCase):
+    def test_failed_mainline_build_is_not_a_difference(self):
+        """Exit 1 means the builds differ; a build of the commit that failed is exit 2."""
+        with mock.patch.object(shared_cache, "mainline_build", side_effect=RuntimeError("no build")), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(C.main(["compare", "HEAD", "HEAD"]), 2)
+        self.assertIn("no build", out.getvalue())
+
     def test_tail_padding_only(self):
         f = ("S", ("x", 0), ("y", 4))
         short = (8, b"\1\2\3\4\0\0\0\0", ((4, f),))

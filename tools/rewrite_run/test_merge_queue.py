@@ -47,6 +47,18 @@ MAIN_BRANCH2 = "rr-test-main2"        # test_mainline_moves_during_merge: a main
 
 
 class Unit(unittest.TestCase):
+    def test_compare_never_reads_an_earlier_result(self):
+        """A code_compare that failed without exit 2 and wrote nothing must not be answered with
+        the compare.json an earlier run left under the same tag."""
+        repo = TEST / "unit_compare"
+        old = repo / "workspace" / "code_compare" / "submit" / "compare.json"
+        old.parent.mkdir(parents=True, exist_ok=True)
+        old.write_text('{"earlier": true}', encoding="utf-8")
+        with mock.patch.object(Q, "py", return_value=mock.Mock(returncode=1, stdout="", stderr="Traceback")):
+            with self.assertRaises(RuntimeError) as e:
+                Q.compare(repo, "a", "b", "submit")
+        self.assertIn("Traceback", str(e.exception))
+
     def test_no_worktree_on_a_nearly_full_disk(self):
         usage = mock.Mock(free=Q.MIN_FREE - 1)
         with mock.patch.object(Q.shutil, "disk_usage", return_value=usage), \

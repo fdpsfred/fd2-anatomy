@@ -39,7 +39,7 @@ python tools/rollcall/rollcall.py --overlap --transcribed --records DIR --out DI
 
 | 檔案 | 內容 |
 | --- | --- |
-| `report.txt` | 紀錄數、封閉事實筆數、每種 key 的筆數（全集、封閉事實、已記錄、已決定、待決、未記錄）、待決清單、區塊範圍的長度、堆疊位址複製的引用情形、共用尾段，最後是失敗清單。加上 `--overlap` 時，重疊的 key 同時算進封閉事實與已記錄，所以「未記錄」（`unrecorded`）會少算這些筆，可能是負數 |
+| `report.txt` | 紀錄數、封閉事實筆數、每種 key 的筆數（全集、封閉事實、已記錄、已決定、待決、未記錄）、待決清單、區塊範圍的長度、堆疊位址複製的引用情形、共用尾段，最後是失敗清單。加上 `--overlap` 時，重疊的 key 同時算進封閉事實與已記錄 |
 | `closed_facts.tsv` | `key func fact`：這次算出的封閉事實 |
 | `stack_copies.tsv` | `func instr regs checked cited text`：堆疊位址複製；`checked` 是這次是否檢查它的引用，`cited` 是引用它的紀錄 |
 | `shared_tails.tsv` | `target owner entrants only_closed_facts instrs keys`：共用尾段；`keys` 的每一項是 `key=事實`，不是封閉事實的寫成 `key=open` |

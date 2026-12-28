@@ -785,6 +785,11 @@ class SrcParsing(unittest.TestCase):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             self.assertEqual(ga.run_src_only(["fd2_one", "fd2_alt"], root), 0)
+        # a name src/ does not define (a shared tail, or a typing error) is said on stderr
+        err = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+            self.assertEqual(ga.run_src_only(["fd2_one", "fd2_onne"], root), 0)
+        self.assertEqual(err.getvalue(), "not defined in src/, nothing compared: fd2_onne\n")
 
     def test_enum_on_one_width(self):
         hdr = ("enum e { E0 };\nenum f { F0 };\nenum g { G0 };\n"

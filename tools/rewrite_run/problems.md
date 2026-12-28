@@ -47,7 +47,7 @@ python tools/rewrite_run/rename.py --list 檔 [同樣的選項]
 
 詞彙補充請求通過、header 與資料物件紀錄的定義改完之後執行；workflow 執行中由審核者在 Ghidra 對齊佇列的時段執行。它以完整識別字取代 `src/`、`tests/`（包括區塊涵蓋名單與 golden 函式名單）、`rebuild_info/records/` 與 Ghidra（名稱與註解）中的舊名，並記進改名紀錄。請求紀錄（`requests/`）維持原文。
 
-`rebuild_info/records/` 的 `classify/`、`functions/`、`review/`、`emulation/` 中以函式名為檔名的紀錄一併改名。其他以函式名為檔名的檔（例如 `tests/emu/` 的部分規格）只改內容，檔名要自己改，工具不會列出來。
+`rebuild_info/records/` 的 `classify/`、`functions/`、`review/`、`emulation/` 中以函式名為檔名的紀錄，以及 `tests/emu/` 中以函式名為檔名的規格一併改名。
 
 `--ghidra` 預設 `apply`；`skip` 不動 Ghidra；`probe` 是測試用，改完收集 Ghidra 的事實到 `--probe-out`（必填）再回滾 Ghidra，檔案仍然會改。`--repo` 改別的 checkout 的檔案，預設是工具所在的這一個。
 

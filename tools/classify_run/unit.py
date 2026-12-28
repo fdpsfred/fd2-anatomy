@@ -8,7 +8,7 @@
 Stage 1 gave one unit (a function or a group, tools/worklist/) to one judge; every unit is committed
 now. This tool gives the judge what the roll-call needs from the unit and nothing else; it never
 writes or changes a record. tools/rewrite_run/ and tools/data_design/unit.py import commit_lock
-(and UNIT_NAME, ATTRIBUTION) from here:
+(and UNIT_NAME, attribution) from here:
 
 - todo: the keys of the members that are not closed facts (each needs a classification record)
   and the stack-address copies of the members (each must be cited), computed on every run by
@@ -16,12 +16,12 @@ writes or changes a record. tools/rewrite_run/ and tools/data_design/unit.py imp
 - check: the roll-call of the members' records alone (a copy of them, so the half-written records
   of other units in the working tree never take part), plus completeness of the unit: every member
   has its function-level judgment, and a classification record exactly when it has a key to judge.
-  The roll-call runs without --overlap: a member with a record of a key that became a
-  direct-address closed fact fails here;
+  The roll-call runs with --overlap, as the roll-call of the whole records does;
 - commit: check, then commit exactly the members' record files under a lock shared by every judge
   (several judges commit into one working tree), with the trailer "Classify-Unit: <unit>"; --redo
   commits a unit already committed once more after its records were reviewed (no commit when the
-  review kept every record);
+  review kept every record). The commit ends with the attribution lines of tools/rewrite_run/
+  (merge_queue.py attribution set) and is refused without them;
 - done: the units already committed (their trailers in the history of HEAD).
 
 Each run of todo / check empties workspace/classify_run/<unit>/ and collects afresh through
@@ -51,8 +51,14 @@ TRAILER = "Classify-Unit"
 TRAILER_LINE = re.compile(rf"^{TRAILER}: (\S+)\s*$", re.M)
 UNIT_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 LOCK_WAIT = 600          # seconds a commit waits for the lock before giving up
-ATTRIBUTION = ("Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n"
-               "Claude-Session: https://claude.ai/code/session_01Wm7S2mab84NJRvoMu6Z1iM")
+
+
+def attribution() -> str:
+    """The trailer lines that end a commit, set for the running session: one place for every tool
+    (tools/rewrite_run/rewrite_common.py, which itself imports this file)."""
+    sys.path.insert(0, str(REPO / "tools" / "rewrite_run"))
+    import rewrite_common
+    return rewrite_common.attribution()
 
 
 def member_files(records: Path, func: str) -> tuple[Path, Path]:
@@ -97,7 +103,7 @@ def roll(fx, members: list[str], records: Path, d: Path):
         for src in member_files(records, f):
             if src.is_file():
                 shutil.copyfile(src, copy / src.parent.name / src.name)
-    res = rollcall.rollcall(fx, copy, set())
+    res = rollcall.rollcall(fx, copy, set(), overlap=True)
     (d / "rollcall").mkdir(parents=True, exist_ok=True)
     rollcall.write_all(res, fx, d / "rollcall")
     return res
@@ -223,6 +229,7 @@ def cmd_commit(unit: str, members: list[str], n: int, total: int, summary: str, 
         raise SystemExit(f"--n {n} outside 1..{total}")
     if unit not in members:
         raise SystemExit(f"the unit {unit} is not one of its members")
+    trailer = attribution()                          # refused before the slow check when not set
     rc, counts = cmd_check(unit, members, records, work, fx)
     if rc:
         print("not committed: the check failed")
@@ -230,7 +237,7 @@ def cmd_commit(unit: str, members: list[str], n: int, total: int, summary: str, 
     paths = [p.relative_to(repo).as_posix() for f in members for p in member_files(records, f) if p.is_file()]
     msg = (f"rebuild_info/records: 第 1 階段全集逐筆歸類 {n}/{total}{'（依類別定義重看）' if redo else ''}——{unit}"
            f"（{len(members)} 個函式、{counts['records']} 筆紀錄、待決 {counts['pending']} 筆）：{summary.strip()}\n\n"
-           f"{TRAILER}: {unit}\n{ATTRIBUTION}\n")
+           f"{TRAILER}: {unit}\n{trailer}\n")
     with commit_lock(work / "commit.lock"):
         if redo and unit not in committed_units(repo):
             print(f"{unit} is not committed yet: --redo is only for a committed unit")

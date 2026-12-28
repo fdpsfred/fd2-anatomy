@@ -1181,7 +1181,7 @@ def resolve_build(spec: str, label: str = "") -> Build:
         if proc.returncode != 0:
             raise CompareError("no merge-base of HEAD and %s: %s" % (branch, proc.stderr.strip()))
         sha = proc.stdout.strip()
-        d = shared_cache.mainline_build(sha)
+        d = commit_build(sha)
         return Build(d / "FD2.EXE", d / "fd2.map", label or "base %s (%s)" % (sha[:8], branch))
     p = Path(spec)
     if p.is_dir():
@@ -1193,8 +1193,15 @@ def resolve_build(spec: str, label: str = "") -> Build:
         sha = shared_cache.resolve_commit(spec)
     except RuntimeError as e:
         raise CompareError("%s is neither a build directory nor a commit: %s" % (spec, e))
-    d = shared_cache.mainline_build(sha)
+    d = commit_build(sha)
     return Build(d / "FD2.EXE", d / "fd2.map", label or "commit %s" % sha[:8])
+
+
+def commit_build(sha: str) -> Path:
+    try:
+        return shared_cache.mainline_build(sha)
+    except RuntimeError as e:
+        raise CompareError("no build of commit %s: %s" % (sha[:8], e))
 
 
 def affected_functions(result: dict) -> set:

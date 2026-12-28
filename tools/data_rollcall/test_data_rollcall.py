@@ -30,6 +30,7 @@ import subprocess
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
 import shared_cache  # noqa: E402  (where the real game files are)
@@ -976,6 +977,22 @@ class Guards(unittest.TestCase):
     def test_output_outside_workspace(self):
         with self.assertRaises(ValueError):
             D.collect_fresh(D.REPO / "tools")
+
+    def test_facts_of_a_ghidra_ahead_by_a_rename_get_the_old_name_back(self):
+        """In a worktree without the main checkout's newest rename, DataFacts.java's names are put
+        back like those of the roll call's own facts."""
+        out = D.WORKSPACE / "data_rollcall" / "test_rename"
+
+        def run_facts(directory):
+            directory.mkdir(parents=True)
+            (directory / "refs.tsv").write_text("addr\tfunc\n00010000\tfd2_new\n", encoding="utf-8")
+            return "facts"
+        with mock.patch.object(D.rollcall, "collect_fresh", return_value=([], "e", "f")), \
+                mock.patch.object(D.de, "run_facts", side_effect=run_facts), \
+                mock.patch.object(D.rollcall.rename_log, "behind", return_value=[("fd2_old", "fd2_new")]):
+            D.collect_fresh(out)
+        self.assertIn("\tfd2_old\n", (out / "facts" / "refs.tsv").read_text(encoding="utf-8"))
+        shutil.rmtree(out)
 
 
 if __name__ == "__main__":
