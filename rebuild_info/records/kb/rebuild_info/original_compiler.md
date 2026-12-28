@@ -333,13 +333,13 @@ commit：54f0aa113
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 兩個編譯器結果相同 | repo tools/compiler_id/fpmodel.py；commit 160bcf878 | 保留 |  |
+| 兩個編譯器結果相同 | run `python tools/compiler_id/fpmodel.py options`，exit 0：含浮點運算的目的檔，WCC386 與 WPP386 在四種選項下的引用與程式庫都相同；repo tools/compiler_id/fpmodel.py | 保留 |  |
 
 ## L272-277 6:9db2c48d8f0e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 四列 | repo tools/compiler_id/fpmodel.py；run 讀 fpmodel.py options 的目的檔，逐列相符；commit 160bcf878 | 保留 |  |
+| 四列 | run `python tools/compiler_id/fpmodel.py options`，exit 0，逐列相符；run 讀它的目的檔，指令逐列相符；repo tools/compiler_id/fpmodel.py | 保留 |  |
 
 ## L279-280 2:8f6642bc427e
 
@@ -635,7 +635,7 @@ commit：54f0aa113
 | --- | --- | --- | --- |
 | 上表由 `units.py clusters` 列出 | run `python tools/compiler_id/units.py clusters`，各段的範圍與處數、228 個函式、時序敏感 34 個都與本文相同；repo tools/compiler_id/units.py | 保留 |  |
 | 沒有填充 byte 不能當依據 | run 檢查 0x10010～0x360FE，每個 byte 都屬於某個函式；run 讀 64 個目的檔，_TEXT 都是 byte 對齊 | 修改 | 原來把沒有填充列為依據；分開編譯的重建版同樣沒有填充 |
-| 合成一個編譯單位的實測 | commit 5d269dd3b；ghidra 0x219A8 fd2_play_rising_pre_cast_effect；run 原版這個函式是 79 條、以 JMP 結束 | 保留 |  |
+| 合成一個編譯單位的實測 | run `python tools/compiler_id/units.py probe rsrc/rsrc.c spell/spellcin.c fd2_play_rising_pre_cast_effect`，exit 0：單獨 85 條、合併 79 條、原版 79 條，合併與原版都以 JMP 結束；ghidra 0x219A8 fd2_play_rising_pre_cast_effect | 保留 |  |
 
 ## L533-533 1:cc344641b3cd
 
