@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """
-build_test.py - FD2 emit pipeline build+test gate (single source of truth).
+build_test.py - the unit test gate: build and run the unit tests.
 
 Runs the DOSBox-X compile + link + run of src/ + tests/ and prints a structured
-JSON verdict. Used by the emit workflow's Emitter/Reviewer.
+JSON verdict.
 
 IMPORTANT (per project owner): there is NO DOSBox-X stale-cache problem and NO
 DPMI-OOM problem. Earlier "two-stage session / copy-delete-rename / sleep"
 workarounds were misdiagnoses; the real cause was reading output before the
-DOSBox-X compile+run had finished. The ONLY correct completion signal is the
-appearance of tests/OUT/DONE.TXT. This script: clean -> launch -> poll DONE.TXT
-until it appears (generous timeout) -> parse BUILD.OUT + TEST.OUT.
+DOSBox-X compile+run had finished. A finished run leaves tests/OUT/DONE.TXT. This
+script: clean -> launch -> poll until DONE.TXT appears, DOSBox-X exits, the test
+heartbeat stalls or --timeout passes -> parse BUILD.OUT + TEST.OUT.
 
 v1: always does a clean FULL rebuild (deletes tests/OUT/* first) for maximum
 determinism. --changed is recorded for a future incremental mode but ignored
@@ -23,9 +23,9 @@ THIS checkout's REPO_ROOT so a git worktree builds its own src/tests tree.
 
 Usage:
     python tools/code_emit/build_test.py [--changed "src/gfx/blit.c,tests/testgfx.c"]
-                                    [--timeout 300] [--poll 5]
-Exit code: 0 if the run completed (DONE.TXT seen), 2 on timeout. The pass/fail
-verdict is in the JSON (gate_pass / build_ok), not the exit code.
+                                    [--timeout 300] [--poll 2] [--hang-stall 20] [--only SUBSTRING]
+Exit code: 0 if DONE.TXT was written, 2 if not (hang, abort, timeout), 1 if it refused to
+start. The pass/fail verdict is in the JSON (gate_pass / build_ok), not the exit code.
 """
 import argparse
 import contextlib
