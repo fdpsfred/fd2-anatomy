@@ -39,6 +39,7 @@ OPTIONS = ["", "-fpi", "-fpi87", "-fpc"]
 SOURCES = ["fpcode", "fpdata", "fpnone"]    # arithmetic, a variable only, no floating point
 _FILE = re.compile(r"^file E:\\out\\obj\\(\S+)\.obj$", re.M | re.I)
 _LIBRARY = re.compile(r"^library (\S+)$", re.M)
+_REFERENCE = re.compile(r"^reference (\S+)$", re.M)
 
 
 @dataclass
@@ -62,7 +63,8 @@ def _link_file(build) -> str:
 
 def library_order(build) -> list:
     """[Pulled] in the order wlink pulls the library modules in: the undefined symbols are
-    resolved in the order the objects name them, and those of a pulled module come last."""
+    resolved in the order they are named: the `reference` directives of the directive file, then
+    the objects, and those of a pulled module come last."""
     text = _link_file(build)
     drives = {"D:": build_fd2.WATCOM, "F:": build_fd2.LIBS}
     where = []
@@ -74,7 +76,8 @@ def library_order(build) -> list:
         where.append(names)
     objs = [(o.lower(), omf.parse(Path(build) / "out" / "obj" / (o + ".obj"))) for o in _FILE.findall(text)]
     defined = {s for _, o in objs for _, _, s in o.publics}
-    waiting = deque((s, name) for name, o in objs for s in o.externs[1:])
+    waiting = deque((s, "fd2.lnk") for s in _REFERENCE.findall(text))
+    waiting.extend((s, name) for name, o in objs for s in o.externs[1:])
     out = []
     while waiting:
         s, by = waiting.popleft()
