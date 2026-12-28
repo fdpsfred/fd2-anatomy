@@ -1,22 +1,22 @@
 # tests/asm_align — 組語逐條比對關卡的判斷者紀錄
 
-`tools/asm_align/` 每次建置都讀這三份檔（判定方式見 [`tools/asm_align/_index.md`](../../tools/asm_align/_index.md)）。內容是判斷者讀 asm 後的決定，工具不會自己新增或修改。三份都是 UTF-8、TAB 分隔；`#` 開頭的行與空行忽略，第一個其他行是表頭；任何一列不合格式，整份拒絕、建置失敗。
+`tools/asm_align/` 的關卡在正式建置與 replay 建置連結成功後讀這三份檔（判定方式與不跑關卡的建置見 [`tools/asm_align/_index.md`](../../tools/asm_align/_index.md)）。內容是判斷者讀 asm 後的決定，工具不會自己新增或修改。三份都是 UTF-8、TAB 分隔；`#` 開頭的行與空行忽略，第一個其他行是表頭；任何一列不合格式，整份拒絕、建置失敗。
 
 | 檔案 | 內容 |
 | --- | --- |
-| `functions.tsv` | 函式名單：哪些函式是要逐條比對原版的組語版，以及重建版刻意不帶堆疊探測、但不是組語版的函式 |
-| `flow_exceptions.tsv` | 版面差異例外紀錄：組語版執行序列與原版相同、但版面不同的每一處 |
+| `functions.tsv` | 函式名單：哪些函式是要逐條比對原版的組語版，以及重建版刻意不帶堆疊探測、但不是組語版的函式。`tools/func_io/`、`tools/rewrite_run/plan.py`、`tools/compiler_id/noprobe.py` 與 `tools/src_ghidra_refine/proto_asmalign_build.py` 也由它的 `asm` 列得知哪些函式有組語版 |
+| `flow_exceptions.tsv` | 版面差異例外紀錄：組語版執行序列與原版相同、但版面不同的每一處。`tools/timing/` 也讀其中的 `tailmerge` 列 |
 | `noreturn.tsv` | 不會返回名單：永遠不會返回呼叫者的函式，走訪在呼叫它們的 `CALL` 結束 |
 
 ## functions.tsv
 
 欄位：`func`、`kind`、`reason`。
 
-- `kind` 是 `asm`（src/ 的預設編譯是整個本體內嵌組語，走訪比對原版）或 `not_asm`（重建版沒有堆疊探測，但不是組語版，不走訪）。
+- `kind` 是 `asm`（src/ 的預設編譯是組語版，走訪比對原版）或 `not_asm`（重建版沒有堆疊探測，但不是組語版，不走訪）。
 - `reason` 必填：`asm` 寫組語版在 src/ 的位置；`not_asm` 寫重建版為什麼不帶探測。
 - 同一函式只能出現一次。
 
-名單目前只有 `asm` 列，是 src/ 中預設編譯組語版的函式；沒有 `not_asm` 列。
+名單目前只有 `asm` 列，沒有 `not_asm` 列。組語版的整個本體都是內嵌組語，唯一的例外是 `fd2_noop_ret_pad`：原版本體只有一條 `RET`，src/ 寫成關掉堆疊探測的空函式，編譯結果同樣是一條 `RET`。
 
 ## flow_exceptions.tsv
 
@@ -28,13 +28,15 @@
 | `side` | `JMP` 在哪一邊：`rebuild` 或 `orig` | bytes 在哪一邊 |
 | `offset` | `JMP` 位址減該邊函式入口，帶正負號的小寫十六進位（`+12`、`-4`） | 第一個 byte 減入口，同左格式 |
 | `length` | `JMP` 的長度（十進位） | byte 數（十進位） |
-| `detail` | `JMP` 目標，寫成該邊符號表的 `<符號>+<十六進位位移>` | 那些 bytes 的十六進位 |
+| `detail` | `JMP` 目標，寫成該邊符號表的 `<符號>+<十六進位位移>`，正好在符號上時只寫 `<符號>` | 那些 bytes 的十六進位，小寫、不加空格 |
 | `reason` | 必填：讀 asm 確認執行序列與行為相同的理由 | 同左 |
 
-- 關卡報告的 `UNRECORDED` 行，前六欄就是要寫進來的值。
+- 關卡報告的 `UNRECORDED` 行，在 `UNRECORDED` 之後、行末括號說明之前的六個 TAB 分隔欄位就是要寫進來的前六欄，`reason` 由判斷者寫。
+- 前六欄完全相同的列只能出現一次。
 - 一列對不上這次建置的任何差異就是過期，建置失敗；改動 src/ 讓差異消失時要一併刪掉那一列。
-- `tailmerge` 列也是逐次呼叫計數關卡的紀錄：計數規格以 `tailmerge <函式>` 套用，那條 `JMP` 不計入計數（`tools/timing/exceptions.md`「組語版的尾段合併」）。
-- 走訪的範圍到 map 中的下一個符號為止，並在所屬模組程式碼段的結尾截斷（`tools/asm_align/_index.md`「重建版」），所以模組最後一個函式之後的對齊填充與下一個模組開頭的 bytes 不屬於它、不必記錄。寫法範例見 `tools/asm_align/testdata/`（試做組語版建置的兩份紀錄）。
+- `tailmerge` 列也是逐次呼叫計數的紀錄：計數規格以 `tailmerge <函式>` 套用，那條 `JMP` 不計入計數（[`tools/timing/exceptions.md`](../../tools/timing/exceptions.md#組語版的尾段合併)「組語版的尾段合併」）。
+- `unreached` 只看函式自己的範圍：重建版在所屬模組程式碼段的結尾截斷，所以模組最後一個函式之後的對齊填充不必記錄。兩邊的範圍怎麼決定見 [`tools/asm_align/_index.md`](../../tools/asm_align/_index.md#兩邊)「兩邊」。
+- 寫法範例見 `tools/asm_align/testdata/` 的 `flow_exceptions_asm.tsv` 與 `flow_exceptions_merge.tsv`（試做組語版建置的兩份紀錄）。
 
 ## noreturn.tsv
 
