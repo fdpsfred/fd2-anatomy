@@ -37,7 +37,7 @@ Reported, and exit 1 when there is any:
   of stage 2 requires);
 - '## 紀錄對應' tables that are not tables of the three columns.
 
-What each roll-call check does with a transcribed record is in tools/rollcall/_index.md.
+What each roll-call check does with a transcribed record is in tools/rollcall/checks.md.
 
 --settled is the state the records are kept in after the transcription: besides the above it
 fails on a claimed record whose target is not the claimed writing, and on a record of a vocabulary

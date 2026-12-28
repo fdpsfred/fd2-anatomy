@@ -6,9 +6,9 @@
                                             [--also U2[,U3]]
     python tools/data_design/unit.py done
 
-The workflow hands a unit (tools/data_design/plan.py) to a designer, a reviewer and then the single
-applier. This tool never decides anything of a record, a header or Ghidra's analysis; it converts
-the format of what a judge wrote, checks it and commits it:
+A unit (tools/data_design/plan.py) is designed by a judge, reviewed by another one and then applied
+to src/ and Ghidra. This tool never decides anything of a record, a header or Ghidra's analysis; it
+converts the format of what a judge wrote, checks it and commits it:
 
 - expand: rewrites the '## 紀錄對應' section of the unit's record from its decision tables
   ('## 決定' and '## 個別決定', tools/data_design/decisions.py) over the unit's candidates (plan's
@@ -20,7 +20,7 @@ the format of what a judge wrote, checks it and commits it:
   Reported are the failures that name the unit's files. A record with decision tables must hold
   their expansion as its '## 紀錄對應' section, and they must cover every required candidate. Every
   released row ('-') must begin its note with its destination: '→ <unit>' (a unit of plan's
-  units.tsv, not this one) or '→ new:<name>' (a unit proposed to the orchestrator).
+  units.tsv, not this one) or '→ new:<name>' (a proposed new unit).
   --stage design checks the record without
   its review and without requiring the identifiers of its src/ writings in the headers (applying the
   design adds them), while it is designed and reviewed; --stage final (the default) also requires the
@@ -29,9 +29,9 @@ the format of what a judge wrote, checks it and commits it:
   (the transcription dry run, tools/data_design/transcribe.py), and that no item of the unit's Ghidra rows (plan's ghidra.tsv: the labels, unnamed
   addresses, unsupported references and defects in its ranges or on its keys) is still without a
   place (the data roll-call's destinations and defects, not its messages).
-- commit: when the unit is already committed (a retried applier), prints its commit and commits
-  nothing (exit 0). Otherwise the final check; then, under a lock shared by every agent of the
-  workflow, save FD2.LE (Ghidra MCP save_program), refuse when a dry run of ghidra_apply.py
+- commit: when the unit is already committed (a retry), prints its commit and commits
+  nothing (exit 0). Otherwise the final check; then, under a lock shared by every process
+  committing a unit, save FD2.LE (Ghidra MCP save_program), refuse when a dry run of ghidra_apply.py
   (--hand-done) against HEAD still reports a change (an applied change lost to a concurrent
   rolled-back transaction), export the Ghidra snapshot into
   ghidra_snapshot/ (tools/ghidra_snapshot/), refuse when the snapshot holds an error bookmark, and
@@ -96,7 +96,6 @@ SNAPSHOT_SCRIPT = REPO / "tools" / "ghidra_snapshot" / "ExportGhidraSnapshot.jav
 STATE_SCRIPT = Path(__file__).resolve().parent / "GhidraState.java"
 STATE_LINE = re.compile(r"^state changed=(true|false) mod=(\d+) saved=(\d+) ident=(\d+-\d+)", re.M)
 DIGEST_LINE = re.compile(r"^digest ([0-9a-f]{64}) refs=(\d+) equates=(\d+)", re.M)
-STATE_FILE = WORK / "ghidra_state.txt"   # HEAD and the digest of Ghidra's references and equates there
 COLLECT_WAIT = 3600      # seconds a check waits for another check's collection
 
 
@@ -197,7 +196,7 @@ def plan_units(plan: Path) -> set[str]:
 
 def release_failures(unit: str, text: str, units: set[str]) -> list[str]:
     """The released rows of the record whose note does not begin with a destination: '→ <unit>',
-    a unit of the list other than this one, or '→ new:<name>', a unit proposed to the orchestrator."""
+    a unit of the list other than this one, or '→ new:<name>', a proposed new unit."""
     out = []
     for k, src, note in DEC.claim_rows(text, f"data/{unit}.md", []):
         if src != dr.RELEASE:
@@ -256,27 +255,6 @@ def ghidra_state(digest: bool = False) -> dict:
     return out
 
 
-def head_commit(repo: Path = REPO) -> str:
-    return git("rev-parse", "HEAD", repo=repo).stdout.strip()
-
-
-def recorded_state(path: Path = None) -> tuple[str, str] | None:
-    """(HEAD, digest) last recorded: the digest of Ghidra's references and equates in the state that
-    commit describes (written by unit.py commit after it committed, and by apply.py begin after it
-    found Ghidra equal to HEAD's snapshot)."""
-    path = path or STATE_FILE
-    if not path.is_file():
-        return None
-    parts = path.read_text(encoding="utf-8").split()
-    return (parts[0], parts[1]) if len(parts) == 2 else None
-
-
-def record_state(head: str, digest: str, path: Path = None) -> None:
-    path = path or STATE_FILE
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(f"{head} {digest}\n", encoding="utf-8")
-
-
 def state_key(s: dict) -> str:
     """Equal keys mean equal analysis state: the saved file when nothing is unsaved, otherwise this
     open program object at this modification number."""
@@ -286,7 +264,7 @@ def state_key(s: dict) -> str:
 def facts_for(dst: Path, work: Path = WORK) -> "dr.Facts":
     """The data roll-call facts of Ghidra's current state, copied into dst and loaded there (loading
     writes evidence files next to the facts, so every check loads its own copy). The collection runs
-    under a lock shared by every check of the workflow (one collection at a time keeps Ghidra's heap
+    under a lock shared by every check (one collection at a time keeps Ghidra's heap
     in bounds) and is reused while Ghidra's state key stays the same; a collection during which the
     state changed is thrown away and repeated."""
     cache = work / "facts_cache"
@@ -412,8 +390,8 @@ def error_bookmarks(snapshot: Path) -> list[str]:
 def unapplied(unit: str, base: str = "HEAD", repo: Path = REPO) -> list[str]:
     """What ghidra_apply.py still would change in Ghidra for the unit against base (a dry run, with
     the record's manual items taken as done), or why it cannot tell; empty when Ghidra is in the
-    unit's target state. A change the applier saw applied can be gone: Ghidra merges concurrent
-    transactions, and one rolled back by another client (a dry run) takes the applier's with it."""
+    unit's target state. A change seen applied can be gone: Ghidra merges concurrent
+    transactions, and one rolled back by another client (a dry run) takes that change with it."""
     import ghidra_apply as G
     with contextlib.redirect_stdout(io.StringIO()):
         rc, plan, outcome = G.run_unit(unit, base, True, WORK / "ghidra_apply_verify", repo, hand_done=True)
@@ -459,8 +437,8 @@ def committed_units(repo: Path = REPO) -> list[str]:
 def cmd_commit(unit: str, n: int, total: int, summary: str, plan: Path, work: Path = WORK,
                repo: Path = REPO, export: bool = True, f: "dr.Facts | None" = None, redo: str = "",
                also: "tuple[str, ...] | list[str]" = ()) -> int:
-    """export: save FD2.LE, export the snapshot and record the state (False in tests); f: as for
-    cmd_check; redo: the unit's commit that a revision after a consistency judge's verdict starts
+    """export: save FD2.LE and export the snapshot (False in tests); f: as for
+    cmd_check; redo: the unit's commit that a later revision starts
     from (the unit is committed again; once its latest commit is another one, the revision is
     committed and a retry reports it); also: as for cmd_check, and their files go into the commit."""
     if not summary.strip() or "\n" in summary:
@@ -471,12 +449,12 @@ def cmd_commit(unit: str, n: int, total: int, summary: str, plan: Path, work: Pa
     if redo and unit not in done:
         raise SystemExit(f"--redo: {unit} is not committed yet")
     if redo and not (done[unit].startswith(redo) or redo.startswith(done[unit])):
-        # a retried applier of a revision whose commit went through
+        # a retry of a revision whose commit went through
         print(f"{unit} was revised in {done[unit]} (after {redo})")
         print(f"committed {done[unit]}: {unit} (earlier)")
         return 0
     if unit in done and not redo:
-        # a retried applier whose earlier commit went through: report it, commit nothing
+        # a retry whose earlier commit went through: report it, commit nothing
         print(f"{unit} is already committed in {done[unit]}")
         print(f"committed {done[unit]}: {unit} (earlier)")
         return 0
@@ -511,9 +489,6 @@ def cmd_commit(unit: str, n: int, total: int, summary: str, plan: Path, work: Pa
         head = git("rev-parse", "--short", "HEAD", repo=repo).stdout.strip()
         changed = git("show", "--name-only", "--format=", "HEAD", repo=repo).stdout.split()
         left = git("status", "--porcelain", "--", *paths, repo=repo).stdout.strip()
-        if export:
-            # the references and equates of the state this commit describes (apply.py begin checks them)
-            record_state(head_commit(repo), ghidra_state(digest=True)["digest"])
     print(f"committed {head}: {unit} {n}/{total}, {len(changed)} changed files")
     if left:
         # the commit went through; what still differs was written during it (it is not this unit's)
@@ -530,8 +505,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--total", type=int)
     ap.add_argument("--summary", default="")
     ap.add_argument("--redo", default="", metavar="COMMIT",
-                    help="commit: the unit was revised after a consistency judge's verdict, starting from its "
-                         "commit COMMIT (the unit's commit in the plan)")
+                    help="commit: the unit was revised after it was committed, starting from its commit "
+                         "COMMIT (listed by done)")
     ap.add_argument("--plan", type=Path, default=PLAN, help="plan.py's output directory")
     ap.add_argument("--also", action="append", default=[], metavar="UNIT[,UNIT]",
                     help="check, commit: another unit's committed record that this unit's apply list edits "

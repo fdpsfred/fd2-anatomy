@@ -1,12 +1,12 @@
-"""Plan one run of the data-object design workflow: each unit's candidate evidence and the order.
+"""The candidate evidence of every data-object design unit, and what no unit covers.
 
-    python tools/data_design/plan.py --units UNITS.tsv [--only U1,U2] [--out DIR]
+    python tools/data_design/plan.py --units UNITS.tsv [--out DIR]
 
-Run before every launch (and every relaunch) of tools/data_design/design.wf.js, with Ghidra open
-(FD2.LE, Ghidra MCP on 127.0.0.1:8089). A unit is one data object (a struct type, a global or a
-table, a group of constants) or a batch of scattered Ghidra labels; the orchestrator lists the units
-in UNITS.tsv (columns `unit seeds followups note`). Seeds say where a unit's evidence
-lies; they are facts to search by, never a decision:
+Run before unit.py expand, check or commit, which read its output, with Ghidra open (FD2.LE, Ghidra
+MCP on 127.0.0.1:8089). A unit is one data object (a struct type, a global or a table, a group of
+constants) or a batch of scattered Ghidra labels; UNITS.tsv lists the units (columns
+`unit seeds followups note`). Seeds say where a unit's evidence lies; they are facts to search by,
+never a decision:
 
   struct:<type>        records whose stage-1 target names <type> in backticks; immediates whose use
                        is a field of <type> as the decompiler types it (m:f:<type>.)
@@ -48,8 +48,7 @@ Into the emptied output directory (default workspace/data_design/plan/, inside w
                                 unit's ranges or on its candidate keys
   units/<unit>/fields.tsv       for struct seeds: offset count classes keys -- the offsets written
                                 as "<type> +0x.." in the candidates' stage-1 targets (a reading aid)
-  units/<unit>/followups.tsv    n text -- the stage-1 follow-ups the orchestrator assigned
-  units.wf.js                   the workflow data: {total, dir, done, done_commits, units}
+  units/<unit>/followups.tsv    n text -- the stage-1 follow-ups the unit list assigns to it
   units.tsv                     n unit committed -- every unit of the list (unit.py checks the
                                 destinations of released keys against it)
   followup_suggestions.tsv      n units why text -- for every follow-up of ticket 32 that no unit
@@ -63,15 +62,14 @@ Into the emptied output directory (default workspace/data_design/plan/, inside w
 
 A committed unit (trailer Data-Object) that is not in UNITS.tsv stops the plan, unless a later
 commit deleted its record. Every follow-up of
-ticket 32 in .scratch/.../phase1_followups.tsv that no unit lists is printed (the orchestrator
-assigns each one). Nothing here judges, claims or designs anything.
+ticket 32 in .scratch/.../phase1_followups.tsv that no unit lists is printed (assign
+each one in the unit list). Nothing here judges, claims or designs anything.
 """
 from __future__ import annotations
 
 import argparse
 import bisect
 import collections
-import json
 import re
 import shutil
 import sys
@@ -109,7 +107,6 @@ KEYS_DIR = "data_unit_keys"
 KEY_COLS = ("key", "from", "note")
 UNCOVERED_REC_COLS = ("key", "func", "class", "target", "subject")
 UNCOVERED_GH_COLS = ("kind", "addr", "label", "place", "detail")
-REVIEW_PASSED = re.compile(r"^審核結果：通過\s*$", re.M)
 OPEN_ITEMS = "open_items.tsv"
 OPEN_COLS = ("kind", "addr", "label")
 UNITS_FILE = "units.tsv"
@@ -145,13 +142,12 @@ def read_units(path: Path) -> list[dict]:
     return out
 
 
-def read_key_lists(units_file: Path, units: list[dict], recs: dict[str, dict],
-                   keys_dir: Path | None = None) -> dict[str, dict[str, str]]:
+def read_key_lists(units_file: Path, units: list[dict], recs: dict[str, dict]) -> dict[str, dict[str, str]]:
     """unit -> {key: where it came from}: the key lists data_unit_keys/<unit>.tsv next to the unit
-    list (keys_dir: another directory holding them; columns key from note: a key released by a
-    committed record, or one a follow-up names, assigned to this unit). A list for no unit, an
+    list (columns key from note: a key released by a committed record, or one a follow-up names,
+    assigned to this unit). A list for no unit, an
     unknown key or a key in two lists stops the plan."""
-    d = keys_dir or units_file.parent / KEYS_DIR
+    d = units_file.parent / KEYS_DIR
     names = {u["unit"] for u in units}
     out: dict[str, dict[str, str]] = {}
     owner: dict[str, str] = {}
@@ -397,7 +393,7 @@ def followup_suggestions(units: list[dict], unassigned: list[int], fu_rows: dict
     """For every unassigned follow-up: the units whose default-space ranges hold an address its
     text names (0x followed by 4 to 8 hex digits) or the address of a data_fd2_ name it names, or
     whose name: seed is that name. Addresses in the blocks holding instructions (code) are the asm
-    a follow-up cites, not data, and suggest nothing. A suggestion; the orchestrator assigns."""
+    a follow-up cites, not data, and suggest nothing. A suggestion only."""
     addr_of: dict[str, int] = {}
     for r in labels:
         if "::" not in r["addr"]:
@@ -462,14 +458,10 @@ def released_pairs(rec_dir: Path) -> set[tuple[str, str]]:
     return {(c.file[len("data/"):-len(".md")], c.key) for c in dr.read_claims(rec_dir, []) if c.src == dr.RELEASE}
 
 
-def plan(units_file: Path, out: Path, only: list[str] | None = None, keys_dir: Path | None = None) -> dict:
-    """keys_dir: the key lists, when they are not next to units_file (a draft of the unit list)."""
+def plan(units_file: Path, out: Path) -> dict:
     out = dr.de.inside_workspace(out)
     units = read_units(units_file)
     names = {u["unit"] for u in units}
-    for o in only or []:
-        if o not in names:
-            raise SystemExit(f"--only: {o} is not a unit of {units_file}")
     done = U.committed_units(REPO)
     # a committed unit whose record a later commit deleted is retired with its data object (the
     # code it designed left src/): it is in no unit list any more
@@ -484,7 +476,7 @@ def plan(units_file: Path, out: Path, only: list[str] | None = None, keys_dir: P
     released = released_pairs(rec_copy)
     dr.write_all(res, f, out / "facts")               # the data evidence the judges read (facts/data_evidence/)
     recs = res.rres.recs
-    key_lists = read_key_lists(units_file, units, recs, keys_dir)
+    key_lists = read_key_lists(units_file, units, recs)
     fu_rows = {int(r["n"]): r for r in R.universe.read_tsv(FOLLOWUPS)}
     mine = {n for n, r in fu_rows.items() if "32" in r["tickets"].split(",")}
     assigned = set()
@@ -527,13 +519,12 @@ def plan(units_file: Path, out: Path, only: list[str] | None = None, keys_dir: P
         u["counts"] = {"records": len(rows), "required": sum(1 for r in rows if r["required"] == "yes"),
                        "ghidra": len(gh), "open": sum(1 for x in gh if x["_open"]),
                        "followups": len(u["followups"])}
-        u["stage"] = stage_of(u["unit"])
     unassigned = sorted(mine - assigned)
     suggestions = followup_suggestions(units, unassigned, fu_rows, f.df["labels"], code_blocks(f))
     R.write_tsv(suggestions, SUGGEST_COLS, out / "followup_suggestions.tsv")
     R.write_tsv([{"n": str(u["n"]), "unit": u["unit"], "committed": "yes" if u["unit"] in done else "no"}
                  for u in units], UNITS_COLS, out / UNITS_FILE)
-    # what no unit covers yet: the orchestrator gives each a unit (or a key list)
+    # what no unit covers yet: each needs a unit (or a key list)
     unc_rec = [{"key": k, "func": r["_func"], "class": r["class"], "target": r["target"],
                 "subject": f.fx.imm.get(k, {}).get("subject", "")}
                for k, r in sorted(recs.items(), key=lambda kv: (kv[1]["_func"], kv[0]))
@@ -550,38 +541,18 @@ def plan(units_file: Path, out: Path, only: list[str] | None = None, keys_dir: P
              if a not in typed and n not in names
              and not any(sp == "" and lo <= int(a, 16) < hi for sp, lo, hi in spans)]
     R.write_tsv(unc_g, ("name", "addr"), out / "uncovered_uint32.tsv")
-    pick = [u for u in units if not only or u["unit"] in only]
-    data = {"total": len(units), "dir": (out / "units").relative_to(REPO).as_posix(), "done": done,
-            "done_commits": U.committed(),
-            "units": [{k: u[k] for k in ("n", "unit", "seeds", "counts", "note", "stage")} for u in pick]}
-    js = ("export const meta = { name: 'data-design-plan', description: "
-          "'Units of the stage-2 data-object design (written by tools/data_design/plan.py)' }\n"
-          f"return {json.dumps(data, ensure_ascii=False)}\n")
-    (out / "units.wf.js").write_text(js, encoding="utf-8", newline="\n")
-    return {**data, "unassigned_followups": unassigned, "units_all": units, "suggestions": suggestions,
+    return {"units": units, "done": done, "unassigned_followups": unassigned, "suggestions": suggestions,
             "uncovered": {"records": len(unc_rec), "ghidra": len(unc_gh), "uint32": len(unc_g)}}
-
-
-def stage_of(unit: str) -> str:
-    """Where the unit's record in the working tree stands: reviewed (it carries '審核結果：通過'; the
-    workflow sends it straight to the applier), started (a designer wrote part of it; the next one
-    continues it) or new."""
-    p = dr.RECORDS / "data" / f"{unit}.md"
-    if not p.is_file():
-        return "new"
-    return "reviewed" if REVIEW_PASSED.search(p.read_text(encoding="utf-8")) else "started"
 
 
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--units", type=Path, required=True, help="the orchestrator's unit list (unit seeds followups note)")
-    ap.add_argument("--only", default="", help="comma-separated units to put in units.wf.js (the others are still planned)")
+    ap.add_argument("--units", type=Path, required=True, help="the unit list (unit seeds followups note)")
     ap.add_argument("--out", type=Path, default=WORK)
     a = ap.parse_args(argv)
-    only = [x for x in a.only.split(",") if x]
-    d = plan(a.units.resolve(), a.out, only)
+    d = plan(a.units.resolve(), a.out)
     over = []
-    for u in d["units_all"]:
+    for u in d["units"]:
         c = u["counts"]
         print(f"{u['n']:4} {u['unit']}: records {c['records']} (required {c['required']}), ghidra {c['ghidra']} "
               f"(without a place {c['open']}), follow-ups {c['followups']}{'  [committed]' if u['unit'] in d['done'] else ''}")
@@ -600,7 +571,7 @@ def main(argv: list[str]) -> int:
     c = d["uncovered"]
     print(f"not covered by any unit: required records {c['records']} (uncovered_records.tsv), "
           f"open Ghidra items {c['ghidra']} (uncovered_ghidra.tsv), uint32 globals {c['uint32']} (uncovered_uint32.tsv)")
-    print(f"wrote {(a.out.resolve() / 'units.wf.js')}")
+    print(f"wrote {a.out.resolve()}")
     return 0
 
 

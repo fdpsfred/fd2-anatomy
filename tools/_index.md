@@ -55,7 +55,7 @@
 | `classify_run/` | 逐筆歸類的派工 workflow，以及判斷者寫紀錄、點名與 commit 的單位工具 |
 | `rollcall/` | 點名 `rebuild_info/records/` 的逐筆歸類與函式層級紀錄是否完整、合乎規則。改過這些紀錄後用 |
 | `data_evidence/` | 每個資料項目被哪些指令、以什麼寬度與位移存取。決定全域或 struct 的型別時用 |
-| `data_design/` | 第 2 階段資料物件設計的單位、派工、套用到 src/ 與 Ghidra、一致性檢查與紀錄轉錄 |
+| `data_design/` | 資料物件紀錄的檢查、轉錄與改名，套用到 Ghidra，以及單位的檢查與 commit |
 | `data_rollcall/` | 點名 `rebuild_info/records/data/` 的紀錄與資料定義例外。改過這些紀錄後用 |
 | `kb_rollcall/` | 點名知識庫文件的核對紀錄（`rebuild_info/records/kb/`）與正文引用，並比對大型資料表、對話全文與遊戲資料。核對或改動知識庫文件後用 |
 | `cut_content/` | 刪減與未用的線索：找出遊戲檔與執行檔資料中沒有任何路徑會用到的內容，並把各種來源的線索合併、分桶、核對初判有沒有漏；檢查條目紀錄、主題檔與總表是否一致；產生條目引用的素材並檢查與條目一致 |

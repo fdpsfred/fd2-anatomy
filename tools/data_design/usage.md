@@ -48,12 +48,11 @@ python tools/data_design/renames.py [--base REV] [--write] [--out DIR]
 ## plan.py
 
 ```
-python tools/data_design/plan.py --units .scratch/src-ghidra-refine-run/data_units.tsv [--only U1,U2] [--out DIR]
+python tools/data_design/plan.py --units .scratch/src-ghidra-refine-run/data_units.tsv [--out DIR]
 ```
 
 為單位清單中的每個單位列出候選紀錄與 Ghidra 項目，約兩分鐘，預設寫到 `workspace/data_design/plan/`。使用 `unit.py` 的 `expand`、`check`、`commit` 之前要先執行它。單位清單的欄位是 `unit seeds followups note`，種子的種類（`struct:`、`name:`、`range:`、`param:`、`value:`、`rest:`）與每個輸出檔的欄位寫在 `plan.py` 開頭。
 
-- `--only` 只決定 `units.wf.js`（交給 workflow 的資料）放哪些單位，其他單位的證據仍會產生。
 - 單位清單旁的 `data_unit_keys/<單位>.tsv`（欄位 `key from note`）是逐筆指派給該單位的 key；一個 key 只能在一份清單中。
 - 已 commit 的單位若紀錄檔還在而不在單位清單中，或清單的格式有錯，就停下。
 - 印出的最後一段是還沒有任何單位涵蓋的紀錄、Ghidra 項目與 `uint32` 全域的筆數；三者都是 0 表示沒有東西要設計。
@@ -124,5 +123,4 @@ python tools/data_design/test_renames.py
 ```
 
 - 前三份需要 Ghidra 開著 FD2.LE、與 HEAD 的快照一致而且沒有未存的修改，不要同時執行；`test_renames.py` 不需要 Ghidra。
-- `test_data_design.py` 會執行正式建置，並需要 pip 套件 `mini-racer`。
 - 測試不改變 Ghidra 的內容，也不改 `rebuild_info/records/`。
