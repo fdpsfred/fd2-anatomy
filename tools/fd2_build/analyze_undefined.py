@@ -7,13 +7,11 @@ build_fd2.py). Buckets each distinct undefined symbol:
 
   vendor   -- libc / x87-math / Watcom-startup names (resolve by wiring an
               explicit CRT library into fd2.lnk; NOT a src/ gap)
-  data     -- data_fd2_* game globals               -> Phase 1 data worklist
-  func     -- fd2_* game functions                  -> Phase 2 (or still-stub fns)
-  other    -- plain-named game globals/functions     -> investigate (name-pattern
-              missed by the data_fd2_-only reconcile)
+  data     -- data_fd2_* game globals               -> data missing from src/
+  func     -- fd2_* game functions                  -> functions missing from src/
+  other    -- plain-named game globals/functions     -> investigate
 
-Cross-checks the data bucket against workspace/data_emit/worklist.tsv. Writes
-workspace/fd2_build/game_worklist.tsv (non-vendor symbols + referencing objs).
+Writes workspace/fd2_build/game_worklist.tsv (non-vendor symbols + referencing objs).
 """
 import io, os, sys
 
@@ -21,7 +19,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_fd2  # noqa: E402  (the reader of the linker's lines)
 RAW = os.path.join(ROOT, "workspace", "fd2_build", "exe", "out", "build.out")
-WORKLIST = os.path.join(ROOT, "workspace", "data_emit", "worklist.tsv")
 OUT = os.path.join(ROOT, "workspace", "fd2_build", "game_worklist.tsv")
 
 # libc names the Miles AIL lib + math lib pull from CLIB3S (vendor wiring, not a src gap)
@@ -59,27 +56,12 @@ def main():
     crt = [s for s in game if s.startswith(("crt_", "AIL_"))]
     other = [s for s in game if s not in set(data) | set(func) | set(crt)]
 
-    # cross-check data bucket vs the reconcile worklist
-    wl_fake, wl_real = set(), set()
-    if os.path.exists(WORKLIST):
-        with io.open(WORKLIST, encoding="utf-8") as f:
-            f.readline()
-            for ln in f:
-                p = ln.rstrip("\n").split("\t")
-                if len(p) >= 8:
-                    (wl_fake if p[7] == "fake_in_testglob" else wl_real if p[7] == "real_in_src" else set()).add(p[2]) if p[7] in ("fake_in_testglob", "real_in_src") else None
-    data_not_in_wl = [s for s in data if s not in wl_fake and s not in wl_real]
-
     print("=== build_fd2: %d distinct undefined symbols ===" % len(syms))
     print("  vendor (libc/math/startup) : %4d  -> wire explicit CRT lib in fd2.lnk" % len(vendor))
-    print("  data_fd2_* (DATA worklist) : %4d  -> Phase 1" % len(data))
-    print("  fd2_* functions            : %4d  -> Phase 2 / still-stub fns" % len(func))
+    print("  data_fd2_*                 : %4d  -> data missing from src/" % len(data))
+    print("  fd2_* functions            : %4d  -> functions missing from src/" % len(func))
     print("  crt_*/AIL_*                : %4d" % len(crt))
-    print("  OTHER plain-named game sym : %4d  -> investigate (reconcile missed)" % len(other))
-    print()
-    print("  data_fd2_ undefined NOT in reconcile worklist: %d" % len(data_not_in_wl))
-    for s in data_not_in_wl[:15]:
-        print("     ", s, " <-", sorted(refs[s])[:3])
+    print("  OTHER plain-named game sym : %4d  -> investigate" % len(other))
     print()
     print("--- fd2_* functions undefined (%d) ---" % len(func))
     for s in func:
