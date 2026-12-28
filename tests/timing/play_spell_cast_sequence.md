@@ -2,7 +2,7 @@
 
 `fd2_play_spell_cast_sequence(caster_idx, spell_id, target_count, target_ids)`（`src/anim/anispell.c`，原版 0x2A6BD）是時序敏感的一般 C 函式。咒殺術的施法者滑出的 11 個畫格（0x2AB54-0x2ABE9）與滑回的 8 個畫格（0x2B27A-0x2B309）彼此之間沒有任何等待，快慢完全取決於指令數。本函式其餘的畫格畫完才以 `fd2_wait_n_bios_ticks(1)` 從當時的 tick 起算等待，所以繪圖花的時間會加進畫格長度；只有最後一格（0x2B4C5）之後是釋放、重新載入資源，再等 8 個 tick（0x2B5A6）。未命中的路徑由 `play_spell_cast_sequence_miss.md` 負責。
 
-驅動：從 CH02 待命快照直接呼叫。目標清單放在 `data_fd2_battle_combat_panel_pos_pair`，這裡只借用它的空間：會用到它的只有 `fd2_animate_combat_panels_open`，這份規格不會呼叫到，本函式只經由第 4 個參數讀它。清單的內容是快照中真實的單位 12、20（敵方）與 2（我方）。
+驅動：從 CH02 待命快照直接呼叫。目標清單放在 `data_fd2_battle_combat_panel_pos_pair`，這裡只借用它的空間：遊戲中只有 `fd2_animate_combat_panels_open` 直接引用它，其他函式都從這個函式回傳的位址讀取，而這份規格不會呼叫到這個函式，本函式只經由第 4 個參數讀它。清單的內容是快照中真實的單位 12、20（敵方）與 2（我方）。
 
 - 第一次呼叫是單位 1（我方）施放法術 0；接著由敵方單位 11 施放法術 0～9 各一次，目標數輪流 1、2、3；再由單位 1 施放法術 0～8 各一次，目標數錯開。不是敵方的施法者不放法術 9：精靈表編號陣列（框架 +0xBC）只設定 0～8 項，遊戲中也只有敵方單位會用這個法術。
 - 第一次呼叫時測試緩衝區 1 全是 0，施法精靈表的前兩個 byte 是 0，走 0x2AA4C 改載攻擊姿勢表的分支；之後放入 FIGANI.DAT 第 96 筆，由 0x2AA4A 跳過改載。
@@ -22,7 +22,7 @@
 | `fd2_flash_char_hit_sprite`、`fd2_rle_blit_sprite`、`fd2_rle_blit_with_palette_remap`、`fd2_blit_rectangle`、`fd2_blit_indexed_sprite`、`fd2_play_char_intro_slide_in_anim`、`fd2_play_figani_animation_loop`、`fd2_play_palette_fade_to_black`、`fd2_play_palette_fade_in`、`fd2_restore_map_sprite_cache_from_tmp`、`fd2_composite_battle_frame` | 無 | 繪圖、調色盤淡入淡出與讀回地圖小圖快取，本函式不用它們的回傳值，也不讀它們畫出的內容 |
 | `fd2_play_sfx_with_handle`、`fd2_play_sfx_sample_from_bank` | 無 | 音效（0x2B4D7 與階段處理函式），不用回傳值 |
 
-`fd2_read_tile_attribute_at_pos`、`fd2_check_char_is_flying`、`fd2_resolve_terrain_for_aoe_targets`、`fd2_advance_rng_state`、`fd2_animate_spell_hit_cinematic`、`fd2_step_figani_pose_animation`、十個階段處理函式、炎龍術用的 `fd2_tick_sprite_animation_step` 與 `memset` 照常執行並計入。
+`fd2_read_tile_attribute_at_pos`、`fd2_check_char_is_flying`、`fd2_resolve_terrain_for_aoe_targets`、`fd2_advance_rng_state`、`fd2_animate_spell_hit_cinematic`、`fd2_step_figani_pose_animation`、十個階段處理函式、炎龍術用的 `fd2_tick_sprite_animation_step`、轟雷術用的 `__CHP`、C 函式入口的 `__CHK` 與 `memset` 照常執行並計入。
 
 | 函式 | 指紋 | 理由 |
 | --- | --- | --- |

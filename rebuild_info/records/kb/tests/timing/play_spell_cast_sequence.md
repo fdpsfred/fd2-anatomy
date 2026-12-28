@@ -14,12 +14,12 @@ commit：80db652fb
 | 最後一格之後是釋放與重新載入資源，再等 8 個 tick | ghidra 0x2B4C5-0x2B5A6 fd2_play_spell_cast_sequence | 修改 | 原寫其餘「每個」畫格都等 1 個 tick，漏了這個例外 |
 | 未命中的路徑由另一份規格負責 | repo tests/timing/play_spell_cast_sequence_miss.md | 保留 | |
 
-## L5-5 1:0a7867887c85
+## L5-5 1:4b1443d6cae6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 從 CH02 待命快照直接呼叫 | repo tests/timing/play_spell_cast_sequence.md；repo tools/timing/spec.md | 保留 | |
-| 目標清單借用的全域只有 `fd2_animate_combat_panels_open` 會用，這份規格不會呼叫到它；本函式只經由第 4 個參數讀 | ghidra 0x1EB17, 0x1EB4C, 0x1EB68, 0x1EC20 fd2_animate_combat_panels_open；ghidra 0x53A30 data_fd2_battle_combat_panel_pos_pair；run 以 x86 模擬器從原版 CH02 待命快照執行規格的 24 個呼叫並記錄記憶體存取：這個全域沒有被寫入，讀取都在本函式與 `fd2_resolve_terrain_for_aoe_targets` 取目標編號的指令 | 修改 | 原寫「本函式與它呼叫的函式都不讀寫這個全域」，但目標清單就放在裡面，會經由參數讀到 |
+| 目標清單借用的全域只有 `fd2_animate_combat_panels_open` 直接引用，其他函式從它回傳的位址讀，這份規格不會呼叫到它；本函式只經由第 4 個參數讀 | ghidra 0x1EB17, 0x1EB4C, 0x1EB68, 0x1EC20 fd2_animate_combat_panels_open；src src/battle/btl_ai.c:210-219；ghidra 0x53A30 data_fd2_battle_combat_panel_pos_pair；run 以 x86 模擬器從原版 CH02 待命快照執行規格的 24 個呼叫並記錄記憶體存取：這個全域沒有被寫入，讀取都在本函式與 `fd2_resolve_terrain_for_aoe_targets` 取目標編號的指令 | 修改 | 原寫「本函式與它呼叫的函式都不讀寫這個全域」，但目標清單就放在裡面，會經由參數讀到；HP 條等函式也會讀這個全域，用的是 `fd2_animate_combat_panels_open` 回傳的位址（0x1EC20） |
 | 單位 12、20 是敵方，單位 2 是我方，都在快照中 | run 讀原版 CH02 待命快照的單位陣列：12、20 號的隊伍是 0，2 號是 2，HP 都大於 0 | 修改 | 補上隊伍 |
 
 ## L7-12 6:395817880c1b
@@ -35,7 +35,7 @@ commit：80db652fb
 | 沒有走到飛行單位改用章節預設地形的分支 | ghidra 0x2A8D4-0x2A8DA fd2_play_spell_cast_sequence；ghidra 0x2B641-0x2B647 fd2_resolve_terrain_for_aoe_targets；ghidra 0x1F1A3-0x1F1C9 fd2_check_char_is_flying；run 模擬 24 個呼叫：命中路徑中本函式只有 0x2A8D8、0x2A8DA 沒有執行到，快照中 21 個單位的種族與職業都不符合飛行條件 | 修改 | 新增；規格沒有走到的路徑要寫明 |
 | 炎龍術的效果動畫推進與遊戲中不同 | ghidra 0x2677B-0x26790 fd2_tick_sprite_animation_step；repo tests/timing/play_spell_cast_sequence_miss.md | 改成連結 | 原來沒有寫這項限制 |
 
-## L14-25 11:72b27c3ee774
+## L14-25 11:4afb6f071e43
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -48,7 +48,7 @@ commit：80db652fb
 | 兩個轉交函式之後就結束 | ghidra 0x2A7CE-0x2A7D6, 0x2A7FB-0x2A800, 0x2B5D6-0x2B5E0 fd2_play_spell_cast_sequence | 修改 | 只刪去「屬於別的單位」 |
 | 其餘畫面函式不用回傳值，畫出的內容也不讀 | ghidra 0x2A986, 0x2A9AF, 0x2AA63, 0x2AB12, 0x2AB43, 0x2AB6C, 0x2AB8E, 0x2B371, 0x2B59F, 0x2B5C9, 0x2B5D1 fd2_play_spell_cast_sequence；src src/rsrc/rsrc.c:651-659 fd2_restore_map_sprite_cache_from_tmp；src src/gfx/palette.c:526-534 fd2_play_palette_fade_in | 修改 | 原寫「計數各由自己的規格負責」，但 `fd2_flash_char_hit_sprite`、`fd2_play_figani_animation_loop`、`fd2_play_palette_fade_in`、`fd2_restore_map_sprite_cache_from_tmp`、`fd2_composite_battle_frame` 都沒有規格追蹤；其中也不全是繪圖函式 |
 | 音效函式 | ghidra 0x2B4D7 fd2_play_spell_cast_sequence；run 模擬並記錄替身的呼叫位址：其餘呼叫都在階段處理函式中，十個處理函式都有 | 保留 | |
-| 照常執行並計入的函式 | ghidra 0x523B9；run 模擬 24 個呼叫：列出的函式都執行到，十個階段處理函式全部執行到 | 修改 | 補上漏列的 `fd2_tick_sprite_animation_step` |
+| 照常執行並計入的函式 | ghidra 0x523B9；ghidra 0x26FF1, 0x2703F fd2_tick_cast_anim_thunderclap；run 模擬 24 個呼叫：列出的函式都執行到，十個階段處理函式全部執行到 | 修改 | 補上漏列的 `fd2_tick_sprite_animation_step`、`__CHP` 與 `__CHK` |
 
 ## L27-29 3:8f2ac5a6b0c0
 
