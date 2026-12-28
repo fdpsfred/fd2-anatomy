@@ -10,7 +10,7 @@ that the machine code does not show:
   (tests/genbuild.py suite_files, comments and string literals left out), and every game function
   those call or take the address of, transitively, in the compare result's newer build;
 - the tables: every data symbol a suite file names, and every data segment the tested functions
-  refer to (by either writing of code_compare's targets: nearest symbol below or above).
+  refer to (by two writings of code_compare's targets: nearest symbol below and above).
 
 Nothing is listed by hand: the scope is read from the test sources and the build each time.
 
@@ -121,7 +121,7 @@ def changed_paths(repo: Path = REPO, base: str | None = None) -> list[str]:
         base = git("merge-base", "HEAD", MAINLINE).strip()
     else:
         base = git("rev-parse", "--verify", "--quiet", base + "^{commit}").strip()
-    out = set(git("diff", "--name-only", base, "--").splitlines())
+    out = set(git("diff", "--name-only", "--no-renames", base, "--").splitlines())
     out |= set(git("ls-files", "--others", "--exclude-standard").splitlines())
     return sorted(x for x in out if x)
 

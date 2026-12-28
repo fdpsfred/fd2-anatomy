@@ -186,6 +186,15 @@ def build_bat_problems(bat_text):
     return bad
 
 
+def diagnostics(lines):
+    """(errors, warnings) of BUILD.OUT: the compilers' "Error!" and "Warning!" and the linker's
+    "Error(number)". The linker's "Warning(1027): ... redefinition of X ignored" lines are not
+    counted: tests/testglob.c replaces src/ definitions with its stand-ins on purpose."""
+    errors = [ln.strip() for ln in lines if "Error!" in ln or re.search(r"\bError\(\d+\)", ln)]
+    warnings = [ln.strip() for ln in lines if "Warning!" in ln]
+    return errors, warnings
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--changed", default="",
@@ -196,7 +205,7 @@ def main():
                     help="seconds with no test heartbeat change (run phase) before declaring a hang")
     ap.add_argument("--only", default="",
                     help="run only the test suite(s) whose runner name or source path "
-                         "contains this substring (e.g. 'anicine1' or 'gfx/rndstat'); "
+                         "contains this substring (e.g. 'btlrng' or 'table/table'); "
                          "still compiles everything, but TEST.EXE runs only the matched "
                          "runner(s) so an earlier suite's hang can't block verification. "
                          "tests/testmain.c is filtered for the run and restored after. "
@@ -353,18 +362,11 @@ def main():
         except OSError:
             pass
 
-    # parse build.out (the compilers' diagnostics: "Error!" / "Warning!"). The linker's
-    # "Warning(1027): ... redefinition of X ignored" lines are not counted: tests/testglob.c
-    # replaces src/ definitions with its stand-ins on purpose.
     errors, warnings, build_tail = [], [], ""
     bo = find_out("build.out")
     if bo:
         lines = bo.read_text(encoding="latin-1", errors="replace").splitlines()
-        for ln in lines:
-            if "Error!" in ln:
-                errors.append(ln.strip())
-            elif "Warning!" in ln:
-                warnings.append(ln.strip())
+        errors, warnings = diagnostics(lines)
         build_tail = "\n".join(lines[-20:])
 
     # parse test.out ("Results: N passed, M failed"); also detect a DOS/4GW crash

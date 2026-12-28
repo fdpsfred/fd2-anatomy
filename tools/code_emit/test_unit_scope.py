@@ -118,6 +118,9 @@ class Unit(unittest.TestCase):
                              ["src/include/anim.h", "tests/include/newfix.h"])
             with self.assertRaises(U.CC.CompareError):
                 U.changed_paths(d, "no-such-commit")
+            git("commit", "-q", "-am", "more")
+            git("mv", "src/include/anim.h", "src/battle/anim.h")     # a move changes both paths
+            self.assertIn("src/include/anim.h", U.changed_paths(d, "HEAD"))
         sc = U.Scope(frozenset({"fd2_t"}), frozenset({"fd2_t"}), frozenset(), frozenset())
         res = compare_result(f_different=["fd2_other"])
         self.assertFalse(U.check(res, sc)["run"])
