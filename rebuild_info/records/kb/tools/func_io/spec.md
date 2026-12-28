@@ -41,9 +41,9 @@ commit：371b556d4
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| `log` 是原版快照上的驅動呼叫，可寫多行 | repo tools/func_io/func_io.py:148-153,280-298 | 保留 | |
-| `from` 的每個不同呼叫是一個案例，一個函式一行，三種參數處理，每個參數都要列 | repo tools/func_io/func_io.py:154-165,316-342；run 以原版 CH02 顯示移動範圍快照跑 `battle_frame_blits.md` 的 `log`，記到 128 次呼叫，去掉重複並加上變體後是 96 個案例 | 保留 | |
-| `vary` 只能用在 `value` 參數，從 0 起算，每個值各跑一次 | repo tools/func_io/func_io.py:166-169,237-242,344-347；run 同上，每個 `fd2_rle_blit_sprite` 案例都多出 `arg5` 的兩個變體 | 保留 | |
+| `log` 是原版快照上的驅動呼叫，可寫多行 | repo tools/func_io/func_io.py:148-153,284-302 | 保留 | |
+| `from` 的每個不同呼叫是一個案例，一個函式一行，三種參數處理，每個參數都要列 | repo tools/func_io/func_io.py:154-165,320-346；run 以原版 CH02 顯示移動範圍快照跑 `battle_frame_blits.md` 的 `log`，記到 128 次呼叫，去掉重複並加上變體後是 96 個案例 | 保留 | |
+| `vary` 只能用在 `value` 參數，從 0 起算，每個值各跑一次 | repo tools/func_io/func_io.py:166-169,241-246,348-351；run 同上，每個 `fd2_rle_blit_sprite` 案例都多出 `arg5` 的兩個變體 | 保留 | |
 | 驅動呼叫一次都沒有呼叫到的 `from` 函式被拒絕 | repo tools/func_io/func_io.py；run `test_func_io.py` 的 SpecTest.test_a_from_function_the_drivers_never_call_is_refused 通過：紀錄中三個函式有兩個沒有呼叫時被拒絕，訊息列出這兩個，三個都有呼叫時照常產生案例 | 修改 | 工具原本不報錯，文件寫的是要從報告確認；改成工具拒絕 |
 
 ## L30-43 13:61db2582d62c
