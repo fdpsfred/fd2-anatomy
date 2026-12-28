@@ -11,7 +11,7 @@
 - 精靈 72：含 8 個隔 byte 填色；
 - 精靈 73：含 8 個隔 byte 填色與一個長度 24 的跳過。
 
-案例沒有走到的情形，FDICON.B24 的 1680 張精靈也都沒有：長度大於 1 的隔 byte 填色（0x4DE1F 的 `LOOP` 跳回），以及命令減過頭而使剩餘欄數繞回的列。
+案例沒有走到的情形，FDICON.B24 的 1680 張精靈也都沒有：長度大於 1 的隔 byte 填色（0x4DE1F 的 `LOOP` 跳回）、以隔 byte 填色結束的列（0x4DE25），以及命令減過頭而使剩餘欄數繞回的列。
 
 列距取遊戲傳的兩種值：0x1C8（填色 0xC8）與 0x140（填色 0x40，只有 `fd2_animate_attack_hit_sequence` 在 0x1EA4F 傳入）。第 4 個參數函式不讀，案例用 `fd2_paint_char_sprite_at_world_with_mode` 的剪影模式轉傳的 0xFD；另一個呼叫者 `fd2_animate_status_effect_overlay_flicker` 傳的是依法術查表的值（0x1C34B）。
 
