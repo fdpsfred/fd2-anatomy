@@ -19,7 +19,7 @@ commit：0c7e5693d
 | data_comments.wf.js 派撰寫與審核 | repo tools/data_comments/data_comments.wf.js:1-79 | 保留 | |
 | DataRefs.java 收集每筆資料的引用，只讀 | repo tools/data_comments/DataRefs.java:12-43 | 保留 | |
 | DataCommentApply.java 依操作清單寫註解，全有或全無，不存檔 | repo tools/data_comments/DataCommentApply.java:17-52 | 保留 | |
-| 測試不改動 Ghidra | repo tools/data_comments/test_data_comments.py:53-76；repo tools/data_comments/DataCommentApply.java:27-49 | 保留 | |
+| 測試不改動 Ghidra | run `python tools/data_comments/test_data_comments.py`，8 項 OK；repo tools/data_comments/test_data_comments.py:53-76；repo tools/data_comments/DataCommentApply.java:27-49 | 保留 | |
 
 ## L15-15 1:f77b475d3f03
 
