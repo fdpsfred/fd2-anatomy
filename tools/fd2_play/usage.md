@@ -141,7 +141,7 @@ python tools/fd2_play/test_golden_cov.py [-k Unit|Mapping|Lists|RunAll]
   執行時合成，不必另外準備存檔。
 - `sweep_chapters.py [--chapters 0-29] [--timeout N]` 以標題選單的 CONTINUE 載入各章的跳章存檔，檢查腳本跑完、沒有保護模式錯誤，而且載入的是該章。
   它走的是 `fd2_load_save_and_init_engine`（0x10010），不執行各章的 init handler。全部通過時結束碼 0，否則 1。
-- 第 8、23 章（chapter_id 7、22）的跳章存檔會停在黑畫面，所以跑全部章節時結束碼一定是 1；原因見
+- 第 8、23 章（chapter_id 7、22）的跳章存檔載入時會停住，原版也一樣，所以跑全部章節時結束碼一定是 1；原因見
   [`tests/play/harness.md`](../../tests/play/harness.md#跳章存檔的限制)。
 - 執行期間會寫入 `tests/play/scenarios/_sweep.json`，結束時刪除；中途中斷時要自己刪掉。
 

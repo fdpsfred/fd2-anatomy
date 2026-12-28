@@ -26,7 +26,7 @@ commit：10bb091b7
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 結束碼與失敗的條件 | repo tools/fd2_play/build_replay.py:226-253 | 保留 | |
+| 結束碼與失敗的條件 | repo tools/fd2_play/build_replay.py:226-253；commit f4a34c684 | 保留 | |
 
 ## L18-18 1:00077283a327
 
@@ -157,6 +157,14 @@ commit：10bb091b7
 | --- | --- | --- | --- |
 | 測試的指令在下面 | repo tools/fd2_play/test_golden_cov.py:1-16 | 保留 | |
 
+## L123-125 3:65aa2f92477c
+
+commit：3d005be57
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 測試的指令與四個類別 | repo tools/fd2_play/test_golden_cov.py；run `python tools/fd2_play/test_golden_cov.py`，20 項全部通過，exit 0 | 保留 | |
+
 ## L127-127 1:927e06166586
 
 | 說法 | 證據 | 結論 | 說明 |
@@ -180,11 +188,29 @@ commit：10bb091b7
 | 檢查碼與加解密 | ghidra 0x4DBD8 fd2_save_crypt_buffer；ghidra 0x4DBB9 fd2_save_compute_checksum；repo tools/fd2_play/gen_scenario.py:49-76 | 保留 | |
 | `sweep_chapters.py` 檢查什麼、不執行 init handler、結束碼 | repo tools/fd2_play/sweep_chapters.py:26-27,41-83；ghidra 0x10010 fd2_load_save_and_init_engine；src src/life/main.c:192-218 fd2_main_menu_dispatcher | 修改 | 原寫「章節 init」；CONTINUE 直接還原戰場，不執行 init handler |
 
+## L144-145 2:514ba440c49a
+
+commit：3d005be57
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 第 8、23 章載入時停住，跑全部章節的結束碼是 1 | run `python tools/fd2_play/sweep_chapters.py`，28/30，只有 chapter_id 7、22 是 hang，exit 1 | 修改 | 原文沒有說明，看到失敗會以為是新的錯誤 |
+| 原版也一樣 | run `python tools/fd2_diff/run_original.py` 載入第 8、23 章的跳章存檔，載入之後的快照到最後一張都是全黑 | 修改 | 同上 |
+| 原因在 `harness.md` | repo tests/play/harness.md | 修改 | 原因的正本在該文件，這裡只放連結 |
+
 ## L146-146 1:0b13d7e7fd80
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 暫時的場景檔 | repo tools/fd2_play/sweep_chapters.py:22,49-50,76-77 | 修改 | 原文沒有提醒 |
+
+## L150-152 3:2bfd56d2924a
+
+commit：3d005be57
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 指令與旗標 | repo tools/fd2_play/gen_battle_saves.py；run `python tools/fd2_play/gen_battle_saves.py --build`，30/30 ok，exit 0 | 保留 | |
 
 ## L154-155 2:7503e3cb19c3
 
