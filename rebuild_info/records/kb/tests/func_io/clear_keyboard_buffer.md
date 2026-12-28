@@ -3,10 +3,11 @@
 判斷者：agent
 commit：f5f5542b4
 
-## L3-3 1:9ca6bc6dadb1
+## L3-3 1:dc844f5e62f4
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
+| 函式的位址與所在檔案 | ghidra 0x4E031 fd2_clear_keyboard_buffer；src src/input/input.c:72-90 fd2_clear_keyboard_buffer | 修改 | 補上位址 |
 | 把 0x41A 的 head word 複製到 0x41C 的 tail word（0x4E037 讀、0x4E03A 寫），丟掉還沒讀走的按鍵 | ghidra 0x4E031-0x4E03F fd2_clear_keyboard_buffer；src src/input/input.c:72-90 fd2_clear_keyboard_buffer | 保留 |  |
 | 函式只讀 head、只寫 tail | ghidra 0x4E031-0x4E03F fd2_clear_keyboard_buffer | 修改 | 原寫「輸入只有這兩個指標」；asm 沒有讀 tail，tail 只是被覆寫 |
 | 以 `bda` 寫入的理由：沒有寫就讀到會失敗；快照的值取決於之前按過幾次鍵；兩種快照的 head 都等於 tail | repo tools/func_io/func_io.py:443-457；repo tools/func_io/spec.md；run 自寫腳本讀 func_io、timing 的原版待命與顯示移動範圍快照：0x480、0x482 都是 0x1E、0x3E，待命的 head 與 tail 都是 0x2E，顯示移動範圍的都是 0x32 | 修改 | 原寫「快照中的值隨拍攝時刻而定」；實際上各章同一狀態的值都相同，差別在按過的鍵數。並補上快照沒有還有按鍵的情形 |

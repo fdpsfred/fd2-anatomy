@@ -1,6 +1,6 @@
 # 移動消耗表查表
 
-`fd2_get_movement_cost_table_for_job(job_id)`（`src/table/table.c`）回傳 `data_fd2_battle_movement_cost_table` 第 `job_id` 列的位址，每列 20 bytes（0x4E558 讀參數、0x4E55B `MOV EDX,0x14`、0x4E560 `MUL EDX`、0x4E562 `LEA EDX,[0x61646]`、0x4E568 `ADD EAX,EDX`）。函式只算位址，不讀表的內容，也不讀其他遊戲資料；結果只取決於參數，所以只用 CH01 待命一張快照。
+`fd2_get_movement_cost_table_for_job(job_id)`（`src/table/table.c`，0x4E555）回傳 `data_fd2_battle_movement_cost_table` 第 `job_id` 列的位址，每列 20 bytes（0x4E558 讀參數、0x4E55B `MOV EDX,0x14`、0x4E560 `MUL EDX`、0x4E562 `LEA EDX,[0x61646]`、0x4E568 `ADD EAX,EDX`）。函式只算位址，不讀表的內容，也不讀其他遊戲資料；結果只取決於參數，所以只用 CH01 待命一張快照。
 
 沒有緩衝區。參數是職業編號，原版的 8 個呼叫點傳入的值有兩種：
 

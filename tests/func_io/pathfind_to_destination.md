@@ -1,6 +1,6 @@
 # 方向路徑搜尋
 
-`fd2_pathfind_to_destination`（`src/util/pathfnd.c`，0x4E1A6）在步數上限內從起點格搜尋到目的地格的路徑，把每一步的方向碼寫進輸出緩衝區、回傳步數，走不到時回傳 `PATHFIND_UNREACHABLE`。模式是 `PATHFIND_MODE_LOCATE` 時改找有角色的格：走到帶 `BATTLE_TILE_FLAG_UNIT` 的格就把座標寫進輸出緩衝區的前兩個 byte，後找到的蓋過先找到的，有找到就回傳 1。搜尋由 `fd2_pathfind_recursive_with_direction`、`fd2_pathfind_neighbor_step_with_tiebreak`、`fd2_pathfind_record_destination_xy`、`fd2_pathfind_count_unique_directions`、`fd2_pathfind_check_destination_save_path` 展開。輸入取自 CH02 顯示移動範圍的計時快照，都是遊戲的真實資料：
+`fd2_pathfind_to_destination`（`src/util/pathfnd.c`，0x4E1A6）在步數上限內從起點格搜尋到目的地格的路徑，把每一步的方向碼寫進輸出緩衝區、回傳步數，走不到時回傳 `PATHFIND_UNREACHABLE`。模式是 `PATHFIND_MODE_LOCATE` 時改找被標出的對方單位：走到帶 `BATTLE_TILE_FLAG_UNIT` 的格就把座標寫進輸出緩衝區的前兩個 byte，後找到的蓋過先找到的，有找到就回傳 1。搜尋由 `fd2_pathfind_recursive_with_direction`、`fd2_pathfind_neighbor_step_with_tiebreak`、`fd2_pathfind_record_destination_xy`、`fd2_pathfind_count_unique_directions`、`fd2_pathfind_check_destination_save_path` 展開。輸入取自 CH02 顯示移動範圍的計時快照，都是遊戲的真實資料：
 
 - 緩衝區 0：戰場 tile map（27 × 21 格，4 + 27 × 21 × 4 = 0x8E0 bytes）。快照中有 10 格帶 `BATTLE_TILE_FLAG_UNIT`、23 格帶 `BATTLE_TILE_FLAG_UNIT_ADJACENT`（`fd2_mark_opposing_unit_tiles(1)` 標出的敵方單位所在格與它們的鄰格），遊戲自己剛做完的那次填充（職業 1 的消耗列，從 (20, 14) 起 4 步）標了 34 格，之後 `fd2_mark_char_occupant_tiles_for_team` 把其他我方與友軍單位所在的 3 格改回 `BATTLE_TILE_NOT_IN_RANGE`，留下 31 格標記。選單的移動在搜尋之前會先以 `fd2_battle_reset_tile_transient_state` 清掉標記，案例則從這些標記上繼續，所以鄰格原有的標記比走到時剩下的步數高時，不會走進去。
 - 緩衝區 1：圖塊屬性表開頭 0x400 bytes（256 個圖塊；這張地圖用到的圖塊編號最大是 185）。
@@ -13,7 +13,7 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | `menu_path` | +0x14 | (20, 14) | 5 | (22, 15) | 0 | 選單的移動所用的模式：職業 1，3 步走到 |
 | `tiebreak_path` | +0x14 | (20, 14) | 8 | (17, 12) | 1 | 同分時比方向變化權重（0x4E35B-0x4E371），比贏與比輸都有；目的地的地形對職業 1 要 20 步，走不到，回傳 `PATHFIND_UNREACHABLE` |
-| `locate_unit` | +0x14 | (20, 14) | 28 | (0, 0) | 2 | AI 找有角色的格：不檢查格旗標，走到 `BATTLE_TILE_FLAG_UNIT` 的格時記下座標，最後留下的是 (11, 19) |
+| `locate_unit` | +0x14 | (20, 14) | 28 | (0, 0) | 2 | AI 找對方單位所在的格：走動不受格旗標限制，走到 `BATTLE_TILE_FLAG_UNIT` 的格時記下座標，最後留下的是 (11, 19) |
 | `locate_near_enemies` | +0x64 | (10, 15) | 12 | (0, 0) | 2 | 職業 5，起點在下方那群被標出的單位附近，最後留下的是 (10, 18) |
 | `start_is_destination` | +0x14 | (20, 14) | 4 | (20, 14) | 0 | 起點就是目的地：長度 0（0x4E41F-0x4E427） |
 | `unreachable` | +0x14 | (20, 14) | 3 | (0, 0) | 0 | 四個鄰格原有的標記都比較高，搜尋停在起點：回傳 `PATHFIND_UNREACHABLE` |

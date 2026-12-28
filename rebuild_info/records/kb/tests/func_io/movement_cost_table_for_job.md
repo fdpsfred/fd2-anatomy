@@ -3,11 +3,11 @@
 判斷者：agent
 commit：f5f5542b4
 
-## L3-3 1:d14188f29114
+## L3-3 1:19788b3dde31
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 函式在 `src/table/table.c`，回傳移動消耗表第 `job_id` 列的位址，每列 20 bytes；各指令的位址 | ghidra 0x4E555-0x4E56B fd2_get_movement_cost_table_for_job；ghidra 0x61646 data_fd2_battle_movement_cost_table；src src/table/table.c:632-637 fd2_get_movement_cost_table_for_job | 修改 | 補上讀參數的 0x4E558 與每列的大小，其餘四個位址原來就正確 |
+| 函式在 `src/table/table.c`，回傳移動消耗表第 `job_id` 列的位址，每列 20 bytes；各指令的位址 | ghidra 0x4E555-0x4E56B fd2_get_movement_cost_table_for_job；ghidra 0x61646 data_fd2_battle_movement_cost_table；src src/table/table.c:632-637 fd2_get_movement_cost_table_for_job | 修改 | 補上函式的位址、讀參數的 0x4E558 與每列的大小，其餘四個位址原來就正確 |
 | 只算位址，不讀表與其他遊戲資料；結果只取決於參數，只用 CH01 待命快照 | ghidra 0x4E555-0x4E56B fd2_get_movement_cost_table_for_job | 修改 | 原寫「表是唯讀的，輸入只有參數，取自 CH01 待命快照（表的內容與原版相同）」；參數由規格寫出，不是取自快照，函式也不讀表的內容，所以表的內容與這份規格無關 |
 
 ## L5-8 3:45a7a0f5085e

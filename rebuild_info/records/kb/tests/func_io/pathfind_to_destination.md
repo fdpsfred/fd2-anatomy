@@ -3,12 +3,13 @@
 判斷者：agent
 commit：c72fc2a82
 
-## L3-3 1:62ed4091fad6
+## L3-3 1:772fa1f8241c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 函式的位址與所在檔案；在步數上限內搜尋路徑，把方向碼寫進輸出緩衝區、回傳步數，走不到時回傳 `PATHFIND_UNREACHABLE` | ghidra 0x4E1A6-0x4E27B fd2_pathfind_to_destination；ghidra 0x4E355-0x4E371 fd2_pathfind_neighbor_step_with_tiebreak；ghidra 0x4E401-0x4E444 fd2_pathfind_check_destination_save_path；src src/util/pathfnd.c:662-712 fd2_pathfind_to_destination；src src/include/util.h:21 | 修改 | 原寫「找一條最短路徑」；一格只有在剩餘步數更多時（模式 1 同分且權重較大時也可以）才會再走進去，不保證找到步數最少的路徑。補上位址與走不到時的回傳值 |
 | `PATHFIND_MODE_LOCATE` 記下帶 `BATTLE_TILE_FLAG_UNIT` 的格的座標，後找到的蓋過先找到的，回傳 1 | ghidra 0x4E3B3-0x4E3CE fd2_pathfind_record_destination_xy；ghidra 0x4E385-0x4E396 fd2_pathfind_neighbor_step_with_tiebreak；run 自寫腳本照 asm 模擬兩個模式 2 的案例：各找到 59 次與 25 次，留下最後一次的座標 | 修改 | 原寫「改為記下走到的有角色格的座標」，沒有說明有好幾格時留下哪一格 |
+| 模式 2 找的是被標出的對方單位 | ghidra 0x4E3B3-0x4E3B8 fd2_pathfind_record_destination_xy；ghidra 0x14185-0x14189, 0x141B0 fd2_ai_seek_optimal_position；ghidra 0x145FB-0x1461B fd2_mark_opposing_unit_tiles | 修改 | 原寫「改找有角色的格」；只有帶 `BATTLE_TILE_FLAG_UNIT` 的格才算，這個旗標只標在對方單位所在的格，站著同一方單位的格不會被找到 |
 | 由五個函式展開 | ghidra 0x4E268-0x4E26D fd2_pathfind_to_destination；ghidra 0x4E27C-0x4E32F fd2_pathfind_recursive_with_direction；ghidra 0x4E364, 0x4E375, 0x4E390, 0x4E3AA fd2_pathfind_neighbor_step_with_tiebreak | 保留 | |
 | 輸入取自 CH02 顯示移動範圍的計時快照 | repo tests/func_io/pathfind_to_destination.md；repo tools/func_io/func_io.py:313-370；repo tools/timing/snapshots.md:9-10 | 保留 | |
 
@@ -25,7 +26,7 @@ commit：b8245aa7a
 | 消耗表 29 列 × 20 = 0x244 bytes | ghidra 0x61646 data_fd2_battle_movement_cost_table；src src/table/btltab3.c:384-414 data_fd2_battle_movement_cost_table | 保留 | |
 | 輸出緩衝區只被寫入 | ghidra 0x4E3BB-0x4E3C3 fd2_pathfind_record_destination_xy；ghidra 0x4E431-0x4E440 fd2_pathfind_check_destination_save_path | 保留 | |
 
-## L10-24 14:e9d0a1d64118
+## L10-24 14:d087b1eb68ed
 
 commit：b8245aa7a
 
@@ -35,7 +36,7 @@ commit：b8245aa7a
 | 十一個案例的消耗列、起點、步數、目的地、模式；步數是傳入的上限 | run 自寫腳本以 func_io.py 的 parse_spec 解析規格區塊：11 個案例的參數與表格相同；ghidra 0x4E1C3-0x4E1C6 fd2_pathfind_to_destination | 修改 | 補上「步數是傳入的上限」，與走到所需的步數區分；案例多了 `blocked_by_adjacent_unit` |
 | `menu_path`：選單用模式 0；3 步走到 | ghidra 0x189D9, 0x189F8 fd2_player_action_menu_loop；run 自寫腳本模擬：回傳 3 | 修改 | 原寫「5 步，目的地在範圍內」；5 是上限，走到是 3 步 |
 | `tiebreak_path`：同分時比權重，比贏與比輸都有；目的地走不到 | ghidra 0x4E35B-0x4E371 fd2_pathfind_neighbor_step_with_tiebreak；run 自寫腳本模擬：同分比贏 137 次、比輸 148 次，回傳 0xFF，目的地的地形類別是 1，職業 1 的消耗是 20 | 修改 | 原沒有寫這個案例走不到目的地 |
-| `locate_unit`：AI 以 28 步、目的地 (0, 0)、模式 2 找有角色的格，不檢查格旗標；最後是 (11, 19) | ghidra 0x1419D-0x141B0 fd2_ai_seek_optimal_position；ghidra 0x4E385-0x4E396 fd2_pathfind_neighbor_step_with_tiebreak；run 自寫腳本模擬：最後寫入 (11, 19) | 修改 | 補上留下的座標 |
+| `locate_unit`：AI 以 28 步、目的地 (0, 0)、模式 2 找對方單位所在的格，走動不受格旗標限制；最後是 (11, 19) | ghidra 0x14185-0x141B0 fd2_ai_seek_optimal_position；ghidra 0x4E385-0x4E396 fd2_pathfind_neighbor_step_with_tiebreak；run 自寫腳本模擬：最後寫入 (11, 19) | 修改 | 補上留下的座標；原寫「有角色的格」，搜尋之前只標出對方單位，同一方單位的格不算 |
 | `locate_near_enemies`：職業 5，起點在下方那群單位附近；最後是 (10, 18) | run 自寫腳本：下方那群是 (9, 17)、(8, 18)、(10, 18)、(7, 19)、(9, 19)、(11, 19)，模擬最後寫入 (10, 18) | 修改 | 原寫「旁邊」；最近的單位在 3 格外，不相鄰。補上留下的座標 |
 | `start_is_destination`：長度 0 | ghidra 0x4E268 fd2_pathfind_to_destination；ghidra 0x4E41F-0x4E427 fd2_pathfind_check_destination_save_path；run 自寫腳本模擬：回傳 0 | 保留 | |
 | `unreachable`：四個鄰格原有的標記都比較高，搜尋停在起點 | ghidra 0x4E353-0x4E357 fd2_pathfind_neighbor_step_with_tiebreak；run 自寫腳本：四個鄰格的標記都是 3，走到時只剩 2，模擬只展開起點一格，回傳 0xFF | 修改 | 原寫「目的地超出步數」；(0, 0) 確實超出，但這個案例實際上一步都沒有走出去 |
