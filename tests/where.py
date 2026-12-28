@@ -1,8 +1,7 @@
 """
-where.py - resolve a routing target to the exact test leaf a new test goes in.
+where.py - resolve a source file of src/ to the exact test leaf a new test goes in.
 
-The emit workflow runs it to turn "which test file?" into a lookup. Given a
-function's src target (routing.json `target`, e.g. "battle/btl_aisc.c"), tests
+Given the path of a source file under src/ (e.g. "battle/btl_aisc.c"), tests
 mirror that path, but a src sub-file whose tests passed 1000 lines was split into
 <stem>1.c/<stem>2.c, so the mirror path may not exist as one file. This reports
 the exact file + runner to use:
@@ -89,6 +88,8 @@ def resolve(target):
 def main():
     if len(sys.argv) != 2:
         raise SystemExit('usage: python tests/where.py <domain>/<stem>.c')
+    if not (ROOT / 'src' / sys.argv[1]).is_file():
+        raise SystemExit('no such source file: src/%s' % sys.argv[1])
     r = resolve(sys.argv[1])
     print('target src : %s' % sys.argv[1])
     print('test leaf  : %s' % r['leaf'].relative_to(ROOT).as_posix())
