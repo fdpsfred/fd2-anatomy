@@ -1,99 +1,100 @@
-# FD2.LE × Watcom CRT 識別
+# 原版連結的 Watcom 執行期程式庫
+
+這份文件說明原版 `FD2.LE` 連結的是哪一版 Watcom 執行期程式庫（CRT）、用到哪幾個程式庫檔、怎麼判斷出來，以及對照資料檔 `lookup_9.5a.json` 的格式。
 
 | 項目 | 結論 |
-|---|---|
-| FD2.LE 的工具鏈版本 | **Watcom C/C++ 9.5a**（DOS 32-bit DPMI）：由連結進來的 CRT 判定。遊戲函式由哪一個編譯器（WCC386 或 WPP386）產生見 `rebuild_info/original_compiler.md` |
-| 連結的 lib | **CLIB3S.LIB**（stack-call ABI）+ **EMU387.LIB** + **GRAPH.LIB** + **MATH387S.LIB** |
-| DOS extender | **DOS/4G**（FD2.LE strings 含 `RATIONAL DOS/4G`，無 Phar Lap；連結/stub/layout 機制見 `rebuild_info/link/wlink_settings.md` 與 `rebuild_info/link/le_layout.md`）|
-| 識別為 CRT 的 function | `lookup_9.5a.json` 收錄 199 筆（102 auto_threshold + 3 conflict_resolved + 37 manual + 57 byte_match）|
-| 主資料檔 | `lookup_9.5a.json`（address ↔ Watcom symbol 對照，含 `source_libs` 欄）|
+| --- | --- |
+| CRT 的版本 | Watcom C/C++ 9.5a（DOS 32-bit） |
+| 用到的程式庫 | `CLIB3S.LIB`、`MATH387S.LIB`、`EMU387.LIB` |
+| DOS extender | DOS/4GW，見 [`le_layout.md`](../link/le_layout.md#dos4gw-是什麼)「DOS/4GW 是什麼」 |
 
-完整 address ↔ symbol ↔ source_obj 對照見 `lookup_9.5a.json` 與其 generated view
-`matched_function_sources.md`。識別 pipeline（FidDB query / OMF quirky record
-patcher / byte_match audit）的操作細節見
-`tools/program_analysis/crt_fid_match/_index.md`；audit 結論（含 byte_match 覆核、
-AIL DIG mixer callback 命名）已寫回 Ghidra plate comment 與 `lookup_9.5a.json`。
+這裡只談程式庫的版本。遊戲函式由哪個編譯器產生見 [`original_compiler.md`](../original_compiler.md)，重建版的連結設定見
+[`wlink_settings.md`](../link/wlink_settings.md)。每個函式來自哪個目的檔見 [`matched_function_sources.md`](matched_function_sources.md)，
+函式的命名見 [`symbol_inventory.md`](symbol_inventory.md)，辨識用的腳本見
+[`tools/program_analysis/crt_fid_match/_index.md`](../../tools/program_analysis/crt_fid_match/_index.md)。
 
-## Watcom CRT lib 構成
+## 版本是 9.5a
 
-Watcom 32-bit DOS 在 `LIB386/DOS/` 下提供：
+`lookup_9.5a.json` 收錄的函式分屬 121 個程式庫模組。把每個模組在四個版本中的程式碼與 `FD2.LE` 比對（略過連結時才填入的重定位欄位），結果如下：
 
-| LIB | 內容 | ABI | 對 FD2 用否 |
-|---|---|---|---|
-| `CLIB3R.LIB` | 標準 C runtime | **R**egister-call (`__watcall`) | ✗ |
-| `CLIB3S.LIB` | 標準 C runtime | **S**tack-call (`__cdecl`) | **✓** |
-| `EMU387.LIB` | x87 FPU 模擬器 + helper | — | ✓ |
-| `GRAPH.LIB` | Watcom graphics primitives | — | ✓ |
-| `MATH3R/S.LIB` | 純 forward stub（≤2 KB），實際指向 CLIB3R/S | — | ✗（空殼）|
-| `MATH387R.LIB` / `MATH387S.LIB` | x87 + softfp 數學函式（sqrt/sin/log/strtod/cvt）+ DOS extender 8087 emulator init/fini（`dosinite.obj`）| 與 R/S 對齊 | **✓**（`MATH387S.LIB`）|
-| `PLIB*` / `PLBX*` / `CPLX*` | C++ stream / exception / complex / pcomp | — | ✗（沒有用到 C++ 的執行期功能；這不表示編譯器是 C 編譯器，見 `rebuild_info/original_compiler.md`）|
-| `NOEMU387.LIB` | 無模擬版 387 stub | — | ✗ |
-| `ADIESTRT / ADIFSTRT / ADSSTART.OBJ` | AutoCAD ADI/ADS target startup | — | ✗ |
+| 版本 | 程式碼與原版相同的模組 | 不同或沒有的模組 |
+| --- | ---: | ---: |
+| 9.5 | 103 | 18 |
+| 9.5a | 121 | 0 |
+| 9.5b | 109 | 12 |
+| 9.5c | 102 | 19 |
 
-FD2 連結 CLIB3S 的證據：`memcpy @ 0x3cbd6`（42 byte）byte-identical 對到 CLIB3S
-`memcpy.obj`（42 byte），而 CLIB3R 版本只 37 byte 且 prologue 不同；編譯選項相當於
-`-ec=cdecl` 或 `-mf`。DOS/4G 沒有獨立 client static lib，所有 LE-side runtime 都從
-上述 Watcom static lib 解析（cstart.obj、dosinite.obj、chk8087.obj 等），extender
-本體 dos4gw.exe 於執行時動態載入。
+只有 9.5a 全部相同。其中四個模組的程式碼只有 9.5a 那一版與原版相同，單獨看任何一個都能排除其他三版：
 
-## 9.5a 是 FD2 的 CRT 版本
+| 模組 | 程式庫 | 原版中的函式 |
+| --- | --- | --- |
+| `fread` | CLIB3S | `fread @ 0x37072` |
+| `mktime` | CLIB3S | `mktime @ 0x46E03` |
+| `grownear` | CLIB3S | `__ExpandDGROUP @ 0x3D4F2` |
+| `cvt` | MATH387S | `__cvt @ 0x4D616` |
 
-跨版本 .obj SHA256 比對下，FD2.LE 內 `fread @ 0x37072` / `mktime @ 0x46e03` /
-`__ExpandDGROUP @ 0x3d4f2` 三個函式只命中 9.5a 獨有 hash；此三筆組合無法由 9.5 /
-9.5b / 9.5c 任一版本同時滿足，唯一相容版本是 9.5a。四版本 fidb（9.5 / 9.5a /
-9.5b / 9.5c）的 FidQuery 命中中，9.5a 命中數最多，且 9.5b / 9.5c 的 match 都是
-9.5a match 的子集。`MATH387S/dosinite.obj`（`__sys_init_387_emulator` /
-`__sys_fini_387_emulator`）與 `MATH387S/ftos.obj`（`_FtoS`）的 obj 只出現在
-9.5+9.5a，與上述三個 9.5a-only 函式一併把版本收斂到 9.5a。
+## 用到的程式庫
 
-## 無法 import 的 3 個 .obj
+下表是 9.5a 的 `LIB386` 資料夾與其中的 `DOS` 資料夾所附的程式庫。名稱中的 `R` 是以暫存器傳參數的版本，`S` 是以堆疊傳參數的版本。
 
-`fpeinth.obj`（x87 FPE handler）、`font8x8.obj` ×2（CP437 8×8 字型）因 Ghidra
-OmfLoader EOF bug 無法 import，但都不影響 FD2 識別：FD2 沒註冊 SIGFPE handler、
-沒呼叫 GRAPH 的 `_outtext` / `_grtext`（FD2 用自家中文字型 STDFONT.15 /
-ASCFONT.15），byte pattern 搜尋在 FD2.LE 內也搜不到對應 signature。
+| 檔案 | 內容 | 原版有沒有用到 |
+| --- | --- | --- |
+| `CLIB3S.LIB` | C 標準程式庫與啟動碼 | 有，100 個模組 |
+| `CLIB3R.LIB` | 同上，以暫存器傳參數 | 沒有 |
+| `MATH387S.LIB` | 使用 x87 指令的數學函式、浮點數與字串的轉換、387 模擬器的安裝與移除（`dosinite` 模組） | 有，19 個模組 |
+| `MATH387R.LIB` | 同上，以暫存器傳參數 | 沒有 |
+| `MATH3R.LIB`、`MATH3S.LIB` | 以 `-fpc` 編譯的程式使用的數學函式 | 沒有 |
+| `EMU387.LIB` | 387 模擬器，有 `386inite` 與 `emu387` 兩個模組 | 有，兩個都用到 |
+| `NOEMU387.LIB` | 不要模擬器時的替代品，只有兩個直接返回的空函式 | 沒有 |
+| `GRAPH.LIB` | 繪圖函式 | 沒有 |
+| `PLIB*.LIB`、`PLBX*.LIB`、`CPLX*.LIB` | C++ 的執行期函式、輸入輸出串流、例外處理與複數 | 沒有；這不表示編譯器是 C 編譯器，見 [`original_compiler.md`](../original_compiler.md) |
+| `ADIESTRT.OBJ`、`ADIFSTRT.OBJ`、`ADSSTART.OBJ` | AutoCAD 外掛程式的啟動碼 | 沒有 |
 
-## Lookup table
+- **以堆疊傳參數的版本**：`memcpy @ 0x3CBD6` 從堆疊讀取三個參數，42 byte 與 CLIB3S 的 `memcpy` 模組完全相同；CLIB3R 的同名模組只有 37 byte。
+  用到的 100 個 CLIB3S 模組中，只有 18 個在 CLIB3R 也有相同的程式碼，例如 `getch` 與 `errno`。
+- **使用 x87 指令的數學函式**：`sqrt387`、`trig387`、`log387` 等模組只有 MATH387 有，MATH3 沒有。
+- **沒有用到 `GRAPH.LIB`**：它的模組沒有任何一個的程式碼出現在 `FD2.LE` 中（重定位欄位以外不到 12 byte 的模組太短，不列入比對）。
+- `FD2.LE` 中的字串 `RATIONAL DOS/4G`（0x51760）屬於 CLIB3S 的 `hook387` 模組。它隨 387 模擬器連結進來，不是遊戲自己的字串。
 
-`lookup_9.5a.json` schema 摘要：
+## 對照資料檔 `lookup_9.5a.json`
+
+它收錄 204 個函式，以位址或名稱查詢：
 
 ```jsonc
 {
   "by_address": {
     "0003cbd6": {
-      "name":         "memcpy",             // Watcom lib PUBDEF 名（主鍵）
-      "current_name": "memcpy",             // Ghidra 內現有名
-      "score":        346.35,
-      "body_size":    42,
-      "source_obj":   "59aa526358b1_memcpy.obj",
-      "verified":     "auto_threshold",     // auto_threshold / conflict_resolved
-                                            // / manual / byte_match
-      "source_libs":  [ {version, lib, module}, ... ],
-      "aliases":      [],
-      "notes":        "..."
+      "name":           "memcpy",                     // 目的檔中的公開名稱；沒有公開名稱的是自訂的 L$ 名稱
+      "current_name":   "memcpy",                     // Ghidra 中的名稱，與 name 相同
+      "score":          346.35,                       // Ghidra Function ID 的分數，不是靠它辨識的記為 0
+      "body_size":      42,                           // 算法見 matched_function_sources.md
+      "source_obj":     "59aa526358b1_memcpy.obj",    // 目的檔 SHA-256 的前 12 位數與模組名稱
+      "verified":       "auto_threshold",             // 見下表
+      "aliases":        [],                           // 同分的其他候選名稱，或匿名常式的簡稱
+      "source_libs":    [ {"version": "9.5a", "lib": "CLIB3S", "module": "memcpy"}, ... ],
+      "source_summary": "CLIB3S:9.5+9.5a+9.5b+9.5c",  // source_libs 的簡寫
+      "notes":          "..."                         // 有補充說明時才有
     }
   },
-  "by_name": { "memcpy": ["0003cbd6"], ... }
+  "by_name": { "memcpy": ["0003cbd6"], ... }          // 名稱與 aliases 都可以查
 }
 ```
 
-`verified` 標示每筆的驗證來源，收錄門檻如下：
+少數幾筆另有 `alternate_shas`、`splitter_fragments`、`match_start_addr`、`match_end_addr`，是辨識時的紀錄，沒有工具讀取。
 
-| verified | 條件 | 數量 |
-|---|---|---:|
-| `auto_threshold` | FidDB score ≥ 30 且 current_name 與 matched_name 無語意衝突 | 102 |
-| `conflict_resolved` | FidDB score ≥ 30，name 衝突經行為驗證 | 3 |
-| `manual` | FidDB score < 30 / 漏抓 / callee match 等逐筆讀 disasm + callees 後 PASS | 37 |
-| `byte_match` | FIXUPP-aware byte-exact 比對全 LIB386 obj × lib func 後 PASS | 57 |
+`verified` 記錄這個函式當初怎麼辨識出來：
 
-byte-match 一律 FIXUPP-aware：對 lib FIXUPP 標記的 reference 位置遮罩、遮罩外完全
-相等。當多個 hash-identical 的 helper family 無法只靠 byte 區分時，caller 路徑是
-最終 discriminator——例如 `__nmemneed` 與 `crt_equivalent_matherr_default_return_zero`
-stub byte-identical，唯一可區分的是 caller：真 `__nmemneed` 被 `_nmalloc` 呼叫，而
-0x4d8ea 的唯一 caller 是 `_matherr → matherr_default_thunk`。遮罩掉的位址所指的內容也能區分：
-0x46B41 與 `nomem.obj` 的程式碼相同，但它推入的字串是 "Floating-point support not loaded"，所以屬於 `noefgfmt.obj`。
+| verified | 辨識的方式 | 數量 |
+| --- | --- | ---: |
+| `auto_threshold` | Function ID 的分數在 30 以上 | 102 |
+| `conflict_resolved` | 分數在 30 以上，但與 Ghidra 當時的名稱意義不同，讀過組語後採用程式庫的名稱 | 3 |
+| `manual` | 分數不到 30，或 Function ID 沒有找到，逐一讀組語確認 | 37 |
+| `byte_match` | Function ID 沒有找到或分數很低，與目的檔逐 byte 比對找出來 | 62 |
 
-## 命名規範
+不論是哪一種，204 個函式的程式碼都與 `source_obj` 相同（略過重定位欄位）。
 
-CRT 符號的命名約定（Watcom 真符號 / `L$N_<obj>_<purpose>` 匿名 static /
-`crt_equivalent_*`）見 `symbol_inventory.md`。
+有些模組的程式碼相同，要靠別的線索分辨：
+
+- **看呼叫者**：`__nmemneed` 與 `crt_equivalent_matherr_default_return_zero @ 0x4D8EA` 的 7 byte 完全相同，都只回傳 0。
+  `_nmalloc` 呼叫的（0x36D72）是 `__nmemneed @ 0x3D6F2`；0x4D8EA 只由 `crt_equivalent_matherr_default_thunk @ 0x4D340` 跳過去，是數學錯誤處理的預設函式。
+- **看引用的內容**：`__FpAbort @ 0x46B41` 的程式碼與 `nomem` 模組相同，但它推入的字串（0x516CC）是「Floating-point support not loaded」，所以屬於 `noefgfmt` 模組。

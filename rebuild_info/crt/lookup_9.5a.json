@@ -5363,7 +5363,7 @@
       "verified": "byte_match",
       "aliases": [],
       "score": 0.0,
-      "notes": "PUSH EAX; CALL [0x528283c]; ADD ESP, 4; RET. Indirect FPE-exception dispatch via runtime-installed handler pointer at 0x528283c.",
+      "notes": "PUSH EAX; CALL [0x5283c]; ADD ESP, 4; RET. Indirect FPE-exception dispatch via runtime-installed handler pointer at 0x5283c.",
       "source_libs": [
         {
           "version": "9.5",
@@ -6447,7 +6447,8 @@
       "0003c927",
       "0003d747",
       "0003fbfa",
-      "0004608b"
+      "0004608b",
+      "00046957"
     ],
     "L$1_asctime_fmt2": [
       "0003fbfa"
@@ -6786,7 +6787,6 @@
       "0004cce1"
     ],
     "abs": [
-      "000375e2",
       "000375e2"
     ],
     "asctime": [
