@@ -19,4 +19,4 @@ python tools/snd_kbd_diag/run_sfxdiag.py 7     # 改寫成 I7，模擬的音效�
 - 看輸出的最後一行：`SOUND PRESENT` 是錄到聲音，`SILENT` 是錄音沒有聲音，`NO WAV captured` 是沒有錄音。只有錄到聲音時結束碼是 0，其他情形（包括編譯失敗）是 1。
 - 輸出在 `workspace/snd_kbd_diag/sfxdiag_stage/`，每次執行都先清空：編譯紀錄 `build.log`、執行紀錄 `SFXDIAG.LOG`、`captures/` 下的錄音。
 
-音效卡的設定見 [音效程式庫的建置與執行陷阱](../../rebuild_info/ail/build_quirks.md#模擬音效卡的設定)；已經解過的音效與鍵盤問題見 [實機 playtest 解過的 rebuild bug](../../rebuild_info/build_test/playtest_bugs.md)。
+音效卡的設定見 [音效程式庫的建置與執行陷阱](../../rebuild_info/ail/build_quirks.md#模擬音效卡的設定)；已經解過的音效與鍵盤問題見 [實機遊玩時發現並修正的重建版問題](../../rebuild_info/build_test/playtest_bugs.md)。

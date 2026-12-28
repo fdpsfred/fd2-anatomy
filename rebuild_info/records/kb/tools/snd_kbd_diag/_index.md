@@ -31,7 +31,7 @@ commit：0c7e5693d
 | 三種結果的字樣；只有錄到聲音時結束碼是 0 | repo tools/snd_kbd_diag/run_sfxdiag.py | 修改 | 新增；`main` 原來不依結果設定結束碼，已修正 |
 | 輸出位置，每次先清空 | repo tools/snd_kbd_diag/run_sfxdiag.py | 修改 | 原寫 `workspace/snd_kbd_diag/`；補上子資料夾與三種檔案 |
 
-## L22-22 1:f5ec8879fe4d
+## L22-22 1:89796676ffe6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
