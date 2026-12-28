@@ -41,7 +41,10 @@ SLOT_USERS = {"tools/wgd/dosrun.py": "wgd", "tools/key_timing/key_timing.py": "k
               "tools/fd2_build/build_fd2.py": "build_fd2",
               "tools/fd2_play/build_replay.py": "build_replay", "tools/fd2_play/run_play.py": "run_play",
               "tools/code_emit/build_test.py": "build_test",
-              "tools/shared_cache/shared_cache.py": "mainline_build"}
+              "tools/shared_cache/shared_cache.py": "mainline_build",
+              "tools/compiler_id/compile.py": "compiler_id",
+              "tools/ail_extract/sound_run.py": "ail",
+              "tools/t108_86box/build.py": "t108_86box"}
 
 # a child process holding a slot: argv = dosbox_slots dir, tool, seconds to hold
 HOLDER = r"""
