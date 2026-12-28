@@ -9,14 +9,14 @@ commit：7658b2e1a
 | --- | --- | --- | --- |
 | 本文件的內容範圍 | repo tools/universe/EnumerateUniverse.java:108-229；repo tools/universe/universe.py:120-260 | 修改 | 新文件；內容原在 _index.md 的「key」「檢查」兩節 |
 
-## L7-17 9:7e8bf297176f
+## L7-17 9:29b536de25f3
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 規則依 p-code 與運算元物件，不比對助記符 | repo tools/universe/EnumerateUniverse.java:108-318 | 保留 | |
 | M: 的條件，流程目標除外 | repo tools/universe/EnumerateUniverse.java:122-154,288-294；repo tools/universe/universe.py:120-124 | 修改 | 意思不變；改用淺白的說法 |
 | S: 的條件 | repo tools/universe/EnumerateUniverse.java:175-203；repo tools/universe/universe.py:125-126 | 保留 | |
-| I: 的條件 | repo tools/universe/EnumerateUniverse.java:159-173 | 保留 | |
+| I: 的條件，包含位址沒有用到暫存器的 LEA | repo tools/universe/EnumerateUniverse.java:159-173；ghidra 0x4DB92 fd2_get_password_answer_entry；run 統計列舉的輸出，`LEA` 有 532 條，其中 17 條的位址沒有用到暫存器，key 都是 `I:` | 修改 | 補上這種 `LEA`；Ghidra 給它的運算元型態是 scalar 而不是 dynamic |
 | D: 的條件，本程式中只有 LEA | repo tools/universe/EnumerateUniverse.java:154,175-199；run 統計列舉的輸出，DISP 列 515 筆全部是 LEA | 保留 | |
 | 堆疊基底與 EBP 框架函式 | repo tools/universe/EnumerateUniverse.java:155-157,272-286,296-298；run 統計列舉的輸出，42 筆 FRAME 列全部是 MOV EBP,ESP，在 42 個函式 | 修改 | 意思不變，拆開長句 |
 | 運算元擁有存取的判定 | repo tools/universe/EnumerateUniverse.java:231-270 | 保留 | |

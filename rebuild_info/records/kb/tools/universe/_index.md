@@ -31,11 +31,11 @@ commit：7658b2e1a
 | 直接執行 Ghidra script：參數必填、不清空也不限制目錄、別的 program 時拋例外 | repo tools/universe/EnumerateUniverse.java:61-72,94-97；run 不給參數執行 `EnumerateUniverse.java`，拋出 `output directory argument is required` | 修改 | 補上不清空、不限制位置與只得到兩個檔；拿掉腳本被複製到別處的內部原因 |
 | 目標程式要放在 query string，放在 body 會被忽略 | run 以不存在的程式名呼叫 `run_ghidra_script`：放在 query string 時回報 Program not found，放在 JSON body 時照樣在 FD2.LE 上執行；repo tools/universe/universe.py:61-72 | 保留 | |
 
-## L30-37 7:d771f888e256
+## L30-37 7:d633cc226797
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 四種 key 的寫法、種類名稱與意思 | repo tools/universe/universe.py:52-54,120-132；run 統計列舉的輸出：DISP 列 515 筆全部是 LEA，而且包含比例，又讀又寫的堆疊運算元 171 個 | 修改 | 表格只留意思，精確的 p-code 條件搬到 rules.md |
+| 四種 key 的寫法、種類名稱與意思 | repo tools/universe/universe.py:52-54,120-132；run 統計列舉的輸出：DISP 列 515 筆全部是 LEA，而且包含比例，又讀又寫的堆疊運算元 171 個；run 統計列舉的輸出，`LEA` 有 532 條，其中 17 條的位址沒有用到暫存器，key 都是 `I:` | 修改 | 表格只留意思，精確的 p-code 條件搬到 rules.md；補上位址沒有用到暫存器的 `LEA` 不是 `D:` |
 
 ## L41-49 7:f9fe27480e9b
 

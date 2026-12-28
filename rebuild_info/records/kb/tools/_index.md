@@ -62,14 +62,14 @@ commit：fd166e868
 | `proper_noun_occurrences/`：列出錯誤寫法的每一處 | repo tools/proper_noun_occurrences/proper_noun_occurrences.py | 保留 |  |
 
 
-## L49-62 14:ee9a8671456e
+## L49-62 14:087e62d8480e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | `universe/`：列舉運算元與記憶體存取 | repo tools/universe/universe.py；repo tools/universe/EnumerateUniverse.java | 修改 | 補上記憶體存取 |
 | `coverage/`：檢查遊戲程式碼都在函式之內，取代 find_code_gaps | repo tools/coverage/coverage.py；repo rebuild_info/link/code_coverage.md | 保留 |  |
 | `frame/`：獨立推算框架位移並與 Ghidra 比對 | repo tools/frame/frame.py | 保留 |  |
-| `evidence/`：立即數的使用點與位址來源 | repo tools/evidence/evidence.py | 保留 |  |
+| `evidence/`：立即數的使用點與非堆疊記憶體存取的位址來源 | repo tools/evidence/evidence.py；repo tools/evidence/EvidenceFacts.java；repo tools/worklist/worklist.py | 修改 | 原寫「每個記憶體存取」；位址來源只收非堆疊的存取，堆疊存取的證據由 `frame/` 產生 |
 | `worklist/`：接成工作清單並依呼叫關係排序 | repo tools/worklist/worklist.py | 保留 |  |
 | `classify_run/`：單位與順序、檢查與 commit，現由其他工具引用 | repo tools/classify_run/plan.py；repo tools/classify_run/unit.py；repo tools/rewrite_run/plan.py | 修改 | 原寫派工 workflow；workflow 已刪，留下的是被引用的單位工具 |
 | `rollcall/`：點名逐筆歸類、函式層級與靜態 review 紀錄 | repo tools/rollcall/rollcall.py；repo tools/rollcall/_index.md | 修改 | 補上靜態 review 紀錄 |

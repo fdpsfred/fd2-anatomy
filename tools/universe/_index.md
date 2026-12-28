@@ -32,7 +32,7 @@ python tools/universe/universe.py --out DIR  # 輸出到 workspace/ 底下的其
 | `M:<指令位址>:<R\|W>` | `memory` | 一般（非堆疊）記憶體的讀或寫；同一條指令同方向只有一個 key |
 | `S:<指令位址>:<R\|W>` | `stack` | 運算元明寫的堆疊記憶體讀或寫；又讀又寫的運算元有兩個 key |
 | `I:<指令位址>:<運算元索引>` | `immediate` | 立即數 |
-| `D:<指令位址>:<運算元索引>` | `lea-displacement`；堆疊位址是 `stack lea-displacement` | `LEA` 位址運算元中的常數，位移與比例都算 |
+| `D:<指令位址>:<運算元索引>` | `lea-displacement`；堆疊位址是 `stack lea-displacement` | `LEA` 位址運算元中的常數，位移與比例都算；位址沒有用到暫存器的 `LEA` 是 `I:` |
 
 精確的條件與不在全集內的項目見 [`rules.md`](rules.md)。
 
