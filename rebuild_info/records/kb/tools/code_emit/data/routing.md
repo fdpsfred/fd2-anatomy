@@ -36,7 +36,7 @@ commit：f5dbb7afd
 | 0x4CBCE 是程式庫的函式 | ghidra 0x4CBCE crt_fpu_state_noop；repo rebuild_info/crt/symbol_inventory.md:38-43 | 保留 | |
 | fd2_blit_indexed_sprite 在 anicine.c 與搬移的理由 | src src/anim/anicine.c:679-715 fd2_blit_indexed_sprite；ghidra 0x2935B fd2_blit_indexed_sprite；commit eea681082 | 修改 | 原寫在 gfx/blitspr.c |
 
-## L42-44 2:43e67239538b
+## L42-44 2:1ca6e775bf63
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

@@ -17,7 +17,7 @@ commit：93a3aa607
 | Ghidra 的區塊都不可執行 | run Ghidra script 列出四個記憶體區塊，execute 旗標全是 false | 保留 |  |
 | `find_code_gaps` 只掃可執行區塊，回傳 0 筆 | run Ghidra MCP `find_code_gaps`，total 0，工具說明寫明只找 executable memory | 保留 |  |
 
-## L13-28 16:fc1696cc2152
+## L13-28 16:9161c0672c82
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -29,7 +29,7 @@ commit：93a3aa607
 | 間接呼叫存有流程參考的只有 0x25F10 | run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過，flows.tsv 中來源是遊戲函式、有目標的計算呼叫只有這一筆；ghidra 0x25F10 fd2_main_menu_dispatcher | 修改 | 原寫「少數間接呼叫」；實際只有一處，直接寫出位置，並把純文字引用改成連結 |
 | 指向遊戲程式碼的 fixup 全是入口；程式存放的位址都有 fixup 是前提，工具不檢查 | repo tools/coverage/coverage.py；run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過 | 保留 |  |
 | 共用尾碼落在另一個遊戲函式的指令起點，例子是兩個尾段 | run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過，落入 13 筆、跳到中段 270 筆；ghidra 0x10B43 fd2_noop_stub_b43；ghidra 0x114FB fd2_set_runtime_char_evade | 保留 |  |
-| 除了呼叫入口，沒有跳進非遊戲程式碼的流程 | run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過，報告中這一節是空的 | 保留 |  |
+| 遊戲函式進入非遊戲程式碼的流程都到函式入口；以 `JMP` 進入的只有兩處 | ghidra 0x10060 fd2_load_save_and_init_engine；ghidra 0x215F6 fd2_cast_earthquake_spell_with_screen_shake；ghidra 0x36DE4 exit；run `python tools/coverage/coverage.py`，exit 0，flows.tsv 中從遊戲函式進入非遊戲函式、指令是跳躍的只有這兩筆 | 修改 | 原寫除了呼叫之外沒有跳進非遊戲程式碼的流程，漏了這兩個 `JMP` |
 
 ## L32-33 2:bd14eab0a341
 

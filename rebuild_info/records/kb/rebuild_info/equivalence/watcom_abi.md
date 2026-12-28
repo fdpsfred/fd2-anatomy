@@ -37,12 +37,13 @@ commit：57c44b3fd
 | 可以改動 EAX、ECX、EDX | run 同一次掃描：沒有函式在開頭保存 EAX、ECX、EDX | 保留 | |
 | Ghidra 的 `__cdecl` 假設這四個暫存器不變 | ext Ghidra 安裝資料夾的 x86watcom.cspec，`__cdecl` 的 unaffected 清單是 EBP、ESI、EDI、EBX | 修改 | 新增，說明反編譯結果的限制 |
 
-## L23-23 1:6456ca8e3c76
+## L23-23 1:c9bf57bae88f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 以 `cdecl` 宣告的函式可改動 EBX，三個例子直接覆寫 | ghidra 0x3628B VMM_lock_range；ghidra 0x362F8 VMM_unlock_range；ghidra 0x3631F VMM_lock | 保留 | |
-| 這類函式是 43 個手寫組語與 `DLLLOAD.C` 的 18 個，src/ 以 `modify [eax ebx ecx edx]` 表達 | run 統計 src/ 中這個 `modify` 清單的宣告，61 個不同名稱；repo rebuild_info/original_compiler.md | 改成連結 | 原來在本檔另寫一份證據，正本是 original_compiler.md |
+| 以 `cdecl` 或等效的 `#pragma aux` 宣告的函式可改動 EBX，三個例子直接覆寫 | ghidra 0x3628B VMM_lock_range；ghidra 0x362F8 VMM_unlock_range；ghidra 0x3631F VMM_lock；repo rebuild_info/original_compiler.md | 修改 | 原來只寫 `cdecl`；兩種寫法的編譯結果相同，分不出原始碼用哪一種 |
+| 這類函式是 43 個手寫組語與 `DLLLOAD.C` 的 18 個，src/ 以 `modify [eax ebx ecx edx]` 表達 | run 統計 src/ 中這個 `modify` 清單的宣告，61 個不同名稱；repo rebuild_info/original_compiler.md | 改成連結 | 原來在本檔另寫一份證據，正本是 original_compiler.md。43 個手寫組語函式的宣告是由呼叫點推論的，正文註明 |
+| 音效程式庫的公開函式多數改動 EBX 而不還原 | ghidra 0x37EF1 AIL_set_USE16_ISR；ghidra 0x37F05-0x37F11 AIL_internal_log_decrement_nesting；repo rebuild_info/ail/calling_convention.md | 修改 | 新增並連到正本。原來只列 `DLLLOAD.C` 與手寫組語，會讓人以為 `AIL_` 函式保存 EBX |
 
 ## L27-27 1:8eb1525f1a18
 
@@ -87,7 +88,7 @@ commit：57c44b3fd
 | 沒有溢位時不改動四個暫存器，`__STK` 只寫 EAX | ghidra 0x36CD7 __CHK；ghidra 0x36CEA __STK | 保留 | |
 | 探測之後才是保存暫存器與配置區域變數 | ghidra 0x205BE-0x205C8；run 掃描 539 個函式的開頭 | 保留 | |
 
-## L83-97 13:0d01ce47c200
+## L83-97 13:b883edb9205e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -96,28 +97,28 @@ commit：57c44b3fd
 | 510 筆不同或缺值，成因 189、32、131、146、12 | run `python tools/frame/frame.py`，exit 0 | 修改 | 原寫 527 筆並有「17 筆過時」一項；那些已經補回，現在是 0 |
 | 0x1DDC9 存的是 −152，實際 −140 | ghidra 0x1DDC9；run `python tools/frame/frame.py`，exit 0 | 保留 | |
 
-## L98-102 5:6704dbc8f9bb
+## L98-102 5:142d06437198
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 9 個沒有 RET 的函式分析結果是未知，已設成 0；只剩 `fd2_chapter_30_end` | commit 1cfc9cfda；ghidra 0x10010 fd2_load_save_and_init_engine；ghidra 0x25757 fd2_chapter_30_end；run 統計 Ghidra 中清除量未知的遊戲函式，只有 1 個 | 修改 | 原寫「本體沒有 RET 的 9 個函式」；本體沒有 RET 的遊戲函式有兩百多個，9 個指的是曾存成未知的 |
 | 清除量不為 0 的 callee 只有 `__CHK`，其餘兩邊相同 | run `python tools/frame/frame.py`，exit 0：直接呼叫的清除量兩邊全部一致；ghidra 0x36CD7 __CHK | 保留 | |
 
-## L103-114 12:bbccfd23efde
+## L103-114 12:650ec853f239
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 34 個間接呼叫經 7 張表，3 個沒有比例，清除量 0 | run `python tools/frame/frame.py`，exit 0；ghidra 0x2B0B9；ghidra 0x2B166；ghidra 0x36CBC | 保留 | |
 | 候選目標由 fixup 段取得，唯一例外 `fd2_chapter_30_end` | run `python tools/frame/frame.py`，exit 0；repo tools/frame/frame.py | 保留 | |
 | `exit`／`_exit` 的 4 個間接呼叫有 3 個候選 | ghidra 0x527D8-0x527E3；run `python tools/frame/frame.py`，exit 0 | 保留 | |
-| 0x25F10 存了指向 `fd2_chapter_01_init` 的參考；全段 88 個位址、85 個函式 | ghidra 0x25F10 fd2_main_menu_dispatcher；ghidra 0x3231B fd2_chapter_01_init；run `python tools/frame/frame.py`，exit 0 | 保留 | |
+| 遊戲函式中只有 0x25F10 的間接呼叫存了參考，指向 `fd2_chapter_01_init`；全段 88 個位址、85 個函式 | ghidra 0x25F10 fd2_main_menu_dispatcher；ghidra 0x3231B fd2_chapter_01_init；run `python tools/frame/frame.py`，exit 0；run `python tools/coverage/coverage.py`，exit 0：遊戲函式的 34 個間接呼叫中 33 個沒有目標 | 修改 | 原寫「部分間接 `CALL`」，實際只有一處 |
 
-## L115-128 14:b1d8462e080d
+## L115-128 14:c4958114324c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 5 個 blit 函式把 EBP 換成別的值 | ghidra 0x4DCD5 fd2_tile_blit_24x24_remap；ghidra 0x4DD61；ghidra 0x4E454；ghidra 0x4E5BC；ghidra 0x4EA67 fd2_blit_glyph_1bpp_with_outline | 修改 | 原寫 5 個都以 `MOV EBP,[EBP+0x14]` 更換，實際是 3 個，另一個是 `[EBP+0x1c]`，一個是清成 0 |
-| 13 個片段帶著框架被進入，內部沒有堆疊運算元 | run `python tools/frame/frame.py`，exit 0；ghidra 0x34BE7 fd2_spawn_group_1_and_show_dialog_page_1 | 保留 | |
+| 不少手寫組語函式把 EBP 換成別的值，其中 5 個 blit 函式之後還有以 EBP 為基底的運算元 | ghidra 0x4DCD5 fd2_tile_blit_24x24_remap；ghidra 0x4DD61；ghidra 0x4E454；ghidra 0x4E5BC；ghidra 0x4EA67 fd2_blit_glyph_1bpp_with_outline；ghidra 0x4E088 fd2_init_movement_range_floodfill；ghidra 0x4E20E fd2_pathfind_to_destination；run 反組譯帶 `MOV EBP,ESP` 的遊戲函式，之後又改寫 EBP 的有 19 個；run `python tools/frame/frame.py`，exit 0：`ebp-not-stack` 的 12 筆在 5 個函式 | 修改 | 原寫只有 5 個函式更換 EBP；5 個是更換後還有這種運算元的。又原寫 5 個都以 `MOV EBP,[EBP+0x14]` 更換，實際是 3 個，另一個是 `[EBP+0x1c]`，一個是清成 0 |
+| 13 個片段帶著框架被進入，內部沒有堆疊運算元；`fd2_delay_400ms` 不在其中 | run `python tools/frame/frame.py`，exit 0：進入 0x353CC 時 ESP 是 0；ghidra 0x34BE7 fd2_spawn_group_1_and_show_dialog_page_1；ghidra 0x353CC fd2_delay_400ms | 修改 | 清單加了 `fd2_delay_400ms`，所以註明除它以外 |
 | 322 條邊（52、270），中段目標 118；兩個例子的次數 | run `python tools/frame/frame.py`，exit 0；ghidra 0x10B46；ghidra 0x1317D | 修改 | 原寫 324（53、271）與 119 |
 | 只有 0x10056 被以不同 ESP 進入，它呼叫 `printf` 後以 1 結束 | ghidra 0x10056-0x10060 fd2_load_save_and_init_engine；run `python tools/frame/frame.py`，exit 0 | 保留 | |
 | 0x22BBE 從片段看是 0，從進入者看是 −20 | ghidra 0x15983；ghidra 0x22BBE；run `python tools/frame/frame.py`，exit 0 | 保留 | |
@@ -137,7 +138,7 @@ commit：57c44b3fd
 | 只有一條 `JMP` 的函式與目標相同 | ghidra 0x375B2 delay；ghidra 0x3DCCD __delay | 保留 | |
 | 中斷處理程式以 `IRETD` 返回 | ghidra 0x49D74-0x49D94 __int7_pl3；ghidra 0x49D98-0x49DB3 __int7 | 保留 | |
 
-## L147-151 4:a87e79377c23
+## L147-151 4:7f6e34792b48
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -164,7 +165,7 @@ commit：57c44b3fd
 | 26 個 `JMP` 有 `CALL_RETURN`，有些跳到真正的函式 | run 列出全部有 flow override 的指令；ghidra 0x10060；ghidra 0x35893 | 修改 | 原來寫成只有跳到片段的才有 |
 | 還原時把內容寫回進入者的結尾，堆疊清理由編譯器產生 | repo rebuild_info/records/ghidra/no_src.tsv | 修改 | 原來有兩段重複的寫法建議，合成一段 |
 
-## L179-193 15:d96abbe39dc7
+## L179-194 16:a3f6f0d9f1d8
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -174,22 +175,23 @@ commit：57c44b3fd
 | 0x15983、0x17ee8 | ghidra 0x15983 fd2_score_item_candidate_tail_15983；ghidra 0x17EE8 fd2_wrapper_clear_keyboard_buffer；ghidra 0x17EC8 | 修改 | 0x17ec8 是條件跳躍，原寫順序落入 |
 | 0x21190、0x22bb7 | ghidra 0x21190 fd2_composite_then_animate_floating_damage；ghidra 0x22BB7 fd2_composite_battle_frame_zero；run 列出跳到 0x22BBE 的指令：12 個函式 22 處 | 修改 | 區分條件跳躍與 `JMP` |
 | 0x35318、0x35c15 | ghidra 0x35318 fd2_wrap_cinematic_place_spawn_group_with_white_flash；ghidra 0x35C15 fd2_set_battle_anim_phase_to_1；ghidra 0x51A83 data_fd2_battle_cursor_overlay_mode；src src/include/battle.h:39；run 列出兩個片段的跳入點與落入者 | 保留 | |
+| 0x353cc | ghidra 0x353CC-0x353D9 fd2_delay_400ms；ghidra 0x353C9；ghidra 0x35893；ghidra 0x34A09；ghidra 0x34BDD；src src/util/misc.c:411；run 列出跳入點與落入者，沒有 `CALL` 或 fixup 指向它 | 修改 | 新增，原來漏了這個共用結尾 |
 | 0x37f05 | ghidra 0x37F05 AIL_internal_log_decrement_nesting；ghidra 0x54178 data_ail_log_call_depth；run 列出跳入點：9 個 `JMP`，另由 `AIL_set_USE16_ISR` 落入 | 保留 | |
 
-## L197-197 1:b998574eda21
+## L198-198 1:b998574eda21
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 10 byte，三個欄位的位移 | ghidra 0x4C630 crt_emu387_int7_trig_worker_4c630；run 讀 Ghidra 型別 `long_double_80` 的欄位與大小 | 修改 | 原寫是 Watcom C++ 的 `long double`；它是 387 的延伸精度格式 |
 | 模擬器的歸屬見正本 | repo rebuild_info/crt/symbol_inventory.md | 改成連結 | 原來在本檔重複說明 |
 
-## L201-201 1:e02d4529d820
+## L202-202 1:e02d4529d820
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 以正式旗標實際編譯兩個編譯器，由 `test_type_layout` 與 `assert_probe.py` 固定 | run `python tools/compiler_id/test_compiler_id.py Dosbox.test_type_layout`，OK，exit 0；run `python tools/header_split/assert_probe.py`，RESULT: PASS，exit 0；repo tools/compiler_id/test_compiler_id.py；repo tools/header_split/assert_probe.py | 保留 | |
 
-## L203-210 8:ff975b89d8b3
+## L204-211 8:ff975b89d8b3
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -201,7 +203,7 @@ commit：57c44b3fd
 | `offsetof` 是常數；typedef 斷言不產生內容，不成立時編譯失敗；陣列物件佔 1 byte | run `python tools/compiler_id/test_compiler_id.py Dosbox.test_type_layout`，OK，exit 0；run `python tools/header_split/assert_probe.py`，RESULT: PASS，exit 0：真標頭的 `.obj` 是空的，位移與大小各改錯 1 都是 E035、沒有 `.obj`；repo tools/compiler_id/micro/dimok.c；repo tools/compiler_id/micro/dimneg.c | 保留 | |
 | 匿名 union 可用，匿名 struct 只有 WCC386 接受 | run `python tools/compiler_id/test_compiler_id.py Dosbox.test_type_layout`，OK，exit 0；repo tools/compiler_id/micro/anon.c；repo tools/compiler_id/micro/anonst.c | 保留 | |
 
-## L211-211 1:fa4cfed60d58
+## L212-212 1:fa4cfed60d58
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

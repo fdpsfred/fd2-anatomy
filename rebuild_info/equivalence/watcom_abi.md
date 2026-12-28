@@ -20,7 +20,7 @@ Watcom 的 32 位元編譯器以 `-3r`／`-3s`（486、Pentium 是 `-4r`／`-4s`
 
 以 `-3s` 編譯的一般函式保存 EBX、ESI、EDI、EBP，可以改動 EAX、ECX、EDX：原版帶堆疊探測的遊戲函式只要用到前四個暫存器，都在堆疊探測之後先 `PUSH`。Ghidra 的 `__cdecl` 也假設這四個暫存器不變。
 
-**以 `cdecl` 宣告的函式不同**：被呼叫者還可以改動 EBX，編譯出的函式不保存它，呼叫者也不把值留在 EBX 跨越呼叫。例如 `VMM_lock_range` 在 0x3628b、`VMM_unlock_range` 在 0x362f8、`VMM_lock` 在 0x3631f 都直接覆寫 EBX。原版中這樣宣告的是被 C 呼叫的 43 個手寫組語函式與音效程式庫支援模組 `DLLLOAD.C` 的 18 個函式；src/ 以 `#pragma aux … modify [eax ebx ecx edx]` 表達。證據見 [`original_compiler.md`「手寫組語函式在 C 這一邊的宣告」](../original_compiler.md#手寫組語函式在-c-這一邊的宣告)與[「音效程式庫的 `DLLLOAD.C` 模組」](../original_compiler.md#音效程式庫的-dllloadc-模組)。Ghidra 沒有另外的慣例可以標示，這些函式也標成 `__cdecl`，所以看反編譯結果時不能假設它們保存 EBX。
+**以 `cdecl` 或等效的 `#pragma aux` 宣告的函式不同**：被呼叫者還可以改動 EBX，編譯出的函式不保存它，呼叫者也不把值留在 EBX 跨越呼叫。例如 `VMM_lock_range` 在 0x3628b、`VMM_unlock_range` 在 0x362f8、`VMM_lock` 在 0x3631f 都直接覆寫 EBX。原版中這樣宣告的有音效程式庫支援模組 `DLLLOAD.C` 的 18 個函式，以及被 C 呼叫的 43 個手寫組語函式（後者由呼叫點推論）；src/ 以 `#pragma aux … modify [eax ebx ecx edx]` 表達。證據見 [`original_compiler.md`「手寫組語函式在 C 這一邊的宣告」](../original_compiler.md#手寫組語函式在-c-這一邊的宣告)與[「音效程式庫的 `DLLLOAD.C` 模組」](../original_compiler.md#音效程式庫的-dllloadc-模組)。音效程式庫本身的公開函式多數也改動 EBX 而不還原，例如 `AIL_set_USE16_ISR` 在 0x37ef1 直接覆寫它，見 [`calling_convention.md`「呼叫後會改變的暫存器」](../ail/calling_convention.md#呼叫後會改變的暫存器)。Ghidra 沒有另外的慣例可以標示，這些函式也標成 `__cdecl`，所以看反編譯結果時不能假設它們保存 EBX。
 
 ### 可變參數函式
 
@@ -54,7 +54,7 @@ FD2.LE 連結的 Watcom 數學程式庫（MATH387S）中，回傳 double 的 C �
 
 Ghidra 的 `__cdecl` 對 double 回傳值會自動在 `Stack[0x4]` 加一個回傳指標參數，把真正的參數往後推。所以這些函式在 Ghidra 一律用 custom storage：回傳值指定為 EDX:EAX，參數從 `Stack[0x4]` 起依序排列。
 
-## Stack-probe helper（`__CHK` @ 0x36cd7）
+## 堆疊探測（`__CHK` @ 0x36cd7）
 
 編譯器在沒有關掉堆疊檢查的每個函式開頭插入堆疊探測，不論函式有沒有區域變數。FD2.LE 中只有遊戲函式有這一段：
 
@@ -81,7 +81,7 @@ CALL 0x36cd7                    ; __CHK
 ## Ghidra 的堆疊框架資訊
 
 框架位移以獨立的 ESP 推算為準（`tools/frame/`：從每個遊戲函式入口沿控制流以 raw p-code 追蹤
-「入口 ESP + k」，`CALL` 後加回推入量與 callee 的 `RET n`，不用 Ghidra 的 stack reference、深度分析、
+「入口 ESP + k」，`CALL` 後加回推入量與被呼叫者的 `RET n`，不用 Ghidra 的 stack reference、深度分析、
 清除量與 flow override）。全部遊戲函式的 4377 個堆疊運算元逐筆比對的結論：
 
 - **`CallDepthChangeInfo` 的 ESP 深度是對的**：兩邊都有值的 4219 處全部相同。它在間接呼叫之後是未知
@@ -98,8 +98,8 @@ CALL 0x36cd7                    ; __CHK
 - **Ghidra 的堆疊分析不一定推得出本體內沒有 RET 的函式的清除量**：很多遊戲函式的 RET 都在尾端跳入或落入的
   共用片段裡，其中 9 個（例如 `fd2_load_save_and_init_engine`、`fd2_assemble_dialog_frame_layered`）的分析結果是未知，
   依指令推算是 0，Ghidra 中以人工設成 0。仍是未知的只有不返回的 `fd2_chapter_30_end`。
-- **遊戲函式唯一清除量不為 0 的 callee 是 `__CHK`（`RET 4`）**；其餘直接呼叫的 callee 都是 `RET`，
-  呼叫端自行清除；直接呼叫的 callee 清除量，Ghidra 存的與獨立推算全部相同。
+- **遊戲函式呼叫的函式中，清除量不為 0 的只有 `__CHK`（`RET 4`）**；其餘直接呼叫的函式都是 `RET`，
+  呼叫端自行清除；直接呼叫的清除量，Ghidra 存的與獨立推算全部相同。
 - **間接呼叫的清除量是 0**：遊戲函式的 34 個間接呼叫都是 `CALL dword ptr [索引暫存器*比例 + 表]`（其中
   3 個沒有比例，如 `[EAX + 0x523b9]`），經 7 張表
   （0x51B19、0x51B91、0x51D01、0x51D71、0x51DE9、0x523B9、0x5276A）。在可重定位的 LE 映像中，表位址
@@ -108,14 +108,14 @@ CALL 0x36cd7                    ; __CHK
   `RET` 返回，唯一例外 `fd2_chapter_30_end` 不返回；以 0 推算，含間接呼叫的函式每個合流點與 RET 前的
   ESP 都一致。走訪跳進 CRT 的 `exit`／`_exit` 後走到的 4 個 `CALL dword ptr [0x527D8]`～`[0x527E0]`
   同樣依 fixup 段取得候選（3 個，都以 `RET` 返回）。
-- **呼叫是否間接要看指令本身的流程型態，不能看 Ghidra 存的流程參考**：Ghidra 在部分間接 `CALL` 上存了
-  一個目標，例如 `fd2_main_menu_dispatcher` 0x25F10 的 `CALL dword ptr [EAX*0x4 + 0x51d71]` 存了指向
+- **呼叫是否間接要看指令本身的流程型態，不能看 Ghidra 存的流程參考**：Ghidra 可能在間接 `CALL` 上存
+  一個目標。遊戲函式中只有一處：`fd2_main_menu_dispatcher` 0x25F10 的 `CALL dword ptr [EAX*0x4 + 0x51d71]` 存了指向
   `fd2_chapter_01_init` 的參考；依參考判定會把它當成直接呼叫，漏掉同一段 fixup 的其他候選（全段
   88 個位址、85 個不同函式）。
-- 有 `MOV EBP,ESP` 的函式不一定一直以 EBP 當框架指標：5 個手寫組語的 blit 函式隨後把 EBP 換成別的值，
+- 有 `MOV EBP,ESP` 的函式不一定一直以 EBP 當框架指標：不少手寫組語函式隨後把 EBP 換成別的值，其中 5 個 blit 函式換掉之後還有以 EBP 為基底的運算元，
   例如 `fd2_tile_blit_24x24_remap` 以 `MOV EBP,[EBP+0x14]` 換成參數指標、`fd2_blit_glyph_1bpp_with_outline`
-  以 `XOR EBP,EBP` 清成 0，之後以 EBP 為基底的運算元不是堆疊存取。
-- **帶著框架被進入的片段有 13 個**（下方「Shared epilogue / out-of-line tail」清單中的 12 個 fd2 片段，
+  以 `XOR EBP,EBP` 清成 0；這些運算元不是堆疊存取。
+- **帶著框架被進入的片段有 13 個**（下方「合併的共同結尾」清單中除 `fd2_delay_400ms` 以外的 12 個 fd2 片段，
   加上 [`rules.md`「模式 C」](rules.md#模式-c只有開頭的入口)的 `fd2_spawn_group_1_and_show_dialog_page_1 @ 0x34be7`）：都沒有 CALL 指向它們、也沒有
   fixup 存著它們的入口；從片段自己的入口走時 RET 前 ESP 不為 0，而每個進入者帶進來的 ESP 正好是那個值
   取負，從進入者看 RET 前都是 0。Ghidra 與獨立推算對片段內的運算元都以片段自己的入口正規化，要換算成
@@ -146,11 +146,11 @@ CALL 0x36cd7                    ; __CHK
 
 看的時候要注意：
 
-- **`EBX` 沒有先保存就被覆寫，不代表它是參數**：以 `cdecl` 宣告的函式就是如此（見「三種呼叫慣例」）。要看它是不是在寫入之前就被讀取。
+- **`EBX` 沒有先保存就被覆寫，不代表它是參數**：以 `cdecl` 或等效的 `#pragma aux` 宣告的函式就是如此（見「三種呼叫慣例」）。要看它是不是在寫入之前就被讀取。
 - **`__cdecl` 的參數個數以 `CALL` 前推入的個數為準**，不能只看 `CALL` 之後的 `ADD ESP,n`。清除可能排在 `CALL` 後的幾條指令之後，或落在跳躍的目標（例如 0x134c8 的呼叫後面是 `JMP 0x134bd`）；緊接的 `ADD ESP,n` 也可能是在釋放區域變數（例如 0x35635 呼叫沒有參數的 `fd2_tick_tile_event_animations`，後面是函式結尾的 `ADD ESP,0x10`）。
 - **被呼叫者可能沒有讀取呼叫者推入的參數**，經派送表呼叫的函式尤其常見（見下一節），所以參數個數不能只看函式自己讀了哪些位置。
 
-## Function-pointer dispatch table callees 的 signature
+## 函式指標表中函式的原型
 
 透過派送表間接呼叫的函式，簽章由呼叫點推入的參數決定，同一張表的函式型別必須一致；沒有讀取參數的函式也要照表的型別宣告。
 
@@ -166,7 +166,7 @@ CALL 0x36cd7                    ; __CHK
 
 前六張表的函式都是 `__cdecl`，有參數的呼叫點推入上表的參數，之後以 `ADD ESP,4`、`ADD ESP,0xC`、`ADD ESP,0x14` 清除。最後一張表的 10 個 ANI 解碼函式是手寫組語，不用堆疊傳參數：資料流的指標放在 ESI，由各函式接著往前讀，下一個函式從那裡繼續。
 
-## Shared epilogue / out-of-line tail —— 不可獨立宣告的 function
+## 合併的共同結尾
 
 編譯器把多個函式相同的結尾合併成一份，Ghidra 又把其中一些切成獨立的函式。它們不是可以呼叫的函式：進入者以順序落入或跳躍
 （`JMP` 或條件跳躍）進入，用的是進入者的堆疊框架。Ghidra 對遊戲函式中 26 個落在函式入口上的 `JMP`
@@ -189,6 +189,7 @@ p-code 也被改成 `CALL` + `RETURN`；依指令本身分析時要用不套 ove
 | `0x21190` | `fd2_composite_then_animate_floating_damage` | `fd2_composite_battle_frame(0)` + `CALL fd2_animate_floating_damage_queue` + POP EBP/EDI/ESI/EBX + RET；沒有區域變數 | `fd2_apply_attack_spell_damage`、`fd2_execute_offensive_targeted_spell`、`fd2_execute_offensive_targeted_spell_variant_b`、`fd2_execute_offensive_full_screen_flash_spell`（條件跳躍）；`fd2_cast_group_hp_heal_spell`、`fd2_execute_variant_b_heal_cast`（JMP） |
 | `0x22bb7` | `fd2_composite_battle_frame_zero` | `fd2_composite_battle_frame(0)` + POP EBP/EDI/ESI/EBX + RET；沒有區域變數。`0x22bbe` 起的 `ADD ESP,4`、4 個 POP、RET 另被 12 個函式（含片段 0x15983）以 22 處跳躍當成結尾 | `fd2_cast_status_cure_spell`（條件跳躍）；`fd2_play_chapter_21_hidden_stage_unlock_cinematic`（JMP） |
 | `0x35318` | `fd2_wrap_cinematic_place_spawn_group_with_white_flash` | `CALL fd2_cinematic_place_spawn_group_with_white_flash` + `ADD ESP,0xC` + RET；進入時 `[ESP+0]`、`[ESP+4]`、`[ESP+8]` 是進入者推好的三個參數，沒有片段自己的返回位址 | `fd2_chapter_event_handler_34__ch23_spawn_cutscene`（順序落入）；`fd2_chapter_event_handler_3f__ch27_spawn_cutscene`（JMP） |
+| `0x353cc` | `fd2_delay_400ms` | `delay(400)` + `ADD ESP,4` + RET；進入時堆疊上沒有進入者的框架或參數，所以 src/ 另把它寫成一個函式（`src/util/misc.c`） | `fd2_chapter_event_handler_36__ch24_cinematic`（順序落入）；`fd2_cinematic_place_spawn_group_with_white_flash`（JMP）。`fd2_chapter_event_handler_1b__ch8_cinematic`、`fd2_chapter_event_handler_1f__ch9_reinforcement` 推入自己的毫秒數後以 JMP 進入 0x353d1 |
 | `0x35c15` | `fd2_set_battle_anim_phase_to_1` | `ADD ESP,0xC`（清掉最後一個呼叫的參數）+ 把 `data_fd2_battle_cursor_overlay_mode`（0x51a83）設成 1（`CURSOR_OVERLAY_CURSOR_ONLY`）+ RET；沒有框架 | `fd2_chapter_event_handler_48__ch29_spawn_cutscene`（順序落入）；`fd2_chapter_event_handler_52__ch30_major_cinematic`（2 處 JMP）。`fd2_chapter_event_handler_17__ch6_captain_defeat`、`fd2_chapter_event_handler_25__ch12_orc_captain_defeat` 以 JMP 進入 0x35c18，前者另以條件跳躍進入 0x35c22 |
 | `0x37f05` | `AIL_internal_log_decrement_nesting` | `ADD ESP,0xC` + 把 `data_ail_log_call_depth`（0x54178）減 1 + POP EBP/EDI/ESI + RET | 音效程式庫的 API：`AIL_set_USE16_ISR`（順序落入），`AIL_set_sample_address` 等 9 個（JMP） |
 

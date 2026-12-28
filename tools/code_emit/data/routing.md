@@ -39,7 +39,7 @@ python -c "import json; print(json.load(open('tools/code_emit/data/routing.json'
 | `target` 是 `<vendor:crt>` 的 1 筆（0x4CBCE `crt_fpu_state_noop`） | Watcom 程式庫的函式，由連結取得，`src/` 沒有它 |
 | 0x2935B `fd2_blit_indexed_sprite` | `target` 是 `gfx/blitspr.c`，實際在 `src/anim/anicine.c`。與 `fd2_blit_indexed_sprite_rle` 放在同一個檔時，編譯器會合併兩者的結尾，每次呼叫多執行一條原版沒有的 `JMP` |
 
-共用結尾的清單、結構與進入者見 [`watcom_abi.md`](../../../rebuild_info/equivalence/watcom_abi.md#shared-epilogue--out-of-line-tail--不可獨立宣告的-function)。
+共用結尾的清單、結構與進入者見 [`watcom_abi.md`](../../../rebuild_info/equivalence/watcom_abi.md#合併的共同結尾)。
 
 `crt/crt.c` 的四個 `crt_equivalent_*` 其實也是程式庫模組的內容，見 [`symbol_inventory.md`](../../../rebuild_info/crt/symbol_inventory.md#crt_equivalent_-具名清單)。
 
