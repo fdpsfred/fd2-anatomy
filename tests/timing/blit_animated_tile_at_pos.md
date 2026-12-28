@@ -149,7 +149,7 @@ track fd2_blit_animated_tile_at_pos arg0:x arg1:v arg2:v mem:data_fd2_battle_vie
 - `tile_y < 0` 的返回（0x12B24）：理由如上。
 - 帶 `TILE_ATTR_ANIM_STEP_2` 但沒有 `TILE_ATTR_OVER_CHARS` 的圖塊：60 張快照中讀到的格都沒有這種組合。
 
-結果：每張快照有 109 次直接呼叫，快照中沒有角色在行走，所以經 `fd2_redraw_terrain_tiles_under_chars` 的呼叫是每個符合條件的角色 2 次。60 張合計兩邊各 11560 次呼叫、10430 種共同指紋，計數全部相等。每次呼叫的指令數（含 `__CHK`）與路徑：
+呼叫的規模：每張快照有 109 次直接呼叫，快照中沒有角色在行走，所以經 `fd2_redraw_terrain_tiles_under_chars` 的呼叫是每個符合條件的角色 2 次。60 張合計 11560 次呼叫、10430 種指紋。每次呼叫的指令數（含 `__CHK`）與路徑：
 
 | 指令數 | 路徑 |
 | --- | --- |
