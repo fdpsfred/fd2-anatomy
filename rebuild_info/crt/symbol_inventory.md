@@ -115,7 +115,7 @@ CRT 模組中有些常式沒有公開名稱，也沒有收錄在 `lookup_9.5a.js
 | `emu387` | `__int7_pl3 @ 0x49D74`、`__int7 @ 0x49D98` | `dosinite`（0x45EC9、0x45F2F、0x45F70、0x45F80）與 `__hook387`（0x4996E）取用位址，裝成 7 號中斷的處理程式 |
 | `d_setvec` | `_dos_setvect @ 0x4D306` | `__hook387`（0x49975） |
 
-**命令列參數**：`main` 有參數時，編譯器在它的目的檔引用 `_argc`，把定義 `_argc` 的 `argcargv` 模組帶進來；這個模組的 XI 紀錄再引用
+**命令列參數**：`main` 有參數時（不論一個、兩個或三個），`WCC386` 與 `WPP386` 都會在它的目的檔引用 `_argc`，把定義 `_argc` 的 `argcargv` 模組帶進來；這個模組的 XI 紀錄再引用
 `__Init_Argv @ 0x46114`，帶進 `initargv` 模組。`main` 沒有參數時不引用 `_argc`，這兩個模組就不會連結。原版有 `__Init_Argv`，
 所以原版的 `main` 有參數，`src/life/main.c` 也宣告了參數。
 

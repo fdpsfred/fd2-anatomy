@@ -101,11 +101,11 @@ commit：c3610b4c7
 | -fpi 才引用 __init_387_emulator | repo rebuild_info/original_compiler.md | 改成連結 | 原來只寫檔名，改成連結 |
 | 五個模組的函式與引用者 | ghidra 0x3CBCC, 0x3CBD1, 0x45F14, 0x45F20, 0x4600E, 0x46017, 0x45EC9, 0x45F2F, 0x45F70, 0x45F80, 0x4996E, 0x49975；ghidra 0x498D6 __hook387；ghidra 0x499A5 __unhook387；ghidra 0x49D74 __int7_pl3；ghidra 0x49D98 __int7；ghidra 0x4D306 _dos_setvect；run 以 OMF 解析程式讀 9.5a 的 CLIB3S.LIB、EMU387.LIB、MATH387S.LIB，列出模組的 PUBDEF、EXTDEF 與區段內容；ext WATCOM 9.5a 的 LIB386 | 保留 |  |
 
-## L118-120 3:c80eae907dc4
+## L118-120 3:838cb85c8c8b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| main 有參數才引用 _argc，經 argcargv 帶進 initargv | run 讀目的檔的 EXTDEF：宣告 `void main(int argc, char **argv)` 的 LIFEMAIN.OBJ 引用 _argc，宣告 `void main(void)` 的舊建置不引用；run `python tools/fd2_build/crt_modules.py` 對舊建置的 map 列出缺 initargv；run 以 OMF 解析程式讀 9.5a 的 CLIB3S.LIB、EMU387.LIB、MATH387S.LIB，列出模組的 PUBDEF、EXTDEF 與區段內容；ext WATCOM 9.5a 的 LIB386；commit c47448654 | 修改 | 原寫兩個編譯器都如此，而且一到三個參數都會引用；沒有留下能重現的紀錄，只保留看得到證據的部分 |
+| main 有參數才引用 _argc，經 argcargv 帶進 initargv | run 讀目的檔的 EXTDEF：宣告 `void main(int argc, char **argv)` 的 LIFEMAIN.OBJ 引用 _argc，宣告 `void main(void)` 的舊建置不引用；run 以 WCC386 與 WPP386 的正式旗標編譯 main 有零到三個參數的小檔，兩個編譯器都是一到三個參數時引用 _argc、沒有參數時不引用；run `python tools/fd2_build/crt_modules.py` 對舊建置的 map 列出缺 initargv；run 以 OMF 解析程式讀 9.5a 的 CLIB3S.LIB、EMU387.LIB、MATH387S.LIB，列出模組的 PUBDEF、EXTDEF 與區段內容；ext WATCOM 9.5a 的 LIB386；commit c47448654 | 修改 | 原寫兩個編譯器都如此，而且一到三個參數都會引用；沒有留下能重現的紀錄，只保留看得到證據的部分 |
 | 原版的 main 有參數 | ghidra 0x46114 __Init_Argv；ghidra 0x539D0；src src/life/main.c:55-56 main | 保留 |  |
 
 ## L124-136 10:4654c6204336
