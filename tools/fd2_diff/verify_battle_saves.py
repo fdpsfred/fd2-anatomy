@@ -117,7 +117,8 @@ def save_side_by_side(a, b, path):
 
 
 def verify(chapter_no, sav):
-    res = {"save": str(sav.relative_to(ROOT)).replace("\\", "/")}
+    full = sav.resolve()
+    res = {"save": (full.relative_to(ROOT) if full.is_relative_to(ROOT) else full).as_posix()}
     rb, mode = run_rebuild(chapter_no, sav)
     if rb is None:
         res.update(ok=False, rebuild=mode)
