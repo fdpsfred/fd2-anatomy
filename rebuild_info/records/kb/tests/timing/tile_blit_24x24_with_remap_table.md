@@ -10,7 +10,7 @@ commit：3a6760625
 | 函式的四個參數、所在檔案與位址；把 24 × 24 的圖塊圖像經換色表畫進緩衝區 | ghidra 0x4DD52-0x4DDD6 fd2_tile_blit_24x24_with_remap_table；src src/gfx/blittile.c:1496-1556 fd2_tile_blit_24x24_with_remap_table | 保留 | |
 | 唯一的呼叫者在 0x12C00，對範圍標記不是 0xFF 的格子畫「圖塊編號 + 1」的圖像 | ghidra 0x12B74-0x12B7E, 0x12BD6-0x12C00 fd2_blit_animated_tile_at_pos | 修改 | 原寫「移動範圍內的格子」，補上判斷的條件是範圍標記 |
 | 帶 `TILE_ATTR_ANIM_STEP_2` 時也會畫「圖塊編號 + 3」的圖像 | ghidra 0x12B5C-0x12B69, 0x12B7A fd2_blit_animated_tile_at_pos；src src/include/battle.h:75-79 | 修改 | 原來在這一句只寫 + 1；翻轉旗標是 1 時編號先加 2 |
-| 列距 0x1C8；換色表是第 0～10 張之一，依圖塊動畫畫格選用 | ghidra 0x12BF9, 0x12B80-0x12B96 fd2_blit_animated_tile_at_pos；ghidra 0x51A97 data_fd2_graphics_range_mark_remap_table_idx_lookup；src src/include/gfx.h:47 | 修改 | 原寫「目前動畫畫格的那一張」；畫格計數先經 16 項的查表換成 0～10，不是直接當編號 |
+| 列距 0x1C8；換色表是第 0～10 張之一，依圖塊動畫畫格選用 | ghidra 0x12BF9, 0x12B80-0x12B96 fd2_blit_animated_tile_at_pos；ghidra 0x51A97 data_fd2_graphics_range_mark_remap_table_idx_lookup；src src/include/gfx.h:47 | 修改 | 原寫「目前動畫畫格的那一張」；畫格計數先經 20 項的查表換成 0～10，不是直接當編號 |
 | 執行的指令只取決於命令串流：依命令 byte 分派，以長度計數，以 BH 決定換列 | ghidra 0x4DD6F-0x4DDCA fd2_tile_blit_24x24_with_remap_table | 修改 | 原寫長度只用來計數 `REP STOSB`／`LOOP`；跳過命令沒有迴圈，只把 EDI 加上長度（0x4DDC4），補上 |
 | 列數固定 24 | ghidra 0x4DD6B, 0x4DDCE fd2_tile_blit_24x24_with_remap_table | 保留 | |
 | 目的位址、列距與換色表不影響路徑 | ghidra 0x4DD5B-0x4DD64, 0x4DD82, 0x4DD98, 0x4DDB2, 0x4DDCC fd2_tile_blit_24x24_with_remap_table | 保留 | |
