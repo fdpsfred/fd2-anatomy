@@ -22,7 +22,8 @@ identifier, everywhere it is written (it decides nothing, and refuses when NEW i
   struct or union field and /fd2 enum member named OLD, and OLD in every comment. --ghidra skip leaves Ghidra; probe makes the
   change, collects tools/ghidra_align/AlignFacts.java facts of the changed program into --probe-out
   and rolls everything back (tests). Ghidra is changed only from the main checkout, inside the
-  Ghidra queue's lock (workspace/rewrite_run/ghidra.lock), and saved by its finish step.
+  Ghidra queue's lock (workspace/rewrite_run/ghidra.lock). It is not saved here: whoever runs the
+  rename saves it.
 
 What it does not reach it lists: every other tracked file that still writes OLD as a whole
 identifier (tools/ and their test data, pages outside the records), one `left FILE:LINES` line
@@ -31,7 +32,8 @@ reviewer's decision, place by place. Not listed: requests/, the function lists, 
 ghidra_snapshot/ (re-exported from Ghidra).
 
 Prints every file changed. Exit 0 when done, 2 when refused (nothing changed), 1 when a step
-failed after the files changed (the message says what to revert).
+failed: after the files changed (the message says what to revert), or before that when Ghidra
+cannot be reached (a traceback, nothing changed).
 """
 from __future__ import annotations
 

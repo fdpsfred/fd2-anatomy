@@ -20,7 +20,7 @@ report means.
 
 kb: in the main checkout, copies the reports of scope kb that are not yet there into
 .scratch/src-ghidra-refine-run/phase3_kb_followups.tsv (`n time unit role text`), commits it and prints how
-many were new. The knowledge base stage reads that list; it does not keep stage 3 open.
+many were new. It is a list of statements to correct; check does not look at it.
 
 The ledger is .scratch/src-ghidra-refine-run/phase3_problems.tsv (`n status found fix revisit text`; status
 open or fixed; fix the commit that fixed it; revisit the units to look at again). Whoever settles a report
