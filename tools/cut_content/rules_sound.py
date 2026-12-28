@@ -143,8 +143,8 @@ def samples(sv) -> Kind:
 
 FIGANI_PLAYERS = {"fd2_execute_special_attack_skill", "fd2_play_figani_char_intro_animation",
                   "fd2_play_figani_animation_loop", "fd2_execute_combat_hit_cinematic"}
-# Sample numbers computed in the function.
-# Sample numbers in a register: function -> instruction that fixes the value, values.
+# Sample numbers that reach the call in a register, not as an immediate:
+# function -> instruction that fixes the value, values.
 LOCAL_VALUES = {
     "fd2_play_ani_file_animation_sequence": (r"test esi, esi$", {0}),
     "fd2_animate_warp_teleport_char": (r"mov byte ptr \[esp \+ 0x18\], 1$", {0, 1}),

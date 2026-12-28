@@ -111,7 +111,7 @@ class Units:
         """(form, level) -> spells a unit that starts there learns -> how."""
         growth = [r[10] for r in self.p.table("data_fd2_battle_character_growth_table", "<11B")]
         rows = [list(zip(r[::2], r[1::2])) for r in self.p.table("data_fd2_battle_spell_learning_table", "<12B")]
-        top = 0x28                                    # LEVEL_MAX
+        top = 0x28                                    # LEVEL_MAX; forms 0x1E and 0x1F reach 99 but have no row
         self.p.find("fd2_process_xp_and_level_up_for_char", r"cmp .*, 0x28$")
 
         def from_level(form: int, level: int) -> dict[int, Known]:
