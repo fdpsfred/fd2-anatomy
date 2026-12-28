@@ -1,38 +1,69 @@
-# tools/decoders/
+# decoders — 遊戲資源檔的解碼器
 
-LLLLLL DAT archive parser + 各遊戲資源檔解碼器。
+把遊戲的資源檔解成可以讀的清單、文字、JSON 或未壓縮的圖。其他工具也匯入這裡的模組。只用 Python 標準庫，不需要 Ghidra；遊戲檔的位置由 [`tools/shared_cache/`](../shared_cache/_index.md) 決定。要把圖或樂曲轉成 PNG、MIDI 等通用格式，用 [`tools/media_convert/`](../media_convert/_index.md)。
 
-## 檔案
+## 解碼器
 
-- `dat_header_parser.py` — 通用 LLLLLL DAT archive header parser；提供
-  `parse_dat_header()` + `read_dat_entry()` helpers + CLI summary。
-- `rle_decoder.py` — `fd2_rle_blit_sprite` RLE 解碼 library + CLI（忠實對齊
-  `src/gfx/blitspr.c`：`len=(cmd&0x3F)+1`；高 2 bits 選 op — `0b00` RLE fill /
-  `0b01` stretched fill / `0b10` literal copy / `0b11` skip）。提供
-  `rle_decode()`（command-only 串流 + `max_pixels`）、`rle_decode_sized()`
-  （parse `[w u16][h u16]` self-describing 前綴，回傳 w/h/pixels/mask）、
-  `write_pgm_indexed()`、`load_vga_palette_6bit()` + `write_ppm_color()`（用
-  FDOTHER[0] 6-bit VGA palette 上色）、`palette_to_color_ppm()`。另提供
-  `dialog_pixel_decode()`（DATO / dialog portrait 用的 `fd2_decode_dialog_pixel_byte`
-  run 格式，非 rle_blit）。rle_blit 適用資源：FIGANI / BG / FDICON / FDOTHER sprite /
-  FDSHAP tile（皆 round-trip render 驗證）。
-- `fdtxt_parser.py` — FDTXT.DAT parser + dialog VM tokeniser。
-- `fdtxt_dialog_decoder.py` — FDTXT.DAT 的對話全文，說話者依 `rebuild_info/records/dialog_speakers/`
-  的紀錄寫成人名；`--idx` 輸出一筆，`--update`／`--check` 改寫或檢查章節文件與結局文字中的全文區塊。
-- `fdfield_event_decoder.py` — FDFIELD 回合事件 `turn_events` 的解碼與事件函式對照。
-- `fdfield_char_spawn_decoder.py` — FDFIELD char_spawn_record (0x1A bytes/record) parser。
-- `test_fdfield_char_spawn_decoder.py` — 出場紀錄解碼器與使用它的工具（`tools/kb_overhaul/`、`tools/chevt_audit/`）的測試。
-- `fdfield_layout_inspector.py` — 各章 `chapter_battle_setup` 的大小檢查與項目統計。
-- `test_fdfield_layout.py` — 上面兩支回合事件、項目統計工具的測試。
-- `test_fdtxt_parser.py` — `fdtxt_parser.py` 對各筆用途的說明與字模清單的測試。
-- `fdshap_decoder.py` — FDSHAP.DAT 戰鬥地形 24×24 tile sheet decoder（解 `[24][24]
-  [count][int32 offsets]` + 各 tile 的 command-only rle_blit 指令流，輸出 tile
-  atlas PGM/PPM）+ 4-byte/tile attribute。`test_fdshap_decoder.py` 是屬性位元名稱的測試。
-- `dato_decoder.py` — DATO.DAT 80×80 portrait decoder（4 個畫格：嘴形與閉眼，每 frame
-  `[w][h]` + **dialog-pixel** 格式 `fd2_decode_dialog_pixel_byte`，非 rle_blit）。
-- `fdmus_xmi_extractor.py` — FDMUS.DAT XMI sequence 抽取工具。
-- `test_fdmus_xmi_extractor.py` — `fdmus_xmi_extractor.py` 回合音樂表的測試。
-- `bg_tai_decoder.py` — BG.DAT 320×100 `fd2_rle_blit_sprite` RLE 背景；TAI.DAT 只列大小與統計。
-- `fdicon_decoder.py` — FDICON.B24 1680 個 24×24 8bpp icon RLE decoder。
+| 檔案 | 用途 | 資源格式 |
+| --- | --- | --- |
+| `dat_header_parser.py` | 列出以 `LLLLLL` 開頭的 `.DAT` 檔有幾筆、各筆的位移與大小。模組提供 `parse_dat_header()` 與 `read_dat_entry()` | [`overview.md`](../../resource_info/overview.md) |
+| `rle_decoder.py` | 解 RLE 4-op 與 dialog-pixel 兩種像素編碼，把 FDOTHER.DAT 的一筆 RLE 圖輸出成圖檔。模組的函式見下節 | [`codecs.md`](../../resource_info/codecs.md) |
+| `fdtxt_parser.py` | 列出 FDTXT.DAT 的各筆與各頁，把一頁拆成控制碼與字模編號 | [`fdtxt.md`](../../resource_info/fdtxt.md) |
+| `fdtxt_dialog_decoder.py` | 輸出 FDTXT.DAT 一筆的對話全文，也能檢查或改寫各章文件與結局文字中的全文區塊。說話者的人名取自 `rebuild_info/records/dialog_speakers/` 的紀錄 | [`fdtxt.md`](../../resource_info/fdtxt.md) |
+| `fdfield_event_decoder.py` | 列出 FDFIELD.DAT 各章的回合事件與對應的事件函式位址 | [`fdfield.md`](../../resource_info/fdfield.md) |
+| `fdfield_char_spawn_decoder.py` | 列出各章的踩格事件、寶物與出場紀錄 | [`fdfield.md`](../../resource_info/fdfield.md) |
+| `fdfield_layout_inspector.py` | 檢查 33 份戰場設定（`chapter_battle_setup`）的長度，統計各表用了幾項 | [`fdfield.md`](../../resource_info/fdfield.md) |
+| `fdshap_decoder.py` | 把 FDSHAP.DAT 一組地形圖磚拼成一張圖，屬性表輸出成 JSON | [`fdshap.md`](../../resource_info/fdshap.md) |
+| `dato_decoder.py` | 把 DATO.DAT 一個頭像的 4 個畫格並排輸出成一張圖 | [`dato.md`](../../resource_info/dato.md) |
+| `fdicon_decoder.py` | 顯示 FDICON.B24 的檔頭與大小統計，把指定的小圖並排輸出成一張圖 | [`fdicon.md`](../../resource_info/fdicon.md) |
+| `bg_tai_decoder.py` | 列出 BG.DAT 與 TAI.DAT 各筆的大小，把 BG.DAT 的一筆解成圖。不能解 TAI.DAT 的圖 | [`bg.md`](../../resource_info/bg.md)、[`tai.md`](../../resource_info/tai.md) |
+| `fdmus_xmi_extractor.py` | 取出 FDMUS.DAT 的 XMI 樂曲，列出各章我方與敵方回合的曲目 | [`fdmus.md`](../../resource_info/fdmus.md) |
 
-每個 script 的完整 CLI 用法看 `python <script> --help`；所有檔案輸出預設目的地為 `workspace/decoders/<sub>/`。
+## 用法
+
+```
+python tools/decoders/dat_header_parser.py --list
+python tools/decoders/dat_header_parser.py --file fd2_game_files/FDFIELD.DAT --entries
+python tools/decoders/rle_decoder.py --decode-fdother 0x36 --sized --palette
+python tools/decoders/fdtxt_parser.py --tokenize 1 0
+python tools/decoders/fdtxt_dialog_decoder.py --idx 1
+python tools/decoders/fdtxt_dialog_decoder.py --check --all
+python tools/decoders/fdfield_event_decoder.py --chapter 1
+python tools/decoders/fdfield_char_spawn_decoder.py --chapter 1
+python tools/decoders/fdfield_layout_inspector.py --all
+python tools/decoders/fdshap_decoder.py --shap-id 0
+python tools/decoders/dato_decoder.py --samples 0,1,2
+python tools/decoders/fdicon_decoder.py --samples 0,840,1679
+python tools/decoders/bg_tai_decoder.py --decode-bg 0
+python tools/decoders/fdmus_xmi_extractor.py --extract
+```
+
+其他旗標見各程式的 `--help`。
+
+- 條目、頁、圖塊與頭像的編號從 0 起算，`--chapter` 的章號從 1 起算。`dat_header_parser.py --file` 的相對路徑從 repo 根目錄算起。
+- 圖檔、樂曲與 JSON 預設寫到 `workspace/decoders/` 下各工具自己的子資料夾，可用 `--out-dir` 改（`rle_decoder.py` 與 `fdfield_layout_inspector.py` 是 `--out`）。`fdfield_layout_inspector.py` 加 `--json` 才寫檔。
+- 圖檔是以顏色編號當灰階的 PGM。`fdshap_decoder.py` 另外輸出彩色的 PPM，`rle_decoder.py` 加 `--palette` 也會，兩者都用 FDOTHER.DAT 第 0 筆的調色盤。
+- `fdtxt_dialog_decoder.py --idx` 沒有 `--out` 時印在畫面上。`--check` 有不同的區塊時 exit 1；`--update` 直接改寫文件。
+
+## `rle_decoder.py` 的函式
+
+| 函式 | 用途 |
+| --- | --- |
+| `rle_decode(src, max_pixels)` | 解沒有寬高檔頭的 RLE 4-op 資料 |
+| `rle_decode_sized(stream)` | 解有寬高檔頭的 RLE 4-op 圖，回傳寬、高、像素與遮罩；遮罩為 0 的像素是透明的 |
+| `dialog_pixel_decode(stream, num_pixels)` | 解 dialog-pixel 資料，不含寬高檔頭 |
+| `load_vga_palette_6bit(raw768)` | 把 768 bytes 的 6-bit 調色盤換成 256 組 8-bit RGB |
+| `write_pgm_indexed()`、`write_ppm_color()` | 寫出灰階 PGM、套用調色盤的彩色 PPM |
+| `palette_to_color_ppm()` | 把一份調色盤畫成 16×16 格的色票 PPM |
+
+## 測試
+
+都讀真實的遊戲檔或專案中的檔案，執行方式寫在各檔開頭。
+
+| 檔案 | 對象 |
+| --- | --- |
+| `test_fdfield_char_spawn_decoder.py` | `fdfield_char_spawn_decoder.py`，以及使用它的 `tools/kb_overhaul/` 與 `tools/chevt_audit/` 的工具 |
+| `test_fdfield_layout.py` | `fdfield_event_decoder.py` 與 `fdfield_layout_inspector.py` |
+| `test_fdtxt_parser.py` | `fdtxt_parser.py` 與它讀的字模清單 |
+| `test_fdshap_decoder.py` | `fdshap_decoder.py` 的屬性位元名稱 |
+| `test_fdmus_xmi_extractor.py` | `fdmus_xmi_extractor.py` 的回合曲目表 |
