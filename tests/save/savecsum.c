@@ -3,9 +3,7 @@
  *
  * fd2_save_compute_checksum (byte-sum integrity) and fd2_save_crypt_buffer
  * (involution stream cipher) are pure in-memory routines with no callees, no
- * spy doubles, no fopen -> immune to the coordinated-landing breakage that
- * retired the broader save spy/orchestration tests (moved to
- * legacy/tests_unit_spy/). They underpin the FD2.SAV round-trip the playthrough
+ * stand-ins, no fopen. They underpin the FD2.SAV round-trip the playthrough
  * system relies on (CONTINUE load, save commit), so they are pinned directly.
  *
  * Expected values cross-checked against the FD2.LE function under Ghidra's

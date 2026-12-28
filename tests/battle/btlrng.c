@@ -3,12 +3,9 @@
  *
  * fd2_advance_rng_state is the determinism foundation the deterministic
  * replay/capture system (tools/fd2_play) depends on: a pure add-and-rotate step over the
- * data_fd2_shared_rng_seed global, no callees, no spy doubles -> immune to the
- * coordinated-landing breakage that retired the broader per-function battle
- * spy tests (moved to legacy/tests_unit_spy/). Kept as a frozen regression net
- * per the test migration plan: if the RNG sequence ever drifts, every replay
- * golden and the host damage oracle (tools/fd2_play/expect.py) would silently
- * diverge, so this pins it directly.
+ * data_fd2_shared_rng_seed global, no callees, no stand-ins. If the RNG sequence
+ * ever drifts, the replay goldens and the host damage oracle
+ * (tools/fd2_play/expect.py) no longer hold, so this pins it directly.
  */
 #include "testharn.h"
 #include "fd2.h"
