@@ -1,6 +1,6 @@
 # tools/program_analysis/
 
-分析原版執行檔 `FD2.LE` 的工具：產生全部函式的呼叫圖與 pool 分類、辨識 Watcom 執行期程式庫（CRT）的函式、解析 LE 的 fixup 表，以及印出真實遊戲檔的內容。
+分析原版執行檔 `FD2.LE` 的工具：產生全部函式的呼叫圖與 pool 分類、辨識 Watcom 執行期程式庫（CRT）的函式，以及解析 LE 的 fixup 表。
 
 | 檔案或資料夾 | 用途 |
 | --- | --- |
@@ -9,7 +9,6 @@
 | [`crt_fid_match/`](crt_fid_match/_index.md) | 用 Ghidra 的 Function ID 辨識 CRT 函式，並產生程式庫函式的來源表 |
 | [`crt_callee_match/`](crt_callee_match/_index.md) | 把函式與 Watcom 程式庫的目的檔逐 byte 比對，辨識 Function ID 沒有找到的 CRT 函式 |
 | [`data_audit/`](data_audit/_index.md) | 解析 LE 執行檔的檔頭、物件表與 fixup 表，也供其他工具 import |
-| [`realfile_groundtruth/`](realfile_groundtruth/_index.md) | 印出真實遊戲檔中部分資源的位置與大小，以及 `FD2.SAV` 解密後的欄位 |
 
 ## 產生呼叫圖
 

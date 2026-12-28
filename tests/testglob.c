@@ -1169,10 +1169,6 @@ HSAMPLE AIL_allocate_sample_handle(HDIGDRIVER dig_driver) { (void)dig_driver; re
 /* fd2_play_game_over_sequence: game-over sprite sequence on protagonist death;
  * emitted in src/anim/aniend.c. */
 void fd2_play_game_over_sequence(void) {}
-/* fd2_load_dat_resource: now emitted in src/rsrc/rsrc.c. Its caller tests
- * drive the real loader against the staged real DAT files (copied into the
- * test cwd by build_test.py) and cross-check its output against an independent
- * parse via tests/include/realfile.h. */
 int    g_rle_blit_calls = 0;
 uint32 g_rle_blit_last_sprite = 0;
 int32  g_rle_blit_last_x = 0;

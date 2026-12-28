@@ -1,6 +1,6 @@
 path	reason
 tools/ail_extract/pack_libs.py	AIL 函式庫抽取的一次性腳本：以 wlib 打包 ailv3.lib，成品已進版控，日常的建置、測試與差分流程不呼叫它
 tools/ail_extract/run_test.py	AIL 函式庫抽取的一次性驗證：建置並播放測試程式確認抽出的函式庫可用，日常的建置、測試與差分流程不呼叫它
-tools/snd_kbd_diag/run_sfxdiag.py	音效與鍵盤問題調查的一次性診斷：錄下一段音效確認真的有聲音，日常的建置、測試與差分流程不呼叫它
+tools/snd_kbd_diag/run_sfxdiag.py	音效問題調查的一次性診斷：錄下一段音效確認真的有聲音，日常的建置、測試與差分流程不呼叫它
 tools/src_ghidra_refine/proto_asmalign_probe.py	試做腳本：探測建置的編譯器對手寫組語寫法的輸出，正式工具是 tools/asm_align/，日常的建置、測試與差分流程不呼叫它
 tools/src_ghidra_refine/proto_asmalign_tailmerge_probe.py	試做腳本：量測建置的編譯器的尾端合併條件，正式工具是 tools/asm_align/，日常的建置、測試與差分流程不呼叫它

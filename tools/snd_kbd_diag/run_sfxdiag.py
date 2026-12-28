@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""run_sfxdiag.py -- build + run sfxdiag.c under DOSBox-X, play one FDOTHER SFX
-via FD2's AIL_install_DIG_INI path, record the sound to WAV (DX-CAPTURE /A), and report
+"""run_sfxdiag.py -- build + run sfxdiag.c under DOSBox-X, play eight SFX of
+FDOTHER[0x1F] via FD2's AIL_install_DIG_INI path, record the sound to WAV (DX-CAPTURE /A), and report
 whether real sound came out (non-silent waveform) plus the AIL_sample_status
-poll. This is a programmatic "did PCM actually play" check (no human listening),
-so it is the kind of DOSBox test that stays on the tooling side.
+read right after each start. This is a programmatic "did PCM actually play" check (no human listening),
+so it is the kind of DOSBox test that stays on the tooling side. Exit 0 only when there is sound.
 
-Reuses ail_extract's proven SB16/BLASTER env. Output ->
+Needs ailv3.lib and ailv3.h in workspace/ail_extract/out/. Output ->
 workspace/snd_kbd_diag/sfxdiag_stage/{SFXDIAG.LOG, captures/*.wav}.
 """
 import io, os, shutil, struct, subprocess, sys, time, wave
@@ -157,7 +157,7 @@ def main():
         CONF.format(caps=CAPS, watcom=WATCOM, stage=STAGE, birq=BLASTER_IRQ))
 
     done = os.path.join(STAGE, "run.done")
-    # non-silent so SB hardware emulation + mixer wave capture work
+    # not -silent: DOSBox-X then has no sound card
     proc = subprocess.Popen(["dosbox-x", "-conf", conf])
     t0 = time.time()
     while time.time() - t0 < 150:
@@ -175,8 +175,10 @@ def main():
     sl = os.path.join(STAGE, "SFXDIAG.LOG")
     print(io.open(sl, encoding="latin-1", errors="replace").read() if os.path.isfile(sl) else "(none)")
     print("===== WAV analysis =====")
-    print(analyze_wav())
+    verdict = analyze_wav()
+    print(verdict)
+    return 0 if verdict.endswith("SOUND PRESENT") else 1
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

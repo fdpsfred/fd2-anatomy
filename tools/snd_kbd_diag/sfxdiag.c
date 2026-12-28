@@ -1,13 +1,15 @@
 /* sfxdiag.c - Reproduce FD2's full SFX path to decide whether the problem is in
  * driver install or in actual PCM output. Replicates main's AIL init via the
- * INI path (AIL_install_MDI_INI / AIL_install_DIG_INI), then plays one FDOTHER
- * SFX sample exactly as fd2_play_sfx_with_handle does (entry+6 = offset,
- * entry+10 = end), and polls AIL_sample_status. The DOSBox conf runs this under
+ * INI path (AIL_install_MDI_INI / AIL_install_DIG_INI), then plays eight samples
+ * of FDOTHER[0x1F] in turn, located as fd2_play_sfx_with_handle does (entry+6 =
+ * offset, entry+10 = end), and logs AIL_sample_status right after each
+ * start. The DOSBox conf runs this under
  * DX-CAPTURE /A, so the captured WAV shows whether real sound came
  * out (non-silent waveform) independent of any human listening.
  *
  * Each log line is open-append-CLOSE so a mid-run fault still leaves a trace.
- * Linked against the game's ailv3.lib and the C file it needs from FD2's source (dllload.c), FD2 compile flags. */
+ * Linked against the ailv3.lib tools/ail_extract builds and the C file it needs from FD2's
+ * source (dllload.c); run_sfxdiag.py holds the compile flags. */
 #include "ailv3.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -47,9 +49,7 @@ int main(void)
 
     /* [D] delay-calibration probe: CLIB3S delay() vs BIOS tick @0x46C.
      * __delay_init (XI-chain ctor) calibrates data_crt_delay_calibration_counter
-     * at CRT startup; this checks the resulting delay(ms) actually waits ms.
-     * fd2's fade_in (0x41 x delay(2)) + delay(200) gate the shop-entry footstep
-     * window, so a short delay() shrinks that window and cuts the footstep. */
+     * at CRT startup; this checks the resulting delay(ms) actually waits ms. */
     {
         unsigned long bt0, bt1;
         bt0 = *(volatile unsigned long *)0x46cUL;
@@ -103,7 +103,7 @@ int main(void)
     /* Play a sequence of the longer FDOTHER[0x1F] SFX (each 0.2-0.6 s) so a
      * human listener can clearly tell sound-vs-silence. The recorded
      * WAV, not the status, is what answers "does PCM come out".
-     * Each entry resolved exactly as fd2_play_sfx_with_handle:
+     * Each entry located as fd2_play_sfx_with_handle does:
      * entry = bank + id*4; off = [entry+6]; end = [entry+10]. */
     {
         static const int play_ids[8] = {1, 3, 4, 5, 8, 10, 11, 12};
