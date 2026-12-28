@@ -10,17 +10,17 @@ commit：7eeffd694
 | 資料夾放測試的輸入、規格、凍結的結果與單元測試的程式；工具在 tools/ | run 列出 tests/ 的檔案與資料夾 | 修改 | 原寫「兩層測試，各自獨立建置與執行」，漏了差分測試的規格 |
 | 什麼時候跑、能證明什麼 | repo rebuild_info/verification.md | 改成連結 | 原寫 playthrough「是行為等同原版的主要驗證手段」，不對：golden 只證明與重建版上次凍結的結果相同，行為一致由以原版為正解的差分證明 |
 
-## L7-15 9:2092bdcabf94
+## L7-15 9:80c694600892
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | wgd/ 的內容與使用的工具 | repo tools/wgd/cases.py:75-76；repo tests/wgd/_index.md | 修改 | 原寫在「測試存檔」一節的長句中，改成表格的一列 |
 | saves/ 有第 2～30 章開打前的隊伍與 30 章的戰場起點 | run 列出 tests/saves/town 與 tests/saves/battle；repo tools/fd2_play/gen_battle_saves.py | 修改 | 原寫 30 章戰場存檔都由城鎮存檔產生；第 1 章是從新遊戲產生的，產生方式留在 tests/saves/_index.md |
-| 使用 saves/ 的工具 | repo tools/wgd/wgd.py；repo tools/emu/battlesnap.py；repo tools/fd2_play/gen_battle_saves.py | 修改 | 原只寫是整局差分的起點，快照等工具也使用 |
+| 使用 saves/ 的工具 | repo tools/wgd/wgd.py；repo tools/emu/battlesnap.py；repo tools/fd2_play/gen_battle_saves.py；repo tools/fd2_diff/run_original.py；run 在 `tests/play/scenarios/` 搜尋 `"sav"`，沒有任何場景指定起始存檔 | 修改 | 原只寫是整局差分的起點，快照與執行原版的工具也使用；playthrough 現有的場景不用這些存檔 |
 | emu/ 是工具的驗收規格，關卡的規格在別處 | repo tools/emu/test_emu.py:187；repo tools/emu/emu.py:838 | 修改 | 原只寫驗收規格，補上關卡用的規格在哪裡 |
 | timing/、func_io/ 的內容 | repo tools/timing/test_timing.py:51；repo tools/func_io/func_io.py:13-20；repo tests/timing/_index.md；repo tests/func_io/_index.md | 修改 | 改成表格的一列；timing/ 補上容許差別的紀錄 |
 | asm_align/ 是函式名單與例外紀錄 | repo tools/asm_align/asm_align.py:100-102 | 修改 | 原寫法相同，改成表格的一列 |
-| play/ 的內容，只和重建版先前的結果比對 | repo tools/fd2_play/compare.py:13-15,32；repo tests/play/_index.md | 修改 | 原列出程式、指令與挑選場景的規則，正本在 tools/fd2_play/ |
+| play/ 的內容，和重建版先前的結果比對，`combat_attack` 另外核對傷害公式 | repo tools/fd2_play/compare.py:13-15,32；repo tools/fd2_play/run_all.py；repo tests/play/scenarios/combat_attack.json；repo tests/play/_index.md | 修改 | 原列出程式、指令與挑選場景的規則，正本在 tools/fd2_play/ |
 
 ## L19-25 6:c11444fa105f
 

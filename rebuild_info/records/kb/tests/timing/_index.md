@@ -32,12 +32,12 @@ commit：61a35d758
 | `spell_selection_menu_main.md` 的起始快照是 CH20 待命 | repo tests/timing/spell_selection_menu_main.md | 修改 | 規格改從 CH20 出發，施法者的距離內才有目標 |
 | `render_town_menu_panels.md` 追蹤 `fd2_render_town_menu_panels` | repo tests/timing/render_town_menu_panels.md；ghidra 0x2D9FE fd2_render_town_menu_panels | 修改 | 檔名改成與函式名稱一致，原是 `chapter_intro_dialog_panels.md` |
 
-## L120-126 6:08b80aa81042
+## L120-126 6:5d29a6149eb5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | `snap/` 的內容 | repo tests/timing/snap/_index.md | 改成連結 | 原是反引號路徑 |
-| `shared_epilogue.tsv` 的內容與 `epilogue` | repo tests/timing/shared_epilogue.tsv；repo tools/timing/exceptions.md:12-19 | 修改 | 原來重述整套判準，只留一句用途 |
+| `shared_epilogue.tsv` 的內容與 `epilogue` | repo tests/timing/shared_epilogue.tsv；repo tools/timing/exceptions.md:12-19 | 修改 | 原來重述整套判準，只留一句用途；`jmp` 列是原版多一條 `JMP`，`fall` 列是重建版多一條，兩種都說到 |
 | `register_move.tsv` 的內容與 `allocation` | repo tests/timing/register_move.tsv；repo tools/timing/exceptions.md:21-27 | 修改 | 原來重述條件，只留一句用途 |
 
 ## L128-128 1:76bef45485d5

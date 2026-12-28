@@ -122,7 +122,7 @@
 | 檔案 | 用途 |
 | --- | --- |
 | `snap/` | 計時快照呼叫不到的函式用的補拍規格與它們的情境，清單見 [`snap/_index.md`](snap/_index.md) |
-| `shared_epilogue.tsv` | 判斷者紀錄：原版與別的函式共用結尾、重建版有自己的結尾而差一條 `JMP` 的地方，規格以 `epilogue 函式` 套用 |
+| `shared_epilogue.tsv` | 判斷者紀錄：原版與別的函式共用結尾（以 `JMP` 進入，或不帶 `RET` 直接接上），重建版的結尾不同，兩邊因此差一條 `JMP` 的地方，規格以 `epilogue 函式` 套用 |
 | `register_move.tsv` | 判斷者紀錄：同一句 C 因暫存器配置不同而差一條 `MOV` 的地方，規格以 `allocation 函式` 套用 |
 
 這兩份紀錄的欄位、可以記錄的條件與工具的核對，以及記在 `tests/asm_align/flow_exceptions.tsv` 的第三種容許差別（組語版的尾段合併，以 `tailmerge 函式` 套用），見 [`tools/timing/exceptions.md`](../../tools/timing/exceptions.md)。

@@ -7,12 +7,12 @@
 | 資料夾 | 內容 | 使用的工具 |
 |---|---|---|
 | [`wgd/`](wgd/_index.md) | 整局差分的案例表、按鍵排程與區塊涵蓋名單 | [`tools/wgd/`](../tools/wgd/_index.md) |
-| [`saves/`](saves/_index.md) | 測試的起始存檔：第 2～30 章開打前的隊伍、30 章的戰場起點 | 整局差分、快照與 playthrough 等工具 |
+| [`saves/`](saves/_index.md) | 測試的起始存檔：第 2～30 章開打前的隊伍、30 章的戰場起點 | 整局差分、快照與 `tools/fd2_diff/` 等工具 |
 | [`emu/`](emu/_index.md) | 函式級模擬差分工具的驗收規格。關卡用的規格在 `rebuild_info/records/emulation/` | [`tools/emu/`](../tools/emu/_index.md) |
 | [`timing/`](timing/_index.md) | 逐次呼叫計數的規格與容許差別的紀錄 | [`tools/timing/`](../tools/timing/_index.md) |
 | [`func_io/`](func_io/_index.md) | 手寫組語函式 C 版的輸入輸出差分規格 | [`tools/func_io/`](../tools/func_io/_index.md) |
 | [`asm_align/`](asm_align/_index.md) | 組語逐條比對關卡的函式名單與例外紀錄 | [`tools/asm_align/`](../tools/asm_align/_index.md) |
-| [`play/`](play/_index.md) | playthrough 測試：編進 `FD2RP.EXE` 的程式、場景與凍結的結果。只和重建版自己先前的結果比對 | [`tools/fd2_play/`](../tools/fd2_play/_index.md) |
+| [`play/`](play/_index.md) | playthrough 測試：編進 `FD2RP.EXE` 的程式、場景與凍結的結果。和重建版自己先前的結果比對，`combat_attack` 場景另外核對傷害公式；不和原版比對 | [`tools/fd2_play/`](../tools/fd2_play/_index.md) |
 
 ## 單元測試
 
