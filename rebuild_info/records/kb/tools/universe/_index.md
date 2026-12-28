@@ -18,13 +18,13 @@ commit：7658b2e1a
 | EnumerateUniverse.java、test_universe.py 的用途 | repo tools/universe/EnumerateUniverse.java:1-6；repo tools/universe/test_universe.py:1-9 | 保留 | |
 | 規則與檢查寫在 rules.md | repo tools/universe/rules.md | 修改 | 原來 key 的產生規則與「檢查」一節都在索引，搬到新的 rules.md，核對結果在它自己的紀錄 |
 
-## L14-26 11:79eae4d6e57f
+## L14-26 11:15fa0889cc50
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 需要 Ghidra 開著 FD2.LE，服務在 127.0.0.1:8089 | repo tools/universe/universe.py:49-50 | 保留 | |
 | 兩個指令 | repo tools/universe/universe.py:48,299-310；run `python tools/universe/universe.py --out DIR`，all checks passed、exit 0（沒有以預設輸出目錄執行，只差目錄） | 保留 | |
-| 先清空輸出目錄；不在 workspace/ 底下拋例外；指到 workspace/ 本身沒有被擋下 | repo tools/universe/universe.py:88-99；run `--out` 指到 repo 外的目錄，ValueError | 修改 | 新增 workspace/ 本身會被清掉的警告：檢查用 `is_relative_to`，同一個目錄也算通過 |
+| 先清空輸出目錄，它要是 workspace/ 底下的子目錄，否則拋例外 | repo tools/universe/universe.py:88-99；run `--out` 指到 repo 外的目錄，ValueError；run python tests/test_workspace_out.py，通過 | 修改 | 原來指定 workspace/ 本身不會被擋下、會清掉整個暫存區，工具已修正 |
 | 不要與測試同時執行 | repo tools/universe/universe.py:48,94；repo tools/universe/test_universe.py:25,33-36 | 修改 | 新增；測試的輸出目錄在預設輸出目錄之內，會被一起清掉 |
 | 報告只印在畫面、失敗時 exit 1、最多列 50 筆；腳本沒跑完拋例外 | repo tools/universe/universe.py:75-85,272-310 | 修改 | 合併原來分散在表格與執行說明的說法，補上報告不存檔與筆數上限 |
 | 執行約數秒，會排隊 | run `python tools/universe/universe.py --out DIR` 兩次，5 秒與 7 秒；repo tools/universe/universe.py:71 | 修改 | 新增 |

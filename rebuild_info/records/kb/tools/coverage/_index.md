@@ -27,12 +27,12 @@ commit：7658b2e1a
 | 需要 Ghidra 開著 FD2.LE，服務在 127.0.0.1:8089 | repo tools/coverage/coverage.py:54-55,67-78 | 保留 | |
 | 兩個指令：預設寫到 workspace/coverage/，`--out` 改到別的目錄 | repo tools/coverage/coverage.py:52-53,319-330；run `python tools/coverage/coverage.py --out DIR`，exit 0，寫出八個事實檔與 report.txt | 保留 | |
 
-## L23-27 5:d8049b53d303
+## L23-27 5:659d4ca1ce9a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 先清空輸出目錄再重新列出；不在 workspace/ 底下就拋例外 | repo tools/coverage/coverage.py:81-99；run `--out` 指到 tools/ 底下的目錄，ValueError，沒有建立目錄 | 保留 | |
-| 指定 workspace/ 本身不會被擋下，會清空整個暫存區 | repo tools/coverage/coverage.py:85-88；run 以 Python 計算 `WORKSPACE.resolve().is_relative_to(WORKSPACE)`，結果是 True（沒有真的執行清空） | 修改 | 新增；原文說「否則拋例外」，但這種情形沒有被擋下 |
+| 輸出目錄要是 workspace/ 底下的子目錄，指定 workspace/ 本身也拋例外 | repo tools/coverage/coverage.py:85-88；run python tests/test_workspace_out.py，通過 | 修改 | 原來指定 workspace/ 本身不會被擋下、會清空整個暫存區，工具已修正 |
 | 預設輸出目錄包含測試的輸出目錄，測試執行中不要用預設目錄執行 | repo tools/coverage/coverage.py:53,88；repo tools/coverage/test_coverage.py:31,40-43 | 修改 | 新增；預設執行會連測試的輸出一起刪除 |
 | 報告印出、檢查失敗 exit 1 而且列在最後、腳本沒有完成或缺事實檔時拋例外 | repo tools/coverage/coverage.py:90-99,310-330 | 修改 | 意思不變；從檔案表移來，去掉 HTTP 呼叫的細節 |
 | 執行約 5 秒，別的工具在用 Ghidra 時先排隊 | run `python tools/coverage/coverage.py --out DIR` 兩次，5.8 與 5.3 秒；repo tools/coverage/coverage.py:77 | 修改 | 新增 |
