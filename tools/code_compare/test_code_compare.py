@@ -550,7 +550,7 @@ class Head(unittest.TestCase):
         print("  uncovered runs: %d (%d bytes), in game functions: %s"
               % (len(runs), sum(hi - lo for lo, hi, _, _ in runs),
                  ["%s %s" % (w, b.hex()) for _, _, w, b in game]))
-        # every other run lies in a library module (the CRT), or is the code object's head before
+        # every other run lies in a library module (CRT or AIL), or is the code object's head before
         # its first symbol (BEGTEXT of the CRT start-up)
         for lo, hi, w, b in runs:
             if (lo, hi, w, b) in game:
@@ -559,7 +559,7 @@ class Head(unittest.TestCase):
             if sym == C.head_key(C.CODE_OBJ):
                 self.assertEqual(lo, B.code_lo, w)
                 continue
-            self.assertIn(".LIB(", B.module_of[sym], w)
+            self.assertIn(".LIB(", B.module_of[sym].upper(), w)
         recorded = {(f, offset): bytes.fromhex(detail)
                     for f, kind, side, offset, length, detail in C.AA.read_records(C.AA.RECORDS)
                     if (kind, side) == ("unreached", "rebuild")}
