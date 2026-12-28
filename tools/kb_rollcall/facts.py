@@ -1,8 +1,8 @@
 """What the knowledge base is checked against: Ghidra, src/, the tracked files and the game files.
 
 Everything is read when the tool runs: Ghidra through a fresh export of its state
-(tools/ghidra_snapshot/ExportGhidraSnapshot.java, about 3 s), table bytes from FD2.LE, the rest from
-the checkout. No address, size or count of the program is written in this tool.
+(tools/ghidra_snapshot/ExportGhidraSnapshot.java and tools/worklist/BodyRanges.java, about 3 s),
+table bytes from FD2.LE, the rest from the checkout. No address, size or count of the program is written in this tool.
 """
 from __future__ import annotations
 
@@ -28,6 +28,7 @@ import shared_cache  # noqa: E402
 GHIDRA = "http://127.0.0.1:8089"
 PROGRAM = "FD2.LE"
 EXPORTER = REPO / "tools" / "ghidra_snapshot" / "ExportGhidraSnapshot.java"
+BODY_RANGES = REPO / "tools" / "worklist" / "BodyRanges.java"
 OUT = REPO / "workspace" / "kb_rollcall"
 
 COMMENT_OR_LITERAL = re.compile(r"/\*.*?\*/|//[^\n]*|\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'", re.S)
@@ -47,16 +48,23 @@ def code_only(text: str) -> str:
     return COMMENT_OR_LITERAL.sub(lambda m: " " + "\n" * m.group(0).count("\n"), text)
 
 
-def export_ghidra(dst: Path) -> None:
-    """The current state of FD2.LE in Ghidra as text (read-only)."""
-    body = json.dumps({"script_name": EXPORTER.as_posix(), "args": dst.as_posix()}).encode("utf-8")
+def run_script(script: Path, args: str, written: Path) -> None:
+    """Run a read-only Ghidra script that writes the file `written`."""
+    body = json.dumps({"script_name": script.as_posix(), "args": args}).encode("utf-8")
     req = urllib.request.Request(f"{GHIDRA}/run_ghidra_script?" + urllib.parse.urlencode({"program": PROGRAM}),
                                  data=body, headers={"Content-Type": "application/json"})
     with ghidra_slot.slot("kb_rollcall"), urllib.request.urlopen(req, timeout=300) as r:
         console = json.loads(r.read().decode("utf-8"))
     text = console.get("console_output", console.get("error", ""))
-    if not (dst / "program.txt").is_file() or not re.search(r"^Program: FD2\.LE\r?$", text, re.M):
+    if not written.is_file() or not re.search(r"^Program: FD2\.LE\r?$", text, re.M):
         raise SystemExit(f"Ghidra 匯出失敗：{text[-1000:]}")
+
+
+def export_ghidra(dst: Path) -> None:
+    """The current state of FD2.LE in Ghidra as text (read-only): the snapshot, and the ranges of every body."""
+    with ghidra_slot.slot("kb_rollcall"):                  # both from one state, no other tool in between
+        run_script(EXPORTER, dst.as_posix(), dst / "program.txt")
+        run_script(BODY_RANGES, f"{(dst / 'bodies.tsv').as_posix()} all", dst / "bodies.tsv")
 
 
 class Ghidra:
@@ -64,7 +72,8 @@ class Ghidra:
 
     def __init__(self, folder: Path):
         self.blocks: list[tuple[int, int]] = []       # half-open
-        self.functions: dict[str, set[tuple[int, int]]] = {}
+        self.functions: dict[str, set[tuple[int, int]]] = {}     # name -> (entry, bytes of the whole body)
+        self.bodies: dict[str, list[tuple[int, int]]] = {}       # name -> the ranges of the body, half-open
         self.addresses: dict[str, set[int]] = {}
         self.items: dict[int, tuple[int, str, str]] = {}
         self.types: dict[str, dict] = {}
@@ -79,6 +88,9 @@ class Ghidra:
                 name = re.search(r"([\w.$?@]+)\(", c[-1], re.A).group(1)
                 self.functions.setdefault(name, set()).add((int(c[0], 16), int(c[1], 16)))
                 self.addresses.setdefault(name, set()).add(int(c[0], 16))
+        for l in self._rows(folder / "bodies.tsv")[1:]:
+            name, _, first, last = l.split("\t")
+            self.bodies.setdefault(name, []).append((int(first, 16), int(last, 16) + 1))
         for l in self._rows(folder / "labels.txt"):
             c = [x.strip() for x in l.split(" | ")]
             if re.fullmatch(r"[0-9a-f]{8}", c[0]):
@@ -108,10 +120,10 @@ class Ghidra:
         return any(lo <= a < hi for lo, hi in self.blocks)
 
     def in_function(self, name: str, a: int) -> bool:
-        return any(lo <= a < lo + size for lo, size in self.functions.get(name, ()))
+        return any(lo <= a < hi for lo, hi in self.bodies.get(name, ()))
 
     def in_code(self, a: int) -> bool:
-        return any(lo <= a < lo + size for v in self.functions.values() for lo, size in v)
+        return any(lo <= a < hi for v in self.bodies.values() for lo, hi in v)
 
     def looks_like_address(self, a: int) -> bool:
         """Within the 64 KB pages the objects of the program are linked into."""

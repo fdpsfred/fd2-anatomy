@@ -11,13 +11,14 @@ commit：c4349225f
 | 不做歸類；Ghidra 端只讀 | repo tools/worklist/worklist.py:55-71；repo tools/worklist/BodyRanges.java | 保留 | |
 | classify_run 與 rewrite_run 的 plan.py 以它排單位 | repo tools/classify_run/plan.py:82-90；repo tools/rewrite_run/plan.py:448-450 | 修改 | 新增；原來看不出現在誰在用 |
 
-## L7-12 6:0f48e89f3899
+## L7-12 6:e9abfd3ba0d8
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | worklist.py 的用途 | repo tools/worklist/worklist.py:678-693 | 修改 | 原來在表格寫檢查數目與結束碼；索引只留用途，結束碼寫在「執行」 |
 | 分組、順序與檢查寫在 rules.md | repo tools/worklist/rules.md | 修改 | 原來「處理單位」「處理順序」「檢查」三節都在索引，搬到新的 rules.md，核對結果在它自己的紀錄 |
 | BodyRanges.java 的用途與使用者 | repo tools/worklist/BodyRanges.java:1-14；repo tools/worklist/test_worklist.py:82-98；repo tools/rollcall/test_rollcall.py:42,198；repo tools/data_evidence/test_data_evidence.py:38,92；repo tools/english_check/english_check.py:38 | 修改 | 原來只列本工具的測試與 english_check，漏了 rollcall 與 data_evidence 的測試 |
+| `all` 輸出全部函式，由點名使用 | repo tools/worklist/BodyRanges.java；repo tools/kb_rollcall/facts.py；run 以兩種參數各執行一次：`all` 的輸出只取遊戲函式，與不加 `all` 的輸出逐列相同，第二個參數寫別的字時拋例外、不寫檔 | 修改 | 新增的參數 |
 | test_worklist.py 的輔助函式也被別的測試引用 | repo tools/rollcall/test_rollcall.py:42；repo tools/data_evidence/test_data_evidence.py:38 | 修改 | 新增；改這些函式會影響另外兩支測試 |
 
 ## L16-29 12:dd3686c97b71

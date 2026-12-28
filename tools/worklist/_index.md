@@ -8,7 +8,7 @@
 | --- | --- |
 | `worklist.py` | 命令列：重新收集證據、分組、排序、檢查，寫出清單與報告 |
 | [`rules.md`](rules.md) | 哪些函式併成一個單位、處理順序怎麼排、檢查項目 |
-| `BodyRanges.java` | Ghidra script：輸出每個遊戲函式本體的位址範圍。本工具、`tools/rollcall/` 與 `tools/data_evidence/` 的測試，以及 `tools/english_check/english_check.py` 使用它 |
+| `BodyRanges.java` | Ghidra script：輸出每個遊戲函式本體的位址範圍。本工具、`tools/rollcall/` 與 `tools/data_evidence/` 的測試，以及 `tools/english_check/english_check.py` 使用它；第二個參數寫 `all` 時輸出全部函式（含程式庫），`tools/kb_rollcall/facts.py` 這樣用 |
 | `test_worklist.py` | 測試；讀遊戲檔與反組譯的輔助函式也供 `tools/rollcall/` 與 `tools/data_evidence/` 的測試引用 |
 
 ## 執行

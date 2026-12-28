@@ -1,9 +1,10 @@
 // Address ranges of the body of every game function of FD2.LE (a name starting with "fd2_", or
 // "main"). The tests of tools/worklist/, tools/rollcall/ and tools/data_evidence/ disassemble these
 // ranges of the real game file with capstone; tools/english_check/english_check.py takes the range of
-// a function from them. Read-only; the program is not modified.
+// a function from them. With "all" as the second argument every function is written, library functions
+// too; tools/kb_rollcall/facts.py uses that. Read-only; the program is not modified.
 //
-// Run through Ghidra MCP; the only argument is the output file and it is required (the script is
+// Run through Ghidra MCP; the first argument is the output file and it is required (the script is
 // copied to ~/ghidra_scripts before it runs, so it cannot find the repo from its own path). Refuses
 // any program other than FD2.LE.
 //
@@ -30,11 +31,15 @@ public class BodyRanges extends GhidraScript {
 		if (args.length == 0 || args[0].isBlank()) {
 			throw new IllegalArgumentException("output file argument is required");
 		}
+		if (args.length > 2 || args.length == 2 && !args[1].equals("all")) {
+			throw new IllegalArgumentException("the second argument can only be \"all\"");
+		}
+		boolean all = args.length == 2;
 		StringBuilder s = new StringBuilder("func\tentry\tstart\tend\n");
 		int funcs = 0, ranges = 0;
 		for (Function f : currentProgram.getFunctionManager().getFunctions(true)) {
 			String name = f.getName();
-			if (!(name.startsWith("fd2_") || name.equals("main"))) {
+			if (!(all || name.startsWith("fd2_") || name.equals("main"))) {
 				continue;
 			}
 			funcs++;

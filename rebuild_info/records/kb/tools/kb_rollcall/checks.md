@@ -29,7 +29,7 @@ commit：f76f56e0c
 | --- | --- | --- | --- |
 | 檢查整份文件，`text` 比對涵蓋的行除外 | repo tools/kb_rollcall/kb_rollcall.py:248-250；repo tools/kb_rollcall/refs.py:80-101 | 保留 |  |
 
-## L24-36 13:4ae9a6fb42cd
+## L24-36 13:6d0dc0abe3c8
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -39,23 +39,14 @@ commit：f76f56e0c
 | `檔案:行號` | repo tools/kb_rollcall/refs.py:38,189-193 | 保留 |  |
 | 四種前綴的名稱 | repo tools/kb_rollcall/refs.py:21,196-215；repo tools/kb_rollcall/facts.py:169-192 | 修改 | 補上資料夾名稱與 Python 檔名也算有 |
 | `名稱 @ 0x位址` | repo tools/kb_rollcall/refs.py:26,217-224 | 保留 |  |
-| 名稱與位址的各種寫法 | repo tools/kb_rollcall/refs.py:27-30,32,225-235 | 修改 | 補上不是 `fd2_` 開頭的名稱配上程式碼位址時不算錯 |
+| 名稱與位址的各種寫法 | repo tools/kb_rollcall/refs.py:27-30,32,225-235 | 修改 | 補上不是 `fd2_` 開頭的名稱配上程式碼位址時不算錯，以及本體分成好幾段時要在其中一段 |
 | 表格同一列的名稱與位址 | repo tools/kb_rollcall/refs.py:243-258 | 保留 |  |
 | 五位數與 `@` 位址 | repo tools/kb_rollcall/refs.py:31,33,236-242；repo tools/kb_rollcall/facts.py:107-118；ghidra 0x10000, 0x50000, 0x60000 | 修改 | 原寫「各區塊所在 64 KB 頁內」；程式比的是第一個區塊起點到最後一個區塊頁尾的連續範圍，區塊結尾的下一個位址也接受 |
+| 函式本體以 Ghidra 的每一段範圍判斷 | repo tools/kb_rollcall/facts.py；repo tools/worklist/BodyRanges.java；ghidra 0x3C964, 0x3C9DE-0x3CB90 _cstart_；run `python tools/kb_rollcall/test_kb_rollcall.py`：45 項全部通過，含三個本體分段的函式在正文與證據中的位址 | 修改 | 補上本體分段的情形；程式原本把本體當成連續的一段，會誤報與誤放，已修正 |
 | 名稱與檔案的寫法 | repo tools/kb_rollcall/refs.py:34-37,260-277 | 保留 |  |
 | 遊戲檔的位移與筆數 | repo tools/kb_rollcall/refs.py:39-40,279-288；repo tools/kb_rollcall/facts.py:223-227 | 保留 |  |
 
-## L38-43 4:f431589ed618
-
-commit：1812be058
-
-| 說法 | 證據 | 結論 | 說明 |
-| --- | --- | --- | --- |
-| 函式本體以進入點加大小計算 | repo tools/kb_rollcall/facts.py:76-81,110-114；repo tools/ghidra_snapshot/ExportGhidraSnapshot.java:163 | 修改 | 原文沒有寫這個限制 |
-| 本體分段時會誤報，也會誤放；證據中的名稱也一樣 | repo tools/kb_rollcall/kb_rollcall.py:107-113；repo tools/kb_rollcall/refs.py:225-235；ghidra 0x3C964, 0x3C9DE-0x3CB90；run 以唯讀 Ghidra 腳本列出每個函式的本體，`_cstart_` 是 0x3C964～0x3C965 與 0x3C9DE～0x3CB90 兩段，大小合計 0x1B5；run 對 `_cstart_` 呼叫 `refs.check` 與 `check_evidence`：0x3CB18 通過，0x3CB19 與 0x3CB90 不通過，不屬於它的 0x3C970 通過 | 修改 | 原文沒有寫這個限制 |
-| 誤報時的處理 | repo tools/kb_rollcall/kb_rollcall.py:111,248-254 | 修改 | 原文沒有寫 |
-
-## L45-47 2:85046cb42174
+## L38-40 2:85046cb42174
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

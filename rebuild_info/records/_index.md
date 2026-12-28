@@ -313,7 +313,7 @@ src 欄的行範圍是這個單位合併當時的 src/：之後別的單位改�
 
 ## kb/<文件路徑>.md：知識庫核對紀錄
 
-核對一份知識庫文件時，把文件切段，每段一筆紀錄。核對的步驟、點名的指令與檢查項目見 `tools/kb_rollcall/_index.md`；範圍內有哪些文件以它的範圍清單為準。
+核對一份知識庫文件時，把文件切段，每段一筆紀錄。核對的步驟與點名的指令見 `tools/kb_rollcall/_index.md`，檢查項目見 `tools/kb_rollcall/checks.md`；範圍內有哪些文件以它的範圍清單為準。
 
 ````
 # chapters/chapter_04.md

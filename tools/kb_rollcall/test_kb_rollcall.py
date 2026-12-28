@@ -71,6 +71,7 @@ FACTS = Facts()
 
 def setUpModule():
     shutil.rmtree(WORK, ignore_errors=True)
+    WORK.mkdir(parents=True, exist_ok=True)
     FACTS.ghidra                                       # one export for all tests
 
 
@@ -520,6 +521,36 @@ fields = { shap = "+0 u8", chars = "+0x2 u8", hooks = "HOOKS" }
         o = self.compare({**self.TYPED, "+3 /fd2": "+0x9000 /fd2"})
         self.assertEqual(len(o.diffs), 33)
         self.assertIn("超出資料的結尾", o.diffs[0])
+
+
+class FunctionBodies(unittest.TestCase):
+    """The body of a function may be several ranges, with code of other functions between them."""
+    CASES = (("_cstart_", 0x3C964, True), ("_cstart_", 0x3CB90, True), ("_cstart_", 0x3C970, False),
+             ("_cstart_", 0x3CB91, False), ("fd2_check_battle_end_condition", 0x20680, True),
+             ("fd2_check_battle_end_condition", 0x20600, False),
+             ("fd2_load_and_fade_in_cinematic_image", 0x1F503, True),      # a range before the entry point
+             ("fd2_load_and_fade_in_cinematic_image", 0x1F81D, False))
+
+    def test_address_in_a_text(self):
+        for name, a, inside in self.CASES:
+            if a == 0x3CB91:
+                continue                               # code of another function: a library name may be used there
+            with self.subTest(name=name, address=hex(a)):
+                found = kb.refs.check("program_info/x.md", Doc(f"`{name}`（0x{a:X}）\n"), FACTS)
+                self.assertEqual(found == [], inside, found)
+
+    def test_address_in_an_evidence(self):
+        for name, a, inside in self.CASES:
+            with self.subTest(name=name, address=hex(a)):
+                why = kb.check_evidence("ghidra", f"0x{a:X} {name}", BASE, FACTS, {})
+                self.assertEqual(why is None, inside, why)
+
+    def test_code_and_not_code(self):
+        g = FACTS.ghidra
+        for a, want in ((0x3CB90, True), (0x1F503, True), (0x50000, False)):
+            with self.subTest(address=hex(a)):
+                self.assertEqual(g.in_code(a), want)
+        self.assertEqual(set(g.bodies), set(g.functions))
 
 
 class DocumentedFormat(unittest.TestCase):

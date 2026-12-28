@@ -82,7 +82,7 @@ commit：1812be058
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 指令與結果 | run `python tools/kb_rollcall/test_kb_rollcall.py`：42 項全部通過，39 秒，exit 0 | 保留 | |
-| 約 40 秒 | run `python tools/kb_rollcall/test_kb_rollcall.py`：39 秒 | 修改 | 原寫「約 10 秒」；與實跑不符 |
-| `-k 名稱` 由 unittest 處理 | repo tools/kb_rollcall/test_kb_rollcall.py:570-571 | 保留 | |
+| 指令與結果 | run `python tools/kb_rollcall/test_kb_rollcall.py`：45 項全部通過，38 秒，exit 0 | 保留 | |
+| 約 40 秒 | run `python tools/kb_rollcall/test_kb_rollcall.py`：38 秒 | 修改 | 原寫「約 10 秒」；與實跑不符 |
+| `-k 名稱` 由 unittest 處理 | repo tools/kb_rollcall/test_kb_rollcall.py | 保留 | |
 | 需要 Ghidra 與遊戲檔，開始時清空 `workspace/kb_rollcall/test/`，不能同時跑兩份 | repo tools/kb_rollcall/test_kb_rollcall.py:30,72-74；repo tools/kb_rollcall/facts.py:31 | 修改 | 補上清空的注意事項 |
