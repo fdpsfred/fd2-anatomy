@@ -31,7 +31,7 @@ commit：6677d87aa
 | decisions.py 的用途 | repo tools/data_design/decisions.py:1-31；repo tools/data_design/unit.py:216-234,357-360 | 保留 |  |
 | plan.py 的用途，unit.py 讀它的輸出 | repo tools/data_design/plan.py:1-60；repo tools/data_design/unit.py:181-195,221-227,325-327 | 保留 |  |
 | GhidraState.java 印出的內容，tools/emu/ 也使用 | repo tools/data_design/GhidraState.java:1-7,24-69；repo tools/emu/origout.py:24-44 | 保留 |  |
-| 測試檔四份 | repo tools/data_design/test_transcribe.py:1-16；repo tools/data_design/test_renames.py:1-8；repo tools/data_design/test_ghidra_apply.py:1-11；repo tools/data_design/test_data_design.py:1-11 | 保留 |  |
+| 測試檔四份 | run `python tools/data_design/test_data_design.py`，25 項全部通過，結束碼 0，1831 秒；run `python tools/data_design/test_ghidra_apply.py`，23 項全部通過，結束碼 0，2878 秒；run `python tools/data_design/test_transcribe.py`，25 項全部通過，結束碼 0，797 秒；run `python tools/data_design/test_renames.py`，11 項全部通過，結束碼 0，18 秒；repo tools/data_design/test_transcribe.py:1-16；repo tools/data_design/test_renames.py:1-8；repo tools/data_design/test_ghidra_apply.py:1-11；repo tools/data_design/test_data_design.py:1-11 | 保留 |  |
 
 ## 刪除
 

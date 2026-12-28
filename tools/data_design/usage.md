@@ -122,5 +122,6 @@ python tools/data_design/test_transcribe.py
 python tools/data_design/test_renames.py
 ```
 
-- 前三份需要 Ghidra 開著 FD2.LE、與 HEAD 的快照一致而且沒有未存的修改，不要同時執行；`test_renames.py` 不需要 Ghidra。
+- 前三份需要 Ghidra 開著 FD2.LE，內容與 HEAD 的快照一致；`test_ghidra_apply.py` 另外要求沒有未存的修改。這三份不要同時執行。`test_renames.py` 不需要 Ghidra。
+- 時間依序約 31 分鐘、48 分鐘、13 分鐘、18 秒。
 - 測試不改變 Ghidra 的內容，也不改 `rebuild_info/records/`。

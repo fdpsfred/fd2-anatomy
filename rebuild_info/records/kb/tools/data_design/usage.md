@@ -151,13 +151,15 @@ commit：6677d87aa
 | --- | --- | --- | --- |
 | 輸出目錄 | repo tools/data_design/ghidra_apply.py:70,602-615 | 保留 |  |
 
-## L118-126 8:6dc2cf2af4f3
+## L118-127 9:d6b3209cd7ff
 
 commit：6677d87aa
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 需要 Ghidra 的三份與條件 | repo tools/data_design/test_data_design.py:1-7；repo tools/data_design/test_ghidra_apply.py:1-11；repo tools/data_design/test_transcribe.py:1-16；repo tools/data_design/test_renames.py:1-8 | 修改 | 原來列出每個測試驗證的內容，已刪除 |
+| 四個指令都能執行並通過 | run `python tools/data_design/test_data_design.py`，25 項全部通過，結束碼 0，1831 秒；run `python tools/data_design/test_ghidra_apply.py`，23 項全部通過，結束碼 0，2878 秒；run `python tools/data_design/test_transcribe.py`，25 項全部通過，結束碼 0，797 秒；run `python tools/data_design/test_renames.py`，11 項全部通過，結束碼 0，18 秒 | 保留 |  |
+| 需要 Ghidra 的三份與條件 | repo tools/data_design/test_data_design.py:1-7,142-158；repo tools/data_design/test_ghidra_apply.py:1-11,561-565；repo tools/data_design/test_transcribe.py:1-16；repo tools/data_design/test_renames.py:1-8 | 修改 | 原寫三份都不能有未存的修改；只有 test_ghidra_apply.py 會檢查這一點。原來列出的各測試驗證內容已刪除 |
+| 執行時間 | run `python tools/data_design/test_data_design.py`，25 項全部通過，結束碼 0，1831 秒；run `python tools/data_design/test_ghidra_apply.py`，23 項全部通過，結束碼 0，2878 秒；run `python tools/data_design/test_transcribe.py`，25 項全部通過，結束碼 0，797 秒；run `python tools/data_design/test_renames.py`，11 項全部通過，結束碼 0，18 秒 | 修改 | 原文沒有寫；前三份都要十分鐘以上，執行的人需要知道 |
 | 不改 Ghidra 的內容與判斷者紀錄 | repo tools/data_design/test_data_design.py:5-6；repo tools/data_design/test_ghidra_apply.py:5-9；repo tools/data_design/test_transcribe.py:5-8；repo tools/data_design/test_renames.py:5-7 | 保留 |  |
 
 ## 刪除
