@@ -97,17 +97,14 @@ def cmd_list() -> int:
 
 def cmd_decode(idx_list: list[int], out_dir: Path | None) -> int:
     summary = {"samples": []}
+    count = parse_dat_header(DATO_PATH)["entry_count"]
+    bad = [idx for idx in idx_list if not 0 <= idx < count]
+    if bad:
+        print(f"idx out of range (count={count}): {bad}", file=sys.stderr)
+        return 1
     for idx in idx_list:
-        try:
-            entry = read_dat_entry(DATO_PATH, idx)
-        except Exception as e:
-            print(f"  idx {idx}: ERROR {e}")
-            continue
-        try:
-            parsed = parse_dato_entry(entry)
-        except Exception as e:
-            print(f"  idx {idx}: parse error {e}")
-            continue
+        entry = read_dat_entry(DATO_PATH, idx)
+        parsed = parse_dato_entry(entry)
         h = parsed["header"]
         all_pixels = b"".join(f["data"] for f in parsed["frames"])
         hist = [0] * 256

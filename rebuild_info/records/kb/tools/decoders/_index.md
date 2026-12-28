@@ -36,7 +36,7 @@ commit：268fe462c
 | --- | --- | --- | --- |
 | 十四個指令 | run 十四個指令都 exit 0（寫檔的以 `--out`／`--out-dir` 改到暫存資料夾） | 修改 | 新增；原來只叫人看 `--help`，沒有任何範例 |
 
-## L41-46 5:1af7457364ee
+## L41-47 6:59858c08d07e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -45,19 +45,20 @@ commit：268fe462c
 | 預設寫到 `workspace/decoders/` 下各自的子資料夾，可以改 | run 印出七支工具的預設輸出路徑，都在這個資料夾之下；repo tools/decoders/rle_decoder.py；repo tools/decoders/fdfield_layout_inspector.py | 修改 | 原寫「所有檔案輸出」，但對話全文只寫到 `--out` 指定的檔案；補上改路徑的旗標與 `--json` 才寫檔 |
 | PGM 是灰階，兩支工具也輸出 PPM，用 FDOTHER.DAT 第 0 筆的調色盤 | repo tools/decoders/fdshap_decoder.py；repo tools/decoders/rle_decoder.py；run 兩支工具都寫出 `.pgm` 與 `.ppm` | 修改 | 原來只在個別工具提到，合成一句 |
 | `--idx` 印在畫面上；`--check` 不同時 exit 1；`--update` 改寫文件 | repo tools/decoders/fdtxt_dialog_decoder.py | 修改 | 新增結束碼與預設輸出 |
+| dato_decoder.py 與 fdicon_decoder.py 遇到檔案中沒有的編號時 exit 1，不寫檔 | repo tools/decoders/dato_decoder.py；repo tools/decoders/fdicon_decoder.py；run `python tools/decoders/test_index_range.py`，2 項 OK | 修改 | 原來印出訊息後仍是 exit 0，fdicon_decoder.py 還會寫出全黑的圖；已修正 |
 
-## L50-57 8:afe8085faf69
+## L51-58 8:afe8085faf69
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 六列函式的參數、回傳值與用途 | repo tools/decoders/rle_decoder.py；run `--self-test` 涵蓋三個解碼函式，`--decode-fdother 0x36 --sized --palette` 用到調色盤與兩個寫檔函式，另以 python 呼叫 `palette_to_color_ppm()`，得到 256×256 的色票 | 保留 | 由檔案清單移到自己的一節 |
 
-## L61-69 8:e08d1e571ac2
+## L62-71 9:4ee93923ae66
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 讀真實遊戲檔或專案中的檔案，執行方式在各檔開頭 | repo tools/decoders/test_fdfield_char_spawn_decoder.py；repo tools/decoders/test_fdtxt_parser.py；repo tools/decoders/test_fdshap_decoder.py | 修改 | 新增 |
-| 五個測試檔的對象 | repo tools/decoders/test_fdfield_char_spawn_decoder.py；repo tools/decoders/test_fdfield_layout.py；repo tools/decoders/test_fdtxt_parser.py；repo tools/decoders/test_fdshap_decoder.py；repo tools/decoders/test_fdmus_xmi_extractor.py | 保留 | |
+| 各測試檔的對象 | repo tools/decoders/test_index_range.py；repo tools/decoders/test_fdfield_char_spawn_decoder.py；repo tools/decoders/test_fdfield_layout.py；repo tools/decoders/test_fdtxt_parser.py；repo tools/decoders/test_fdshap_decoder.py；repo tools/decoders/test_fdmus_xmi_extractor.py | 保留 | |
 
 ## 刪除
 

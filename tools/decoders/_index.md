@@ -44,6 +44,7 @@ python tools/decoders/fdmus_xmi_extractor.py --extract
 - 圖檔、樂曲與 JSON 預設寫到 `workspace/decoders/` 下各工具自己的子資料夾，可用 `--out-dir` 改（`rle_decoder.py` 與 `fdfield_layout_inspector.py` 是 `--out`）。`fdfield_layout_inspector.py` 加 `--json` 才寫檔。
 - 圖檔是以顏色編號當灰階的 PGM。`fdshap_decoder.py` 另外輸出彩色的 PPM，`rle_decoder.py` 加 `--palette` 也會，兩者都用 FDOTHER.DAT 第 0 筆的調色盤。
 - `fdtxt_dialog_decoder.py --idx` 沒有 `--out` 時印在畫面上。`--check` 有不同的區塊時 exit 1；`--update` 直接改寫文件。
+- `dato_decoder.py` 與 `fdicon_decoder.py` 遇到檔案中沒有的編號時 exit 1，不寫檔。
 
 ## `rle_decoder.py` 的函式
 
@@ -67,3 +68,4 @@ python tools/decoders/fdmus_xmi_extractor.py --extract
 | `test_fdtxt_parser.py` | `fdtxt_parser.py` 與它讀的字模清單 |
 | `test_fdshap_decoder.py` | `fdshap_decoder.py` 的屬性位元名稱 |
 | `test_fdmus_xmi_extractor.py` | `fdmus_xmi_extractor.py` 的回合曲目表 |
+| `test_index_range.py` | `dato_decoder.py` 與 `fdicon_decoder.py` 遇到檔案中沒有的編號 |

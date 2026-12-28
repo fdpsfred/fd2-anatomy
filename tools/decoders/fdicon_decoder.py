@@ -58,6 +58,10 @@ def cmd_info() -> int:
 def cmd_decode(idx_list: list[int], out_dir: Path | None) -> int:
     raw = FDICON_PATH.read_bytes()
     w, h, count, offsets = parse_header(raw)
+    bad = [idx for idx in idx_list if not 0 <= idx < count]
+    if bad:
+        print(f"idx out of range (count={count}): {bad}", file=sys.stderr)
+        return 1
     if out_dir is not None:
         out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -67,9 +71,6 @@ def cmd_decode(idx_list: list[int], out_dir: Path | None) -> int:
         atlas = bytearray(atlas_w * h)
 
     for i, idx in enumerate(idx_list):
-        if idx >= count:
-            print(f"  idx {idx}: out of range (count={count})")
-            continue
         start = offsets[idx]
         end = offsets[idx + 1]
         compressed = raw[start:end]
