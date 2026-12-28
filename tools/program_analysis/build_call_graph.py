@@ -185,7 +185,15 @@ FD2.LE 全部函式的呼叫關係，由 `tools/program_analysis/build_call_grap
 `nodes[i]`：`address`（8 位小寫十六進位）、`name`、`category`、`emit_action`、`is_thunk`、
 `system`（`ail` 是 `"audio"`，其餘是 null）。`edges[i]`：`{from, to}`，兩個都是位址。
 
-`category` 與 `emit_action` 的意義見 `rebuild_info/equivalence/pool_classification.md`。
+`category` 是函式所屬的 pool，意義見 `rebuild_info/equivalence/pool_classification.md`。
+`emit_action` 是重建版怎麼取得這個函式：
+
+- `link_vendor_lib`：從程式庫連結。
+- `emit_fd2_source`：由 `src/` 編譯。fd2 的函式一律是這個值，即使 `src/` 沒有同名的函式。
+- `skip_artifact`：函式之間的對齊填充，不必處理。
+
+經函式指標的間接呼叫，只有 Ghidra 存了流程參考的才會在 `edges` 中。例如各章的初始化函式
+都由函式表呼叫，但只有第 1 章的那一個有指向它的 edge。
 
 ## call_graph.dot
 
