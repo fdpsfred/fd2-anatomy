@@ -1,6 +1,6 @@
-# 移動範圍內蓋住角色的圖塊繪製
+# 範圍標記內蓋住角色的圖塊繪製
 
-`fd2_tile_blit_24x24_with_remap_table(src, dst, stride, remap_table)`（`src/gfx/blittile.c`，原版 0x4DD52）把一張 24 × 24 的圖塊圖像經換色表畫進緩衝區。唯一的呼叫者 `fd2_blit_animated_tile_at_pos` 在重畫蓋住角色的圖塊時，對範圍標記不是 0xFF 的格子使用它。圖像取自 CH27 待命快照中 `data_fd2_battle_scene_tile_gfx_ptr` 指向的圖塊表（內容就是 FDSHAP.DAT 第 52 筆），換色表取自同一張快照中 `data_fd2_graphics_palette_remap_tables_base` 指向的換色表（內容就是 FDOTHER.DAT 第 3 筆），都是遊戲的真實資料。
+`fd2_tile_blit_24x24_with_remap_table(src, dst, stride, remap_table)`（`src/gfx/blittile.c`，原版 0x4DD52）把一張 24 × 24 的圖塊圖像經換色表畫進緩衝區。唯一的呼叫者 `fd2_blit_animated_tile_at_pos` 在重畫蓋住角色的圖塊時，對範圍標記不是 0xFF 的格子使用它；選移動目的地，以及選攻擊、法術與道具的目標時，可選範圍內的格子都有這種標記。圖像取自 CH27 待命快照中 `data_fd2_battle_scene_tile_gfx_ptr` 指向的圖塊表（內容就是 FDSHAP.DAT 第 52 筆），換色表取自同一張快照中 `data_fd2_graphics_palette_remap_tables_base` 指向的換色表（內容就是 FDOTHER.DAT 第 3 筆），都是遊戲的真實資料。
 
 呼叫者對帶 `TILE_ATTR_OVER_CHARS` 的圖塊取「圖塊編號 + 1」的圖像，圖塊另外帶 `TILE_ATTR_ANIM_STEP_2` 時也會取「圖塊編號 + 3」的圖像。第 27 章的圖塊表照這個規則共有 19 張不同的圖像，合起來四種命令都有用到。選的 7 張（以圖像編號表示，「最多」「最長」都是在這 19 張中比較）：
 
@@ -16,7 +16,7 @@
 
 7 個案例依序使用第 0～6 張換色表。呼叫者依圖塊動畫畫格選用第 0～10 張；換色表只決定寫入的值，不影響路徑。
 
-真實資料沒有走到的情形：命令超出列尾而繞回的列，以及長度大於 1 的隔點填色。
+真實資料沒有走到的情形：命令超出列尾而繞回的列、長度大於 1 的隔點填色，以及以隔點填色結束的列。
 
 列距照遊戲的呼叫，傳 `WORK_AREA_PITCH`（0x1C8）。
 

@@ -3,12 +3,13 @@
 判斷者：agent
 commit：01780eb35
 
-## L3-3 1:12564fe863b3
+## L3-3 1:516e0afe4b9b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 函式的四個參數、所在檔案與位址；把 24 × 24 的圖塊圖像經換色表畫進緩衝區 | ghidra 0x4DD52-0x4DDD6 fd2_tile_blit_24x24_with_remap_table；src src/gfx/blittile.c:1496-1556 fd2_tile_blit_24x24_with_remap_table | 修改 | 補上原版位址 |
 | 唯一的呼叫者對範圍標記不是 0xFF 的格子使用它 | ghidra 0x12BD6-0x12C05 fd2_blit_animated_tile_at_pos；src src/gfx/blittile.c:139-145 fd2_blit_animated_tile_at_pos | 修改 | 新增：原本只有標題提到移動範圍，沒有寫遊戲什麼時候呼叫它 |
+| 選移動目的地，以及選攻擊、法術與道具的目標時，可選範圍內的格子都有標記 | ghidra 0x18F6A-0x18F86 fd2_player_inline_action_menu_dispatch；src src/ui_menu/menu.c:417-428,611-616；src src/spell/spellsel.c:425-434；src src/ui_menu/status.c:698-706；src src/battle/btl_aitg.c:685-735 fd2_compute_aoe_targets | 修改 | 新增；標題原寫「移動範圍內」，但標記也用在選目標的範圍，標題改成「範圍標記內」 |
 | 圖像取自 CH27 待命快照的圖塊表，內容就是 FDSHAP.DAT 第 52 筆 | data FDSHAP.DAT[52]；ghidra 0x12B74-0x12B7E fd2_blit_animated_tile_at_pos；run 自寫腳本比對快照：指標指向的 bytes 與第 52 筆整筆相同，圖塊屬性表與第 53 筆整筆相同 | 保留 | |
 | 換色表取自同一張快照，內容就是 FDOTHER.DAT 第 3 筆 | data FDOTHER.DAT[3]；ghidra 0x12B8C-0x12B96 fd2_blit_animated_tile_at_pos；run 自寫腳本比對快照：指標指向的 bytes 與第 3 筆的 5990 bytes 整筆相同 | 修改 | 補上換色表來自哪個遊戲檔 |
 
@@ -26,15 +27,15 @@ commit：01780eb35
 | 圖像 171 只有連續填色與逐像素轉換，沒有跳過，341 bytes | run 自寫腳本解碼：26、0、22、0 個命令，341 bytes | 保留 | |
 | 圖像 45 有連續填色、逐像素轉換與跳過，每列兩個跳過 | run 自寫腳本解碼：24、0、48、48 個命令，24 列都是兩個跳過 | 修改 | 原寫只有「每列兩個跳過」；圖像 183 也是每列兩個，補上命令組合才看得出差別 |
 
-## L15-19 3:1bfef9702367
+## L15-19 3:2393f98f490a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 圖塊 38、44 有定義，但第 27 章地圖的初始內容沒有用到 | data FDFIELD.DAT[78]；data FDSHAP.DAT[53]；run 自寫腳本讀 31 × 57 格：帶 `TILE_ATTR_OVER_CHARS` 的圖塊編號只有 32、36、160、164、166、168、170、172、180、182、188、190、224、228，快照中的地圖與檔案的圖塊編號相同 | 修改 | 新增：原寫「會傳進來」，像是每張在遊戲中都會用到 |
 | 7 個案例依序使用第 0～6 張換色表 | repo tests/func_io/tile_blit_24x24_with_remap_table.md；data FDOTHER.DAT[3] | 修改 | 新增：位移欄 0x6～0x1E 是位移表的第 0～6 項 |
-| 呼叫者依圖塊動畫畫格選用第 0～10 張 | ghidra 0x12B80-0x12B96 fd2_blit_animated_tile_at_pos；ghidra 0x51A97 data_fd2_graphics_range_mark_remap_table_idx_lookup | 修改 | 新增：查表的 16 個值是 0～10 再回到 5 |
+| 呼叫者依圖塊動畫畫格選用第 0～10 張 | ghidra 0x12B80-0x12B96 fd2_blit_animated_tile_at_pos；ghidra 0x51A97 data_fd2_graphics_range_mark_remap_table_idx_lookup | 修改 | 新增：查表的 20 個值是 0～10 再遞減到 1 |
 | 換色表只決定寫入的值，不影響路徑 | ghidra 0x4DD61, 0x4DD82, 0x4DD98, 0x4DDB2, 0x4DD6F-0x4DDD0 fd2_tile_blit_24x24_with_remap_table | 修改 | 新增 |
-| 真實資料沒有走到繞回的列與長度大於 1 的隔點填色 | ghidra 0x4DD7F-0x4DD8A, 0x4DD93-0x4DDA2 fd2_tile_blit_24x24_with_remap_table；run 自寫腳本解碼 FDSHAP.DAT 全部 33 份圖塊表的這類圖像共 243 張：每列都剛好扣到 24 欄，隔點填色的長度全部是 1 | 修改 | 新增：原本沒有寫出沒走到的情形 |
+| 真實資料沒有走到繞回的列、長度大於 1 的隔點填色與以隔點填色結束的列 | ghidra 0x4DD7F-0x4DD8A, 0x4DD93-0x4DDA4 fd2_tile_blit_24x24_with_remap_table；run 自寫腳本解碼 FDSHAP.DAT 全部 33 份圖塊表的這類圖像共 243 張：每列都剛好扣到 24 欄，隔點填色的長度全部是 1，而且都不在列尾 | 修改 | 新增：原本沒有寫出沒走到的情形 |
 
 ## L21-27 5:390d13b71fa7
 

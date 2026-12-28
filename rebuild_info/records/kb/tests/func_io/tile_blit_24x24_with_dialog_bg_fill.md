@@ -26,11 +26,11 @@ commit：9101ac46b
 | 形態 0 第 0、1、2 張是第一個形態的三張動畫畫格 | data FDICON.B24+0x6-0x11；ghidra 0x2DBE8-0x2DC22 fd2_render_town_menu_panels | 保留 | |
 | 形態 139 第 2 張是最後一個形態的第 2 張，也是空白的 | data FDICON.B24+0x4；run 自寫腳本：檔案共 1680 張，即 140 個形態，這張只有 24 個填底色命令 | 修改 | 補上這張是空白的 |
 
-## L15-17 2:c4bd347b81ca
+## L15-17 2:116abfb8b3df
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 真實資料沒有走到繞回的列與長度大於 1 的隔點填色 | ghidra 0x4DF79, 0x4DF89-0x4DF8D, 0x4DFA0, 0x4DFB1 fd2_tile_blit_24x24_with_dialog_bg_fill；run 自寫腳本解碼 420 張：每列都剛好扣到 24 欄，隔點填色的長度全部是 1 | 修改 | 新增：原本沒有寫出沒走到的情形 |
+| 真實資料沒有走到繞回的列、長度大於 1 的隔點填色與以隔點填色結束的列 | ghidra 0x4DF79, 0x4DF89-0x4DF91, 0x4DFA0, 0x4DFB1 fd2_tile_blit_24x24_with_dialog_bg_fill；run 自寫腳本解碼 420 張：每列都剛好扣到 24 欄，隔點填色的長度全部是 1，而且都不在列尾 | 修改 | 新增：原本沒有寫出沒走到的情形 |
 | 五個呼叫點的列距都是 `SCREEN_PITCH`（0x140） | ghidra 0x2DC27, 0x2EB91, 0x2ECA2, 0x30BDE, 0x31190；src src/include/gfx.h:12-16 | 修改 | 補上「五個呼叫點都傳」 |
 
 ## L19-22 3:66c3094ad33a
