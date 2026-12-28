@@ -8,14 +8,15 @@ src/, into an emptied workspace/asm_align/test/:
   prod_bad  the same with a function list missing the judge's rows (the build must fail)
   replay    tools/fd2_play/build_replay.py build() with the gate (the judge's files)
   replay_asm  build_replay.py on the hand-assembly src copy, gated with the asm build's records
-  static    build_fd2.py on a copy of the hand-assembly src in which the two globals only
-            fd2_rle_blit_sprite's asm version uses become statics of gfx/blitspr.c
+  static    build_fd2.py on a copy of the hand-assembly src in which two globals that
+            fd2_rle_blit_sprite's asm version reads become statics of gfx/blitspr.c
 and with tools/src_ghidra_refine/proto_asmalign_build.py (whose outputs are under
 workspace/src_ghidra_refine/asmalign/, rebuilt every run) the hand-assembly build (asm), the same
 with the ANI RLE pair in one source file (asm --merge-rle) and the portable-C build (c).
 
 The function list of those builds is the judge's list (which already has src/'s own asm versions)
-plus one asm row per function the prototype build wraps; their exception records are
+plus one asm row per function the prototype build wraps (none when every function it can wrap is
+already an asm version in src/); their exception records are
 testdata/flow_exceptions_asm.tsv and _merge.tsv.
 Cases: the exception-file cases (no records, the judge's records, one offset off by 1, a stale
 record, the merge build without its merge record, every C function a sequence difference) and

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """asm_align.py -- the instruction-by-instruction gate of the hand-assembly functions.
 
-Every build of src/ runs it (tools/fd2_build/build_fd2.py, tools/fd2_play/build_replay.py). It
+tools/fd2_build/build_fd2.py and tools/fd2_play/build_replay.py run it after linking, except the
+builds listed in _index.md. The gate
 proves that each function written in src/ as whole-body inline assembly executes the same
 instruction sequence as the original, and that every layout difference the compiler causes is one
 the judge recorded with its asm reason. It decides nothing by itself: which functions are asm
@@ -62,9 +63,11 @@ compiler merges identical prologues: PUSH imm; JMP <other>+5 where the CALL __CH
 
 Usage
   python tools/asm_align/asm_align.py --exe EXE --map MAP [--functions F] [--records R]
-                                      [--noreturn N] [--tag T]
-  defaults: tests/asm_align/functions.tsv, flow_exceptions.tsv, noreturn.tsv
-  exit 0 = PASS. Report: workspace/asm_align/<tag>/gate.txt
+                                      [--noreturn N] [--tag T] [--ghidra URL] [--program P]
+  defaults: tests/asm_align/functions.tsv, flow_exceptions.tsv, noreturn.tsv; tag gate;
+            http://127.0.0.1:8089; program FD2.LE
+  exit 0 = PASS, 1 = FAIL, 2 = an input the gate cannot judge (no report is written)
+  Report: workspace/asm_align/<tag>/gate.txt
 """
 from __future__ import annotations
 
