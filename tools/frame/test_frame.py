@@ -42,6 +42,17 @@ def ghidra_text(path: str) -> str:
         return r.read().decode("utf-8")
 
 
+def undo_state() -> str:
+    """Whether FD2.LE has unsaved changes, and every kept transaction since it was opened."""
+    code = 'println("STATE " + currentProgram.isChanged() + " " + currentProgram.getAllUndoNames());'
+    req = urllib.request.Request(f"{F.GHIDRA}/run_script_inline?program={F.PROGRAM}",
+                                 data=json.dumps({"code": code}).encode("utf-8"),
+                                 headers={"Content-Type": "application/json"})
+    with F.ghidra_slot.slot("test_frame"), urllib.request.urlopen(req, timeout=600) as r:
+        m = re.search(r"STATE ((?:true|false) \[.*?\])", r.read().decode("utf-8"))
+    return m.group(1)
+
+
 def fresh(name: str) -> Path:
     d = WORK / name
     shutil.rmtree(d, ignore_errors=True)
@@ -58,8 +69,10 @@ class Collection(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.a, cls.b = fresh("run_a"), fresh("run_b")
+        cls.state = undo_state()
         cls.ufails = F.collect_fresh(cls.a)
         F.collect_fresh(cls.b)
+        cls.state_after = undo_state()
         cls.f = F.read_facts(cls.a)
         cls.rep = F.check(cls.f, cls.ufails)
         _, fixups = parse_le(GAME_LE.read_bytes())
@@ -74,12 +87,9 @@ class Collection(unittest.TestCase):
                 self.assertEqual((self.a / f"{name}.tsv").read_bytes(),
                                  (self.b / f"{name}.tsv").read_bytes())
 
-    def test_rerun_differs_from_stored_somewhere(self):
-        # makes the test above meaningful: a kept rerun would change the stored columns
-        diff = [r for r in self.f["ghidra"] if r["stkref"] != r["rerun"]]
-        if not diff:
-            self.skipTest("no stored stack reference differs from the rerun in the current state")
-        self.assertTrue(all(r["rerun"] for r in diff))
+    def test_program_is_not_modified(self):
+        # a kept analysis rerun would leave a transaction on the program's undo list
+        self.assertEqual(self.state_after, self.state)
 
     def test_files_are_utf8_with_lf_only(self):
         for name in F.FACT_FILES:
