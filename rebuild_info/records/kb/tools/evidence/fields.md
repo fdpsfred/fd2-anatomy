@@ -75,12 +75,14 @@ commit：90e028f01
 | TOP 與 UNREACHED | repo tools/evidence/EvidenceFacts.java:1137-1156,1241-1256 | 修改 | 補上 UNREACHED |
 | 迴圈中遞增的指標一律是 TOP，輸出沒有 J 項，例 0x134F7 | repo tools/evidence/EvidenceFacts.java:1019-1033,1159-1177；ghidra 0x134EE, 0x134F5, 0x134F7, 0x134FB, 0x134FF, 0x13505；run `python tools/evidence/evidence.py --out workspace/evidence_kb47`，M:000134f7:W 的形式是 TOP，addr_raw.tsv 中 J: 出現 0 次 | 修改 | 原寫只差常數的形式合併成 J 項，讀者會以為迴圈指標看得出來源。實際上 J 項在下一條指令就與先前的狀態合併成 TOP，沒有一筆留下來 |
 
-## L95-102 6:0596cb1dd817
+## L95-102 6:25117e848bd7
+
+commit：873455cd0
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| addr、labels、inner、dynamic、item 的內容，只有直接位址才有 | repo tools/evidence/EvidenceFacts.java:1218-1240,1290-1301 | 保留 | |
-| 封閉事實的條件見點名腳本的文件；經暫存器的形式不是封閉事實 | repo tools/rollcall/_index.md | 改成連結 | 原來重複寫了三個條件，並附上已經不成立的筆數；正本是 tools/rollcall/_index.md |
+| addr、labels、inner、dynamic、item 的內容，只有直接位址才有 | repo tools/evidence/EvidenceFacts.java:1220-1242,1292-1303 | 保留 | |
+| 封閉事實的條件見點名腳本的文件；經暫存器的形式不是封閉事實 | repo tools/rollcall/checks.md | 改成連結 | 原來重複寫了三個條件，並附上已經不成立的筆數；正本是 tools/rollcall/checks.md |
 
 ## L106-106 1:0a74aef7550e
 
