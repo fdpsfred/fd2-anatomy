@@ -138,7 +138,7 @@ def main() -> int:
     print(f"  wrote {N_PAGES} per-page atlases (font_atlas_page_NN.png)")
     print(f"  wrote {csv_path}")
 
-    nonblank = sum(1 for g in glyphs if any(g.getdata()))
+    nonblank = sum(1 for g in glyphs if g.getbbox() is not None)
     print(f"  non-blank glyphs: {nonblank}/{TOTAL_GLYPHS}")
     return 0
 
