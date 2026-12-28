@@ -53,7 +53,7 @@ src/ 定義的每個 struct、union、enum 以名稱找 Ghidra 中任何 categor
 | `typedef-type` | `/fd2` 下的 Ghidra typedef 展開後與 src/ 同名 typedef 不同；函式型別（function definition、指向函式的 typedef）只比名稱與 category |
 | `ghidra-only-type` | `/fd2` 下的 Ghidra 型別在 src/ 沒有同名的對應 |
 | `enum-undefined` | `/* enum X */` 註解指名的 X 不是 src/ 的 enum |
-| `enum-width` | src/ 把同一個 enum 標在不只一種寬度的整數上（每個 enum 一筆，列出各寬度的筆數與位置） |
+| `enum-width` | src/ 把同一個 enum 標在不只一種寬度的整數上（每個 enum 一筆，列出各寬度的筆數與最多 3 個位置） |
 | `stale-name` | `src/include/` 的 header 註解提到的 `fd2_…`、`data_fd2_…` 名稱已不存在於 src/ 的程式碼與 `tests/` 最上層的檔案；以 `_` 結尾、後面接 `*` 或 `<`、以 `_NNN` 結尾的樣式寫法不算 |
 | `define-int` | 值是整數常數的 object-like `#define`；依 ADR 0002 應寫成 enum 常數。`data_fd2_` 別名不算 |
 | `global-no-src`／`global-no-ghidra` | Ghidra 有標籤而 src/ 沒有同名全域，也沒有處置為「對應」的紀錄；src/ 有而 Ghidra 沒有；src/ 以 `#define` 寫成別名的名稱不比 |

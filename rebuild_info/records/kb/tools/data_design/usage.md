@@ -92,13 +92,14 @@ commit：6677d87aa
 | 四個指令與旗標 | repo tools/data_design/unit.py:523-552；run `unit.py done` 與 `unit.py check`，正常執行 | 保留 |  |
 | --plan 的預設 | repo tools/data_design/unit.py:88,534 | 保留 |  |
 
-## L71-75 5:bc20a26ddeeb
+## L71-75 5:5e1eaec72198
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | expand 寫回並在有錯時結束碼 1 | repo tools/data_design/unit.py:216-234 | 修改 | 原文沒有寫有錯時仍會改寫紀錄檔 |
 | check 的範圍與兩個階段 | repo tools/data_design/unit.py:78-87,318-380；run `python tools/data_design/unit.py check --unit runtime_char`，結束碼 1，127 筆失敗，決定表找不到成員 | 保留 |  |
 | commit 的步驟與 --redo | repo tools/data_design/unit.py:425-437,459-520 | 保留 |  |
+| commit 前要先設定署名行 | repo tools/data_design/unit.py；repo tools/classify_run/unit.py；repo tools/rewrite_run/queues.md | 修改 | 原文沒有寫；`cmd_commit` 在檢查之前就呼叫 `attribution`，沒有設定時拒絕 |
 | done | repo tools/data_design/unit.py:440-456,540-543 | 保留 |  |
 | --also | repo tools/data_design/unit.py:112-126,535-537 | 保留 |  |
 
@@ -126,7 +127,7 @@ commit：6677d87aa
 | 先試跑再真正套用、回滾、不存檔、可重跑 | repo tools/data_design/ghidra_apply.py:561-599；repo tools/data_design/GhidraApply.java:5-13,100-142 | 保留 |  |
 | 不要與其他 transaction 同時執行 | repo tools/data_design/unit.py:412-416；commit a4e3a9c58 | 修改 | 原文寫在 workflow 的說明中 |
 
-## L96-103 7:4f6f57e2be73
+## L96-103 7:89b6f718e6f0
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -134,15 +135,17 @@ commit：6677d87aa
 | 以值使用的型別改大小 | repo tools/data_design/GhidraApply.java:332-353 | 保留 |  |
 | 參數與回傳大小不同 | repo tools/data_design/GhidraApply.java:797-817 | 保留 |  |
 | 算不出值的 enum、bitfield 與非 pack(1) 的版面 | repo tools/data_design/ghidra_apply.py:136-157；repo tools/ghidra_align/ghidra_align.py:868-871,1463-1473 | 保留 |  |
+| 註明在不同寬度整數上的 enum | repo tools/data_design/ghidra_apply.py | 修改 | 原文沒有寫；`type_ops` 列為做不到 |
 | 多個標籤 | repo tools/data_design/GhidraApply.java:636-650 | 保留 |  |
 | header 已移除的型別、參數改名、欄位註解 | repo tools/data_design/ghidra_apply.py:473-503,517-520；repo tools/data_design/GhidraApply.java:14-35 | 保留 |  |
 
-## L105-112 7:33871cf42c14
+## L105-112 7:5a178b02d80d
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | --hand-done 的條件 | repo tools/data_design/ghidra_apply.py:309-328,627-640 | 保留 |  |
 | note 的內容 | repo tools/data_design/GhidraApply.java:355-392,466-479,742-748；repo tools/data_design/ghidra_apply.py:516-520 | 保留 |  |
+| note 也列出 header 已移除的型別 | repo tools/data_design/ghidra_apply.py | 修改 | 原文沒有寫；由 `build` 加入 |
 | 四個結束碼 | repo tools/data_design/ghidra_apply.py:561-599,627-638 | 保留 |  |
 
 ## L114-114 1:734b93a03b0a

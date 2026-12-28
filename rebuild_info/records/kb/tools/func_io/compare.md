@@ -46,14 +46,14 @@ commit：5ab8f1705
 | --- | --- | --- | --- |
 | 堆疊與程式碼區的讀寫不記錄 | repo tools/func_io/func_io.py:513-530；repo tools/func_io/FuncIo.java:78-81,97,107 | 修改 | 原來沒寫，補上比對不到的範圍 |
 
-## L25-33 8:5a10b1512638
+## L25-33 8:f6c0da453f1b
 
 commit：5ab8f1705
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 這些情形讓案例失敗，印出時以 `!` 開頭 | repo tools/func_io/func_io.py:734-751,827-828 | 修改 | 原寫都是因為輸入不同或不明；第一列是呼叫沒有執行完，寫到緩衝區外也不是輸入的問題 |
-| `ran N/M calls`：各狀態的意思，後面的呼叫不執行 | repo tools/func_io/FuncIo.java:242-248,304-323,332；repo tools/func_io/func_io.py:714-717；repo tools/func_io/test_func_io.py:279-305 | 修改 | 原寫「有 `IN` 的函式」無法驗收；只有執行到才會停，而且 `INT` 也一樣 |
+| `ran N/M calls`：各狀態的意思，後面的呼叫不執行 | repo tools/func_io/FuncIo.java:242-248,304-323,332；repo tools/func_io/func_io.py:714-717；repo tools/func_io/test_func_io.py:279-305 | 修改 | 原寫「有 `IN` 的函式」無法驗收；只有執行到才會停，而且 `INT` 也一樣。`fault` 是 `step` 失敗，`error` 是模擬途中丟出的例外；RAM 以外的讀寫由另外兩個訊息回報，不會停下 |
 | `read N buffer bytes` 的原因 | repo tools/func_io/FuncIo.java:92-96；repo tools/func_io/func_io.py:357-365,534-538,718-719；repo tools/func_io/test_func_io.py:257-261 | 修改 | 補上 `file` 的檔案不夠長，以及讀到 RAM 之後、不屬於任何宣告緩衝區的位址也會發生 |
 | `read RAM no name covers`：BIOS 資料區以 `bda` 提供，堆積改用緩衝區 | repo tools/func_io/func_io.py:374-377,459-473,738-740；repo tools/func_io/test_func_io.py:226-241 | 修改 | 補上訊息最多列出 6 個位址 |
 | `input`：兩邊的遊戲資料不同，以 `set` 寫入或宣告 `pointer` | repo tools/func_io/func_io.py:497-510,741-750；repo tools/func_io/test_func_io.py:765-792 | 修改 | 補上只有一邊讀時與另一邊快照中的值比 |
@@ -88,8 +88,8 @@ commit：5ab8f1705
 | 組語版的步數等於原版，合併尾段的函式每次執行到 `JMP` 多一步 | run `python tools/func_io/test_func_io.py`，35 項全部通過，統計它產生的各份 `report.json`，`rebuild` 邊只有 ANI 解碼的案例多 1 步以上，其餘案例都相等；repo tests/asm_align/flow_exceptions.tsv:4 | 修改 | 原寫一律等於原版；`fd2_ani_decoder_chunk_pixels_decode_rle` 的尾段被編譯器換成一條 `JMP`，那幾次呼叫多一步 |
 | C 版的步數不同，通常較多，也有較少的 | run `python tools/func_io/test_func_io.py`，統計各份 `report.json`：`c` 邊是原版的 0.78～6.87 倍，較少的是 `fd2_battle_reset_tile_transient_state` | 修改 | 原寫是原版的數倍；多數案例是 1.4～3 倍，還有一個函式比原版少 |
 
-## L47-47 1:228d98749d92
+## L47-47 1:b080e201faa0
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 輸出位置、先清空、各檔案的內容 | repo tools/func_io/func_io.py:287-289,750-753,765-766,798,844；repo tools/timing/timing.py:152-157 | 修改 | 補上 `orig_symbols.tsv`，並寫明 `log.*` 只有規格用到 `log` 時才有 |
+| 輸出位置、先清空、各檔案的內容 | repo tools/func_io/func_io.py:287-289,750-753,765-766,798,844；repo tools/timing/timing.py:152-157 | 修改 | 補上 `orig_symbols.tsv`，並寫明 `log.*` 只有規格用到 `log` 時才有；`orig.canonical.*` 由 `tools/emu/origout.py` 的 `run` 寫出 |

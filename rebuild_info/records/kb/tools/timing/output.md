@@ -129,9 +129,10 @@ commit：ff7ee21ca
 | --- | --- | --- | --- |
 | 呼叫表展開成候選，以 `~>` 與 `@位址~` 標示 | repo tools/timing/FrameLoops.java:133-157,360-377；repo tools/timing/test_timing.py:1141-1151 | 保留 |  |
 
-## L46-46 1:7696eac31423
+## L46-46 1:7c33424fcecb
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 其他間接呼叫不追，列出個數 | repo tools/timing/FrameLoops.java:255-264；repo tools/timing/timing.py:1209-1213 | 修改 | 補上 0 個不印，而且只算迴圈本身的 |
+| 落入下一個函式、跳進別的函式中段的流程不追 | repo tools/timing/FrameLoops.java；ghidra 0x1F87F fd2_load_and_fade_in_cinematic_image；ghidra 0x1F882 fd2_play_palette_fade_to_black；ghidra 0x1061B fd2_load_save_and_init_engine；ghidra 0x22BBE fd2_composite_battle_frame_zero | 修改 | 原文沒有寫；`callees` 只取呼叫，以及跳到函式入口的跳躍 |
 | 「in no frame loop」能不能據以判定 | repo tools/timing/FrameLoops.java:332-336；repo tools/timing/timing.py:1205-1208 | 修改 | 原來只說直接呼叫者為 0 時不能判定；不為 0 時呼叫者自己也可能只經由間接呼叫到達，同樣不能判定 |

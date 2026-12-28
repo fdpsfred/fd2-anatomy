@@ -42,7 +42,7 @@ commit：7658b2e1a
 | 三個反編譯項目只看名稱沒有提交到資料庫的變數 | repo tools/ghidra_align/ghidra_align.py:1973-1975；repo tools/ghidra_align/AlignFacts.java:181-183 | 修改 | 原本只有 local-auto 寫明；另外兩項的條件相同，補上 |
 | 條件式跳躍上的 CALL_RETURN 沒有呼叫參考，不列入目標的 Callers | ghidra 0x22AEF fd2_apply_status_effect_with_anim；ghidra 0x1DF58 fd2_animate_floating_damage_queue；repo tools/ghidra_align/AlignFacts.java:149-153；run 查 Ghidra 的交叉參考：帶 CALL_RETURN 的 JNZ（0x22AEF）到 0x1DF58 的參考類型是 CONDITIONAL_JUMP，收集到的呼叫者清單沒有這個函式 | 保留 | |
 
-## L40-62 22:6db9c15734f6
+## L40-62 22:2410b766765e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

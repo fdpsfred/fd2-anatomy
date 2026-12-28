@@ -70,7 +70,7 @@ python tools/data_design/unit.py done
 
 - `expand`：把紀錄的 `## 決定` 與 `## 個別決定` 展開成 `## 紀錄對應`，直接寫回紀錄檔；決定表有錯或沒有涵蓋全部必要候選時也會寫回，並列出錯誤、以結束碼 1 結束。
 - `check`：點名 HEAD 已 commit 的資料物件紀錄加上單位 U 在工作目錄中的紀錄，只報告屬於 U 的失敗。`--stage design` 用在還沒套用的時候，不要求審核結果，也不要求名稱已在 header、標籤的處置已在 Ghidra 做完；`--stage final`（預設）全部要求，並做一次 `transcribe.py` 的檢查。
-- `commit`：先做 `final` 的 `check`，再存檔 Ghidra、以 `ghidra_apply.py` 乾跑確認沒有漏掉的修改、匯出快照、確認沒有 error bookmark，最後 commit 單位的紀錄、`src/`、`tests/`、`ghidra_snapshot/` 與 `tools/src_refine/data/`。單位已經 commit 時不做任何事；要重新 commit 時以 `--redo` 指定它目前的 commit。
+- `commit`：先做 `final` 的 `check`，再存檔 Ghidra、以 `ghidra_apply.py` 乾跑確認沒有漏掉的修改、匯出快照、確認沒有 error bookmark，最後 commit 單位的紀錄、`src/`、`tests/`、`ghidra_snapshot/` 與 `tools/src_refine/data/`。執行前要先以 `tools/rewrite_run/merge_queue.py attribution set` 設定署名行（見 [`queues.md`](../rewrite_run/queues.md)），沒有設定就拒絕。單位已經 commit 時不做任何事；要重新 commit 時以 `--redo` 指定它目前的 commit。
 - `done`：列出歷史中帶 `Data-Object` trailer 的單位與最新的 commit。
 - `--also`：同時檢查並 commit 這次一起改到的其他單位的紀錄，它們必須已在 HEAD 中。
 
@@ -98,11 +98,11 @@ python tools/data_design/ghidra_apply.py --unit U [--base REV] [--dry] [--hand-d
 - 建立含函式型別的全域、欄位或參數（例如函式指標表）。
 - 改變既有型別的大小，而該型別正被以值使用。
 - 把參數或回傳改成不同大小的型別。
-- 成員的值算不出來的 enum（例如用到帶參數的巨集），或含有 bitfield、不是 `#pragma pack(1)` 的 struct 與 union。
+- 成員的值算不出來的 enum（例如用到帶參數的巨集）、註明在不同寬度整數上的 enum，或含有 bitfield、不是 `#pragma pack(1)` 的 struct 與 union。
 - 同一個位址有多個標籤時，決定哪一個改名。
 - 刪除或改名 header 已移除的型別；參數改名；加欄位註解。
 
-手動做完後以 `--hand-done` 重跑，它會略過事前就看得出做不到的項目並套用其餘的；「### 手動」列出的項目數少於要略過的項目數時拒絕。印出的 note 是還要處理的事：隨舊名稱消失的欄位或 enum 成員註解，以及改成較短型別後空出來的 byte。
+手動做完後以 `--hand-done` 重跑，它會略過事前就看得出做不到的項目並套用其餘的；「### 手動」列出的項目數少於要略過的項目數時拒絕。印出的 note 是還要處理的事：隨舊名稱消失的欄位或 enum 成員註解，改成較短型別後空出來的 byte，以及 header 已移除、要手動刪除或改名的型別。
 
 | 結束碼 | 意思 |
 | --- | --- |

@@ -26,7 +26,7 @@
 
 | 訊息 | 處理 |
 | --- | --- |
-| `ran N/M calls, status …` | `maxsteps`：等 tick 的迴圈，或上限不夠；`swi`、`io`：執行到 `INT` 或 `IN`，模擬器沒有東西能回應，會執行到它們的函式無法用這個工具驗收；`fault`、`error`：模擬器做不到的指令或存取。後面的呼叫不執行 |
+| `ran N/M calls, status …` | `maxsteps`：等 tick 的迴圈，或上限不夠；`swi`、`io`：執行到 `INT` 或 `IN`，模擬器沒有東西能回應，會執行到它們的函式無法用這個工具驗收；`fault`：模擬器無法執行的指令（沒有實作的指令、無效的指令或除以 0）；`error`：模擬途中丟出的例外。讀寫 RAM 以外的位址不會停下，由下面兩列回報。後面的呼叫不執行 |
 | `read N buffer bytes the case did not provide` | `copy`、`snap` 的長度或 `file` 的檔案不夠長，讀了 `empty` 緩衝區中還沒寫入的部分，或讀到 RAM 之後、不屬於任何宣告緩衝區的位址 |
 | `wrote N bytes past the RAM outside the case's buffers` | 寫到 RAM 之後、不屬於任何宣告緩衝區的位址，這些 byte 沒有別的欄位會比對。函式該寫那裡時把緩衝區宣告出來；不該寫時是目的位址或尺寸給錯，或函式寫出了緩衝區 |
 | `read RAM no name covers: …` | 讀到沒有名稱的位址，最多列出 6 個。是 BIOS 資料區就以 `bda` 提供；是快照中的堆積時，把那個指標改成緩衝區 |
@@ -44,4 +44,4 @@
 
 步數不影響判定。組語版的步數等於原版，只有被編譯器合併尾段的函式，每次執行到那條 `JMP` 時多一步（`tests/asm_align/flow_exceptions.tsv` 的 `tailmerge` 列）。C 版的步數與原版不同，通常比較多，也有比較少的。
 
-`workspace/func_io/out/<規格檔名，不含 .md>/` 每次先清空：每邊的工作檔（`.job`）與模擬輸出（`.tsv`）、原版的呼叫紀錄（`log.*`，規格有 `log` 時才有）、原版的符號（`orig_symbols.tsv`）、輸入檔（`inputs/`）與 `report.json`。
+`workspace/func_io/out/<規格檔名，不含 .md>/` 每次先清空：每邊的工作檔（`.job`）與模擬輸出（`.tsv`）、原版的呼叫紀錄（`log.*`，規格有 `log` 時才有）、原版的符號（`orig_symbols.tsv`）、這次重新執行原版時交給模擬器的工作檔與輸出（`orig.canonical.*`；結果取自快取或用了 `--both` 時沒有）、輸入檔（`inputs/`）與 `report.json`。

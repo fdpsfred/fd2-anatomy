@@ -82,11 +82,11 @@ commit：61a35d758
 | --- | --- | --- | --- |
 | 路徑相對 repo 根目錄，遊戲檔取自主工作目錄或 `FD2_GAME_DIR` | repo tools/shared_cache/shared_cache.py:99-118；repo tools/func_io/func_io.py:354,374 | 修改 | 原來沒寫這個環境變數 |
 
-## L48-48 1:98790fa2743b
+## L48-48 1:d0426a041075
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 案例名稱與去除重複 | repo tools/func_io/func_io.py:313-347；run 產生的名稱是 `fd2_rle_blit_sprite#0:arg5=45`、`fd2_rle_blit_sprite#0:arg5=312`，規格寫的是 0x45、0x312 | 修改 | 補上 k 從 0 起算、值是不帶 `0x` 的十六進位；去除重複也包括變體，比的是參數與緩衝區內容 |
+| 案例名稱與去除重複 | repo tools/func_io/func_io.py:313-347；run 產生的名稱是 `fd2_rle_blit_sprite#0:arg5=45`、`fd2_rle_blit_sprite#0:arg5=312`，規格寫的是 0x45、0x312 | 修改 | 補上 k 從 0 起算、值是不帶 `0x` 的十六進位；去除重複也包括變體，比的是參數與緩衝區內容；`build_cases` 不去除 `case` 案例的重複 |
 
 ## L52-52 1:29f05d0d0598
 
@@ -96,12 +96,13 @@ commit：61a35d758
 | 不屬於任何符號，不保證兩邊相同 | repo tools/func_io/func_io.py:443-457；run 對三邊的 CH01 待命快照取 0x46C 與 0x41A，都沒有名稱，tick 三邊都不同，兩個鍵盤指標三邊相同 | 修改 | 原寫兩邊不會相同；實際的快照中鍵盤指標就相同 |
 | 沒有寫就讀到會失敗；兩次呼叫之間可以換值；寫入以位址與值比對 | repo tools/func_io/func_io.py:366-369,463-471,709-724；run 以 FuncIo.java 執行：沒寫時 4 bytes 列為讀入，寫了就沒有，兩次呼叫各讀到各自的值，函式寫入 0x41C 的 bytes 有紀錄 | 保留 | |
 
-## L56-56 1:1abe2b0ea154
+## L56-56 1:1ada73881b12
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 每一邊寫在自己的位址，函式的寫入照遊戲資料比對 | repo tools/func_io/func_io.py:463-471,524-530；run `set_address` 對三邊給出三個不同的位址 | 保留 | |
 | 例子：計時器推進的畫格計數與上一次的 tick | repo tests/func_io/palette_cycle_anim.md；src src/gfx/palette.c:222-240 | 保留 | |
+| 兩個呼叫之間以 `set` 改掉前一個呼叫已寫好的全域 | repo tests/func_io/_index.md | 改成連結 | 補上這個用途，細節在正本 |
 | 什麼時候該用、值怎麼選 | repo tests/func_io/_index.md | 改成連結 | 原來在這裡重述值要是遊戲會出現的、要附 asm 理由；正本已有完整規定 |
 
 ## L60-60 1:533b5198637c
