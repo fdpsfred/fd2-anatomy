@@ -2,8 +2,11 @@
 snapshots, shared by tools/emu, tools/timing and tools/func_io) and origout.py (the original's
 output of EmuRun.java, CallCount.java and FuncIo.java).
 
-    python tools/emu/test_original_cache.py -k Unit     # no DOSBox-X, no Ghidra
+    python tools/emu/test_original_cache.py -k Unit     # no DOSBox-X run, no Ghidra
     python tools/emu/test_original_cache.py             # also a real take, DOSBox-X, LLVM and Ghidra
+
+DOSBox-X and LLVM must be installed for the unit tests too: the fingerprint of the original's
+snapshots reads the DOSBox-X executable and the versions of clang and ld.lld.
 
 The unit tests keep their results in a temporary cache (FD2_CACHE); origout.run is driven by a fake
 Ghidra whose "emulator" writes an output derived from everything it was given, and battlesnap's
