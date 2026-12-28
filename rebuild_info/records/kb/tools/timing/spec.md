@@ -23,7 +23,7 @@ commit：97fe92807
 | --- | --- | --- | --- |
 | 至少要有的三種項目 | repo tools/timing/timing.py:401-402 | 保留 | |
 
-## L11-25 15:da8ccb49c767
+## L11-25 15:2bede42db50f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -33,7 +33,7 @@ commit：97fe92807
 | `load` 把檔案寫進緩衝區 | repo tools/timing/timing.py:340-343,859-863 | 保留 | |
 | `dat` 的內容等於 `fd2_load_dat_resource` 載入的那一塊 | repo tools/timing/timing.py:346-349,411-421；ghidra 0x111BA fd2_load_dat_resource；src src/rsrc/rsrc.c:48-68 fd2_load_dat_resource | 保留 | |
 | 哪些檔案大於一個緩衝區 | run 列出 `fd2_game_files/*.DAT` 的大小，超過 0x100000 bytes 的正好這 5 個；repo tools/timing/timing.py:861-862 | 修改 | 原來只舉 FIGANI.DAT、FDOTHER.DAT，漏了 ANI.DAT、DATO.DAT、FDSHAP.DAT；並寫明這些檔放不進 `load` |
-| `ani` 逐格寫入原始資料並以（區塊數, 緩衝區）呼叫，與遊戲的呼叫相同 | repo tools/timing/timing.py:350-353,424-441,875-882；ghidra 0x20421 fd2_play_ani_file_animation_sequence | 保留 | |
+| `ani` 逐格寫入原始資料並以（區塊數, 緩衝區）呼叫，與遊戲的呼叫相同；編號從 0 起算 | repo tools/timing/timing.py:350-353,424-441,875-882；ghidra 0x20421 fd2_play_ani_file_animation_sequence | 修改 | 補上編號的起點；`ani_frames` 以「編號×4+6」取位移 |
 | 沒有原始資料的畫格不寫入，照樣呼叫 | repo tools/timing/timing.py:878-881；run 以 `ani_frames` 讀 ANI.DAT 的 9 段，前 8 段都有原始資料長度為 0 的畫格 | 修改 | 原來沒寫這種畫格，而它在真實檔案中常見 |
 | `bda` 的範圍、tick 的位址、每一邊位址相同 | repo tools/timing/timing.py:94-97,272-291,864-865；run `parse_spec` 接受 0x400 與 0x4FF，拒絕 0x3FF 與跨出 0x4FF 的兩個 byte；ghidra 0x19B19 fd2_dialog_yes_no_prompt_loop | 保留 | |
 | `set` 只接受 `data_fd2_` 開頭，整段在該全域內 | repo tools/timing/timing.py:292-310；repo tools/emu/emu.py:92；run `parse_spec` 拒絕 `set foo 1`，`set_address` 拒絕超出 `data_fd2_shared_rng_seed` 的長度 | 保留 | |

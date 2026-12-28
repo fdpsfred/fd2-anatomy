@@ -27,7 +27,7 @@
 | `MISMATCH … [(ins, rep)] \| [(ins, rep)]`，每邊各一組 | 計數不同（畫面上每張快照每個函式最多印 4 筆，全部在 `report.json`），把寫法改到相等；確定是三種容許的差別之一才用紀錄（[`exceptions.md`](exceptions.md)）。差別也可能來自它呼叫的函式：`report.json` 中各快照的 `drivers.<邊>.functions` 列出每個函式本身的計數（`ins`、`rep`） |
 | `MISMATCH`，一邊有好幾組 | 指紋沒有涵蓋決定路徑的輸入，補上指紋項 |
 | `NOTHING COMPARED` | 沒有共同的指紋：驅動呼叫走不到這個函式，或指紋取了兩邊不同的值（位址要用 `a`，而 heap 位址用 `a` 仍會不同，見 [`spec.md`](spec.md)「指紋項」；隨 tick 改變的狀態要先用 `bda`、`set` 寫成同一組值） |
-| `maxsteps@PC` | 停在等 tick 或等鍵的迴圈（用 `marker`、`stub`），或上限不夠；`PC` 不在程式碼範圍內時，是跳到了沒有內容的記憶體 |
+| `maxsteps@PC` | 停在等 tick 或等鍵的迴圈（用 `marker`、`stub`），或上限不夠；`PC` 不在程式碼範圍內時，是執行跳出了程式碼（沒有內容的記憶體也會被當成指令執行，不會報錯） |
 | `swi@PC` | 執行到 `INT`：把那個函式換成 `stub`，或改從載入資源之後的補拍快照出發 |
 | `fault@PC`、`error@PC` | `fault` 是模擬器沒有實作的指令、無效的指令或除以 0，`error` 是模擬途中丟出的例外；後面的訊息寫明原因。讀寫快照 RAM 以外的位址不會報錯：沒寫過的位址讀到 0 |
 | `NEVER RUN` | 見 [`exceptions.md`](exceptions.md) |

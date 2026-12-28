@@ -15,7 +15,7 @@
 | `call 函式 參數...` | 驅動呼叫；每個參數是一個「參數運算式」 |
 | `load bufN 路徑` | 把檔案的 bytes 寫進測試緩衝區 N |
 | `dat 路徑 編號 bufN` | 把 DAT 資源檔的第「編號」筆資源寫進緩衝區 N，內容等於 `fd2_load_dat_resource` 載入的那一塊。整個檔案大於一個緩衝區的（ANI.DAT、DATO.DAT、FDOTHER.DAT、FDSHAP.DAT、FIGANI.DAT）放不進 `load`，用它取單筆 |
-| `ani 路徑 編號 bufN 函式` | ANI.DAT 第「編號」段動畫的每一格：原始資料寫進緩衝區 N，再呼叫 `函式(解碼區塊數, bufN)`。沒有原始資料的畫格不寫入，照樣呼叫 |
+| `ani 路徑 編號 bufN 函式` | ANI.DAT 第「編號」段動畫（從 0 起算）的每一格：原始資料寫進緩衝區 N，再呼叫 `函式(解碼區塊數, bufN)`。沒有原始資料的畫格不寫入，照樣呼叫 |
 | `bda 位址 byte...` | 把 bytes 寫在 BIOS 資料區的這個線性位址，整段必須在 `0x400`～`0x4FF` 內（例如計時器 tick `0x46C`）；每一邊的位址相同 |
 | `set 名稱[+位移] byte...` | 把 bytes 寫進這個遊戲全域（`data_fd2_` 開頭）：每一邊寫在自己的位址，整段必須落在該邊這個全域之內 |
 | `marker 函式` | 不執行的函式，並且切分畫格；用於等待時間的函式（等 BIOS tick 的函式、CRT 的 `delay`） |

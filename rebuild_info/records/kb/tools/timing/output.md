@@ -74,7 +74,7 @@ commit：9f7671644
 | 只在一邊出現的指紋不判定，列在 `only` | repo tools/timing/timing.py:1007-1018,1112-1133 | 修改 | 原寫「報告列在 `only`」；畫面上不印，只在 `report.json`，而且最多列 6 個，總數在 `only_count` |
 | 動畫相位不同是原因，例子是 `fd2_composite_battle_tile_map` | ghidra 0x11EFF-0x11F1E, 0x1210F-0x12153, 0x12164-0x1217C, 0x121CF-0x12220, 0x12258-0x1225F fd2_composite_battle_tile_map；repo tests/timing/composite_battle_frame.md | 修改 | 原寫「通常」，沒有統計依據；並寫明指紋不同的是它呼叫的圖塊繪製函式 |
 
-## L25-33 9:a02afe5922f6
+## L25-33 9:4840e38af762
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -82,7 +82,7 @@ commit：9f7671644
 | `drivers.<邊>.functions` 是每個函式本身的計數 | repo tools/timing/timing.py:896-899,1071-1076；repo tools/timing/CallCount.java:296-305 | 保留 |  |
 | 一邊有好幾組是指紋沒有涵蓋輸入 | repo tools/timing/timing.py:1009-1012 | 保留 |  |
 | `NOTHING COMPARED` 的原因 | repo tools/timing/timing.py:509-520,1091-1094,1127-1129 | 修改 | 補上 heap 位址用 `a` 仍會不同，否則照原文改了還是不通過 |
-| `maxsteps@PC` | repo tools/timing/CallCount.java:295；run 以 CallCount.java 執行自製的小段機器碼：空迴圈停在 maxsteps，跳到沒有內容的位址也停在 maxsteps | 修改 | 補上跳到沒有內容的記憶體也是這個狀態 |
+| `maxsteps@PC` | repo tools/timing/CallCount.java:295-315；run 以 CallCount.java 執行自製的小段機器碼：空迴圈停在 maxsteps，跳到沒有內容的位址也停在 maxsteps | 修改 | 補上執行跳出程式碼時也可能是這個狀態；工具不檢查那個位址有沒有內容 |
 | `swi@PC` | repo tools/timing/CallCount.java:96-104,301,312；run 以 CallCount.java 執行自製的小段機器碼：`INT 21h` 停在 swi | 保留 |  |
 | `fault@PC`、`error@PC` | repo tools/timing/CallCount.java:307-317；run 以 CallCount.java 執行自製的小段機器碼：UD2、FSIN、CPUID、除以 0 都是 fault 並附原因，讀寫 0xF0000000 狀態 ok，讀到 0 | 修改 | 原寫「做不到的指令或存取」；RAM 以外的存取不會報錯 |
 | `NEVER RUN` | repo tools/timing/exceptions.md | 改成連結 | 原是反引號路徑 |
