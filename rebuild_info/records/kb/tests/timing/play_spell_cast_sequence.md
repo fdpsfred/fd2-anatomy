@@ -22,7 +22,7 @@ commit：80db652fb
 | 目標清單借用的全域只有 `fd2_animate_combat_panels_open` 會用，這份規格不會呼叫到它；本函式只經由第 4 個參數讀 | ghidra 0x1EB17, 0x1EB4C, 0x1EB68, 0x1EC20 fd2_animate_combat_panels_open；ghidra 0x53A30 data_fd2_battle_combat_panel_pos_pair；run 以 x86 模擬器從原版 CH02 待命快照執行規格的 24 個呼叫並記錄記憶體存取：這個全域沒有被寫入，讀取都在本函式與 `fd2_resolve_terrain_for_aoe_targets` 取目標編號的指令 | 修改 | 原寫「本函式與它呼叫的函式都不讀寫這個全域」，但目標清單就放在裡面，會經由參數讀到 |
 | 單位 12、20 是敵方，單位 2 是我方，都在快照中 | run 讀原版 CH02 待命快照的單位陣列：12、20 號的隊伍是 0，2 號是 2，HP 都大於 0 | 修改 | 補上隊伍 |
 
-## L7-11 5:665a12bfcd8d
+## L7-12 6:395817880c1b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -33,8 +33,9 @@ commit：80db652fb
 | 亂數種子影響階段處理函式與震動方向 | ghidra 0x2AF40-0x2AF58 fd2_play_spell_cast_sequence；ghidra 0x4E893-0x4E8AE fd2_advance_rng_state；run 模擬：`fd2_advance_rng_state` 的呼叫次數多於 0x2AF40 執行的次數，其餘來自處理函式 | 保留 | |
 | 0x20 以上轉交召喚，0x18 與 0x1C～0x1F 轉交劍技 | ghidra 0x2A7B3-0x2A800 fd2_play_spell_cast_sequence；src src/anim/anispell.c:653-662 fd2_play_spell_cast_sequence | 修改 | 原來只說「兩個轉交分支與它們的邊界」，沒有說各轉交到哪裡 |
 | 沒有走到飛行單位改用章節預設地形的分支 | ghidra 0x2A8D4-0x2A8DA fd2_play_spell_cast_sequence；ghidra 0x2B641-0x2B647 fd2_resolve_terrain_for_aoe_targets；ghidra 0x1F1A3-0x1F1C9 fd2_check_char_is_flying；run 模擬 24 個呼叫：命中路徑中本函式只有 0x2A8D8、0x2A8DA 沒有執行到，快照中 21 個單位的種族與職業都不符合飛行條件 | 修改 | 新增；規格沒有走到的路徑要寫明 |
+| 炎龍術的效果動畫推進與遊戲中不同 | ghidra 0x2677B-0x26790 fd2_tick_sprite_animation_step；repo tests/timing/play_spell_cast_sequence_miss.md | 改成連結 | 原來沒有寫這項限制 |
 
-## L13-24 11:72b27c3ee774
+## L14-25 11:72b27c3ee774
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -49,14 +50,14 @@ commit：80db652fb
 | 音效函式 | ghidra 0x2B4D7 fd2_play_spell_cast_sequence；run 模擬並記錄替身的呼叫位址：其餘呼叫都在階段處理函式中，十個處理函式都有 | 保留 | |
 | 照常執行並計入的函式 | ghidra 0x523B9；run 模擬 24 個呼叫：列出的函式都執行到，十個階段處理函式全部執行到 | 修改 | 補上漏列的 `fd2_tick_sprite_animation_step` |
 
-## L26-28 3:8f2ac5a6b0c0
+## L27-29 3:8f2ac5a6b0c0
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 前三個參數決定路徑，第 4 個參數是同一份清單的位址 | ghidra 0x2A6D1, 0x2AAB2-0x2AACB, 0x2AAA9, 0x2B096 fd2_play_spell_cast_sequence | 保留 | |
 | 亂數種子與測試緩衝區由 `set`、`dat` 決定，兩邊同一序號相同 | repo tools/timing/spec.md；repo tests/timing/play_spell_cast_sequence.md | 保留 | |
 
-## L30-106 77:c446cfb69a61
+## L31-107 77:c446cfb69a61
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
