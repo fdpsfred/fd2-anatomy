@@ -101,6 +101,8 @@
   [known_bugs.md](../program_info/known_bugs.md#17-當回合最後一個單位踩到的事件會遺失)。
 - **原版 bug**：悠妮如果是這一回合最後一個行動的單位，攻擊時被反擊打倒，第 9 頁的遺言會連續顯示兩次，見
   [known_bugs.md](../program_info/known_bugs.md#56-戰敗的遺言顯示兩次)。
+- **原版 bug**：打倒最後一條巨龍時，悠妮如果站在地圖最下面兩列（y 62、63），結尾演到她說完第 13 頁之後遊戲會停住，見
+  [known_bugs.md](../program_info/known_bugs.md#61-第-29-章結尾悠妮站在地圖最下面兩列時遊戲停住)。
 - **原版 bug**：機甲隊長的 DP 是 622，光束砲座 580，機甲守衛 564，三條巨龍 560，機甲兵也有 550。AP 不夠的鐵諾對牠們施放熾炎刀，反而會替牠們補血，見
   [known_bugs.md](../program_info/known_bugs.md#10-劍技替敵人補血)。
 - **原版 bug**：光束砲座的發射動畫少了前幾格，見 [known_bugs.md](../program_info/known_bugs.md#44-光束砲座的發射動畫少了前幾格)；
