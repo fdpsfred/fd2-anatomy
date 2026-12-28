@@ -10,7 +10,7 @@ from __future__ import annotations
 import argparse, json, struct, sys
 from pathlib import Path
 
-# Record IDs we care about (post omf_patch_segdef, all are 32-bit forms)
+# Record IDs we care about
 REC_THEADR = 0x80
 REC_LNAMES = 0x96
 REC_SEGDEF = 0x98

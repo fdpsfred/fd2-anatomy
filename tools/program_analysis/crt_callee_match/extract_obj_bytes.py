@@ -5,6 +5,9 @@ Output: JSON of {obj: {func_name: {offset, size, hex, fixups: [(pos, len)...]}}}
 where pos is the offset within the function (0..size) and len the bytes the
 linker rewrites there. The format, Easy OMF-386 ("quirky") included, is in
 rebuild_info/link/omf_386.md. Bytes of LIDATA records are not extracted.
+
+The .obj must not have been through omf_patch_segdef.py: a patched module no longer
+looks like Easy OMF-386, so its 4-byte type 5 fixups would be read as 2 bytes.
 """
 from __future__ import annotations
 import argparse, json, struct, sys
@@ -100,10 +103,10 @@ def parse_obj(data: bytes) -> dict:
         elif rt in (0x9C, 0x9D):  # FIXUPP / FIXUPP32
             # Parse FIXUPP records to find positions to wildcard.
             # Each subrecord starts with a leading byte. If high bit set: FIXUP record.
-            # Fixup record format (most common):
-            #   2 bytes: locat (top 4 bits) + data_record_offset (12 bits)
+            # Fixup record format:
+            #   2 bytes: LOCAT (below)
             #   1 byte:  fix_data
-            #   variable: frame info, target info
+            #   variable: frame index, target index, target displacement
             i = 0
             while i < len(body):
                 first = body[i]

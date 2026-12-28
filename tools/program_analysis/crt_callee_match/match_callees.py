@@ -5,12 +5,15 @@ tiers of lib candidate:
   Tier A — funcs in any caller's `source_obj` (same translation unit; high
            confidence for CRT internal helpers)
   Tier B — exact size match in other .obj
-  Tier C — size within ±25% in other .obj (only if A+B are sparse)
+  Tier C — size within ±max(2, size // 4) bytes in other .obj (only if A is
+           empty and B has fewer than 5)
+The report lists at most 15, 20 and 10 of them.
 
 Inputs:
   --callees    JSON list of {addr, size, callers: [{addr, name}]}.
   --obj-funcs  JSON output from `extract_obj_funcs.py` (per-.obj func list).
-  --lookup     `rebuild_info/crt/lookup_9.5a.json` (used for caller→source_obj).
+  --lookup     `rebuild_info/crt/lookup_9.5a.json` (used for caller→source_obj, so the
+               .obj names in --obj-funcs must be `<sha12>_<module>.obj`).
   --out        Output markdown report path.
 """
 from __future__ import annotations

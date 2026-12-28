@@ -8,14 +8,16 @@ Inputs (JSON files):
   --pairs       List of pairs to verify. Each item:
                   {label, kind, fd2_start (hex), fd2_len, lib_obj, lib_func,
                    notes (optional)}
-                kind is "C" (whole-function) or "A" (parent + tail fragment),
-                free-form text used for grouping in the report.
+                kind is optional free-form text, only printed in the report.
   --lib-bytes   One or more JSON outputs from `extract_obj_bytes.py`.
                 Multiple files are merged (later files override earlier).
-  --fd2-bytes   JSON with FD2 byte ranges. Format: {addr_hex8: {len, hex}}.
+  --fd2-bytes   JSON with FD2 byte ranges. Format: {addr_hex8: {len, hex}};
+                addr_hex8 is lowercase, len is not read.
+
+The exit code is 0 whatever the results are: read the printed Match column.
 
 Use `extract_obj_bytes.py` to produce lib-bytes JSON; produce fd2-bytes JSON
-via a Ghidra script that reads `Memory.getBytes()` for each address range.
+from the bytes Ghidra has at each address range.
 """
 from __future__ import annotations
 import argparse, json, sys

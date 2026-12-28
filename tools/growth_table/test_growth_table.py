@@ -66,7 +66,7 @@ GUIDE_ERRORS = {
     ("謝多", "dx"): -27,         # 0x6200F: 50, so 50 + 3 * 7 = 71; the guide says 44
     ("巴拿羅西亞", "dp"): 30,    # 0x6203D: 130, so 130 + 9 * 5 = 175; the guide says 205
 }
-# The guide first lists 米亞斯多德 at level 18, as a guest in chapter 12, and counts his growth from there. But
+# The guide first lists 米亞斯多德 at level 18, as an ally in chapter 12, and counts his growth from there. But
 # fd2_chapter_12_end writes the units on the field back (0x2388B) before he joins (0x23892), so he has the
 # level of his base entry, 21: three level-ups fewer are left to chance.
 MIASTOD_JOINS = (21, {"ap": 147, "dp": 105, "dx": 56, "hp": 245, "mp": 0})
