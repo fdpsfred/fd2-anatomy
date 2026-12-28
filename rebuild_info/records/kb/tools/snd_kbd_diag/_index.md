@@ -22,11 +22,14 @@ commit：0c7e5693d
 | --- | --- | --- | --- |
 | 不帶參數時 `BLASTER` 是 `I5`，參數可改，模擬的音效卡固定 IRQ 5 | repo tools/snd_kbd_diag/run_sfxdiag.py；run `python tools/snd_kbd_diag/run_sfxdiag.py` 的預設值 5 與參數 7 都執行過，兩次都是 PEAK=25821、`SOUND PRESENT` | 修改 | 新增；原來沒有寫指令 |
 
-## L17-20 4:7cc90eaff65b
+## L17-20 4:8f0dae0a05da
+
+commit：be492d71e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 需要的工具與檔案；`WATCOM` 覆寫路徑 | repo tools/snd_kbd_diag/run_sfxdiag.py；repo tools/ail_extract/pack_libs.py；repo tools/ail_extract/gen_ailv3_h.py | 修改 | 新增；原文只說用同一份 `ailv3.lib`，沒有說從哪裡讀 |
+| 需要的工具與檔案；`WATCOM` 覆寫路徑 | repo tools/snd_kbd_diag/run_sfxdiag.py | 修改 | 新增；原來沒有列出 |
+| 連結的是 `libs/ailv3/ailv3.lib`，重新產生的程式庫要先複製過去 | repo tools/snd_kbd_diag/run_sfxdiag.py；repo tools/fd2_build/build_fd2.py；repo tools/ail_extract/_index.md；run `python tools/snd_kbd_diag/run_sfxdiag.py 5`，PEAK=25821、`SOUND PRESENT`，exit 0 | 修改 | 原來讀 `workspace/ail_extract/out/`，要先重新產生程式庫才能執行 |
 | 開視窗、最多等 150 秒、不經名額 | repo tools/snd_kbd_diag/run_sfxdiag.py；repo tools/dosbox_slots/exempt.tsv | 修改 | 新增 |
 | 三種結果的字樣；只有錄到聲音時結束碼是 0 | repo tools/snd_kbd_diag/run_sfxdiag.py | 修改 | 新增；`main` 原來不依結果設定結束碼，已修正 |
 | 輸出位置，每次先清空 | repo tools/snd_kbd_diag/run_sfxdiag.py | 修改 | 原寫 `workspace/snd_kbd_diag/`；補上子資料夾與三種檔案 |

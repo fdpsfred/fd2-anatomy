@@ -5,7 +5,7 @@ whether real sound came out (non-silent waveform) plus the AIL_sample_status
 read right after each start. This is a programmatic "did PCM actually play" check (no human listening),
 so it is the kind of DOSBox test that stays on the tooling side. Exit 0 only when there is sound.
 
-Needs ailv3.lib and ailv3.h in workspace/ail_extract/out/. Output ->
+Links libs/ailv3/ailv3.lib, the library the rebuild links. Output ->
 workspace/snd_kbd_diag/sfxdiag_stage/{SFXDIAG.LOG, captures/*.wav}.
 """
 import io, os, shutil, struct, subprocess, sys, time, wave
@@ -16,7 +16,7 @@ BLASTER_IRQ = sys.argv[1] if len(sys.argv) > 1 else "5"
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TOOLS = os.path.join(ROOT, "tools", "snd_kbd_diag")
-AIL_OUT = os.path.join(ROOT, "workspace", "ail_extract", "out")
+AIL = os.path.join(ROOT, "libs", "ailv3")
 sys.path.insert(0, os.path.join(ROOT, "tools", "shared_cache"))
 import shared_cache  # noqa: E402  (where the real game files are)
 sys.path.insert(0, os.path.join(ROOT, "tools", "ail_extract"))
@@ -135,7 +135,7 @@ def main():
 
     shutil.copy2(os.path.join(TOOLS, "sfxdiag.c"), os.path.join(STAGE, "sfxdiag.c"))
     for lib in ("ailv3.lib", "ailv3.h"):
-        shutil.copy2(os.path.join(AIL_OUT, lib), os.path.join(STAGE, lib))
+        shutil.copy2(os.path.join(AIL, lib), os.path.join(STAGE, lib))
     lines, objs = src_pool.stage(STAGE)
     if objs != ["dllload.obj"]:
         raise SystemExit("LNK links dllload.obj, src_pool gives %s" % objs)
