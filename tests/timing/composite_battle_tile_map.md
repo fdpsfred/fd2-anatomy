@@ -1,34 +1,42 @@
 # 戰場圖塊層的逐次呼叫計數
 
-`fd2_composite_battle_tile_map(dst_buf, dst_stride, n_cols, n_rows, win_origin_x, win_origin_y)`（`src/gfx/rndscene.c`，原版 0x11EEE）是時序敏感的一般 C 函式：每次重繪戰場的第一步，畫章節背景與視窗內每一格圖塊。
+`fd2_composite_battle_tile_map(dst_buf, dst_stride, n_cols, n_rows, win_origin_x, win_origin_y)`（`src/gfx/rndscene.c`，原版 0x11EEE）是時序敏感的一般 C 函式。`fd2_composite_battle_frame` 重繪戰場時先以它畫章節背景（有的章才有）與視窗內每一格圖塊，游標、角色與地形面板畫在上面。
 
-驅動：30 章的兩種計時快照（待命、顯示移動範圍）各直接呼叫七次，引數照 `fd2_composite_battle_frame` 傳的（0x11CC8-0x11CE8：工作區 +0x8088、列距 0x1C8、13 欄 × 8 列、視窗原點）；另外兩次照走步傳的多一列（9，0x132CA）與多一欄（14，0x130CF）。圖塊編號、屬性與 `range_mark` 都是快照中的真實地圖；移動範圍快照讓範圍內的格走 `fd2_tile_blit_24x24_remap`（0x12216-0x12225）。
+驅動：30 章的兩種計時快照（待命、顯示移動範圍）各直接呼叫七次。前五次的引數照 `fd2_composite_battle_frame` 傳的（0x11CC8-0x11CE8：工作區 +0x8088、列距 0x1C8、13 欄 × 8 列、視窗原點）；另外兩次改成走步捲動時的多一列（9 列，0x12FD1、0x132CA）與多一欄（14 欄，0x130CF、0x1343D）。圖塊編號、屬性與 `range_mark` 都是快照中的真實地圖。待命快照的 `range_mark` 全是 0xFF，圖塊走 `fd2_tile_blit_24x24_passthrough`；移動範圍快照讓範圍內的格走 `fd2_tile_blit_24x24_remap`（選擇在 0x121FA-0x12204）。
 
-函式的路徑另外取決於 BIOS tick 與隨它推進的全域，兩邊快照停在不同的值，所以每次呼叫前以 `bda`（0x46C 的 tick word）與 `set` 寫成同一組遊戲中會出現的值，依序涵蓋：
+函式的路徑另外取決於 BIOS tick 與隨它推進的全域，兩邊快照停在不同的值，所以規格以 `bda`（0x46C 的 tick word）與 `set` 在兩邊寫成同一組遊戲中會出現的值，依序涵蓋：
 
 | 次 | tick | 走到的路徑 |
 | --- | --- | --- |
-| 1 | 0x64，三個 latch 是 0 | 三個 latch 都不同：翻轉旗標（0x11F0F）、背景重建而索引 15 歸 0（0x11F9A）、圖塊動畫因差值大於 2 推進而計數 19 歸 0（0x12141） |
-| 2 | 0x64 | 都相同：不翻轉（0x11F0D）、不重建背景（0x11F62、0x120AD）、圖塊動畫不推進（0x12130） |
-| 3 | 0x66 | 差值正好 2：翻轉、背景重建而索引不歸 0，圖塊動畫不推進（0x12120 不跳、0x12130 跳） |
-| 4 | 0x67 | 差值 3：圖塊動畫推進而不歸 0（0x1213F） |
-| 5 | 0x32 | tick 倒退（午夜歸零或 16 位元回繞）：差值是負的，由 0x1212A 的第二個比較推進 |
-| 6 | 0x32，多一列 | 不推進，9 列 |
-| 7 | 0x32，多一欄 | 不推進，14 欄 |
+| 1 | 0x64，三個 latch 是 0 | 三個 latch 都不同：翻轉旗標（0x11F0F）、更新背景而索引 15 歸 0（0x11F9A）、圖塊動畫因差值大於 2 推進而計數 19 歸 0（0x12141） |
+| 2 | 0x64 | 都相同：不翻轉（0x11F0D）、不更新背景（0x11F62、0x120AD）、圖塊動畫不推進（0x12130） |
+| 3 | 0x66 | 差值正好 2：翻轉、更新背景而索引不歸 0，圖塊動畫不推進（0x12120 不跳、0x12130 跳） |
+| 4 | 0x67 | 差值 3：翻轉、更新背景，圖塊動畫推進而不歸 0（0x1213F） |
+| 5 | 0x32 | tick 倒退（午夜歸零，或有號的 tick word 由 0x7FFF 變成 0x8000）：翻轉、更新背景，圖塊動畫的差值是負的，由 0x1212A 的第二個比較推進 |
+| 6 | 0x32，多一列 | 三者都不變，9 列 |
+| 7 | 0x32，多一欄 | 三者都不變，14 欄 |
 
-`data_fd2_graphics_ambient_anim_phase` 設成 3（它的範圍 0～3 的上限），讓 `TILE_ATTR_ANIM_AMBIENT` 的圖塊加 1；兩個走步捲動量維持快照的值（只進除法與加法，沒有分支看它們）。`data_fd2_graphics_forced_tile_anim_frame` 不為 −1 的分支（0x1215A）遊戲中到不了（沒有人寫入它），不放進規格，由靜態 review 負責。多一列與多一欄時快照的視窗原點不一定是走步時的原點，但讀到的格都在載入的 tile map 緩衝區內或緊接其後，兩邊內容相同。
+表中的「更新背景」只發生在每個 tick 重建閃動背景的 CH10、CH25、CH26、CH29、CH30（只有它們使用那個索引）與背景往下捲的 CH24。
 
-`fd2_scroll_map_bg_down_by_rows`（只有 CH24 呼叫，0x120B1）設為 `stub`：它是另一個處理單位，只移動背景緩衝區的像素，本函式不讀它的結果來決定路徑。其餘被呼叫的函式（`fd2_blit_rectangle`、`fd2_blit_buffer_with_per_row_offset`、兩個圖塊繪製函式）照常執行，它們的指令算在總數裡。
+`data_fd2_graphics_ambient_anim_phase` 設成 3（它的範圍 0～3 的上限，0x129AC-0x129BB），讓 `TILE_ATTR_ANIM_AMBIENT` 的圖塊加 1。視窗內三種動畫圖塊都有真實資料：`TILE_ATTR_ANIM_STEP_2` 在 CH10、CH28，`TILE_ATTR_ANIM_AMBIENT` 在 CH20，`TILE_ATTR_ANIM_STEP_1` 在 CH28、CH29。兩個走步捲動量（0x53B07、0x53B0B）維持快照的值，它們只用來算背景的來源位址（0x1204E-0x12073），沒有分支看它們。
+
+`data_fd2_graphics_forced_tile_anim_frame` 不為 −1 的分支（0x1215A）遊戲中到不了（初值是 −1，沒有人寫入它），不放進規格，只做靜態 review。
+
+多一列與多一欄時仍用快照的視窗原點。CH02、CH03、CH06、CH07、CH12、CH26、CH27 的視窗已在地圖最下面，第 6 次的第 9 列會讀到 tile map 緩衝區之後的 bytes；兩邊快照在那裡的內容相同。遊戲走步時不會讀到地圖之外：往下走時視窗已到底就不捲動、只畫 8 列（0x12EF9-0x12F0A），往上捲動時從原點的上一列畫起（0x132BD-0x132CA）。
+
+`fd2_scroll_map_bg_down_by_rows`（本函式只在 CH24 呼叫它，0x120B1）設為 `stub`：它在這裡只搬移背景緩衝區的像素，本函式不依那些像素決定路徑；它自己的計數見 [`scroll_static_bg_down.md`](scroll_static_bg_down.md)。其餘被呼叫的函式（`fd2_blit_rectangle`、`fd2_blit_buffer_with_per_row_offset`、兩個圖塊繪製函式）照常執行，它們的指令算在總數裡。
 
 指紋：
 
 | 項目 | 取法 | 理由 |
 | --- | --- | --- |
 | `dst_buf` | 不列入 | 只加進目的位址，沒有分支看它；工作區在堆積上，兩邊位址不同 |
-| `dst_stride`、`n_cols`、`n_rows`、`win_origin_x`、`win_origin_y` | 值 | 0x1218F、0x1222F 的迴圈上限、讀 tile map 的哪些格 |
+| `n_cols`、`n_rows` | 值 | 0x1222F、0x1218F 的迴圈上限 |
+| `win_origin_x`、`win_origin_y` | 值 | 決定讀 tile map 的哪些格（0x12199-0x121B3） |
+| `dst_stride` | 值 | 只用來算目的位址，不影響路徑；兩邊的值相同 |
 | `drv` | 第幾個驅動呼叫 | 上表的 tick 狀態由驅動的順序決定，每張快照相同 |
 | `data_fd2_chapter_current_chapter_id` | 4 bytes | 背景分支（0x11F23-0x1209D）；也決定載入哪一張地圖 |
-| `data_fd2_battle_cursor_overlay_mode` | 4 bytes | 分開同一章的待命與顯示移動範圍兩張快照：兩者的 `range_mark` 不同（0x121FA-0x12204） |
+| `data_fd2_battle_cursor_overlay_mode` | 4 bytes | 不影響路徑：本函式不讀它，兩種快照中都是 1。同一章兩張快照的 `range_mark` 不同，但計數逐張快照分開比對，不需要靠指紋區分 |
 
 函式中沒有等待 BIOS tick 的呼叫，所以不需要 `marker`。
 
