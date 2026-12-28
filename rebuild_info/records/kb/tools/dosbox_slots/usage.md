@@ -33,7 +33,7 @@ commit：ba4f583b5
 | 表列的啟動點就是全部經名額啟動的檔案，工具名相符 | run 掃描 repo 全部 script 中 `dosbox_slots.slot("...")` 的呼叫，除了這支模組與它的測試，正好是表列的 11 個檔案與工具名 | 修改 | 原表漏了 `tools/ail_extract/sound_run.py`（工具名 `ail`），已補上 |
 | dosrun.py（wgd）的使用者 | repo tools/wgd/dosrun.py:82；repo tools/wgd/decode.py:186；repo tools/emu/battlesnap.py:161；repo tools/timing/timing.py:60；repo tools/func_io/func_io.py:836；repo tools/state_snap/state_snap.py:252；repo tools/fd2_diff/run_original.py:40 | 修改 | 原來沒有列出 `tools/state_snap/` |
 | key_timing | repo tools/key_timing/key_timing.py:166 | 保留 | |
-| build_fd2 與它的使用者 | repo tools/fd2_build/build_fd2.py:388；repo tools/wgd/blockcov.py:560,573；repo tools/timing/timing.py:102-115；repo tools/emu/emu.py:185；repo tools/header_split/hsplit.py:230 | 修改 | 原來列舉 `func_io`、`asm_align`、`code_compare` 等的建置，但 `func_io` 是透過 `tools/timing/` 建置，後兩者只有測試會建置，而且還有很多沒列到的使用者；改成概括的說法加例子 |
+| build_fd2 與它的使用者 | repo tools/fd2_build/build_fd2.py:388；repo tools/wgd/blockcov.py:560,573；repo tools/timing/timing.py:102-115；repo tools/emu/emu.py:185 | 修改 | 原來列舉 `func_io`、`asm_align`、`code_compare` 等的建置，但 `func_io` 是透過 `tools/timing/` 建置，後兩者只有測試會建置，而且還有很多沒列到的使用者；改成概括的說法加例子 |
 | build_replay、run_play、build_test | repo tools/fd2_play/build_replay.py:217；repo tools/fd2_play/run_play.py:176；repo tools/code_emit/build_test.py:272 | 保留 | |
 | mainline_build 持有名額，以 spawn 執行匯出的 commit 的 build_fd2.py | repo tools/shared_cache/shared_cache.py:294-299 | 保留 | |
 | compiler_id 的用途與使用者 | repo tools/compiler_id/compile.py:86-150；repo tools/header_split/assert_probe.py:37；repo tools/fd2_build/test_build_fd2.py:21 | 修改 | 原來只寫原版編譯器的驗證；`assert_probe.py` 與 `test_build_fd2.py` 也用它 |

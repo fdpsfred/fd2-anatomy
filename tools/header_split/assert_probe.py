@@ -2,18 +2,19 @@
 """assert_probe.py -- check that the layout assertions in src/include/ really
 stop the compile when a struct drifts from the original layout.
 
-Every case gets its own copy of src/include/ and a one-line translation unit
-CASE.C that includes fd2.h; all cases are compiled in one DOSBox-X (-silent)
-session by the build's compiler for the game's files (build_fd2.DEFAULT_CC) with
+Every case gets its own copy of src/include/ and a small translation unit CASE.C
+that includes fd2.h (in probe it also defines two functions). The cases are
+compiled by the build's compiler for the game's files (build_fd2.DEFAULT_CC) with
 its production flags (tools/compiler_id/compile.py batch(); -i=include resolves
-to the case's copy):
+to the case's copy), in two DOSBox-X (-silent) sessions: probe first, then the
+other three, whose edits need the values probe reads:
 
   probe    reads the compiler's own offsetof(runtime_char, hp_current) and
            sizeof(runtime_char) back from the object's code, so no layout value
            is hardcoded here
-  ok       the headers unchanged             -> must compile without a message; the
-                                                .obj must hold no byte in any segment
-                                                and define no symbol
+  ok       the headers unchanged             -> must compile without an error or a
+                                                warning; the .obj must hold no byte in any
+                                                segment and define no symbol
   badoff   the copy's ASSERT_OFFSET(runtime_char, hp_current, ...) line changed to
            the real offset + 1                -> must fail with one error, the one of a
                                                 negative array size, and no .obj
@@ -21,7 +22,9 @@ to the case's copy):
            size + 1                           -> the same
 
 Output (workspace/header_split/assert_probe/<case>/): include/ copy, CASE.C,
-CASE.OBJ, out.txt (the compiler's console).
+CASE.OBJ, out.txt (the compiler's console); session/ holds the batch file and the
+DOSBox-X configuration. Each session empties the directory first, so after a full
+run only the last three cases are left.
 Usage : python tools/header_split/assert_probe.py      (exit 0 = all expectations met)
 """
 import io
