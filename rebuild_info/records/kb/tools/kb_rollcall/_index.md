@@ -76,10 +76,13 @@ commit：f76f56e0c
 | skill 只核對 SKILL.md 與 README.md，其餘排除 | repo tools/kb_rollcall/kb_rollcall.py:36,39-40；repo .claude/skills/ghidra-usage | 修改 | 原以票號說明，並漏列同樣排除的攻略本原文 |
 | 判斷者紀錄排除 | repo tools/kb_rollcall/kb_rollcall.py:37 | 修改 | 原文沒有列出 |
 
-## L72-76 4:97adc0af4aeb
+## L72-76 4:b41ed43a0ff4
+
+commit：1812be058
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| `-k 名稱` 由 unittest 處理 | repo tools/kb_rollcall/test_kb_rollcall.py:549-550 | 保留 |  |
-| 需要 Ghidra 與遊戲檔，開始時清空 `workspace/kb_rollcall/test/`，不能同時跑兩份 | repo tools/kb_rollcall/test_kb_rollcall.py:28-32,69-74；repo tools/kb_rollcall/facts.py:31 | 修改 | 原寫「約 10 秒」；時間沒有實跑結果可以支持，刪去，並補上清空的注意事項 |
-
+| 指令與結果 | run `python tools/kb_rollcall/test_kb_rollcall.py`：42 項全部通過，39 秒，exit 0 | 保留 | |
+| 約 40 秒 | run `python tools/kb_rollcall/test_kb_rollcall.py`：39 秒 | 修改 | 原寫「約 10 秒」；與實跑不符 |
+| `-k 名稱` 由 unittest 處理 | repo tools/kb_rollcall/test_kb_rollcall.py:570-571 | 保留 | |
+| 需要 Ghidra 與遊戲檔，開始時清空 `workspace/kb_rollcall/test/`，不能同時跑兩份 | repo tools/kb_rollcall/test_kb_rollcall.py:30,72-74；repo tools/kb_rollcall/facts.py:31 | 修改 | 補上清空的注意事項 |

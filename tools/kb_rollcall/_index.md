@@ -73,4 +73,4 @@
 python tools/kb_rollcall/test_kb_rollcall.py [-k 名稱]
 ```
 
-需要 Ghidra 開著 FD2.LE 與真實遊戲檔。輸出寫到 `workspace/kb_rollcall/test/`，開始時會先清空它，所以不要同時跑兩份。
+需要 Ghidra 開著 FD2.LE 與真實遊戲檔，約 40 秒。輸出寫到 `workspace/kb_rollcall/test/`，開始時會先清空它，所以不要同時跑兩份。
