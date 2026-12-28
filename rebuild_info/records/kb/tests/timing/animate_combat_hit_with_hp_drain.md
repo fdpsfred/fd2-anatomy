@@ -3,11 +3,11 @@
 判斷者：agent
 commit：3728c4782
 
-## L3-3 1:1fa512f6c4ae
+## L3-3 1:1a8676a16105
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 函式的三個參數、檔案、位址；快速模式的一次物理攻擊 | ghidra 0x1E856-0x1E98B fd2_animate_combat_hit_with_hp_drain；ghidra 0x154F5-0x15504, 0x155A9, 0x1560E fd2_execute_ai_physical_attack；src src/anim/anicombt.c:871-925 fd2_animate_combat_hit_with_hp_drain | 保留 | 呼叫者只有這兩處，都在快速模式的分支 |
+| 函式的三個參數、檔案、位址；快速模式的一次物理攻擊 | ghidra 0x1E856-0x1E98B fd2_animate_combat_hit_with_hp_drain；ghidra 0x154F5-0x15504, 0x155A9, 0x1560E fd2_execute_ai_physical_attack；src src/anim/anicombt.c:871-925 fd2_animate_combat_hit_with_hp_drain | 修改 | 原寫「快速模式的一次物理攻擊」，看不出只用於電腦單位的攻擊與它引起的反擊；呼叫者只有這兩處，都在快速模式的分支，第二處把攻守兩方的索引對調 |
 | 時序敏感的一般 C 函式：每一擊之後逐段重畫 HP 條，每段等 `delay(8)` | ghidra 0x1E93E-0x1E976 fd2_animate_combat_hit_with_hp_drain；repo rebuild_info/records/functions/fd2_animate_combat_hit_with_hp_drain.md | 保留 | |
 | 路徑取決於攻擊次數、段數、是否倒下 | ghidra 0x1E8B1-0x1E8E6, 0x1E8FB-0x1E93B, 0x1E940, 0x1E978 fd2_animate_combat_hit_with_hp_drain | 修改 | 補上比較段數的位址 0x1E940，並把句子改通順 |
 
@@ -51,11 +51,12 @@ commit：3728c4782
 | 本函式的指紋取前兩個參數與驅動序號 | ghidra 0x1E856-0x1E98B fd2_animate_combat_hit_with_hp_drain；run 比較兩邊的快照：單位陣列與種子相同，HP 變化與每擊的亂數也相同 | 保留 | |
 | HP 條函式的指紋取三個參數與驅動序號 | ghidra 0x1E943-0x1E963 fd2_animate_combat_hit_with_hp_drain；ghidra 0x1E757, 0x1E788, 0x1E79E, 0x1E7A9 fd2_render_combat_hp_bar_segments | 修改 | 原寫「段數決定迴圈次數（0x1E757、0x1E79E）」；這兩處是分支，迴圈的條件在 0x1E788、0x1E7A9 |
 
-## L30-30 1:a509b9a5a57c
+## L30-30 1:56cb214c771d
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 傷害計算與它的 callee 照常執行並計入，其中的 `delay` 除外 | repo tools/timing/spec.md；ghidra 0x1EF0E, 0x1EF29, 0x1EF44 fd2_execute_attack_damage_calculation；run 以 Unicorn 對原版與重建版的第 27 章待命快照執行規格的 8 個驅動呼叫：暴擊的兩次各走到 3 個 `delay` | 修改 | 原寫全部的 callee 都照常執行，漏了 `delay` 是替身 |
+| 傷害計算與它呼叫的函式照常執行並計入，其中的 `delay` 除外 | repo tools/timing/spec.md；ghidra 0x1EF0E, 0x1EF29, 0x1EF44 fd2_execute_attack_damage_calculation；run 以 Unicorn 對原版與重建版的第 27 章待命快照執行規格的 8 個驅動呼叫：暴擊的兩次各走到 3 個 `delay` | 修改 | 原寫全部的 callee 都照常執行，漏了 `delay` 是替身 |
+| 傷害計算沒有走到的情形 | ghidra 0x1ED8C, 0x1EE1A-0x1EE24, 0x1EE2C-0x1EEB9, 0x1EF8D-0x1EF8F, 0x1EF91-0x1EFA5, 0x1EFE2, 0x1EFF7, 0x1F005 fd2_execute_attack_damage_calculation；run 以 Unicorn 對原版第 27 章待命快照執行規格的 8 個驅動呼叫，列出沒有執行的指令與只走一個方向的條件跳躍：正是這幾處 | 修改 | 新增：傷害計算也計入，真實資料沒有走到的路徑要寫明 |
 | 面板座標用第 0 筆，寫入 (100, 50)；先攻傳第 0 筆、反擊傳第 1 筆 | ghidra 0x155A1-0x155A9, 0x15603-0x1560E fd2_execute_ai_physical_attack；ghidra 0x1EC20 fd2_animate_combat_panels_open；ghidra 0x53A30 data_fd2_battle_combat_panel_pos_pair；ghidra 0x1E948-0x1E962 fd2_animate_combat_hit_with_hp_drain；run 讀快照：這兩筆都是 0 | 修改 | 原寫呼叫者傳入第 0 筆；反擊時傳的是第 1 筆。並補上座標不影響路徑 |
 
 ## L32-32 1:26c4512978df

@@ -50,7 +50,6 @@ commit：b08da3283
 | `fd2_play_sfx_with_handle` 進入 AIL，沒有回傳值 | src src/audio/audio.c:181-207 fd2_play_sfx_with_handle；ghidra 0x32BCF-0x32BD7 fd2_animate_party_addition_with_appear_effect | 修改 | 原寫「不寫本函式讀的狀態」，改成「不寫會影響本函式路徑的狀態」，與下面繪圖函式的說法一致 |
 | `malloc` 配置工作區備份；heap 不夠時以 INT 31h 要記憶體 | ghidra 0x329D3-0x329E0 fd2_animate_party_addition_with_appear_effect；ghidra 0x3D51E-0x3D530, 0x3D574-0x3D57E；ghidra 0x3D465；run 走訪原版第 1 章待命快照的 heap：最大的空閒區塊是 0x15EC4 bytes，0x52832 的值是 1，走 INT 31h 的一邊；repo tools/timing/CallCount.java | 修改 | 原來只說「heap 不夠時」；查證這張快照確實不夠，補上大小與 INT 31h 的位址 |
 | 測試緩衝區在工作區之後，`memmove` 在兩邊走同一條路徑 | ghidra 0x373D2-0x373DD memmove；repo tests/timing/animate_party_addition_with_appear_effect.md | 修改 | 原寫位址不影響路徑；來源在目的之前時 `memmove` 多執行 3 條指令 |
-| 備份的位址不影響路徑 | ghidra 0x373D2-0x373DD memmove；run 以 Unicorn 對原版第 1 章待命快照逐次執行規格的八個驅動呼叫：備份與工作區不重疊，都走往前複製的一邊 | 保留 | |
 | `free` 釋放三個緩衝區 | ghidra 0x32CED-0x32D08 fd2_animate_party_addition_with_appear_effect | 保留 | |
 | `fd2_place_spawn_group_and_dump_tmp` 讀寫檔案 | src src/rsrc/rsrc.c:482-523 fd2_place_spawn_group_and_dump_tmp | 修改 | 只把「第 11 個單位」改成「11 號單位」 |
 | 四個繪圖函式的工作量隨 tick 與動畫相位改變，沒有回傳值 | src src/gfx/rndscene.c:265-357 fd2_paint_char_sprite_at_world_pos；src src/gfx/rndscene.c:1392-1540 fd2_composite_battle_tile_map；src src/gfx/rndscene.c:221-235 fd2_composite_all_chars_overlay；src src/gfx/rndscene.c:379-419 fd2_redraw_terrain_tiles_under_chars；ghidra 0x12B61 fd2_blit_animated_tile_at_pos | 修改 | 原寫「不寫本函式讀的狀態」不正確：它們會改寫工作區，而本函式會讀工作區來複製；工作區的內容不影響路徑，所以改成「不寫會影響本函式路徑的狀態」 |
