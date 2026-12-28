@@ -6,7 +6,7 @@ Needs Ghidra with FD2.LE open and serving on 127.0.0.1:8089, in the state of the
 ghidra_snapshot/. Every run collects afresh into emptied directories under
 workspace/evidence/test/ and only reads what it wrote itself. The facts are cross-checked
 against data the script does not use: the disassembly text, the committed Ghidra snapshot
-(labels.txt, data.txt, written by tools/ghidra_snapshot/), Ghidra's function list, and the real
+(labels.txt, functions.txt, data.txt, written by tools/ghidra_snapshot/), Ghidra's function list, and the real
 game file fd2_game_files/FD2.LE (parsed by the independent LE parser of
 tools/coverage/test_coverage.py). The checks must pass on the real facts, and every injected error
 below (made by editing a copy of the real rows) must be caught by the named check.

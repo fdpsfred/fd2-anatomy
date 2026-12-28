@@ -5,8 +5,8 @@
 Enumerates the universe afresh (tools/universe/, into DIR/universe/), runs EvidenceFacts.java in
 the live Ghidra (FD2.LE open, Ghidra MCP on 127.0.0.1:8089) into the emptied output directory
 (default workspace/evidence/), joins the facts to the universe keys, checks them and writes the
-evidence files and report.txt. Exit 1 when any check fails. The rules, the output columns and the
-meaning of each check are in tools/evidence/_index.md.
+evidence files and report.txt. Exit 1 when any check fails. The output columns are listed in
+tools/evidence/_index.md; the rules and the meaning of each column are in tools/evidence/fields.md.
 
 Nothing here classifies a key. The only categories recorded are the closed instruction-encoding
 facts of an immediate (fixup, stack adjustment, __CHK frame size, RET n). Everything else is
@@ -65,7 +65,7 @@ FAMILY = {
     "and": "mask", "or": "mask", "xor": "mask",
     "add": "arith", "sub": "arith", "mul": "arith", "div": "arith", "shift": "arith", "ptr": "arith",
 }
-# subjects with no identity of their own: they never link two subjects (tools/evidence/_index.md)
+# subjects with no identity of their own: they never link two subjects (tools/evidence/fields.md)
 GENERIC_PREFIX = ("?", "const", "stack", "ret:?ind", "param:?ind", "expr:", "m:stack", "m:b:expr:",
                   "m:b:?", "ptr:b:?", "ptr:b:expr:", "ptr:stack", "m:b:ptr:stack", "at-",
                   "abs:", "overwritten", "path-end")
@@ -476,7 +476,7 @@ def report(res: Result, f: dict, fixup_acc: collections.Counter, summary: str) -
     out(f"  no use site ({len(um)}; the judge reads the asm), by mnemonic: "
         + ", ".join(f"{k} {v}" for k, v in collections.Counter(r["mnem"] for r in um).most_common()))
     beyond = [r for r in other if r["released"].endswith(" beyond")]
-    out(f"  PUSH arguments whose consuming call releases fewer dwords than lie above them by the "
+    out(f"  PUSH arguments not among the dwords their consuming call releases, by the "
         f"instruction facts (callee RET n + ADD ESP right after; the slot comes from Ghidra's "
         f"parameter count) ({len(beyond)}):")
     for r in beyond:

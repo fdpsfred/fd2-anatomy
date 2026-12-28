@@ -27,7 +27,7 @@
 //   op subject how check   the use site found for an operand with no fact (empty for the
 //           others); op = family of the using operation, subject = what the value is used with,
 //           how = method, check = decompiler cross-check of a PUSH argument; the methods and the
-//           subject syntax are in tools/evidence/_index.md
+//           subject syntax are in tools/evidence/fields.md
 // edges.tsv -- value-flow edges between non-constant subjects seen in the decompiler output:
 //   func instr kind from to       kind = store / arg / ret / cmp
 // addr_raw.tsv -- one row per LOAD / STORE / ABSR / ABSW / DISP row of raw.tsv with is_stack = 0,
@@ -69,7 +69,10 @@
 // register write, every register-pointer LOAD and POP gives a fresh O term; after a CALL every
 // general register is a fresh O term; an instruction entered from outside the body (a flow from
 // another function, or a fall-through from outside) starts with every register TOP. Joins: equal
-// forms stay; forms differing only in c add or merge a J term; anything else is TOP.
+// forms stay; forms differing only in c add or merge a J term; anything else is TOP. A state is
+// joined with the one stored before for the same instruction, so the J term made at a loop head
+// meets the form without it at the next instruction and becomes TOP: registers stepped in a loop
+// come out TOP, and no J term is left in the output.
 import ghidra.app.decompiler.*;
 import ghidra.app.script.GhidraScript;
 import ghidra.program.model.address.*;
@@ -229,9 +232,8 @@ public class EvidenceFacts extends GhidraScript {
 	private static String hx(long v) { return "0x" + Long.toHexString(v); }
 
 	/** The scalar of an operand. Instruction.getScalar called before the operand objects of the
-	 *  instruction object have been built can report a 32-bit scalar for an imm8 / imm16 operand
-	 *  (measured on this program: 253 of 5645 operands); building them first with getOpObjects
-	 *  makes it agree with the operand objects every time. */
+	 *  instruction object have been built can report a 32-bit scalar for an imm8 / imm16 operand;
+	 *  building them first with getOpObjects makes it agree with the operand objects every time. */
 	private static Scalar scalarOf(Instruction ins, int i) {
 		Object[] objs = ins.getOpObjects(i);
 		Scalar s = ins.getScalar(i);
@@ -750,7 +752,7 @@ public class EvidenceFacts extends GhidraScript {
 						chk = in.isConstant() && m.test(in) ? "same" : phiHas(in, m, 0) ? "merged" : "different";
 					} else chk = "no-slot";
 				}
-				// beyond: by the instruction facts the consuming call releases fewer dwords than lie above ours
+				// beyond: by the instruction facts the dwords the consuming call releases do not include ours
 				return new String[]{"arg", "param:" + c.getName() + "#" + slot, h,
 					chk + " released=" + released + (depth >= released ? " beyond" : "")};
 			} else {
