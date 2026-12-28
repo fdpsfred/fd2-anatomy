@@ -1137,6 +1137,7 @@ def print_report(rep: dict) -> None:
 
 def loops(functions: list, out: Path) -> dict:
     """{reader: [...], target: [loop rows] or []} from FrameLoops.java on the original."""
+    out = out.resolve()         # Ghidra writes the file, from its own working directory
     out.parent.mkdir(parents=True, exist_ok=True)
     if out.exists():
         out.unlink()

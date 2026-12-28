@@ -163,6 +163,7 @@ def reach(chs: list, out_dir: Path = WORK / "reach") -> dict:
 
 def no_callers(targets: list, out: Path) -> dict:
     """function -> {entry, refs, reachable, callers, raw} from NoCallers.java on the original."""
+    out = out.resolve()         # Ghidra writes the file, from its own working directory
     out.parent.mkdir(parents=True, exist_ok=True)
     out.unlink(missing_ok=True)
     console = E.post_script(HERE / "NoCallers.java", "%s %s" % (out.as_posix(), ",".join(targets)))
