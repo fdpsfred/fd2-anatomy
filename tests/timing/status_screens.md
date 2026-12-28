@@ -10,7 +10,7 @@
 
 照常執行並計入的有：四個被追蹤的函式、`fd2_inventory_grid_input_step`、上面三個畫靜態版面的函式、`fd2_render_party_status_overview_content`、`fd2_display_dialog_scene`（畫單位、種族、職業與道具的名稱，以及部隊總覽的勝敗條件）、`fd2_assemble_dialog_frame_layered`、`fd2_blit_rectangle`、`fd2_dialog_sprite_blit_normal` 與它呼叫的 `fd2_decode_dialog_pixel_byte`、`fd2_get_inventory_slot_item_id`（裝備選單在判斷是不是 Esc 之前就在 0x1C03A 呼叫它，取消時回傳值不被使用），以及 CRT 的 `memmove`、`memset`、`malloc`、`free`。手寫組語函式 `fd2_blit_glyph_1bpp_with_outline` 與查表的 `fd2_get_item_effect_entry` 也照常執行（組語版的指令數等於原版）；道具格的分支依單位真正帶的道具決定。
 
-沒有走到的路徑：在裝備選單中確認道具之後的部分（0x1C04D-0x1C0D4）；畫面內容中，能力上升與異常狀態的顯示、敵方的旗標（0 號單位沒有異常狀態，也不是敵方）、0 號單位沒有帶的道具種類（0x1864D-0x186DC），以及第 17 章改用前一章失敗條件的分支（0x1B5B5-0x1B5C3）。
+沒有走到的路徑：`fd2_inventory_grid_input_step` 的方向鍵與確認鍵（0x1BA42-0x1BB3E、0x1BB49-0x1BB77），以及它回傳 0 時兩個選單再讀一次鍵（0x1C031、0x1B968）；在裝備選單中確認道具之後的部分（0x1C04D-0x1C0D4）；`fd2_display_dialog_scene` 的文字控制碼（0x15FCD-0x1645A 的各段處理；這裡畫的文字都沒有控制碼）；畫面內容中，能力上升與異常狀態的顯示、敵方的旗標（0 號單位沒有異常狀態，也不是敵方）、0 號單位沒有帶的道具種類（0x1864D-0x186DC），以及第 17 章改用前一章失敗條件的分支（0x1B5B5-0x1B5C3）。
 
 | 不執行的函式 | 效果 | 理由 |
 | --- | --- | --- |

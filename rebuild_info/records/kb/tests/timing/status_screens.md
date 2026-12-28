@@ -30,11 +30,13 @@ commit：9101ac46b
 | 文字與道具資料的函式照常執行，組語版的指令數等於原版 | src src/gfx/blitspr.c:1976 fd2_blit_glyph_1bpp_with_outline；src src/table/table.c:59 fd2_get_item_effect_entry；run 模擬兩邊：這 4 個呼叫的條數差正好等於套用的紀錄 | 修改 | 只搬位置：原來寫在「不執行的函式」表格中，容易誤讀成不執行 |
 | 道具格的分支依真實的道具決定 | ghidra 0x1873C-0x18747, 0x185C3, 0x185FD, 0x18622 fd2_render_inventory_item_grid | 保留 | |
 
-## L13-13 1:9fb2fb6ed9cb
+## L13-13 1:0afcbca13f44
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 沒有走到的路徑 | run 模擬並列出沒有執行到的指令；ghidra 0x1C04D-0x1C0D4 fd2_equip_unequip_inventory_menu；ghidra 0x18101, 0x1812E, 0x18178, 0x18251, 0x18288-0x182AB fd2_render_full_char_stat_panel；ghidra 0x1864D-0x186DC fd2_render_inventory_item_grid；ghidra 0x1B5B5-0x1B5C3 fd2_render_party_status_overview_content | 修改 | 新增；規格沒有走到的路徑要寫明 |
+| 方向鍵、確認鍵與再讀一次鍵的路徑沒有走到 | ghidra 0x1BA3D, 0x1BA86, 0x1BAD2, 0x1BB03, 0x1BB3F, 0x1BB44, 0x1BB78-0x1BB85 fd2_inventory_grid_input_step；ghidra 0x1C02F-0x1C031 fd2_equip_unequip_inventory_menu；ghidra 0x1B966-0x1B968 fd2_inventory_selection_modal_dispatch | 修改 | 新增；讀鍵的替身固定回傳 1，前面的比較都不相等，直接回傳 -1 |
+| 文字控制碼的處理沒有走到，畫的文字都沒有控制碼 | ghidra 0x1630D-0x1631C, 0x15FC4-0x163E6, 0x1645F fd2_display_dialog_scene；run 讀原版 CH02 待命快照的文字表：0 號單位的名稱、種族、職業、三件道具與 CH02 的勝敗條件，除了結尾的 -1 都沒有負值 | 修改 | 新增 |
 
 ## L15-25 11:68130a38beed
 
