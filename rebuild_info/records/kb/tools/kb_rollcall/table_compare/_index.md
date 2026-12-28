@@ -16,7 +16,7 @@ commit：bee356386
 | --- | --- | --- | --- |
 | 資料夾只有 `table_compare.py`，點名的 `check` 也對每個規則執行它 | repo tools/kb_rollcall/table_compare/table_compare.py；repo tools/kb_rollcall/kb_rollcall.py:238；repo tools/kb_rollcall/compare_cli.py:18-31 | 保留 | |
 
-## L9-15 5:f362a381add3
+## L9-15 5:afc6d3e69667
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -24,7 +24,7 @@ commit：bee356386
 | 文件路徑的起點、`--docs`、`--records` | repo tools/kb_rollcall/compare_cli.py:42-49；run `table_compare.py --help` 列出這些選項 | 修改 | 原文沒有提這兩個選項與路徑的起點 |
 | 結束碼 | repo tools/kb_rollcall/compare_cli.py:50-67；repo tools/kb_rollcall/table_compare/table_compare.py:297-338；run 對沒有紀錄的 README.md 與不存在的比對名稱執行，都是 exit 1；run 多一列的表列出「不在 indexes 之內」 | 修改 | 原文漏了多出的列、沒有紀錄、沒有符合的規則這三種 exit 1 的情形 |
 | 需要 Ghidra 開著 FD2.LE | repo tools/kb_rollcall/facts.py:28-29,50-59；repo tools/kb_rollcall/table_compare/table_compare.py:91-92 | 保留 | |
-| 不檢查紀錄格式，讀不出來的 `toml` 會略過 | repo tools/kb_rollcall/kb_doc.py:259-270；repo tools/kb_rollcall/compare_cli.py:53-57；run 在紀錄的複本弄壞「劍技」的 toml 再執行：其餘 5 條零差異、exit 0，沒有提到劍技 | 修改 | 原文沒有這項限制；只看 exit 0 會以為全部規則都比對過 |
+| 紀錄不合格式時列出並 exit 1 | repo tools/kb_rollcall/compare_cli.py:42-67；run tools/kb_rollcall/test_kb_rollcall.py 的 SpellTable.test_command_reports_a_rule_it_cannot_read，在紀錄複本加一個讀不出來的 toml 區塊：列出「紀錄格式」、exit 1 | 修改 | 原來會略過讀不出來的規則而 exit 0，工具已修正 |
 
 ## L19-39 18:8d8251c366b5
 

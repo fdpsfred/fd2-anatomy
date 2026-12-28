@@ -440,6 +440,22 @@ class SpellTable(Case):
                 self.assertRegex(" ".join(self.compare(self.toml.replace(old, new, 1)).diffs), want)
 
 
+    def test_command_reports_a_rule_it_cannot_read(self):
+        """A toml block that cannot be read is an error of the command, not a rule left out."""
+        run = lambda: subprocess.run([sys.executable, str(HERE / "table_compare" / "table_compare.py"),  # noqa: E731
+                                      self.path, "--docs", str(self.docs), "--records", str(self.records)],
+                                     capture_output=True, text=True, encoding="utf-8")
+        r = run()
+        self.assertEqual((r.returncode, r.stderr), (0, ""), r.stdout)
+        text = self.record.read_text(encoding="utf-8")
+        rule = text[text.index("## 比對"):]
+        self.record.write_text(text + "\n" + rule.replace("攻擊法術", "壞的", 1).replace(
+            'heading = "', "heading = ", 1), encoding="utf-8", newline="\n")
+        r = run()
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("紀錄格式", r.stdout)
+
+
 class ItemTable(SpellTable):
     """The item effect table: composite cells, checked part by part."""
     path, rules, toml = ITEMS, {"道具": ITEM_EFFECTS}, ITEM_EFFECTS
@@ -456,7 +472,7 @@ class ItemTable(SpellTable):
         self.assertIn("文件 '031'，資料 30", self.compare().diffs[0])
         self.assertTrue(any(f.startswith("比對 道具") for f in self.fails()))
 
-    test_rows = test_rule_that_cannot_be_applied = None
+    test_rows = test_rule_that_cannot_be_applied = test_command_reports_a_rule_it_cannot_read = None
 
 
 class GameFileTable(unittest.TestCase):

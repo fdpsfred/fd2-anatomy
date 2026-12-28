@@ -55,7 +55,9 @@ def main(kind: str, usage: str) -> int:
     if not rules:
         print(f"{record} 沒有符合的「比對」（kind = \"{kind}\"）")
         return 1
-    failed = False
+    for e in rec.errors:                   # a rule that cannot be read is not in rec.rules
+        print(f"紀錄格式 {e}")
+    failed = bool(rec.errors)
     for r in rules:
         o = run_rule(doc, r, facts)
         failed |= bool(o.diffs)

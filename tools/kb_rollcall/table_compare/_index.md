@@ -12,7 +12,7 @@ python tools/kb_rollcall/table_compare/table_compare.py <文件> [--name 比對�
 
 文件路徑從 repo 根目錄算起。`--name` 只跑一條規則，不寫就跑這份文件全部的表格規則；`--docs`、`--records` 改從別的資料夾讀文件與紀錄。零差異 exit 0；有不同的格，有缺少、多出或重複的列，或規則套用不了時，逐項列出並 exit 1；找不到紀錄或符合的規則也是 exit 1。需要 Ghidra 開著 FD2.LE。
 
-這個指令不檢查紀錄的格式：`toml` 區塊寫錯而讀不出來的規則會直接略過，由 `kb_rollcall.py check` 指出。所以要看每一條規則的名稱是否都有列出。
+紀錄有不合格式的地方時（例如 `toml` 區塊讀不出來，那條規則就無法執行），會先列出「紀錄格式 …」，結束碼是 1。
 
 ## 規則
 
