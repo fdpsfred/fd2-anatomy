@@ -29,8 +29,8 @@ A case may also set bytes of a game global (`set`): state the snapshots of the s
 
 The original's side comes from the shared cache: its snapshots (tools/emu/battlesnap.py), its log
 (tools/timing's callcount) and its FuncIo.java output (tools/emu/origout.py, namespace
-OUT_NAMESPACE, case names kept as their order and global names as their address). --both runs the
-original too, neither reading nor keeping a log or an output.
+OUT_NAMESPACE, case names kept as their order and global names as their order of first
+appearance). --both runs the original too, neither reading nor keeping a log or an output.
 
 Spec: the first ```funcio block of a markdown file (format in tools/func_io/spec.md).
 
