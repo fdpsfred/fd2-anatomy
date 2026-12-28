@@ -1,81 +1,79 @@
-# AIL calling convention 與 ABI
+# AIL 的呼叫慣例與標頭
 
-AIL vendor library 在 FD2.LE 中的 calling convention 例外和 client header
-對策。完整 function inventory 見 `inventory.md`。
+使用 AIL 音效程式庫（`ailv3.lib`）的程式要遵守的二進位介面，以及標頭 `libs/ailv3/ailv3.h` 為什麼這樣宣告。
+函式清單見 [`inventory.md`](inventory.md)。
 
 ## 原型不寫呼叫慣例關鍵字
 
-`ailv3.h` 的原型都不寫 `__cdecl` 或其他呼叫慣例關鍵字。105 個公開函式都以堆疊接引數（`__cdecl`），client（FD2 遊戲與
-`tools/ail_extract/` 的測試程式 `tau.c`）一律以堆疊傳遞的旗標（`-3s`）編譯，預設的呼叫慣例就是正確的；以暫存器傳遞
-（`-3r`）編譯的 client 不能用這份 header。不寫關鍵字的原因：C++ 編譯器 WPP386 對帶 `__cdecl` 的函式不套用
-`#pragma aux`（W211），符號名稱變成 `_AIL_*` 而連結不到程式庫（`../src_conventions.md`「C++ 編譯器接受的寫法」）。
+110 個公開函式都從堆疊取引數、以不帶數字的 `RET` 返回，由呼叫者清除堆疊（`__cdecl`）。`ailv3.h` 的原型不寫 `__cdecl` 或其他呼叫慣例關鍵字，
+原因見 [`src_conventions.md`](../src_conventions.md#c-編譯器接受的寫法)「C++ 編譯器接受的寫法」。
+
+引用這份標頭的程式因此必須以堆疊傳遞的旗標編譯，預設的呼叫慣例才會正確：遊戲與 `tools/ail_extract/` 的測試程式 `tau.c` 用 `-3s`，
+`src/ail/dllload.c` 用 `-4s`。以暫存器傳遞（`-3r`）編譯的程式不能用這份標頭。
 
 ## Caller-saved 暫存器 clobber convention
 
-AIL 的 helper 內部 clobber EBX 卻不 push/pop（vendor optimizer 移除了 wrapper
-不用到的 push），而且身為一般呼叫，也會破壞 volatile 的 EAX/ECX/EDX。在堆疊傳遞的 client 中 EBX 預設是
-callee-saved，編譯器會把跨呼叫存活的值放進它，AIL 破壞 EBX → 該值損毀。**Watcom 把 modify list 當「精確
-集合」解讀**——只寫 `modify [ebx]` 反而會讓編譯器誤以為 EAX/ECX/EDX 被保留，
-污染只是從 EBX 搬到 EDX/ECX，沒有真正修好（已用三個 pragma 變體實測證實）。
+程式庫的函式保存 ESI、EDI、EBP，但會改動 EAX、ECX、EDX，多數也改動 EBX 而不還原：110 個公開函式中，81 個的本體有改寫 EBX 的指令，
+另有 12 個經由它呼叫的程式庫函式改寫，其餘 17 個不改動。例如 `AIL_init_sample`（0x391D1）本身不碰 EBX，
+它間接呼叫的 `AIL_internal_build_pan_volume_table` 在 0x3FEF6 覆寫 EBX。也有會保存 EBX 的內部函式，例如計時器的函式。
 
-**Fix**：`gen_ailv3_h.py` 對每個 public AIL fn emit：
+推論：這是 Watcom 的 `cdecl` 呼叫慣例的結果，它允許被呼叫者改動 EBX（見 [`watcom_abi.md`](../equivalence/watcom_abi.md#三種呼叫慣例)）。
+公開流傳的 AIL 3.03 版標頭 `AIL.H` 把公開函式都宣告成 `cdecl`，與此相符。
+
+以 `-3s` 編譯的程式預設認為被呼叫的函式會保留 EBX，可能把呼叫之後還要用的值留在裡面，所以 `ailv3.h` 的每個公開函式都帶一行 `#pragma aux`
+（由 `tools/ail_extract/gen_ailv3_h.py` 產生）：
 
 ```c
 extern <ret> AIL_<fn>(<args>);
 #pragma aux AIL_<fn> "*" modify [eax ebx ecx edx];
 ```
 
-- `"*"` 讓符號名稱與程式庫的 PUBDEF 完全相同
-- `modify [eax ebx ecx edx]` 列出全部四個 caller-saved 暫存器；少列任何一個都會把污染轉移到沒列的那顆暫存器
+- `"*"` 讓目的檔中的符號名稱與程式庫的公開符號完全相同，前後不加底線。
+- `modify [eax ebx ecx edx]` 列出全部可能被改動的暫存器。`modify` 會取代預設的可改動集合，不是附加上去：只寫 `modify [ebx]` 時，
+  編譯器會認為 EAX、ECX、EDX 不變，改把值留在那些暫存器，錯誤只是換了位置。
 
-FD2 遊戲端的 `src/include/audio.h` 直接 `#include "ailv3.h"`，所以這份 clobber
-資訊對遊戲所有 AIL 呼叫生效（`fd2_play_sfx_with_handle` 把 sample offset 跨
-`AIL_init_sample` 存活，正是靠它才不被破壞、避免 SFX 靜音）。
+遊戲的 `src/include/audio.h` 引用 `ailv3.h`，所以遊戲的每個 AIL 呼叫都適用。例如 `fd2_play_sfx_with_handle`（0x25A96）先算好取樣的位址與長度，
+再呼叫 `AIL_init_sample`，之後才傳給 `AIL_set_sample_address`；重建版與原版一樣把這兩個值放在堆疊上。
+缺少這個宣告時音效全部靜音，見 [`playtest_bugs.md`](../build_test/playtest_bugs.md#a-跨程式庫呼叫的暫存器破壞音效全部靜音)。
 
 ## Handle 與 buffer-pointer 型別
 
-`ailv3.h` 定義 7 個 opaque handle typedef（Miles SDK convention）：
+`ailv3.h` 定義 7 個 handle 型別：
 
-| Typedef | 底層型別 | 來源 API |
+| 型別 | 底層型別 | 由哪些函式傳回 |
 |---|---|---|
-| `HDIGDRIVER` | `void *` | `AIL_install_DIG_*` |
-| `HMDIDRIVER` | `void *` | `AIL_install_MDI_*` |
-| `HSAMPLE` | `void *` | `AIL_allocate_sample_handle` |
+| `HDIGDRIVER` | `void *` | `AIL_install_DIG_INI`、`AIL_install_DIG_driver_file`、`AIL_install_DIG_driver_image` |
+| `HMDIDRIVER` | `void *` | `AIL_install_MDI_INI`、`AIL_install_MDI_driver_file`、`AIL_install_MDI_driver_image` |
+| `HSAMPLE` | `void *` | `AIL_allocate_sample_handle`、`AIL_allocate_file_sample` |
 | `HSEQUENCE` | `void *` | `AIL_allocate_sequence_handle` |
 | `HTIMER` | `unsigned int` | `AIL_register_timer` |
 | `HDRIVER` | `void *` | `AIL_install_driver` |
 | `HWAVESYNTH` | `void *` | `AIL_create_wave_synthesizer` |
 
-多數 handle 底層都是 `void *`：Ghidra 確認 AIL 內部把 handle 當指標
-dereference（`AIL_allocate_sample_handle` 回傳 slot 指標；worker
-`AIL_internal_set_sample_address_inner @ 0x41250` 對 sample handle 寫
-`[handle+8]=address`）。遊戲端對應的 handle 全域
-（`data_fd2_audio_sfx_sample_handle_0/1`、driver / sequence handle）因此也用
-`void *`。`HTIMER` 例外用 `unsigned int`——它在 Miles 是 timer-slot 索引而非
-指標；Watcom 32-bit flat model 下 `int` 與 `void *` 都是 32-bit，底層表示可
-互換。
+前四個與 `HTIMER` 是 AIL 3.03 版標頭 `AIL.H` 的名稱；`HDRIVER` 與 `HWAVESYNTH` 是這裡取的，原廠標頭用的是 `AIL_DRIVER *` 與 `HWAVE`。
 
-buffer-pointer 型參數（如 `AIL_init_sequence` 的 XMI data、`AIL_set_sample_address`
-的 sample 位址）則在 `ailv3.h` 用 `unsigned int` 而非 `void *`：FD2 的 resource
-層（`fd2_load_dat_resource`）一律用 32-bit 值（`uint32`）表示載入緩衝的指標，
-client 照此傳遞，配 `unsigned int` 才不噴 W113，也不必把 `void *` 擴散進整個
-resource 層。handle 用 `void *`、data buffer 用 `uint32`，這個區分是刻意的。
+- **底層是 `void *` 的六個**都是結構的位址。例如 `AIL_allocate_sample_handle` 傳回一筆 0x894 bytes 的取樣結構的位址，
+  `AIL_internal_set_sample_address_inner`（0x41250）把取樣的位址寫進它的 +8、長度寫進 +0x10。
+  遊戲存放 handle 的全域（`data_fd2_audio_sfx_sample_handle_0` 等）因此也宣告成 `void *`。
+- **`HTIMER` 不是位址**，是計時器在程式庫各個計時器陣列中的 byte 位移，也就是編號乘 4：0、4、…、0x38。
+  沒有空的計時器時傳回 0xFFFFFFFF，而 0 是有效的 handle（`AIL_internal_register_timer_inner`，0x3EEE6）。
+
+`AIL_set_sample_address` 的取樣位址與 `AIL_init_sequence` 的 XMIDI 資料位址宣告成 `unsigned int`，其他函式的緩衝區參數是 `void *`。
+遊戲以 `uint32` 表示載入的資源的位址（`fd2_load_dat_resource` 的傳回值就是），這樣宣告時遊戲可以直接傳入。
 
 ## 由 src/ 定義的符號
 
-`ailv3.lib` 引用、但不在程式庫內、由 FD2 的 src/ 以 C 定義的是支援模組 `DLLLOAD.C` 的符號；程式庫對它們的引用（rel32 與 LE fixup）
-在 `.obj` 中是外部符號。名單的正本是 `tools/ail_extract/src_pool.py`。
+程式庫隨附的支援模組 `DLLLOAD.C` 不在 `ailv3.lib` 內，由 `src/ail/dllload.c` 以 C 定義；程式庫對它的引用在目的檔中是外部符號。
+模組的公開符號有 19 個，名單的正本是 `tools/ail_extract/src_pool.py`，各函式的行為見 [`program_info/ail.md`](../../program_info/ail.md)。
+程式庫實際引用的是其中 12 個：
 
-| 定義檔 | 符號 | 說明 |
-|---|---|---|
-| `src/ail/dllload.c` | `MEM_use_malloc`、`MEM_use_free`、`MEM_alloc_lock`、`MEM_free_lock`、`MEM_alloc_DOS`、`MEM_free_DOS`、`VMM_lock_range`、`VMM_unlock_range`、`VMM_lock`、`VMM_unlock`、`DLL_size`、`DLL_load`、`FILE_error`、`FILE_size`、`FILE_read`、`FILE_write`、`FILE_append`，以及資料 `MEM_alloc`、`MEM_free` | 程式庫隨附的支援模組 `DLLLOAD.C` 的 17 個公開函式與兩個配置函式指標（static 的 `DLL_read` 模組外無法引用）。各函式的行為見 `program_info/ail.md` |
+- 函式 `MEM_alloc_lock`、`MEM_free_lock`、`MEM_alloc_DOS`、`MEM_free_DOS`、`VMM_lock_range`、`VMM_unlock_range`、`VMM_lock`、`VMM_unlock`、
+  `FILE_size`、`FILE_read`；
+- 函式指標 `MEM_alloc`、`MEM_free`。
 
-程式庫實際引用的是其中的 `MEM_alloc_lock`、`MEM_free_lock`、`MEM_alloc_DOS`、`MEM_free_DOS`、`VMM_lock_range`、
-`VMM_unlock_range`、`VMM_lock`、`VMM_unlock`、`FILE_size`、`FILE_read`、資料 `MEM_alloc`、`MEM_free`。
+連結 `ailv3.lib` 的程式（遊戲本身，或獨立的測試程式）要自己編譯這個 C 檔：
 
-連結 `ailv3.lib` 的程式（FD2 本身，或獨立的測試程式）要自己編譯這個 C 檔：
-
-- `MEM_alloc`、`MEM_free` 在 `dllload.c` 以 CRT 的 `malloc`、`free` 為初值，不需要在 `AIL_startup` 之前另外設定。
-- `DLLLOAD.C` 的函式以 `cdecl` 的方式被程式庫呼叫（堆疊傳參、呼叫者清除、被呼叫者可以改動 `EBX`）；`src/include/ail.h` 的原型
-  各帶一行 `#pragma aux <函式> modify [eax ebx ecx edx];`，符號名稱不加底線。編譯設定（關掉堆疊探測、`-4s`）與依據見
-  `../original_compiler.md`「音效程式庫的 `DLLLOAD.C` 模組」。
+- `MEM_alloc`、`MEM_free` 的初值就是 CRT 的 `malloc`、`free`，不需要在 `AIL_startup` 之前另外設定。
+- 程式庫以 `cdecl` 的方式呼叫這些函式：引數在堆疊、由呼叫者清除，被呼叫者可以改動 EBX。`src/include/ail.h` 的原型
+  各帶一行 `#pragma aux <函式> modify [eax ebx ecx edx];`，符號名稱不加底線。
+- 編譯設定（C 編譯器、`-4s`、關掉堆疊探測）與依據見 [`original_compiler.md`](../original_compiler.md#音效程式庫的-dllloadc-模組)「音效程式庫的 `DLLLOAD.C` 模組」。
