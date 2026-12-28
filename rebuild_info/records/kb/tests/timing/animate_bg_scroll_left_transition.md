@@ -12,13 +12,15 @@ commit：215914805
 | 兩段之間合成單位的場景時也沒有等待 | ghidra 0x29E64-0x29F07 fd2_animate_bg_scroll_left_transition；run 以 Unicorn 對兩邊 CH02 待命快照執行規格的三個驅動呼叫：沒有進入 fd2_wait_n_bios_ticks，也沒有讀 BIOS tick | 修改 | 新增；原來只說畫格之間沒有等待，還不足以說明過場的長度就是執行時間 |
 | 繪圖函式全部照常執行，沒有替身 | repo tests/timing/animate_bg_scroll_left_transition.md；repo tools/timing/spec.md | 保留 | |
 
-## L5-5 1:0d0a6fe32a64
+## L5-5 1:01ace9e9dca6
+
+commit：f8e8814ff
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 兩個迴圈固定 9 次與 10 次，沒有取決於輸入的分支 | ghidra 0x29DFF-0x29E04, 0x29E5F-0x29E62, 0x29F0A-0x29F0F, 0x29F68-0x29F6B fd2_animate_bg_scroll_left_transition | 保留 | |
 | 指令數取決於圖層、場景背景、底座的圖與姿勢表的第 0 個姿勢 | ghidra 0x29E20-0x29E27, 0x29E87-0x29EBB, 0x29EF4-0x29F02, 0x29F2E-0x29F35 fd2_animate_bg_scroll_left_transition；ghidra 0x4E68C-0x4E6F4 fd2_rle_blit_sprite；ghidra 0x29366-0x29393 fd2_blit_indexed_sprite | 修改 | 原寫「單位姿勢的圖」；寫明只畫第 0 個姿勢 |
-| 面板的位置依 team 決定，第 25 章的 0x11 號單位例外 | ghidra 0x2A2A7-0x2A2CC fd2_render_mini_char_status_panel_by_team；src src/battle/battle.c:631-647 fd2_render_mini_char_status_panel_by_team | 修改 | 補上例外與位址 |
+| 面板的位置依 team 決定，第 25 章的 0x11 號單位例外 | ghidra 0x2A2A7-0x2A2CC fd2_render_mini_char_status_panel_by_team；src src/battle/battle.c:634-646 fd2_render_mini_char_status_panel_by_team | 修改 | 補上例外與位址 |
 | 面板的內容是 HP 與 MP 的長條和數字、等級與名字 | ghidra 0x18C98-0x18D7F fd2_render_mini_char_status_panel；src src/include/common.h:671-673 | 修改 | 原來只寫「數字」，漏了長條與名字 |
 | 每個字檢查鍵盤緩衝區，有按鍵時多兩條指令；快照中沒有按鍵 | ghidra 0x16486-0x1648F fd2_display_dialog_scene；ghidra 0x1062F-0x10647 fd2_check_keyboard_buffer_nonempty；run 用 python 讀兩邊 CH02 待命計時快照的 0x41A 與 0x41C：四個值都是 0x2E | 修改 | 新增；原來列的「會改變指令數的內容」漏了這一項 |
 

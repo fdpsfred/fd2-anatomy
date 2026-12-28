@@ -44,7 +44,9 @@ commit：3793f758c
 | 走釋放音效庫的分支；跳過釋放的分支沒有走到 | ghidra 0x28A48-0x28A57 fd2_play_figani_char_intro_animation | 修改 | 補上沒有走到的分支與位址；規格沒有走到的路徑要寫明 |
 | 攻擊姿勢表的 `sfx_bank_id` 都不是 0，空的資源除外 | run 解出 FIGANI.DAT 的 136 筆攻擊姿勢表：14 筆是 3 bytes 的 `00 00 0A`，其餘 122 筆的 +0x04 都不是 0 | 保留 | |
 
-## L14-24 11:12474ff388ff
+## L14-24 11:b52f3fbc0b69
+
+commit：f8e8814ff
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -64,7 +66,9 @@ commit：3793f758c
 | --- | --- | --- | --- |
 | 指紋是 `char_idx`、入口的 `EDI` 與第幾個驅動呼叫，理由 | ghidra 0x2879F, 0x288FB, 0x28960 fd2_play_figani_char_intro_animation；repo tools/timing/spec.md；repo tests/timing/figani_char_intro.md | 保留 | |
 
-## L30-59 30:adb1de79a7ad
+## L30-59 30:7a89ae5db177
+
+commit：f8e8814ff
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

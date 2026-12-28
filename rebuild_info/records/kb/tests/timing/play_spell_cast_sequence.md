@@ -35,7 +35,9 @@ commit：80db652fb
 | 沒有走到飛行單位改用章節預設地形的分支 | ghidra 0x2A8D4-0x2A8DA fd2_play_spell_cast_sequence；ghidra 0x2B641-0x2B647 fd2_resolve_terrain_for_aoe_targets；ghidra 0x1F1A3-0x1F1C9 fd2_check_char_is_flying；run 模擬 24 個呼叫：命中路徑中本函式只有 0x2A8D8、0x2A8DA 沒有執行到，快照中 21 個單位的種族與職業都不符合飛行條件 | 修改 | 新增；規格沒有走到的路徑要寫明 |
 | 炎龍術的效果動畫推進與遊戲中不同 | ghidra 0x2677B-0x26790 fd2_tick_sprite_animation_step；repo tests/timing/play_spell_cast_sequence_miss.md | 改成連結 | 原來沒有寫這項限制 |
 
-## L14-25 11:4afb6f071e43
+## L14-25 11:92882592a493
+
+commit：f8e8814ff
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -46,7 +48,7 @@ commit：80db652fb
 | `cos`、`sin` 的替身 | repo tests/timing/summon_anim_variant_c_radial.md；ghidra 0x26FBB, 0x2700D fd2_tick_cast_anim_thunderclap | 改成連結 | 理由與轟雷術的規格重複，只留那一份 |
 | `fd2_calc_magic_damage` 的替身：回傳 40，HP 寫成 1、0、5 | ghidra 0x2B114, 0x2B11C, 0x2B128, 0x2AEDA-0x2AF09 fd2_play_spell_cast_sequence；repo tests/timing/play_spell_cast_sequence.md | 修改 | 位移 0x400、0x680、0xE0 是單位 12、20、2 的 HP；只刪去「它屬於別的單位」 |
 | 兩個轉交函式之後就結束 | ghidra 0x2A7CE-0x2A7D6, 0x2A7FB-0x2A800, 0x2B5D6-0x2B5E0 fd2_play_spell_cast_sequence | 修改 | 只刪去「屬於別的單位」 |
-| 其餘畫面函式不用回傳值，畫出的內容也不讀 | ghidra 0x2A986, 0x2A9AF, 0x2AA63, 0x2AB12, 0x2AB43, 0x2AB6C, 0x2AB8E, 0x2B371, 0x2B59F, 0x2B5C9, 0x2B5D1 fd2_play_spell_cast_sequence；src src/rsrc/rsrc.c:651-659 fd2_restore_map_sprite_cache_from_tmp；src src/gfx/palette.c:526-534 fd2_play_palette_fade_in | 修改 | 原寫「計數各由自己的規格負責」，但 `fd2_render_mini_char_status_panel_by_team`、`fd2_play_figani_animation_loop`、`fd2_play_palette_fade_in`、`fd2_restore_map_sprite_cache_from_tmp`、`fd2_composite_battle_frame` 都沒有規格追蹤；其中也不全是繪圖函式 |
+| 其餘畫面函式不用回傳值，畫出的內容也不讀 | ghidra 0x2A986, 0x2A9AF, 0x2AA63, 0x2AB12, 0x2AB43, 0x2AB6C, 0x2AB8E, 0x2B371, 0x2B59F, 0x2B5C9, 0x2B5D1 fd2_play_spell_cast_sequence；src src/rsrc/rsrc.c:651-659 fd2_restore_map_sprite_cache_from_tmp；src src/gfx/palette.c:527-535 fd2_play_palette_fade_in | 修改 | 原寫「計數各由自己的規格負責」，但 `fd2_render_mini_char_status_panel_by_team`、`fd2_play_figani_animation_loop`、`fd2_play_palette_fade_in`、`fd2_restore_map_sprite_cache_from_tmp`、`fd2_composite_battle_frame` 都沒有規格追蹤；其中也不全是繪圖函式 |
 | 音效函式 | ghidra 0x2B4D7 fd2_play_spell_cast_sequence；run 模擬並記錄替身的呼叫位址：其餘呼叫都在階段處理函式中，十個處理函式都有 | 保留 | |
 | 照常執行並計入的函式 | ghidra 0x523B9；ghidra 0x26FF1, 0x2703F fd2_tick_cast_anim_thunderclap；run 模擬 24 個呼叫：列出的函式都執行到，十個階段處理函式全部執行到 | 修改 | 補上漏列的 `fd2_tick_sprite_animation_step`、`__CHP` 與 `__CHK` |
 
@@ -57,10 +59,12 @@ commit：80db652fb
 | 前三個參數決定路徑，第 4 個參數是同一份清單的位址 | ghidra 0x2A6D1, 0x2AAB2-0x2AACB, 0x2AAA9, 0x2B096 fd2_play_spell_cast_sequence | 保留 | |
 | 亂數種子與測試緩衝區由 `set`、`dat` 決定，兩邊同一序號相同 | repo tools/timing/spec.md；repo tests/timing/play_spell_cast_sequence.md | 保留 | |
 
-## L31-107 77:c446cfb69a61
+## L31-107 77:81f7adaf5dd3
+
+commit：f8e8814ff
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 快照、目標清單與 24 個驅動呼叫，每個之前有種子 | repo tools/timing/spec.md；run `parse_spec` 解析通過，24 個 `call`，模擬 24 個呼叫都返回 | 保留 | |
-| `dat` 取 FIGANI.DAT 第 96 筆：形態 32，4 個姿勢 | data FIGANI.DAT[96]+0x0；src src/anim/anispell.c:714-719 fd2_play_spell_cast_sequence | 保留 | 每個形態 3 筆，96 = 32 × 3；第一個 byte 是 4 |
+| `dat` 取 FIGANI.DAT 第 96 筆：形態 32，4 個姿勢 | data FIGANI.DAT[96]+0x0；src src/anim/anispell.c:715-720 fd2_play_spell_cast_sequence | 保留 | 每個形態 3 筆，96 = 32 × 3；第一個 byte 是 4 |
 | `marker`、`stub` 與它們的效果、`track` 的指紋項 | repo tools/timing/spec.md；ghidra 0x2B107, 0x2B128 fd2_play_spell_cast_sequence | 保留 | 與正文的兩張表逐項相同 |

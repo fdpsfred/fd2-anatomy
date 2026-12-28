@@ -43,15 +43,17 @@ commit：f5dbb7afd
 | 共用結尾的清單、結構與進入者 | repo rebuild_info/equivalence/watcom_abi.md | 改成連結 | 原來逐一重述六個片段的指令與進入者，而且漏了順序落入的進入者（例如 0x11011 寫成只有一個進入者） |
 | 四個 crt_equivalent_* 是程式庫模組的內容 | repo rebuild_info/crt/symbol_inventory.md | 改成連結 | 原來稱為 CRT 等價函式並說明啟動碼的歸屬；內容以 symbol_inventory.md 為準 |
 
-## L48-59 11:0f609fe95c57
+## L48-59 11:199f45ad8e50
+
+commit：f8e8814ff
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | fd2_apply_use_effect_dispatch 的位置與作用 | src src/spell/spelleff.c:39-45 fd2_apply_use_effect_dispatch；ghidra 0x20C6F-0x21081 fd2_apply_use_effect_dispatch | 修改 | 原寫所有情形都交給法術函式；效果代碼 0x0B、0x14、0x18 在本函式內逐一套用傷害或治療 |
-| fd2_render_mini_char_status_panel_by_team 的位置與作用 | src src/battle/battle.c:631-652 fd2_render_mini_char_status_panel_by_team；ghidra 0x2A289-0x2A2E7 fd2_render_mini_char_status_panel_by_team | 修改 | 原寫是受擊閃爍的貼圖；它呼叫 0x18C6D 畫小型狀態面板，沒有閃爍 |
+| fd2_render_mini_char_status_panel_by_team 的位置與作用 | src src/battle/battle.c:634-651 fd2_render_mini_char_status_panel_by_team；src src/gfx/rndstat.c:619 fd2_render_mini_char_status_panel；ghidra 0x2A289-0x2A2E7 fd2_render_mini_char_status_panel_by_team | 修改 | 原寫是受擊閃爍的貼圖；它呼叫 0x18C6D 畫小型狀態面板，沒有閃爍 |
 | fd2_compute_equipped_stats_with_item_preview 的位置、作用與唯一的呼叫者 | src src/ui_menu/status.c:28-35 fd2_compute_equipped_stats_with_item_preview；ghidra 0x2EFB7-0x2F0AB fd2_compute_equipped_stats_with_item_preview；ghidra 0x2EC42 fd2_render_party_roster_with_item_stat_preview | 保留 | |
-| fd2_battle_reset_tile_transient_state 的位置與作用 | src src/save/save.c:279-285 fd2_battle_reset_tile_transient_state；ghidra 0x4DBFC-0x4DC33 fd2_battle_reset_tile_transient_state；ghidra 0x4DBD8 fd2_save_crypt_buffer | 修改 | 原寫它屬於存檔資料的處理流程；它清除戰場格子的標記，呼叫者大多是戰鬥與選單 |
-| 淡入與淡出改寫調色盤，在 palette.c | src src/gfx/palette.c:526-560 fd2_play_palette_fade_in；ghidra 0x1F525-0x1F557 fd2_play_palette_fade_in；ghidra 0x1F882-0x1F88F fd2_play_palette_fade_to_black | 保留 | |
+| fd2_battle_reset_tile_transient_state 的位置與作用 | src src/save/save.c:281-287 fd2_battle_reset_tile_transient_state；ghidra 0x4DBFC-0x4DC33 fd2_battle_reset_tile_transient_state；ghidra 0x4DBD8 fd2_save_crypt_buffer | 修改 | 原寫它屬於存檔資料的處理流程；它清除戰場格子的標記，呼叫者大多是戰鬥與選單 |
+| 淡入與淡出改寫調色盤，在 palette.c | src src/gfx/palette.c:527-561 fd2_play_palette_fade_in；ghidra 0x1F525-0x1F557 fd2_play_palette_fade_in；ghidra 0x1F882-0x1F88F fd2_play_palette_fade_to_black | 保留 | |
 | fd2_mark_tile_unit_adjacent 的位置、作用與唯一的呼叫者 | src src/battle/btl_aitg.c:344-381 fd2_mark_tile_unit_adjacent；ghidra 0x146A7-0x146D0 fd2_mark_tile_unit_adjacent；ghidra 0x14642 fd2_mark_unit_and_adjacent_tiles | 修改 | 名稱改成現在的名稱；原來夾有先前誤判的經過 |
 | 兩個對話函式是章節事件函式共用的尾段 | src src/field/chevt1.c:1085-1089 fd2_show_dialog_page_3；src src/field/chevt1.c:1439-1444 fd2_spawn_group_1_and_show_dialog_page_1；ghidra 0x3483F fd2_chapter_event_handler_16__ch6_char_cond；ghidra 0x34BE2 fd2_chapter_event_handler_20__ch10_dialog；ghidra 0x34D6D fd2_chapter_event_handler_05__ch13_thunk | 修改 | 名稱改成現在的名稱 |
 | fd2_cinematic_place_spawn_group_with_white_flash 的位置、作用與呼叫者 | src src/field/chevt2.c:267-284 fd2_cinematic_place_spawn_group_with_white_flash；ghidra 0x35822-0x35893 fd2_cinematic_place_spawn_group_with_white_flash；ghidra 0x33D95 fd2_chapter_28_init；ghidra 0x33E16 fd2_chapter_29_init | 修改 | 原寫呼叫者全部是章節事件函式；第 28、29 章的開場函式也呼叫它 |

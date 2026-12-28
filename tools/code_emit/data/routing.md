@@ -50,7 +50,7 @@ python -c "import json; print(json.load(open('tools/code_emit/data/routing.json'
 | 函式 | 所在檔案 | 函式的作用 |
 | --- | --- | --- |
 | `fd2_apply_use_effect_dispatch`（0x20C6F） | `src/spell/spelleff.c` | 依道具的使用效果代碼分派；多數效果交給 `src/spell/` 的其他函式處理 |
-| `fd2_render_mini_char_status_panel_by_team`（0x2A289） | `src/battle/battle.c` | 依單位的隊伍與章節決定畫面位置，再呼叫 `fd2_render_mini_char_status_panel` 畫出小型狀態面板；其他狀態面板的函式在 `src/gfx/rndstat.c` |
+| `fd2_render_mini_char_status_panel_by_team`（0x2A289） | `src/battle/battle.c` | 依單位的隊伍與章節決定畫面位置，再呼叫 `src/gfx/rndstat.c` 的 `fd2_render_mini_char_status_panel` 畫出小型狀態面板 |
 | `fd2_compute_equipped_stats_with_item_preview`（0x2EFB7） | `src/ui_menu/status.c` | 計算換上某件道具後的四項數值，不畫圖；唯一的呼叫者 `fd2_render_party_roster_with_item_stat_preview` 在 `src/gfx/rndmenu.c` |
 | `fd2_battle_reset_tile_transient_state`（0x4DBFC） | `src/save/save.c` | 清除戰場每一格的暫時標記，呼叫者大多是戰鬥與選單的程式；原版的位址緊接在存檔的校驗與加密函式之後 |
 | `fd2_play_palette_fade_in`（0x1F525）、`fd2_play_palette_fade_to_black`（0x1F882） | `src/gfx/palette.c` | 逐步改寫 VGA 調色盤的淡入與淡出，不播放動畫 |

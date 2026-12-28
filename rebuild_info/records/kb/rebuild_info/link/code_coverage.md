@@ -19,11 +19,13 @@ commit：93a3aa607
 
 ## L13-28 16:9161c0672c82
 
+commit：f8e8814ff
+
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 遊戲函式本體只有指令；跳出的流程都落在函式內的指令起點；指向遊戲程式碼的 fixup 全是入口 | run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過，228 筆 fixup 都是 entry=1 | 保留 |  |
 | 不屬於任何函式的 byte 沒有遊戲程式碼 | ghidra 0x10000-0x4EBD8；run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過，逐段判斷見下表 | 保留 |  |
-| 每一條指令都屬於某個函式；函式以外只有資料與少數未定義的填充 byte | ghidra 0x360FF-0x36106；run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過；repo src/ail/dllload.c:339 | 修改 | 補上 `DLLLOAD.C` 的 8 byte 初值，原文的分類沒有列它。Ghidra 目前把這 8 byte 誤反組譯成四條指令，由編排者改成資料，文件照改正後的狀態寫 |
+| 每一條指令都屬於某個函式；函式以外只有資料與少數未定義的填充 byte | ghidra 0x360FF-0x36106；run `python tools/coverage/coverage.py --out workspace/t47_cov_after`，exit 0，七項檢查全部通過；repo src/ail/dllload.c:335 | 修改 | 補上 `DLLLOAD.C` 的 8 byte 初值，原文的分類沒有列它；這 8 byte 在 Ghidra 中是兩個 `char[4]` |
 | 遊戲函式沒有指向程式碼的 fixup 或缺少 fixup 的參考 | run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過，報告中這兩節是空的，fixups.tsv 沒有來源是遊戲函式的列 | 保留 |  |
 | 取用程式位址都經由 object 2 的分派表，例如 0x51B19 | run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過，沒有已知目標的 33 個計算呼叫，表位址都在 object 2；ghidra 0x1197B fd2_game_main_loop | 保留 |  |
 | 間接呼叫存有流程參考的只有 0x25F10 | run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過，flows.tsv 中來源是遊戲函式、有目標的計算呼叫只有這一筆；ghidra 0x25F10 fd2_main_menu_dispatcher | 修改 | 原寫「少數間接呼叫」；實際只有一處，直接寫出位置，並把純文字引用改成連結 |
@@ -37,44 +39,46 @@ commit：93a3aa607
 | --- | --- | --- | --- |
 | 引用的定義；沒有遊戲函式的流程或 fixup 指向這些範圍 | run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過，每段列出的來源都不是遊戲函式 | 保留 |  |
 
-## L35-70 36:8e3b61aff07a
+## L35-70 36:798ac4601380
+
+commit：f8e8814ff
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 第 1 列：object 1 開頭 16 byte，與 `cstart.obj` 的 BEGTEXT 段相同，`___begtext` 在偏移 3 | ghidra 0x10000-0x1000F data_crt_obj1_head_int3_trap_nop_pad；run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過；ghidra 0x3C9D4；run 以自己的腳本解析 9.5a 的程式庫，與 FD2.LE 逐 byte 比對（跳過 fixup 欄位），相同 | 保留 |  |
-| 第 2 列：兩份初值，由 `DLL_size`、`DLL_load` 讀取 | ghidra 0x3634D DLL_size；ghidra 0x3648B DLL_load；repo src/ail/dllload.c:339,432；run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過 | 修改 | 原寫「未定義」；它是 `cword` 的兩份初值，會改成資料。引用也改成連結 |
-| 第 3 列：填充，沒有引用 | ghidra 0x36CCF data_align_36ccf；run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過 | 保留 |  |
-| 第 4 列：填充，沒有引用 | ghidra 0x375B7-0x375BF data_align_375b7；run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過 | 保留 |  |
-| 第 5 列：填充，沒有引用 | ghidra 0x377A1-0x377A3 data_align_377a1；run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過 | 保留 |  |
-| 第 6 列：填充，沒有引用 | ghidra 0x3C6F9-0x3C6FB data_align_3c6f9；run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過 | 保留 |  |
-| 第 7 列：填充、三個延伸精度常數與八分圓跳躍表 | ghidra 0x3C776-0x3C7B5；run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過；ghidra 0x3C86A crt_fpu_reduce_trig_arg | 修改 | 引用者漏了 `crt_fpu_reduce_trig_arg`（0x3C86A 讀 0x3C778） |
-| 第 8 列：填充，沒有引用 | ghidra 0x3C962-0x3C963 data_align_3c962；run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過 | 保留 |  |
-| 第 9 列：cstart 模組中的資料與引用者 | ghidra 0x3C966-0x3C9DD；run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過；run 以自己的腳本解析 9.5a 的程式庫，與 FD2.LE 逐 byte 比對（跳過 fixup 欄位），`cstart` 的 `_TEXT` 616 byte 全部相同 | 修改 | 原寫版權字串 114 byte；這 114 byte 還含 3 個 0x90 與指向 0x10003 的指標 |
-| 第 10 列：填充，沒有引用 | ghidra 0x3CF6F data_align_3cf6f；run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過 | 保留 |  |
-| 第 11 列：填充，沒有引用 | ghidra 0x3D26F data_align_3d26f；run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過 | 保留 |  |
-| 第 12 列：填充，沒有引用 | ghidra 0x3DD08-0x3DD0F data_align_3dd08；run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過 | 保留 |  |
-| 第 13 列：填充，沒有引用 | ghidra 0x3E722-0x3E723 data_align_3e722；run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過 | 保留 |  |
-| 第 14 列：填充，沒有引用 | ghidra 0x3FDA5-0x3FDAF data_align_3fda5；run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過 | 保留 |  |
-| 第 15 列：兩張 AIL 跳躍表與 LEA 形式的填充 | ghidra 0x40334-0x4035F；run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過；ghidra 0x40409, 0x405D9 AIL_internal_dig_driver_configure | 保留 |  |
-| 第 16 列：填充與 AIL 跳躍表 | ghidra 0x41547-0x4155F；run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過；ghidra 0x41574 AIL_internal_minimum_sample_buffer_size_inner | 保留 |  |
-| 第 17 列：VOC 跳躍表 | ghidra 0x4180C-0x41833 data_ail_voc_dispatcher_chunk_type_jump_table；run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過；ghidra 0x4185A AIL_internal_voc_dispatcher | 保留 |  |
-| 第 18 列：填充，沒有引用 | ghidra 0x41DB7-0x41DBF；run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過 | 保留 |  |
-| 第 19 列：音高彎曲頻率表，`uint[128]` | ghidra 0x45120-0x4531F data_ail_dig_pitch_bend_freq_scale_table；run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過；ghidra 0x4562A-0x45640 AIL_internal_dig_apply_pitch_bend | 保留 |  |
-| 第 20 列：未定義的填充，沒有引用 | ghidra 0x45E35；run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過 | 保留 |  |
-| 第 21 列：填充，沒有引用 | ghidra 0x4651F data_align_4651f；run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過 | 保留 |  |
-| 第 22 列：`utoa` 的數字字串 | ghidra 0x46AA4-0x46AC8；run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過；ghidra 0x46AEE utoa | 保留 |  |
-| 第 23 列：`ultoa` 的數字字串 | ghidra 0x46B4D-0x46B71；run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過；ghidra 0x46B9A ultoa | 保留 |  |
-| 第 24 列：填充與兩張混音器分派表 | ghidra 0x47635-0x47A37；run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過；ghidra 0x4947C AIL_internal_mix_dispatch_sample；ghidra 0x495C5 AIL_internal_mix_dispatch_format；ghidra 0x4961B AIL_internal_register_mix_globals | 保留 |  |
-| 第 25 列：填充與 `emu387.obj` 開頭的資料；`__int7` 在段內 0x39C，段起點 0x499FC | ghidra 0x499FA-0x49D73；run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過；run 以自己的腳本解析 9.5a 的程式庫，與 FD2.LE 逐 byte 比對（跳過 fixup 欄位），`emu387` 的 `_TEXT` 12754 byte 全部相同，`__int7` 在 0x39C | 保留 |  |
-| 第 26 列：`87 DB 90` 填充 | ghidra 0x49D95-0x49D97 data_align_49d95；run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過 | 保留 |  |
-| 第 27 列：未定義的填充，沒有引用 | ghidra 0x4CBCF；run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過 | 保留 |  |
-| 第 28 列：填充，沒有引用 | ghidra 0x4D33D-0x4D33F data_align_4d33d；run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過 | 保留 |  |
-| 第 29 列：填充，沒有引用 | ghidra 0x4D44F data_align_4d44f；run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過 | 保留 |  |
-| 第 30 列：未定義的填充，沒有引用 | ghidra 0x4D461-0x4D463；run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過 | 保留 |  |
-| 第 31 列：`cvt.obj` 與 `amodf.obj` 之間的填充 | ghidra 0x4D7BA-0x4D7BB data_align_4d7ba；run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過；run 以自己的腳本解析 9.5a 的程式庫，與 FD2.LE 逐 byte 比對（跳過 fixup 欄位），`__cvt` 在 MATH387S 的 `cvt`、`__ModF` 在 CLIB3S 的 `amodf` | 保留 |  |
-| 第 32 列：填充，沒有引用 | ghidra 0x4D939-0x4D93B data_align_4d939；run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過 | 保留 |  |
-| 第 33 列：`__CmpBigInt` 的比較表，22 筆 | ghidra 0x4DA58-0x4DB07 data_crt_pow10_uint64_table；run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過；ghidra 0x4D93C-0x4D975 __CmpBigInt；ghidra 0x4DA53；ghidra 0x4DB08；run Ghidra script 讀出 22 筆的值 | 修改 | 原寫 22 筆都是 10 的次方；第一筆是 0，最後一筆是 0xFFFFFFFFFFFFFFFF，中間 20 筆才是 10 的 0 到 19 次方 |
-| 第 34 列：填充，沒有引用 | ghidra 0x4DB62-0x4DB63 data_align_4db62；run `python tools/coverage/coverage.py --out workspace/t47_code_coverage`，exit 0，七項檢查全部通過 | 保留 |  |
+| 第 1 列：object 1 開頭 16 byte，與 `cstart.obj` 的 BEGTEXT 段相同，`___begtext` 在偏移 3 | ghidra 0x10000-0x1000F data_crt_obj1_head_int3_trap_nop_pad；run `python tools/coverage/coverage.py --out workspace/t47_cov_after`，exit 0，七項檢查全部通過；ghidra 0x3C9D4；run 以自己的腳本解析 9.5a 的程式庫，與 FD2.LE 逐 byte 比對（跳過 fixup 欄位），相同 | 保留 |  |
+| 第 2 列：兩份初值，各是 `char[4]`，由 `DLL_size`、`DLL_load` 讀取 | ghidra 0x360FF data_dllload_dll_size_cword_init_360ff；ghidra 0x36103 data_dllload_dll_load_cword_init_36103；ghidra 0x3634D DLL_size；ghidra 0x3648B DLL_load；repo src/ail/dllload.c:335,429；run `python tools/coverage/coverage.py --out workspace/t47_cov_after`，exit 0，七項檢查全部通過 | 修改 | 原寫「未定義」；它是 `cword` 的兩份初值，補上標籤與型別。引用也改成連結 |
+| 第 3 列：填充，沒有引用 | ghidra 0x36CCF data_align_36ccf；run `python tools/coverage/coverage.py --out workspace/t47_cov_after`，exit 0，七項檢查全部通過 | 保留 |  |
+| 第 4 列：填充，沒有引用 | ghidra 0x375B7-0x375BF data_align_375b7；run `python tools/coverage/coverage.py --out workspace/t47_cov_after`，exit 0，七項檢查全部通過 | 保留 |  |
+| 第 5 列：填充，沒有引用 | ghidra 0x377A1-0x377A3 data_align_377a1；run `python tools/coverage/coverage.py --out workspace/t47_cov_after`，exit 0，七項檢查全部通過 | 保留 |  |
+| 第 6 列：填充，沒有引用 | ghidra 0x3C6F9-0x3C6FB data_align_3c6f9；run `python tools/coverage/coverage.py --out workspace/t47_cov_after`，exit 0，七項檢查全部通過 | 保留 |  |
+| 第 7 列：填充、三個延伸精度常數與八分圓跳躍表 | ghidra 0x3C776-0x3C7B5；run `python tools/coverage/coverage.py --out workspace/t47_cov_after`，exit 0，七項檢查全部通過；ghidra 0x3C86A crt_fpu_reduce_trig_arg | 修改 | 引用者漏了 `crt_fpu_reduce_trig_arg`（0x3C86A 讀 0x3C778） |
+| 第 8 列：填充，沒有引用 | ghidra 0x3C962-0x3C963 data_align_3c962；run `python tools/coverage/coverage.py --out workspace/t47_cov_after`，exit 0，七項檢查全部通過 | 保留 |  |
+| 第 9 列：cstart 模組中的資料與引用者 | ghidra 0x3C966-0x3C9DD；run `python tools/coverage/coverage.py --out workspace/t47_cov_after`，exit 0，七項檢查全部通過；run 以自己的腳本解析 9.5a 的程式庫，與 FD2.LE 逐 byte 比對（跳過 fixup 欄位），`cstart` 的 `_TEXT` 616 byte 全部相同 | 修改 | 原寫版權字串 114 byte；這 114 byte 還含 3 個 0x90 與指向 0x10003 的指標 |
+| 第 10 列：填充，沒有引用 | ghidra 0x3CF6F data_align_3cf6f；run `python tools/coverage/coverage.py --out workspace/t47_cov_after`，exit 0，七項檢查全部通過 | 保留 |  |
+| 第 11 列：填充，沒有引用 | ghidra 0x3D26F data_align_3d26f；run `python tools/coverage/coverage.py --out workspace/t47_cov_after`，exit 0，七項檢查全部通過 | 保留 |  |
+| 第 12 列：填充，沒有引用 | ghidra 0x3DD08-0x3DD0F data_align_3dd08；run `python tools/coverage/coverage.py --out workspace/t47_cov_after`，exit 0，七項檢查全部通過 | 保留 |  |
+| 第 13 列：填充，沒有引用 | ghidra 0x3E722-0x3E723 data_align_3e722；run `python tools/coverage/coverage.py --out workspace/t47_cov_after`，exit 0，七項檢查全部通過 | 保留 |  |
+| 第 14 列：填充，沒有引用 | ghidra 0x3FDA5-0x3FDAF data_align_3fda5；run `python tools/coverage/coverage.py --out workspace/t47_cov_after`，exit 0，七項檢查全部通過 | 保留 |  |
+| 第 15 列：兩張 AIL 跳躍表與 LEA 形式的填充 | ghidra 0x40334-0x4035F；run `python tools/coverage/coverage.py --out workspace/t47_cov_after`，exit 0，七項檢查全部通過；ghidra 0x40409, 0x405D9 AIL_internal_dig_driver_configure | 保留 |  |
+| 第 16 列：填充與 AIL 跳躍表 | ghidra 0x41547-0x4155F；run `python tools/coverage/coverage.py --out workspace/t47_cov_after`，exit 0，七項檢查全部通過；ghidra 0x41574 AIL_internal_minimum_sample_buffer_size_inner | 保留 |  |
+| 第 17 列：VOC 跳躍表 | ghidra 0x4180C-0x41833 data_ail_voc_dispatcher_chunk_type_jump_table；run `python tools/coverage/coverage.py --out workspace/t47_cov_after`，exit 0，七項檢查全部通過；ghidra 0x4185A AIL_internal_voc_dispatcher | 保留 |  |
+| 第 18 列：填充，沒有引用 | ghidra 0x41DB7-0x41DBF；run `python tools/coverage/coverage.py --out workspace/t47_cov_after`，exit 0，七項檢查全部通過 | 保留 |  |
+| 第 19 列：音高彎曲頻率表，`uint[128]` | ghidra 0x45120-0x4531F data_ail_dig_pitch_bend_freq_scale_table；run `python tools/coverage/coverage.py --out workspace/t47_cov_after`，exit 0，七項檢查全部通過；ghidra 0x4562A-0x45640 AIL_internal_dig_apply_pitch_bend | 保留 |  |
+| 第 20 列：未定義的填充，沒有引用 | ghidra 0x45E35；run `python tools/coverage/coverage.py --out workspace/t47_cov_after`，exit 0，七項檢查全部通過 | 保留 |  |
+| 第 21 列：填充，沒有引用 | ghidra 0x4651F data_align_4651f；run `python tools/coverage/coverage.py --out workspace/t47_cov_after`，exit 0，七項檢查全部通過 | 保留 |  |
+| 第 22 列：`utoa` 的數字字串 | ghidra 0x46AA4-0x46AC8；run `python tools/coverage/coverage.py --out workspace/t47_cov_after`，exit 0，七項檢查全部通過；ghidra 0x46AEE utoa | 保留 |  |
+| 第 23 列：`ultoa` 的數字字串 | ghidra 0x46B4D-0x46B71；run `python tools/coverage/coverage.py --out workspace/t47_cov_after`，exit 0，七項檢查全部通過；ghidra 0x46B9A ultoa | 保留 |  |
+| 第 24 列：填充與兩張混音器分派表 | ghidra 0x47635-0x47A37；run `python tools/coverage/coverage.py --out workspace/t47_cov_after`，exit 0，七項檢查全部通過；ghidra 0x4947C AIL_internal_mix_dispatch_sample；ghidra 0x495C5 AIL_internal_mix_dispatch_format；ghidra 0x4961B AIL_internal_register_mix_globals | 保留 |  |
+| 第 25 列：填充與 `emu387.obj` 開頭的資料；`__int7` 在段內 0x39C，段起點 0x499FC | ghidra 0x499FA-0x49D73；run `python tools/coverage/coverage.py --out workspace/t47_cov_after`，exit 0，七項檢查全部通過；run 以自己的腳本解析 9.5a 的程式庫，與 FD2.LE 逐 byte 比對（跳過 fixup 欄位），`emu387` 的 `_TEXT` 12754 byte 全部相同，`__int7` 在 0x39C | 保留 |  |
+| 第 26 列：`87 DB 90` 填充 | ghidra 0x49D95-0x49D97 data_align_49d95；run `python tools/coverage/coverage.py --out workspace/t47_cov_after`，exit 0，七項檢查全部通過 | 保留 |  |
+| 第 27 列：未定義的填充，沒有引用 | ghidra 0x4CBCF；run `python tools/coverage/coverage.py --out workspace/t47_cov_after`，exit 0，七項檢查全部通過 | 保留 |  |
+| 第 28 列：填充，沒有引用 | ghidra 0x4D33D-0x4D33F data_align_4d33d；run `python tools/coverage/coverage.py --out workspace/t47_cov_after`，exit 0，七項檢查全部通過 | 保留 |  |
+| 第 29 列：填充，沒有引用 | ghidra 0x4D44F data_align_4d44f；run `python tools/coverage/coverage.py --out workspace/t47_cov_after`，exit 0，七項檢查全部通過 | 保留 |  |
+| 第 30 列：未定義的填充，沒有引用 | ghidra 0x4D461-0x4D463；run `python tools/coverage/coverage.py --out workspace/t47_cov_after`，exit 0，七項檢查全部通過 | 保留 |  |
+| 第 31 列：`cvt.obj` 與 `amodf.obj` 之間的填充 | ghidra 0x4D7BA-0x4D7BB data_align_4d7ba；run `python tools/coverage/coverage.py --out workspace/t47_cov_after`，exit 0，七項檢查全部通過；run 以自己的腳本解析 9.5a 的程式庫，與 FD2.LE 逐 byte 比對（跳過 fixup 欄位），`__cvt` 在 MATH387S 的 `cvt`、`__ModF` 在 CLIB3S 的 `amodf` | 保留 |  |
+| 第 32 列：填充，沒有引用 | ghidra 0x4D939-0x4D93B data_align_4d939；run `python tools/coverage/coverage.py --out workspace/t47_cov_after`，exit 0，七項檢查全部通過 | 保留 |  |
+| 第 33 列：`__CmpBigInt` 的比較表，22 筆 | ghidra 0x4DA58-0x4DB07 data_crt_pow10_uint64_table；run `python tools/coverage/coverage.py --out workspace/t47_cov_after`，exit 0，七項檢查全部通過；ghidra 0x4D93C-0x4D975 __CmpBigInt；ghidra 0x4DA53；ghidra 0x4DB08；run Ghidra script 讀出 22 筆的值 | 修改 | 原寫 22 筆都是 10 的次方；第一筆是 0，最後一筆是 0xFFFFFFFFFFFFFFFF，中間 20 筆才是 10 的 0 到 19 次方 |
+| 第 34 列：填充，沒有引用 | ghidra 0x4DB62-0x4DB63 data_align_4db62；run `python tools/coverage/coverage.py --out workspace/t47_cov_after`，exit 0，七項檢查全部通過 | 保留 |  |
 
 ## L74-79 6:3824aa066a23
 

@@ -42,7 +42,9 @@ commit：490c0e7b3
 | 前三個參數決定路徑，第 4 個每次相同 | ghidra 0x2A7B3-0x2A822, 0x2A87F-0x2A8B0, 0x2AAA9, 0x2B08A-0x2B09D fd2_play_spell_cast_sequence | 保留 | |
 | 種子與緩衝區兩邊同一序號相同 | repo tools/timing/timing.py:861-877；repo tools/timing/spec.md | 保留 | |
 
-## L25-91 67:9b86eee68b62
+## L25-91 67:24e240978ea4
+
+commit：f8e8814ff
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

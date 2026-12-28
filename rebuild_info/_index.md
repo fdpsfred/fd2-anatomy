@@ -23,7 +23,7 @@ toolchain、vendor lib、連結環境與 ABI 細節，維護 `src/` 時要守住
 |---|---|
 | `equivalence/` | 維護 `src/` 的等價鐵則與結構分類：三層等價 invariant、時序敏感函式與 math intrinsic 例外、fall-through 六模式、絕對位址改 symbol、BSS scalar-as-array、四 pool 分類法、Watcom 32-bit ABI（三種 calling convention / `__CHK` / dispatch 簽名 / shared epilogue fragment）|
 | `link/` | FD2.LE 的 LE binary 靜態 layout（3 object / DGROUP 內部排列 / fixup section 統計 / 入口流程）、object 1 的函式涵蓋、從 binary 反推的 `wlink` 命令與旗標政策、Watcom Easy OMF-386 格式 quirks、DOS/4GW bind stub |
-| `crt/` | Watcom 9.5a CRT 的命名約定、符號 inventory、`crt_equivalent_*` wrapper、Function ID lookup table 與版本判定 |
+| `crt/` | Watcom 9.5a CRT 的命名約定、符號 inventory、`crt_equivalent_*` 預設處理常式、Function ID lookup table 與版本判定 |
 | `ail/` | Miles AIL audio library 在 FD2.LE 內的 inventory、抽 `.obj` 邊界、ABI 契約（clobber pragma）、OMF emit 規約、public API 語意 |
 | `build_test/` | 把 `src/` 實際 compile + link 出 FD2.EXE、放進完整遊戲環境對照原版實機 playtest 的工作流程與解過的 bug |
 | `records/` | 判斷者紀錄：逐筆歸類、函式層級判斷、靜態 review 對照紀錄、資料物件、例外紀錄、詞彙補充請求、知識庫核對紀錄、第 2 層輸入清單、Ghidra 對齊的 flow override 與無 src/ 函式紀錄、手寫組語函式之間經暫存器共用的狀態，依種類分資料夾，格式、共通規則與各種類的點名腳本在 `records/_index.md` |

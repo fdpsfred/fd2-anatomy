@@ -35,10 +35,12 @@ commit：b9c357af3
 | 照常執行的 callee：`fd2_apply_damage_and_award_xp` 計算傷害並改寫 HP，另外四個是讀地形、決定目標背景、推進目標姿勢與 `memset` | ghidra 0x1C81F-0x1C8E8 fd2_apply_damage_and_award_xp；ghidra 0x12E38 fd2_read_tile_attribute_at_pos；ghidra 0x2B5E1 fd2_resolve_terrain_for_aoe_targets；ghidra 0x2B9A1 fd2_step_figani_pose_animation；ghidra 0x27859,0x27874,0x27970,0x27BE2,0x27C35 fd2_execute_special_attack_skill | 保留 | |
 | 堆積擁有者與指標欄位是函式本身和照常執行的 callee 會讀到的堆積指標全域 | ghidra 0x27755-0x27771,0x2780F,0x27F5D fd2_execute_special_attack_skill；ghidra 0x12E5C,0x12E86 fd2_read_tile_attribute_at_pos | 修改 | 原寫「函式讀到的」；`data_fd2_battle_tile_map_ptr` 與 `data_fd2_tile_attribute_table_ptr` 是由 callee 讀的 |
 
-## L14-56 43:8a4220d33a76
+## L14-56 43:42d476e25aac
+
+commit：f8e8814ff
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 規格區塊：受測函式沒有回傳值，四個參數依序是施法者、法術編號、目標數與目標陣列的位址；`buf3` 就是第 4 個參數 | ghidra 0x27700,0x277B5,0x27A43,0x27A9A,0x27FB9-0x27FC8 fd2_execute_special_attack_skill；src src/spell/spellcin.c:1003-1004 fd2_execute_special_attack_skill；repo tools/emu/spec.md | 保留 | |
+| 規格區塊：受測函式沒有回傳值，四個參數依序是施法者、法術編號、目標數與目標陣列的位址；`buf3` 就是第 4 個參數 | ghidra 0x27700,0x277B5,0x27A43,0x27A9A,0x27FB9-0x27FC8 fd2_execute_special_attack_skill；src src/spell/spellcin.c:1004-1005 fd2_execute_special_attack_skill；repo tools/emu/spec.md | 保留 | |
 | 17 個替身都是受測函式直接呼叫的 callee；沒有換掉的只有上面照常執行的五個與堆疊檢查 | ghidra 0x276EC-0x27FC8 fd2_execute_special_attack_skill | 保留 | |
 | 七個堆積擁有者與指標欄位、步數上限 20000000 | ghidra 0x53A45 data_fd2_battle_runtime_char_array_ptr；ghidra 0x53A49 data_fd2_graphics_work_area_ptr；ghidra 0x53A51 data_fd2_battle_tile_map_ptr；ghidra 0x53A55 data_fd2_chapter_battle_setup_ptr；ghidra 0x53A5D data_fd2_battle_scene_tile_gfx_ptr；ghidra 0x53A61 data_fd2_map_sprite_cache；ghidra 0x53A69 data_fd2_tile_attribute_table_ptr；repo tools/emu/spec.md | 保留 | |

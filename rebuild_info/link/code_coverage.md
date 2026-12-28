@@ -35,7 +35,7 @@ Ghidra MCP 的 `find_code_gaps` 對本程式無效：Ghidra 的 LE loader 沒有
 | # | 範圍 | byte | 內容 | 引用者 | 判斷依據 |
 |---|---|---|---|---|---|
 | 1 | 0x10000..0x1000F | 16 | `data_crt_obj1_head_int3_trap_nop_pad`：`CC EB FD` + 13 個 `90` | CRT 版權字串 0x3C9D4 處的指標（fixup，指向 0x10003） | 與 CLIB3S `cstart.obj` 的 BEGTEXT 段逐 byte 相同（該段公開符號 `___begtext` 在偏移 3） |
-| 2 | 0x360FF..0x36106 | 8 | 兩份 4 byte 的初值：`20 20 00 00 20 20 00 00` | `DLL_size`（0x3634D）與 `DLL_load`（0x3648B）以 dword 讀 0x360FF、0x36103（有 fixup） | 音效程式庫支援模組 `DLLLOAD.C` 的資料：兩個函式的區域陣列 `cword` 的初值，原廠以 flat 記憶體模型編譯時放在程式碼段、模組第一個函式之前（見 [`original_compiler.md`](../original_compiler.md#音效程式庫的-dllloadc-模組)） |
+| 2 | 0x360FF..0x36106 | 8 | `data_dllload_dll_size_cword_init_360ff`、`data_dllload_dll_load_cword_init_36103`（各 `char[4]`）：都是 `20 20 00 00` | `DLL_size`（0x3634D）與 `DLL_load`（0x3648B）以 dword 讀 0x360FF、0x36103（有 fixup） | 音效程式庫支援模組 `DLLLOAD.C` 的資料：兩個函式的區域陣列 `cword` 的初值，原廠以 flat 記憶體模型編譯時放在程式碼段、模組第一個函式之前（見 [`original_compiler.md`](../original_compiler.md#音效程式庫的-dllloadc-模組)） |
 | 3 | 0x36CCF | 1 | `data_align_36ccf`：`00` | 無 | 對齊填充 |
 | 4 | 0x375B7..0x375BF | 9 | `data_align_375b7`：全 `00` | 無 | 對齊填充 |
 | 5 | 0x377A1..0x377A3 | 3 | `data_align_377a1`：全 `00` | 無 | 對齊填充 |

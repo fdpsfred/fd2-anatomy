@@ -49,12 +49,14 @@ commit：b8245aa7a
 | 這一段在視窗上方，除了 13 個 byte 以外都是 0；圖的像素都不是 0，看得出寫在哪些位置 | ghidra 0x53A49 data_fd2_graphics_work_area_ptr；src src/include/gfx.h:47-49；run 自寫腳本讀原版 CH02 待命快照：0x3C00 bytes 中 13 個不是 0；data FDOTHER.DAT[5] | 修改 | 原寫這一段是真實的戰場畫面；戰場視窗從工作區 +0x8088 才開始，這一段在它上方，幾乎全是 0。第 0x7D 張的三個案例已改用戰場視窗 |
 | 列距 0x1C8 的案例複製戰場視窗，8 列的 0x2400 bytes、最多 26 列的 0x3C00 bytes；第 0x7D 張的透明像素 32、15、1 個，底下都不是 0 | src src/include/gfx.h:47-49；ghidra 0x4EB6F-0x4EB75 fd2_blit_sprite_scaled_with_skip；run 自寫的 Unicorn 腳本以 func_io.py 的 parse_spec、build_cases 產生案例，在原版快照的映像上執行：三個案例沒有寫入的像素是 32、15、1 個，底下原有的值沒有一個是 0，最後寫到的位置是 0x2C93 | 修改 | 第 0x7D 張的案例原本畫在工作區開頭，透明像素底下大多是 0，誤寫成 0 看不出來；改畫在戰場視窗 |
 
-## L17-17 1:550dbd20e02e
+## L17-17 1:ea01ffde74e6
+
+commit：f8e8814ff
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 欄數是 LOOP 的計數，列數是 rows_remaining 的倒數 | ghidra 0x4EB5B, 0x4EB78, 0x4EB25, 0x4EB84-0x4EB8B fd2_blit_sprite_scaled_with_skip；src src/include/gfx.h:544-547 | 保留 | |
-| 目的寬或高為 0 時取樣的迴圈永遠不會結束，不放進規格 | ghidra 0x4EB35-0x4EB47, 0x4EB54-0x4EB6A fd2_blit_sprite_scaled_with_skip | 修改 | 原寫會跑 2^32 欄或 65536 列；目的寬或高為 0 時累加器從 0 開始、每次加 0，永遠小於來源的寬或高，在畫第一個像素之前就停在取樣迴圈裡 |
+| 目的寬或高為 0、來源的寬或高不是 0 時取樣的迴圈永遠不會結束，不放進規格 | ghidra 0x4EB35-0x4EB47, 0x4EB54-0x4EB6A fd2_blit_sprite_scaled_with_skip | 修改 | 原寫會跑 2^32 欄或 65536 列；目的寬或高為 0 時累加器從 0 開始、每次加 0，永遠小於來源的寬或高（來源的寬或高也是 0 時不成立，例外已寫進條件），在畫第一個像素之前就停在取樣迴圈裡 |
 
 ## L19-19 1:904a1e131fc4
 
