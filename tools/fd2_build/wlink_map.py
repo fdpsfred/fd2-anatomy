@@ -1,7 +1,7 @@
 """The symbol lines of a wlink map: the one reader of every tool that takes names from a map.
 
 A symbol line is  SSSS:OOOOOOOO<flag> <symbol>  with flag ' ' (public), '*' (unreferenced),
-'+' (the linker's own mark) or 's' (static, listed under `option statics`). The symbol is written
+'+' (only referenced locally) or 's' (static, listed under `option statics`). The symbol is written
 in one of two ways:
 
   C way    a single word, the linker name:                 0001:0000159a  fd2_load_resource

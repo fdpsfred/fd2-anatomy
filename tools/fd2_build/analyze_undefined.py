@@ -2,13 +2,14 @@
 """analyze_undefined.py -- classify build_fd2's undefined symbols into an
 actionable worklist, with the referencing .obj for each (home-file hint).
 
-Reads workspace/fd2_build/exe/out/build.out (raw wcc386+wlink output written by
+Reads workspace/fd2_build/exe/out/build.out (raw compiler + wlink output written by
 build_fd2.py). Buckets each distinct undefined symbol:
 
   vendor   -- libc / x87-math / Watcom-startup names (resolve by wiring an
               explicit CRT library into fd2.lnk; NOT a src/ gap)
   data     -- data_fd2_* game globals               -> data missing from src/
   func     -- fd2_* game functions                  -> functions missing from src/
+  crt      -- crt_* / AIL_* names                   -> investigate
   other    -- plain-named game globals/functions     -> investigate
 
 Writes workspace/fd2_build/game_worklist.tsv (non-vendor symbols + referencing objs).

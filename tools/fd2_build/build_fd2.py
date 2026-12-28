@@ -34,7 +34,7 @@ Usage : python tools/fd2_build/build_fd2.py [--timeout 300]
         builds another source tree (the src/ and libs/ of an exported commit) into DIR/out/,
         with the map and without the gate; tools/shared_cache/ runs an exported commit's own
         copy of this script that way, so these four options are a contract across commits.
-Exit  : 0 iff FD2.EXE was produced with 0 undefined symbols and 0 compiler or linker warnings,
+Exit  : 0 iff FD2.EXE was produced with 0 undefined symbols, 0 compiler or linker errors and warnings,
         no public symbol of the map has a C++ name, the game has no data symbol in the code
         object, and the gate passed, else 1.
 """
@@ -74,7 +74,8 @@ import wlink_map  # noqa: E402  (next to this script, also in an exported commit
 # code does. WCC386 calls the IF@D* helpers math.h's intrinsic pragma stands for, unless
 # __NO_MATH_OPS is defined before <math.h>; no file it compiles here uses <math.h>.
 # NO -s: the original binary carries a stack probe (PUSH n / CALL __CHK) in
-# every function prologue; -s would strip them from the rebuild. With a 4KB
+# the prologue of every complete game function its compiler generated (the hand-assembly
+# functions have none); -s would strip them from the rebuild. With a 4KB
 # DGROUP stack whose bottom sits right above game globals, an unprobed
 # overflow silently corrupts state instead of halting cleanly like the
 # original, so stack checking stays ON to match vendor behavior.
@@ -172,7 +173,8 @@ REFERENCES = ("AIL_startup", "sqrt")
 # Object-stem naming = leaf filename stem minus underscores, first 8 chars,
 # collision -> trailing digit. One curated exception: life/main.c -> lifemain
 # (the rule would give `main`; lifemain is domain-qualified and avoids confusion
-# with the C entry symbol). main module is linked first (determines module name).
+# with the C entry symbol). The main module is compiled and linked first; the module name in
+# the LE header comes from the output file's name, not from it.
 OBJ_OVERRIDE = {"life/main.c": "lifemain"}
 MAIN_OBJ = "lifemain"
 
@@ -342,13 +344,14 @@ def report_code_object_data(mp):
 def build(exe_dir=EXE_DIR, extra_cf="", extra_objs=(), with_map=False, timeout=300,
           gate=True, src=None, libs=None):
     """Compile src/ and link exe_dir/out/FD2.EXE; 0 iff it was produced with 0 undefined
-    symbols and 0 warnings, no public symbol of the map (when there is one) has a C++ name, no
+    symbols, 0 errors and 0 warnings, no public symbol of the map (when there is one) has a C++ name, no
     module compiled from src/ has a data symbol in the code object, and the asm_align gate passed. The production build is build(EXE_DIR). A variant
     gets its own exe_dir, extra_cf appended to both compilers' flags (tools/timing/'s portable C build), and
     extra_objs: .obj files it already placed in the root of exe_dir, linked after the src objects
     (tools/wgd/blockcov.py's block-coverage build).
     gate: True = the asm_align gate with the judge's files in tests/asm_align/ (forces the map);
-    a (functions, records) pair = the gate with those files; False = no gate, only for a build
+    a (functions, records) or (functions, records, no-return list) tuple = the gate with those
+    files; False = no gate, only for a build
     whose code is by design not the program compared (-ep instrumentation, a modified src copy,
     a mainline commit rebuilt for the shared cache: it passed the gate when it was merged).
     src, libs: the source tree and the vendor library tree; None = the module's SRC / LIBS as

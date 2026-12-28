@@ -1,10 +1,10 @@
-"""Tests of the map symbol-line reader (wlink_map.py) and of the build's check that only static
-symbols have a C++ name. No DOSBox-X needed.
+"""Tests of the map symbol-line reader (wlink_map.py) and of the build's two checks: only static
+symbols have a C++ name, and the game has no data symbol in the code object. No DOSBox-X needed.
 
     python tools/fd2_build/test_wlink_map.py
 
 The C++ lines below are copied from maps wlink 9.5a wrote for src/ compiled with WPP386 9.5a
-(the build's flags without -ms, `option map`, `option statics`): CXX_STATIC with every header
+(the flat memory model, `option map`, `option statics`): CXX_STATIC with every header
 inside extern "C" (the only C++ names left are statics), CXX_PUBLIC without extern "C".
 """
 import sys
