@@ -34,7 +34,7 @@ fd2_find_equipped_item_by_kind（0x1B83D）的第 2 個參數只被測試是否�
 
 ### 3. 迷你狀態面板的畫面位置：`PIXEL_ADDR(0, SCREEN_PITCH, x, y)`
 
-fd2_flash_char_hit_sprite（0x2A289）依目標的 `team`（0x2A2A7 讀 `runtime_char` +0x06）選面板位移：`TEAM_ENEMY`（0）時 0x2A2B0 `MOV EAX,0xc080`，否則 0x2A2B7 `MOV EAX,0x5ab`；第 25 章（0x2A2BC 比 0x18）而且角色索引是 0x11（0x2A2C5）時 0x2A2CC 再改成 0xC080。0x2A2D5 推入的列距是 0x140（`SCREEN_PITCH`），0x2A2DA 把位移加到第 1 個參數（目的緩衝區）上，成為 fd2_render_mini_char_status_panel 的第 1 個參數。所以位移是 320 寬緩衝區中的像素位置，依 src_conventions「畫面位址」寫成 `PIXEL_ADDR(0, SCREEN_PITCH, x, y)`（基底是參數，位移寫成以 0 為基底的像素位址，沿用 object2_00053a49.md 的寫法）：
+fd2_render_mini_char_status_panel_by_team（0x2A289）依目標的 `team`（0x2A2A7 讀 `runtime_char` +0x06）選面板位移：`TEAM_ENEMY`（0）時 0x2A2B0 `MOV EAX,0xc080`，否則 0x2A2B7 `MOV EAX,0x5ab`；第 25 章（0x2A2BC 比 0x18）而且角色索引是 0x11（0x2A2C5）時 0x2A2CC 再改成 0xC080。0x2A2D5 推入的列距是 0x140（`SCREEN_PITCH`），0x2A2DA 把位移加到第 1 個參數（目的緩衝區）上，成為 fd2_render_mini_char_status_panel 的第 1 個參數。所以位移是 320 寬緩衝區中的像素位置，依 src_conventions「畫面位址」寫成 `PIXEL_ADDR(0, SCREEN_PITCH, x, y)`（基底是參數，位移寫成以 0 為基底的像素位址，沿用 object2_00053a49.md 的寫法）：
 
 | 值 | 寫法 | 畫面位置 |
 | --- | --- | --- |
@@ -81,7 +81,7 @@ followups.tsv 沒有任何一則。
   - I:00022c23:0：法術 0x19 行動術（`REACTIVATE`），fd2_execute_reactivate_spell_id_25（0x22C23）。
   - I:0001c7c6:1、I:0001c7d0:1：fd2_calc_magic_damage 0x1C7C6 `CMP [ESP+0x88],0x9`／`JLE` 與 0x1C7D0 `CMP [ESP+0x88],0xd`／`JGE`（都是有號跳躍）：法術編號大於 0x09（咒殺術）而且小於 0x0D（治療術），也就是 0x0A 碎岩術、0x0B 地震術、0x0C 裂地術，才呼叫 0x1F183 fd2_check_char_is_flying 判定目標是不是飛行單位。原版的兩個比較值就是 9 與 0xD，名稱沿用法術編號時要保持值與 `>`／`<` 的形式，並依 src_conventions 加 `(int)` 轉型（有號跳躍）。
 - **第 36 張（逐函式改寫）**：
-  - src/battle/battle.c fd2_flash_char_hit_sprite 標頭註解的「Chapter 24 / char 0x11 (Sumeti)」：0x2A2BC 比較的章節編號 0x18 是第 25 章（`CH25`），0x2A2C5 比較的 0x11 是 `runtime_char` 陣列的角色槽，不是角色編號（assets/proper_nouns.md 也把「Sumeti」列為待修正寫法）。另外 team 為 0 是 `TEAM_ENEMY`，註解的「enemy→lower, ally→upper」中 upper 是所有非 0 隊伍（0x2A2AC-0x2A2B7）。
+  - src/battle/battle.c fd2_render_mini_char_status_panel_by_team 標頭註解的「Chapter 24 / char 0x11 (Sumeti)」：0x2A2BC 比較的章節編號 0x18 是第 25 章（`CH25`），0x2A2C5 比較的 0x11 是 `runtime_char` 陣列的角色槽，不是角色編號（assets/proper_nouns.md 也把「Sumeti」列為待修正寫法）。另外 team 為 0 是 `TEAM_ENEMY`，註解的「enemy→lower, ally→upper」中 upper 是所有非 0 隊伍（0x2A2AC-0x2A2B7）。
   - src/spell/spell.c fd2_cast_spell_11_ap_boost 的註解「cost-table index 0x12 (not 0x11 -- intentional cost-table mapping)」：0x12 是傳給 fd2_deduct_caster_mp 的法術編號（查 `spell_effect` 表的 `mp_cost`），沒有證據說明是刻意的；asm 只能確定第 0x11、0x12 項的 `mp_cost` 都是 5，所以結果相同（0x226FE、表 0x61A74／0x61A7B）。
   - src/spell/spelleff.c fd2_cast_status_cure_spell 標頭註解「heal +10 HP」改成基礎量 `STATUS_CURE_HEAL_BASE`、公式量恆為 9、治療後 HP 不超過上限（0x22B8C、0x1C947-0x1C980、0x1C988-0x1C98D）。
 - **第 39 張（知識庫翻新）**：解除狀態的法術與道具（解毒術、袪麻術及對應道具）成功時的治療公式量恆為 9（治療後 HP 不超過 HP 上限，0x1C988-0x1C98D），附加狀態成功時的傷害公式量恆為 9（傷害後 HP 不低於 0，0x1C899-0x1C89D），所以實際增減的 HP 可能少於 9（0x22B8C、0x22DD0、0x1C850-0x1C891、0x1C947-0x1C980）；知識庫若寫成 10 或沒有寫，依此修正。
@@ -131,7 +131,7 @@ enum equip_class {
 ### 3. src/battle/battle.c
 
 - 第 325 行（fd2_calculate_combat_hit_outcome）：`weapon_slot = fd2_find_equipped_item_by_kind(attacker_idx, 0);` → `weapon_slot = fd2_find_equipped_item_by_kind(attacker_idx, EQUIP_CLASS_WEAPON);`
-- 第 427 行（fd2_flash_char_hit_sprite）：`screen_off = 0xC080;` → `screen_off = PIXEL_ADDR(0, SCREEN_PITCH, 0, 154);`
+- 第 427 行（fd2_render_mini_char_status_panel_by_team）：`screen_off = 0xC080;` → `screen_off = PIXEL_ADDR(0, SCREEN_PITCH, 0, 154);`
 - 第 429 行：`screen_off = 0x05AB;` → `screen_off = PIXEL_ADDR(0, SCREEN_PITCH, 171, 4);`
 - 第 433 行：`screen_off = 0xC080;` → `screen_off = PIXEL_ADDR(0, SCREEN_PITCH, 0, 154);`（第 431-432 行的 `0x18`、`0x11` 不改）
 - 第 736 行（fd2_check_can_counter_attack）：`weapon_slot = fd2_find_equipped_item_by_kind(defender_idx, 0);` → `weapon_slot = fd2_find_equipped_item_by_kind(defender_idx, EQUIP_CLASS_WEAPON);`
@@ -172,7 +172,7 @@ Ghidra 的 `enum equip_class` 與 `enum status_effect_rule` 新增的兩個成�
 | param:fd2_find_equipped_item_by_kind#1 | 0x0 | 7 | EQUIP_CLASS_WEAPON | 0001b87a-0001b888, 0001b88a-0001b897, 00014288, 00018dce, 0001df1e, 0001e889, 0001e9a1, 0001f14d, 0002a026 | 裝備類別：0 找武器類（編號小於 EQUIP_CLASS_ARMOR_FIRST_ITEM 的已裝備格） |
 | param:fd2_calc_magic_damage#1 | 0x9 | 2 | - | 0001c7c6-0001c7ce, 000214e7-000214ed | → consts_spell_id 法術編號 0x09 咒殺術：0x214E7 是傳給 fd2_calc_magic_damage 的法術編號，0x1C7C6 是函式內飛行單位判定範圍的下界（不含，有號 JLE） |
 | param:fd2_deduct_caster_mp#1 | 0x12 | 2 | - | 000226fe-00022704, 00022843-00022849 | → consts_spell_id 法術編號 0x12 魔鎧術；0x226FE 在法術 0x11 的處理函式中，照原版寫魔鎧術（見交出的事項） |
-| param:fd2_flash_char_hit_sprite#0 | 0xc080 | 2 | PIXEL_ADDR(0, SCREEN_PITCH, 0, 154) | 0002a2a7-0002a2b5, 0002a2bc-0002a2cc, 0002a2d1-0002a2df | 迷你狀態面板在 320 寬緩衝區的位置 (0,154)：敵方單位與第 25 章角色槽 0x11 |
+| param:fd2_render_mini_char_status_panel_by_team#0 | 0xc080 | 2 | PIXEL_ADDR(0, SCREEN_PITCH, 0, 154) | 0002a2a7-0002a2b5, 0002a2bc-0002a2cc, 0002a2d1-0002a2df | 迷你狀態面板在 320 寬緩衝區的位置 (0,154)：敵方單位與第 25 章角色槽 0x11 |
 | param:fd2_apply_damage_and_award_xp#1 | 0xa | 1 | STATUS_INFLICT_DAMAGE_BASE | 00022dcb-00022dd6, 0001c850-0001c891, 0001c899-0001c89d | 附加狀態成功時的基礎傷害，公式量恆為 9（傷害後 HP 不低於 0） |
 | param:fd2_apply_hp_heal_and_award_xp#1 | 0xa | 1 | STATUS_CURE_HEAL_BASE | 00022b88-00022b92, 0001c947-0001c980, 0001c988-0001c98d | 解除狀態時的基礎治療量，公式量恆為 9（治療後 HP 不超過 HP 上限） |
 | param:fd2_calc_magic_damage#1 | 0xd | 1 | - | 0001c7d0-0001c7d8 | → consts_spell_id 法術編號 0x0D 治療術：fd2_calc_magic_damage 飛行單位判定範圍的上界（不含，有號 JGE） |
@@ -181,7 +181,7 @@ Ghidra 的 `enum equip_class` 與 `enum status_effect_rule` 新增的兩個成�
 | param:fd2_deduct_caster_mp#1 | 0x13 | 1 | - | 00022974-0002297a | → consts_spell_id 法術編號 0x13 風行術 |
 | param:fd2_deduct_caster_mp#1 | 0x17 | 1 | - | 000221a5-000221ab | → consts_spell_id 法術編號 0x17 傳送術 |
 | param:fd2_deduct_caster_mp#1 | 0x19 | 1 | - | 00022c23-00022c29 | → consts_spell_id 法術編號 0x19 行動術 |
-| param:fd2_flash_char_hit_sprite#0 | 0x5ab | 1 | PIXEL_ADDR(0, SCREEN_PITCH, 171, 4) | 0002a2ac-0002a2b7, 0002a2d1-0002a2df | 迷你狀態面板在 320 寬緩衝區的位置 (171,4)：非敵方單位 |
+| param:fd2_render_mini_char_status_panel_by_team#0 | 0x5ab | 1 | PIXEL_ADDR(0, SCREEN_PITCH, 171, 4) | 0002a2ac-0002a2b7, 0002a2d1-0002a2df | 迷你狀態面板在 320 寬緩衝區的位置 (171,4)：非敵方單位 |
 
 ## 個別決定
 

@@ -13,7 +13,7 @@
 | 0002884c-00028869 | src/anim/anicine.c:259-261 | 行為相同 | FIGANI.DAT（0x52388）、舊緩衝區 0、編號 form_id × 3（`SHL 2`、`SUB`）：待機姿勢表 |
 | 0002886d-0002887e | src/anim/anicine.c:262-264 | 行為相同 | 同一個乘積 `INC EBX` 後是 form_id × 3 + 1：攻擊姿勢表，回傳存進 ESI |
 | 00028880-0002889c | src/anim/anicine.c:265-270 | 行為相同 | fd2_play_palette_fade_to_black（0x1F882）；BG.DAT（0x52381）以舊緩衝區 [0x54107]（入口已寫 0，不釋放）與 terrain 載入，寫回 0x54107 |
-| 000288a1-000288ae | src/anim/anicine.c:272 | 行為相同 | fd2_flash_char_hit_sprite（0x2A289）參數 backdrop、char_idx |
+| 000288a1-000288ae | src/anim/anicine.c:272 | 行為相同 | fd2_render_mini_char_status_panel_by_team（0x2A289）參數 backdrop、char_idx |
 | 000288b1-000288cb | src/anim/anicine.c:273-274 | 行為相同 | fd2_rle_blit_sprite（0x4E63D）參數 [0x54107]、0、0x32、backdrop、0x140、−1；狀態面板先畫、背景圖後畫，次序相同 |
 | 000288ce-000288d7 | src/anim/anicine.c:275 | 行為相同 | fd2_load_figani_sfx_bank（0x2BC9A）參數 attack_sheet，回傳寫 0x54117 |
 | 000288dc-000288f8 | src/anim/anicine.c:276-277 | 行為相同 | fd2_play_char_intro_slide_in_anim（0x29164）七個參數：char_idx、1（不畫另一方單位）、idle_sheet、idle_sheet、workbuf、backdrop、platform；該函式只有水平滑入與由暗轉亮，沒有縮放，第 7 個參數是畫面右側單位腳下的地形底座 |

@@ -148,9 +148,9 @@ S:0002974a:W	local_var	框架 −0x44（int32）：防守方 HP 的計算值	000
 S:00029752:R	local_var	框架 −0x44（int32）：防守方 HP 的計算值	00029752,0002975a	agent	低 16 bit 寫回防守方紀錄	
 S:00029756:R	local_var	框架 −0x48：防守方 `runtime_char` 紀錄位址	00029756,0002975a	agent	+0x54 得 −0x48	
 M:0002975a:W	struct_field	`runtime_char.hp_current`	00029752,00029756,0002975a	agent	EDX 是防守方紀錄位址 【中性寫法】`runtime_char` +0x40 `hp_current`（uint16）：防守方目前 HP，寫入計算值的低 16 bit	
-I:0002975e:1	plain_value	與 0 比較：`data_fd2_battle_scripted_cinematic_mode_or_terrain_idx` 為 0 時才呼叫 fd2_flash_char_hit_sprite	0002975e,00029765	agent	非 0 時跳過	
-S:00029767:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：防守方索引	00029767,00029775	agent	+0xA4 得入口 +8；成為 fd2_flash_char_hit_sprite 的第 2 個參數（單位編號）	
-S:0002976e:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：320×200 畫面複本位址	0002976e,00029775	agent	已 PUSH 1 個 dword，+0xB8 − 4 得入口 +0x18；成為 fd2_flash_char_hit_sprite 的第 1 個參數（列距 0x140 的目的緩衝區）	
+I:0002975e:1	plain_value	與 0 比較：`data_fd2_battle_scripted_cinematic_mode_or_terrain_idx` 為 0 時才呼叫 fd2_render_mini_char_status_panel_by_team	0002975e,00029765	agent	非 0 時跳過	
+S:00029767:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：防守方索引	00029767,00029775	agent	+0xA4 得入口 +8；成為 fd2_render_mini_char_status_panel_by_team 的第 2 個參數（單位編號）	
+S:0002976e:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：320×200 畫面複本位址	0002976e,00029775	agent	已 PUSH 1 個 dword，+0xB8 − 4 得入口 +0x18；成為 fd2_render_mini_char_status_panel_by_team 的第 1 個參數（列距 0x140 的目的緩衝區）	
 I:0002977d:1	plain_value	與 0 比較：未命中旗標為假（命中）	0002977d,00029782	agent	命中時設定震動與命中色	
 S:0002977d:R	local_array_elem	命中結果區塊 +0x0（框架 −0x84，dword）：未命中旗標	0002977d	agent	+0x18 得 −0x84	
 I:00029784:1	named_const	`5`	00029784,0002980f,00029a4a,00029a21-00029a25	agent	ESI 當震動表索引，每個子畫格減 1 到 0；值等於表元素數 6 減 1 【中性寫法】震動索引的起始值 5：震動位移表（6 項）的最後一個索引；src/ 寫成字面值 5，沒有具名常數	

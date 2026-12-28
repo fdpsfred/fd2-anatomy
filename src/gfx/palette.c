@@ -311,7 +311,7 @@ void fd2_update_palette_cycle_anim(void)
  * wrapped or was reset at midnight). A step latches the current tick.
  * Fast phase (data_fd2_graphics_walk_anim_phase): steps
  * on every call.
- * Both phases count 0..CHAPTER_PALETTE_ANIM_PHASE_COUNT-1 and wrap.
+ * Both phases count 0..MAP_ANIM_PHASE_COUNT-1 and wrap.
  * ---------------------------------------------------------------- */
 void fd2_tick_map_anim_phases(void)
 {
@@ -323,14 +323,14 @@ void fd2_tick_map_anim_phases(void)
         (int)(int16)BIOS_TICK_WORD -
             (int)data_fd2_graphics_ambient_anim_tick_latch < 0) {
         data_fd2_graphics_ambient_anim_phase++;
-        if (data_fd2_graphics_ambient_anim_phase == CHAPTER_PALETTE_ANIM_PHASE_COUNT) {
+        if (data_fd2_graphics_ambient_anim_phase == MAP_ANIM_PHASE_COUNT) {
             data_fd2_graphics_ambient_anim_phase = 0;
         }
         data_fd2_graphics_ambient_anim_tick_latch =
             (uint32)(int)(int16)BIOS_TICK_WORD;
     }
     data_fd2_graphics_walk_anim_phase++;
-    if (data_fd2_graphics_walk_anim_phase == CHAPTER_PALETTE_ANIM_PHASE_COUNT) {
+    if (data_fd2_graphics_walk_anim_phase == MAP_ANIM_PHASE_COUNT) {
         data_fd2_graphics_walk_anim_phase = 0;
     }
 }

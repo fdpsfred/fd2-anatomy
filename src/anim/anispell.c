@@ -115,7 +115,7 @@ void fd2_play_ani_file_animation_sequence(uint32 /* enum ani_animation */ anim_i
  *      frame. The old picture leaves to the right, the layers follow it.
  *   2. The scene of the unit: workspace and backdrop buffer are cleared,
  *      background is drawn in the backdrop buffer at row 0x32, then the
- *      mini status panel of the unit (fd2_flash_char_hit_sprite); the
+ *      mini status panel of the unit (fd2_render_mini_char_status_panel_by_team); the
  *      buffer is copied to the left half of the workspace and the first
  *      pose of the unit is drawn over it, in its own colours.
  *   3. 10 frames: the same window movement with the layers drawn in the
@@ -162,7 +162,7 @@ void fd2_animate_bg_scroll_right_transition(uint32 char_idx,
     memset((void *)workspace, 0, COMPOSITE_AREA_SIZE);
     memset((void *)backdrop, 0, SCREEN_SIZE);
     fd2_rle_blit_sprite(background, 0, 0x32, backdrop, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-    fd2_flash_char_hit_sprite(backdrop, char_idx);
+    fd2_render_mini_char_status_panel_by_team(backdrop, char_idx);
     fd2_blit_rectangle(workspace, COMPOSITE_AREA_PITCH, backdrop, SCREEN_PITCH,
                        SCREEN_WIDTH, SCREEN_HEIGHT);
     fd2_blit_indexed_sprite(char_sheet, 0, workspace, COMPOSITE_AREA_PITCH,
@@ -197,7 +197,7 @@ void fd2_animate_bg_scroll_right_transition(uint32 char_idx,
  *   2. The scene of the unit: workspace and backdrop are cleared,
  *      background is drawn in backdrop at row 0x32, then the terrain
  *      platform at (0xA4, 0x9D) and the mini status panel of the unit
- *      (fd2_flash_char_hit_sprite); backdrop is copied to the right half
+ *      (fd2_render_mini_char_status_panel_by_team); backdrop is copied to the right half
  *      of the workspace and the first pose of the unit is drawn over it,
  *      in its own colours.
  *   3. 10 frames: the window moves from column 32 to column 320 with the
@@ -254,7 +254,7 @@ void fd2_animate_bg_scroll_left_transition(uint32 char_idx,
     memset((void *)backdrop, 0, SCREEN_SIZE);
     fd2_rle_blit_sprite(background, 0, 0x32, backdrop, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
     fd2_rle_blit_sprite(platform, 0xA4, 0x9D, backdrop, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-    fd2_flash_char_hit_sprite(backdrop, char_idx);
+    fd2_render_mini_char_status_panel_by_team(backdrop, char_idx);
     fd2_blit_rectangle(workspace + SCREEN_WIDTH, COMPOSITE_AREA_PITCH, backdrop, SCREEN_PITCH,
                        SCREEN_WIDTH, SCREEN_HEIGHT);
     fd2_blit_indexed_sprite(char_sheet, 0, workspace + SCREEN_WIDTH, COMPOSITE_AREA_PITCH,
@@ -704,8 +704,8 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
     backdrop = (uint32)malloc(SCREEN_SIZE);
     composite = (uint32)malloc(COMPOSITE_AREA_PITCH * 270);
     memset((void *)backdrop, 0, SCREEN_SIZE);
-    fd2_flash_char_hit_sprite(backdrop, caster_idx);
-    fd2_flash_char_hit_sprite(backdrop, (uint32)((uint8 *)target_ids)[0]);
+    fd2_render_mini_char_status_panel_by_team(backdrop, caster_idx);
+    fd2_render_mini_char_status_panel_by_team(backdrop, (uint32)((uint8 *)target_ids)[0]);
     fd2_rle_blit_sprite(bg_image, 0, 0x32, backdrop, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
 
     /* Pose sheets, SFX bank and effect sprites. The form id is read through
@@ -854,7 +854,7 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
                     if (steps >= hits) {
                         unit->hp_current = (uint16)(hp_before -
                             (hp_before - hp_after) * hits / steps);
-                        fd2_flash_char_hit_sprite(backdrop, (uint32)((uint8 *)target_ids)[target]);
+                        fd2_render_mini_char_status_panel_by_team(backdrop, (uint32)((uint8 *)target_ids)[target]);
                         hits++;
                     }
                     shake_step = 0;
@@ -878,7 +878,7 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
                                             (anim_sheet *)target_sheets[target], composite,
                                             backdrop, (anim_sheet *)target_sheets[target + 1],
                                             spell_id);
-            fd2_flash_char_hit_sprite(backdrop, (uint32)((uint8 *)target_ids)[target + 1]);
+            fd2_render_mini_char_status_panel_by_team(backdrop, (uint32)((uint8 *)target_ids)[target + 1]);
         }
     }
 

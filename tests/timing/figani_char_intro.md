@@ -17,7 +17,7 @@
 | `malloc` | 回傳測試緩衝區 0 | 0x287E4、0x287F9、0x289D8 的背景、工作緩衝區與戰場工作區，三次得到同一塊也不影響路徑：只有背景交給照常執行的 `memset`，它的長度固定、不看內容 |
 | `free` | 無 | 與上一列成對 |
 | `fd2_load_dat_resource` | 回傳測試緩衝區 1 | 檔案 I/O。每次載入都得到攻擊姿勢表；地形底座、待機表與背景圖的指標只交給不執行的函式，戰場圖塊組的指標只存進全域 |
-| `fd2_flash_char_hit_sprite`、`fd2_play_char_intro_slide_in_anim`、`fd2_rle_blit_sprite`、`fd2_blit_indexed_sprite`、`fd2_blit_rectangle`、`fd2_composite_battle_frame` | 無 | 只畫圖，回傳值不被使用，畫出的內容也不影響路徑 |
+| `fd2_render_mini_char_status_panel_by_team`、`fd2_play_char_intro_slide_in_anim`、`fd2_rle_blit_sprite`、`fd2_blit_indexed_sprite`、`fd2_blit_rectangle`、`fd2_composite_battle_frame` | 無 | 只畫圖，回傳值不被使用，畫出的內容也不影響路徑 |
 | `fd2_play_palette_fade_to_black`、`fd2_play_palette_fade_in`、`fd2_play_sfx_with_handle` | 無 | 寫 DAC 與音效驅動，回傳值不被使用，不影響路徑 |
 | `fd2_get_inventory_slot_item_id` | 回傳 0x4F | 呼叫者的 0x15083 取要使用的道具；0x4F 是唯一 `cast_range`（0x1F）不小於 0x10 的道具 |
 | `fd2_scan_chars_along_line_with_team_filter` | 回傳 4 | 呼叫者的目標數，存進 `EDI`（0x1511C） |
@@ -39,7 +39,7 @@ marker delay
 stub malloc eax=buf0
 stub free
 stub fd2_load_dat_resource eax=buf1
-stub fd2_flash_char_hit_sprite
+stub fd2_render_mini_char_status_panel_by_team
 stub fd2_play_char_intro_slide_in_anim
 stub fd2_rle_blit_sprite
 stub fd2_blit_indexed_sprite

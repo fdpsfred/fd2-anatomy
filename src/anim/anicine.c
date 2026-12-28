@@ -232,7 +232,7 @@ void fd2_play_figani_char_intro_animation(uint32 char_idx)
             (uint32)data_fd2_battle_combat_cinematic_main_bg_buf_ptr,
             terrain);
 
-    fd2_flash_char_hit_sprite((uint32)backdrop, char_idx);
+    fd2_render_mini_char_status_panel_by_team((uint32)backdrop, char_idx);
     fd2_rle_blit_sprite((uint32)data_fd2_battle_combat_cinematic_main_bg_buf_ptr,
                         0, 0x32, (uint32)backdrop, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
     data_fd2_audio_figani_sfx_bank_buf_ptr = fd2_load_figani_sfx_bank(attack_sheet);
@@ -457,7 +457,7 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
             (uint32)data_fd2_battle_combat_cinematic_main_bg_buf_ptr,
             spotlight_terrain));
     if (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx == 0) {
-        fd2_flash_char_hit_sprite((uint32)backdrop, attacker_idx);
+        fd2_render_mini_char_status_panel_by_team((uint32)backdrop, attacker_idx);
     }
     if ((fd2_check_can_counter_attack(attacker_idx, defender_idx) == 1) ||
         (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx != 0)) {
@@ -471,7 +471,7 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
             (uint32)data_fd2_battle_combat_cinematic_main_bg_buf_ptr,
             0, 0x32, (uint32)backdrop, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
         if (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx == 0) {
-            fd2_flash_char_hit_sprite((uint32)backdrop, defender_idx);
+            fd2_render_mini_char_status_panel_by_team((uint32)backdrop, defender_idx);
         }
     } else {
         data_fd2_battle_combat_cinematic_attacker_bg_buf_ptr = 0;
@@ -741,7 +741,7 @@ void fd2_blit_indexed_sprite(uint32 sheet_ptr, uint32 frame_idx, uint32 dst_buf,
  *      far in this strike; the defender's hp_current becomes
  *      hp_before - hits * damage_value / hit poses (signed, at least 0);
  *      outside scripted mode the defender's mini status panel is redrawn in
- *      the backdrop (fd2_flash_char_hit_sprite); on a hit (miss_flag 0) the
+ *      the backdrop (fd2_render_mini_char_status_panel_by_team); on a hit (miss_flag 0) the
  *      shake restarts and the defender is drawn as a
  *      HIT_FLASH_SILHOUETTE_COLOR silhouette for one sub-frame.
  *      A frame's SFX is started when sfx_index is non-zero; a hit pose that
@@ -920,7 +920,7 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
                 }
                 defender->hp_current = (uint16)defender_hp;
                 if (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx == 0) {
-                    fd2_flash_char_hit_sprite(backdrop, defender_idx);
+                    fd2_render_mini_char_status_panel_by_team(backdrop, defender_idx);
                 }
                 if (outcome.miss_flag == 0) {
                     shake_step = 5;
@@ -1069,7 +1069,7 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
  * Args (cdecl, 8x on stack; void return, the caller pops them):
  *   caster_idx    -- runtime_char index of the caster: its team picks the
  *                    draw order, and it is passed to fd2_deduct_caster_mp
- *                    and fd2_flash_char_hit_sprite
+ *                    and fd2_render_mini_char_status_panel_by_team
  *   spell_id      -- spell id (enum spell_id); selects the tint ramp, the
  *                    pose SFX, the tinted backdrop and platform, and
  *                    whether the target sheet is drawn, and indexes the
@@ -1167,7 +1167,7 @@ void fd2_play_figani_animation_loop(uint32 caster_idx, uint32 spell_id,
 
         if (pose_entry->kind == ANIM_FRAME_KIND_IMPACT) {
             fd2_deduct_caster_mp(caster_idx, spell_id);
-            fd2_flash_char_hit_sprite(dst_buf, caster_idx);
+            fd2_render_mini_char_status_panel_by_team(dst_buf, caster_idx);
             if (((int32)spell_id < (int)SPELL_STONE_BREAK)
                 || ((int32)spell_id >= (int)SPELL_SERAPH)) {
                 palette_write_countdown = 6;

@@ -74,7 +74,7 @@ stub sin eax=0
 stub fd2_calc_magic_damage eax=0
 stub fd2_execute_summon_spell_cast
 stub fd2_execute_special_attack_skill
-stub fd2_flash_char_hit_sprite
+stub fd2_render_mini_char_status_panel_by_team
 stub fd2_rle_blit_sprite
 stub fd2_rle_blit_with_palette_remap
 stub fd2_blit_rectangle

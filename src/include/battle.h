@@ -348,7 +348,7 @@ int fd2_apply_damage_and_award_xp(uint32 target_idx, uint32 base_damage);
 int fd2_apply_mp_heal_and_award_xp(uint32 target_idx, int base_heal);
 void fd2_compute_combat_panel_screen_pos(combat_panel_pos *out_pos, uint32 char_idx);
 void fd2_calculate_combat_hit_outcome(uint32 attacker_idx, uint32 defender_idx, combat_hit_outcome *outcome);
-void fd2_flash_char_hit_sprite(uint32 workspace_buf, uint32 char_unit_id);
+void fd2_render_mini_char_status_panel_by_team(uint32 workspace_buf, uint32 char_unit_id);
 int fd2_calc_magic_damage(uint32 target_idx, uint32 spell_id);
 void fd2_recompute_runtime_char_total_stats(uint32 slot_idx);
 void fd2_recalculate_combat_stats(uint32 char_idx);

@@ -604,7 +604,7 @@ void fd2_calculate_combat_hit_outcome(uint32 attacker_idx,
 }
 
 /* ----------------------------------------------------------------
- * fd2_flash_char_hit_sprite @ 0x2A289
+ * fd2_render_mini_char_status_panel_by_team @ 0x2A289
  *
  * Paint the mini status panel of one unit into a 320-pitch (SCREEN_PITCH)
  * buffer through fd2_render_mini_char_status_panel; the combat and spell
@@ -628,7 +628,7 @@ void fd2_calculate_combat_hit_outcome(uint32 attacker_idx,
  * The binary's __CHK(0x10) stack-probe prologue is compiler-generated and
  * omitted here.
  * ---------------------------------------------------------------- */
-void fd2_flash_char_hit_sprite(uint32 workspace_buf,
+void fd2_render_mini_char_status_panel_by_team(uint32 workspace_buf,
                                 uint32 char_unit_id)
 {
     uint32 screen_off;

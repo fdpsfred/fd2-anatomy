@@ -19,7 +19,7 @@
   - `free`（0x2775B、0x27769、0x27777、0x27E61、0x27E87-0x27F1A 的 11 次、0x27F43）：配置區的區塊不是 Watcom 堆積的區塊。釋放的對象與順序由替身呼叫的比對涵蓋（含原版重複釋放的 `caster_bg`）。
   - fd2_load_dat_resource（0x2788B、0x278A9、0x278C5、0x278FD、0x27917、0x27931、0x279F5、0x27A14、0x27A81、0x27F7A）：`dat`，從 `fd2_game_files/` 取出真實資源；這是待補第 2 層登記的那個 callee。
   - fd2_load_figani_sfx_bank（0x27A24）：讀 FDOTHER 的音效庫。不寫 `eax=`，回傳值是呼叫時的 EAX（剛載入的 `cast_sheet`），兩邊相同；之後只當 fd2_play_sfx_with_handle 的參數與 0x27F34 的非 0 判斷、`free` 的對象。
-  - fd2_flash_char_hit_sprite（0x2797A、0x279C4、0x27D6A）：把狀態小面板畫進 `screen_buf`。
+  - fd2_render_mini_char_status_panel_by_team（0x2797A、0x279C4、0x27D6A）：把狀態小面板畫進 `screen_buf`。
   - fd2_rle_blit_sprite（0x27999、0x279B0）、fd2_blit_rectangle（0x27B7D、0x27DB7、0x27E2B）、fd2_blit_indexed_sprite（0x27E09）：畫面複製與繪製。
   - fd2_animate_bg_scroll_right_transition（0x27BC1）、fd2_play_char_intro_slide_in_anim（0x27ADA）、fd2_play_figani_animation_loop（0x27B11）：過場動畫。
   - fd2_play_palette_fade_to_black（0x27A31、0x27F96）、fd2_play_palette_fade_in（0x27FB9）：調色盤淡出淡入。
@@ -53,7 +53,7 @@ stub malloc alloc
 stub free
 stub fd2_load_dat_resource dat
 stub fd2_load_figani_sfx_bank
-stub fd2_flash_char_hit_sprite
+stub fd2_render_mini_char_status_panel_by_team
 stub fd2_rle_blit_sprite
 stub fd2_blit_rectangle
 stub fd2_blit_indexed_sprite

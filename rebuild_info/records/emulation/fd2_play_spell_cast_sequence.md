@@ -22,7 +22,7 @@
 | malloc、free | 0x2A94E、0x2A964、0x2B56E；0x2A840-0x2A85C、0x2B4E5-0x2B561 | 替身配置新的區塊；內容只給繪圖函式 |
 | fd2_load_dat_resource | 0x2A91C、0x2A93A、0x2A9EE、0x2AA0D、0x2AA38、0x2AA54、0x2AA9D、0x2AAE0、0x2B592 | 以真實遊戲檔的同一筆資源代替檔案 I/O |
 | fd2_execute_summon_spell_cast、fd2_execute_special_attack_skill | 0x2A7CE、0x2A7FB | 有自己的規格；這裡只比轉交的參數與之後直接返回 |
-| fd2_flash_char_hit_sprite、fd2_rle_blit_sprite、fd2_rle_blit_with_palette_remap、fd2_blit_rectangle、fd2_blit_indexed_sprite | 0x2A986、0x2A9AF、0x2AB8E、0x2AB6C、0x2B371 等 | 只畫進工作區或 VGA 畫面 |
+| fd2_render_mini_char_status_panel_by_team、fd2_rle_blit_sprite、fd2_rle_blit_with_palette_remap、fd2_blit_rectangle、fd2_blit_indexed_sprite | 0x2A986、0x2A9AF、0x2AB8E、0x2AB6C、0x2B371 等 | 只畫進工作區或 VGA 畫面 |
 | fd2_play_char_intro_slide_in_anim、fd2_play_figani_animation_loop | 0x2AB12、0x2AB43 | 演出的畫面，沒有使用回傳值 |
 | fd2_play_palette_fade_to_black、fd2_play_palette_fade_in、fd2_composite_battle_frame、fd2_restore_map_sprite_cache_from_tmp | 0x2AA63、0x2B5AE、0x2B5D1、0x2B5C9、0x2B59F | 調色盤、合成畫面與讀檔 |
 | fd2_play_sfx_with_handle、fd2_play_sfx_sample_from_bank | 0x2B4D7 與處理函式 | 播音效 |
@@ -74,7 +74,7 @@ stub fd2_load_dat_resource dat
 stub delay
 stub fd2_execute_summon_spell_cast
 stub fd2_execute_special_attack_skill
-stub fd2_flash_char_hit_sprite
+stub fd2_render_mini_char_status_panel_by_team
 stub fd2_rle_blit_sprite
 stub fd2_rle_blit_with_palette_remap
 stub fd2_blit_rectangle

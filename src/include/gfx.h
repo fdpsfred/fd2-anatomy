@@ -110,8 +110,8 @@ enum char_sprite_paint_mode {
  * (data_fd2_graphics_ambient_anim_phase,
  * data_fd2_graphics_walk_anim_phase) through this many
  * values. */
-enum chapter_palette_anim {
-    CHAPTER_PALETTE_ANIM_PHASE_COUNT = 4
+enum map_anim_phase {
+    MAP_ANIM_PHASE_COUNT = 4
 };
 
 /* Cinematic composite area. The battle, spell, promotion and ending

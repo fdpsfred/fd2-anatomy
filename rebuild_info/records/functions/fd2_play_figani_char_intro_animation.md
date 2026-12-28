@@ -3,7 +3,7 @@
 判斷者：agent
 
 ## 參數
-- 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫，唯一呼叫者 fd2_execute_ai_item_use 以 `ADD ESP,0x4` 清除，本函式以不帶位元組數的 RET 返回）：施放者單位的 `runtime_char` 陣列索引，×0x50 取角色紀錄讀 `pos_x`、`pos_y`、`form_id`，並原樣傳給 fd2_flash_char_hit_sprite（第 2 個參數）與 fd2_play_char_intro_slide_in_anim（第 1 個參數）。依據：00015194, 0001519a, 0002879f, 000287b5, 00028819, 0002881e, 000288a1, 000288ef, 00028a6b
+- 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫，唯一呼叫者 fd2_execute_ai_item_use 以 `ADD ESP,0x4` 清除，本函式以不帶位元組數的 RET 返回）：施放者單位的 `runtime_char` 陣列索引，×0x50 取角色紀錄讀 `pos_x`、`pos_y`、`form_id`，並原樣傳給 fd2_render_mini_char_status_panel_by_team（第 2 個參數）與 fd2_play_char_intro_slide_in_anim（第 1 個參數）。依據：00015194, 0001519a, 0002879f, 000287b5, 00028819, 0002881e, 000288a1, 000288ef, 00028a6b
 - EDI（暫存器，非宣告參數）：畫格迴圈的索引在進入迴圈前沒有設定初值，0x288FB 直接跳到 0x28960 以入口時 EDI 的值與畫格數比較；入口 0x28790 只 PUSH EDI 保存，0x28960 之前沒有任何指令寫 EDI，所以迴圈從呼叫者留在 EDI 的值開始。依據：00028790, 000288fb, 0002895f, 00028960-00028965
 
 ## 手寫組語函式

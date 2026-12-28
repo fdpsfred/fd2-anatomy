@@ -48,7 +48,7 @@ commit：f5dbb7afd
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | fd2_apply_use_effect_dispatch 的位置與作用 | src src/spell/spelleff.c:39-45 fd2_apply_use_effect_dispatch；ghidra 0x20C6F-0x21081 fd2_apply_use_effect_dispatch | 修改 | 原寫所有情形都交給法術函式；效果代碼 0x0B、0x14、0x18 在本函式內逐一套用傷害或治療 |
-| fd2_flash_char_hit_sprite 的位置與作用 | src src/battle/battle.c:631-652 fd2_flash_char_hit_sprite；ghidra 0x2A289-0x2A2E7 fd2_flash_char_hit_sprite | 修改 | 原寫是受擊閃爍的貼圖；它呼叫 0x18C6D 畫小型狀態面板，沒有閃爍 |
+| fd2_render_mini_char_status_panel_by_team 的位置與作用 | src src/battle/battle.c:631-652 fd2_render_mini_char_status_panel_by_team；ghidra 0x2A289-0x2A2E7 fd2_render_mini_char_status_panel_by_team | 修改 | 原寫是受擊閃爍的貼圖；它呼叫 0x18C6D 畫小型狀態面板，沒有閃爍 |
 | fd2_compute_equipped_stats_with_item_preview 的位置、作用與唯一的呼叫者 | src src/ui_menu/status.c:28-35 fd2_compute_equipped_stats_with_item_preview；ghidra 0x2EFB7-0x2F0AB fd2_compute_equipped_stats_with_item_preview；ghidra 0x2EC42 fd2_render_party_roster_with_item_stat_preview | 保留 | |
 | fd2_battle_reset_tile_transient_state 的位置與作用 | src src/save/save.c:279-285 fd2_battle_reset_tile_transient_state；ghidra 0x4DBFC-0x4DC33 fd2_battle_reset_tile_transient_state；ghidra 0x4DBD8 fd2_save_crypt_buffer | 修改 | 原寫它屬於存檔資料的處理流程；它清除戰場格子的標記，呼叫者大多是戰鬥與選單 |
 | 淡入與淡出改寫調色盤，在 palette.c | src src/gfx/palette.c:526-560 fd2_play_palette_fade_in；ghidra 0x1F525-0x1F557 fd2_play_palette_fade_in；ghidra 0x1F882-0x1F88F fd2_play_palette_fade_to_black | 保留 | |

@@ -19,7 +19,7 @@
 | `cos`、`sin` | `EAX` 設為 0 | 只有轟雷術的階段處理函式呼叫，理由見 [`summon_anim_variant_c_radial.md`](summon_anim_variant_c_radial.md) |
 | `fd2_calc_magic_damage` | 回傳 40，把清單中三個單位的 HP 寫成 1、0、5 | 0x2B114。本函式只從它得到兩件事：回傳值是否為 0（0x2B11C）與目標的 HP（0x2B128）。HP 只進算術與寫回，不影響路徑 |
 | `fd2_execute_summon_spell_cast`、`fd2_execute_special_attack_skill` | 無 | 0x2A7CE、0x2A7FB 轉交後本函式就結束 |
-| `fd2_flash_char_hit_sprite`、`fd2_rle_blit_sprite`、`fd2_rle_blit_with_palette_remap`、`fd2_blit_rectangle`、`fd2_blit_indexed_sprite`、`fd2_play_char_intro_slide_in_anim`、`fd2_play_figani_animation_loop`、`fd2_play_palette_fade_to_black`、`fd2_play_palette_fade_in`、`fd2_restore_map_sprite_cache_from_tmp`、`fd2_composite_battle_frame` | 無 | 繪圖、調色盤淡入淡出與讀回地圖小圖快取，本函式不用它們的回傳值，也不讀它們畫出的內容 |
+| `fd2_render_mini_char_status_panel_by_team`、`fd2_rle_blit_sprite`、`fd2_rle_blit_with_palette_remap`、`fd2_blit_rectangle`、`fd2_blit_indexed_sprite`、`fd2_play_char_intro_slide_in_anim`、`fd2_play_figani_animation_loop`、`fd2_play_palette_fade_to_black`、`fd2_play_palette_fade_in`、`fd2_restore_map_sprite_cache_from_tmp`、`fd2_composite_battle_frame` | 無 | 繪圖、調色盤淡入淡出與讀回地圖小圖快取，本函式不用它們的回傳值，也不讀它們畫出的內容 |
 | `fd2_play_sfx_with_handle`、`fd2_play_sfx_sample_from_bank` | 無 | 音效（0x2B4D7 與階段處理函式），不用回傳值 |
 
 `fd2_read_tile_attribute_at_pos`、`fd2_check_char_is_flying`、`fd2_resolve_terrain_for_aoe_targets`、`fd2_advance_rng_state`、`fd2_animate_spell_hit_cinematic`、`fd2_step_figani_pose_animation`、十個階段處理函式、炎龍術用的 `fd2_tick_sprite_animation_step`、轟雷術用的 `__CHP`、C 函式入口的 `__CHK` 與 `memset` 照常執行並計入。
@@ -90,7 +90,7 @@ stub sin eax=0
 stub fd2_calc_magic_damage eax=40 *data_fd2_battle_runtime_char_array_ptr+0x400=0100 *data_fd2_battle_runtime_char_array_ptr+0x680=0000 *data_fd2_battle_runtime_char_array_ptr+0xE0=0500
 stub fd2_execute_summon_spell_cast
 stub fd2_execute_special_attack_skill
-stub fd2_flash_char_hit_sprite
+stub fd2_render_mini_char_status_panel_by_team
 stub fd2_rle_blit_sprite
 stub fd2_rle_blit_with_palette_remap
 stub fd2_blit_rectangle

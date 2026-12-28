@@ -33,8 +33,8 @@ S:00029ea9:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：合成緩
 I:00029ead:0	plain_value	RLE 圖像的目的 y 座標 0x9D（第 157 列）	00029ead,00029ebb	agent	成為 fd2_rle_blit_sprite 的第 3 個參數（目的 y），畫面座標	
 I:00029eb2:0	plain_value	RLE 圖像的目的 x 座標 0xA4（第 164 欄）	00029eb2,00029ebb	agent	成為 fd2_rle_blit_sprite 的第 2 個參數（目的 x 位移），畫面座標	
 S:00029eb7:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：畫在合成緩衝區 (0xA4, 0x9D) 的 RLE 圖像位址	00029ea2-00029eb2,00029eb7,00029ebb	agent	入口 −0x10 再五次 PUSH 後 ESP 為入口 −0x24，[ESP+0x30] 即入口 +0xC；最後推入，成為 fd2_rle_blit_sprite 的第 1 個參數（RLE 圖像位址）	
-S:00029ec3:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：單位編號（runtime_char 陣列索引）	00029ec3,00029ec7,00029ecb	agent	ESP 為入口 −0x10，[ESP+0x14] 即入口 +4；先推入，成為 fd2_flash_char_hit_sprite 的第 2 個參數，該函式紀錄中是單位編號，用來讀 `runtime_char` 的 `team` 並傳給迷你狀態面板繪製	
-S:00029ec7:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：合成緩衝區位址，當迷你狀態面板的目的基底	00029ec3,00029ec7,00029ecb	agent	入口 −0x10 再一次 PUSH 後 ESP 為入口 −0x14，[ESP+0x24] 即入口 +0x10；最後推入，成為 fd2_flash_char_hit_sprite 的第 1 個參數，該函式紀錄中是列距 0x140 的目的緩衝區基底，與這裡的緩衝區列距一致	
+S:00029ec3:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：單位編號（runtime_char 陣列索引）	00029ec3,00029ec7,00029ecb	agent	ESP 為入口 −0x10，[ESP+0x14] 即入口 +4；先推入，成為 fd2_render_mini_char_status_panel_by_team 的第 2 個參數，該函式紀錄中是單位編號，用來讀 `runtime_char` 的 `team` 並傳給迷你狀態面板繪製	
+S:00029ec7:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：合成緩衝區位址，當迷你狀態面板的目的基底	00029ec3,00029ec7,00029ecb	agent	入口 −0x10 再一次 PUSH 後 ESP 為入口 −0x14，[ESP+0x24] 即入口 +0x10；最後推入，成為 fd2_render_mini_char_status_panel_by_team 的第 1 個參數，該函式紀錄中是列距 0x140 的目的緩衝區基底，與這裡的緩衝區列距一致	
 I:00029ed3:0	named_const	`SCREEN_HEIGHT`	00029ed3,00029eec	agent	畫面幾何：最先推入，成為 fd2_blit_rectangle 的第 6 個參數（列數） 【中性寫法】複製的列數 0xC8（200 列，mode 13h 畫面高度）；src/ 寫成字面值 0xC8，沒有具名常數	
 I:00029ed8:0	named_const	`SCREEN_WIDTH`	00029ed8,00029eec	agent	畫面幾何：成為 fd2_blit_rectangle 的第 5 個參數（每列複製的 byte 數） 【中性寫法】每列複製的 byte 數 0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	
 I:00029edd:0	named_const	`SCREEN_PITCH`	00029edd,00029eec	agent	畫面幾何：成為 fd2_blit_rectangle 的第 4 個參數（來源列距），來源是第 4 個參數的合成緩衝區 【中性寫法】320×200 緩衝區列距 0x140（320 byte，與 mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	

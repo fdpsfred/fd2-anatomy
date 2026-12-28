@@ -52,7 +52,7 @@ commit：3793f758c
 | `malloc` 的三處與用途，得到同一塊不影響路徑 | ghidra 0x287E4, 0x287F9, 0x28803-0x2880E, 0x289D8-0x289E0 fd2_play_figani_char_intro_animation | 修改 | 原寫得像三塊都交給 `memset`；只有背景會，工作區只存進全域 |
 | `free` 與 `malloc` 成對 | ghidra 0x287BF, 0x287CD, 0x28993-0x289CB, 0x28A57 fd2_play_figani_char_intro_animation | 保留 | |
 | 讀檔得到攻擊姿勢表，其他資源的指標不影響路徑 | ghidra 0x2883C, 0x2885D, 0x28876, 0x28894, 0x289FC-0x28A04 fd2_play_figani_char_intro_animation | 修改 | 原寫戰場圖塊組的指標也交給不執行的函式；它只存進全域 |
-| 畫圖的函式不使用回傳值，畫出的內容也不影響路徑 | ghidra 0x288A9, 0x288C6, 0x288F3, 0x28916, 0x28928, 0x2894A, 0x28A2E fd2_play_figani_char_intro_animation | 修改 | 刪去「屬於別的單位，計數各由自己的規格負責」：`fd2_flash_char_hit_sprite` 與 `fd2_composite_battle_frame` 沒有規格追蹤 |
+| 畫圖的函式不使用回傳值，畫出的內容也不影響路徑 | ghidra 0x288A9, 0x288C6, 0x288F3, 0x28916, 0x28928, 0x2894A, 0x28A2E fd2_play_figani_char_intro_animation | 修改 | 刪去「屬於別的單位，計數各由自己的規格負責」：`fd2_render_mini_char_status_panel_by_team` 與 `fd2_composite_battle_frame` 沒有規格追蹤 |
 | 色盤與音效函式不影響路徑 | ghidra 0x28880, 0x28A13, 0x28A5F, 0x28982, 0x28A40 fd2_play_figani_char_intro_animation | 修改 | 刪去「屬於別的單位」，補上回傳值不被使用 |
 | `fd2_get_inventory_slot_item_id` 回傳 0x4F | ghidra 0x15083 fd2_execute_ai_item_use；ghidra 0x602AD data_fd2_battle_item_effect_table | 保留 | |
 | 掃描直線的函式回傳目標數 4 | ghidra 0x150F1, 0x1511C fd2_execute_ai_item_use；ghidra 0x14B0F fd2_scan_chars_along_line_with_team_filter | 保留 | |

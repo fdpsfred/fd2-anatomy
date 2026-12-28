@@ -963,7 +963,7 @@ void fd2_cast_screen_wide_spell_with_fade(uint32 epicenter_tile_x,
  *     into data_fd2_battle_special_cinematic_bg_layers;
  *   - allocates a screen-sized buffer (screen_buf) and a composite area
  *     (COMPOSITE_AREA_SIZE, pitch COMPOSITE_AREA_PITCH); paints the
- *     caster's mini status panel (fd2_flash_char_hit_sprite) into
+ *     caster's mini status panel (fd2_render_mini_char_status_panel_by_team) into
  *     screen_buf and the caster background at (0, 0x32); for 0x1C the
  *     target background instead, followed by the first target's panel;
  *   - loads the caster's idle and cast pose sheets (FIGANI.DAT form_id * 3
@@ -1095,12 +1095,12 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
     screen_buf = (uint32)malloc(SCREEN_SIZE);
     composite = (uint32)malloc(COMPOSITE_AREA_SIZE);
     memset((void *)screen_buf, 0, SCREEN_SIZE);
-    fd2_flash_char_hit_sprite(screen_buf, caster_idx);
+    fd2_render_mini_char_status_panel_by_team(screen_buf, caster_idx);
     if (spell_id != SPELL_BLEAK_RADIANCE_SLASH) {
         fd2_rle_blit_sprite(caster_bg, 0, 0x32, screen_buf, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
     } else {
         fd2_rle_blit_sprite(target_bg, 0, 0x32, screen_buf, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-        fd2_flash_char_hit_sprite(screen_buf, (uint32)target_idx_buf[0]);
+        fd2_render_mini_char_status_panel_by_team(screen_buf, (uint32)target_idx_buf[0]);
     }
 
     sheet_id = (uint32)data_fd2_battle_runtime_char_array_ptr[caster_idx].form_id
@@ -1170,7 +1170,7 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
                 palette_op = HIT_FLASH_SILHOUETTE_COLOR;
                 hits++;
                 unit->hp_current = (uint16)(hp_before - hits * applied_damage / damage_steps);
-                fd2_flash_char_hit_sprite(screen_buf, (uint32)target_idx_buf[i]);
+                fd2_render_mini_char_status_panel_by_team(screen_buf, (uint32)target_idx_buf[i]);
             }
             /* The destination composite + SCREEN_WIDTH (right half of the
              * composite area) is written out in each call: the original
@@ -1353,7 +1353,7 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
     memset((void *)background, 0, SCREEN_SIZE);
     fd2_rle_blit_sprite(bg_image, 0, 0x32, background, SCREEN_PITCH,
         RLE_PALETTE_OP_PASSTHROUGH);
-    fd2_flash_char_hit_sprite(background, caster_idx);
+    fd2_render_mini_char_status_panel_by_team(background, caster_idx);
     fd2_play_palette_fade_to_black();
 
     sheet_idx = (uint32)caster->form_id * FIGANI_SHEETS_PER_FORM;

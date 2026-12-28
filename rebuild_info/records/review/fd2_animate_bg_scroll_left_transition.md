@@ -13,7 +13,7 @@
 | 00029e74-00029e84 | src/anim/anispell.c:253 | 行為相同 | `memset(backdrop, 0, 0xFA00)`（`SCREEN_SIZE`），推入兩個引數後 [ESP+0x28] 是第 4 個參數 |
 | 00029e87-00029e9f | src/anim/anispell.c:254 | 行為相同 | fd2_rle_blit_sprite 的引數：第 6 個參數 `background`（五次 PUSH 後的 [ESP+0x3C]）、欄 0、列 0x32、`backdrop`、列距 0x140、−1；`ADD ESP,0x18` |
 | 00029ea2-00029ec0 | src/anim/anispell.c:255 | 行為相同 | fd2_rle_blit_sprite 的引數：第 3 個參數 `platform`（五次 PUSH 後的 [ESP+0x30]）、欄 0xA4、列 0x9D、`backdrop`、列距 0x140、−1；呼叫者傳入的是 TAI.DAT 的地形底座，先畫底座，單位之後畫在上面 |
-| 00029ec3-00029ed0 | src/anim/anispell.c:256 | 行為相同 | `CALL 0x2A289`（fd2_flash_char_hit_sprite），引數 `backdrop`、`char_idx`；`ADD ESP,8` |
+| 00029ec3-00029ed0 | src/anim/anispell.c:256 | 行為相同 | `CALL 0x2A289`（fd2_render_mini_char_status_panel_by_team），引數 `backdrop`、`char_idx`；`ADD ESP,8` |
 | 00029ed3-00029ef1 | src/anim/anispell.c:257-258 | 行為相同 | fd2_blit_rectangle：目的 EDI（工作區右半邊）、列距 0x280，來源 `backdrop`、列距 0x140，320 byte × 200 列 |
 | 00029ef4-00029f07 | src/anim/anispell.c:259-260 | 行為相同 | `CALL 0x2935B`（fd2_blit_indexed_sprite）：第 2 個參數 `char_sheet`、精靈 0、目的 EDI、列距 0x280、−1；`ADD ESP,0x14` |
 | 00029f0a-00029f0f | src/anim/anispell.c:264 | 行為相同 | `MOV ESI,1`、`JMP 0x29F68`：`frame_iter = 1`，先到迴圈測試 |
