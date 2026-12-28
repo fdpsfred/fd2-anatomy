@@ -1,6 +1,6 @@
 id	doc	source	text	conclusion
 K-73	tests/saves/_index.md	kb39_followups.tsv n=73	第 35 行附近的「劇情章／戰鬥章」是舊稱，改成「有城鎮／沒有城鎮」；tests/wgd/_index.md、tools/wgd/schedules.md、tools/src_ghidra_refine/_index.md 也有。	
-K-73	tests/wgd/_index.md	kb39_followups.tsv n=73	第 35 行附近的「劇情章／戰鬥章」是舊稱，改成「有城鎮／沒有城鎮」；tests/wgd/_index.md、tools/wgd/schedules.md、tools/src_ghidra_refine/_index.md 也有。	
+K-73	tests/wgd/_index.md	kb39_followups.tsv n=73	第 35 行附近的「劇情章／戰鬥章」是舊稱，改成「有城鎮／沒有城鎮」；tests/wgd/_index.md、tools/wgd/schedules.md、tools/src_ghidra_refine/_index.md 也有。	已改：tests/wgd/_index.md 與新文件 case_values.md 用「有城鎮的章／沒有城鎮的章」，依 data_fd2_chapter_no_town_flag_table（0x526B9）；同資料夾的 town.tsv 註解與說明欄仍是 story／battle chapter，因為 tools/wgd/town.py 產生的排程註解用同樣的字，要一起改
 K-73	tools/wgd/schedules.md	kb39_followups.tsv n=73	第 35 行附近的「劇情章／戰鬥章」是舊稱，改成「有城鎮／沒有城鎮」；tests/wgd/_index.md、tools/wgd/schedules.md、tools/src_ghidra_refine/_index.md 也有。	
 K-73	tools/src_ghidra_refine/_index.md	kb39_followups.tsv n=73	第 35 行附近的「劇情章／戰鬥章」是舊稱，改成「有城鎮／沒有城鎮」；tests/wgd/_index.md、tools/wgd/schedules.md、tools/src_ghidra_refine/_index.md 也有。	
 K-75	tools/rsrc_unresolved/_index.md	kb39_followups.tsv n=75	_index.md 11、23 行，verify_dead.py 2、98、171 行，analyze.py 160 行：仍說 fdother.md 列了 12 個 dead 編號，現在只有 3 個。	
