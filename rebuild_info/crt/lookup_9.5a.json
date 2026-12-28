@@ -8,8 +8,8 @@
     "conflict_resolved": 3,
     "manual_pass": 37,
     "rejected": 3,
-    "in_lookup": 199,
-    "byte_match": 57
+    "in_lookup": 204,
+    "byte_match": 62
   },
   "by_address": {
     "00036cd0": {
@@ -1403,7 +1403,7 @@
           "module": "cstart"
         }
       ],
-      "source_summary": "CLIB3S:9.5+9.5a (cstart.obj, source CSTART3S.ASM; obj-mates __exit/__exit_with_msg/__GETDS)"
+      "source_summary": "CLIB3S:9.5+9.5a"
     },
     "0003cb91": {
       "name": "__exit",
@@ -1460,11 +1460,11 @@
       "name": "__GETDS",
       "current_name": "__GETDS",
       "body_size": 8,
-      "source_obj": "73721e07b4f4_cstart.obj",
+      "source_obj": "ec67ee7a9d15_cstart.obj",
       "verified": "byte_match",
       "aliases": [],
       "score": 0.0,
-      "notes": "8-byte Watcom CRT startup helper that loads DS register from data segment descriptor. Body: 2e 8e 1d <off32> c3 = MOV DS, CS:[0x3c9d8] / RET. PUBDEF appears identically in 8 dedup'd startup obj (cstart / adiestrt / adifstrt / adsstart variants). Sole caller __int7 (CRT FPU exception vector init at 0x49d98). Found via batch 10 fd2_audit byte_match.",
+      "notes": "MOV DS,CS:[0x3c9d8]; RET. Last PUBDEF of cstart.obj, whose whole _TEXT (616 bytes) matches at 0x3c964. Called by __int7 (0x49e15, 0x49ea0).",
       "source_libs": [
         {
           "version": "9.5",
@@ -1475,19 +1475,9 @@
           "version": "9.5a",
           "lib": "CLIB3S",
           "module": "cstart"
-        },
-        {
-          "version": "9.5b",
-          "lib": "CLIB3S",
-          "module": "cstart"
-        },
-        {
-          "version": "9.5c",
-          "lib": "CLIB3S",
-          "module": "cstart"
         }
       ],
-      "source_summary": "CLIB3S:9.5+9.5a+9.5b+9.5c (also in adiestrt/adifstrt/adsstart variants)"
+      "source_summary": "CLIB3S:9.5+9.5a"
     },
     "0003cbd6": {
       "name": "memcpy",
@@ -3323,18 +3313,8 @@
       "name": "__sys_init_387_emulator",
       "current_name": "__sys_init_387_emulator",
       "body_size": 384,
-      "source_obj": "0a80153ccce8_dosinite.obj",
+      "source_obj": "a0b79eb7629b_dosinite.obj",
       "source_libs": [
-        {
-          "version": "9.5",
-          "lib": "MATH387R",
-          "module": "dosinite"
-        },
-        {
-          "version": "9.5a",
-          "lib": "MATH387R",
-          "module": "dosinite"
-        },
         {
           "version": "9.5",
           "lib": "MATH387S",
@@ -3346,11 +3326,11 @@
           "module": "dosinite"
         }
       ],
-      "source_summary": "MATH387R:9.5+9.5a, MATH387S:9.5+9.5a",
+      "source_summary": "MATH387S:9.5+9.5a",
       "verified": "byte_match",
       "aliases": [],
       "score": 0.0,
-      "notes": "byte-level match against 0a80153ccce8_dosinite.obj (lib symbol __sys_init_387_emulator)",
+      "notes": "byte-level match against a0b79eb7629b_dosinite.obj (lib symbol __sys_init_387_emulator)",
       "alternate_shas": [
         "a0b79eb7629b_dosinite.obj"
       ],
@@ -3367,18 +3347,8 @@
       "name": "__sys_fini_387_emulator",
       "current_name": "__sys_fini_387_emulator",
       "body_size": 213,
-      "source_obj": "0a80153ccce8_dosinite.obj",
+      "source_obj": "a0b79eb7629b_dosinite.obj",
       "source_libs": [
-        {
-          "version": "9.5",
-          "lib": "MATH387R",
-          "module": "dosinite"
-        },
-        {
-          "version": "9.5a",
-          "lib": "MATH387R",
-          "module": "dosinite"
-        },
         {
           "version": "9.5",
           "lib": "MATH387S",
@@ -3390,11 +3360,11 @@
           "module": "dosinite"
         }
       ],
-      "source_summary": "MATH387R:9.5+9.5a, MATH387S:9.5+9.5a",
+      "source_summary": "MATH387S:9.5+9.5a",
       "verified": "byte_match",
       "aliases": [],
       "score": 0.0,
-      "notes": "byte-level match against 0a80153ccce8_dosinite.obj (lib symbol __sys_fini_387_emulator)",
+      "notes": "byte-level match against a0b79eb7629b_dosinite.obj (lib symbol __sys_fini_387_emulator)",
       "alternate_shas": [
         "a0b79eb7629b_dosinite.obj"
       ],
@@ -5117,34 +5087,14 @@
       "name": "_set_matherr",
       "current_name": "_set_matherr",
       "body_size": 13,
-      "source_obj": "c45d6324f6e1__matherr.obj",
+      "source_obj": "f3c15156dffb__matherr.obj",
       "verified": "byte_match",
       "aliases": [],
       "score": 0.0,
-      "notes": "PUSH EBP; MOV EBP,ESP; MOV EAX,[EBP+8]; MOV [fix_off32_000539a8],EAX; POP EBP; RET. Installs user matherr handler. Found in MATH3S/_matherr.obj and MATH387S/_matherr.obj (FD2 statically linked at least one variant). Originally classified byte_match_ambiguous in v2 but the 4 hits are all the same function across CLIB/MATH lib versions.",
+      "notes": "PUSH EBP; MOV EBP,ESP; MOV EAX,[EBP+8]; MOV [fix_off32_000539a8],EAX; POP EBP; RET. Installs user matherr handler. Whole _TEXT (146 bytes) of MATH387S/_matherr.obj matches at 0x4cce1; the MATH3S object matches only this function.",
       "source_libs": [
         {
           "version": "9.5",
-          "lib": "MATH3S",
-          "module": "_matherr"
-        },
-        {
-          "version": "9.5a",
-          "lib": "MATH3S",
-          "module": "_matherr"
-        },
-        {
-          "version": "9.5b",
-          "lib": "MATH3S",
-          "module": "_matherr"
-        },
-        {
-          "version": "9.5c",
-          "lib": "MATH3S",
-          "module": "_matherr"
-        },
-        {
-          "version": "9.5",
           "lib": "MATH387S",
           "module": "_matherr"
         },
@@ -5155,16 +5105,11 @@
         },
         {
           "version": "9.5b",
-          "lib": "MATH387S",
-          "module": "_matherr"
-        },
-        {
-          "version": "9.5c",
           "lib": "MATH387S",
           "module": "_matherr"
         }
       ],
-      "source_summary": "MATH3S+MATH387S:9.5+9.5a+9.5b+9.5c"
+      "source_summary": "MATH387S:9.5+9.5a+9.5b"
     },
     "0004ccee": {
       "name": "_matherr",
@@ -5198,38 +5143,8 @@
       "name": "_SetMaxPrec",
       "current_name": "_SetMaxPrec",
       "body_size": 408,
-      "source_obj": "a95bc9fb1bf2_ftos.obj",
+      "source_obj": "f534ecb54a35_ftos.obj",
       "source_libs": [
-        {
-          "version": "9.5b",
-          "lib": "MATH3S",
-          "module": "ftos"
-        },
-        {
-          "version": "9.5c",
-          "lib": "MATH3S",
-          "module": "ftos"
-        },
-        {
-          "version": "9.5b",
-          "lib": "MATH387S",
-          "module": "ftos"
-        },
-        {
-          "version": "9.5c",
-          "lib": "MATH387S",
-          "module": "ftos"
-        },
-        {
-          "version": "9.5",
-          "lib": "MATH3S",
-          "module": "ftos"
-        },
-        {
-          "version": "9.5a",
-          "lib": "MATH3S",
-          "module": "ftos"
-        },
         {
           "version": "9.5",
           "lib": "MATH387S",
@@ -5241,11 +5156,11 @@
           "module": "ftos"
         }
       ],
-      "source_summary": "MATH387S:9.5+9.5a+9.5b+9.5c, MATH3S:9.5+9.5a+9.5b+9.5c",
+      "source_summary": "MATH387S:9.5+9.5a",
       "verified": "byte_match",
       "aliases": [],
       "score": 0.0,
-      "notes": "byte-level match against a95bc9fb1bf2_ftos.obj (lib symbol _SetMaxPrec)",
+      "notes": "byte-level match against f534ecb54a35_ftos.obj (lib symbol _SetMaxPrec)",
       "alternate_shas": [
         "0cb4b1d0e3ef_ftos.obj",
         "96ab1a4c68d4_ftos.obj",
@@ -6334,6 +6249,171 @@
       "aliases": [],
       "score": 0.0,
       "notes": "byte-level match against fb5b3f690802_emu387.obj (lib symbol __int7_pl3, module offset 0x378) except the CALL rel32, a fixup field in the obj"
+    },
+    "0003c885": {
+      "name": "cos",
+      "current_name": "cos",
+      "score": 0.0,
+      "body_size": 19,
+      "source_obj": "b70811dbd1b6_trig387.obj",
+      "verified": "byte_match",
+      "aliases": [],
+      "source_libs": [
+        {
+          "version": "9.5",
+          "lib": "MATH387S",
+          "module": "trig387"
+        },
+        {
+          "version": "9.5a",
+          "lib": "MATH387S",
+          "module": "trig387"
+        },
+        {
+          "version": "9.5b",
+          "lib": "MATH387S",
+          "module": "trig387"
+        },
+        {
+          "version": "9.5c",
+          "lib": "MATH387S",
+          "module": "trig387"
+        }
+      ],
+      "source_summary": "MATH387S:9.5+9.5a+9.5b+9.5c",
+      "notes": "byte-level match against b70811dbd1b6_trig387.obj (lib symbol cos)"
+    },
+    "0003c898": {
+      "name": "sin",
+      "current_name": "sin",
+      "score": 0.0,
+      "body_size": 19,
+      "source_obj": "b70811dbd1b6_trig387.obj",
+      "verified": "byte_match",
+      "aliases": [],
+      "source_libs": [
+        {
+          "version": "9.5",
+          "lib": "MATH387S",
+          "module": "trig387"
+        },
+        {
+          "version": "9.5a",
+          "lib": "MATH387S",
+          "module": "trig387"
+        },
+        {
+          "version": "9.5b",
+          "lib": "MATH387S",
+          "module": "trig387"
+        },
+        {
+          "version": "9.5c",
+          "lib": "MATH387S",
+          "module": "trig387"
+        }
+      ],
+      "source_summary": "MATH387S:9.5+9.5a+9.5b+9.5c",
+      "notes": "byte-level match against b70811dbd1b6_trig387.obj (lib symbol sin)"
+    },
+    "0004d14c": {
+      "name": "strtod",
+      "current_name": "strtod",
+      "score": 0.0,
+      "body_size": 442,
+      "source_obj": "741489acafe9_strtod.obj",
+      "verified": "byte_match",
+      "aliases": [],
+      "source_libs": [
+        {
+          "version": "9.5",
+          "lib": "MATH387S",
+          "module": "strtod"
+        },
+        {
+          "version": "9.5a",
+          "lib": "MATH387S",
+          "module": "strtod"
+        },
+        {
+          "version": "9.5b",
+          "lib": "MATH387S",
+          "module": "strtod"
+        },
+        {
+          "version": "9.5c",
+          "lib": "MATH387S",
+          "module": "strtod"
+        }
+      ],
+      "source_summary": "MATH387S:9.5+9.5a+9.5b+9.5c",
+      "notes": "byte-level match against 741489acafe9_strtod.obj (lib symbol strtod)"
+    },
+    "0004d4b8": {
+      "name": "log",
+      "current_name": "log",
+      "score": 0.0,
+      "body_size": 19,
+      "source_obj": "d9a05561b4f2_log387.obj",
+      "verified": "byte_match",
+      "aliases": [],
+      "source_libs": [
+        {
+          "version": "9.5",
+          "lib": "MATH387S",
+          "module": "log387"
+        },
+        {
+          "version": "9.5a",
+          "lib": "MATH387S",
+          "module": "log387"
+        },
+        {
+          "version": "9.5b",
+          "lib": "MATH387S",
+          "module": "log387"
+        },
+        {
+          "version": "9.5c",
+          "lib": "MATH387S",
+          "module": "log387"
+        }
+      ],
+      "source_summary": "MATH387S:9.5+9.5a+9.5b+9.5c",
+      "notes": "byte-level match against d9a05561b4f2_log387.obj (lib symbol log)"
+    },
+    "0004d4de": {
+      "name": "log2",
+      "current_name": "log2",
+      "score": 0.0,
+      "body_size": 19,
+      "source_obj": "d9a05561b4f2_log387.obj",
+      "verified": "byte_match",
+      "aliases": [],
+      "source_libs": [
+        {
+          "version": "9.5",
+          "lib": "MATH387S",
+          "module": "log387"
+        },
+        {
+          "version": "9.5a",
+          "lib": "MATH387S",
+          "module": "log387"
+        },
+        {
+          "version": "9.5b",
+          "lib": "MATH387S",
+          "module": "log387"
+        },
+        {
+          "version": "9.5c",
+          "lib": "MATH387S",
+          "module": "log387"
+        }
+      ],
+      "source_summary": "MATH387S:9.5+9.5a+9.5b+9.5c",
+      "notes": "byte-level match against d9a05561b4f2_log387.obj (lib symbol log2)"
     }
   },
   "by_name": {
@@ -6948,6 +7028,21 @@
     ],
     "__FpAbort": [
       "00046b41"
+    ],
+    "cos": [
+      "0003c885"
+    ],
+    "sin": [
+      "0003c898"
+    ],
+    "strtod": [
+      "0004d14c"
+    ],
+    "log": [
+      "0004d4b8"
+    ],
+    "log2": [
+      "0004d4de"
     ]
   }
 }

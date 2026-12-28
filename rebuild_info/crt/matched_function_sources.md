@@ -1,15 +1,24 @@
-# Matched Function Sources（CRT 符號 ↔ Watcom lib 對照，generated view）
+# Watcom 程式庫函式的來源模組
 
-**本檔是由 `rebuild_info/crt/lookup_9.5a.json` 的 `source_libs` 欄產生的
-generated view，請勿手改表格內容**；重生方式見
-`tools/program_analysis/crt_fid_match/_index.md`。每列把一個 FD2.LE function
-address 對應到含 matching obj 的 Watcom lib 與版本，供 build pipeline 決定哪個
-.obj 該 EXTDEF 哪個 lib 解析。手寫的 CRT 命名約定與 `crt_equivalent_*` / `fd2_*`
-primitive 具名清單在 `symbol_inventory.md`。
+這張表列出 `FD2.LE` 中的 Watcom 程式庫函式（沒有列入的見後面一節），以及它來自哪一個程式庫的哪一個目的檔、哪些 Watcom 9.5 系列版本
+有位元組完全相同的目的檔。它用來查一個位址屬於哪個模組，以及判斷原版連結的是哪一版程式庫。
+建置重建版時不讀這張表，連結的程式庫由連結設定決定，見
+[`wlink_settings.md`](../link/wlink_settings.md)。
 
-Total entries（= `lookup_9.5a.json` 的 `by_address` 條目數）: **199**
+全文由 `tools/program_analysis/crt_fid_match/gen_matched_sources.py` 從
+[`lookup_9.5a.json`](lookup_9.5a.json) 產生，不要手改；重新產生的指令見該資料夾的
+[`_index.md`](../../tools/program_analysis/crt_fid_match/_index.md)。命名規則見
+[`symbol_inventory.md`](symbol_inventory.md)。
 
-> 本檔的逐列表與彙總數字是 `lookup_9.5a.json` 的生成檢視，正典計數以該 JSON 為準（`by_address` = 199）。表格由 `tools/program_analysis/crt_fid_match/gen_matched_sources.py` 重生（見該 `_index.md`）；重生後逐列/彙總必與 199 一致。
+共 204 個函式，依位址排列。
+
+| 欄 | 內容 |
+| --- | --- |
+| lib symbol | 目的檔中的公開名稱（PUBDEF）。`L$` 開頭的與 `__FpAbort` 在目的檔中沒有公開名稱，名稱不是取自目的檔 |
+| body | 從這個函式到同一模組下一個公開名稱（或模組結尾）的位元組數，包含夾在中間的 static 常式，所以可能比 Ghidra 的函式本體大。例外是後面緊接 static 常式的 `fcloseall`、`L$1_chk8087_save_fpu_env`，以及後面有 3 byte 對齊填充的 `__int7_pl3`，這三個只算到函式結尾 |
+| verified | 這一筆怎麼確認的，見 [`fid_match.md`](fid_match.md) |
+| source obj | 目的檔內容的 SHA-256 前 12 位數，加上模組名稱 |
+| source lib(s) / versions | 含有這個目的檔的程式庫與版本，例如 `CLIB3S:9.5+9.5a`；`MATH387R+S` 是 `MATH387R` 與 `MATH387S` 的簡寫 |
 
 | FD2 addr | lib symbol | body | verified | source obj | source lib(s) / versions |
 |---|---|---:|---|---|---|
@@ -52,15 +61,17 @@ Total entries（= `lookup_9.5a.json` 的 `by_address` 條目數）: **199**
 | `0x0003c738` | `__@DSQRT` | 62 | byte_match | `aa20ff98fe90_sqrt387.obj` | MATH387S:9.5+9.5a+9.5b+9.5c |
 | `0x0003c7b6` | `IF@COS` | 25 | byte_match | `b70811dbd1b6_trig387.obj` | MATH387S:9.5+9.5a+9.5b+9.5c |
 | `0x0003c7cf` | `IF@SIN` | 182 | byte_match | `b70811dbd1b6_trig387.obj` | MATH387S:9.5+9.5a+9.5b+9.5c |
+| `0x0003c885` | `cos` | 19 | byte_match | `b70811dbd1b6_trig387.obj` | MATH387S:9.5+9.5a+9.5b+9.5c |
+| `0x0003c898` | `sin` | 19 | byte_match | `b70811dbd1b6_trig387.obj` | MATH387S:9.5+9.5a+9.5b+9.5c |
 | `0x0003c8ab` | `IF@TAN` | 105 | byte_match | `b70811dbd1b6_trig387.obj` | MATH387S:9.5+9.5a+9.5b+9.5c |
 | `0x0003c914` | `tan` | 19 | byte_match | `b70811dbd1b6_trig387.obj` | MATH387S:9.5+9.5a+9.5b+9.5c |
 | `0x0003c927` | `L$1_rand_seed_ptr` | 6 | manual | `e64bae7e23f3_rand.obj` | CLIB3S:9.5+9.5a+9.5b+9.5c |
 | `0x0003c92d` | `rand` | 34 | manual | `e64bae7e23f3_rand.obj` | CLIB3S:9.5+9.5a+9.5b+9.5c |
 | `0x0003c94f` | `srand` | 19 | manual | `e64bae7e23f3_rand.obj` | CLIB3S:9.5+9.5a+9.5b+9.5c |
-| `0x0003c964` | `_cstart_` | 557 | manual | `ec67ee7a9d15_cstart.obj` | CLIB3S:9.5+9.5a (cstart.obj, source CSTART3S.ASM; obj-mates __exit/__exit_with_msg/__GETDS) |
+| `0x0003c964` | `_cstart_` | 557 | manual | `ec67ee7a9d15_cstart.obj` | CLIB3S:9.5+9.5a |
 | `0x0003cb91` | `__exit` | 2 | byte_match | `ec67ee7a9d15_cstart.obj` | CLIB3S:9.5+9.5a |
 | `0x0003cb93` | `__exit_with_msg` | 49 | byte_match | `ec67ee7a9d15_cstart.obj` | CLIB3S:9.5+9.5a |
-| `0x0003cbc4` | `__GETDS` | 8 | byte_match | `73721e07b4f4_cstart.obj` | CLIB3S:9.5+9.5a+9.5b+9.5c (also in adiestrt/adifstrt/adsstart variants) |
+| `0x0003cbc4` | `__GETDS` | 8 | byte_match | `ec67ee7a9d15_cstart.obj` | CLIB3S:9.5+9.5a |
 | `0x0003cbcc` | `__init_387_emulator` | 5 | byte_match | `09fa87390e1d_386inite.obj` | EMU387:9.5+9.5a+9.5b+9.5c |
 | `0x0003cbd1` | `__fini_387_emulator` | 5 | byte_match | `09fa87390e1d_386inite.obj` | EMU387:9.5+9.5a+9.5b+9.5c |
 | `0x0003cbd6` | `memcpy` | 42 | auto_threshold | `59aa526358b1_memcpy.obj` | CLIB3S:9.5+9.5a+9.5b+9.5c |
@@ -123,8 +134,8 @@ Total entries（= `lookup_9.5a.json` 的 `by_address` 條目數）: **199**
 | `0x00045d9a` | `__InitRtns` | 67 | auto_threshold | `e51bb5866685_initrtns.obj` | CLIB3S:9.5+9.5a+9.5b+9.5c |
 | `0x00045ddd` | `__FiniRtns` | 67 | auto_threshold | `e51bb5866685_initrtns.obj` | CLIB3S:9.5+9.5a+9.5b+9.5c |
 | `0x00045e20` | `__setEFGfmt` | 21 | byte_match | `ab4e21c8ec05_setefg.obj` | CLIB3S:9.5+9.5a+9.5b+9.5c |
-| `0x00045e36` | `__sys_init_387_emulator` | 384 | byte_match | `0a80153ccce8_dosinite.obj` | MATH387R:9.5+9.5a, MATH387S:9.5+9.5a |
-| `0x00045fb6` | `__sys_fini_387_emulator` | 213 | byte_match | `0a80153ccce8_dosinite.obj` | MATH387R:9.5+9.5a, MATH387S:9.5+9.5a |
+| `0x00045e36` | `__sys_init_387_emulator` | 384 | byte_match | `a0b79eb7629b_dosinite.obj` | MATH387S:9.5+9.5a |
+| `0x00045fb6` | `__sys_fini_387_emulator` | 213 | byte_match | `a0b79eb7629b_dosinite.obj` | MATH387S:9.5+9.5a |
 | `0x0004608b` | `L$1_chk8087_save_fpu_env` | 12 | byte_match | `031c7b66c5e1_chk8087.obj` | CLIB3S:9.5+9.5a+9.5b+9.5c |
 | `0x00046097` | `L$2_chk8087_load_fpu_env` | 11 | byte_match | `031c7b66c5e1_chk8087.obj` | CLIB3S:9.5+9.5a+9.5b+9.5c |
 | `0x000460a2` | `__init_8087` | 41 | auto_threshold | `031c7b66c5e1_chk8087.obj` | CLIB3S:9.5+9.5a+9.5b+9.5c |
@@ -184,10 +195,11 @@ Total entries（= `lookup_9.5a.json` 的 `by_address` 條目數）: **199**
 | `0x00049d98` | `__int7` | 11830 | manual | `fb5b3f690802_emu387.obj` | EMU387:9.5+9.5a |
 | `0x0004cbd0` | `__init_80x87` | 45 | manual | `ccc721b858c5_init8087.obj` | CLIB3S:9.5+9.5a+9.5b+9.5c |
 | `0x0004cbfd` | `__setenvp` | 228 | auto_threshold | `698cb0f41935_setenvp.obj` | CLIB3S:9.5a+9.5b+9.5c |
-| `0x0004cce1` | `_set_matherr` | 13 | byte_match | `c45d6324f6e1__matherr.obj` | MATH3S+MATH387S:9.5+9.5a+9.5b+9.5c |
+| `0x0004cce1` | `_set_matherr` | 13 | byte_match | `f3c15156dffb__matherr.obj` | MATH387S:9.5+9.5a+9.5b |
 | `0x0004ccee` | `_matherr` | 133 | byte_match | `f3c15156dffb__matherr.obj` | MATH387S:9.5+9.5a+9.5b |
-| `0x0004cd73` | `_SetMaxPrec` | 408 | byte_match | `a95bc9fb1bf2_ftos.obj` | MATH387S:9.5+9.5a+9.5b+9.5c, MATH3S:9.5+9.5a+9.5b+9.5c |
+| `0x0004cd73` | `_SetMaxPrec` | 408 | byte_match | `f534ecb54a35_ftos.obj` | MATH387S:9.5+9.5a |
 | `0x0004cf0b` | `_FtoS` | 577 | byte_match | `f534ecb54a35_ftos.obj` | MATH387S:9.5+9.5a |
+| `0x0004d14c` | `strtod` | 442 | byte_match | `741489acafe9_strtod.obj` | MATH387S:9.5+9.5a+9.5b+9.5c |
 | `0x0004d306` | `_dos_setvect` | 55 | auto_threshold | `14f37d2448a8_d_setvec.obj` | CLIB3S:9.5+9.5a+9.5b+9.5c |
 | `0x0004d345` | `fputs` | 121 | auto_threshold | `d14e2fe74712_fputs.obj` | CLIB3S:9.5+9.5a+9.5b |
 | `0x0004d3be` | `__set_EDOM` | 7 | byte_match | `9ea3227de9a5_seterrno.obj` | CLIB3S:9.5+9.5a+9.5b+9.5c |
@@ -200,7 +212,9 @@ Total entries（= `lookup_9.5a.json` 的 `by_address` 條目數）: **199**
 | `0x0004d464` | `IF@LOG` | 76 | byte_match | `d9a05561b4f2_log387.obj` | MATH387S:9.5+9.5a+9.5b+9.5c |
 | `0x0004d4b0` | `IF@LOG2` | 4 | byte_match | `d9a05561b4f2_log387.obj` | MATH387S:9.5+9.5a+9.5b+9.5c |
 | `0x0004d4b4` | `IF@LOG10` | 4 | byte_match | `d9a05561b4f2_log387.obj` | MATH387S:9.5+9.5a+9.5b+9.5c |
+| `0x0004d4b8` | `log` | 19 | byte_match | `d9a05561b4f2_log387.obj` | MATH387S:9.5+9.5a+9.5b+9.5c |
 | `0x0004d4cb` | `log10` | 19 | byte_match | `d9a05561b4f2_log387.obj` | MATH387S:9.5+9.5a+9.5b+9.5c |
+| `0x0004d4de` | `log2` | 19 | byte_match | `d9a05561b4f2_log387.obj` | MATH387S:9.5+9.5a+9.5b+9.5c |
 | `0x0004d4f1` | `_Scale` | 75 | byte_match | `ab3b63c7c67c_scale.obj` | MATH387S:9.5+9.5a+9.5b+9.5c |
 | `0x0004d53c` | `_Scale10V` | 218 | byte_match | `ab3b63c7c67c_scale.obj` | MATH387S:9.5+9.5a+9.5b+9.5c |
 | `0x0004d616` | `__cvt` | 420 | byte_match | `5e6dafa551e3_cvt.obj` | MATH387S:9.5a |
@@ -213,48 +227,59 @@ Total entries（= `lookup_9.5a.json` 的 `by_address` 條目數）: **199**
 | `0x0004db0a` | `frexp` | 88 | byte_match | `3bf50f39eafd_frexp.obj` | MATH387S:9.5+9.5a+9.5b+9.5c |
 | `0x0004db64` | `modf` | 32 | byte_match | `3ede649993e4_modf387.obj` | MATH387S:9.5+9.5a+9.5b+9.5c |
 
-註：`__int7 @ 0x49D98`（emu387.obj）body 內部的
-`crt_emu387_int7_trig_worker_4c630 @ 0x4C630` 是 `__int7` 的內部
-subroutine，無獨立 PUBDEF，靠連結同一 `__int7` module 解析，不 emit C source。
-歸屬詳見 `symbol_inventory.md` 的「三角函數 worker 歸屬」段。
+## 沒有列入的程式庫函式
 
-## 依 source lib + 版本彙總
+下列五個函式也來自程式庫模組，但 Ghidra 沒有使用目的檔中的名稱，所以沒有列入上表。四個版本的程式碼都相同，其中
+`exit.obj` 的內容 9.5 與 9.5a 相同、9.5b 與 9.5c 相同。
 
-每個 (lib, 版本) 列出「該 lib 在該 Watcom 9.5x 子版本內有一個 obj 貢獻」的 FD2 function。
+| 位址 | Ghidra 的名稱 | 目的檔 | 在目的檔中 |
+| --- | --- | --- | --- |
+| 0x36DE3 | `crt_equivalent_atexit_default_stub` | CLIB3S `exit.obj` | `__null_int23_exit` |
+| 0x3D26E | `crt_equivalent_fpe_default_handler` | CLIB3S `crwdata.obj` | 沒有公開名稱，是同一模組 `__FPE_handler` 的初值 |
+| 0x4CBCE | `crt_fpu_state_noop` | CLIB3S `save8087.obj` | 沒有公開名稱，是同一模組 `__Save8087` 與 `__Rest8087` 的初值 |
+| 0x4D340 | `crt_equivalent_matherr_default_thunk` | MATH387S `__mtherr.obj` | `__matherr` |
+| 0x4D8EA | `crt_equivalent_matherr_default_return_zero` | MATH387S `matherr.obj` | `matherr` |
+
+模組內沒有公開名稱的 static 常式（Ghidra 中多以 `crt_` 開頭）也不在表中，它們隨所屬模組連結，見
+[`symbol_inventory.md`](symbol_inventory.md)。`__int7` 內部的 `crt_emu387_int7_trig_worker_4c630 @ 0x4C630` 也是這一類。
+
+## 依程式庫與版本彙總
+
+每一列是一個程式庫的一個版本，數字是目的檔出現在其中的函式數，後面列出位址最小的幾個。
 
 | lib | version | function count | examples |
 |---|---|---:|---|
 | CLIB3S | 9.5 | 137 | `L$1_stk_save_ss`, `__CHK`, `__GRO`, `__STK`, `__STKOVERFLOW` (+132 more) |
 | CLIB3S | 9.5a | 161 | `L$1_stk_save_ss`, `__CHK`, `__GRO`, `__STK`, `__STKOVERFLOW` (+156 more) |
-| CLIB3S | 9.5b | 144 | `L$1_stk_save_ss`, `__CHK`, `__GRO`, `__STK`, `__STKOVERFLOW` (+139 more) |
-| CLIB3S | 9.5c | 131 | `L$1_stk_save_ss`, `__CHK`, `__GRO`, `__STK`, `__STKOVERFLOW` (+126 more) |
+| CLIB3S | 9.5b | 143 | `L$1_stk_save_ss`, `__CHK`, `__GRO`, `__STK`, `__STKOVERFLOW` (+138 more) |
+| CLIB3S | 9.5c | 130 | `L$1_stk_save_ss`, `__CHK`, `__GRO`, `__STK`, `__STKOVERFLOW` (+125 more) |
 | EMU387 | 9.5 | 4 | `__init_387_emulator`, `__fini_387_emulator`, `__int7_pl3`, `__int7` |
 | EMU387 | 9.5a | 4 | `__init_387_emulator`, `__fini_387_emulator`, `__int7_pl3`, `__int7` |
 | EMU387 | 9.5b | 2 | `__init_387_emulator`, `__fini_387_emulator` |
 | EMU387 | 9.5c | 2 | `__init_387_emulator`, `__fini_387_emulator` |
-| MATH387R | 9.5 | 6 | `__CHP`, `__sys_init_387_emulator`, `__sys_fini_387_emulator`, `__CmpBigInt`, `__Rnd2Int` (+1 more) |
-| MATH387R | 9.5a | 6 | `__CHP`, `__sys_init_387_emulator`, `__sys_fini_387_emulator`, `__CmpBigInt`, `__Rnd2Int` (+1 more) |
+| MATH387R | 9.5 | 4 | `__CHP`, `__CmpBigInt`, `__Rnd2Int`, `__Bin2String` |
+| MATH387R | 9.5a | 4 | `__CHP`, `__CmpBigInt`, `__Rnd2Int`, `__Bin2String` |
 | MATH387R | 9.5b | 4 | `__CHP`, `__CmpBigInt`, `__Rnd2Int`, `__Bin2String` |
 | MATH387R | 9.5c | 4 | `__CHP`, `__CmpBigInt`, `__Rnd2Int`, `__Bin2String` |
-| MATH387S | 9.5 | 33 | `__CHP`, `sqrt`, `IF@SQRT`, `__@DSQRT`, `IF@COS` (+28 more) |
-| MATH387S | 9.5a | 34 | `__CHP`, `sqrt`, `IF@SQRT`, `__@DSQRT`, `IF@COS` (+29 more) |
-| MATH387S | 9.5b | 30 | `__CHP`, `sqrt`, `IF@SQRT`, `__@DSQRT`, `IF@COS` (+25 more) |
-| MATH387S | 9.5c | 29 | `__CHP`, `sqrt`, `IF@SQRT`, `__@DSQRT`, `IF@COS` (+24 more) |
+| MATH387S | 9.5 | 38 | `__CHP`, `sqrt`, `IF@SQRT`, `__@DSQRT`, `IF@COS` (+33 more) |
+| MATH387S | 9.5a | 39 | `__CHP`, `sqrt`, `IF@SQRT`, `__@DSQRT`, `IF@COS` (+34 more) |
+| MATH387S | 9.5b | 34 | `__CHP`, `sqrt`, `IF@SQRT`, `__@DSQRT`, `IF@COS` (+29 more) |
+| MATH387S | 9.5c | 32 | `__CHP`, `sqrt`, `IF@SQRT`, `__@DSQRT`, `IF@COS` (+27 more) |
 | MATH3R | 9.5 | 3 | `__CmpBigInt`, `__Rnd2Int`, `__Bin2String` |
 | MATH3R | 9.5a | 3 | `__CmpBigInt`, `__Rnd2Int`, `__Bin2String` |
 | MATH3R | 9.5b | 3 | `__CmpBigInt`, `__Rnd2Int`, `__Bin2String` |
 | MATH3R | 9.5c | 3 | `__CmpBigInt`, `__Rnd2Int`, `__Bin2String` |
-| MATH3S | 9.5 | 5 | `_set_matherr`, `_SetMaxPrec`, `__CmpBigInt`, `__Rnd2Int`, `__Bin2String` |
-| MATH3S | 9.5a | 5 | `_set_matherr`, `_SetMaxPrec`, `__CmpBigInt`, `__Rnd2Int`, `__Bin2String` |
-| MATH3S | 9.5b | 5 | `_set_matherr`, `_SetMaxPrec`, `__CmpBigInt`, `__Rnd2Int`, `__Bin2String` |
-| MATH3S | 9.5c | 5 | `_set_matherr`, `_SetMaxPrec`, `__CmpBigInt`, `__Rnd2Int`, `__Bin2String` |
+| MATH3S | 9.5 | 3 | `__CmpBigInt`, `__Rnd2Int`, `__Bin2String` |
+| MATH3S | 9.5a | 3 | `__CmpBigInt`, `__Rnd2Int`, `__Bin2String` |
+| MATH3S | 9.5b | 3 | `__CmpBigInt`, `__Rnd2Int`, `__Bin2String` |
+| MATH3S | 9.5c | 3 | `__CmpBigInt`, `__Rnd2Int`, `__Bin2String` |
 
 ## 讀表說明
 
-- 同一個 FD2 function 若對應 ≥ 1 個 (lib, version)，代表該 obj 的 SHA 在多個
-  Watcom 9.5x 版本間相同（obj 位元組跨版本未變時的常態）。
-- 某 obj 同時出現在多個 lib（例如 `dosinite.obj` 同時在 MATH387R 與 MATH387S，
-  位元組相同、ABI-independent），代表該 obj 為 register-call 與 stack-call 兩種
-  lib 變體共用，build pipeline 用任一 lib EXTDEF 都能正確解析。
-- 「obj 只出現在 9.5+9.5a」是 FD2 連結版本的判定訊號（例如 `dosinite.obj` /
-  `ftos.obj`）；完整的版本判定結論見 `fid_match.md`。
+- 一個函式列出好幾個版本，表示目的檔在這些版本之間沒有改變。
+- 同一個目的檔可能出現在好幾個程式庫，例如 `i64tos.obj` 在 `MATH387R`、`MATH387S`、`MATH3R`、`MATH3S` 中都相同。
+- 比對的範圍不含 `CLIB3R`，所以 `CLIB3R` 也有相同目的檔時（例如 `memalloc.obj`）表中不會列出。
+- 只有 9.5a 才有的目的檔是判斷程式庫版本最直接的證據：`fread.obj`、`mktime.obj`、`grownear.obj`、`cvt.obj`。版本判定的結論見
+  [`fid_match.md`](fid_match.md)。
+- 有些目的檔的程式碼相同，只看位元組分不出來，要看呼叫者或它引用的位址。例如 `__nmemneed` 與 `matherr` 的 7 byte 完全相同；
+  `abs` 與 `labs` 的 14 byte 也完全相同，兩者的行為沒有差別，表中記為 `abs`。
