@@ -83,3 +83,4 @@ commit：f76f56e0c
 | --- | --- | --- | --- |
 | 四支測試的指令與需不需要 Ghidra；-k | repo tools/cut_content/test_cut_content.py:1-4,21；repo tools/cut_content/test_clue_list.py:1-5,78-83；repo tools/cut_content/test_entries.py:1-5,16；repo tools/cut_content/test_media.py:1-5 | 修改 | 原來分在各節，沒有寫哪幾支需要 Ghidra |
 | test_cut_content.py 要求線索清單是最新的 | repo tools/cut_content/test_cut_content.py:249-251 | 修改 | 原來沒有寫；改了規則或 Ghidra 的名稱之後要重新產生清單 |
+| 四支測試都能照寫的指令執行 | run `python tools/cut_content/test_cut_content.py`，27 項 OK、exit 0；run `python tools/cut_content/test_clue_list.py`，18 項 OK、exit 0；run `python tools/cut_content/test_entries.py`，14 項 OK、exit 0；run `python tools/cut_content/test_media.py`，24 項 OK、exit 0 | 保留 | |
