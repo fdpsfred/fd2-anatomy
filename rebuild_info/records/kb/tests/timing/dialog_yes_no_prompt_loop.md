@@ -3,11 +3,11 @@
 判斷者：agent
 commit：a3747fce9
 
-## L3-3 1:26f175635d43
+## L3-3 1:8904bfacee85
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 快照是 CH02 戰場，指令選單第 1 項的行軍確認框開著 | ghidra 0x16FF4-0x17047 fd2_field_command_menu_loop；data FDTXT.DAT[0]+0x10CC；run 讀原版快照的呼叫鏈：`fd2_field_command_menu_loop` 在 0x17047 呼叫 `fd2_dialog_yes_no_prompt_loop`，還沒返回；repo tests/timing/snap/battle_march_prompt.md | 修改 | 原寫「出擊」確認框；遊戲顯示的文字是「決定要行軍嗎？」 |
+| 快照是 CH02 戰場，在指令選單選「行軍」之後的確認框開著 | ghidra 0x16FF4-0x17047 fd2_field_command_menu_loop；data FDTXT.DAT[0]+0x10CC；run 讀原版快照的呼叫鏈：`fd2_field_command_menu_loop` 在 0x17047 呼叫 `fd2_dialog_yes_no_prompt_loop`，還沒返回；repo tests/timing/snap/battle_march_prompt.md | 修改 | 原寫「出擊」確認框；遊戲顯示的文字是「決定要行軍嗎？」；選單的項目以名稱「行軍」（游標值 1）指明，不用第幾項 |
 | 函式沒有參數，所在檔案 | src src/dialog/dialog.c:884-1098 fd2_dialog_yes_no_prompt_loop；ghidra 0x19953 fd2_dialog_yes_no_prompt_loop | 保留 |  |
 | 從頭再開一次，走完初始化與 4 格展開後讀到 Enter 返回 | ghidra 0x19953-0x19B0E, 0x19D61-0x19DA8 fd2_dialog_yes_no_prompt_loop；run 以 x86 模擬器從原版快照執行規格：返回，回傳值 1，畫框 8 次、拷視窗 4 次 | 保留 |  |
 

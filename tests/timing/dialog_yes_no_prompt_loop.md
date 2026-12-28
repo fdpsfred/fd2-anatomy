@@ -1,6 +1,6 @@
 # 是否確認框展開的逐次呼叫計數
 
-從補拍快照 `snap/battle_march_prompt.md`（CH02 戰場，指令選單第 1 項的「決定要行軍嗎？」確認框開著）呼叫一次 `fd2_dialog_yes_no_prompt_loop()`（`src/dialog/dialog.c`）：從頭再開一次確認框，走完初始化與 4 格展開動畫後讀到 Enter 返回。
+從補拍快照 `snap/battle_march_prompt.md`（CH02 戰場，在指令選單選「行軍」之後的「決定要行軍嗎？」確認框開著）呼叫一次 `fd2_dialog_yes_no_prompt_loop()`（`src/dialog/dialog.c`）：從頭再開一次確認框，走完初始化與 4 格展開動畫後讀到 Enter 返回。
 
 時序敏感的是展開動畫（0x19A44-0x19B05）：4 格之間沒有等待，每格從畫面複本（`data_fd2_ui_slide_composed_target_buf_ptr`）還原 86 列對話框列帶、畫兩個框、把戰場視窗拷到畫面。之後的輪詢迴圈要等 BIOS tick 比上一次步進多 2 以上（或倒退）才步進一次（0x19B19-0x19B2E），速度不取決於指令數，所以不驅動它。
 
