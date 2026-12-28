@@ -1,18 +1,19 @@
 # rebuild_info/ail/
 
-Miles AIL audio library (AIL3DIG + AIL3MDI) 在 FD2.LE 內的逆向工程資料與
-重建 pipeline 所需規約。
-
-## 檔案
+原版執行檔靜態連結的 Miles 音效程式庫 AIL：它的函式與資料、使用它的程式要遵守的介面，以及把它重建成 `ailv3.lib` 的規約與注意事項。
 
 | 檔案 | 內容 |
 |---|---|
-| `inventory.md` | AIL function/data inventory：分類規則、命名規約、dead 判定、原版的模組、鎖定的記憶體、mixer dispatch table、library 邊界（`DLLLOAD.C` 模組不在其中）、`ailv3.lib` 的內容與 extern 解析分工 |
-| `calling_convention.md` | AIL ABI 契約（clobber `#pragma aux` 唯一正典，playtest_bugs A 類引用）：堆疊傳參、EBX-clobber、handle 與 buffer-pointer 型別、程式庫引用而由 src/ 定義的符號（`DLLLOAD.C` 模組） |
-| `public_api_semantics.md` | AIL public API runtime 行為：driver init 流程、AIL_delay 單位、sequence_status bitflag、SFX sample setup、FD2 game 的 API 使用模式 |
-| `omf_emit_rules.md` | OMF emit 的規約（R-1~R-8，含 data item 放哪個區段、程式庫怎麼切成目的檔）、method B mid-fn PUBDEF、CRT EXTDEF、由 src/ 定義的符號的 EXTDEF |
-| `build_quirks.md` | AIL 專屬的 build/runtime 陷阱（BLASTER IRQ / AIL_DEBUG long path / wlib OMF record buffer）；通用 toolchain 陷阱見 `../build_test/toolchain_quirks.md` |
+| [`inventory.md`](inventory.md) | 程式庫有哪些函式與資料：命名、公開函式的 log、函式之間的對齊填充、原版的六個模組、鎖定的記憶體、內部函式的分工與 mixer 的兩張表、程式庫的邊界（`DLLLOAD.C` 模組不在其中），以及 `ailv3.lib` 的內容、與原版的差異、外部符號由誰解析 |
+| [`calling_convention.md`](calling_convention.md) | 呼叫程式庫的二進位介面與標頭 `ailv3.h` 的寫法：以堆疊傳遞引數、`#pragma aux` 為什麼要列出會被改動的暫存器、handle 與緩衝區參數的型別，以及程式庫引用而由 `src/` 定義的符號 |
+| [`public_api_semantics.md`](public_api_semantics.md) | 公開函式的執行行為：安裝驅動程式的流程與硬體設定的來源、`AIL_API_read_INI` 的緩衝區、`AIL_delay` 的單位、播放狀態與播放次數、音效取樣的設定，以及遊戲使用的公開函式 |
+| [`omf_emit_rules.md`](omf_emit_rules.md) | 產生程式庫目的檔（OMF）的規約 R-1～R-8：區段、fixup、符號標籤、怎麼依原版的模組切成目的檔，以及跳到函式中間的 rel32、對 CRT 與對 `src/` 的引用 |
+| [`build_quirks.md`](build_quirks.md) | 建置與執行使用 AIL 的程式時的陷阱：模擬音效卡的設定、`AIL_DEBUG` 的呼叫紀錄、WLIB 的紀錄長度上限 |
 
-## Pipeline 與工具
+## 相關文件
 
-pipeline scripts 和完整用法見 `tools/ail_extract/_index.md`。
+- 抽出、重建與驗證程式庫的工具：[`tools/ail_extract/_index.md`](../../tools/ail_extract/_index.md)
+- 改動程式庫後要過的關卡：[`verification.md`](../verification.md#改到-ail-程式庫或連結的排列)
+- `DLLLOAD.C` 模組的函式：[`program_info/ail.md`](../../program_info/ail.md)
+- 遊戲播放音樂與音效的程式：[`program_info/audio.md`](../../program_info/audio.md)
+- 編譯、連結任何目的檔都可能踩到的陷阱：[`toolchain_quirks.md`](../build_test/toolchain_quirks.md)
