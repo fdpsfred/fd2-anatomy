@@ -6,8 +6,9 @@ variant, each variant changing only the target's declaration, and every caller i
 the original (cid.distance) under both compilers. The variant that brings the callers nearest to
 the original is the declaration the original most likely used.
 
-Variants:
-  plain        the prototype as src/ has it
+Variants (an existing `#pragma aux NAME modify [...]` is removed first; the modify variant keeps
+the registers it lists beyond EAX EBX ECX EDX):
+  plain        the prototype alone
   modify       #pragma aux NAME modify [eax ebx ecx edx];
   cdecl_kw     the cdecl keyword on the prototype and the definition
   aux_cdecl    #pragma aux (cdecl) NAME;
@@ -15,9 +16,7 @@ Variants:
 
 --each runs the experiment once per target instead, so that a caller of two targets is not
 credited to both: each target gets its own copy of the headers with only its declaration changed
-(plain, modify, aux_cdecl; an existing `#pragma aux NAME modify [...]` is removed first and the
-registers it lists beyond EAX EBX ECX EDX are kept in the modify variant), and only the files
-that define its callers are compiled. Without target names --each takes every function that
+(plain, modify, aux_cdecl), and only the files that define its callers are compiled. Without target names --each takes every function that
 data/no_probe.tsv calls asm and that a probed function of the original calls.
 
 CLI:  python asmdecl.py fd2_update_palette_cycle_anim fd2_rle_blit_sprite [--no-build]
@@ -65,36 +64,29 @@ def _proto(text: str, name: str):
 
 def edit_tree(tree, variant: str, targets):
     """Apply one variant to every target in a copy of the source tree."""
-    if variant == "plain":
-        return
-    headers = sorted((tree / "include").glob("*.h"))
     for name in targets:
-        hits = [h for h in headers if re.search(r"^[A-Za-z_][\w \*]*\b%s\s*\(" % re.escape(name),
-                                                h.read_bytes().decode("latin-1"), re.M)]
-        if len(hits) != 1:
-            raise SystemExit("%s: prototype found in %d headers" % (name, len(hits)))
-        h = hits[0]
+        edit_one(tree / "include", variant if variant in EACH else "plain", name)
+        if variant in EACH:
+            continue
+        h = header_of(tree / "include", name)
         text = h.read_bytes().decode("latin-1")
         a, b = _proto(text, name)
         proto = text[a:b]
-        if variant == "modify":
-            new = proto + "\n#pragma aux %s modify [eax ebx ecx edx];" % name
-        elif variant == "aux_cdecl":
-            new = proto + "\n#pragma aux (cdecl) %s;" % name
-        elif variant == "extern_c":
+        if variant == "extern_c":
             new = '#ifdef __cplusplus\nextern "C"\n#endif\n' + proto
         elif variant == "cdecl_kw":
             new = re.sub(r"\b%s\s*\(" % re.escape(name), "cdecl %s(" % name, proto, count=1)
-            n = 0
+            files = 0
             for c in sorted(tree.rglob("*.c")):
                 t = c.read_bytes().decode("latin-1")
+                # one definition per branch of `#ifdef FD2_PORTABLE_C`
                 t2, k = re.subn(r"^([A-Za-z_][\w \*]*)\b%s(\s*\([^;{]*\)\s*\{)" % re.escape(name),
                                 r"\1cdecl %s\2" % name, t, flags=re.M)
                 if k:
                     c.write_bytes(t2.encode("latin-1"))
-                    n += k
-            if n != 1:
-                raise SystemExit("%s: %d definitions edited" % (name, n))
+                    files += 1
+            if files != 1:
+                raise SystemExit("%s: defined in %d files" % (name, files))
         else:
             raise SystemExit(variant)
         h.write_bytes((text[:a] + new + text[b:]).encode("latin-1"))

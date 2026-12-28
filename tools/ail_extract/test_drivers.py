@@ -1,4 +1,5 @@
-"""Tests of how run_test.py and pack_libs.py decide that a DOSBox-X session failed."""
+"""Tests of how run_test.py and pack_libs.py judge a DOSBox-X session by the files it left, and of
+what pack_libs.py leaves in out/ then. No DOSBox-X: the files are written by the tests."""
 import sys
 import tempfile
 import unittest
@@ -37,7 +38,9 @@ class RunTestVerdict(unittest.TestCase):
 
 class PackLibsTest(unittest.TestCase):
     def pack(self, dosbox):
-        """Run pack_libs.main() over two real module names; `dosbox` stands for the session."""
+        """Run pack_libs.main() with one object file in objs/ and a library of an earlier run in
+        out/. dosbox(build directory) stands for the session: it writes what WLIB would leave.
+        -> (exit code, the library in out/ afterwards or None)."""
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             objs, build, out = tmp / "objs", tmp / "build", tmp / "out"

@@ -89,6 +89,7 @@ python tools/compiler_id/datalay.py consts KAS QAS  # tag：公開資料的區�
 | `layout`、`anon`、`anonst`、`dimok`、`dimneg` | 同上 | `equivalence/watcom_abi.md` |
 | `mathi`、`mathn`、`bss`、`bssdecl` | 同上 | `equivalence/rules.md` |
 | `auxlate`、`auxearly` | 同上 | `src_conventions.md` |
+| `fixwidth` | 同上 | `link/omf_386.md` |
 | `noprobe` | `noprobe.py micro` | `original_compiler.md` |
 | `model` | `memmodel.py` | `original_compiler.md` |
 | `fpcode`、`fpdata`、`fpnone` | `fpmodel.py options` | `original_compiler.md` |

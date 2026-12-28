@@ -42,16 +42,19 @@ commit：bee356386
 | explain.py 的用法與 --rollcall 的結束碼 | repo tools/compiler_id/explain.py:50-79；run `explain.py KAS QAS --nearer a --tally`，exit 0；run `explain.py KAS QAS --nearer a --rollcall`，與紀錄差 3 個函式而 exit 1 | 修改 | 補上 --tally、--width 與結束碼 |
 | units.py 的兩個指令 | repo tools/compiler_id/units.py:104-154；run `python tools/compiler_id/units.py clusters`，10 段、exit 0；run `python tools/compiler_id/units.py probe rsrc/rsrc.c spell/spellcin.c fd2_play_rising_pre_cast_effect`，單獨 85 條、合成 79 條、exit 0 | 保留 | |
 
-## L73-97 21:97b87c2fde81
+## L73-98 22:8e320b00babd
+
+commit：be492d71e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | micro.py 在 36 組選項下編譯，旗標的意思 | repo tools/compiler_id/micro.py:25-33,102-116；run 列出 MATRIX，36 組 | 修改 | 補上 --detectors 與 --no-build |
 | datalay.py 的三個指令 | repo tools/compiler_id/datalay.py:1-20,181-193；run `datalay.py strings KAS QAS`、`consts KAS QAS`，都是 exit 0 | 保留 | |
-| 每份小型測試檔由哪支程式編譯、用在哪份文件 | repo tools/compiler_id/test_compiler_id.py:1053-1799；repo tools/compiler_id/quirks.py:66-68；repo tools/compiler_id/fpmodel.py:42；repo tools/compiler_id/memmodel.py:39；repo tools/compiler_id/noprobe.py:386；repo rebuild_info/original_compiler.md:120,568-569；repo rebuild_info/equivalence/rules.md:75,194；repo rebuild_info/equivalence/watcom_abi.md:201；repo rebuild_info/src_conventions.md:156；repo rebuild_info/build_test/toolchain_quirks.md:7-14 | 修改 | 原來逐份描述內容，改成對應表；內容在檔案開頭的註解 |
-| anonst、auxearly 是 WPP386 編不過，mixdecl 是 WCC386，dimneg 兩個都編不過 | repo tools/compiler_id/test_compiler_id.py:1406-1650；repo tools/compiler_id/micro/anonst.c:1-3；repo tools/compiler_id/micro/auxearly.c:1-3；repo tools/compiler_id/micro/mixdecl.c:1-2；repo tools/compiler_id/micro/dimneg.c:1-2 | 修改 | 原來散在各列與測試的說明中 |
+| `fixwidth` 由 `test_compiler_id.py` 編譯，用在 `omf_386.md` | repo tools/compiler_id/micro/fixwidth.c；repo tools/compiler_id/test_compiler_id.py；run `python tools/compiler_id/test_compiler_id.py -k fixup_widths_of_near`，near 位址的欄位 4 bytes、far 6 bytes，exit 0 | 修改 | 新增的小型測試檔 |
+| 其他小型測試檔由哪支程式編譯、用在哪份文件 | repo tools/compiler_id/test_compiler_id.py；repo tools/compiler_id/quirks.py；repo tools/compiler_id/fpmodel.py:42；repo tools/compiler_id/memmodel.py:39；repo tools/compiler_id/noprobe.py:386；repo rebuild_info/original_compiler.md:120,568-569；repo rebuild_info/equivalence/rules.md:75,195；repo rebuild_info/equivalence/watcom_abi.md:202；repo rebuild_info/src_conventions.md:156；repo rebuild_info/build_test/toolchain_quirks.md:7-14 | 修改 | 原來逐份描述內容，改成對應表；內容在檔案開頭的註解 |
+| anonst、auxearly 是 WPP386 編不過，mixdecl 是 WCC386，dimneg 兩個都編不過 | repo tools/compiler_id/test_compiler_id.py；repo tools/compiler_id/micro/anonst.c:1-3；repo tools/compiler_id/micro/auxearly.c:1-3；repo tools/compiler_id/micro/mixdecl.c:1-2；repo tools/compiler_id/micro/dimneg.c:1-2 | 修改 | 原來散在各列與測試的說明中 |
 
-## L99-117 17:d0aa76dcbaf2
+## L100-118 17:d0aa76dcbaf2
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -59,7 +62,7 @@ commit：bee356386
 | asmdecl.py 的三個指令、--no-build 與指定函式 | repo tools/compiler_id/asmdecl.py:1-28,185-190,301-323；run `python tools/compiler_id/asmdecl.py --rollcall`，failures 0、exit 0 | 保留 | |
 | 兩個 rollcall 有問題時以 1 結束 | repo tools/compiler_id/noprobe.py:657-665；repo tools/compiler_id/asmdecl.py:310-315 | 修改 | 原來沒有寫結束碼 |
 
-## L119-135 15:43564b84b63b
+## L120-136 15:43564b84b63b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -69,7 +72,7 @@ commit：bee356386
 | quirks.py、driver.py 的用途 | repo tools/compiler_id/quirks.py:1-31；repo tools/compiler_id/driver.py:1-10 | 保留 | |
 | strings_scan.py、traces.py 的指令與旗標 | repo tools/compiler_id/strings_scan.py:45-59；repo tools/compiler_id/traces.py:156-165；run `strings_scan.py` 與 `traces.py` 的 runtime、init、tables、repeats，都是 exit 0 | 保留 | |
 
-## L137-149 12:236964cdbea6
+## L138-150 12:236964cdbea6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -84,7 +87,7 @@ commit：bee356386
 | 偵測器的「哪一邊」是觀察，micro.py 才回答產不產生得出 | repo tools/compiler_id/signatures.py:3-7；repo tools/compiler_id/micro.py:1-8 | 修改 | 原寫「在任何寫法與選項下」；micro.py 只測它的測試檔與 36 組選項 |
 | live 把 CALL 當成只寫入 EAX，高半部的讀取會誤報 | repo tools/compiler_id/noprobe.py:180-203；run `noprobe.py live ebx`，唯一標出的是 0x21D0D 的高半部讀取 | 保留 | |
 
-## L151-158 6:ae8a82024e65
+## L152-159 6:ae8a82024e65
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

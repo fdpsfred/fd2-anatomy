@@ -37,7 +37,8 @@ class Live(unittest.TestCase):
         """One function of each pool, from the documents of the pools: the game, a Watcom module,
         the sound library, its support module (compiled from src/) and a padding run."""
         want = {"00010010": ("fd2", "emit_fd2_source"), "00036cd7": ("crt", "link_vendor_lib"),
-                "00038f80": ("ail", "link_vendor_lib"), "00036316": ("ail", "emit_fd2_source")}
+                "00038f80": ("ail", "link_vendor_lib"), "00036316": ("ail", "emit_fd2_source"),
+                "0003fe6b": ("binary_artifact", "skip_artifact")}
         self.assertEqual({a: (self.nodes[a]["category"], self.nodes[a]["emit_action"]) for a in want}, want)
         self.assertEqual(sum(self.graph["category_counts"].values()), self.graph["function_count"])
         self.assertEqual(len(self.nodes), self.graph["function_count"])

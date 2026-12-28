@@ -418,6 +418,30 @@ class Unit(unittest.TestCase):
                 self.assertIn("void fd2_xy(void)", c.read_text(encoding="latin-1"), variant)
                 self.assertIn("    fd2_x(1, 2);", c.read_text(encoding="latin-1"), variant)
 
+    def test_asmdecl_edits_a_function_with_a_portable_twin(self):
+        # as src/ has it: a `modify` line in the header, one definition per branch of FD2_PORTABLE_C
+        import asmdecl
+        header = "void fd2_x(int a);\n#pragma aux fd2_x modify [eax ebx ecx edx];\n"
+        source = ("#ifdef FD2_PORTABLE_C\nvoid fd2_x(int a)\n{\n    a = 1;\n}\n#else\n"
+                  "void fd2_x(int a)\n{\n    fd2_x_asm(a);\n}\n#endif\n")
+        with tempfile.TemporaryDirectory() as d:
+            tree = Path(d)
+            (tree / "include").mkdir()
+            h, c = tree / "include" / "g.h", tree / "g.c"
+            for variant, want_h in (("plain", "void fd2_x(int a);\n"), ("modify", header),
+                                    ("aux_cdecl", "void fd2_x(int a);\n#pragma aux (cdecl) fd2_x;\n"),
+                                    ("cdecl_kw", "void cdecl fd2_x(int a);\n"),
+                                    ("extern_c", '#ifdef __cplusplus\nextern "C"\n#endif\nvoid fd2_x(int a);\n')):
+                h.write_text(header, encoding="latin-1", newline="\n")
+                c.write_text(source, encoding="latin-1", newline="\n")
+                asmdecl.edit_tree(tree, variant, ["fd2_x"])
+                self.assertEqual(h.read_text(encoding="latin-1"), want_h, variant)
+                self.assertEqual(c.read_text(encoding="latin-1").count("void cdecl fd2_x(int a)\n{"),
+                                 2 if variant == "cdecl_kw" else 0, variant)
+            (tree / "h.c").write_text("void fd2_x(int a)\n{\n}\n", encoding="latin-1", newline="\n")
+            with self.assertRaises(SystemExit):
+                asmdecl.edit_tree(tree, "cdecl_kw", ["fd2_x"])
+
     def test_callers_found_in_the_original_by_raw_bytes(self):
         """asmdecl.callers against a search of the E8 rel32 encoding in the code object."""
         import asmdecl
@@ -736,9 +760,21 @@ class Unit(unittest.TestCase):
                 else:
                     omf.parse(path)
 
-    def test_location_widths_of_the_standard_format(self):
-        """rebuild_info/link/omf_386.md, "FIXUPP"."""
-        self.assertEqual(omf.LOC_WIDTH, {0: 1, 1: 2, 2: 2, 3: 4, 4: 1, 5: 2, 9: 4, 11: 6, 13: 4})
+    def test_fixup_width_of_the_sound_library_s_calls_and_jumps(self):
+        """The self-relative fixups of libs/ailv3/ailv3.lib are the distances of CALL, JMP and Jcc:
+        the field ends where the instruction ends, as capstone decodes it."""
+        seen = 0
+        for o in omf.objects(build_fd2.LIBS / "ailv3" / "ailv3.lib"):
+            for f in o.fixups:
+                if not f.self_relative:
+                    continue
+                d = o.segs[f.seg].data
+                at = f.off - (1 if d[f.off - 1] in (0xE8, 0xE9) else 2)     # E8, E9 or 0F 8x
+                insn = next(omf.MD.disasm(bytes(d[at:at + 16]), at))
+                self.assertIn(insn.mnemonic[0], "cj", (o.path, f, insn))
+                self.assertEqual(insn.address + insn.size, f.off + f.width, (o.path, f, insn))
+                seen += 1
+        self.assertGreater(seen, 0)
 
     def test_memmodel_function_name_of_both_compilers(self):
         self.assertEqual(memmodel.function_name("m_copy_s12"), "m_copy_s12")
@@ -1643,6 +1679,26 @@ class Dosbox(unittest.TestCase):
         self.assertEqual(errs.count("E308"), 2)
         self.assertEqual(errs[0], "E308")
         self.assertEqual(set(errs), {"E308", "E029"})
+
+    def test_fixup_widths_of_near_and_far_addresses(self):
+        """micro/fixwidth.c: the known value written behind each address of the table starts where
+        the fixup's field ends, and the far call's field ends with its instruction."""
+        out = micro.build("fixwidth", cc.BUILD_VERSION)
+        for c in "CP":
+            obj, text = cc.result(out, micro.tag(c, cc.BUILD_VERSION, 0), "fixwidth")
+            self.assertIsNotNone(obj, text)
+            o = omf.parse(obj)
+            far, near = sorted((f for f in o.fixups if o.segs[f.seg].name == "_DATA"), key=lambda f: f.off)
+            data = o.segs[far.seg].data
+            self.assertEqual((far.width, near.width), (6, 4))
+            self.assertEqual(data[far.off + far.width:near.off], (0x11223344).to_bytes(4, "little"))
+            self.assertEqual(data[near.off + near.width:][:4], (0x55667788).to_bytes(4, "little"))
+            call = [f for f in o.fixups if f.width == 6 and o.segs[f.seg].name == "_TEXT"]
+            self.assertEqual(len(call), 1)
+            code_ = o.segs[call[0].seg].data
+            insn = next(omf.MD.disasm(bytes(code_[call[0].off - 1:]), call[0].off - 1))
+            self.assertEqual(insn.mnemonic, "lcall")
+            self.assertEqual(insn.address + insn.size, call[0].off + call[0].width)
 
     def test_aux_burst_that_calls_a_later_function(self):
         """A #pragma aux code burst calling a function by name: WPP386 wants that function
