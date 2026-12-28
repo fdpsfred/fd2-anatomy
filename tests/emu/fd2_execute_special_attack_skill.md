@@ -1,10 +1,15 @@
 # fd2_execute_special_attack_skill
 
-這份規格是 `tools/emu/` 的驗收輸入：確認過場類的計算類函式能以替身在兩邊跑到返回並比對。它不是逐函式改寫時的判斷者紀錄（`rebuild_info/records/emulation/`）：輸入範圍只取到能跑通的最小集合，替身的取捨也沒有逐一依 asm 論證，這個函式自己的單位改寫時要另寫。
+這份規格是 `tools/emu/` 的驗收輸入，用來確認過場類的計算類函式能以替身在兩邊都執行到返回，並且比對得出結果。輸入只取能跑通的最小集合，不能當這個函式（0x276EC）的關卡規格。關卡用的是 [`rebuild_info/records/emulation/fd2_execute_special_attack_skill.md`](../../rebuild_info/records/emulation/fd2_execute_special_attack_skill.md)，那一份的輸入範圍較大，並依 asm 說明輸入怎麼取。
 
-輸入：CH02 戰場起點；施法者 0～1 × 劍技 0x1C、0x1D × 一個目標（單位 11，以 `patch buf3+0` 放進目標陣列）× 種子 0，共 4 次執行，每次約 11 萬步。
+輸入：從 CH02 戰場起點出發，施法者取單位 0、1，劍技取 0x1C（淒煌斬）、0x1D（熾炎刀），目標只有單位 11 一個（以 `patch buf3+0` 寫進目標陣列），種子取 0，共 4 次執行，每次約 11 萬步。
 
-替身：`malloc` 由工具配置、`fd2_load_dat_resource` 由工具載入真實的 DAT 資源、`free` 與畫面、調色盤、音效、等待 BIOS tick、讀 FDICON 的 callee 直接返回。計算 HP 的 fd2_apply_damage_and_award_xp、fd2_read_tile_attribute_at_pos、fd2_resolve_terrain_for_aoe_targets、fd2_step_figani_pose_animation 與 `memset` 照常執行。堆積擁有者與指標欄位是函式讀到的堆積指標全域。
+替身與堆積擁有者、指標欄位都和關卡用的規格相同，每個替身的呼叫位址與不影響比對的理由見那一份：
+
+- `malloc` 由工具配置記憶體，`fd2_load_dat_resource` 由工具載入真實的 DAT 資源。
+- 其餘替身直接返回：`free`，畫面、調色盤、音效與等待 BIOS tick 的函式，從 `FDOTHER.DAT` 載入音效庫的 `fd2_load_figani_sfx_bank`，以及從 `FD2.TMP` 讀回地圖小圖快取的 `fd2_restore_map_sprite_cache_from_tmp`。
+- 照常執行的是：計算傷害並改寫 HP 的 `fd2_apply_damage_and_award_xp`、`fd2_read_tile_attribute_at_pos`、`fd2_resolve_terrain_for_aoe_targets`、`fd2_step_figani_pose_animation` 與 `memset`。
+- 堆積擁有者與指標欄位，是函式本身和照常執行的 callee 會讀到的堆積指標全域。
 
 ```emu
 function fd2_execute_special_attack_skill
