@@ -1,25 +1,26 @@
 # 法術演出的逐次呼叫計數（未命中）
 
-`fd2_play_spell_cast_sequence`（`src/anim/anispell.c`，原版 0x2A6BD）在 `fd2_calc_magic_damage` 回傳 0 時走 0x2AF61-0x2AF94：目標不震動、不染色，HP 也不下降。一份規格中替身的回傳值是固定的，所以與命中的 `play_spell_cast_sequence.md` 分成兩份；時序敏感的理由見該檔。
+`fd2_play_spell_cast_sequence`（`src/anim/anispell.c`，原版 0x2A6BD）在 `fd2_calc_magic_damage` 回傳 0 時，受擊段的每個畫格走 0x2AF61-0x2AF94：目標不震動、不染色，HP 也不下降。一份規格中替身的回傳值是固定的，所以與命中的 [`play_spell_cast_sequence.md`](play_spell_cast_sequence.md) 分成兩份；時序敏感的理由見該檔。
 
-驅動：從 CH02 待命快照直接呼叫，目標清單、亂數種子與精靈表同 `play_spell_cast_sequence.md`。敵方單位 11 施放法術 0～9，單位 1 施放法術 0～8，目標數 1～3。
+驅動：從 CH02 待命快照直接呼叫，目標清單與輪流使用的五個亂數種子同 `play_spell_cast_sequence.md`。
+
+- 敵方單位 11 施放法術 0～9 各一次，目標數輪流 2、3、1；單位 1（我方）施放法術 0～8 各一次，目標都只有一個。
+- 測試緩衝區 1 在第一次呼叫之前就放入 FIGANI.DAT 第 96 筆，所以每次都由 0x2AA4A 跳過改載攻擊姿勢表的分支。
+- 種子只供電擊術與落雷術的階段處理函式選精靈編號（0x26A55、0x26BC8、0x26C7F、0x26D85）；未命中時本函式自己不取亂數。
+- 這份規格沒有走到、由 `play_spell_cast_sequence.md` 走到的情形：改載攻擊姿勢表（0x2AA4C）、兩個轉交分支（0x2A7B8、0x2A7E5），以及我方施法時換下一個目標的演出（`fd2_animate_spell_hit_cinematic` 的 0x2BA73 跳躍）。
+- 兩份都沒有走到的情形：施法者或目標會飛時改用章節預設地形的分支（0x2A8D8-0x2A8DA、0x2B645-0x2B647），因為施法者與目標都不會飛。
+- 效果精靈表也以這個 4 個姿勢的緩衝區代替。炎龍術的 `fd2_tick_sprite_animation_step` 依精靈表的停留格數推進（0x2677B-0x26790），編號 4 以上會讀到位移表之外，因此炎龍術的效果動畫推進與遊戲中不同；兩邊讀到的內容相同，仍可比對。
+
+不執行的函式與理由、照常執行並計入的函式同 [`play_spell_cast_sequence.md`](play_spell_cast_sequence.md)，只有下列兩項不同：
 
 | 不執行的函式 | 效果 | 理由 |
 | --- | --- | --- |
-| `fd2_wait_n_bios_ticks`、`delay`（`marker`） | 無 | 等 BIOS tick（0x2ACBC、0x2AFC4、0x2B1E4、0x2B3F6、0x2B5A6）與以 INT 21h 讀時間忙等（0x2ABF3） |
-| `malloc`、`free` | `malloc` 回傳測試緩衝區 0 | 0x2A94E、0x2A964、0x2B56E 的配置。內容只交給 `memset`（0x2A976，長度固定）與不執行的繪圖函式 |
-| `fd2_load_dat_resource` | 回傳測試緩衝區 1 | 檔案 I/O（0x2A91C-0x2AAE0、0x2B592）。本函式只讀施法精靈表的前兩個 byte（0x2AA45、0x2ABFB） |
-| `cos`、`sin` | `EAX` 設為 0 | 轟雷術的階段處理函式呼叫，以 `FCOS`、`FSIN` 計算，模擬器沒有實作；結果只決定精靈座標（`summon_anim_variant_c_radial.md`） |
-| `fd2_calc_magic_damage` | 回傳 0，不改 HP | 0x2B114。本函式只從它得到兩件事：回傳值是否為 0（0x2B11C）與目標的 HP（0x2B128）。HP 只進算術與寫回，不影響路徑。它屬於別的單位 |
-| `fd2_execute_summon_spell_cast`、`fd2_execute_special_attack_skill` | 無 | 0x2A7CE、0x2A7FB 轉交後就結束，屬於別的單位 |
-| `fd2_flash_char_hit_sprite`、`fd2_rle_blit_sprite`、`fd2_rle_blit_with_palette_remap`、`fd2_blit_rectangle`、`fd2_blit_indexed_sprite`、`fd2_play_char_intro_slide_in_anim`、`fd2_play_figani_animation_loop`、`fd2_play_palette_fade_to_black`、`fd2_play_palette_fade_in`、`fd2_restore_map_sprite_cache_from_tmp`、`fd2_composite_battle_frame` | 無 | 屬於別的單位的繪圖函式，本函式不用回傳值，計數各由自己的規格負責 |
-| `fd2_play_sfx_with_handle`、`fd2_play_sfx_sample_from_bank` | 無 | 音效（0x2B4D7 與階段處理函式），不用回傳值 |
-
-`fd2_read_tile_attribute_at_pos`、`fd2_check_char_is_flying`、`fd2_resolve_terrain_for_aoe_targets`、`fd2_advance_rng_state`、`fd2_animate_spell_hit_cinematic`、`fd2_step_figani_pose_animation`、十個階段處理函式與 `memset` 照常執行並計入。
+| `fd2_calc_magic_damage` | 回傳 0，不改 HP | 0x2B114。原版沒有命中時也是回傳 0、不改 HP（0x1C816）。本函式只從它得到回傳值是否為 0（0x2B11C）與目標的 HP（0x2B128），未命中時 HP 只是原值寫回（0x2B13A） |
+| `fd2_execute_summon_spell_cast`、`fd2_execute_special_attack_skill` | 無 | 這份規格只施放法術 0～9，不會呼叫到它們 |
 
 | 函式 | 指紋 | 理由 |
 | --- | --- | --- |
-| `fd2_play_spell_cast_sequence` | 施法者、法術、目標數與第幾個驅動呼叫 | 前三個是決定路徑的參數；第 4 個參數是位址，每次都指向同一份目標清單。亂數種子與測試緩衝區由每個驅動呼叫之前的 `set`、`dat` 決定，兩邊同一序號相同 |
+| `fd2_play_spell_cast_sequence` | 施法者、法術、目標數與第幾個驅動呼叫 | 前三個是決定路徑的參數；第 4 個參數是位址，每次都指向同一份目標清單。亂數種子與測試緩衝區由驅動呼叫之前的 `set`、`dat` 決定，兩邊同一序號相同 |
 
 ```timing
 snapshots idle 2
