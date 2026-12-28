@@ -57,11 +57,12 @@ class Collect(unittest.TestCase):
     def test_splices_and_escapes(self):
         """A backslash-newline joins lines before anything else is read, places keep the line of
         the file, and an escape in a string is not part of the name after it."""
-        src = source("list_splices", {"a.c": "// one \\\r\ntwo\r\nint ab\\\r\ncd;\r\nchar *s = \"\\nmov\\xab\";\r\n"})
+        src = source("list_splices", {"a.c": "// one \\\r\ntwo\r\nint ab\\\r\ncd;\r\nchar *s = \"\\nmov\\xab\\012ef\";\r\n"})
         names, comments = lt.collect(src, [])
         rel = src.relative_to(ec.REPO).as_posix()
         self.assertEqual(comments, {"one two": f"{rel}/a.c:1"})
         self.assertEqual((names.get("abcd"), names.get("mov")), (f"{rel}/a.c:3", f"{rel}/a.c:5"))
+        self.assertIn("ef", names)
         self.assertFalse({"ab", "cd", "two", "nmov", "xab"} & set(names))
 
 
