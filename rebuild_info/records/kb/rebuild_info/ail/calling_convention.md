@@ -98,9 +98,3 @@ commit：54f0aa113
 | --- | --- | --- | --- |
 | `int` 與 `void *` 都是 32-bit，底層表示可以互換 | ghidra 0x3EF07 AIL_internal_register_timer_inner | 刪除 | 只是附帶說明，對使用標頭沒有幫助，又容易讓人以為 `HTIMER` 可以當位址用 |
 | static 的 `DLL_read` 模組外無法引用 | repo program_info/ail.md | 刪除 | 原在符號表的說明欄；`program_info/ail.md` 的函式表已標明它是 static |
-
-## 引用例外
-
-| 引用 | 理由 |
-| --- | --- |
-| AIL_DRIVER | 原廠標頭 `AIL.H` 的型別名稱，用來說明 `HDRIVER` 不是原廠的名稱；本專案沒有這個名稱 |
