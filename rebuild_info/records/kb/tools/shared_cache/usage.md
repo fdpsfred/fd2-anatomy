@@ -20,13 +20,13 @@ commit：10bb091b7
 | fingerprint 由 lookup 與 store 自己呼叫 | repo tools/shared_cache/shared_cache.py:142-146,186,200 | 修改 | 原來與 lookup、store 並列，看不出不必自己呼叫 |
 | mainline_build、prune_mainline、prune_unused | repo tools/shared_cache/shared_cache.py:252-259,324-387 | 保留 | |
 
-## L23-27 5:c171e14c6bd1
+## L23-27 5:157e5e681563
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 快取的預設位置、FD2_CACHE、一律絕對路徑 | repo tools/shared_cache/shared_cache.py:71-74；run `python tools/shared_cache/shared_cache.py where`，印出預設位置 | 修改 | 刪掉理由「因為 DOSBox-X 不展開 `%USERPROFILE%`」，見「刪除」 |
 | 遊戲檔是主工作目錄的資料夾，由 git worktree list 的第一筆決定；FD2_GAME_DIR | repo tools/shared_cache/shared_cache.py:85-108；repo .gitignore:3 | 保留 | |
-| 不在 git 工作目錄內執行會報錯 | repo tools/shared_cache/shared_cache.py:77-82；repo tools/shared_cache/test_shared_cache.py:345-351 | 修改 | 原來沒有寫 |
+| 模組所在的資料夾不屬於 git 工作目錄、又沒有設 `FD2_GAME_DIR` 時會報錯 | repo tools/shared_cache/shared_cache.py:77-108；repo tools/shared_cache/test_shared_cache.py:345-351 | 修改 | 原來沒有寫。查詢用的是 `shared_cache.py` 所在的 repo，與執行時的目前目錄無關 |
 | 哪些檔案不能自己組遊戲檔路徑 | repo tools/shared_cache/test_shared_cache.py:455-518；run 以同樣的規則掃描目前的 repo，兩類違規都是 0 處 | 修改 | 原文只列批次檔、DOSBox-X 設定與 Ghidra script；測試也檢查 `.cmd`、`.ps1`、`.sh` |
 | 結果的資料夾與名稱可用的字元 | repo tools/shared_cache/shared_cache.py:64,155-163,202 | 保留 | |
 | dosbox_slots、ghidra_slot、rewrite_run 也放在快取位置 | repo tools/dosbox_slots/dosbox_slots.py:74-77；repo tools/ghidra_slot/ghidra_slot.py:68-71；repo tools/rewrite_run/rewrite_common.py:197,238 | 修改 | 原來沒有寫 |

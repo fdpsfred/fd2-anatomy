@@ -21,7 +21,7 @@
 ## 位置規則
 
 - **快取**：預設 `%USERPROFILE%\Documents\fd2-anatomy-cache\`；設了環境變數 `FD2_CACHE` 就用它的值。`cache_root()` 一律回傳絕對路徑。
-- **遊戲檔**：`game_dir()` 是主工作目錄的 `fd2_game_files/`；設了環境變數 `FD2_GAME_DIR` 就用它的值。這個資料夾不進版控，連結的 worktree 裡沒有它，所以主工作目錄由 `git worktree list` 的第一筆決定；不在 git 工作目錄內執行會報錯。
+- **遊戲檔**：`game_dir()` 是主工作目錄的 `fd2_game_files/`；設了環境變數 `FD2_GAME_DIR` 就用它的值。這個資料夾不進版控，連結的 worktree 裡沒有它，所以主工作目錄由 `git worktree list` 的第一筆決定；沒有設 `FD2_GAME_DIR`，而 `shared_cache.py` 所在的資料夾不屬於 git 工作目錄（例如 `git archive` 匯出的複本）時會報錯。
 - **不自己組遊戲檔路徑**：`tools/` 與 `tests/` 下的 `.py` 不把以 `fd2_game_files` 開頭的字串拿去做 `/`、`+` 或當成呼叫引數；批次檔、shell 與 PowerShell 腳本、DOSBox-X 設定、Ghidra script（`.java`）完全不出現這個名稱。單元測試會掃描檢查。
 - **結果**：放在 `<快取>/<namespace>/<key>/<指紋編號>/`，內含呼叫者寫入的檔案與 `entry.json`。namespace 與 key 只能用英數字、`_`、`.`、`-`，且不以 `.` 或 `-` 開頭。
 - **其他共用檔案**：`dosbox_slots/`、`ghidra_slot/`、`rewrite_run/` 也在快取位置底下，放的是名額的鎖與各種紀錄，由 `tools/` 中同名的工具自己管理，不是這裡說的結果。

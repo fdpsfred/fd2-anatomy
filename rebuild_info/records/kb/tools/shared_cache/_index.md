@@ -36,11 +36,11 @@ commit：10bb091b7
 | mainline-build 只在快取沒有時需要 DOSBox-X 與 Watcom | repo tools/shared_cache/shared_cache.py:252-259,294-299 | 修改 | 原來沒有寫 |
 | 單元測試用暫存的快取目錄與 git repo，但需要真實遊戲檔 | repo tools/shared_cache/test_shared_cache.py:54-64,290-314,353-358 | 修改 | 原來沒有寫需要遊戲檔；`UnitGameDir.test_this_repository` 檢查 `FD2.EXE` 與 `FDFIELD.DAT` 存在 |
 
-## L24-28 4:11b38282da3b
+## L24-28 4:4b58fc58d12c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 需要 DOSBox-X、Watcom 與 LLVM | repo tools/shared_cache/test_shared_cache.py:567-580；repo tools/wgd/keyinj.py:125-133 | 修改 | 原來漏了 LLVM；整合測試會跑一個整局差分案例，組譯 `keyinj.S` 要用它 |
+| 需要 DOSBox-X、Watcom、LLVM 與 Ghidra | repo tools/shared_cache/test_shared_cache.py:550-607；repo tools/fd2_build/build_fd2.py:424-427；repo tools/fd2_play/build_replay.py:249-252；repo tools/asm_align/asm_align.py:279-303；repo tools/wgd/keyinj.py:125-133 | 修改 | 原來漏了 LLVM 與 Ghidra；整合測試會跑一個整局差分案例，組譯 `keyinj.S` 要用 LLVM；正式建置與 replay 建置都跑組語逐條比對關卡，連不上 Ghidra 就失敗 |
 | 檢查已 commit 的 HEAD，有未 commit 的改動時直接報錯 | repo tools/shared_cache/test_shared_cache.py:520-527 | 修改 | 原寫「不執行」，像是略過；實際是 `setUpClass` 丟出例外，測試失敗。`git status --porcelain` 也列出未追蹤的檔案 |
-| 名額放在暫存的快取目錄，不與其他工作合併計算 | repo tools/shared_cache/test_shared_cache.py:528-541；repo tools/dosbox_slots/dosbox_slots.py:74-77 | 修改 | 原來沒有寫；各步驟都帶著暫存的 `FD2_CACHE`，看不到真正的名額 |
+| DOSBox-X 與 Ghidra 腳本的名額都放在暫存的快取目錄，不與其他工作一起計算 | repo tools/shared_cache/test_shared_cache.py:528-541；repo tools/dosbox_slots/dosbox_slots.py:74-77；repo tools/ghidra_slot/ghidra_slot.py:68-71 | 修改 | 原來沒有寫；各步驟都帶著暫存的 `FD2_CACHE`，看不到真正的名額 |
 | 會覆寫主工作目錄的輸出 | repo tools/shared_cache/test_shared_cache.py:567-607；repo tools/wgd/cases.py:473-474；repo tools/code_emit/build_test.py:43-46；repo tools/fd2_play/run_all.py:130-133；repo tools/fd2_play/run_play.py:37-38 | 修改 | 原來沒有寫 |

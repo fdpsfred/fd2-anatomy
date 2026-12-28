@@ -39,7 +39,7 @@ commit：7c71ae04d
 | 沒有要走訪的函式時不需要 Ghidra | repo tools/asm_align/asm_align.py:796-801 | 保留 | |
 | 重建版需要 EXE、map、`obj/`；兩支建置腳本都加 `option map` 與 `option statics` | repo tools/asm_align/asm_align.py:221-226；repo tools/fd2_build/build_fd2.py:219-220；repo tools/fd2_play/build_replay.py:115-116 | 保留 | |
 
-## L37-46 9:cc214f20d433
+## L37-46 9:20a81209e7c8
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -49,13 +49,13 @@ commit：7c71ae04d
 | 區塊涵蓋率版不跑，改比對 `_TEXT` | repo tools/wgd/blockcov.py:490-535,553-582 | 修改 | 刪去 fixup 怎麼比的步驟；「與正式建置比對」改成與不插樁的建置，它是另外建置的同一份 src/ |
 | 試做建置的 src 複本不跑，由測試以自己的紀錄跑 | repo tools/src_ghidra_refine/proto_asmalign_build.py:325,351-355,442-452；repo tools/asm_align/test_asm_align.py:109-164；run 以正式紀錄對試做的 `asm` 建置跑關卡：`pixels_decode_rle` 有一筆未記錄、一筆過期，沒有點名問題；run `python tools/asm_align/test_asm_align.py` 的 test_variants_without_gate 驗證同一件事，通過 | 修改 | 原寫理由是「另外包裝的組語版不在名單」；`wrapped_edits()` 現在是空的（要包裝的函式 src/ 都已有組語版），不通過的原因是那個函式搬到獨立的原始檔 |
 | 從 commit 重建的主線建置不跑 | repo tools/shared_cache/shared_cache.py:273-300；repo tools/fd2_build/build_fd2.py:350-353 | 修改 | 原來沒有列 |
-| 只供工具或測試取用的建置 | repo tools/code_compare/test_code_compare.py:108,136,607,698,1203；repo tools/dosbox_slots/test_dosbox_slots.py:481-484,533-535；repo tools/key_timing/test_key_timing.py:116 | 修改 | 原寫「目前有三處」卻列了四項，也漏了這些；改成表格、不寫處數 |
+| 只供工具或測試取用的建置 | repo tools/asm_align/test_asm_align.py:162；repo tools/code_compare/test_code_compare.py:108,136,607,698,1203；repo tools/dosbox_slots/test_dosbox_slots.py:481-484,533-535；repo tools/key_timing/test_key_timing.py:116 | 修改 | 原寫「目前有三處」卻列了四項，也漏了這些與 `test_asm_align.py` 自己的 static 建置；改成表格、不寫處數 |
 
-## L50-60 10:d8be943e1c7f
+## L50-60 10:f594adc68ced
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 報告的四種行首 | repo tools/asm_align/asm_align.py:822-841 | 保留 | |
+| 報告的四種行首、每個函式最多列 8 筆序列不同，以及 Ghidra 沒有單一同名函式時的寫法 | repo tools/asm_align/asm_align.py:303-341,804-839 | 修改 | 原來只寫四種行首，好像每一筆都會列出；補上 8 筆的上限，以及不屬於這四種的失敗 |
 | 序列不同、未記錄、過期時各怎麼處理 | repo tools/asm_align/asm_align.py:813-845；repo tests/asm_align/_index.md；run 少了對應紀錄時報 `UNRECORDED` 與 `STALE`、exit 1 | 修改 | 補上過期紀錄的處理，原來只說明另外三種 |
 | 點名的五種問題 | repo tools/asm_align/asm_align.py:750-767,793-804 | 修改 | 原來名稱散在「判定」與「測試」兩節，集中在這裡 |
 

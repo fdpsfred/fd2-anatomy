@@ -4,7 +4,7 @@
 
 ## 兩邊的資料
 
-兩邊的 LE 物件表、page map 與 fixup 表都從檔案本身讀出（`tools/program_analysis/data_audit/parse_le_fixup.py`），映像依各物件的連結基底排好並套用全部內部 fixup。
+兩邊的 LE 物件表、page map 與 fixup 表都從檔案本身讀出（page map 由 `asm_align.py` 的 `Image` 讀，其餘用 `tools/program_analysis/data_audit/parse_le_fixup.py`），映像依各物件的連結基底排好並套用全部內部 fixup。
 
 **原版**：
 
@@ -21,7 +21,8 @@
 - 下列情形使 map 無法判定：
   - 有以位址開頭、但旗標或符號寫法讀不懂的行。
   - 同一個名稱出現在兩個位址（不同模組的同名 static）：函式名單與 fixup 名稱都分不出是哪一個。
-  - 同一個模組的公開符號推出不同的段結尾。
+  - 同一個模組的公開符號推出不同的段結尾，或有符號落在推出的段結尾之後。
+  - 符號的 segment 編號超過 EXE 的物件數，或 map 沒有程式碼符號、沒有 `__CHK`。
 
 ## 一對指令怎樣算相同
 

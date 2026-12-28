@@ -43,11 +43,11 @@ python tools/asm_align/asm_align.py --exe EXE --map MAP [--functions F] [--recor
 | 區塊涵蓋率版（`tools/wgd/blockcov.py`） | 程式碼在執行中會被改寫；它的 `_TEXT` 改由建置時與同一份 src/ 不插樁的建置比對 |
 | `tools/src_ghidra_refine/proto_asmalign_build.py` 建置的 src 複本 | `asm` 版把 `fd2_ani_decoder_chunk_pixels_decode_rle` 搬到獨立的原始檔，版面差異對不上判斷者的紀錄；`c` 版編譯的是可攜 C 版。`test_asm_align.py` 以自己的名單與紀錄對這些建置跑關卡 |
 | 從 commit 重建的建置（`tools/shared_cache/` 的主線建置） | 那個 commit 進主線時已經通過 |
-| 只供工具或測試取用的建置（`tools/code_compare/`、`tools/dosbox_slots/`、`tools/key_timing/` 的測試） | 產物不當成重建版驗收 |
+| 只供工具或測試取用的建置（`tools/asm_align/`、`tools/code_compare/`、`tools/dosbox_slots/`、`tools/key_timing/` 的測試） | 產物不當成重建版驗收 |
 
 ## 關卡失敗時
 
-報告逐筆列出位置，行首是 `ROLLCALL`（點名）、`SEQUENCE`（序列不同）、`UNRECORDED`（沒有記錄的版面差異）或 `STALE`（過期的例外紀錄）。判斷者（讀過該處 asm 的使用者或 agent）決定怎麼處理：
+報告逐筆列出位置，行首是 `ROLLCALL`（點名）、`SEQUENCE`（序列不同）、`UNRECORDED`（沒有記錄的版面差異）或 `STALE`（過期的例外紀錄）；每個函式最多列 8 筆 `SEQUENCE`，其餘只寫筆數。函式那一行寫 `FAIL not a function in Ghidra` 或 `FAIL not a single function …` 時，是 Ghidra 沒有這個名稱的函式，或有好幾個同名。判斷者（讀過該處 asm 的使用者或 agent）決定怎麼處理：
 
 - **序列不同**：src/ 的錯，改 src/。序列不同無法用紀錄放行。
 - **沒有記錄的版面差異**：讀 asm 確認執行序列與行為都相同後，在 `tests/asm_align/flow_exceptions.tsv` 新增一列並寫明 asm 理由。agent 可以自行新增，紀錄隨 commit 留存供使用者審查。

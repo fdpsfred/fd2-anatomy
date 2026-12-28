@@ -3,12 +3,12 @@
 判斷者：agent
 commit：c4349225f
 
-## L3-7 3:15a6ecd0ebfb
+## L3-7 3:3830c6e798ac
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 規則的正本是這一份，指令與紀錄欄位在另外兩份 | repo tools/asm_align/_index.md；repo tests/asm_align/_index.md | 修改 | 規則從 `_index.md` 移來 |
-| 物件表、page map、fixup 表從檔案讀出，套用內部 fixup | repo tools/asm_align/asm_align.py:120-149；repo tools/program_analysis/data_audit/parse_le_fixup.py | 保留 | |
+| 物件表、page map、fixup 表從檔案讀出，套用內部 fixup | repo tools/asm_align/asm_align.py:120-149；repo tools/program_analysis/data_audit/parse_le_fixup.py | 修改 | 原寫三者都由 `parse_le_fixup.py` 讀；它只給 page map 的位置，內容由 `Image` 讀 |
 
 ## L9-13 4:652a21afdd4e
 
@@ -18,7 +18,7 @@ commit：c4349225f
 | 兩個多段本體的例子 | ghidra 0x1F81E fd2_load_and_fade_in_cinematic_image；ghidra 0x205BE fd2_check_battle_end_condition；ghidra 0x205DA fd2_init_battle_state_for_chapter；run 以 `orig_bodies()` 列出每個遊戲函式的本體，多段的正好是這兩個，`fd2_init_battle_state_for_chapter` 的本體是 0x205DA～0x2067C | 保留 | 補上第二段的位址 |
 | `get_function_by_address` 只給最低與最高位址 | run 以 0x1F81E 查詢，回報 `Body: 0001f503 - 0001f881`，中間的其他函式也落在內 | 保留 | |
 
-## L15-24 9:ba4f39eeb4e0
+## L15-25 10:66994806a6a7
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -26,9 +26,9 @@ commit：c4349225f
 | segment N 是 LE 物件 N，segment 0 是絕對符號 | repo tools/asm_align/asm_align.py:233-242；run 讀目前建置的 map，segment 0 只有 `_fltused_` 與 `__DOSseg__` 兩行 | 保留 | |
 | 範圍到下一個 code 符號，在模組程式碼段結尾截斷 | repo tools/asm_align/asm_align.py:200-218,258-273；run 比較有無 `.obj` 時的範圍，目前建置有 2 個函式被截短 | 保留 | |
 | 只有正式建置的 map 列出段長度，一律從 `.obj` 算；程式庫成員與找不到 `.obj` 的模組不截斷 | repo tools/asm_align/asm_align.py:197-207,264-267；repo tools/fd2_build/build_fd2.py:210-225；run 在 tools/fd2_play/build_replay.py 搜尋 `verbose`，沒有 | 修改 | 原寫 map 都沒有段長度 |
-| 三種無法判定的情形 | repo tools/asm_align/asm_align.py:214-218,229-232,249-257 | 保留 | 改成條列 |
+| 無法判定的情形 | repo tools/asm_align/asm_align.py:200-218,229-272,750-754 | 修改 | 改成條列；補上原來沒列的幾種：符號在段結尾之後、segment 編號超過物件數、沒有程式碼符號、沒有 `__CHK` |
 
-## L28-34 5:115748b724a6
+## L29-35 5:115748b724a6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -36,7 +36,7 @@ commit：c4349225f
 | 方向位元對的條件與範圍 | repo tools/asm_align/asm_align.py:422-450 | 修改 | 原寫「opcode 第 1 位元相反」容易看成最低位元，註明是值 2 的那一位 |
 | 前綴在 capstone 的文字上可能消失，順序互換時文字相同 | run 以 capstone 解碼：`F2 A5` 印成 `movsd`、`F3 8B 00` 與 `8B 00` 同文字、`2E 74 00` 與 `3E 74 00` 都印成 `je`、`F3 66 A5` 與 `66 F3 A5` 同文字 | 修改 | 原寫前綴「會消失」；`2E 8B 00` 仍印出 `cs:`，改成「可能不出現」 |
 
-## L38-53 14:12fcb039f21d
+## L39-54 14:12fcb039f21d
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -46,7 +46,7 @@ commit：c4349225f
 | 尾呼叫與跳回自己範圍的規則 | repo tools/asm_align/asm_align.py:491-493,568-586 | 保留 | 刪去第二個例子（往下落進另一個函式入口），程式的註解已有 |
 | 走過的位址對不重走、配對衝突算序列不同、序列不同一律失敗 | repo tools/asm_align/asm_align.py:540-556,601-602,813-818 | 保留 | |
 
-## L57-60 3:f181a1be3f75
+## L58-61 3:f181a1be3f75
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -55,7 +55,7 @@ commit：c4349225f
 | `unreached` 的範圍與負位移 | repo tools/asm_align/asm_align.py:603-615 | 保留 | |
 | 沒記錄與過期的都失敗 | repo tools/asm_align/asm_align.py:838-843 | 保留 | |
 
-## L64-70 5:5dae83f66179
+## L65-71 5:5dae83f66179
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
