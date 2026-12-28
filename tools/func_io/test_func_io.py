@@ -76,7 +76,7 @@ def setUpModule():
     failed = T.snap(chapters, texts, jobs=3, snap_dir=SNAP)
     if failed:
         raise RuntimeError("snap failed: %s" % failed)
-    stored = {s: T.stored_side(s, SNAP) for s in SIDES}
+    stored = {s: T.stored_side(s, SNAP, "func_io.py snap") for s in SIDES}
     syms = T.side_symbols(stored, TEST)
     LIVE["stored"] = stored
     LIVE["snaps"] = {s: T.Snap(s, "range", CH, stored[s][0], syms[s], SNAP) for s in SIDES}
@@ -962,6 +962,13 @@ class SnapSidesTest(unittest.TestCase):
         self.assertEqual(self.sides("orig,rebuild,c"), ["orig", "rebuild", "c"])
         self.assertEqual(self.sides("orig"), ["orig"])
         self.assertEqual(self.sides("orig;old=a.exe,a.map;c"), ["orig", "old=a.exe,a.map", "c"])
+
+
+class MissingSideTest(unittest.TestCase):
+    def test_the_command_that_snaps_it_is_named(self):
+        spec = F.parse_spec("```funcio\nsnapshot idle 2\ncase a\ncall f 1\n```\n", "t")
+        with self.assertRaisesRegex(RuntimeError, r"run `func_io\.py snap --sides c` first"):
+            F.run(spec, ["orig", "c"], TEST / "missing" / "out", snap_dir=TEST / "missing" / "none")
 
 
 class CanonicalJobTest(unittest.TestCase):

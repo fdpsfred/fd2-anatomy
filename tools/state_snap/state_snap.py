@@ -390,7 +390,7 @@ def check_spec(spec_path, side_names: list, snap_dir: Path = None) -> list:
     import timing as T
     snap_dir = snap_dir or SNAP
     spec = load(spec_path)
-    sides = {n: T.stored_side(n, snap_dir) for n in side_names}
+    sides = {n: T.stored_side(n, snap_dir, "state_snap.py take %s" % spec_path) for n in side_names}
     syms = T.side_symbols(sides, snap_dir)
     failed = []
     for s, (exe, _) in sides.items():

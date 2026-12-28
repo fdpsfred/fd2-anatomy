@@ -142,7 +142,7 @@ def reach(chs: list, out_dir: Path = WORK / "reach") -> dict:
     failed = T.snap(sorted(need), [ORIG])
     if failed:
         raise RuntimeError("original battle snapshots failed: %s" % failed)
-    sides = {ORIG: T.stored_side(ORIG, T.SNAP)}
+    sides = {ORIG: T.stored_side(ORIG, T.SNAP, "timing.py snap")}
     syms = T.side_symbols(sides, out_dir)
     for state, (loop_fn, _) in REACH.items():
         spec = reach_spec(state, chs, targets)

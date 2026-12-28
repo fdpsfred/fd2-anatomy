@@ -507,6 +507,11 @@ class UnitToolsTest(TempDir, unittest.TestCase):
                     T.parse_spec("```timing\nsnapshots idle 2\n%s\ncall f\ntrack f seq\n```\n" % bad,
                                  "t")
 
+    def test_missing_side_names_the_command_that_takes_it(self):
+        with self.assertRaisesRegex(RuntimeError, r"run `state_snap\.py take %s --sides c` first"
+                                    % re.escape(FIELD_MENU)):
+            SS.check_spec(FIELD_MENU, ["orig", "c"], TEST / "none")
+
     def test_func_io_and_emu_specs(self):
         import emu as E
         import func_io as F

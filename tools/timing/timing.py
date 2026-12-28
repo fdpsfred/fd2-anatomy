@@ -139,13 +139,15 @@ def prepare_sides(texts: list, snap_dir: Path) -> dict:
     return out
 
 
-def stored_side(name: str, snap_dir: Path) -> tuple:
+def stored_side(name: str, snap_dir: Path, command: str) -> tuple:
+    """(EXE, map or None) of a side snapped before; command: what the caller's user runs to snap a
+    side that is missing (`timing.py snap`)."""
     if name == "orig":
         return dosrun.ORIGINAL_EXE, None
     d = snap_dir / name
     if not (d / "FD2.EXE").is_file():
-        raise RuntimeError("no %s snapshots in %s: run `timing.py snap --sides %s` first"
-                           % (name, snap_dir, name))
+        raise RuntimeError("no %s snapshots in %s: run `%s --sides %s` first"
+                           % (name, snap_dir, command, name))
     return d / "FD2.EXE", d / "fd2.map"
 
 
@@ -1027,7 +1029,7 @@ def count(spec: Spec, side_names: list, out_dir: Path, snap_dir: Path = SNAP,
     if out_dir.exists():
         shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True)
-    sides = {n: stored_side(n, snap_dir) for n in side_names}
+    sides = {n: stored_side(n, snap_dir, "timing.py snap") for n in side_names}
     syms = side_symbols(sides, out_dir)
     logs, original = {}, {}
     snaps = spec.snapshots if snapshots is None else snapshots

@@ -121,7 +121,7 @@ def setUpModule():
     failed = T.snap(CHAPTERS, texts, jobs=4, snap_dir=SNAP)
     if failed:
         raise RuntimeError("snap failed: %s" % failed)
-    sides = {s: T.stored_side(s, SNAP) for s in SIDES}
+    sides = {s: T.stored_side(s, SNAP, "timing.py snap") for s in SIDES}
     LIVE["sides"] = sides
     LIVE["syms"] = T.side_symbols(sides, TEST)
 
@@ -1117,6 +1117,11 @@ class CommandTest(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "no snapshot of chapter.* 9"):
                 T.main(["count", str(spec), "--chapters", "9"])
             count.assert_not_called()
+
+    def test_missing_side_names_the_command_that_snaps_it(self):
+        with self.assertRaisesRegex(RuntimeError, r"run `timing\.py snap --sides c` first"):
+            T.count(T.parse_spec("```timing\nsnapshots idle 2\ncall f 0\ntrack g arg0:v\n```\n", "t"),
+                    ["orig", "c"], TEST / "command" / "out", snap_dir=TEST / "command" / "none")
 
 
 class FrameLoopsTest(unittest.TestCase):

@@ -771,7 +771,7 @@ def run(spec: Spec, side_names: list, out_dir: Path, snap_dir: Path = SNAP,
     inputs = out_dir / "inputs"
     inputs.mkdir(parents=True)
     state, ch = spec.snapshot
-    stored = {n: T.stored_side(n, snap_dir) for n in side_names}
+    stored = {n: T.stored_side(n, snap_dir, "func_io.py snap") for n in side_names}
     syms = T.side_symbols(stored, out_dir)
     sides = {n: Side(n, T.Snap(n, state, ch, stored[n][0], syms[n], snap_dir),
                      map_statics(stored[n][1], stored[n][0]), spec) for n in side_names}
