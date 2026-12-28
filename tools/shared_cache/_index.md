@@ -15,8 +15,8 @@ python tools/shared_cache/shared_cache.py where                 # 快取位置
 python tools/shared_cache/shared_cache.py game-dir              # 遊戲檔位置
 python tools/shared_cache/shared_cache.py mainline-build HEAD   # 取得（必要時建置）一個 commit 的建置，印出資料夾；不給 commit 就是 HEAD
 python tools/shared_cache/shared_cache.py prune                 # 清理主線建置與 30 天沒被取用的結果；主線分支不是 main 時加 --mainline 分支名
-python tools/shared_cache/test_shared_cache.py -k Unit          # 單元測試，不需要 DOSBox-X
-python tools/shared_cache/test_shared_cache.py                  # 全部
+python tools/shared_cache/test_shared_cache.py -k Unit          # 單元測試，約半分鐘，不需要 DOSBox-X
+python tools/shared_cache/test_shared_cache.py                  # 全部，約 17 分鐘
 ```
 
 `mainline-build` 在快取沒有該 commit 時需要 DOSBox-X 與 Watcom。單元測試使用暫存的快取目錄與暫存的 git repo，但需要真實遊戲檔。

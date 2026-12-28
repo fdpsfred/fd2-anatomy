@@ -18,7 +18,7 @@ commit：10bb091b7
 | shared_cache.py 是模組與命令列 | repo tools/shared_cache/shared_cache.py:390-414 | 修改 | 函式清單移到 usage.md，指令只在「跑法」列一次 |
 | test_shared_cache.py 是測試 | repo tools/shared_cache/test_shared_cache.py:1-12 | 修改 | 原來在表格裡寫測試怎麼做；執行條件移到「跑法」 |
 
-## L13-20 8:0346ffbf4d27
+## L13-20 8:e9c007029aa2
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -26,7 +26,8 @@ commit：10bb091b7
 | game-dir（第 15 行） | repo tools/shared_cache/shared_cache.py:403-404；run `python tools/shared_cache/shared_cache.py game-dir`，exit 0，印出主工作目錄的 `fd2_game_files` | 保留 | |
 | mainline-build 印出資料夾，不給 commit 就是 HEAD（第 16 行） | repo tools/shared_cache/shared_cache.py:395-396,405-406；run `python tools/shared_cache/shared_cache.py mainline-build HEAD`（`e11defbd7`，快取沒有），68 秒，exit 0，印出的資料夾有 `FD2.EXE`（sha256 與 baseline 相同）與 `fd2.map`；run `python tools/shared_cache/shared_cache.py mainline-build 57c44b3fd`（快取已有），exit 0，印出它的資料夾 | 修改 | 補上印出什麼與預設的 commit |
 | prune 與 --mainline（第 17 行） | repo tools/shared_cache/shared_cache.py:397-399,407-409；run `python tools/shared_cache/shared_cache.py prune`（`FD2_CACHE` 指到暫存目錄，內有主線最新與不存在的 commit 各一份建置，以及剛存入與 31 天沒被取用的結果各一份），只刪掉不存在的 commit 與 31 天的那一份，加 `--mainline main` 再跑一次，exit 0、沒有東西可刪 | 修改 | 補上 `--mainline` 的用途 |
-| 單元測試，不需要 DOSBox-X（第 18 行） | run `python tools/shared_cache/test_shared_cache.py -k Unit`，41 項 OK，29 秒 | 保留 | |
+| 單元測試約半分鐘，不需要 DOSBox-X（第 18 行） | run `python tools/shared_cache/test_shared_cache.py -k Unit`，41 項 OK，29 秒 | 修改 | 補上時間 |
+| 全部約 17 分鐘（第 19 行） | run `python tools/shared_cache/test_shared_cache.py`，46 項 OK（單元測試 41 項、整合測試 5 項），1019 秒，exit 0 | 修改 | 補上時間 |
 
 ## L22-22 1:26e78778d074
 
