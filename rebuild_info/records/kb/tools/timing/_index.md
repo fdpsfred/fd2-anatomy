@@ -50,13 +50,13 @@ commit：7c71ae04d
 | 兩支 Ghidra script 只讀，格式寫在開頭 | repo tools/timing/CallCount.java:1-55；repo tools/timing/FrameLoops.java:1-36；run 在兩個檔中搜尋開始 transaction 與建立、修改程式內容的呼叫，沒有 | 保留 | |
 | 檔案清單與資料夾現況相同 | run `git ls-files tools/timing`，9 個檔：這四個、上表的四份說明與本文件 | 保留 | |
 
-## L40-47 6:315bfa46d3f8
+## L40-47 6:d3012c201871
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 測試的指令與需要的環境 | repo tools/timing/test_timing.py:1-22,1196-1197；run `python tools/timing/test_timing.py`，42 項全部通過，exit 0 | 保留 | |
+| 測試的指令與需要的環境 | repo tools/timing/test_timing.py:1-22,1196-1197；run `python tools/timing/test_timing.py`，45 項全部通過，exit 0 | 保留 | |
 | 每次先清空、建置兩種版本並拍好需要的章，只跑一個類別也一樣 | repo tools/timing/test_timing.py:56-87,103-127,991-997 | 修改 | 原來把可攜 C 版也列為每次都建置，它只在 `test_portable_c_differs` 中建置；補上只跑一個類別也一樣，因為準備工作在整個模組開始時就做 |
-| 全部約 2 小時 10 分；同時有其他工作時更久，實測過 3 小時 41 分 | commit 6d02879bd；run `python tools/timing/test_timing.py`，13283 秒，當時同時有很多其他工作在跑 | 修改 | 原來只寫 2 小時 10 分；補上同時有其他工作時的實測 |
+| 全部約 2 小時 10 分；同時有其他工作時更久，實測過 3 小時 49 分 | commit 6d02879bd；run `python tools/timing/test_timing.py`，13720 秒，當時同時有很多其他工作在跑 | 修改 | 原來只寫 2 小時 10 分；補上同時有其他工作時的實測 |
 | 不能同時跑兩份，第二份報錯結束；與另外兩支測試共用建置目錄，一次只有一支使用，其他的等它結束 | repo tools/src_ghidra_refine/proto_asmalign_build.py:56-84；repo tools/timing/test_timing.py:103-118；repo tools/func_io/test_func_io.py:69-71；repo tools/asm_align/test_asm_align.py:118-121；run `test_proto_asmalign_build.py`，3 項通過：占用時另一個行程的建置會等待，占用者結束後才開始，三支測試都在清空自己的資料夾之前先占用 | 修改 | 原寫也不能與另外兩支同時跑；現在由建置目錄的鎖排隊 |
 | 從補拍快照出發的規格不在這裡執行 | repo tools/timing/test_timing.py:54-57,714-740；repo tests/timing/dialog_pixel_blits.md:24 | 修改 | 新增；測試通過不代表這種規格跑過 |
 

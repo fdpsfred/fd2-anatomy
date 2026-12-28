@@ -41,7 +41,7 @@ python tools/timing/timing.py loops 函式...
 python tools/timing/test_timing.py [類別]
 ```
 
-需要的環境與 `snap` 相同。每次都先清空 `workspace/timing/test/`、建置重建版與試做組語版，並拍好用計時快照的規格需要的章，只跑一個類別也一樣。全部約 2 小時 10 分；同時有其他工作時更久，實測過 3 小時 41 分。
+需要的環境與 `snap` 相同。每次都先清空 `workspace/timing/test/`、建置重建版與試做組語版，並拍好用計時快照的規格需要的章，只跑一個類別也一樣。全部約 2 小時 10 分；同時有其他工作時更久，實測過 3 小時 49 分。
 
 - 不能同時跑兩份，第二份會報錯結束。與 `tools/func_io/test_func_io.py`、`tools/asm_align/test_asm_align.py` 共用試做組語版的建置目錄，一次只有一支使用：開始時若別支正在跑，會印出 `waiting` 並等到它結束。
 - 從補拍快照出發的規格不會在這裡執行，要另外用 `count` 跑。
