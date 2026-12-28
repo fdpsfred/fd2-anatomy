@@ -9,7 +9,7 @@ commit：f7c446b78
 | --- | --- | --- | --- |
 | 讀檔後游標停在第 21、14 格，存檔中沒有單位在這格 | repo tests/saves/battle/ch02.sav；src src/include/save.h:75-83；run 寫小腳本解密 `ch02.sav`：章節編號 1、游標 (21, 14)，21 個單位的座標都不是 (21, 14)；run 讀原版這份規格的快照，游標與全部單位的座標和存檔相同 | 修改 | 原來以 `idle_ch02` 快照當依據，讀者看不到那張快照；改成直接說存檔的內容，並補上座標從 0 起算 |
 | 按 `Enter` 時 `fd2_game_main_loop` 找不到游標下的角色，呼叫 `fd2_field_command_menu_loop` | ghidra 0x11889-0x1188C, 0x118B3-0x118C1 fd2_game_main_loop；ghidra 0x12C0D-0x12C5F fd2_find_char_at_cursor_pos；ghidra 0x16F55 fd2_field_command_menu_loop；src src/ui_menu/menu.c:33 fd2_field_command_menu_loop | 保留 | |
-| 滑出四角選單後反覆呼叫 `fd2_settings_menu_input_step` 等鍵，直到確認或取消 | ghidra 0x16F8D-0x16FB5 fd2_field_command_menu_loop；ghidra 0x177FC-0x17897 fd2_settings_menu_input_step；src src/ui_menu/menu.c:47-51 fd2_field_command_menu_loop | 保留 | |
+| 滑出十字選單後反覆呼叫 `fd2_settings_menu_input_step` 等鍵，直到確認或取消 | ghidra 0x16F8D-0x16FB5 fd2_field_command_menu_loop；ghidra 0x177FC-0x17897 fd2_settings_menu_input_step；src src/ui_menu/menu.c:47-51 fd2_field_command_menu_loop | 修改 | 只改用詞：原寫「四角選單」；四個選項在上、左、右、下，以方向鍵選（0x17835-0x17894），不在四個角 |
 | 等鍵的迴圈只重畫畫面、推進動畫，不抽亂數，所以檢查點會穩定 | ghidra 0x17898-0x179D4 fd2_wait_input_with_dialog_repaint；ghidra 0x4E893 fd2_advance_rng_state；src src/input/input.c:533-565 fd2_wait_input_with_dialog_repaint；repo tools/wgd/decode.py；run 查這個迴圈的整棵呼叫樹，沒有 `fd2_advance_rng_state`，原版快照紀錄的檢查點狀態是 settled | 保留 | |
 
 ## L5-9 4:b07327b9f5b5
