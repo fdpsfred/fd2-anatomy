@@ -29,6 +29,8 @@ commit：2bd9a0c0d
 | 正式建置的指令與輸出位置 | run `python tools/fd2_build/build_fd2.py`，結束碼 0，`FD2.EXE` 354631 bytes，與 baseline 逐 byte 相同 | 保留 | |
 | analyze_undefined.py 的指令 | run 對目前的正式建置執行它的 `main()`（輸出改寫到暫存檔），0 個未定義的符號 | 保留 | |
 | crt_modules.py 的指令，沒有輸出就是都有 | run `python tools/fd2_build/crt_modules.py`，結束碼 0、沒有輸出，給一份較舊建置的 map 時列出 7 個模組 | 修改 | 原來沒有寫指令 |
+| 建置另一棵來源樹的指令 | run `python tools/dosbox_slots/test_dosbox_slots.py` 的 `Launchers.test_build_fd2`，以 `--src src --libs libs --out <暫存資料夾> --no-gate` 執行 `build_fd2.py`，結束碼 0 並產生 `FD2.EXE`（整支測試另有 1 項失敗，原因是當時有別的 DOSBox-X 在跑，與這個指令無關）；run 比對 `tools/shared_cache/` 以同樣四個選項從 commit `5784a7dbf` 的匯出樹建置的 `FD2.EXE`，sha256 與正式建置相同 | 保留 | |
+| 三支測試的指令 | run `python tools/fd2_build/test_build_fd2.py`，18 項通過；run `python tools/fd2_build/test_wlink_map.py`，16 項通過；run `python tools/fd2_build/test_crt_modules.py`，4 項通過，都沒有略過的項目 | 保留 | |
 
 ## L28-28 1:03a7db5c2b74
 
