@@ -15,10 +15,11 @@ build_fd2.py). Buckets each distinct undefined symbol:
 Cross-checks the data bucket against workspace/data_emit/worklist.tsv. Writes
 workspace/fd2_build/game_worklist.tsv (non-vendor symbols + referencing objs).
 """
-import io, os, re, sys
-from collections import defaultdict
+import io, os, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import build_fd2  # noqa: E402  (the reader of the linker's lines)
 RAW = os.path.join(ROOT, "workspace", "fd2_build", "exe", "out", "build.out")
 WORKLIST = os.path.join(ROOT, "workspace", "data_emit", "worklist.tsv")
 OUT = os.path.join(ROOT, "workspace", "fd2_build", "game_worklist.tsv")
@@ -47,16 +48,8 @@ def is_vendor(sym):
 
 
 def main():
-    refs = defaultdict(set)                            # sym -> {referencing obj}
-    for line in io.open(RAW, encoding="latin-1"):
-        m = re.search(r"file\s+(\S+).*undefined symbol\s+(\S+)", line)
-        if m:
-            refs[m.group(2).strip()].add(os.path.basename(m.group(1).strip().rstrip(":")))
-            continue
-        m = re.search(r"undefined symbol\s+(\S+)", line) or \
-            re.search(r"(\S+)\s+is an undefined reference", line)
-        if m:
-            refs[m.group(1).strip()].add("?")
+    # sym -> {referencing obj}
+    refs = build_fd2.undefined_refs(io.open(RAW, encoding="latin-1").read())
 
     syms = sorted(refs)
     vendor = [s for s in syms if is_vendor(s)]

@@ -4,10 +4,13 @@ and of every tool that has to apply them. No DOSBox-X needed.
     python tools/fd2_build/test_build_fd2.py
 """
 import contextlib
+import io
 import re
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 for d in ("fd2_build", "fd2_play", "code_emit", "compiler_id"):
@@ -211,8 +214,27 @@ class BuildOut(unittest.TestCase):
             r"file E:\out\obj\replay.obj(G:\replay.c): undefined symbol char unsigned near fd2cov_bitmap[]",
         ])
         self.assertEqual(build_fd2.parse_warnings(text), text.splitlines()[2:4])
-        self.assertTrue(build_fd2.parse_undefined(text))
+        self.assertEqual(build_fd2.parse_undefined(text), ["fd2cov_bitmap"])
         self.assertEqual(build_fd2.parse_errors(text), [])
+
+    def test_the_worklist_names_the_symbol_and_the_objects(self):
+        """analyze_undefined.py on a build.out with undefined symbols written the C and the C++
+        way: each one once, under its identifier, with the objects that need it."""
+        import analyze_undefined
+        with tempfile.TemporaryDirectory() as d:
+            raw, out = Path(d) / "build.out", Path(d) / "worklist.tsv"
+            raw.write_text("\n".join([
+                r"file E:\out\obj\a.obj(C:\a.c): undefined symbol data_fd2_x",
+                r"file E:\out\obj\b.obj(C:\b.c): undefined symbol data_fd2_x",
+                r"file E:\out\obj\b.obj(C:\b.c): undefined symbol strcpy",
+                r"file E:\out\obj\c.obj(G:\c.c): undefined symbol char unsigned near fd2cov_bitmap[]",
+            ]), encoding="latin-1")
+            with mock.patch.object(analyze_undefined, "RAW", str(raw)), \
+                    mock.patch.object(analyze_undefined, "OUT", str(out)), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                analyze_undefined.main()
+            self.assertEqual(out.read_text(encoding="utf-8").splitlines()[1:],
+                             ["data_fd2_x\tdata\ta.obj,b.obj", "fd2cov_bitmap\tother\tc.obj"])
 
     def test_errors_of_both_compilers(self):
         """A compile error still leaves an object, so the link succeeds and only build.out tells.

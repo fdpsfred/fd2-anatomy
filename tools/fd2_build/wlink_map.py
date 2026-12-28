@@ -63,6 +63,18 @@ class Symbol(NamedTuple):
         return self.flag == STATIC
 
 
+def identifier(text: str) -> Optional[str]:
+    """The identifier in a symbol as wlink writes it, in its map and in its messages; None for
+    an unknown way of writing."""
+    if not re.search(r"\s", text):
+        return text
+    if text.endswith(")"):
+        m = _CXX_FUNCTION.match(text) or _CXX_FUNCTION_POINTER.match(text)
+    else:
+        m = _CXX_DATA.match(text)
+    return m.group(1) if m else None
+
+
 def parse_line(line: str) -> Optional[Symbol]:
     """The symbol of one map line; None for a line that does not start with segment:offset.
     MapError for a segment:offset line of an unknown flag or an unknown way of writing."""
@@ -74,15 +86,10 @@ def parse_line(line: str) -> Optional[Symbol]:
     if flag not in FLAGS or not flag or not text:
         raise MapError("unknown symbol line %r" % line)
     seg, off = int(m.group(1), 16), int(m.group(2), 16)
-    if not re.search(r"\s", text):
-        return Symbol(seg, off, flag, text, False, text)
-    if text.endswith(")"):
-        c = _CXX_FUNCTION.match(text) or _CXX_FUNCTION_POINTER.match(text)
-    else:
-        c = _CXX_DATA.match(text)
-    if not c:
+    name = identifier(text)
+    if name is None:
         raise MapError("unknown symbol line %r" % line)
-    return Symbol(seg, off, flag, c.group(1), True, text)
+    return Symbol(seg, off, flag, name, bool(re.search(r"\s", text)), text)
 
 
 def symbols(map_text: str) -> Iterator[tuple]:

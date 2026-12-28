@@ -271,14 +271,26 @@ def gen_conf(exe_dir=EXE_DIR, cf=None, src=None, libs=None):
     return "\n".join(lines) + "\n"
 
 
-def parse_undefined(txt):
-    syms = set()
+UNDEFINED_RE = re.compile(r"^(?:file\s+(?P<obj>[^\s(]+)[^:]*(?::[^:]*?)??:\s+)?undefined symbol\s+(?P<sym>.+?)\s*$"
+                          r"|^(?:Warning\(\d+\):\s+)?(?P<ref>.+?)\s+is an undefined reference")
+
+
+def undefined_refs(txt):
+    """{undefined symbol: the objects whose lines name it} from the linker's lines of build.out.
+    A symbol written the C++ way is reduced to its identifier (wlink_map.identifier)."""
+    refs = {}
     for line in txt.splitlines():
-        m = re.search(r"undefined symbol\s+(\S+)", line) \
-            or re.search(r"(\S+)\s+is an undefined reference", line)
+        m = UNDEFINED_RE.search(line.strip())
         if m:
-            syms.add(m.group(1).strip())
-    return sorted(syms)
+            text = m.group("sym") or m.group("ref")
+            objs = refs.setdefault(wlink_map.identifier(text) or text, set())
+            if m.group("obj"):
+                objs.add(re.split(r"[\\/]", m.group("obj"))[-1])
+    return refs
+
+
+def parse_undefined(txt):
+    return sorted(undefined_refs(txt))
 
 
 # a compiler warning is `file(line): Warning! W106: ...`, a linker warning `Warning(1028): ...`
