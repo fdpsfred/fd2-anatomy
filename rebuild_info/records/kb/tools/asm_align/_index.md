@@ -20,14 +20,16 @@ commit：c4349225f
 | `OrigBodies.java` 唯讀讀出本體區段 | repo tools/asm_align/OrigBodies.java:1-58；repo tools/asm_align/asm_align.py:303-341 | 保留 | |
 | 三份測試資料各對應哪種建置 | repo tools/asm_align/testdata/flow_exceptions_asm.tsv；repo tools/asm_align/testdata/flow_exceptions_merge.tsv；repo tools/asm_align/testdata/noreturn_crt.tsv；run 以 `--records tools/asm_align/testdata/flow_exceptions_asm.tsv` 對試做的 `asm` 建置跑關卡，68 個函式 fail=0 | 修改 | 刪去每份紀錄逐筆記了什麼，那些寫在檔案的 `reason` 欄 |
 
-## L19-27 7:aae9a1e33dea
+## L19-26 7:560f689c376d
+
+commit：7c71ae04d
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 用法行的旗標與預設值 | repo tools/asm_align/asm_align.py:97-102,874-885；run 本節的命令以各旗標實跑：`--records`、`--noreturn`、`--tag`、`--ghidra` 都生效 | 修改 | 原來用法行少 `--noreturn`、`--ghidra`、`--program`，也沒有寫 `--tag` 的預設值 |
-| 報告位置與建置腳本的 tag | repo tools/asm_align/asm_align.py:845-850,861-864 | 修改 | 原寫 tag 是「路徑」；實際是把路徑以 `_` 連接 |
-| 結束碼 0、1、2 | repo tools/asm_align/asm_align.py:887-892；run 目前建置 exit 0，例外紀錄不合的 exit 1，理由空白的不會返回名單 exit 2，`--ghidra http://127.0.0.1:1` exit 2 | 保留 | |
-| 輸入無法判定時結束碼是 2、不寫報告；包括檔案不存在、EXE 不是 LE 檔 | repo tools/asm_align/asm_align.py:780-794,845-848,886-896；run tools/asm_align/test_asm_align.py 的 CommandLine 一類：三種輸入都印 cannot judge、exit 2 | 修改 | 原來檔案不存在時是未處理的例外、結束碼 1，工具已修正 |
+| 用法行的旗標與預設值 | repo tools/asm_align/asm_align.py:99-104,877-889；run 本節的命令以各旗標實跑：`--records`、`--noreturn`、`--tag`、`--ghidra` 都生效 | 修改 | 原來用法行少 `--noreturn`、`--ghidra`、`--program`，也沒有寫 `--tag` 的預設值 |
+| 報告位置與建置腳本的 tag | repo tools/asm_align/asm_align.py:848-853,865-867 | 修改 | 原寫 tag 是「路徑」；實際是把路徑以 `_` 連接 |
+| 結束碼 0、1、2 | repo tools/asm_align/asm_align.py:890-895；run 目前建置 exit 0，例外紀錄不合的 exit 1，理由空白的不會返回名單 exit 2，`--ghidra http://127.0.0.1:1` exit 2 | 保留 | |
+| 輸入無法判定時結束碼是 2、不寫報告；包括檔案不存在、EXE 不是 LE 檔 | repo tools/asm_align/asm_align.py:783-797,848-853,890-895；run `python tools/asm_align/test_asm_align.py` 的 CommandLine 兩項通過：EXE 不存在、EXE 不是 LE 檔、map 不存在都印 cannot judge、exit 2；run `--records nofile.tsv`，cannot judge，沒有產生報告 | 修改 | 原來檔案不存在時是未處理的例外、結束碼 1，工具已修正 |
 
 ## L30-33 3:d561e84d4346
 
@@ -45,7 +47,7 @@ commit：c4349225f
 | 涵蓋率版編譯可攜 C 版、`-ep` 多一個 `CALL __PRO`，一律不跑 | repo tools/fd2_play/build_replay.py:175-181,249 | 修改 | 原寫涵蓋率版的組語版也多一個 `CALL __PRO`、都在第一條指令之後不同；現在的涵蓋率版帶 `-DFD2_PORTABLE_C`，裡面沒有組語版 |
 | 可攜 C 版（`c` 邊）不跑 | repo tools/timing/timing.py:102-115；repo tools/func_io/func_io.py:836 | 保留 | |
 | 區塊涵蓋率版不跑，改比對 `_TEXT` | repo tools/wgd/blockcov.py:490-535,553-582 | 修改 | 刪去 fixup 怎麼比的步驟；「與正式建置比對」改成與不插樁的建置，它是另外建置的同一份 src/ |
-| 試做建置的 src 複本不跑，由測試以自己的紀錄跑 | repo tools/src_ghidra_refine/proto_asmalign_build.py:325,351-355,442-452；repo tools/asm_align/test_asm_align.py:109-164；run 以正式紀錄對試做的 `asm` 建置跑關卡：`pixels_decode_rle` 有一筆未記錄、一筆過期，沒有點名問題 | 修改 | 原寫理由是「另外包裝的組語版不在名單」；`wrapped_edits()` 現在是空的（要包裝的函式 src/ 都已有組語版），不通過的原因是那個函式搬到獨立的原始檔 |
+| 試做建置的 src 複本不跑，由測試以自己的紀錄跑 | repo tools/src_ghidra_refine/proto_asmalign_build.py:325,351-355,442-452；repo tools/asm_align/test_asm_align.py:109-164；run 以正式紀錄對試做的 `asm` 建置跑關卡：`pixels_decode_rle` 有一筆未記錄、一筆過期，沒有點名問題；run `python tools/asm_align/test_asm_align.py` 的 test_variants_without_gate 驗證同一件事，通過 | 修改 | 原寫理由是「另外包裝的組語版不在名單」；`wrapped_edits()` 現在是空的（要包裝的函式 src/ 都已有組語版），不通過的原因是那個函式搬到獨立的原始檔 |
 | 從 commit 重建的主線建置不跑 | repo tools/shared_cache/shared_cache.py:273-300；repo tools/fd2_build/build_fd2.py:350-353 | 修改 | 原來沒有列 |
 | 只供工具或測試取用的建置 | repo tools/code_compare/test_code_compare.py:108,136,607,698,1203；repo tools/dosbox_slots/test_dosbox_slots.py:481-484,533-535；repo tools/key_timing/test_key_timing.py:116 | 修改 | 原寫「目前有三處」卻列了四項，也漏了這些；改成表格、不寫處數 |
 
@@ -59,12 +61,13 @@ commit：c4349225f
 
 ## L64-68 4:ac30fe48bdd6
 
-commit：ff7ee21ca
+commit：7c71ae04d
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 需要 DOSBox-X、Watcom 與 Ghidra；每次清空測試資料夾、從目前的 src/ 重建 | repo tools/asm_align/test_asm_align.py:1-21,61-65,115-174 | 修改 | 刪去「55 項」與逐項的測試內容；補上會清空的資料夾與不能同時跑兩份 |
-| 測試涵蓋的情形寫在檔案開頭與各測試的 docstring | repo tools/asm_align/test_asm_align.py:1-41,186-1280 | 修改 | 原來在索引逐項重述 |
+| 需要 DOSBox-X、Watcom 與 Ghidra；每次清空測試資料夾、從目前的 src/ 重建 | repo tools/asm_align/test_asm_align.py:1-21,63-65,118-173 | 修改 | 刪去「55 項」與逐項的測試內容；補上會清空的資料夾 |
+| 測試的指令 | run `python tools/asm_align/test_asm_align.py`，Ran 57 tests、OK、exit 0（522 秒），其中正式建置與 replay 建置的關卡都是 68 個函式 fail=0，少了名單的建置報 68 個點名問題而失敗 | 保留 | |
+| 測試涵蓋的情形寫在檔案開頭與各測試的 docstring | repo tools/asm_align/test_asm_align.py:1-34,191-1295 | 修改 | 原來在索引逐項重述 |
 | 試做建置的目錄與另外兩支測試共用，一次只有一支使用，其他的等它結束 | repo tools/src_ghidra_refine/proto_asmalign_build.py；repo tools/timing/test_timing.py；repo tools/func_io/test_func_io.py；repo tools/asm_align/test_asm_align.py；run `test_proto_asmalign_build.py`，3 項通過：占用時另一個行程的建置會等待，占用者結束後才開始，三支測試都在清空自己的資料夾之前先占用 | 修改 | 原寫不要同時跑兩份；現在由建置目錄的鎖排隊 |
 
 ## 刪除

@@ -23,7 +23,7 @@ python tools/asm_align/asm_align.py --exe EXE --map MAP [--functions F] [--recor
 
 - `--functions`、`--records`、`--noreturn` 預設是 `tests/asm_align/` 的 `functions.tsv`、`flow_exceptions.tsv`、`noreturn.tsv`。`--ghidra` 預設 `http://127.0.0.1:8089`，`--program` 是 Ghidra 中原版程式的名稱，預設 `FD2.LE`。
 - 報告印在畫面上，同時寫到 `workspace/asm_align/<tag>/gate.txt`；`--tag` 預設 `gate`。建置腳本的 tag 是建置資料夾在 `workspace/` 下的路徑以 `_` 連接：正式建置是 `fd2_build_exe`，replay 建置是 `fd2_play_exe`。
-- 結束碼：0 是通過，1 是不通過，2 是輸入無法判定（紀錄檔不合格式、`--exe` 或 `--map` 指定的檔案不存在、EXE 不是 LE 檔、map 讀不懂、Ghidra 連不上）。無法判定時不寫報告，原有的 `gate.txt` 是上一次的結果。
+- 結束碼：0 是通過，1 是不通過，2 是輸入無法判定（指定的檔案不存在、紀錄檔不合格式、EXE 不是 LE 檔、map 讀不懂、Ghidra 連不上）。無法判定時不寫報告，原有的 `gate.txt` 是上一次的結果。
 
 ## 兩邊
 
