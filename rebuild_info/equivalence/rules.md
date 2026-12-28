@@ -48,7 +48,7 @@ pool 分類見 `pool_classification.md`，呼叫慣例見 `watcom_abi.md`。
 `src >= 0` 時結果相同）會改變指令數。時序敏感函式（定義見 `GLOSSARY.md`，典型是每個畫格都執行、
 每格處理數萬像素的縮放與繪圖迴圈）的執行時間隨指令數變動，一旦縮短就破壞遊戲隱性的時序平衡。
 哪些一般 C 函式是時序敏感，由判斷者讀 asm 逐個認定（函式層級判斷的「時序敏感」一節），證據是
-`tools/timing/` 列出的「這個函式在哪些等 BIOS tick 的畫格迴圈中被呼叫」。
+`tools/timing/` 列出的「這個函式在哪些等 BIOS tick 或 DOS 時間（CRT 的 `delay()`）的畫格迴圈中被呼叫」。
 
 實證（進入商店的腳步聲被對話音效打斷）：`fd2_blit_scaled_town_picture` 的縮放除法若編成 `>>7`（2 條指令）而不是原版的有號
 `/128`（6 條指令，0x2FC67～0x2FC73），每個像素少約 4 條指令，當時量到過場從約 0.93 秒縮到約 0.80 秒，短於固定約 0.9 秒的
@@ -80,8 +80,8 @@ pool 分類見 `pool_classification.md`，呼叫慣例見 `watcom_abi.md`。
 ### 手寫組語函式
 
 原版有少數遊戲函式不是編譯器產生的（定義見 `GLOSSARY.md`）。辨識起點是沒有 `PUSH n / CALL __CHK`
-堆疊探測開頭（編譯器產生的完整遊戲函式都有；原版的編譯器見 `../original_compiler.md`），再由判斷者逐一讀 asm 確認不是編譯器產生的，寫在函式層級判斷的
-「手寫組語函式」一節；不要求字串指令等特徵。沒有堆疊探測的遊戲函式有 91 個，其中 68 個是手寫組語，其餘是編譯器合併相同結尾留下的片段；逐一的判定、以及「編譯器產不出」的每一條依據對 WPP386 與 WCC386 的驗證（暫存器間指令的編碼、
+堆疊探測開頭（編譯器產生的遊戲函式都有，例外見下面的 23 個；原版的編譯器見 `../original_compiler.md`），再由判斷者逐一讀 asm 確認不是編譯器產生的，寫在函式層級判斷的
+「手寫組語函式」一節；不要求字串指令等特徵。沒有堆疊探測的遊戲函式有 91 個，其中 68 個是手寫組語，其餘 23 個是編譯器的輸出：15 個是合併相同結尾留下的片段，8 個與另一個函式內容相同，被編成 `PUSH n` 加 `JMP` 到那個函式的 `CALL __CHK`；逐一的判定、以及「編譯器產不出」的每一條依據對 WPP386 與 WCC386 的驗證（暫存器間指令的編碼、
 `LODS`／`STOS`／`LOOP`／`PUSHAD`／`ROL` 等指令形式、與關掉探測的可攜 C 的距離）見 `../original_compiler.md`「沒有堆疊探測的函式」。
 手寫組語函式全部位於兩段連續的位址：ANI 解碼段（`0x36AE7`～`0x36CCE`），以及從 `0x4DB84` 到程式碼結尾的最末段（該段每個函式都沒有 `__CHK`）。
 
@@ -128,7 +128,8 @@ pool 分類見 `pool_classification.md`，呼叫慣例見 `watcom_abi.md`。
   `../../tests/func_io/_index.md`「規格的寫法」。
 
 src/ 的 68 個手寫組語函式都依這個規則寫成兩份實作，就是 `tests/asm_align/functions.tsv` 的 `asm` 列：預設編譯組語版，
-加 `FD2_PORTABLE_C` 才是 C 版，正式建置與 replay 建置都不定義這個巨集，只有 replay 的涵蓋率版定義它。
+加 `FD2_PORTABLE_C` 才是 C 版，正式建置與 replay 建置都不定義這個巨集；
+定義它的是 replay 的涵蓋率版，以及 `tools/timing/`、`tools/func_io/` 驗證用的 C 版建置。
 
 **為什麼不能只用可攜 C。** 可攜 C 版不滿足上面「時序敏感函式」的要求：原版以一條 `REP STOSB` / `REP MOVSB`
 處理一整段像素，可攜 C 版逐像素 4～6 條指令，另加 `__CHK` 開頭。以下的數字量自手寫組語函式還只有可攜 C 版時的 `src/`
@@ -150,8 +151,8 @@ src/ 的 68 個手寫組語函式都依這個規則寫成兩份實作，就是 `
 - **WPP386**（原版與重建版遊戲檔的編譯器）不合併：同一個模組、甚至同一個函式裡，同一個字串每用一次就存一份。
 - **WCC386**（`ail/dllload.c`）在同一個 `.obj` 內只存一份，但**不跨 `.obj` 去重**。
 
-所以原版的資料區有多份相同的字串。`src/` 對應做法：每個使用處各寫自己的字串 literal，不做整個原始碼樹的共用字串表，
-也不為了省空間把重複的 literal 改成共用的具名全域；音效程式庫內重複的字串隨 `ailv3.lib` 連結進來，`src/` 不另外宣告。
+所以原版的資料區有多份相同的字串。`src/` 對應做法：原版有幾份就寫幾份，不把重複的字串併成共用的一份。多數在使用處寫字串 literal；
+`src/table/strtab.c` 的錯誤訊息（0x50004、0x50023、0x50037、0x50064、0x50086）是每一份各定義一個具名的 `const` 陣列；音效程式庫內重複的字串隨 `ailv3.lib` 連結進來，`src/` 不另外宣告。
 
 FD2.LE 中重複的字串：
 
@@ -159,13 +160,13 @@ FD2.LE 中重複的字串：
 | --- | --- | --- |
 | `"Out of timer handles\n"` | 0x5128C、0x51580 | `AIL_internal_install_driver_inner`、`AIL_internal_mdi_driver_setup_full` |
 | `"Unrecognized digital audio file type\n"` | 0x51428、0x5146D | `AIL_internal_allocate_file_sample_inner`、`AIL_internal_set_sample_file_inner` |
-| `" Out of Memory !!!\n"` | 0x50004、0x50023、0x50037 | 同一個遊戲函式 `fd2_load_save_and_init_engine` 的三處使用（0x10051、0x101B9、0x102E9） |
+| `" Out of Memory !!!\n"` | 0x50004、0x50023、0x50037、0x50064 | 前三份是 `fd2_load_save_and_init_engine` 的三處使用（0x10051、0x101B9、0x102E9），第四份是 `fd2_load_chapter_battle_data`（0x10A01） |
 | `"rb"`、`"FD2.SAV"`、`"FDICON.B24"` 等 | 份數見 `../original_compiler.md` | 遊戲函式每次 `fopen` 各一份 |
 
 ### E-3：相鄰的字串常數各寫各的
 
 原版的字串常數一個接一個排列，例如 0x5026C 起是 `"rb"`、`"FD2.SAV"`、`"wb"`、`"FD2.SAV"`。指令引用的位址即使緊接在另一個字串
-之後，它也是自己的字串常數，不是前一個字串的一部分；`src/` 直接在使用處寫那個 literal，不另外定義具名全域。
+之後，它也是自己的字串常數，不是前一個字串的一部分；`src/` 替它寫自己的字串，不以前一個字串的位址加位移取得。
 
 ### E-3b：絕對位址引用一律改 symbol（禁 hardcoded immediate）
 
@@ -254,7 +255,7 @@ Ghidra 把每段程式碼當成獨立的 Function，但原版有多處「前一�
 前一個函式落入一段以 `RET` 結束的共用結尾，其他函式也以 `JMP` 進入同一段。結尾有的只清理堆疊與還原暫存器（例如
 `fd2_noop_stub_b43`，0x10B43），有的另含一兩個動作：`fd2_chapter_event_handler_34__ch23_spawn_cutscene` 落入 0x35318 的最後一次呼叫，
 `fd2_chapter_event_handler_36__ch24_cinematic` 落入 `fd2_delay_400ms`（0x353CC）的最後一次等待。`src/` 在每個函式的結尾各自寫出那段結尾的效果，
-沒有別的效果時就是函式返回。這些片段的清單見 `watcom_abi.md`「Shared epilogue / out-of-line tail」。
+沒有別的效果時就是函式返回。這些片段的清單見 `watcom_abi.md`「合併的共同結尾」。
 
 ### 模式 B：最後一個呼叫變成落入
 
@@ -277,14 +278,15 @@ Ghidra 把每段程式碼當成獨立的 Function，但原版有多處「前一�
 
 ### 模式 D：走不到的落入
 
-前一個函式的最後一條指令不會返回，後面只是剛好接著另一個函式。實例都在 CRT：`_exit` 以呼叫 `__exit` 結束，
-`__exit_with_msg` 以 `INT 21h`（`AH=4Ch`，結束程式）結束。這些函式從 Watcom 的程式庫連結，`src/` 不寫。
+前一個函式的最後一條指令不會返回，後面只是剛好接著另一個函式。實例都在 CRT：`_cstart_` 以呼叫 `__CMain` 結束，
+`_exit` 以呼叫 `__exit` 結束，`__exit_with_msg` 以 `INT 21h`（`AH=4Ch`，結束程式）結束。這些函式從 Watcom 的程式庫連結，`src/` 不寫。
 
 ### 模式 E：程式碼之間的資料
 
 程式碼段中夾有跳躍表、常數與對齊填充，它們在 Ghidra 是資料，不是 Function。跳躍表只出現在程式庫：全部 69 條間接 `JMP` 中
-CRT 有 63 條（`__int7` 62 條、`IF@SIN` 1 條），AIL 有 6 條，遊戲函式是 0 條；遊戲程式的函式指標表一律以間接 `CALL` 呼叫
-（見 `watcom_abi.md`「Function-pointer dispatch table callees 的 signature」）。程式碼段中不屬於任何函式的範圍見 [`code_coverage.md`](../link/code_coverage.md#不屬於任何函式的範圍)。
+CRT 有 63 條（`__int7` 62 條、`IF@SIN` 1 條），AIL 有 6 條（其中 0x3EDA5 的 `JMP EDX` 與 0x3EDC1 的 `JMP ECX` 不經過表），遊戲函式是 0 條，
+所以遊戲的 `switch` 沒有任何一個編成跳躍表；遊戲程式的函式指標表一律以間接 `CALL` 呼叫
+（見 `watcom_abi.md`「函式指標表中函式的原型」）。程式碼段中不屬於任何函式的範圍見 [`code_coverage.md`](../link/code_coverage.md#不屬於任何函式的範圍)。
 
 ## 結構性不變式
 

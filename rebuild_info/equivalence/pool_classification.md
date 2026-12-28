@@ -42,7 +42,7 @@ mcp__ghidra__search_functions(name_pattern="binary_artifact_", limit=1000)
 - **`crt_*`**：程式庫模組內的 static 常式，沒有 Watcom 的名稱，名稱依行為取，隨所屬的模組連結進來。`__CmpBigInt` 中取得常數表位址的兩小段程式
   以 `L_*` 命名，也是同一類。
 - **`crt_equivalent_*`**：四個預設的處理常式。它們在原版中也是 Watcom 程式庫的內容，見下表。重建版已經連結這些模組，
-  另外又在 `src/crt/crt.c` 定義了同樣的四個函式；這四份沒有任何地方引用，不影響行為。
+  另外又在 `src/crt/crt.c` 定義了同樣的四個函式；除了 0x4D340 那一份跳到 0x4D8EA 那一份，這四份沒有任何地方引用，不影響行為。
 
 | 位址 | 名稱 | 程式庫中的內容 |
 |---|---|---|
@@ -100,6 +100,9 @@ mcp__ghidra__list_globals(name_substring="data_align_")
 - `data_align_40354_lea_nop_pad_12b`、`data_align_41558_lea_nop_pad_8b`：AIL 的跳躍表與下一個函式之間的編譯器填充，編碼與上表相同。
 - `data_align_49d95`（`87 DB 90`）：`emu387` 模組內 `__int7_pl3` 與 `__int7` 之間的填充。
 - `data_align_nop*_within_int7_at_*`：`__int7` 本體內的 `NOP`。
+
+`data_align_535fe`（2 byte 的 `00`）推論也不是連結器補的：它夾在 AIL 計時器中斷常式（0x3E73E）保存 SS 與 ESP 的兩個變數（0x535FC、0x53600）之間，
+而兩個變數只有這個常式存取，應屬於同一個模組，填充在模組組譯時就有了。
 
 object 1 中不屬於任何函式的每一段是什麼，見 [`code_coverage.md`](../link/code_coverage.md)。
 

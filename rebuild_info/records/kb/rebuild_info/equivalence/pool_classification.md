@@ -41,14 +41,16 @@ commit：0b6ff9c86
 | 暫存器的保存規則見 calling_convention.md | repo rebuild_info/ail/calling_convention.md | 改成連結 | 原來是純文字路徑 |
 | `DLLLOAD.C` 由 src/ 編譯，其餘由 ailv3.lib 連結 | repo tools/program_analysis/build_call_graph.py:99-108；src src/ail/dllload.c:76-86 DLL_read；repo libs/ailv3/ailv3.lib | 修改 | 原來沒有寫 |
 
-## L37-45 8:0d22020b6c22
+## L37-45 8:d436c801f288
+
+commit：941e4d48b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 沒有函式來自 GRAPH.LIB | repo rebuild_info/crt/lookup_9.5a.json；run 統計 lookup 204 筆的 `source_libs`，沒有 GRAPH | 修改 | 原寫程式庫包含 GRAPH |
 | 有對應目的檔的沿用 Watcom 名稱，沒有公開名稱的取 `L$1_*` | repo rebuild_info/crt/lookup_9.5a.json；ghidra 0x36D26 _nmalloc；ghidra 0x377C3 | 保留 | |
 | `crt_*` 是 static 常式，`L_*` 是取得常數表位址的片段 | ghidra 0x36EBC crt_fopen_into_stream；ghidra 0x4DA53 L_CmpBigInt_pow10_table_getip_call；repo rebuild_info/crt/symbol_inventory.md | 修改 | 原來漏掉這一類 |
-| `crt_equivalent_*` 也是程式庫的內容，重建版多出的四份沒有引用 | ext Watcom 9.5a CLIB3S.LIB 的 exit、crwdata 模組，MATH387S.LIB 的 __mtherr、matherr 模組；src src/crt/crt.c:41-44；run 重建版的連結 map 中這四個模組都在，`crt_equivalent_*` 標成沒有引用 | 修改 | 原寫 byte 不符合任何 lib obj、必須重寫；目的檔的 byte 與原版相同 |
+| `crt_equivalent_*` 也是程式庫的內容，重建版多出的四份沒有引用 | ext Watcom 9.5a CLIB3S.LIB 的 exit、crwdata 模組，MATH387S.LIB 的 __mtherr、matherr 模組；src src/crt/crt.c:41-44；run 重建版的連結 map 中這四個模組都在，三個 `crt_equivalent_*` 標成沒有引用，`crt_equivalent_matherr_default_return_zero` 標成只在本模組內被引用；src src/crt/crt.c:161-178 | 修改 | 原寫 byte 不符合任何 lib obj、必須重寫；目的檔的 byte 與原版相同。四份之間有一處引用：0x4D340 那一份跳到 0x4D8EA 那一份 |
 
 ## L47-52 6:6364a9a7fa85
 
@@ -106,28 +108,31 @@ commit：0b6ff9c86
 | 另有三個 `align_fill_*` | ghidra 0x45E35 align_fill_45e35；ghidra 0x4CBCF align_fill_4cbcf；ghidra 0x4D461 align_fill_4d461 | 修改 | 原來沒有寫 |
 | 列出 `data_align_*` 的指令 | run `mcp__ghidra__list_globals(name_substring="data_align_")`，34 筆 | 保留 | |
 
-## L98-102 4:7fe0f8757239
+## L98-105 6:c82d0273d325
+
+commit：941e4d48b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 兩段編譯器填充 | ghidra 0x40354 data_align_40354_lea_nop_pad_12b；ghidra 0x41558 data_align_41558_lea_nop_pad_8b | 修改 | 原來把所有 `data_align_*` 說成連結器補的 `00` |
 | `emu387` 模組內的填充 | ghidra 0x49D95 data_align_49d95 | 修改 | 同上 |
 | `__int7` 本體內的 NOP | ghidra 0x4B99C data_align_nop3_within_int7_at_4b99c；ghidra 0x4C2F5 data_align_nop1_within_int7_at_4c2f5；ghidra 0x4C569 data_align_nop1_within_int7_at_4c569；ghidra 0x4C84B data_align_nop1_within_int7_at_4c84b | 保留 | |
+| 0x535FE 的填充推論在模組組譯時就有 | ghidra 0x3E76C AIL_internal_timer_isr_master；ghidra 0x3E772 AIL_internal_timer_isr_master；ghidra 0x3E77E AIL_internal_timer_isr_master；ghidra 0x535FE data_align_535fe；run 查 0x535FC 與 0x53600 的引用，全部在 0x3E73E～0x3E863 之內 | 修改 | 原來被算進連結器補的 `00`；標明是推論 |
 
-## L104-104 1:5f7c6916175f
+## L107-107 1:5f7c6916175f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 不屬於函式的每一段見 code_coverage.md | repo rebuild_info/link/code_coverage.md | 改成連結 | 原來重複寫標籤分布的範圍，又說每個 byte 都歸屬於函式或填充是由 `tools/coverage/` 檢查的不變式；那個工具不檢查這一點 |
 
-## L108-109 2:297c5dba1c5a
+## L111-112 2:297c5dba1c5a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 256 段 stub 的位置與編碼 | ghidra 0x465F8-0x468F7 | 修改 | 原來沒有寫位置與 `INT 3` 的例外（`CC 90 C3`） |
 | 屬於 `crt_dointr_invoke` 的本體與 `int386xa` 模組 | ghidra 0x465C5 crt_dointr_invoke；ext Watcom 9.5a CLIB3S.LIB 的 int386xa 模組，984 byte；repo rebuild_info/crt/lookup_9.5a.json | 修改 | 原寫在 `_DoINTR_` 的 893 byte 本體內；`_DoINTR_` 在 Ghidra 的本體是 74 byte |
 
-## L111-112 2:c18e6663fe74
+## L114-115 2:c18e6663fe74
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
