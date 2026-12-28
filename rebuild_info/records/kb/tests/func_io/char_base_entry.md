@@ -18,15 +18,15 @@ commit：bbdde31aa
 | 案例取第一筆、第二筆、中間兩筆與最後一筆 | ghidra 0x61DA1 data_fd2_battle_character_base_table；repo tests/func_io/char_base_entry.md | 保留 | |
 | 沒有分支，只有一條路徑 | ghidra 0x4E4E8-0x4E4FE fd2_get_char_base_entry | 保留 | |
 
-## L7-10 3:6e85364f9c7c
+## L7-10 3:5913c5016465
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 兩個呼叫者各把角色編號當唯一的參數推入堆疊；呼叫點 0x10E2C、0x112D2 | ghidra 0x10E28-0x10E33 fd2_init_runtime_char_for_battle；ghidra 0x112CE-0x112D9 fd2_init_runtime_char_from_base_growth | 保留 | |
 | 函式與呼叫者都不檢查編號是否超出這張表 | ghidra 0x4E4E8-0x4E4FE fd2_get_char_base_entry；ghidra 0x10D99-0x10E2C fd2_init_runtime_char_for_battle；ghidra 0x112A5-0x112D2 fd2_init_runtime_char_from_base_growth | 修改 | 新增：原文沒有交代參數的上限 |
 | `fd2_init_runtime_char_for_battle` 用出場紀錄的 `char_id`，只先把 0x44 以上的編號分到敵方資料表 | ghidra 0x10D6C-0x10DAC, 0x10E28-0x10E2C fd2_init_runtime_char_for_battle；src src/battle/btl_init.c:168-187 fd2_init_runtime_char_for_battle | 修改 | 新增：說明參數從哪裡來 |
-| 30 章的出場紀錄中，小於 0x44 的編號都在 0x01～0x1F 之內 | data FDFIELD.DAT[1]；data FDFIELD.DAT[76]；src src/include/field.h:113-117；run 自寫腳本讀 `FDFIELD.DAT` 第 3n+1 筆（n 為 0～29）的全部出場紀錄（筆數在 +2，紀錄從 +0x83 起、每筆 0x1A bytes，`char_id` 在 +1）：小於 0x44 的最小是 0x01（第 1 筆有）、最大是 0x1F（第 76 筆有） | 修改 | 新增：說明遊戲實際會傳的值都在表內 |
-| `fd2_init_runtime_char_from_base_growth` 用自己的參數；28 個呼叫點推入的都是 0x00～0x1F 的常數 | ghidra 0x112CE-0x112D2 fd2_init_runtime_char_from_base_growth；run 自寫腳本讀 `FD2.LE` 中 Ghidra 列出的 28 個呼叫點：每一處的 `CALL` 目標都是 0x112A5，前一道指令都是 `PUSH` 立即值，值在 0x00～0x1F 之內 | 修改 | 新增：說明遊戲實際會傳的值都在表內 |
+| 出場紀錄中小於 0x44 的編號，只有序章第一個場景（chapter_id 32）的 0x30 與 0x42 超出 0x1F，得到的位址在表外；這份規格沒有這種案例 | data FDFIELD.DAT[97]；src src/include/field.h:113-117；ghidra 0x10B4E-0x10BEE fd2_place_spawn_group_and_dump_tmp；run 自寫腳本讀 `FDFIELD.DAT` 第 3n+1 筆（n 為 0～32）的全部出場紀錄（筆數在 +2，紀錄從 +0x83 起、每筆 0x1A bytes，`char_id` 在 +1）：0x20～0x43 的只有第 97 筆的前兩筆，出場群組都是 0，載入地圖時就放置 | 修改 | 新增：說明遊戲實際會傳的值，包括超出表的兩筆 |
+| `fd2_init_runtime_char_from_base_growth` 用自己的參數；它的呼叫者傳入的都是 0x00～0x1F 的常數 | ghidra 0x112CE-0x112D2 fd2_init_runtime_char_from_base_growth；ghidra 0x235B7, 0x238D7, 0x23A05, 0x24E7B；run 逐一檢查 Ghidra 列出的 28 個呼叫點：前一道指令都是 `PUSH` 立即值，另有四處推入 5、3、0xF、0x1D 後跳到共用的呼叫點，值都在 0x00～0x1F 之內 | 修改 | 新增：說明遊戲實際會傳的值都在表內 |
 
 ## L12-12 1:fabbf36ca753
 

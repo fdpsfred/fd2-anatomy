@@ -6,8 +6,8 @@
 
 原版有兩個呼叫者，都把角色編號當成唯一的參數推入堆疊，函式與呼叫者都不檢查編號是否超出這張表：
 
-- `fd2_init_runtime_char_for_battle`（呼叫點 0x10E2C）用出場紀錄的 `char_id`，只先把 0x44 以上的編號分到敵方資料表（0x10D99）。`FDFIELD.DAT` 30 章的出場紀錄中，小於 0x44 的編號都在 0x01～0x1F 之內。
-- `fd2_init_runtime_char_from_base_growth`（呼叫點 0x112D2）用自己的參數；它的 28 個呼叫點推入的都是 0x00～0x1F 的常數。
+- `fd2_init_runtime_char_for_battle`（呼叫點 0x10E2C）用出場紀錄的 `char_id`，只先把 0x44 以上的編號分到敵方資料表（0x10D99）。`FDFIELD.DAT` 的出場紀錄中，小於 0x44 的編號大多在 0x00～0x1F 之內；只有序章第一個場景（chapter_id 32）的兩筆例外，是 0x30 與 0x42，得到的位址在表外（見 [`fdfield.md`](../../resource_info/fdfield.md#出場紀錄-char_spawn_record0x1a-bytes)）。這份規格沒有這種案例。
+- `fd2_init_runtime_char_from_base_growth`（呼叫點 0x112D2）用自己的參數；它的呼叫者傳入的都是 0x00～0x1F 的常數。
 
 回傳值是指標，以 `returns ... pointer` 比記號：兩邊都指向角色基礎表的同一位移（第 `idx` 筆是 +0x18 × `idx`）才算相等。
 

@@ -16,7 +16,7 @@ commit：bbdde31aa
 | --- | --- | --- | --- |
 | 沒有緩衝區；表有 68 筆，對應形態 0x00～0x43 | ghidra 0x620A1-0x6238C data_fd2_battle_character_growth_table；data FD2.LE+0x535e9-0x538d4；src src/table/btltab3.c:684-753 data_fd2_battle_character_growth_table；run 自寫腳本比對 FD2.LE 的 748 bytes 與 src/ 的初始值：完全相同 | 保留 | |
 | 0 是第一個角色、5 是一般角色、0x1F 是未轉職的最後一個、0x20 是轉職後的第一個 | src src/include/common.h:412-446 char_id | 保留 | |
-| 0x43 是最後一筆；遊戲中不會用到，因為米亞斯多德沒有對應的轉職道具 | ghidra 0x526B8 data_fd2_ui_per_basic_form_class_change_key_item_id_table；ghidra 0x317EB-0x31846 fd2_build_promotion_candidates_with_targets；ghidra 0x31860-0x318AC fd2_find_inventory_slot_with_item；ghidra 0x1B8A6-0x1B8E6 fd2_count_occupied_inventory_slots；run 自寫腳本列出 FDFIELD.DAT 30 章出場紀錄的角色編號：0x44 以下的最大是 0x1F，沒有轉職後的形態 | 修改 | 原寫五個參數都是「呼叫者實際會傳的形態編號」；0x43 要持有編號 0xFF 的道具才會轉成，而比對只看有道具的格子，沒有這種道具 |
+| 0x43 是最後一筆；遊戲中不會用到，因為米亞斯多德沒有對應的轉職道具 | ghidra 0x526B8 data_fd2_ui_per_basic_form_class_change_key_item_id_table；ghidra 0x317EB-0x31846 fd2_build_promotion_candidates_with_targets；ghidra 0x31860-0x318AC fd2_find_inventory_slot_with_item；ghidra 0x1B8A6-0x1B8E6 fd2_count_occupied_inventory_slots；run 自寫腳本列出 FDFIELD.DAT 33 份戰場設定（30 章、結局與序章）的出場紀錄：小於 0x44 的編號中，轉職後的形態只有序章第一個場景的 0x30 與 0x42，沒有 0x43 | 修改 | 原寫五個參數都是「呼叫者實際會傳的形態編號」；0x43 要持有編號 0xFF 的道具才會轉成，而比對只看有道具的格子，沒有這種道具 |
 
 ## L7-11 4:4f3adf492a61
 
