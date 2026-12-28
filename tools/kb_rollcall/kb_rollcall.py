@@ -10,7 +10,7 @@
 when a document does not pass. `stamp` writes the fingerprint of segments that have none; `update`
 moves the ranges of segments whose text only moved. Neither touches a claim or a verdict, and stamp
 never replaces a fingerprint. `changes` lists what the records say was corrected or deleted.
-Needs Ghidra with FD2.LE open (check only). Usage and rules: _index.md.
+Needs Ghidra with FD2.LE open (check only). Usage: _index.md; what is checked: checks.md.
 """
 from __future__ import annotations
 
@@ -185,7 +185,7 @@ def check(path: str, facts: Facts, docs: Path = REPO, records: Path = RECORDS) -
     r = Result(path)
     fail = r.fails.append
     if ticket_of(path) is None:
-        fail("不在第 4 階段的範圍內")
+        fail("不屬於 SCOPE 中任何一張票")
         return r
     if not (records / path).is_file():
         fail(f"沒有核對紀錄 {(records / path).as_posix()}")

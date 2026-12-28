@@ -1,7 +1,7 @@
 """The references in the text of a document: do they exist, and do name, address and file agree?
 
 check(doc_path, doc, facts, skip) returns (line, reference, problem) for each reference that does not
-hold. The rules are listed in _index.md, "正文引用的檢查"; a judge can answer a false alarm with a
+hold. The rules are listed in checks.md, "正文引用的檢查"; a judge can answer a false alarm with a
 row in the record's `## 引用例外`, keyed by the reference text returned here.
 """
 from __future__ import annotations
