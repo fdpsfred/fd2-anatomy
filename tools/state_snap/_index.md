@@ -42,6 +42,6 @@ python tools/state_snap/reach.py [--chapters 1-30]
 python tools/state_snap/test_state_snap.py [-k Unit]
 ```
 
-- 加 `-k Unit` 時不執行 DOSBox-X、不需要 Ghidra，但仍要裝有 DOSBox-X 與 LLVM，因為快取的指紋要讀它們的版本，約 15 秒。
-- 不加時另外建置重建版並實際拍快照，需要 DOSBox-X、Watcom、LLVM 與開著 FD2.LE 的 Ghidra。
+- 加 `-k Unit` 時不執行 DOSBox-X、不需要 Ghidra，但仍要裝有 DOSBox-X 與 LLVM，因為快取的指紋要讀它們的版本；不到 1 分鐘。
+- 不加時另外建置重建版並實際拍快照，需要 DOSBox-X、Watcom、LLVM 與開著 FD2.LE 的 Ghidra；全部約 8 分鐘。
 - 輸出在 `workspace/state_snap/test/`，開始時先清空，不要同時跑兩份。
