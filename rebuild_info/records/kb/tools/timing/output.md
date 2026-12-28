@@ -16,12 +16,14 @@ commit：9f7671644
 | 第一邊是基準，其他每邊與它比對 | repo tools/timing/timing.py:1057-1080,1177 | 保留 |  |
 | `--sides` 只寫名稱 | repo tools/timing/timing.py:118-149,1196 | 保留 |  |
 
-## L8-8 1:2e4c2f9090a6
+## L8-8 1:edb5922d00bf
+
+commit：ff7ee21ca
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 只跑這些章的戰場快照，補拍快照一律會跑 | repo tools/timing/timing.py:1192-1195 | 保留 |  |
-| 一張都不剩時照跑全部 | repo tools/timing/timing.py:1033,1192-1199；run 以攔截的 `Snap` 執行只用 CH01 的規格加 `--chapters 5`，仍進入 CH01 的快照 | 修改 | 原來沒寫；沒有符合的章時傳入空清單，被當成沒有篩選 |
+| 一張快照都不剩時報錯結束 | repo tools/timing/timing.py；run `test_timing.py CommandTest.test_count_on_chapters_of_the_spec`：`--chapters 9` 對只有第 2～4 章的規格以 SystemExit 結束，沒有執行 `count`，`--chapters 3,9` 只跑第 3 章 | 保留 | |
 
 ## L9-9 1:f56897e5e47d
 

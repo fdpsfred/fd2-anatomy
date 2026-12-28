@@ -32,6 +32,7 @@ import unittest
 import urllib.parse
 import urllib.request
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
 import shared_cache  # noqa: E402  (where the real game files are)
@@ -1098,6 +1099,25 @@ def strip_ms(text: str) -> str:
 
 
 # --- frame loops -----------------------------------------------------------------------------
+
+class CommandTest(unittest.TestCase):
+    """The command line (nothing is run: count and snap are replaced)."""
+
+    def test_count_on_chapters_of_the_spec(self):
+        d = TEST / "command"
+        d.mkdir(parents=True, exist_ok=True)
+        spec = d / "s.md"
+        spec.write_text("```timing\nsnapshots idle 2-4\ncall f 0\ntrack g arg0:v\n```\n", encoding="utf-8")
+        with mock.patch.object(T, "count", return_value={"ok": True}) as count, \
+                mock.patch.object(T, "print_report"):
+            self.assertEqual(T.main(["count", str(spec), "--chapters", "3,9"]), 0)
+            self.assertEqual(count.call_args.kwargs["snapshots"], [("idle", 3)])
+            count.reset_mock()
+            # a chapter the spec has no snapshot of: refused, not the whole spec instead
+            with self.assertRaisesRegex(SystemExit, "no snapshot of chapter.* 9"):
+                T.main(["count", str(spec), "--chapters", "9"])
+            count.assert_not_called()
+
 
 class FrameLoopsTest(unittest.TestCase):
     @classmethod

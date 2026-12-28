@@ -1030,7 +1030,7 @@ def count(spec: Spec, side_names: list, out_dir: Path, snap_dir: Path = SNAP,
     sides = {n: stored_side(n, snap_dir) for n in side_names}
     syms = side_symbols(sides, out_dir)
     logs, original = {}, {}
-    snaps = snapshots or spec.snapshots
+    snaps = spec.snapshots if snapshots is None else snapshots
     total = len(snaps) * len(sides)
     done = 0
     for state, ch in snaps:
@@ -1193,6 +1193,8 @@ def main(argv=None) -> int:
         if a.chapters:
             keep = set(E.chapters(a.chapters))
             snaps = [s for s in snaps if s[1] in keep or SS.is_state_spec(s[0])]
+            if not snaps:
+                raise SystemExit("%s: no snapshot of chapter(s) %s" % (a.spec, a.chapters))
         sides = a.sides.split(",")
         if len(sides) < 2:
             raise SystemExit("count needs two sides or more")
