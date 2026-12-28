@@ -51,7 +51,7 @@ commit：7658b2e1a
 | pairs.json 的格式，kind 與 notes 只會印出、可以省略 | repo tools/program_analysis/crt_callee_match/verify_pairs.py；ghidra 0x3D7F6 __get_errno_ptr；run 有省略 kind 與 notes 的配對，正常執行 | 修改 | 新增可以省略的說明；範例不變 |
 | fd2_bytes.json 的格式，範例的 6 byte 是 b8a4410500c3 | ghidra 0x3D7F6-0x3D7FB；repo tools/program_analysis/crt_callee_match/verify_pairs.py | 保留 | |
 
-## L86-89 3:5aa27c195597
+## L86-90 4:2adeff152f7c
 
 commit：3d0dad371
 
@@ -59,6 +59,7 @@ commit：3d0dad371
 | --- | --- | --- | --- |
 | `--objs` 只寫模組名稱時取第一個符合的；找不到只印 NOT FOUND | repo tools/program_analysis/crt_callee_match/extract_obj_bytes.py；run `--objs cstart.obj` 取到 73721e07b4f4_cstart.obj，不是原版使用的 ec67ee7a9d15_cstart.obj，不存在的檔名印出 NOT FOUND，exit 0 | 修改 | 新增 |
 | 只列公開名稱；第一個公開名稱之前的內容以 `__static_pre_` 列出，另一支不列 | repo tools/program_analysis/crt_callee_match/extract_obj_bytes.py；repo tools/program_analysis/crt_callee_match/extract_obj_funcs.py；run `__static_pre___CHK` 對 0x36CD0 的 7 byte 是 PASS | 修改 | 新增；原文沒有寫限制 |
+| 不取 LIDATA 的內容，只有 `emu387` 開頭的資料表受影響 | repo tools/program_analysis/crt_callee_match/extract_obj_bytes.py；run 以自寫腳本檢查 9.5a 的 CLIB3S、EMU387、MATH387R、MATH387S、MATH3R、MATH3S，程式碼區段有 LIDATA 的只有 emu387，`__static_pre___int7_pl3` 在那些位置取出的是 0，與展開 LIDATA 得到的內容不同 | 修改 | 新增；原文沒有寫這項限制 |
 
 ## 刪除
 

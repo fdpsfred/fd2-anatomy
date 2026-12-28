@@ -87,3 +87,4 @@ python tools/program_analysis/crt_callee_match/verify_pairs.py \
 
 - `--objs` 要寫完整的檔名。只寫模組名稱（例如 `cstart.obj`）時會取第一個符合的檔案，而同名的模組可能有好幾個版本。找不到的檔名只印出 `NOT FOUND`，不會中止。
 - 只有公開名稱（PUBDEF）會列出，模組內部的名稱不會。程式碼區段第一個公開名稱之前的內容，`extract_obj_bytes.py` 以 `__static_pre_<第一個公開名稱>` 列出，可以寫在 `lib_func`；`extract_obj_funcs.py` 不列，所以 `candidates.md` 不會出現。
+- `extract_obj_bytes.py` 不取 LIDATA（重複資料）紀錄的內容，那些位置會是 0，比對時會被當成不同。9.5a 的 `CLIB3S`、`EMU387` 與四個數學程式庫中，只有 `emu387` 模組開頭的資料表（`__static_pre___int7_pl3`）受影響。

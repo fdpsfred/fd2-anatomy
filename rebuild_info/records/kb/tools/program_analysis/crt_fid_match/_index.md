@@ -26,7 +26,7 @@ commit：3d0dad371
 | 整理查詢結果的腳本與資料檔 | repo tools/program_analysis/crt_fid_match/compare_results.py；repo tools/program_analysis/crt_fid_match/build_crt_lookup.py；repo tools/program_analysis/crt_fid_match/build_final_lookup.py；repo tools/program_analysis/crt_fid_match/find_crt_to_nongame_calls.py；repo tools/program_analysis/crt_fid_match/data/observations_all.json | 修改 | 原來沒有列 data/ 中的檔案；補上，步驟移到後面的章節 |
 | `test_crt_fid_match.py` 的用途與需要的東西 | repo tools/program_analysis/crt_fid_match/test_crt_fid_match.py；run `python tools/program_analysis/crt_fid_match/test_crt_fid_match.py`，5 項通過 | 修改 | 新增的測試 |
 
-## L54-82 23:e2e831f85f58
+## L54-82 23:a0e47aaeaa52
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -34,7 +34,7 @@ commit：3d0dad371
 | 版本資料夾只能是四個名稱 | repo tools/program_analysis/crt_fid_match/ghidra_scripts/FidPopulate.java | 修改 | 原來沒有寫；FidPopulate.java 只替這四個版本建立清單，其他名稱會取到 null 而中止 |
 | 後三個指令與順序，檔名中的雜湊值與 `source_obj` 相同 | repo tools/program_analysis/crt_fid_match/build_manifest.py；repo tools/program_analysis/crt_fid_match/build_dedup_dir.py；repo tools/program_analysis/crt_fid_match/omf_patch_segdef.py；run test_crt_fid_match.py 以真實程式庫依序執行三支腳本（`--in-place`），通過，204 筆的 source_obj 都是 manifest 的 key 加 .obj | 修改 | 原來沒有指令，也沒有說明順序的影響 |
 | 匯入用 `dedup` 中的 manifest，它的 `src` 指向 `<key>.obj` | repo tools/program_analysis/crt_fid_match/build_dedup_dir.py；repo tools/program_analysis/crt_fid_match/ghidra_scripts/FidImportBatch.java；repo tools/program_analysis/crt_fid_match/ghidra_scripts/FidPopulate.java；repo tools/program_analysis/crt_fid_match/test_crt_fid_match.py | 修改 | 原來沒有寫用哪一份；FidPopulate.java 以 `<key>.obj` 找程式，build_manifest.py 的 src 是 `<模組>.obj` |
-| `--in-place` 與 `--out-dir` 的差別 | repo tools/program_analysis/crt_fid_match/omf_patch_segdef.py | 修改 | 原來沒有寫 |
+| `--in-place` 與 `--out-dir` 的差別，`--out-dir` 會寫出全部的 `.obj` | repo tools/program_analysis/crt_fid_match/omf_patch_segdef.py | 修改 | 原來沒有寫 |
 | 沒有收入 `CLIB3R` | repo rebuild_info/crt/lookup_9.5a.json；run source_libs 中只出現 CLIB3S、MATH387R、MATH387S、MATH3R、MATH3S、EMU387 | 修改 | 原來沒有說明來源不含 CLIB3R |
 
 ## L84-90 5:3f3a71fb2194
@@ -56,11 +56,12 @@ commit：3d0dad371
 | `REJECT` 的作用、理由的去處、只對低分的項目有效 | repo tools/program_analysis/crt_fid_match/build_final_lookup.py；run 重跑時 4 筆被排除，理由都在 verify_rejected_debug.md 的內容中 | 修改 | 原寫可以覆寫 PASS 的結果，理由寫在 notes；程式只在低分的清單檢查 REJECT，被排除的項目不在對照表中，也就沒有 notes |
 | 沒有觀察紀錄的低分項目也會收錄 | repo tools/program_analysis/crt_fid_match/build_final_lookup.py | 修改 | 原寫腳本依觀察紀錄決定收錄與否；程式找不到紀錄時照樣收錄成 manual |
 
-## L120-130 7:4ee28a0021d9
+## L120-130 7:e4a611d27e47
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 指令、輸入與輸出 | repo tools/program_analysis/crt_fid_match/find_crt_to_nongame_calls.py；run 在暫存資料夾以正式的對照表執行，exit 0 | 修改 | 原來沒有指令，也沒有寫輸入要自己準備 |
+| `limit` 預設 1000，超過就截斷 | run Ghidra 的 `get_full_call_graph`，不給 `limit` 時得到 1000 筆呼叫，`limit=1000000` 時 4318 筆；run 以截斷的輸出執行 `find_crt_to_nongame_calls.py`，列出 0 個呼叫者，用完整的輸出是 25 個 | 修改 | 新增；照原來的說明用預設值，結果會是沒有任何項目，看起來像沒有問題 |
 | 輸入照原樣存檔，有沒有位址都可以 | repo tools/program_analysis/crt_fid_match/find_crt_to_nongame_calls.py；repo tools/program_analysis/crt_fid_match/test_crt_fid_match.py；run 直接用 Ghidra 現在的 get_full_call_graph，列出 25 個呼叫者、32 筆呼叫 | 修改 | 原來沒有寫輸入的格式 |
 | `ail` 與 `game` 要查明，`main` 列在 `hook_user_main` | repo tools/program_analysis/crt_fid_match/find_crt_to_nongame_calls.py；run 以 Ghidra 現在的呼叫關係執行，hook_user_main 只有 main，沒有 ail 與 game | 修改 | 原來只寫用來找出漏掉與認錯的項目；補上怎麼看結果 |
 

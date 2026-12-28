@@ -78,7 +78,7 @@ python tools/program_analysis/crt_fid_match/omf_patch_segdef.py \
 
 - 依這個順序執行，檔名中的 SHA-256 才是原來目的檔的，與 `lookup_9.5a.json` 的 `source_obj` 相同。
 - 下一步匯入時用 `workspace/crt_fid_match/dedup/manifest.json`，它的 `src` 指向 `dedup` 中的檔案。`build_manifest.py` 寫的那一份指向 `extracted` 中的原檔，匯入後的檔名會讓 `FidPopulate.java` 找不到。
-- 要保留原來的 `.obj` 時，把 `--in-place` 換成 `--out-dir <資料夾>`，改過的檔會寫到那裡。匯入用的 `manifest.json` 仍指向 `dedup`。
+- 要保留原來的 `.obj` 時，把 `--in-place` 換成 `--out-dir <資料夾>`，全部的 `.obj` 會寫到那裡，不必改的照樣複製。匯入用的 `manifest.json` 仍指向 `dedup`。
 - 建立對照資料時沒有收入 `CLIB3R`，所以 `source_libs` 不會列出它，即使它有相同的目的檔。
 
 ### 2. 建立 Function ID 資料庫並查詢
@@ -125,6 +125,6 @@ python tools/program_analysis/crt_fid_match/find_crt_to_nongame_calls.py
 
 它從 repo 根目錄讀正式的 `lookup_9.5a.json`，以及自己準備的 `workspace/crt_fid_match/call_graph_adjacency_post_crt_rename.txt`，結果寫到 `workspace/crt_fid_match/crt_external_callees.json`。
 
-輸入是 Ghidra MCP 的 `get_full_call_graph`（`format=adjacency`）的輸出，照原樣存檔。每行是一個呼叫者與它呼叫的函式，名稱後面有沒有 `@位址` 都可以。
+輸入是 Ghidra MCP 的 `get_full_call_graph`（`format=adjacency`）的輸出，照原樣存檔。`limit` 要給得夠大（例如 1000000）：預設只輸出 1000 筆呼叫，超過就截斷而沒有提示，檢查結果會漏掉項目。每行是一個呼叫者與它呼叫的函式，名稱後面有沒有 `@位址` 都可以。
 
 輸出中 `ail` 與 `game` 兩類要查明。`__CMain` 呼叫 `main` 是正常的，列在 `hook_user_main`。

@@ -18,7 +18,7 @@ python tools/media_convert/convert.py FDSHAP.DAT 0x09 0x60-0x6F --columns 4 --ou
 python tools/media_convert/test_media_convert.py
 ```
 
-編號可以是十進位或 `0x` 開頭的十六進位，從 0 起算。沒有 `--out` 時寫到 `workspace/media_convert/`。`--palette` 是 `FDOTHER.DAT` 的條目編號，不給就用 `rules.md` 所列的調色盤；音效、樂曲與 `FLAME.ICO` 不能指定。不能轉換或不能寫檔時 exit 1，編號或參數寫錯格式時 exit 2。
+編號可以是十進位或 `0x` 開頭的十六進位，從 0 起算。沒有 `--out` 時寫到 `workspace/media_convert/`。`--palette` 是 `FDOTHER.DAT` 的條目編號，不給就用 `rules.md` 所列的調色盤；音效、樂曲與 `FLAME.ICO` 不能指定。不能轉換或不能寫檔時 exit 1，編號或參數寫錯格式，或合成一張時沒有給 `--out`，都是 exit 2。
 
 編號寫成 `0x60-0x6F,0x72` 就把這些圖合成一張，要以 `--out` 指定輸出檔。只有圖可以合成。排列的規則見 [`rules.md`](rules.md#合成一張)。
 

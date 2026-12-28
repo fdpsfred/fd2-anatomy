@@ -18,7 +18,7 @@ commit：2bd9a0c0d
 | `from_words`、`items`、`blank` 供素材檢查使用 | repo tools/cut_content/media.py | 修改 | 新增；原來只列出 `convert()`，但改動另外三個函式也會影響 `tools/cut_content/` |
 | 其他檔案的用途；測試需要 Pillow | repo tools/media_convert/rules.md；repo tools/media_convert/pictures.py；repo tools/media_convert/midi.py；repo tools/media_convert/wav.py；repo tools/media_convert/png.py；repo tools/media_convert/test_media_convert.py | 保留 | |
 
-## L14-23 8:e6616d0fd3cf
+## L14-23 8:9749bfdd2a8e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -27,7 +27,7 @@ commit：2bd9a0c0d
 | 十進位與 0x 都可以，從 0 起算 | run `convert.py FDOTHER.DAT 30 3` 與 `0x1e 3` 輸出相同；repo tools/media_convert/convert.py | 保留 | |
 | 預設寫到 workspace/media_convert/ | repo tools/media_convert/convert.py；run 印出 `convert.OUT`，並把它改指到暫存資料夾後執行 `main()`，檔名由遊戲檔名與編號組成 | 保留 | |
 | `--palette` 是 FDOTHER.DAT 的條目編號，不給就用 rules.md 所列的；音效、樂曲與圖示檔不能指定 | repo tools/media_convert/convert.py；run 對 `FDOTHER.DAT 0x1f 0`、`FDMUS.DAT 1`、`FLAME.ICO` 指定 `--palette 0`，都拒絕並 exit 1 | 修改 | 補上不能指定調色盤的三種項目 |
-| 結束碼 1 與 2 | run 空的曲目、沒有的編號 exit 1，編號 `abc`、`1-0` exit 2；repo tools/media_convert/convert.py | 修改 | 新增；原來沒有寫結束碼 |
+| 結束碼 1 與 2 | run 空的曲目、沒有的編號 exit 1，編號 `abc`、`1-0` exit 2，`convert.py BG.DAT 1,2` 沒有 `--out` 也是 exit 2；repo tools/media_convert/convert.py | 修改 | 新增；原來沒有寫結束碼 |
 | 範圍與清單合成一張，要指定 `--out`，只有圖可以合成 | run `convert.py FDSHAP.DAT 9 0x60-0x6F,0x72` 沒有 `--out` 時 exit 2，加上後成功，`FDOTHER.DAT 0x1f 0,1`（音效）exit 1；repo tools/media_convert/rules.md | 修改 | 補上音效與樂曲不能合成；排列規則改成連結 |
 
 ## L25-29 5:c56f31667e69
