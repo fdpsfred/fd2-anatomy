@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """func_io.py -- input/output differential of single function calls: the same real inputs are
-placed in the same buffers on the original FD2.EXE and on a rebuild, the function is called once
-per case, and everything observable is compared case by case -- the status, EAX, the callee-saved
+placed in the same buffers on the original FD2.EXE and on a rebuild, the calls of each case are
+made, and everything observable is compared case by case -- the status, EAX, the callee-saved
 registers, the ESP change, the buffers' contents, the other bytes written, the OUTs (port, size
 and value, in order) and the named globals.
 A returned pointer and a judged pointer field are compared as layout-independent tokens; data the
