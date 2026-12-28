@@ -34,10 +34,11 @@ CREATE = ('$r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create '
 
 
 def command_line(cwd: Path, log: Path, argv: list) -> str:
-    """The cmd.exe line: the command in cwd, both streams to log, then the line "exit=<code>"."""
+    """The cmd.exe line: the command in cwd, both streams to log, then the line "exit=<code>",
+    behind an empty line because the command's last line may have no end."""
     out = quote(str(log))
     chain = " && ".join("%s >> %s 2>&1" % (" ".join(quote(a) for a in c), out) for c in split_chain(argv))
-    return 'cmd /v:on /c "cd /d %s && %s & echo exit=!errorlevel!>> %s"' % (quote(str(cwd)), chain, out)
+    return 'cmd /v:on /c "cd /d %s && %s & (echo.& echo exit=!errorlevel!)>> %s"' % (quote(str(cwd)), chain, out)
 
 
 def quote(arg: str) -> str:

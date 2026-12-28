@@ -51,6 +51,13 @@ class Detached(unittest.TestCase):
         # the process is not a child of the caller: started through Win32_Process
         self.assertRegex(r.stdout, r"started process \d+")
 
+    def test_a_last_line_without_a_line_end_does_not_hide_the_exit_code(self):
+        log = OUT / "open.log"
+        r = cli("run", "--log", str(log), "--", sys.executable, "-c",
+                "import sys; sys.stdout.write('no line end'); sys.exit(3)")
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertIn("no line end\n", log.read_text(encoding="utf-8", errors="replace"))
+
     def test_a_run_empties_the_log_of_the_run_before(self):
         log = OUT / "again.log"
         log.write_text("old output\nexit=9\n", encoding="utf-8")
