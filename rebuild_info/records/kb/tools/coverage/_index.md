@@ -51,6 +51,16 @@ commit：7658b2e1a
 | fixups.tsv、elsewhere.tsv 的內容 | repo tools/coverage/CoverageFacts.java:246-270；run 以 Python 獨立解析 FD2.LE 的 fixup 紀錄，指向 object 1 的 890 筆與 fixups.tsv 完全相同 | 保留 | |
 | report.txt 是報告，內容見 rules.md | repo tools/coverage/coverage.py:203-330 | 保留 | |
 
+## L47-51 4:19fb6c43612d
+
+commit：38af413bb
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 測試的指令 | run `python tools/coverage/test_coverage.py`，exit 0，32 項，1 項略過，其餘通過 | 保留 | |
+| 需要 Ghidra 與真實遊戲檔 FD2.LE，輸出寫到 workspace/coverage/test/ | repo tools/coverage/test_coverage.py:25-43,105-111 | 修改 | 補上需要真實遊戲檔 |
+| Ghidra 只開著 FD2.LE 時，拒絕其他程式的那一項略過 | repo tools/coverage/test_coverage.py:340-349；run `python tools/coverage/test_coverage.py`，略過的只有這一項 | 保留 | |
+
 ## 刪除
 
 | 說法 | 證據 | 結論 | 說明 |
