@@ -10,9 +10,8 @@ Usage:
     python tools/english_check/english_check.py --scope code   # only the functions
     python tools/english_check/english_check.py --only A,B     # only these game functions
 
-Exits 1 when any segment (of the scope, of the functions) is pending or any input could not be
-read. Rules,
-scopes, outputs and tests are described in tools/english_check/_index.md.
+Exits 1 when any segment (of the scope, of the functions) is pending or any file of src/ could not
+be read. The rules, scopes and outputs are described in tools/english_check/rules.md.
 """
 from __future__ import annotations
 
@@ -307,8 +306,8 @@ def prepare_out(out_dir: Path) -> Path:
 
 
 def collect(out_dir: Path) -> str:
-    """Empties out_dir (which must be inside workspace/), then writes texts.tsv of
-    TextFacts.java into it. Raises when the script did not run on FD2.LE or did not complete."""
+    """Empties out_dir (which must be inside workspace/), then writes texts.tsv and
+    code.tsv of TextFacts.java into it. Raises when the script did not run on FD2.LE or did not complete."""
     out_dir = prepare_out(out_dir)
     resp = post_script(out_dir.as_posix())
     console = resp.get("console_output", resp.get("error", ""))
