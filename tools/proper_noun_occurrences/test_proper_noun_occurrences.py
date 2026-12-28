@@ -3,8 +3,8 @@
 
     python tools/proper_noun_occurrences/test_proper_noun_occurrences.py
 
-Output goes to workspace/proper_noun_occurrences/test/, emptied first; the tests only read what
-they wrote. The parsed existing-writing cells are checked by rebuilding each cell from its parts,
+ghidra_snapshot/ must be the export of the current Ghidra state. Output goes to
+workspace/proper_noun_occurrences/test/, emptied first. The parsed existing-writing cells are checked by rebuilding each cell from its parts,
 the matcher with worked examples, and the real run with an independent search (one regex per
 form over the raw files) and the committed Ghidra snapshot (ghidra_snapshot/).
 """

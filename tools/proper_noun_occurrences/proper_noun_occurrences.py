@@ -7,8 +7,8 @@ Usage:
     python tools/proper_noun_occurrences/proper_noun_occurrences.py --out DIR  # another directory under workspace/
 
 The output is evidence only: the judge of stage 3 decides every src/ and Ghidra place, the judge
-of stage 4 every knowledge-base place. Exits 1 when a file could not be read. Rules, outputs and
-tests are described in tools/proper_noun_occurrences/_index.md.
+of stage 4 every knowledge-base place. Exits 1 when a file is not UTF-8. The rules and outputs are
+described in tools/proper_noun_occurrences/rules.md.
 """
 from __future__ import annotations
 
@@ -31,8 +31,8 @@ SRC = REPO / "src"
 NAMES = REPO / "assets" / "proper_nouns.md"
 COLUMN = "src／知識庫既有寫法"
 
-# The knowledge base, as scoped by the stage 4 checking (planning ticket 25 section 1): the .md
-# files of these folders and of the repo root. .scratch/, workspace/ and legacy/ are outside.
+# The knowledge base searched here: the .md files of these folders and of the repo root. Every
+# other folder is outside (.scratch/, workspace/, legacy/, .claude/, the rest of docs/).
 # ADRs are checked only for whether the decision still holds; their history is not edited, so
 # their places get their own kind.
 ADR_DIR = "docs/adr"
@@ -223,7 +223,7 @@ def find_form(form: str, line: str) -> list[int]:
 
 
 # The words of a Latin writing: split at spaces, underscores and hyphens, then at camel-case
-# steps (an upper-case run before a capitalised word stays one word).
+# steps and between letters and digits (an upper-case run before a capitalised word stays one word).
 WORD = re.compile(r"[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+|[0-9]+")
 
 
@@ -293,7 +293,7 @@ class Hit:
     match: str     # exact | ident | variant (Matcher.hits)
     side: str      # src | ghidra | kb
     where: str     # src, kb: file:line:col (col in characters, 1-based); ghidra: the text's where
-    kind: str      # src: comment | string | char | code | text; ghidra: the text's kind; kb: md
+    kind: str      # src: comment | string | char | code | text; ghidra: the text's kind; kb: md | adr
     line: int      # src, kb: file line; ghidra: line inside the text (1-based)
     context: str   # the whole line, stripped
 
