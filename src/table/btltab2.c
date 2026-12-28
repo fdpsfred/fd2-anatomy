@@ -33,7 +33,8 @@ const int32 data_fd2_battle_cast_anim_thunderbolt_x_offset_table[CAST_ANIM_THUND
 /* 0x52549-0x5254E (6 bytes) is the initial value of
  * fd2_execute_special_attack_skill's local array shake_x. */
 
-/* 0x5255F-0x5258E (48 bytes) is the initial value of fd2_execute_combat_hit_cinematic's local arrays shake_x and shake_y. */
+/* 0x5255F-0x5258E (48 bytes) is the initial value of fd2_execute_combat_hit_cinematic's
+ * local arrays shake_x and shake_y. */
 
 /* data_fd2_battle_combat_panel_pos_pair @ 0x53A30
  *

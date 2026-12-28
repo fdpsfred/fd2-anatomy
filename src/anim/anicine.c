@@ -741,8 +741,8 @@ void fd2_blit_indexed_sprite(uint32 sheet_ptr, uint32 frame_idx, uint32 dst_buf,
  *      far in this strike; the defender's hp_current becomes
  *      hp_before - hits * damage_value / hit poses (signed, at least 0);
  *      outside scripted mode the defender's mini status panel is redrawn in
- *      the backdrop (fd2_render_mini_char_status_panel_by_team); on a hit (miss_flag 0) the
- *      shake restarts and the defender is drawn as a
+ *      the backdrop (fd2_render_mini_char_status_panel_by_team); on a hit
+ *      (miss_flag 0) the shake restarts and the defender is drawn as a
  *      HIT_FLASH_SILHOUETTE_COLOR silhouette for one sub-frame.
  *      A frame's SFX is started when sfx_index is non-zero; a hit pose that
  *      missed starts SFX 0 of the bank instead.

@@ -963,9 +963,10 @@ void fd2_cast_screen_wide_spell_with_fade(uint32 epicenter_tile_x,
  *     into data_fd2_battle_special_cinematic_bg_layers;
  *   - allocates a screen-sized buffer (screen_buf) and a composite area
  *     (COMPOSITE_AREA_SIZE, pitch COMPOSITE_AREA_PITCH); paints the
- *     caster's mini status panel (fd2_render_mini_char_status_panel_by_team) into
- *     screen_buf and the caster background at (0, 0x32); for 0x1C the
- *     target background instead, followed by the first target's panel;
+ *     caster's mini status panel
+ *     (fd2_render_mini_char_status_panel_by_team) into screen_buf and the
+ *     caster background at (0, 0x32); for 0x1C the target background
+ *     instead, followed by the first target's panel;
  *   - loads the caster's idle and cast pose sheets (FIGANI.DAT form_id * 3
  *     + FIGANI_SHEET_IDLE / FIGANI_SHEET_CAST), the SFX bank of the cast
  *     sheet, and each target's idle sheet; fades to black;

@@ -608,9 +608,8 @@ void fd2_calculate_combat_hit_outcome(uint32 attacker_idx,
  *
  * Paint the mini status panel of one unit into a 320-pitch (SCREEN_PITCH)
  * buffer through fd2_render_mini_char_status_panel; the combat and spell
- * cinematics call it to show the panels of the units taking part. Despite
- * the name, nothing flashes here: the function only picks where the panel
- * goes.
+ * cinematics call it to show the panels of the units taking part. The
+ * function only picks where the panel goes.
  *
  * Panel position (pixel offset added to workspace_buf):
  *   team == TEAM_ENEMY     (0, 154), bottom-left
@@ -629,7 +628,7 @@ void fd2_calculate_combat_hit_outcome(uint32 attacker_idx,
  * omitted here.
  * ---------------------------------------------------------------- */
 void fd2_render_mini_char_status_panel_by_team(uint32 workspace_buf,
-                                uint32 char_unit_id)
+                                               uint32 char_unit_id)
 {
     uint32 screen_off;
 
@@ -783,11 +782,12 @@ int fd2_apply_mp_heal_and_award_xp(uint32 target_idx, int base_heal)
  * of EAX). The slot's flags byte is not looked at, so an empty slot gives
  * whatever id it still holds.
  *
- * Neither index is range-checked. Callers pass the result of
- * fd2_find_equipped_item_by_kind without testing it: for
- * EQUIPPED_SLOT_NONE (-1) the byte read is the one just before the
- * inventory, runtime_char.reserved_09, which the init functions set to 0,
- * so the unit is treated as holding ITEM_SHORT_SWORD (item 0).
+ * Neither index is range-checked. Four callers (0x1E89C, 0x1E9B4,
+ * 0x1ED61, 0x2A039) pass the result of fd2_find_equipped_item_by_kind
+ * without testing it: for EQUIPPED_SLOT_NONE (-1) the byte read is the one
+ * just before the inventory, runtime_char.reserved_09, which the init
+ * functions set to 0, so the unit is treated as holding ITEM_SHORT_SWORD
+ * (item 0).
  * ---------------------------------------------------------------- */
 int fd2_get_inventory_slot_item_id(uint32 char_idx, int slot)
 {
@@ -901,8 +901,8 @@ void fd2_recompute_runtime_char_total_stats(uint32 slot_idx)
  * every inventory slot flagged SLOT_EQUIPPED are added to the AP, DP,
  * hit and evade totals. While status_turns[STATUS_AP_UP] (or
  * STATUS_DP_UP) is not 0 the AP (or DP) total, equipment included, is
- * multiplied by 1.15 and truncated toward zero. The sums are ints
- * truncated to 16 bits when stored; nothing clamps them.
+ * multiplied by STAT_BUFF_MULTIPLIER (1.15) and truncated toward zero.
+ * The sums are ints truncated to 16 bits when stored; nothing clamps them.
  *
  * The original ends with a JMP into the ending of
  * fd2_recompute_runtime_char_total_stats (0x1B838 -> 0x114FB: the
@@ -940,16 +940,15 @@ void fd2_recalculate_combat_stats(uint32 char_idx)
             evade_total += effect->ev;
         }
     }
-    /* 1.15 is the double at 0x5018D (data_fd2_battle_stat_buff_multiplier_115),
-     * shared by both multiplies. The (float) cast gives the original's
+    /* Both multiplies share the double at 0x5018D. The (float) cast gives the original's
      * FILD / FMUL / __CHP / FISTP without an aligned stack frame
      * (0x1B7EF-0x1B7FE, 0x1B80A-0x1B819). The totals stay within
      * 9 * 0x8000, well below 2^24, so the cast loses nothing. */
     if (rc->status_turns[STATUS_AP_UP] != 0) {
-        ap_total = (int)((float)ap_total * 1.15);
+        ap_total = (int)((float)ap_total * STAT_BUFF_MULTIPLIER);
     }
     if (rc->status_turns[STATUS_DP_UP] != 0) {
-        dp_total = (int)((float)dp_total * 1.15);
+        dp_total = (int)((float)dp_total * STAT_BUFF_MULTIPLIER);
     }
     rc->ap = (uint16)ap_total;
     rc->dp = (uint16)dp_total;

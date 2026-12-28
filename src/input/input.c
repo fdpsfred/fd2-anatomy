@@ -435,8 +435,8 @@ int fd2_wait_input_with_town_menu_blink(uint32 /* enum menu_panel_mode */ mode)
  * Every pass of the polling loop, until the BIOS keyboard buffer holds a
  * key, advances the palette cycle (fd2_update_palette_cycle_anim). When the
  * BIOS timer tick differs from the tick of the last redraw, the pass also
- *  - calls fd2_update_palette_cycle_anim once more and advances the
- *    chapter's palette animation;
+ *  - calls fd2_update_palette_cycle_anim once more and advances the two
+ *    map animation phases (fd2_tick_map_anim_phases);
  *  - redraws the battle view in the work area: tile map, cursor overlay,
  *    units, mini status panel, terrain info panel;
  *  - copies the view to the screen and reads the tick again.
@@ -513,7 +513,7 @@ void fd2_wait_input_with_status_panel_repaint(uint32 char_idx)
  *    0x178CE-0x178D5). The tick word is
  *    sign-extended; the latch is taken from a second read of the tick
  *    (0x178F5), not from the read the difference was made with;
- *  - advances the chapter palette animation, then redraws the whole
+ *  - advances the two map animation phases, then redraws the whole
  *    battlefield view in the work area (tile map, units, terrain info
  *    panel, and the menu sprites with fd2_repaint_cross_menu_icons)
  *    and copies the view to the screen.

@@ -431,8 +431,8 @@ void fd2_close_battle_dialog_with_slide_out(void)
  * instead.
  *
  * While waiting, each pass that finds the BIOS tick different from
- * last_tick advances the palette animations, composes the battle view
- * again, draws the overview content over it in the work area and
+ * last_tick advances the two map animation phases and the palette
+ * cycle, composes the battle view again, draws the overview content over it in the work area and
  * copies the view to the screen. last_tick is never assigned: the
  * original compares the tick with EBP, which it never writes
  * (0x1B2FE), so the value is whatever the caller left there and the

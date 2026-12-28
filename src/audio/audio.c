@@ -333,8 +333,8 @@ uint8 data_fd2_audio_bgm_last_set_track_id = 0xFF;
 
 /* data_fd2_audio_spell_sfx_bank_buf_ptr @ 0x53B13
  *
- * Loaded SFX bank of the spell animations, passed to fd2_play_sfx_with_handle. fd2_load_spell_sfx_bank loads
- * FDOTHER_SPELL_SFX_BANK into it. fd2_chapter_25_init loads
+ * Loaded SFX bank of the spell animations, passed to fd2_play_sfx_with_handle.
+ * fd2_load_spell_sfx_bank loads FDOTHER_SPELL_SFX_BANK into it. fd2_chapter_25_init loads
  * FDOTHER_EARTHQUAKE_SFX_BANK instead, for its earthquake.
  *
  * fd2_stop_and_free_spell_sfx_bank frees the bank and leaves the old address here;

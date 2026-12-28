@@ -73,7 +73,7 @@ uint32 data_fd2_graphics_forced_tile_anim_frame = (uint32)TILE_ANIM_FRAME_NOT_FO
  * BATTLE_VIEW_HEIGHT pixels) is drawn into the work area at
  * WORK_AREA_VIEW_OFFSET (pitch WORK_AREA_PITCH) in this order:
  *
- *   1. advance the chapter palette animation; when skip_palette_cycle
+ *   1. advance the two map animation phases; when skip_palette_cycle
  *      is 0 also advance the palette cycle animation (non-zero lets the
  *      caller hold the cycle still for this frame);
  *   2. the tile map, scrolled to the view window origin;
@@ -703,7 +703,7 @@ void fd2_paint_char_sprite_at_world_with_mode(uint32 dst_buf, uint32 dst_stride,
  * acting character as attacker_idx, 0x155F3-0x155FA).
  *
  *   1. compose the tile map and the characters into the view window in
- *      the work area (no palette animation, cursor overlay or terrain
+ *      the work area (no animation phase, cursor overlay or terrain
  *      panel, unlike fd2_composite_battle_frame);
  *   2. the defender's panel: the panel frame sprite
  *      EFFECT_SHEET_COMBAT_PANEL with its top left corner at the entry

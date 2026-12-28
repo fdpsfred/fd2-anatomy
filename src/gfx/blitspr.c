@@ -884,14 +884,14 @@ void fd2_rle_blit_sprite(uint32 rle_stream, int32 dst_x, int32 dst_y,
  * SCREEN_PITCH-wide destination as a mosaic of block_size x block_size
  * squares. Both start at BATTLE_VIEW_SCREEN_OFFSET (0x504, row 4 column
  * 4); the function writes BATTLE_VIEW_HEIGHT (0xC0) rows of
- * BATTLE_VIEW_WIDTH (0x138) pixels and nothing outside them. Every source
- * pixel is repeated block_size times across and its row block_size times
- * down: the source column moves on by block_size after every block_size
- * written pixels (0x4E83E-0x4E844), and the source row start moves on by
- * block_size rows after every block_size written rows (0x4E84C-0x4E852).
- * So each square shows the pixel at its top left corner, block_size 1 is
- * an exact copy of the view, and the source is only read. There is no
- * modulo and no return to an earlier source position.
+ * BATTLE_VIEW_WIDTH (0x138) pixels and nothing outside them. Each square
+ * shows only the source pixel at its top left corner, repeated across and
+ * down; the other source pixels are skipped: the source column moves on by
+ * block_size after every block_size written pixels (0x4E83E-0x4E844), and
+ * the source row start moves on by block_size rows after every block_size
+ * written rows (0x4E84C-0x4E852). block_size 1 is an exact copy of the
+ * view, and the source is only read. There is no modulo and no return to
+ * an earlier source position.
  *
  * The callers are fd2_animate_phase_banner_slide_in (0x1F26C, block_size
  * 1..16) and fd2_animate_phase_banner_slide_out (0x1F34E, block_size
@@ -902,7 +902,7 @@ void fd2_rle_blit_sprite(uint32 rle_stream, int32 dst_x, int32 dst_y,
  * cleared at 0x4E82E, LOOP at 0x4E846) and the row counter (0x4E830
  * MOV AH,0xC0, DEC AH at 0x4E854) are fixed. The two block counters are
  * the byte registers DL and DH, reloaded from BL; a block_size whose low
- * byte is 0 therefore repeats each source pixel and row 256 times. The
+ * byte is 0 therefore repeats each sampled pixel and row 256 times. The
  * column step adds all 32 bits of block_size to the source (0x4E844);
  * the row step is the low 16 bits of SCREEN_PITCH * (uint16)block_size
  * (0x4E824 MOV AX,0x140, 0x4E828 MUL BX, 0x4E82B MOV BP,AX after EBP is
@@ -2015,11 +2015,12 @@ void fd2_blit_glyph_1bpp_with_outline(uint32 font_data, uint32 glyph_idx,
  *
  * Both outer loops test at the bottom. The column count is the 32-bit
  * ECX of a LOOP (0x4EB78; ECX is zeroed at 0x4EB0C and CX loaded with
- * dst_width at 0x4EB5B), so a dst_width of 0 runs 2^32 pixels per row;
- * the row count is the word DEC at 0x4EB84, so a dst_height of 0 runs
- * 65536 rows. The two sampling loops test at the top (0x4EB35, 0x4EB61)
- * and never end when their step is 0 and the accumulator is below the
- * source size. The accumulators are 16-bit (DX, BP) and wrap without a
+ * dst_width at 0x4EB5B) and the row count is the word DEC at 0x4EB84. The
+ * two sampling loops test at the top (0x4EB35, 0x4EB61) and never end when
+ * their step is 0 and the source size is not: a dst_height of 0 hangs at
+ * 0x4EB35 unless the source height is 0 too, and then runs 65536 rows; a
+ * dst_width of 0 hangs at 0x4EB61 unless the source width is 0 too, and
+ * then runs 2^32 pixels per row. The accumulators are 16-bit (DX, BP) and wrap without a
  * check; the source and destination ranges are not checked.
  *
  * Hand-written assembly in the original (no __CHK stack probe): PUSHAD /

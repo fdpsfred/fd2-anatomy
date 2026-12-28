@@ -161,7 +161,9 @@ uint32 fd2_save_compute_checksum(uint32 buf, uint32 size)
  * the buffer byte (0x4DBF3). The keystream depends only on the fixed
  * starting state, so the routine is its own inverse: the callers run
  * it once after reading the file (decrypt) and before writing it
- * (encrypt), and once more after the write to get the plain image back.
+ * (encrypt). fd2_save_current_state_to_slot runs it once more after the
+ * write to get the plain image back (0x3016F); the save command of the
+ * battle menu frees the buffer after the write instead (0x1A131).
  * The three keystream parameters are kept as literals, like the step
  * constants of fd2_advance_rng_state.
  *

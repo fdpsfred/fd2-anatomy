@@ -341,12 +341,13 @@ void fd2_tick_map_anim_phases(void)
  * Recolors a run of pixels in place through a palette remap table:
  * each of the byte_count bytes of buf is replaced by the byte of the
  * 256-byte table at remap_table that its old colour index selects
- * (buf[i] = table[buf[i]]). The only callers are the circle-band
- * spell animators fd2_render_circle_anim_row (0x21A10) and
- * fd2_render_filled_circle_band_anim (0x2210B): buf is one clamped
- * horizontal run of a scanline in the battle work area
- * (data_fd2_graphics_work_area_ptr + 0x8088 + row*0x1C8 + left_clip),
- * so this recolors the pixels under a circular spell effect.
+ * (buf[i] = table[buf[i]]). The only callers are
+ * fd2_render_circle_anim_row (0x21A10), for the rows of a circle, and
+ * fd2_render_filled_circle_band_anim (0x2210B), for the rows of the
+ * straight band above it: buf is one clamped horizontal run of a scanline
+ * in the battle work area
+ * (data_fd2_graphics_work_area_ptr + 0x8088 + row*0x1C8 + left_clip).
+ * Spells, AI item use and story scenes draw their light effects with them.
  *
  * The count is the 32-bit ECX of a LOOP tested at the bottom
  * (0x4DBB3): the body runs once before the first test, so a
@@ -364,7 +365,7 @@ void fd2_tick_map_anim_phases(void)
  * body is a LODSB / table lookup / STOSB / LOOP string-instruction
  * loop (0x4DBAE-0x4DBB3) inside a PUSH EBP / MOV EBP,ESP frame, which
  * WPP386 9.5a does not produce from C, and the instruction count per
- * pixel is part of the spell effect's timing. The default build keeps
+ * pixel is part of the effect's timing. The default build keeps
  * the whole body as #pragma aux inline assembly that executes the
  * original's instructions one for one, with no stack probe; the
  * portable C version, compiled only with FD2_PORTABLE_C, is the

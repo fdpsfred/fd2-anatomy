@@ -13,7 +13,7 @@ surface only) and emits a Watcom 9.5a-compatible client header containing:
     symbol byte-identical to the PUBDEF in `ailv3.lib` and knows the clobber set
   - Header preamble + extern "C" guards
 
-The opaque-handle typedefs (`HSAMPLE` / `HDIGDRIVER` / ...) are in the preamble; Ghidra's
+The handle typedefs (`HSAMPLE` / `HDIGDRIVER` / ...) are in the preamble; Ghidra's
 signatures have the handles as raw `int` / `void *`, and HANDLE_RETURN_TYPE and
 HANDLE_PARAM_NAMES say which of them the header writes as a handle type.
 
@@ -169,17 +169,20 @@ HEADER = """\
 extern "C" {
 #endif
 
-/* Opaque handle typedefs — Miles SDK convention. Internally these are
-   pointers to vendor-allocated structs (or small integers for timers).
-   In Watcom 32-bit flat model int and void* are both 32-bit, so the
-   underlying representation is interchangeable. */
-typedef void *       HDIGDRIVER;    /* DIG driver handle (from AIL_install_DIG_*) */
-typedef void *       HMDIDRIVER;    /* MDI driver handle (from AIL_install_MDI_*) */
-typedef void *       HSAMPLE;       /* sample playback handle */
-typedef void *       HSEQUENCE;     /* XMIDI sequence handle */
-typedef unsigned int HTIMER;        /* timer slot handle */
-typedef void *       HDRIVER;       /* generic driver handle (from AIL_install_driver) */
-typedef void *       HWAVESYNTH;    /* wave synthesizer handle */
+/* Handle types. HDIGDRIVER, HMDIDRIVER, HSAMPLE, HSEQUENCE and HTIMER are the
+   names of the vendor's AIL.H (version 3.03); HDRIVER and HWAVESYNTH are names
+   given here, where AIL.H has `AIL_DRIVER *` and `HWAVE`.
+   The `void *` handles are addresses of structures allocated by the library.
+   HTIMER is not an address: it is the timer number times 4, the byte offset
+   of the timer in the library's timer arrays. 0 is a valid handle;
+   AIL_register_timer returns 0xFFFFFFFF when no timer is free. */
+typedef void *       HDIGDRIVER;    /* DIG driver (from AIL_install_DIG_*) */
+typedef void *       HMDIDRIVER;    /* MDI driver (from AIL_install_MDI_*) */
+typedef void *       HSAMPLE;       /* sample */
+typedef void *       HSEQUENCE;     /* XMIDI sequence */
+typedef unsigned int HTIMER;        /* timer: number * 4 */
+typedef void *       HDRIVER;       /* driver of either kind (from AIL_install_driver) */
+typedef void *       HWAVESYNTH;    /* wave synthesizer */
 
 """
 

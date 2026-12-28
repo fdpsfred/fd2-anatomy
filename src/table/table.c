@@ -276,7 +276,8 @@ const character_base *fd2_get_char_base_entry(uint32 idx)
  * without saving them; the declaration in table.h
  * (#pragma aux ... modify [eax ebx ecx edx]) covers both.
  *
- * Args:    idx  form id, 0x00-0x43 (read as a full 32-bit stack argument)
+ * Args:    idx  form id (read as a full 32-bit stack argument); only
+ *               0x00-0x43 have a record
  * Returns: &data_fd2_battle_character_growth_table[idx]
  * ---------------------------------------------------------------- */
 #ifdef FD2_PORTABLE_C
@@ -606,7 +607,7 @@ uint8 *fd2_get_job_allowed_items_table_entry(int job_id)
  * under their own conditions, borrow another job's row: JOB_SWORDSMAN
  * (0x116C4, 0x14175, 0x14BD5), JOB_GLADIATOR (0x18902),
  * JOB_DRAGON_KNIGHT (0x116D6, 0x14167, 0x142E1, 0x14BC7, 0x188F2), and
- * JOB_NONE pushed as a constant (0x15699, 0x159A5).
+ * JOB_NONE pushed as a constant (0x14852, 0x15699, 0x159A5).
  *
  * No range check: 0x4E560 MUL EDX keeps only the low 32 bits of
  * job_id * 0x14 in EAX, and 0x4E568 ADD EAX,EDX adds the table address,

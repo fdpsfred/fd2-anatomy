@@ -115,9 +115,10 @@ void fd2_play_ani_file_animation_sequence(uint32 /* enum ani_animation */ anim_i
  *      frame. The old picture leaves to the right, the layers follow it.
  *   2. The scene of the unit: workspace and backdrop buffer are cleared,
  *      background is drawn in the backdrop buffer at row 0x32, then the
- *      mini status panel of the unit (fd2_render_mini_char_status_panel_by_team); the
- *      buffer is copied to the left half of the workspace and the first
- *      pose of the unit is drawn over it, in its own colours.
+ *      mini status panel of the unit
+ *      (fd2_render_mini_char_status_panel_by_team); the buffer is copied to
+ *      the left half of the workspace and the first pose of the unit is
+ *      drawn over it, in its own colours.
  *   3. 10 frames: the same window movement with the layers drawn in the
  *      right half, so the layers leave to the right and the scene of the
  *      unit follows them. The last frame shows the whole scene.
@@ -197,9 +198,9 @@ void fd2_animate_bg_scroll_right_transition(uint32 char_idx,
  *   2. The scene of the unit: workspace and backdrop are cleared,
  *      background is drawn in backdrop at row 0x32, then the terrain
  *      platform at (0xA4, 0x9D) and the mini status panel of the unit
- *      (fd2_render_mini_char_status_panel_by_team); backdrop is copied to the right half
- *      of the workspace and the first pose of the unit is drawn over it,
- *      in its own colours.
+ *      (fd2_render_mini_char_status_panel_by_team); backdrop is copied to
+ *      the right half of the workspace and the first pose of the unit is
+ *      drawn over it, in its own colours.
  *   3. 10 frames: the window moves from column 32 to column 320 with the
  *      layers drawn in the left half, so the layers leave to the left and
  *      the scene of the unit follows them. The last frame shows the whole
@@ -986,9 +987,10 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
 
 /* data_fd2_audio_cast_cinematic_sfx_bank_buf_ptr @ 0x5411F
  *
- * SFX bank (FDOTHER.DAT entry, heap) of the spell being cast. fd2_play_spell_cast_sequence loads the bank of
- * spells 0x00-0x09 (0x2AA40), fd2_execute_summon_spell_cast the one of the summons
- * 0x20-0x23 (0x28156). Both free it at the end without clearing the pointer.
+ * SFX bank (FDOTHER.DAT entry, heap) of the spell being cast.
+ * fd2_play_spell_cast_sequence loads the bank of spells 0x00-0x09 (0x2AA40),
+ * fd2_execute_summon_spell_cast the one of the summons 0x20-0x23 (0x28156). Both free it
+ * at the end without clearing the pointer.
  * Sample 0 is the sound of the cast itself (0x2B7CB); the animation handlers of the
  * spells and fd2_execute_summon_spell_cast play the others. */
 uint8 *data_fd2_audio_cast_cinematic_sfx_bank_buf_ptr;

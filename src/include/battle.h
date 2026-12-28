@@ -41,7 +41,7 @@ enum cursor_overlay_mode {
     CURSOR_OVERLAY_AREA_1      = 3, /* effect area 1: diamond of radius 1 (5 tiles) */
     CURSOR_OVERLAY_AREA_2      = 4, /* effect area 2: diamond of radius 2 (13 tiles) */
     CURSOR_OVERLAY_AREA_3      = 5, /* effect area 3: diamond of radius 3 (21 tiles drawn; the 4 on-axis tiles at distance 1 get no sprite) */
-    CURSOR_OVERLAY_CLEAR_MARK  = 6  /* no sprite; clears the residual-step mark (+3 byte) of the cursor's tile-map cell, and pans do not wait */
+    CURSOR_OVERLAY_CLEAR_MARK  = 6  /* no sprite; sets the range_mark of the cursor's tile-map cell to 0 (in range), and pans do not wait */
 };
 
 /* Tile attribute record: FDSHAP.DAT resource tile_set_id * 2 + 1 holds one per
@@ -292,6 +292,11 @@ ASSERT_SIZE(combat_hit_outcome, 0x18);
  * enemy AI scores spell candidates (fd2_score_spell_candidate, FMUL at
  * 0x15BC3; the original's literal is the double at 0x50144). */
 #define AI_ENEMY_SPELL_SCORE_MULTIPLIER 1.5
+
+/* Factor applied to the AP (or DP) total while STATUS_AP_UP (or STATUS_DP_UP)
+ * is active (fd2_recalculate_combat_stats, FMUL at 0x1B7F3 and 0x1B80E; the
+ * original's literal is the double at 0x5018D). */
+#define STAT_BUFF_MULTIPLIER 1.15
 
 /* ---- globals ---- */
 extern uint8  data_fd2_ui_confirm_check_done_flag;                  /* 0x53A44 */
