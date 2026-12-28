@@ -11,7 +11,7 @@ RLE 4-op、dialog-pixel、raw 三種編碼的內容見 [`resource_info/codecs.md
 - 遊戲檔的每一張圖都至少有一種編碼符合。
 - RLE 與 raw 都符合的只有 `FDOTHER.DAT` 第 0x05 條第 0x25、0x28、0x30、0x33、0x7D、0x80 格與第 0x0E 條第 0x1E、0x1F 格，它們由 `fd2_blit_indexed_sprite_rle` 畫，所以是 RLE。
 - dialog-pixel 與 raw 都符合時，兩者解出的像素相同。
-- 沒有任何程式畫的圖（例如第 0x05 條第 0x3A 格、第 0x06 條第 0x7D 格、第 0x62 條），編碼與透明只有這裡的規則可以依據，是推論。第 0x60、0x61 條有畫它們的程式（`fd2_render_password_screen` 0x34010 以 24×24 的 RLE 畫第 0x60 條的圖塊，底圖參數適合放解碼後的第 0x61 條），但沒有程式呼叫它。
+- 遊戲不會畫出來的圖（例如第 0x05 條第 0x3A 格、第 0x06 條第 0x7D 格、第 0x62 條），編碼與透明只有這裡的規則可以依據，是推論。第 0x60、0x61 條有看來是畫它們的程式（`fd2_render_password_screen` 0x34010 用 24×24 的 RLE 畫圖塊，數字取第 0x40～0x49 個，與第 0x60 條的排列吻合；底圖是 64,000 byte，與解碼後的第 0x61 條一樣大），但沒有程式呼叫它，所以這兩條是它的素材也是推論。
 
 | 圖 | 資料的開頭 |
 | --- | --- |
@@ -28,7 +28,7 @@ RLE 4-op、dialog-pixel、raw 三種編碼的內容見 [`resource_info/codecs.md
 
 ### 字模
 
-`FDOTHER.DAT` 第 0x04 條的字，依 `fd2_blit_glyph_1bpp_with_outline`（0x4EA2A，見 [`resource_info/fdother.md`](../../resource_info/fdother.md)）畫出本體與陰影，本體蓋過陰影。陰影會到格子左邊一欄與下面一列，所以輸出是 17×17。顏色是對話文字的 0xCD 與 0x4C（`src/include/dialog.h` 的 `DIALOG_TEXT_FILL_COLOR`、`DIALOG_TEXT_SHADOW_COLOR`），背景透明。
+`FDOTHER.DAT` 第 0x04 條的字，依 `fd2_blit_glyph_1bpp_with_outline`（0x4EA2A，見 [`program_info/dialog.md`](../../program_info/dialog.md#畫字-fd2_blit_glyph_1bpp_with_outline--0x4ea2a)）畫出本體與陰影，本體蓋過陰影。遊戲遇到第 0x0A 字只填背景、不畫字，工具仍照字模畫出來。陰影會到格子左邊一欄與下面一列，所以輸出是 17×17。顏色是對話文字的 0xCD 與 0x4C（`src/include/dialog.h` 的 `DIALOG_TEXT_FILL_COLOR`、`DIALOG_TEXT_SHADOW_COLOR`），背景透明。
 
 ### 調色盤
 
@@ -101,7 +101,7 @@ RLE 4-op、dialog-pixel、raw 三種編碼的內容見 [`resource_info/codecs.md
 同一時間裡，先是到期的 note off，再是新的事件，與中斷的處理順序相同。
 
 - 循環播放的曲目在遊戲裡到結尾會立刻從頭開始，MIDI 只有一遍。
-- 遊戲把控制器 7（音量）乘上曲目音量 ÷ 127（0x42830）；曲目音量在淡入後是 127，所以照抄。
-- 遊戲播放時的 2 秒淡入（`fd2_set_bgm_track_with_fade` 0x25977）不寫進 MIDI。
+- AIL 把控制器 7（音量）乘上曲目音量 ÷ 127（0x42830）；曲目音量在音樂開啟時最後都是 127，所以照抄。
+- 除了曲目 16（轉職）與 17（復活）以外，遊戲播放時會花 2 秒淡入（`fd2_set_bgm_track_with_fade` 0x25977），這不寫進 MIDI。
 - `TIMB` 區塊列出需要的音色，不是事件，不轉。
-- AIL 對控制器 6、0x6C～0x70、0x73～0x77 有特別的處理（0x42630；0x70 是在結尾歸零，0x444F4）。遊戲的曲目沒有這些控制器，也沒有 SysEx、按鍵壓力或獨立的 note off；工具遇到就報錯。同時發聲的音超過 32 個時 AIL 會停止播放（0x433F0），工具也報錯；遊戲的曲目沒有這種情形。
+- AIL 對控制器 6、0x6C～0x70、0x73～0x77 有特別的處理（0x42630；0x70 是在結尾歸零，0x444F4）。遊戲的曲目沒有這些控制器，也沒有 SysEx、按鍵壓力、聲道壓力或獨立的 note off；工具遇到就報錯。同時發聲的音超過 32 個時 AIL 會停止播放（0x433F0），工具也報錯；遊戲的曲目沒有這種情形。
