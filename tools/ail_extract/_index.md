@@ -62,6 +62,7 @@
 | `omf_writer.py` | 寫出 OMF 目的檔的模組，`bin_to_omf.py` 與 `tools/stkdiag/` 使用 |
 | `src_pool.py` | 由 `src/` 定義、程式庫不收的符號名單。`stage()` 供連結程式庫的獨立程式使用：把 `dllload.c` 與標頭複製到工作目錄，並傳回與正式建置相同編譯器、選項的編譯命令 |
 | `split_to_objs.py` | 只供 `per-item` 模式：在步驟 2 之後執行，產生 `ail_obj_grouping.json` |
+| [`ghidra_align_nop.md`](ghidra_align_nop.md) | Ghidra 把函式之間的對齊填充併進函式時的修正步驟 |
 
 `per-item` 模式每個函式、每筆資料各產生一個目的檔（位於別的資料裡面的標籤與併入前一筆的資料除外），不保證鎖定記憶體的範圍與原版相同，正式的程式庫不能用。
 兩種模式的差別見 [`omf_emit_rules.md`](../../rebuild_info/ail/omf_emit_rules.md)。
@@ -94,14 +95,3 @@
 | `test_verify_lib.py` | `verify_lib.py` | 步驟 5 的輸入、正式建置的 `FD2.EXE` 與 `fd2.map` |
 | `test_drivers.py` | `run_test.py` 與 `pack_libs.py` 怎麼判定失敗 | 無 |
 | `test_sound_run.py` | `sound_run.py` 中不需要 DOSBox-X 的部分 | 無 |
-
-## Ghidra alignment-NOP 邊界修正 SOP
-
-程式庫有兩段程式碼的函式都對齊到 16 byte，函式之間有填充指令（範圍見
-[`inventory.md`](../../rebuild_info/ail/inventory.md#函式之間的對齊填充)「函式之間的對齊填充」）。Ghidra 若把填充併進後面的函式，那個函式的進入點就會落在填充的起點，
-而不是對齊的位址。修正的步驟：
-
-1. 以 `read_memory` 讀出實際的 byte，對照 [`pool_classification.md`](../../rebuild_info/equivalence/pool_classification.md)「Compiler alignment NOP」的編碼表，
-   確定那一段是填充。不能只看 Ghidra 顯示的指令：同一個指令有好幾種編碼，只有表中的才是這種填充。
-2. 以 `delete_function` 刪除從填充起點開始的函式，再以 `create_function` 在對齊的位址建立函式，沿用原來的名稱，並把 plate 移過去。
-3. 在填充的起點另外建立函式 `binary_artifact_align_nop_<位址>`，plate 寫明是對齊填充與它的長度。

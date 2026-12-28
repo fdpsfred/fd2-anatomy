@@ -54,7 +54,7 @@ mcp__ghidra__search_functions(name_pattern="AIL_", limit=1000)
 其他部分的函式一個接一個，中間沒有填充。
 
 填充指令的編碼見 [`pool_classification.md`](../equivalence/pool_classification.md)「Compiler alignment NOP」；Ghidra 把填充誤併進函式時的修正步驟見
-[`tools/ail_extract/_index.md`](../../tools/ail_extract/_index.md)「Ghidra alignment-NOP 邊界修正 SOP」。
+[`ghidra_align_nop.md`](../../tools/ail_extract/ghidra_align_nop.md)。
 
 ## 沒有 log 的公開函式
 

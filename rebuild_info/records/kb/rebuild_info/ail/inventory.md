@@ -46,13 +46,15 @@ commit：57c44b3fd
 | 105 個公開函式的字串都是自己的名稱，內部函式沒有 | run 反組譯全部函式並讀出引用的字串：105 個相符，0 個不符，內部函式 0 個含 `AIL_` 字串 | 修改 | 原寫部分內部函式也有 log，實際沒有 |
 | 逆向時只需要知道公開函式做什麼 | repo rebuild_info/ail/public_api_semantics.md | 改成連結 | 原寫「vendor SDK 文件可查」，改成連到本專案的說明 |
 
-## L52-57 5:7784c01cce88
+## L52-57 5:f632b8d124b7
+
+commit：be492d71e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 兩個模組主要部分的函式都對齊到 16 byte，填充建成 `binary_artifact_align_nop_*`，跳躍表後面的兩段建成 `data_align_*` 資料，`ailv3.lib` 照樣保留 | ghidra 0x3FDB0-0x417A3；ghidra 0x41DC0-0x4511F；run 逐一檢查 43 個與 64 個進入點都是 16 的倍數，94 個填充函式全部在這兩段；ghidra 0x40354-0x4035F；ghidra 0x41558-0x4155F；repo ghidra_snapshot/data.txt；run `python tools/ail_extract/verify_lib.py`，exit 0：填充 0 差異 | 修改 | 原寫「Watcom 9.5a 把某些 hot function（多為 ISR／driver entry）對齊」；實際是這兩段的每一個函式，與是不是中斷處理無關，用哪個編譯器也沒有證據 |
 | 其他部分的函式之間沒有填充 | run 掃描模組內相鄰函式與資料的間隔，這兩段以外都是 0 | 修改 | 新增 |
-| 編碼表見 pool_classification.md，修正步驟見工具文件 | repo rebuild_info/equivalence/pool_classification.md；repo tools/ail_extract/_index.md | 改成連結 | 原來重抄了編碼、判定方法與拆開的做法 |
+| 編碼表見 pool_classification.md，修正步驟見工具文件 | repo rebuild_info/equivalence/pool_classification.md；repo tools/ail_extract/ghidra_align_nop.md | 改成連結 | 原來重抄了編碼、判定方法與拆開的做法 |
 
 ## L61-70 9:2a315c2d9c98
 

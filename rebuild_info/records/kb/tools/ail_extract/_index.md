@@ -53,7 +53,9 @@ commit：048f8748e
 | `append_verdict.py` 一次一筆 | repo tools/ail_extract/append_verdict.py；run `python tools/ail_extract/append_verdict.py --help`，結束碼 0 | 保留 | |
 | `carryover_synth_verdicts.py` 沿用判定與失敗的條件 | repo tools/ail_extract/carryover_synth_verdicts.py | 修改 | 補上什麼時候會失敗 |
 
-## L58-67 8:2984e0633ff4
+## L58-68 9:57dc0135c54a
+
+commit：be492d71e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -61,9 +63,10 @@ commit：048f8748e
 | `src_pool.py` 的名單與 `stage()` | repo tools/ail_extract/src_pool.py；repo tools/fd2_build/build_fd2.py；repo tools/snd_kbd_diag/run_sfxdiag.py | 修改 | 原來列出內部的變數與步驟，縮短成用途；符號清單的正本是程式與 `calling_convention.md` |
 | `split_to_objs.py` 只供 `per-item` | repo tools/ail_extract/split_to_objs.py；run 把輸出改到暫存資料夾執行，接著 `bin_to_omf.py --mode per-item` 成功 | 修改 | 補上在哪一步執行 |
 | `per-item` 每個函式、資料各一個目的檔，有例外 | repo tools/ail_extract/bin_to_omf.py；run 把輸出改到暫存資料夾執行，423 個函式與 272 筆資料各一個，其餘 82 筆併在別的資料裡 | 修改 | 原寫每筆資料都各一個 |
+| 修正步驟在 `ghidra_align_nop.md` | repo tools/ail_extract/ghidra_align_nop.md | 改成連結 | 原來步驟寫在這份索引 |
 | `per-item` 不保證鎖定範圍；兩種模式的差別 | repo rebuild_info/ail/omf_emit_rules.md | 改成連結 | 原來有一張對照表，內容與正本重複 |
 
-## L71-76 6:e442c1955eb3
+## L72-77 6:e442c1955eb3
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -72,7 +75,7 @@ commit：048f8748e
 | 兩個 INI 的 IRQ、DMA 是 −1，表示沒有指定 | repo tools/ail_extract/MDI.INI；repo tools/ail_extract/DIG.INI | 保留 | |
 | 實際的值怎麼決定 | repo rebuild_info/ail/public_api_semantics.md | 改成連結 | 原來連到 `build_quirks.md`，完整的說明在這一份 |
 
-## L80-83 4:6c3afc1be73e
+## L81-84 4:6c3afc1be73e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -86,16 +89,6 @@ commit：048f8748e
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 每支測試的對象與需要的東西 | repo tools/ail_extract/test_dump_ail_set.py；repo tools/ail_extract/test_extract_ail_bytes.py；repo tools/ail_extract/test_enumerate_pcrel32_sites.py；repo tools/ail_extract/test_modules.py；repo tools/ail_extract/test_omf_writer.py；repo tools/ail_extract/test_verify_lib.py；repo tools/ail_extract/test_sound_run.py | 修改 | 原寫測試的項目與數目，其中 `test_extract_ail_bytes.py`「9 個 byte-identical check」不對，九項中只有三項比對內容；改寫成執行前需要什麼 |
-
-## L99-106 7:7a64e68955f8
-
-| 說法 | 證據 | 結論 | 說明 |
-| --- | --- | --- | --- |
-| 兩段程式碼的函式對齊到 16 byte，中間有填充 | repo rebuild_info/ail/inventory.md | 改成連結 | 原寫 Watcom 只對齊常執行的函式（多為中斷與驅動程式的進入點）；實際上這兩段的每個函式都對齊 |
-| 填充可能被併進後面的函式 | ghidra 0x3FEB3 binary_artifact_align_nop_3feb3；run 讀 0x3FEB3 起 13 bytes，是 `8D 80 00 00 00 00 8D 92 00 00 00 00 90`，緊接著 0x3FEC0 的函式 | 修改 | 原來沒有寫成假設的情形；目前 Ghidra 中的填充都已分開 |
-| 要以實際的 byte 對照編碼表 | repo rebuild_info/equivalence/pool_classification.md | 改成連結 | 移到第一步，因為要先確定是填充才能刪函式 |
-| 修正的步驟與名稱 | ghidra 0x3FEB3 binary_artifact_align_nop_3feb3；run 查 `ghidra_snapshot/`，94 個填充函式都是這種名稱 | 修改 | 原寫新函式一律命名成 `AIL_internal_<原名>`；應沿用原來的名稱，公開函式沒有這個前綴 |
-| plate 寫明對齊填充與長度 | ghidra 0x3FEB3 binary_artifact_align_nop_3feb3 | 修改 | 原寫要寫 NOP 的編碼與對齊目的；現有的 plate 寫的是長度與不會執行 |
 
 ## 刪除
 
