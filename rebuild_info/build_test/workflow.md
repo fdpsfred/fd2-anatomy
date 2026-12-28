@@ -1,118 +1,79 @@
-# 建置 / 連結 / 實機 playtest 工作流程
+# 建置、連結與實機 playtest 的流程
 
-從 `src/`（emit 出來的 C source）實際 compile + link 出可在 DOS 跑的 FD2.EXE、再放進完整遊戲環境
-對照原版 playtest 的整套流程與定位手段。本檔記錄**方法論與實測得到的結論**；各 script 的逐項用法
-在對應的 `tools/*/_index.md`（見文末交叉引用），連結設定的完整內容與證據鏈在 `../link/wlink_settings.md`。
+本檔說明怎麼把 `src/` 編譯並連結成可以在 DOS 執行的 `FD2.EXE`、放進完整的遊戲環境與原版對照遊玩，以及發現行為不同時怎麼定位。
+每支工具的用法與輸出寫在該工具的 `_index.md`；實際解過的問題見 [`playtest_bugs.md`](playtest_bugs.md)。
 
-## 兩個建置目標
+## 三種建置
 
-`src/` 同一份 source 要支援兩種連結：
+同一份 `src/` 有三種建置，都用正式建置的編譯器與編譯旗標（[編譯旗標](../link/wlink_settings.md#編譯旗標實測)），輸出的資料夾各自獨立：
 
-| 目標 | 內容 | 入口 | 用途 |
+| 建置 | 內容 | C 的進入點 | 用途 |
 |---|---|---|---|
-| TEST build | `src/` + `tests/` | `tests/testmain.c` 的 `main` | 單元測試（table / audio / battle / save / ...） |
-| FD2.EXE | 只有 `src/` + vendor lib | `src/life/main.c` 的 `main` | 真實遊戲執行檔，放進 `fd2_game_files/` 實機跑 |
+| 正式建置 `FD2.EXE` | `src/` 與程式庫 | `src/life/main.c` 的 `main` | 可以取代原版執行檔的重建版（[`tools/fd2_build/`](../../tools/fd2_build/_index.md)） |
+| replay 建置 `FD2RP.EXE` | 另加 `tests/play/`，並定義 `FD2_REPLAY` | 同上 | 以腳本按鍵驅動的整合測試（[`tools/fd2_play/`](../../tools/fd2_play/_index.md)） |
+| 測試建置 `TEST.EXE` | 另加 `tests/` 的單元測試與替身 | `tests/testmain.c` 的 `main` | 亂數、存檔加解密與查表的單元測試（[`tests/_index.md`](../../tests/_index.md)） |
 
-### 雙 main 處置
+### 兩個 `main` 的處理
 
-遊戲入口 function 命名為 `main`（CRT cmain386 進入點契約要求；這是唯一豁免 `fd2_` 前綴的 game
-function）。但 `tests/testmain.c` 也有一個 `main`。兩者衝突，處置方式：
+遊戲的進入點（0x25BF4）由 CRT 啟動程式的 `__CMain` 呼叫（0x45D8C），名稱必須是 `main`，所以它是唯一沒有 `fd2_` 前綴的遊戲函式。
+`tests/testmain.c` 也有一個 `main`，因此測試建置編譯 `life/main.c` 時另加 `-Dmain=fd2_main`，把遊戲的進入點改名。
+正式建置與 replay 建置不加這個選項。
 
-- **TEST build**：對 `src/life/main.c` 加 `-Dmain=fd2_main`，把遊戲入口改名避開 testmain 的 main。
-- **FD2.EXE build**：`build_fd2.py` 編 `life/main.c` **不帶** `-Dmain`，讓遊戲入口保持 `main`，
-  和 CRT cstart 的 `__CMain → main` 契約對上。
-
-## src-only FD2.EXE 建置與 undefined 神諭
-
-`build_fd2.py` 自編全部 `src/*.c` + link，產出 `FD2.EXE`（零 `tests/` 依賴、不經 `build_test.py`），
-補齊後即最終建置。
-
-**通則：只要資料 / 函式還沒補齊，連結就會回報 undefined symbol —— 這份 undefined 清單就是「FD2.EXE
-還缺哪些東西在 `src/`」的權威 worklist**（以 linker 符號引用為準，比 name-pattern grep 可靠）。
-`analyze_undefined.py` 把 undefined 分類（vendor libc/math、`data_fd2_*`、`fd2_*`、`crt_*`/`AIL_*`、
-plain-named）並帶「誰引用」脈絡。
-
-連結設定的完整內容（`system dos4g` 不自動 pull Watcom CRT、須顯式 `library` 列出
-CLIB3S / MATH387S / EMU387、Miles AIL lib 掛載、程式庫的外部符號由 src/ 定義、Layer-2 不下 FAR_DATA /
-object layout directive）與 directive↔binary 證據鏈全在 `../link/wlink_settings.md`；工具操作與 build
-輸出位置見 `tools/fd2_build/_index.md`。
-
-## 重編 FD2.EXE 給實機測試
+## 建置 FD2.EXE
 
 ```bash
-python tools/fd2_build/build_fd2.py              # 自編 src + link -> FD2.EXE
-python tools/fd2_build/analyze_undefined.py      # （若有 undefined）分類
-# 把產出的 FD2.EXE 複製到 fd2_game_files/FD2.EXE，使用者啟動 DOSBox 實機跑
+python tools/fd2_build/build_fd2.py              # 編譯 src/ 並連結，產生 workspace/fd2_build/exe/out/FD2.EXE
+python tools/fd2_build/analyze_undefined.py      # 有 undefined symbol 時，把它們分類
 ```
 
-`build_fd2.py` 編 `life/main.c` 不帶 `-Dmain`（FD2.EXE 用真正的 `main` 入口），完全自包含、零 `tests/`
-依賴、不碰 `tests/OUT`。build 輸出位置見 `tools/fd2_build/_index.md`。
+編譯與連結都不使用 `tests/` 的檔案；只有連結之後的組語逐條比對關卡會讀 `tests/asm_align/` 的判斷者紀錄。
+結束碼 0 代表產生了 `FD2.EXE`，而且沒有錯誤、警告與 undefined symbol，連結後的檢查也都通過。
+
+`src/` 引用了卻沒有定義的函式或資料，連結器會回報成 undefined symbol。這份清單就是 `src/` 還缺少的東西；沒有任何程式引用的缺漏不會出現在裡面。
+`analyze_undefined.py` 讀上一次建置的輸出，把符號分成程式庫函式、遊戲資料、遊戲函式、`crt_`／`AIL_` 開頭的符號與其他，並列出引用它的檔案。
+
+連結的設定、三個 Watcom 程式庫為什麼要明確列出、`ailv3.lib` 的外部符號由誰定義，見 [`wlink_settings.md`](../link/wlink_settings.md#fd2lnk)。
+
+## 放進遊戲環境實跑
+
+把 `fd2_game_files/` 整個複製到另一個資料夾，再用建置出來的 `FD2.EXE` 取代複本中的同名檔案，由使用者在 DOSBox-X 中從複本執行。
+不要直接取代 `fd2_game_files/FD2.EXE`：它是未修改的原版，差分測試以它的執行結果為正解。遊戲執行時也會在所在的資料夾寫入存檔與暫存檔。
+
+音效需要 `BLASTER` 環境變數與模擬的音效卡設定一致，見 [BLASTER 的設定](../ail/build_quirks.md#blaster-env-必須匹配-sb-conf-irq)。
 
 ## 目的檔反組譯比對（找 codegen / layout bug 的主力）
 
-定位「rebuild 與原版行為分歧」的主力手段：反組譯建置出的 `.obj`，對照 Ghidra MCP `disassemble_function`
-的原版反組譯，逐指令比對。兩種做法，都不在主機上執行 Watcom 的程式：
+重建版的行為與原版不同時，主要的定位方法是把建置出來的目的檔反組譯，與原版的指令逐條比對。兩種做法都不在主機上執行 Watcom 的程式：
 
-- 主機端直接讀目的檔：`tools/compiler_id/` 的 `cid.object_functions()` 回傳每個函式的指令（`Code.norm()`），
-  `survey.py`、`explain.py` 逐函式列出與原版的差別（`tools/compiler_id/_index.md`）。
-- 在 DOSBox-X 內執行 `D:\BINB\WDISASM.EXE <obj> > <listing>`（DOS 版，印到標準輸出），與編譯放在同一個批次；
+- **比對指令**：`fndiff.py` 直接讀正式建置的目的檔，列出指名的函式與原版不同的指令，原版的指令附 Ghidra 位址。
+  它不比較跳躍與呼叫的目的地，也不比較 fixup 指向哪個符號。其他比對工具見 [`tools/compiler_id/`](../../tools/compiler_id/_index.md)。
+
+  ```bash
+  python tools/compiler_id/fndiff.py fd2_cursor_move_down
+  ```
+
+- **看 fixup 指向的符號**：在 DOSBox-X 內執行 `D:\BINB\WDISASM.EXE <obj> > <listing>`（`D:` 是 Watcom 的資料夾），列表中的呼叫與全域以符號名稱顯示。
+  它可以與編譯放在同一個批次檔，但要先切換到 `src/` 以外的磁碟，以免它的工作檔留在 `src/`。
   `tools/src_ghidra_refine/proto_asmalign_tailmerge_probe.py` 的 `compile_cases()` 是現成的例子。
 
-對照時鎖定可疑的 codegen / 號性 / 指令數差異。
+原版那一邊的指令以 Ghidra 的反組譯為準。哪些問題能這樣看出來，見 [通用教訓](playtest_bugs.md#通用教訓)。
 
-實際戰績（見 `playtest_bugs.md`）：
+懷疑問題出在資料的位置時，看正式建置每次都會輸出的 map（`workspace/fd2_build/exe/out/fd2.map`）。它列出每個符號的位址，可以確認全域的次序與是否相鄰；
+實例見 [未初始化全域不保證順序與相鄰](playtest_bugs.md#b-未初始化全域不保證順序與相鄰)。
 
-- **音效全靜音**：wdis 看到 sample offset 被留在 EBX 跨 `AIL_init_sample`，原版 spill 到 stack。
-- **開場 scene 跳底**：wdis 看到 cursor 座標比較編成無號 JAE/JB，原版有號 JGE/JLE。
-- **商店腳步聲被切**：wdis 比對 pose 縮放熱迴圈的除法指令數（`>>7` 2 指令 vs `/128` 6 指令）。
+## 單元測試的執行與判讀
 
-`build_fd2.py` 輸出的 wlink map（`out/fd2.map`，每次建置都產生）是 layout 面的對應工具：看 `_BSS`
-中各 symbol 的實際擺放順序（炙焰刀 array 反序、union REGS 相鄰就是靠它驗證的）。
+單元測試由 `tools/code_emit/build_test.py` 編譯、連結並執行，結果以 JSON 印出。旗標、各欄位與判定方法見 [`tools/code_emit/`](../../tools/code_emit/_index.md)。判讀時要知道三件事：
 
-## DOSBox-X fault logging（hang 其實是 fault）
+- **怎麼算結束**：`DONE.TXT` 出現、DOSBox-X 結束，或記錄目前測試名稱的 `HB.TXT` 停止更新，三者之一發生就結束；都沒有發生時，到 `--timeout` 的秒數為止。
+  輸出不完整時要找出原因，不要加上等待、重試或分段執行。
+- **當掉（hang）可能其實是記憶體存取錯誤**：存取錯誤可能讓 DOSBox-X 跳出錯誤視窗而停住，看起來就像無窮迴圈。
+  結果中的 `dosbox_fault` 欄取自 DOSBox-X 的紀錄檔，欄裡有存取錯誤的訊息就是這種情形。
+- **會讀遊戲檔的函式必須用真實的遊戲檔測試**：`build_test.py` 執行前把需要的遊戲檔從 `fd2_game_files/` 複製到測試的工作目錄 `tests/OUT/`。
+  測試要讀這些檔案並檢查真實的解析結果，不能自己造假檔，也不能刪除它們。
 
-`build_test.py` 的 `gen_run_conf()` 會注入 `[log] logfile=.../dosbox.log`，並把 DOSBox stdout/stderr
-導到 `tests/OUT/dosbox_stdio.log`；run 後掃這兩個檔的 protected-mode fault（`illegal descriptor` /
-GP / invalid opcode ...）放進結果 JSON 的 `dosbox_fault` 欄。用途：cinematic 測試驅動 real composite
-讀到 garbage sprite → wild access → DOSBox-X 彈「illegal descriptor」modal → 卡住被判 hang；
-`dosbox_fault` 揭露「hang 其實是 fault」。`-silent` 不會抑制 `[log]` 檔。
+## 其他診斷工具
 
-## 結束偵測（無固定等待）
-
-三個訊號擇一：`DONE.TXT` 出現（正常完成）／ DOSBox process 退出（涵蓋正常完成與會交回 batch 的 crash，
-如 DOS/4GW GP fault）／ heartbeat 停滯（`tests/OUT/HB.TXT` 每個 test 重寫，停滯超過門檻且 process
-存活 → hang，`hung_test` 指出卡住的 test）。heartbeat 用 fopen/fprintf/**fclose** 寫 HB.TXT —— close
-才讓 DOSBox 把重導向的 stdout commit 到 host（`fflush` 不夠）。無 stale-cache / DPMI-OOM 問題，不要加
-copy→rename / sleep / 兩段式 session 等 workaround。
-
-## 真實檔案測試（讀檔 function 鐵則）
-
-`build_test.py` 啟動前把 11 個遊戲檔（FDICON.B24 / FDFIELD / FDSHAP / FDOTHER / FDTXT / FDMUS /
-DATO.DAT / FD2.SAV / FIGANI.DAT / BG.DAT / TAI.DAT）從 `fd2_game_files/` stage 到 `tests/OUT`（= cwd，缺或 size 不符才複製）。會
-`fopen` 真檔的 function，測試必須讀這些 staged 真檔並對真實解析值斷言 —— 禁止捏造假檔 stand-in、
-禁止 `remove()` staged 真檔。reviewer checklist 強制此 gate。
-
-## 診斷工具
-
-實機 playtest debug 期間累積的診斷腳本（操作細節見對應的 `tools/*/_index.md`）：
-
-| 工具 | 用途 |
-|---|---|
-| `build_fd2.py` 的 map（`tools/fd2_build/`） | 每次 build FD2.EXE 都以 `option map`（加 `option statics`，static 符號也列入；加 `option verbose`，列出每個模組在每個區段的範圍）輸出 `out/fd2.map`，看 `_BSS` 中各 symbol 的實際擺放（layout bug 驗證主力，見 B 類 bug） |
-| `lib_probe.py`（`tools/snd_kbd_diag/`） | dump `ailv3.lib` 的 module + symbol |
-| `sfxdiag.c` + `run_sfxdiag.py`（`tools/snd_kbd_diag/`） | 用 FD2 編譯參數重現 AIL init（`install_DIG_INI`）+ 依序播多個 FDOTHER SFX（可聽測試、AIL 回歸測試） |
-| `run_fd2_audbg.py`（`tools/snd_kbd_diag/`） | 把臨時 instrument 的 FD2.EXE headless 跑、讀 main 寫的 audio 狀態 log、還原原檔（取 runtime 數值） |
-| `gen_stkdiag.py`（`tools/stkdiag/`） | 重現 stack-probe 誤判、對齊原版 `__CHK` 分佈（見 G 類 bug） |
-
-## 交叉引用
-
-- 實機解過的 bug 與根因類別：`playtest_bugs.md`
-- wlink 連結設定與證據鏈：`../link/wlink_settings.md`
-- LE binary layout / 入口流程：`../link/le_layout.md`
-- AIL clobber pragma / handle 型別：`../ail/calling_convention.md`
-- 通用 Watcom / DOS / DOSBox toolchain 陷阱（宣告的位置 / 8.3 檔名 / rename / batch / DOS4GW / 符號定義兩次）：`toolchain_quirks.md`
-- AIL audio driver 專屬陷阱（BLASTER IRQ / AIL_DEBUG / wlib OMF record）：`../ail/build_quirks.md`
-- 等價鐵則（資料相鄰性 / Layer-2 時序 / E-3b 硬編位址）：`../equivalence/rules.md`
-- src-only 神諭與最終建置操作：`tools/fd2_build/_index.md`
-- 診斷工具操作細節：`tools/snd_kbd_diag/_index.md`、`tools/stkdiag/_index.md`
-- build_test gate 操作：`tools/code_emit/_index.md`
+- [`tools/snd_kbd_diag/`](../../tools/snd_kbd_diag/_index.md)：音效初始化與播放的診斷。
+- [`tools/stkdiag/`](../../tools/stkdiag/_index.md)：找出哪個函式的堆疊探測觸發了 "Stack Overflow!"，背景見 [堆疊探測的分布](playtest_bugs.md#g-堆疊探測的分布音效初始化時顯示-stack-overflow-後結束)。
+- [`toolchain_quirks.md`](toolchain_quirks.md)：Watcom、DOS 與 DOSBox-X 的共通陷阱。
