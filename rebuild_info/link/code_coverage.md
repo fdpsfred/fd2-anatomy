@@ -1,8 +1,9 @@
 # FD2.LE 程式碼物件的函式涵蓋
 
 FD2.LE 唯一的程式碼物件是 object 1（LE object table 中唯一帶可執行旗標 0x0004 的 object，見
-`le_layout.md`）。本文件記錄 Ghidra 的函式是否涵蓋其中全部程式碼，以及不屬於任何函式的每一段
-byte 是什麼。檢查工具是 `tools/coverage/`（見其 `_index.md`），重跑即得現況。
+[`le_layout.md`](le_layout.md)）。本文件記錄 Ghidra 的函式是否涵蓋其中全部程式碼，以及不屬於任何函式的每一段
+byte 是什麼。檢查工具是 `tools/coverage/`（見它的
+[`_index.md`](../../tools/coverage/_index.md)），重跑即得現況。
 
 Ghidra MCP 的 `find_code_gaps` 對本程式無效：Ghidra 的 LE loader 沒有把任何記憶體區塊標成可執行，
 這個工具只掃可執行區塊，所以回傳 0 筆、等於沒掃。
@@ -14,11 +15,11 @@ Ghidra MCP 的 `find_code_gaps` 對本程式無效：Ghidra 的 LE loader 沒有
   遊戲程式碼的 LE fixup 全部指向遊戲函式的入口。不屬於任何函式的 byte 沒有一段是遊戲程式碼
   （逐段判斷見下表）。
 - **object 1 的每一條指令都屬於某個函式。** 不屬於任何函式的只有資料（對齊填充、CRT／AIL 的常數表
-  與跳躍表、字串）與少數未定義 byte。
+  與跳躍表、字串、音效程式庫模組 `DLLLOAD.C` 的 8 byte 初值）與少數未定義的填充 byte。
 - **遊戲函式本體內沒有任何 fixup 指向程式碼，也沒有缺少 fixup 的參考指向程式碼**：遊戲取用程式位址全部經由 object 2 的分派表
   （例如 `fd2_game_main_loop` 的 `CALL dword ptr [EAX*0x4 + 0x51b19]`）。這些間接呼叫的目標不在
-  指令裡（Ghidra 在少數間接呼叫上存的流程參考只是表中的一個候選，見
-  `rebuild_info/equivalence/watcom_abi.md`「Ghidra 的堆疊框架資訊」）。間接呼叫能到達的遊戲程式碼也都在函式內，依據是一個前提加一個檢查過的事實：前提是
+  指令裡。Ghidra 只在 `fd2_main_menu_dispatcher` 的 0x25F10 存了一個流程參考，它只是表中的一個候選（見
+  [`watcom_abi.md`](../equivalence/watcom_abi.md#ghidra-的堆疊框架資訊)）。間接呼叫能到達的遊戲程式碼也都在函式內，依據是一個前提加一個檢查過的事實：前提是
   程式存放的每個程式位址都有 LE fixup（wlink 為每個可重定位的位址產生 fixup；工具不檢查這一點），
   事實是指向遊戲程式碼的 fixup 全部是遊戲函式入口。
 - **共用尾碼**：遊戲函式跳到其他遊戲函式中段的流程，全部落在另一個遊戲函式內的指令起點（例如
@@ -34,14 +35,14 @@ Ghidra MCP 的 `find_code_gaps` 對本程式無效：Ghidra 的 LE loader 沒有
 | # | 範圍 | byte | 內容 | 引用者 | 判斷依據 |
 |---|---|---|---|---|---|
 | 1 | 0x10000..0x1000F | 16 | `data_crt_obj1_head_int3_trap_nop_pad`：`CC EB FD` + 13 個 `90` | CRT 版權字串 0x3C9D4 處的指標（fixup，指向 0x10003） | 與 CLIB3S `cstart.obj` 的 BEGTEXT 段逐 byte 相同（該段公開符號 `___begtext` 在偏移 3） |
-| 2 | 0x360FF..0x36106 | 8 | 未定義：`20 20 00 00 20 20 00 00` | `DLL_size`（0x3634D）與 `DLL_load`（0x3648B）以 dword 讀 0x360FF、0x36103（有 fixup） | 音效程式庫支援模組 `DLLLOAD.C` 的資料：兩個函式的區域陣列 `cword` 的初值，原廠以 flat 記憶體模型編譯時放在程式碼段、模組第一個函式之前（`../original_compiler.md`「音效程式庫的 `DLLLOAD.C` 模組」） |
+| 2 | 0x360FF..0x36106 | 8 | 兩份 4 byte 的初值：`20 20 00 00 20 20 00 00` | `DLL_size`（0x3634D）與 `DLL_load`（0x3648B）以 dword 讀 0x360FF、0x36103（有 fixup） | 音效程式庫支援模組 `DLLLOAD.C` 的資料：兩個函式的區域陣列 `cword` 的初值，原廠以 flat 記憶體模型編譯時放在程式碼段、模組第一個函式之前（見 [`original_compiler.md`](../original_compiler.md#音效程式庫的-dllloadc-模組)） |
 | 3 | 0x36CCF | 1 | `data_align_36ccf`：`00` | 無 | 對齊填充 |
 | 4 | 0x375B7..0x375BF | 9 | `data_align_375b7`：全 `00` | 無 | 對齊填充 |
 | 5 | 0x377A1..0x377A3 | 3 | `data_align_377a1`：全 `00` | 無 | 對齊填充 |
 | 6 | 0x3C6F9..0x3C6FB | 3 | `data_align_3c6f9`：全 `00` | 無 | 對齊填充 |
-| 7 | 0x3C776..0x3C7B5 | 64 | `data_align_3c776`（2）+ `data_crt_trig387_pi_extended_const_table`（30）+ `data_crt_trig387_sin_octant_dispatch_table`（`pointer[8]`） | `IF@SIN`、`IF@TAN`（有 fixup） | CRT 常數表與跳躍表 |
+| 7 | 0x3C776..0x3C7B5 | 64 | `data_align_3c776`（2）+ `data_crt_trig387_pi_extended_const_table`（30）+ `data_crt_trig387_sin_octant_dispatch_table`（`pointer[8]`） | `IF@SIN`、`IF@TAN`、`crt_fpu_reduce_trig_arg`（有 fixup） | CRT 常數表與跳躍表 |
 | 8 | 0x3C962..0x3C963 | 2 | `data_align_3c962`：`00 00` | 無 | 對齊填充 |
-| 9 | 0x3C966..0x3C9DD | 120 | Watcom 版權字串（114）、`data_crt_initial_ds_selector_snapshot`（2）、`"con"` 字串（4） | `_cstart_` 寫、`__GETDS` 讀 DS 快照；`__exit_with_msg` 取 `"con"`（有 fixup） | CRT 資料 |
+| 9 | 0x3C966..0x3C9DD | 120 | Watcom 版權字串、3 個 `90` 與第 1 列所說的指標（合計 114）、`data_crt_initial_ds_selector_snapshot`（2）、`"con"` 字串（4） | `_cstart_` 寫、`__GETDS` 讀 DS 快照；`__exit_with_msg` 取 `"con"`（有 fixup） | CRT 資料 |
 | 10 | 0x3CF6F | 1 | `data_align_3cf6f`：`00` | 無 | 對齊填充 |
 | 11 | 0x3D26F | 1 | `data_align_3d26f`：`00` | 無 | 對齊填充 |
 | 12 | 0x3DD08..0x3DD0F | 8 | `data_align_3dd08`：全 `00` | 無 | 對齊填充 |
@@ -65,27 +66,30 @@ Ghidra MCP 的 `find_code_gaps` 對本程式無效：Ghidra 的 LE loader 沒有
 | 30 | 0x4D461..0x4D463 | 3 | 未定義全 `00`（標籤 `align_fill_4d461`） | 無 | 對齊填充 |
 | 31 | 0x4D7BA..0x4D7BB | 2 | `data_align_4d7ba`：`00 00` | 無 | `cvt.obj`（`__cvt`）與 `amodf.obj`（`__ModF`）之間的對齊填充 |
 | 32 | 0x4D939..0x4D93B | 3 | `data_align_4d939`：全 `00` | 無 | 對齊填充 |
-| 33 | 0x4DA58..0x4DB07 | 176 | `data_crt_pow10_uint64_table`（22 筆 64 位元的 10 的次方，高位 dword 在前） | 無 Ghidra 參考；`__CmpBigInt` 經 0x4D93E 的 `CALL 0x4DA53` 取得它的位址 | CRT 常數表，位於 `L_CmpBigInt_pow10_table_getip_call` 與 `L_CmpBigInt_pow10_table_getip_landing` 之間 |
+| 33 | 0x4DA58..0x4DB07 | 176 | `data_crt_pow10_uint64_table`（22 筆 64 位元整數，高位 dword 在前：第一筆是 0，接著是 10 的 0 次方到 19 次方，最後一筆是 0xFFFFFFFFFFFFFFFF） | 無 Ghidra 參考；`__CmpBigInt` 經 0x4D93E 的 `CALL 0x4DA53` 取得它的位址 | CRT 常數表，位於 `L_CmpBigInt_pow10_table_getip_call` 與 `L_CmpBigInt_pow10_table_getip_landing` 之間 |
 | 34 | 0x4DB62..0x4DB63 | 2 | `data_align_4db62`：`00 00` | 無 | 對齊填充 |
 
 ## 函式本體內的非指令 byte
 
-只出現在 CRT 的 `__int7`（EMU387 軟體浮點模擬器，0x49D98..0x4CBCD）：本體內有它自己的跳躍表
-（九張 `pointer[8]`）、常數表（反正切、自然對數、正弦、餘弦的延伸精度係數，2 的分數次方，取整數用的
-小數位遮罩）與幾段 NOP 填充，全部定義成資料，其餘都是指令。0x4BA37..0x4BA86 是指令，但沒有任何流程、
-參考或 fixup 指向它，是 `emu387.obj` 內走不到的部分。
+只出現在 CRT 的 `__int7`（EMU387 軟體浮點模擬器）。它的本體分成 0x49D98..0x4C62F 與 0x4C827..0x4CBCD 兩段，
+中間是同一個模組的 `crt_emu387_int7_trig_worker_4c630`。本體內有它自己的跳躍表（九張 `pointer[8]`）、常數表
+（反正切、自然對數、正弦、餘弦的延伸精度係數，2 的分數次方，取整數用的小數位遮罩）、供
+`crt_emu387_int7_trig_worker_4c630` 查的 9 個 word（0x4C61E）與幾段 NOP 填充，全部定義成資料，其餘都是指令。
+0x4BA32..0x4BA86 與 0x4CB14..0x4CB33 是指令，但沒有任何流程、參考或 fixup 從外面進入這兩段，是 `emu387.obj`
+內走不到的部分。
 
-以 EBP 存取 EMU387 狀態區塊（0x53924 起）的指令，Ghidra 沒有建立引用（EBP 的值在執行時才設定），例如
-0x49F57、0x4A114、0x4AFA7..0x4AFC2。
+EMU387 的狀態區塊從 0x53924 開始。`__int7` 在 0x49E1A 與 0x49EA5 把 EBP 設成這個位址，再以 EBP 加位移存取。
+這些存取有一部分在 Ghidra 沒有指向狀態區塊的引用，例如 0x49F57、0x4A114、0x4AFA7..0x4AFC2，所以不能只靠引用
+找出誰讀寫狀態區塊。
 
-## 夾在資料之間的 CRT 函式
+## 沒有直接呼叫的 CRT 函式
 
-下列 CRT 函式位在資料或對齊填充之間，沒有一般的直接呼叫，身分由對應的 Watcom lib obj 逐 byte 確認
-（obj 中的 fixup 欄位除外）。對照表見 `../crt/lookup_9.5a.json`。
+下列 CRT 函式沒有任何 `CALL` 直接呼叫，身分由對應的 Watcom 9.5a 程式庫模組逐 byte 確認（模組中的 fixup 欄位
+除外）。對照表見 [`lookup_9.5a.json`](../crt/lookup_9.5a.json)。
 
 | 位址 | 函式 | 來源 obj | 說明 |
 |---|---|---|---|
-| 0x3CBCC | `__init_387_emulator` | EMU387 `386inite.obj` | 5 byte thunk，`JMP __sys_init_387_emulator`；XI 初始化表 0x539C4 指向它（`../crt/symbol_inventory.md`） |
-| 0x3CBD1 | `__fini_387_emulator` | EMU387 `386inite.obj` | 5 byte thunk，`JMP __sys_fini_387_emulator`；YI 結束表 0x539E2 指向它 |
+| 0x3CBCC | `__init_387_emulator` | EMU387 `386inite.obj` | 5 byte thunk，`JMP __sys_init_387_emulator`；XI 初始化表在 0x539C4 存它的位址（見 [`symbol_inventory.md`](../crt/symbol_inventory.md)） |
+| 0x3CBD1 | `__fini_387_emulator` | EMU387 `386inite.obj` | 5 byte thunk，`JMP __sys_fini_387_emulator`；YI 結束表在 0x539E2 存它的位址 |
 | 0x49D74 | `__int7_pl3` | EMU387 `emu387.obj` | 7 號中斷處理程式（以 `IRETD` 返回），[0x52832] ≥ 3 時由 `crt_emu387_install_dos_vector` 安裝 |
-| 0x4D7BC | `__ModF` | CLIB3S `amodf.obj` | 把 double 拆成整數與小數部分；FD2.LE 中沒有呼叫者，因同模組的 `__ZBuf2F` 被用到而連結進來 |
+| 0x4D7BC | `__ModF` | CLIB3S `amodf.obj` | 把 double 拆成整數與小數部分；FD2.LE 中沒有呼叫者，因同模組的 `__ZBuf2F` 被 `strtod` 用到而連結進來 |

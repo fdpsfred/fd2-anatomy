@@ -20,7 +20,7 @@ P3-17	tools/kb_overhaul/_index.md	phase3_kb_followups.tsv n=17	resource_info/fdf
 T32-1	tools/fd2_play/_index.md	票的 Comments	tools/fd2_play/expect.py 的 dx_current、stat4_current（+0x4C／+0x4E 現在是 hit、evade）	
 T32-2	tools/program_analysis/realfile_groundtruth/_index.md	票的 Comments	dump_real.py 的 portrait_id（+0x07 現在是 form_id）	
 T32-3	tests/_index.md	票的 Comments	tests/include/minipfix.h 的 status_flags_block、tests/testglob.c 的 sprite_state 是舊欄位名	
-T60-1	rebuild_info/link/code_coverage.md	票的 Comments	rebuild_info/records/data/_unowned_object1.md「## 交出的事項」給 code_coverage.md 的更新：第 19 列 0x45120 是 uint[128]；第 1 列與「遊戲函式中沒有 fixup 的參考」表中已刪除的 6 筆引用	
+T60-1	rebuild_info/link/code_coverage.md	票的 Comments	rebuild_info/records/data/_unowned_object1.md「## 交出的事項」給 code_coverage.md 的更新：第 19 列 0x45120 是 uint[128]；第 1 列與「遊戲函式中沒有 fixup 的參考」表中已刪除的 6 筆引用	成立。第 19 列已是 uint[128]（0x45120～0x4531F，0x4562A 把索引設成 0x7F）；「遊戲函式中沒有 fixup 的參考」表已不在文件中，涵蓋率工具實跑這一節是空的，第 1 列也沒有已刪的引用。
 T42-1	rebuild_info/ail/public_api_semantics.md	票的 Comments	第 42 張改過一句（AIL_set_sequence_loop_count 在轉職、復活與復活後的曲子傳 1），其餘沒有核對	已逐句核對全份。第 42 張改的那句成立：轉職、復活與復活後的教會音樂傳 1（promote.c 558、0x30FF1、0x31002），其餘傳 0；並補上 AIL_start_sequence 會把次數設回 1，所以要在它之後呼叫。
 T43-1	tools/frame/_index.md	票的 Comments	tools/frame/test_frame.py 因目前沒有存下值與重跑值不同的引用而略過的測試，改成直接比對執行前後 Ghidra 的修改狀態（或寫明不做的理由）	
 T43-2	tools/rewrite_run/_index.md	票的 Comments	tools/rewrite_run/plan.py 的工作包提醒加註函式現名（或寫明不做的理由）	
