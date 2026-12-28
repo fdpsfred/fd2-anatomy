@@ -8,7 +8,8 @@ under workspace/data_evidence/test/ and only reads what it wrote itself. The fac
 against data the tool does not use: the real game file fd2_game_files/FD2.LE (the independent LE
 parser of tools/coverage/test_coverage.py, capstone), the committed Ghidra snapshot
 ghidra_snapshot/ and the per-access rows of tools/evidence/. The checks must pass on the real
-collection, and every injected error (made on a copy) must be caught by the named check alone.
+collection, and every injected error (made on a copy) must be caught by the named check alone
+(overlapping items may also fail check 3).
 """
 from __future__ import annotations
 

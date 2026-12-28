@@ -1,7 +1,7 @@
 // Data-side facts of FD2.LE for the data evidence list (tools/data_evidence/) and the data
-// roll-call (tools/data_rollcall/): every defined data item, every label, every non-flow reference to an address that is not an instruction start,
-// every LE fixup outside the instructions, and the memory blocks. Read-only; the program is not
-// modified. No row says what a datum is or where a label belongs; every column is a listing,
+// roll-call (tools/data_rollcall/): every defined data item, every label, every non-flow reference
+// to an address that is not an instruction start, every LE fixup, and the memory blocks. Read-only;
+// the program is not modified. No row says what a datum is or where a label belongs; every column is a listing,
 // symbol-table, reference or load-format fact.
 //
 // Run through Ghidra MCP (see tools/data_evidence/_index.md); the only argument is the output

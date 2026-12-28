@@ -6,7 +6,8 @@ Collects afresh into the emptied output directory (default workspace/data_eviden
 and the evidence of tools/evidence/ (into DIR/evidence/) and DataFacts.java in the live Ghidra
 (FD2.LE open, Ghidra MCP on 127.0.0.1:8089, into DIR/facts/). Joins every access to the data item
 holding it, checks the facts and writes items.tsv, access.tsv and report.txt. Exit 1 when any check
-fails. The rules, the output columns and the checks are in tools/data_evidence/_index.md.
+fails. The output columns are listed in tools/data_evidence/_index.md; their meaning, the rules and
+the checks are in tools/data_evidence/fields.md.
 
 Nothing here decides what a datum is, how long it is, where it ends or where a label belongs: the
 type, length, boundary and name of a data item are the judge's decisions. Every column is an
@@ -15,11 +16,11 @@ instruction, listing, symbol-table, reference or load-format fact.
 Checks:
   1. tools/evidence/ (and the universe) pass their own checks;
   2. the facts of DataFacts.java are well formed: the items do not overlap and each lies in one
-     memory block; every label row's place (data / undef / insn / unmapped, holding item and
-     offset) agrees with the items; every fixup row's site does too;
+     memory block; every label row's place (data / undef / insn / code / unmapped, holding item and
+     offset) agrees with the items and the blocks; every fixup row's site does too;
   3. DataFacts.java and tools/evidence/ agree on every direct access of a game instruction: the
-     defined data item holding the address (start, length, type, primary symbol) and the stored
-     symbols at the address;
+     defined data item holding the address (start, length, type, primary symbol), and every label
+     DataFacts.java lists at the address is among the symbols of tools/evidence/;
   4. every reference into an overlay space (the LE loader's copy of the file) has its source at an
      LE fixup site, so it is a product of the load format and not an operand of the program.
 """
