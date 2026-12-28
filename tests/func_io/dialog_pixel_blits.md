@@ -1,6 +1,6 @@
 # 對話像素串流的三個繪製函式
 
-`fd2_blit_sprite_with_decoded_pixels`（0x4E85B）、`fd2_dialog_sprite_blit_normal`（0x4E8AF）、`fd2_dialog_sprite_blit_mirrored`（0x4E8E1）都在 `src/gfx/blitspr.c`，參數是目的位址、圖與列距，各自把一張 `image_header` 加編碼像素串流的圖畫到目的緩衝區：透明版略過值為 0 的像素，不透明版每個像素都寫，鏡像版也每個像素都寫，但每列由右往左。圖與 [`tests/timing/dialog_pixel_blits.md`](../timing/dialog_pixel_blits.md) 相同，取自補拍快照 [`tests/timing/snap/battle_march_prompt.md`](../timing/snap/battle_march_prompt.md)（CH02 戰場的「出擊」確認框，說話者的肖像已載入），都是遊戲以同一個函式畫的圖：
+`fd2_blit_sprite_with_decoded_pixels`（0x4E85B）、`fd2_dialog_sprite_blit_normal`（0x4E8AF）、`fd2_dialog_sprite_blit_mirrored`（0x4E8E1）都在 `src/gfx/blitspr.c`，參數是目的位址、圖與列距，各自把一張 `image_header` 加編碼像素串流的圖畫到目的緩衝區：透明版略過值為 0 的像素，不透明版每個像素都寫，鏡像版也每個像素都寫，但每列由右往左。圖與 [`tests/timing/dialog_pixel_blits.md`](../timing/dialog_pixel_blits.md) 相同，取自補拍快照 [`tests/timing/snap/battle_march_prompt.md`](../timing/snap/battle_march_prompt.md)（CH02 戰場的「行軍」確認框，說話者的肖像已載入），都是遊戲以同一個函式畫的圖：
 
 - 透明版：死亡動畫的 12 格（`data_fd2_ui_anim_sprite_sheet_ptr` 的第 0x44～0x4F 張），每張複製 0xA00 bytes（最長的一張是 2502 bytes）。目的是戰場工作區視窗左上角起的 0x8000 bytes（最高的幾格是 71 列，71 × 列距 0x1C8 = 0x7E78），從快照複製，所以透明像素底下是真實的戰場畫面，那些位置的值都不是 0，多寫了 0 看得出來。遊戲中這些圖畫在死亡單位的位置，不是視窗左上角；目的位址不影響函式的路徑。
 - 不透明版：迷你狀態面板的底圖（第 0x16 張，959 bytes，畫在緩衝區開頭）、狀態畫面的面板（第 0x14 張，2602 bytes，畫在第 7 列第 0x5C 欄 = 0x91C），以及已載入的肖像（DATO.DAT 的第 0 項，整項 0x394E bytes 複製進緩衝區 0）的四格，畫在上方對白位置（0x728）。目的是清零的緩衝區，列距 0x140。

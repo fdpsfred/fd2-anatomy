@@ -3,13 +3,13 @@
 判斷者：agent
 commit：7afa7b167
 
-## L3-3 1:96fea810791c
+## L3-3 1:61e9158b90f4
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 三個函式的位址、所在檔案與參數（目的位址、圖、列距） | ghidra 0x4E85B-0x4E892 fd2_blit_sprite_with_decoded_pixels；ghidra 0x4E8AF-0x4E8E0 fd2_dialog_sprite_blit_normal；ghidra 0x4E8E1-0x4E914 fd2_dialog_sprite_blit_mirrored；src src/gfx/blitspr.c:2365-2391 fd2_blit_sprite_with_decoded_pixels | 修改 | 補上原版位址與參數 |
 | 透明版略過值為 0 的像素；不透明版與鏡像版每個像素都寫，鏡像版每列由右往左 | ghidra 0x4E880-0x4E886 fd2_blit_sprite_with_decoded_pixels；ghidra 0x4E8D4 fd2_dialog_sprite_blit_normal；ghidra 0x4E906-0x4E908 fd2_dialog_sprite_blit_mirrored | 修改 | 原寫沒有說鏡像版也每個像素都寫 |
-| 圖與計數規格相同，取自「出擊」確認框的快照，說話者的肖像已載入 | repo tests/timing/dialog_pixel_blits.md；repo tests/timing/snap/battle_march_prompt.md；src src/ui_menu/menu.c:63-72 fd2_field_command_menu_loop；run 自寫腳本讀原版快照：sheet 指標處的內容等於 FDOTHER.DAT 第 5 項，肖像指標處的內容等於 DATO.DAT 第 0 項，肖像位置是 0x9017 | 修改 | 原寫「輸入相同」；兩份規格的目的緩衝區與複製長度不同，相同的是圖。加上連結 |
+| 圖與計數規格相同，取自「行軍」確認框的快照，說話者的肖像已載入 | repo tests/timing/dialog_pixel_blits.md；repo tests/timing/snap/battle_march_prompt.md；src src/ui_menu/menu.c:63-72 fd2_field_command_menu_loop；run 自寫腳本讀原版快照：sheet 指標處的內容等於 FDOTHER.DAT 第 5 項，肖像指標處的內容等於 DATO.DAT 第 0 項，肖像位置是 0x9017 | 修改 | 原寫「輸入相同」；兩份規格的目的緩衝區與複製長度不同，相同的是圖。加上連結 |
 
 ## L5-5 1:808c0900d945
 
