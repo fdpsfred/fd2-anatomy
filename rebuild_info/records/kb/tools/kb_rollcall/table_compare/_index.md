@@ -24,7 +24,7 @@ commit：bee356386
 | 文件路徑的起點、`--docs`、`--records` | repo tools/kb_rollcall/compare_cli.py:42-49；run `table_compare.py --help` 列出這些選項 | 修改 | 原文沒有提這兩個選項與路徑的起點 |
 | 結束碼 | repo tools/kb_rollcall/compare_cli.py:50-67；repo tools/kb_rollcall/table_compare/table_compare.py:297-338；run 對沒有紀錄的 README.md 與不存在的比對名稱執行，都是 exit 1；run 多一列的表列出「不在 indexes 之內」 | 修改 | 原文漏了多出的列、沒有紀錄、沒有符合的規則這三種 exit 1 的情形 |
 | 需要 Ghidra 開著 FD2.LE | repo tools/kb_rollcall/facts.py:28-29,50-59；repo tools/kb_rollcall/table_compare/table_compare.py:91-92 | 保留 | |
-| 紀錄不合格式時 exit 1；還有規則可以執行時才列出「紀錄格式」 | repo tools/kb_rollcall/compare_cli.py:42-67；run tools/kb_rollcall/test_kb_rollcall.py 的 SpellTable.test_command_reports_a_rule_it_cannot_read，在紀錄複本加一個讀不出來的 toml 區塊：列出「紀錄格式」、exit 1；run 把紀錄複本中唯一的規則改成讀不出來：只印「沒有符合的「比對」」、exit 1 | 修改 | 原來會略過讀不出來的規則而 exit 0，工具已修正；程式先檢查有沒有可執行的規則才印格式錯誤，補上一條規則都沒有時的情形 |
+| 紀錄不合格式時先列出「紀錄格式」，exit 1 | repo tools/kb_rollcall/compare_cli.py；run tools/kb_rollcall/test_kb_rollcall.py 的 SpellTable.test_command_reports_a_rule_it_cannot_read（還有規則可以執行、一條都沒有兩種情形）| 修改 | 原來會略過讀不出來的規則而 exit 0，工具已修正 |
 
 ## L19-39 18:a192dedb6ab3
 

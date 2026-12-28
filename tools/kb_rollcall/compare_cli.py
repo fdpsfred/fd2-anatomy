@@ -52,11 +52,11 @@ def main(kind: str, usage: str) -> int:
         return 1
     rec, doc, facts = read_record(record), Doc.read(a.docs / name), Facts()
     rules = [r for r in rec.rules.values() if r.spec.get("kind") == kind and a.name in (None, r.name)]
+    for e in rec.errors:                   # a rule that cannot be read is not in rec.rules
+        print(f"紀錄格式 {e}")
     if not rules:
         print(f"{record} 沒有符合的「比對」（kind = \"{kind}\"）")
         return 1
-    for e in rec.errors:                   # a rule that cannot be read is not in rec.rules
-        print(f"紀錄格式 {e}")
     failed = bool(rec.errors)
     for r in rules:
         o = run_rule(doc, r, facts)

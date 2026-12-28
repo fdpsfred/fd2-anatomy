@@ -162,6 +162,8 @@ def profile(b):
 def main():
     args = sys.argv[1:]
     if args and args[0] == "--gen":
+        if len(args) != 2:
+            raise SystemExit("--gen takes the path of the baseline FD2.EXE")
         exe = Path(args[1])
         prof = profile(exe.read_bytes())
         prof["_doc"] = ("Baseline functional-equivalence profile. "

@@ -454,6 +454,11 @@ class SpellTable(Case):
         r = run()
         self.assertEqual(r.returncode, 1, r.stdout)
         self.assertIn("紀錄格式", r.stdout)
+        # also when no other rule is left to run
+        self.record.write_text(text.replace('heading = "', "heading = "), encoding="utf-8", newline="\n")
+        r = run()
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("紀錄格式", r.stdout)
 
 
 class ItemTable(SpellTable):
