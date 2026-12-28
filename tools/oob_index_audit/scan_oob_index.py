@@ -54,7 +54,7 @@ QUALS = r"(?:(?:extern|static|const|volatile|register)\s+)*"
 TYPE = r"(?:" + IDENT + r"\s+)*" + IDENT
 
 DECL_RE = re.compile(
-    r"^[ \t]*" + QUALS + r"(?P<type>" + TYPE + r")[ \t]+(?P<ptr>\*[ \t]*)?"
+    r"^[ \t]*" + QUALS + r"(?P<type>" + TYPE + r")[ \t]+(?:\*[ \t]*(?:const[ \t]+)?)*"
     r"(?P<name>data_fd2_\w+)[ \t]*(?P<dims>(?:\[[^\];]*\])+)[ \t]*(?==|;)",
     re.MULTILINE,
 )
@@ -74,16 +74,49 @@ FNPTR_DECL_RE = re.compile(
 DIM_RE = re.compile(r"\[([^\[\]]*)\]")
 # whitespace (incl. newlines) may separate the name from its `[`
 NAME_LBRACK_RE = re.compile(r"\b(?P<name>data_fd2_\w+)\s*\[")
-INT_RE = re.compile(r"^\s*(?:0[xX][0-9a-fA-F]+|\d+)\s*$")
-CONST_TAIL_RE = re.compile(r"^(?:0[xX][0-9a-fA-F]+|\d+)$")
+DEFINE_RE = re.compile(r"^[ \t]*#[ \t]*define[ \t]+(" + IDENT + r")[ \t]+(\S.*?)[ \t]*$", re.MULTILINE)
+ENUM_RE = re.compile(r"\benum\b[^{;()]*\{([^}]*)\}")
 OPS = set("+-*/%<>&|^!~=?:,")
 
 
-def parse_int(tok):
-    try:
-        return int(tok.strip(), 0)
-    except (ValueError, AttributeError):
+def eval_const(expr, consts):
+    """The value of an integer constant expression over `consts`, or None."""
+    names = set(re.findall(IDENT, re.sub(r"0[xX][0-9a-fA-F]+", "0", expr)))
+    if not expr.strip() or not names <= set(consts) or not re.match(r"^[\w\s()+\-*/<>|&]+$", expr):
         return None
+    value = re.sub(r"\b" + IDENT + r"\b", lambda m: str(consts[m.group(0)]), expr)
+    try:
+        return int(eval(value.replace("/", "//"), {"__builtins__": {}}))
+    except (SyntaxError, TypeError, ValueError, ZeroDivisionError):
+        return None
+
+
+def collect_consts(files):
+    """name -> int: enum members and object-like macros with an integer value."""
+    consts, pending = {}, []
+    for path in files:
+        code = strip_comments(open(path, encoding="utf-8", errors="replace").read())
+        pending += [("macro", m.groups()) for m in DEFINE_RE.finditer(code)]
+        pending += [("enum", m.group(1)) for m in ENUM_RE.finditer(code)]
+    size = -1
+    while size != len(consts):          # a value may use names of a later file
+        size = len(consts)
+        for kind, what in pending:
+            if kind == "macro":
+                value = eval_const(what[1], consts)
+                if value is not None:
+                    consts.setdefault(what[0], value)
+                continue
+            value = -1
+            for member in what.split(","):
+                name, _, expr = member.partition("=")
+                if not name.strip():
+                    continue
+                value = eval_const(expr, consts) if expr.strip() else value + 1
+                if value is None:
+                    break
+                consts.setdefault(name.strip(), value)
+    return consts
 
 
 def strip_comments(text):
@@ -130,7 +163,7 @@ def iter_subscripts(code):
             yield m.start(), m.group("name"), " ".join(code[start:i - 1].split())
 
 
-def split_trailing_const(idx):
+def split_trailing_const(idx, consts=None):
     """Split `expr + N` / `expr - N` at the *top level* (outside any bracket
     or paren). Returns (op, N) or (None, None)."""
     depth = 0
@@ -145,10 +178,8 @@ def split_trailing_const(idx):
             before = idx[:i].rstrip()
             if not before or before[-1] in OPS:
                 continue
-            tail = idx[i + 1:].strip()
-            if CONST_TAIL_RE.match(tail):
-                return c, parse_int(tail)
-            return None, None
+            tail = eval_const(idx[i + 1:], consts or {})
+            return (c, tail) if tail is not None else (None, None)
     return None, None
 
 
@@ -161,9 +192,10 @@ def collect_sources(src_root):
     return sorted(files)
 
 
-def collect_decls(files, src_root="."):
+def collect_decls(files, src_root=".", consts=None):
     """name -> {'count': int|None, 'is_ptr': bool, 'where': str, 'dims': str}"""
     decls = {}
+    consts = collect_consts(files) if consts is None else consts
 
     def record(name, entry):
         prev = decls.get(name)
@@ -175,14 +207,14 @@ def collect_decls(files, src_root="."):
         rel = os.path.relpath(path, src_root)
         for m in DECL_RE.finditer(code):
             dims = DIM_RE.findall(m.group("dims"))
-            count = parse_int(dims[0]) if dims and dims[0].strip() else None
+            count = eval_const(dims[0], consts) if dims else None
             record(m.group("name"), dict(
-                count=count, is_ptr=bool(m.group("ptr")),
+                count=count, is_ptr=False,
                 where="%s:%d" % (rel, code[: m.start()].count("\n") + 1),
                 dims=m.group("dims").strip()))
         for m in FNPTR_DECL_RE.finditer(code):
             dims = DIM_RE.findall(m.group("dims"))
-            count = parse_int(dims[0]) if dims and dims[0].strip() else None
+            count = eval_const(dims[0], consts) if dims else None
             record(m.group("name"), dict(
                 count=count, is_ptr=False,
                 where="%s:%d" % (rel, code[: m.start()].count("\n") + 1),
@@ -205,18 +237,18 @@ def in_span(pos, spans):
     return any(lo <= pos < hi for lo, hi in spans)
 
 
-def classify(idx, count, is_ptr):
+def classify(idx, count, is_ptr, consts=None):
     """-> (kind, offset) or (None, None) when the access is in bounds."""
     if is_ptr:
         return "POINTER", None
     if count is None:
         return "UNKNOWN_SIZE", None
 
-    if INT_RE.match(idx):
-        const = parse_int(idx)
+    const = eval_const(idx, consts or {})
+    if const is not None:
         return ("OOB_CONST", const) if const >= count else (None, None)
 
-    op, off = split_trailing_const(idx)
+    op, off = split_trailing_const(idx, consts)
     if op != "+" or off is None:
         return None, None
     if off >= count - 1:
@@ -228,6 +260,7 @@ def classify(idx, count, is_ptr):
 
 def scan(files, decls, src_root="."):
     findings = []
+    consts = collect_consts(files)
     for path in files:
         raw = open(path, encoding="utf-8", errors="replace").read()
         code = strip_comments(raw)
@@ -253,7 +286,7 @@ def scan(files, decls, src_root="."):
                 continue  # `name[]`
 
             kind, off = classify(idx, decl["count"] if decl else None,
-                                 decl["is_ptr"] if decl else False)
+                                 decl["is_ptr"] if decl else False, consts)
             if kind is None:
                 continue
             findings.append(dict(
@@ -340,6 +373,25 @@ def selftest():
           [f["kind"] for f in found if f["name"] == "data_fd2_fn"], [])
     check("fnptr call oob flagged",
           [f["kind"] for f in found if f["name"] == "data_fd2_fn2"], ["OOB_CONST"])
+
+    # 1c. sizes written as enum constants, macros and constant expressions, and `T *const x[N]`
+    d, found = run_on(
+        "#define MACRO_COUNT 0x10\n"
+        "enum { FIRST = 3, SECOND, SECOND_ALIAS = SECOND, AFTER };\n"
+        "extern const uint8 data_fd2_e[SECOND];\n"
+        "extern const uint8 data_fd2_m[MACRO_COUNT * 2 + 1];\n"
+        "extern const uint8 data_fd2_n[AFTER][8];\n"
+        "extern const char *const data_fd2_names[106];\n"
+        "extern const uint8 data_fd2_u[NOT_DEFINED];\n"
+        "void g(int i) { data_fd2_e[AFTER]; data_fd2_e[FIRST]; data_fd2_e[i]; data_fd2_names[106]; }\n",
+        "_st1c.c")
+    check("enum count", d["data_fd2_e"]["count"], 4)
+    check("macro expression count", d["data_fd2_m"]["count"], 33)
+    check("enum count after an alias", d["data_fd2_n"]["count"], 5)
+    check("*const array count", d["data_fd2_names"]["count"], 106)
+    check("undefined constant stays unknown", d["data_fd2_u"]["count"], None)
+    check("constant index oob", [(f["kind"], f["index"]) for f in found],
+          [("OOB_CONST", "AFTER"), ("OOB_CONST", "106")])
 
     # 2. classification
     check("in bounds -1", classify("job_id - 1", 30, False)[0], None)
