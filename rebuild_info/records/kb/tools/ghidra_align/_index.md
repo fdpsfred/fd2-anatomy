@@ -22,18 +22,18 @@ commit：10bb091b7
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 不加旗標與 --list、--out：比對全部，--list 另外印出每一筆，--out 限 workspace/ 底下 | repo tools/ghidra_align/ghidra_align.py:64-72,2280-2321,2362-2379；run `python tools/ghidra_align/ghidra_align.py --list --out <workspace 下的目錄>`，632 個遊戲函式零差異，238 筆差異全是 global-no-src 並逐筆印出，exit 1，約 23 秒 | 修改 | 註解原寫「全部遊戲函式、型別與全域」；資料的註解也比對，補上 |
+| 不加旗標與 --list、--out：比對全部，--list 另外印出每一筆，--out 限 workspace/ 底下 | repo tools/ghidra_align/ghidra_align.py:64-72,2280-2321,2362-2379；run `python tools/ghidra_align/ghidra_align.py --list --out <workspace 下的目錄>`，632 個遊戲函式零差異，當時工具還不讀 data/ 紀錄，238 筆 global-no-src 逐筆印出，約 23 秒 | 修改 | 註解原寫「全部遊戲函式、型別與全域」；資料的註解也比對，補上 |
 | --only 只比對列出的函式 | repo tools/ghidra_align/ghidra_align.py:2280-2286,2374；run `python tools/ghidra_align/ghidra_align.py --only main,fd2_tick_status_effects_and_show_messages --out <workspace 下的目錄>`，比對 2 個函式，零差異，exit 0 | 保留 | |
 | --data 只比對全域標頭與資料位址的註解，幾秒完成 | repo tools/ghidra_align/ghidra_align.py:2342-2359；run `python tools/ghidra_align/ghidra_align.py --data --out <workspace 下的目錄>`，零差異，exit 0，約 4 秒 | 保留 | |
 | --src-only 不需要 Ghidra，可加 --only | repo tools/ghidra_align/ghidra_align.py:2324-2339；run `python tools/ghidra_align/ghidra_align.py --src-only`，零差異，exit 0；run `python tools/ghidra_align/ghidra_align.py --src-only --only main,fd2_nope`，零差異，exit 0 | 保留 | |
 
-## L24-29 6:1efdbc2a7c0d
+## L24-29 6:4a7e360c1ec3
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 除了 --src-only 都需要 Ghidra，先清空輸出目錄再收集 | repo tools/ghidra_align/ghidra_align.py:37,53-85,2324-2339 | 保留 | |
-| 有差異或紀錄錯誤時結束碼 1 | repo tools/ghidra_align/ghidra_align.py:2321,2339,2359 | 保留 | |
-| 完整執行目前必定有 global-no-src，不是待修的差異 | repo tools/ghidra_align/ghidra_align.py:1663-1667；repo tools/data_rollcall/data_rollcall.py:100；run 完整執行的 238 個 global-no-src 標籤逐一對照 rebuild_info/records/data/ 的標籤表，每一個都有處置「對應」的列 | 修改 | 新增；原文只說有差異就是 1，讀者會以為完整執行應該要是 0 |
+| 有差異或紀錄錯誤時結束碼 1，都沒有時是 0 | repo tools/ghidra_align/ghidra_align.py；run `python tools/ghidra_align/ghidra_align.py --out <workspace 下的目錄>`，238 個標籤列為「recorded as written another way in src/」，零差異，exit 0 | 修改 | 補上零差異時的結束碼 |
+| 處置為「對應」的標籤不算差異，只印出個數 | repo tools/ghidra_align/ghidra_align.py；repo tools/data_rollcall/data_rollcall.py；run `python tools/ghidra_align/test_ghidra_align.py MappedLabels InjectedTypes RealTypeFacts`，42 項 OK；run `python tools/ghidra_align/ghidra_align.py --out <workspace 下的目錄>`，238 個標籤列為「recorded as written another way in src/」，零差異，exit 0 | 修改 | 新增；工具原本把這些標籤也列成差異，完整執行永遠以 1 結束，現在讀判斷者的處置，只列出沒有處置的 |
 | --only 不比對型別、常數、全域與資料的註解，不檢查清單外函式的紀錄是否過期 | repo tools/ghidra_align/ghidra_align.py:1868-1890,2266-2276 | 修改 | 原本漏了資料的註解 |
 | --only 有不是遊戲函式的名稱時以錯誤結束、不寫報告 | repo tools/ghidra_align/ghidra_align.py:2285-2287；run `python tools/ghidra_align/ghidra_align.py --only fd2_nope --out <workspace 下的目錄>`，RuntimeError: not game functions in Ghidra | 修改 | 新增的使用限制 |
 | --data 不能與 --only、--src-only 合用 | repo tools/ghidra_align/ghidra_align.py:2372-2373；run `python tools/ghidra_align/ghidra_align.py --data --only main`，印出 --data takes neither --only nor --src-only | 修改 | 新增的使用限制 |
@@ -51,7 +51,7 @@ commit：10bb091b7
 | where 的內容 | repo tools/ghidra_align/ghidra_align.py:1904,1953-1954,1605,1663-1666,1769,2264 | 修改 | 原寫只有函式入口與標籤位址；資料的註解寫註解的位址，error-bookmark 寫 bookmark 的位址，補上 |
 | 其餘檔案的欄位與型別描述見 AlignFacts.java 開頭 | repo tools/ghidra_align/AlignFacts.java:13-81 | 保留 | |
 
-## L37-41 4:ffa9568bb6a7
+## L37-42 5:f9be14276ad1
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -59,8 +59,9 @@ commit：10bb091b7
 | 格式與依據的錯誤種類 | repo tools/ghidra_align/ghidra_align.py:1810-1852,1866-1868,1883-1885 | 保留 | |
 | flow_overrides.tsv 過期的條件 | repo tools/ghidra_align/ghidra_align.py:1869-1879 | 保留 | |
 | no_src.tsv 過期的條件 | repo tools/ghidra_align/ghidra_align.py:1887-1891 | 保留 | |
+| data/ 沒有紀錄或標籤表格式不對時是紀錄錯誤，其他檢查由 data_rollcall 負責 | repo tools/ghidra_align/ghidra_align.py；repo tools/data_rollcall/data_rollcall.py；run `python tools/ghidra_align/test_ghidra_align.py MappedLabels InjectedTypes RealTypeFacts`，42 項 OK | 修改 | 新增；工具現在讀這些紀錄 |
 
-## L45-51 7:f4fd4cd4ec4d
+## L46-52 7:f4fd4cd4ec4d
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -68,10 +69,11 @@ commit：10bb091b7
 | AlignFacts.java 只讀不改 | repo tools/ghidra_align/AlignFacts.java:1-2 | 保留 | |
 | 其餘檔案 | repo tools/ghidra_align/kinds.md；repo tools/ghidra_align/src_side.md；repo tools/ghidra_align/test_ghidra_align.py | 修改 | 清單原本缺 kinds.md 與 src_side.md |
 
-## L55-59 4:87b06254980f
+## L56-60 4:7eeb860795aa
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| SrcParsing 與 TypeParsing 不需要 Ghidra，其他類別需要 | repo tools/ghidra_align/test_ghidra_align.py:98-104,246-255,683-932,976-988,1123-1125,1467-1600,1619-1628 | 保留 | |
+| SrcParsing、TypeParsing 與 MappedLabels 不需要 Ghidra，其他類別需要 | repo tools/ghidra_align/test_ghidra_align.py:98-104,246-255,683-932,976-988,1123-1125,1467-1600,1619-1628 | 修改 | 補上新的類別 MappedLabels |
 | 輸出位置與 test_<雜湊>/ | repo tools/ghidra_align/test_ghidra_align.py:28-30,98-102 | 修改 | 原寫「每次先清空」；清空整個資料夾的只有 RealFacts，其他類別各清自己的子資料夾，改寫成重跑時清掉舊的 |
 | 測試中不要執行沒有 --out 的完整比對或 --only | repo tools/ghidra_align/ghidra_align.py:33,64-73,2364；repo tools/ghidra_align/test_ghidra_align.py:30 | 修改 | 新增；測試的輸出在 workspace/ghidra_align/ 底下，預設的執行會清空整個資料夾 |
+| 測試指令 | run `python tools/ghidra_align/test_ghidra_align.py`，163 項 OK，exit 0，約 11 分鐘；run `python tools/ghidra_align/test_ghidra_align.py MappedLabels InjectedTypes RealTypeFacts`，42 項 OK；run `python tools/ghidra_align/test_ghidra_align.py SrcParsing TypeParsing`，31 項 OK | 保留 | |

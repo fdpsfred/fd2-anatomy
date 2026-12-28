@@ -22,7 +22,7 @@ python tools/ghidra_align/ghidra_align.py --src-only [--only A,B]   # 只做不�
 ```
 
 - 除了 `--src-only`，都需要 Ghidra 開著 FD2.LE，Ghidra MCP 在 127.0.0.1:8089 服務；每次執行先清空輸出目錄，再重新收集。
-- 有任何差異或紀錄錯誤時結束碼是 1。完整執行目前必定列出 `global-no-src`，所以結束碼是 1；這些標籤的資料在 src/ 有別的寫法，不是待修的差異，判斷方式見 [`kinds.md`](kinds.md) 中說明 `global-no-src` 的段落。
+- 有任何差異或紀錄錯誤時結束碼是 1，都沒有時是 0。src/ 沒有同名全域、但判斷者已在 `rebuild_info/records/data/` 處置為「對應」的標籤不算差異，只印出個數（見 [`kinds.md`](kinds.md) 中說明 `global-no-src` 的段落）。
 - `--only` 不比對型別、常數、全域與資料的註解，也不檢查清單外函式的紀錄是否過期。清單中有不是 Ghidra 遊戲函式的名稱時，以錯誤結束、不寫報告。
 - `--data` 不能與 `--only`、`--src-only` 合用。
 - `--src-only` 只讀 src/，逐行印出差異，不寫檔。它檢查函式的 `proto-type`、`enum-width`、`header-missing`、`hungarian-name` 與標頭不只一份的 `src-ambiguous`；不加 `--only` 時另外檢查型別層級的 `enum-width` 與 `stale-name`，以及 `global-header`。清單中 src/ 沒有定義的名稱（例如共同結尾的片段）略過並印在 stderr，不影響結束碼。改寫單位送件時，`tools/rewrite_run/merge_queue.py` 以它檢查單位改寫的函式。
@@ -39,6 +39,7 @@ python tools/ghidra_align/ghidra_align.py --src-only [--only A,B]   # 只做不�
 - 缺檔、表頭或欄數不對、有空欄、重複、判斷者是 `script`，或依據不是指令起點、範圍遞減。
 - `flow_overrides.tsv` 過期：指令上已沒有 override，或所在函式、override 種類與紀錄不同。
 - `no_src.tsv` 過期：函式不是 Ghidra 的遊戲函式，或 src/ 已有它的定義。
+- 完整執行時，`rebuild_info/records/data/` 沒有紀錄，或其中「Ghidra 標籤」表的欄名或欄數不對。這些紀錄的其他檢查由 [`tools/data_rollcall/`](../data_rollcall/_index.md) 負責。
 
 ## 檔案
 
@@ -56,4 +57,4 @@ python tools/ghidra_align/ghidra_align.py --src-only [--only A,B]   # 只做不�
 python tools/ghidra_align/test_ghidra_align.py [類別 ...]
 ```
 
-需要 Ghidra 開著 FD2.LE；只跑 `SrcParsing TypeParsing`（解析 src/ 的部分）時不需要。輸出寫到 `workspace/ghidra_align/test/`，重跑時清掉舊的；指定類別或測試名時各用自己的 `test_<雜湊>/`，所以不同的類別可以同時跑。測試進行中不要執行沒有 `--out` 的完整比對或 `--only`：它們會清空整個 `workspace/ghidra_align/`，連測試的輸出一起刪掉。
+需要 Ghidra 開著 FD2.LE；只跑 `SrcParsing TypeParsing MappedLabels`（解析 src/ 與讀 `data/` 紀錄的部分）時不需要。輸出寫到 `workspace/ghidra_align/test/`，重跑時清掉舊的；指定類別或測試名時各用自己的 `test_<雜湊>/`，所以不同的類別可以同時跑。測試進行中不要執行沒有 `--out` 的完整比對或 `--only`：它們會清空整個 `workspace/ghidra_align/`，連測試的輸出一起刪掉。
