@@ -1,15 +1,112 @@
 # 單元測試的建置與要不要跑
 
+`build_test.py` 建置並執行單元測試，`unit_scope.py` 判斷一次改動要不要跑。什麼時候要跑、怎樣算通過，以 [`verification.md`](../../rebuild_info/verification.md) 為準；有哪些測試、建置設定由哪支腳本產生，見 [`tests/_index.md`](../../tests/_index.md)。
+
 ## build_test.py
 
-**build gate**(single source of truth)。clean → 取得 `tools/dosbox_slots/` 的 DOSBox-X 名額（工具名 `build_test`；`--timeout` 從取得名額後起算，`--only` 的 `testmain.c` 過濾也在取得名額後才寫出）→ 啟動 DOSBox-X 跑生成的 `workspace/emit_drive/run.conf`(依各 checkout 的 `REPO_ROOT` 重寫 C:/E: mount,**worktree-safe**;`tests/dosbox.conf` 僅為模板,其中每支編譯器各有一行 `set <編譯器>=@PRODUCTION_CF@ …`,標記換成 `tools/fd2_build/build_fd2.py` 給該編譯器的旗標(`CC_CF`),單元測試因此與正式建置用同樣的編譯旗標,模板少了任何一支編譯器的標記行時停下;`tests/build.bat` 的某一行用的編譯器不是正式建置給該檔的(`build_fd2.file_cc()`;測試檔是 `DEFAULT_CC`),或編譯某個 src 檔的那一行少了 `build_fd2.FILE_CF` 給該檔的旗標時也停下(`build_bat_problems()`);遊戲檔來源是 `tools/shared_cache/` 的 `game_dir()`)(compile src+tests / link / run)→ 前景輪詢結束訊號 → 解析 `BUILD.OUT`/`TEST.OUT` → 回傳 JSON。三種結束訊號(無固定等待):①`DONE.TXT` 出現(正常完成);②**DOSBox process 退出**(`proc.poll()`,涵蓋正常完成與「會交回 batch 的 crash」如 DOS/4GW GP fault,~2s 即偵測);③**heartbeat 停滯**(`tests/OUT/HB.TXT` 每個 test open/write/close 一次;run 階段若停滯 `--hang-stall` 秒〔預設 20s〕且 proc 仍存活 → 判定 hang,真無窮迴圈的唯一偵測)。**DOSBox-X fault logging**:`gen_run_conf()` 注入 `[log] logfile=…/dosbox.log`、Popen 另導 stdout/stderr 到 `dosbox_stdio.log`,run 後掃兩檔的 protected-mode fault(`illegal descriptor`/GP/invalid opcode…)放進結果 `dosbox_fault`——cinematic 測試驅動 real composite 讀 garbage sprite → wild access → DOSBox-X 彈「illegal descriptor」modal 卡住被判 hang,此欄揭露「hang 其實是 fault」。回傳 `{gate_pass, build_ok, done, failure_mode(completed/crash/hang/aborted/timeout), hung_test, crash_dump, dosbox_fault, errors, warnings, tests_passed, tests_failed}`。`warnings` 只算編譯器的警告(`Warning!`):連結器的 `Warning(1027) … redefinition of X ignored` 是 `tests/testglob.c` 刻意以替身取代 src/ 定義的結果,不算。**merge gate 看 `error_count==0 && warning_count==0`**(run 階段 hang/fail 忽略)。**`--only <substr>`**:暫時把 `tests/testmain.c` 的 GENBUILD calls 區塊濾成只呼叫名稱/路徑含該 substr 的 suite runner,讓該 suite 跑到完成而不被「執行順序在前的 suite 卡死」擋住(Phase 3 逐 suite 修復用);仍編譯全部 src+tests,只改 main() 呼叫哪些 runner,跑完所有路徑都會還原 testmain.c,**不碰 src/**。JSON 多回 `only_runners`。若硬中斷殘留 filtered 狀態,`python tests/genbuild.py --apply` 可從 marker 重生完整清單。
+```
+python tools/code_emit/build_test.py [--only SUBSTRING] [--timeout 300] [--poll 2] [--hang-stall 20] [--changed PATHS]
+```
 
-測試架構：`tests/` 下每個測試檔對應一個 src 子檔（`tests/<domain>/<stem>.c`）。落點查詢用 `tests/where.py`；`build.bat` 的 src/test 編譯區、`test.lnk`、`testmain.c` runner 清單全部由 `tests/genbuild.py` 從 `src/` 與 `tests/` 自動產生——新建任何 src 或測試 .c 檔後跑一次 `python tests/genbuild.py --apply` 即可接上 build，嚴禁手改這三個檔。
+在 DOSBox-X 內編譯整個 `src/` 與全部測試檔，連結成 `TEST.EXE` 並執行，結果以 JSON 印出，同時寫到 `workspace/emit_drive/last_build.json`。每次都從頭編譯。需要 DOSBox-X 與 Watcom（位置可用環境變數 `WATCOM` 指定）。
 
-- build gate 結束偵測無固定等待:`DONE.TXT` 出現 / DOSBox process 退出 / heartbeat(`HB.TXT`)停滯三訊號擇一(見上表);不存在 stale-cache / DPMI-OOM 問題(舊文件誤判)。**測試的 heartbeat 機制**:`testharn.h` 的 `TEST_BEGIN` 呼叫 `test_heartbeat()`(定義在 `testglob.c`),每個 test 用 fopen/fprintf/**fclose** 重寫 `E:\OUT\HB.TXT`;close 才會讓 DOSBox 把寫入 commit 到 host 檔(光 `fflush` 不會,DOSBox local-drive 會快取重導向 stdout 到 file close),所以 host 端輪詢看得到即時進度、卡住時 `HB.TXT` 凍在 hang 的 test 名。
-- **路徑佈局**:compile cwd=`C:\`(=src),`.obj`→`tests/OUT/obj\`,`TEST.EXE`→`tests/OUT`,run 段 `cd \out` 使 TEST.EXE cwd=`tests/OUT`,**src/ 乾淨**。`build.bat`/`test.lnk` 由 `genbuild.py` 全產生,勿手改。
-- **真實檔案測試 gate**:build_test.py 啟動前把 8 個遊戲檔從 `fd2_game_files/` stage 到 `tests/OUT`(=cwd,缺/size 不符才複製,不掛載)。讀檔 function 的 test 必須讀 staged 真檔、斷言真實解析值;禁捏造假檔(`write_fake_*`)、禁 remove() staged 真檔。reviewer checklist 7b 強制。見 memory `feedback_real_file_tests_mandatory`。
+所有執行共用 `tests/OUT/`，開始時會清空它，所以同一個 checkout 不能同時跑兩份。
+
+| 旗標 | 作用 |
+|---|---|
+| `--only SUBSTRING` | 只執行 runner 名稱或測試檔路徑含這個字串的套件，區分大小寫，例如 `--only table/table`。仍然編譯全部檔案，所以省不到編譯時間；用途是避開排在前面而卡住的套件。沒有符合的套件時不啟動 |
+| `--timeout` | 最多等幾秒，預設 300。從取得 DOSBox-X 名額（[`tools/dosbox_slots/`](../dosbox_slots/_index.md)）之後起算，排隊的時間不算 |
+| `--poll` | 每隔幾秒檢查一次是否結束，預設 2 |
+| `--hang-stall` | 測試開始執行後，超過幾秒沒有進度就判定卡住，預設 20 |
+| `--changed` | 只把內容抄進 JSON 的 `changed` 欄，不影響編譯 |
+
+`--only` 會在執行期間暫時改寫 `tests/testmain.c`，結束時還原。程序被強制中止而來不及還原時，用 `python tests/genbuild.py --apply` 重新產生完整的清單。
+
+### 編譯器與旗標
+
+單元測試用正式建置的編譯器與編譯旗標，定義取自 `tools/fd2_build/build_fd2.py`。下列情形不啟動，並印出原因：
+
+- `tests/build.bat` 編譯某個檔案的編譯器與正式建置不同（測試檔以正式建置的預設編譯器為準），或少了正式建置另外給那個檔案的旗標。
+- `tests/dosbox.conf` 沒有替每支編譯器各留一行帶 `@PRODUCTION_CF@` 的 `set <編譯器>=`。這個標記會換成該編譯器的正式旗標。
+
+`tests/dosbox.conf` 只是模板。實際使用的設定檔是每次產生的 `workspace/emit_drive/run.conf`，其中的掛載路徑指向執行這支工具的 checkout，所以可以在 worktree 中執行。
+
+### 遊戲檔
+
+執行前把真實遊戲檔複製到 `TEST.EXE` 的工作目錄 `tests/OUT/`，清單是程式中的 `GAME_FILES`，來源由 `tools/shared_cache/` 的 `game_dir()` 決定。
+
+- 只有檔案不存在或大小不同時才複製。測試如果改了內容而大小不變，下次不會換回來，所以測試不能改寫這些檔案。
+- 來源缺檔時不會停下，只列在 JSON 的 `missing_game_files`。
+
+讀檔的函式怎樣測試，見 [單元測試的執行與判讀](../../rebuild_info/build_test/workflow.md#單元測試的執行與判讀)。
+
+### 怎樣判定結束
+
+下列任何一項成立就結束，沒有固定的等待時間：
+
+- `tests/OUT/DONE.TXT` 出現：批次檔跑完了。
+- DOSBox-X 自己結束。
+- `tests/OUT/HB.TXT` 的內容超過 `--hang-stall` 秒沒有改變：判定卡住。每個測試開始時都把自己的名稱寫進這個檔再關閉，所以卡住時檔中就是卡住的測試。編譯階段還沒有這個檔，那時卡住只能等到 `--timeout`。
+- 到了 `--timeout`。
+
+### 結果
+
+通過的條件是 `gate_pass` 為 `true`。結束碼只表示有沒有跑完：0 是 `DONE.TXT` 出現過（測試失敗時也是 0），2 是沒有跑完，1 是不啟動。
+
+| 欄位 | 內容 |
+|---|---|
+| `gate_pass` | `build_ok` 成立，而且沒有編譯警告 |
+| `build_ok` | 跑完、沒有編譯與連結錯誤、有測試總結而且失敗數是 0 |
+| `done` | `DONE.TXT` 是否出現 |
+| `failure_mode` | `completed`：跑完，但仍可能有編譯、連結錯誤或測試失敗；`crash`：測試輸出中有 DOS/4GW 的當機訊息；`hang`：`HB.TXT` 停止更新；`aborted`：DOSBox-X 結束而沒有 `DONE.TXT`；`timeout`：到了 `--timeout` |
+| `hung_test` | 卡住的測試，前面的數字是它在這次執行中的序號 |
+| `errors`、`error_count`；`warnings`、`warning_count` | 編譯器的 `Error!`、`Warning!` 與連結器的 `Error(編號)`。連結器的 `Warning(1027)`（重複定義）不算，它是 `tests/testglob.c` 的替身造成的，見 [同一個符號定義兩次](../../rebuild_info/build_test/toolchain_quirks.md#同一個符號定義兩次) |
+| `tests_passed`、`tests_failed` | 測試總結的數字；沒有總結時是 `null` |
+| `crash_dump` | DOS/4GW 當機訊息的前幾行 |
+| `dosbox_fault` | DOSBox-X 紀錄檔中的存取錯誤訊息。有內容時，`hang` 可能其實是存取錯誤 |
+| `build_out_tail`、`test_out_tail` | 編譯連結輸出與測試輸出的最後幾行 |
+| `staged_game_files`、`missing_game_files` | 這次複製的遊戲檔、來源缺少的遊戲檔 |
+| `only_runners` | `--only` 選到的 runner |
+| `elapsed_sec` | 執行秒數，不含排隊 |
+
+完整的輸出在 `tests/OUT/`：`BUILD.OUT`（編譯與連結）、`TEST.OUT`（測試）、`dosbox.log` 與 `dosbox_stdio.log`（DOSBox-X）、`TEST.EXE`，目的檔在 `obj/`。
 
 ## unit_scope.py
 
-**單元測試要不要跑**。`build_test.py` 不論 `--only` 都編譯整個 src/ 與全部測試檔，子集省不到時間，所以單元測試整個跑或整個不跑。`check COMPARE.json [--run] [--base COMMIT]` 讀 `tools/code_compare/` 的比對結果與這個 checkout 相對於 base 的原始碼改動，判定 `RUN` 或 `SKIP` 並寫 `workspace/emit_drive/unit_scope.json`；`--run` 在 `RUN` 時接著跑 `build_test.py`，依它的 JSON（`gate_pass` 且 `tests_failed` 為 0）決定結束碼（0 通過或 `SKIP`、1 失敗、2 輸入錯誤）。`scope BUILD` 列出某個建置中的受測範圍。**受測範圍每次從測試原始碼與建置求出，不手寫**：受測函式＝套件檔（`tests/genbuild.py` 的 `suite_files`，去掉註解與字串、字元常數後）點名的遊戲函式（`fd2_*`、`main`），加上它們在比對結果新建置中呼叫或取位址的遊戲函式（遞移）；表＝套件檔點名的資料符號，加上受測函式引用的資料區段（「下方最近符號」與「上方最近符號」兩種寫法都算，與 `code_compare` 判定受資料影響的規則一致，偏保守）。**判定 `RUN`**：受影響函式（機器碼不同、只有新建置有、引用內容不同的資料區段）中有受測函式；內容不同、新增或刪除的資料區段中有表；或套件檔點名的 `fd2_`／`data_fd2_` 名稱在新建置中不存在（改名或刪除，測試已對不上建置）；或這個 checkout 改了機器碼看不出來的測試建置輸入：`src/include/` 底下的任何檔，或 `tests/` 的套件檔、`testglob.c`、`testmain.c`、`tests/include/`、`build.bat`、`dosbox.conf`、`test.lnk`、`genbuild.py`。測試建置拿測試原始碼對著 `src/include/` 編譯（`tests/testglob.c` 以 header 的原型定義遊戲函式的替身，套件用 header 的型別與常數），header 一改就可能編譯不過，而受測函式的機器碼不變（例如只改一個原型的回傳型別）。改動是 checkout 與 base 的差異：base 之後 commit 的、還沒 commit 的、沒有追蹤而未被忽略的檔都算；base 預設是 HEAD 與 `main` 的 merge-base，`--base` 可指定。其餘 `SKIP`。比對結果的新建置在比對後被換掉（sha256 不同）時拒絕判定。
+`build_test.py` 每次都編譯全部檔案，只跑一部分省不到時間，所以單元測試整個跑或整個不跑。這支工具判斷要不要跑。
+
+```
+python tools/code_emit/unit_scope.py check COMPARE.json [--run] [--base COMMIT]
+python tools/code_emit/unit_scope.py scope BUILD
+```
+
+- `check` 讀 `tools/code_compare/` 的 `compare.json` 與這個 checkout 的原始碼改動，印出 `RUN` 或 `SKIP` 與理由，並寫到 `workspace/emit_drive/unit_scope.json`。加 `--run` 時，結果是 `RUN` 就接著執行 `build_test.py`。
+- `scope` 列出某個建置中的受測範圍。`BUILD` 的寫法與 [`code_compare`](../code_compare/_index.md) 相同：資料夾、git commit 或 `base`。
+
+`check` 的結束碼：
+
+| 結束碼 | 意義 |
+|---|---|
+| 0 | `SKIP`；或 `RUN` 而沒有加 `--run`；或加了 `--run` 而單元測試通過 |
+| 1 | 加了 `--run`，單元測試沒有通過或沒有產生結果 |
+| 2 | 無法判斷：輸入檔或 commit 不對，或 `compare.json` 的新建置在比對後被換掉（sha256 不同） |
+
+### 受測範圍
+
+受測範圍每次從測試原始碼與新建置求出，沒有手寫的清單。套件檔是 `tests/genbuild.py` 的 `suite_files()` 找到的測試檔；註解、字串與字元常數中的名稱不算。
+
+- **受測函式**：套件檔提到的遊戲函式（`fd2_*` 與 `main`），以及它們直接或間接呼叫、取位址的遊戲函式。
+- **表**：套件檔提到的資料符號，以及受測函式引用的位址的下方與上方最近的資料符號。兩個都算，所以會多列一些相鄰而沒有用到的資料。
+
+### 判定為 RUN 的情形
+
+下列任何一項成立就是 `RUN`，都不成立才是 `SKIP`：
+
+- 受影響的函式中有受測函式。受影響的函式是機器碼不同、只有新建置才有，或引用到不同資料區段的函式。
+- 內容不同或新增的資料區段中有表。
+- 套件檔提到的 `fd2_`、`data_fd2_` 名稱在新建置中不存在，也就是被改名或刪除了。
+- 這個 checkout 改了測試建置的輸入：`src/include/` 或 `tests/include/` 底下的任何檔案、套件檔，或 `tests/` 的 `testglob.c`、`testmain.c`、`build.bat`、`dosbox.conf`、`test.lnk`、`genbuild.py`。只改註解也算。
+
+最後一項是因為機器碼看不出這些改動。例如只改一個原型的回傳型別，受測函式的機器碼不變，`tests/testglob.c` 中同名的替身卻會編譯不過。
+
+這裡的改動是 checkout 與 base 的差異，包括 base 之後的 commit、還沒 commit 的改動，以及沒有追蹤而未被忽略的檔案。base 預設是 `HEAD` 與 `main` 的 merge-base，可用 `--base` 指定。
