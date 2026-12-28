@@ -21,7 +21,7 @@ The input rules it models (src/field/chtrans.c, src/ui_menu/chintro.c):
   service menu fd2_town_facility_menu_input_loop: the place's four-way menu starts at 0 on every
                entry into the place, Left / Right move it with wrap, Enter commits, Esc leaves the
                place. Shops: 0 buy, 1 sell, 2 equip, 3 give. Church: 0 status, 1 give, 2 revive,
-               3 promote. Tavern: 0 status, 1 save, 2 load, 3 begin battle.
+               3 promote. Tavern: 0 status, 1 save, 2 load, 3 quit the game.
 
   schedule     load the town slot (town.load), then one ACTION per (place, service) pair, then a
                rest and one Esc:
@@ -36,7 +36,7 @@ never leaves the town and always ends on the place menu: the exit (2) is never c
 random keys hold no Esc, and only Esc leaves a place's four-way loop, so they never reach the place
 menu; every shop and church service is safe, so their random keys are Up / Down / Left / Right /
 Enter; the tavern's are Up / Down / Enter, so with no Left / Right a service that returns early
-leaves the four-way cursor on status or save and load / begin battle are never committed; every
+leaves the four-way cursor on status or save and load / quit are never committed; every
 service backs out on Esc (each select loop cancels, the yes/no typewriter returns -1, a
 message closes on any key), so Esc*8 ends on the place menu and the spare Esc are ignored there.
 

@@ -13,10 +13,10 @@ A turn (the battle input rules of src/ui_menu/menu.c and src/ui_menu/cursor.c):
   g*G_RUN           page through the dialogs of the enemy phase (G does nothing at an idle wait)
 
 V / H are up or down / left or right by the corner. Which corner, and how many turns, are
-decided per chapter by whoever writes tests/wgd/end_turn.tsv (a corner a unit stands on opens
-that unit's menu instead); `probe` runs the original once and reports every checkpoint so that
-the decision can be read off. The map size comes from FDFIELD.DAT entry chapter_id * 3 + 0
-(resource_info/fdfield.md: byte 0 width, byte 2 height).
+decided per chapter by whoever writes tests/wgd/end_turn.tsv (on a corner a unit stands on,
+Enter opens that unit's menu or status screen instead); `probe` runs the original once and
+reports every checkpoint so that the decision can be read off. The map size comes from
+FDFIELD.DAT entry chapter_id * 3 + 0 (resource_info/fdfield.md: byte 0 width, byte 2 height).
 
 Usage:
   python tools/wgd/endturn.py write [--chapter N ...]          tests/wgd/end_turn/chNN.sched

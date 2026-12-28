@@ -13,8 +13,9 @@ The path (src/life/main.c fd2_main_menu_dispatcher, menu choice 0):
 
 The title main menu waits on INT 16h and draws no random numbers, so it can carry a rest; the
 prologue's dialogs draw random numbers while they wait, so nothing between START and the
-battlefield does (rebuild_info/verification.md). The game does not read FD2.SAV on this path;
-the case still runs on a fixed real save so that the title screen sees the same file every time.
+battlefield does (rebuild_info/verification.md). The new game takes nothing from FD2.SAV, but the
+title main menu reads it to decide how many options it shows, so the case runs on a fixed real
+save and the title screen sees the same file every time.
 
 K is decided once by whoever writes tests/wgd/ch01_new_game.sched: `probe` runs one side with
 one Enter every town.PROBE_GAP ticks after START and reports the arrival, the number of keys read
