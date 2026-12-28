@@ -9,8 +9,8 @@ the operand census, writes universe.tsv and prints the report. Exit 1 when any c
 Keys (one per decision; rules in tools/universe/rules.md):
   M:<instr>:<R|W>   non-stack memory access (LOAD/STORE with no stack base, or a direct address)
   S:<instr>:<R|W>   explicit stack memory operand
-  I:<instr>:<op>    immediate operand
-  D:<instr>:<op>    constant in an address operand that accesses no memory (LEA); the stack ones
+  I:<instr>:<op>    immediate operand, or the address in a LEA operand that uses no register
+  D:<instr>:<op>    constant added to registers in an address operand that accesses no memory (LEA); the stack ones
                     (base ESP, or EBP in an EBP-frame function) are reported as their own kind
 
 Checks (instruction facts only, no classification):
