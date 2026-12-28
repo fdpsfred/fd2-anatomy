@@ -30,12 +30,13 @@ commit：9d4406942
 | 規格中以 `stub`、`marker` 列出的函式在那一份規格中不算進入 | repo tools/state_snap/reach.py:64-74；repo tools/timing/CallCount.java:284-293 | 修改 | 新增：這些函式不執行也不記錄呼叫，看表時會誤以為沒有呼叫到 |
 | 原版到不了的判定方法 | repo tools/state_snap/NoCallers.java:6-15,39-86；repo tools/state_snap/reach.py:191-193 | 修改 | 「整個記憶體」改為「載入後的整個記憶體」：LE 檔本身的 overlay 不搜尋 |
 
-## L12-21 8:53613d5d6ae7
+## L12-22 9:97c4971e44fa
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 輸出資料夾與 `reach.tsv`、`reach.json` 的欄位 | repo tools/state_snap/reach.py:183-203,216-222；run `python tools/state_snap/reach.py --chapters 1`，兩個檔都更新，各 141 列，每個函式一列 | 修改 | 原來擠成一句，改成表格；補上括號內的數字是快照張數 |
 | `found.json` 是來源、函式、進入它的快照 | repo tools/state_snap/reach.py:155-160；run `python tools/state_snap/reach.py --chapters 1`，檔案更新，共 100 個來源 | 保留 | |
 | `no_callers.tsv` 的格式寫在 `NoCallers.java` 開頭 | repo tools/state_snap/NoCallers.java:17-19；repo tools/state_snap/reach.py:164-180,220；run `python tools/state_snap/reach.py --chapters 1`，檔案更新，141 列 | 修改 | 原來沒有說明格式在哪裡 |
+| `orig_symbols.tsv` 是原版的符號與位址 | repo tools/state_snap/reach.py:145-146；repo tools/timing/timing.py:152-157 | 修改 | 新增：原來沒有列出這個檔案 |
 | 每次實跑的原始計數輸出 | repo tools/state_snap/reach.py:154,158；repo tools/timing/timing.py:1022-1044；run `python tools/state_snap/reach.py --chapters 1`，每個來源各有一個資料夾，沒有多也沒有少 | 修改 | 新增：原來沒有列出這些資料夾 |
 | 來源的寫法 `frame:<狀態>` 與 `spec:<規格>` | repo tools/state_snap/reach.py:155,159 | 修改 | 新增：`reach.tsv` 的欄位值要靠它才看得懂 |

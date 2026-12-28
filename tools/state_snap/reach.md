@@ -16,6 +16,7 @@
 | `reach.tsv`、`reach.json` | 每個函式一列：種類、哪些來源進入它（括號內是快照張數）、是否原版到不了、呼叫者 |
 | `found.json` | 來源、函式、進入它的快照 |
 | `no_callers.tsv` | `NoCallers.java` 的輸出，格式寫在它的開頭 |
+| `orig_symbols.tsv` | 原版的符號與位址，取自 Ghidra |
 | `frame_<狀態>/`、`spec_<規格>/` | 每次實跑的原始計數輸出 |
 
 來源的寫法是 `frame:<狀態>`（第一部分）與 `spec:<規格>`（第二部分）。

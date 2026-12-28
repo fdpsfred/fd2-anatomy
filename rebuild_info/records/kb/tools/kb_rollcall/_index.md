@@ -67,14 +67,15 @@ commit：f76f56e0c
 | `changes` 的範圍、輸出檔與 exit code | repo tools/kb_rollcall/kb_rollcall.py:301-316,370-379；run 輸出資料夾指到暫存處執行：`--ticket 46` 寫 `changes-46.md`，`--all` 與不給文件寫 `changes.md`，指定沒有紀錄的文件 exit 1 | 保留 |  |
 | `--docs`、`--records` | repo tools/kb_rollcall/kb_rollcall.py:347-355,262-268；repo tools/kb_rollcall/compare_cli.py:45-46 | 修改 | 補上 `scope` 沒有這兩個旗標，`stamp`、`update` 會寫進 `--records` |
 
-## L65-68 3:2f3cc53e076f
+## L65-68 3:66aef08f2ec5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | SCOPE 的形式，每份 `.md` 恰好一列，即時計數 | repo tools/kb_rollcall/kb_rollcall.py:29-56,320-339 | 保留 |  |
 | 不屬於任何一列時加一列 | repo tools/kb_rollcall/kb_rollcall.py:320-339；repo tools/kb_rollcall/test_kb_rollcall.py:545-546 | 修改 | 原寫「新增的資料夾若有 `.md`，要在這裡加一列」；既有頂層資料夾下的新資料夾已經涵蓋 |
 | skill 只核對 SKILL.md 與 README.md，其餘排除 | repo tools/kb_rollcall/kb_rollcall.py:36,39-40；repo .claude/skills/ghidra-usage | 修改 | 原以票號說明，並漏列同樣排除的攻略本原文 |
-| 判斷者紀錄排除 | repo tools/kb_rollcall/kb_rollcall.py:37 | 修改 | 原文沒有列出 |
+| 判斷者紀錄、`legacy/`、`workspace/`、`.scratch/` 排除 | repo tools/kb_rollcall/kb_rollcall.py:37-38 | 修改 | 原文沒有列出；判斷者紀錄不能寫成都有點名腳本，因為有幾種紀錄沒有 |
+| 各種紀錄由哪個工具檢查 | repo rebuild_info/records/_index.md | 改成連結 | 正本是該檔「種類」表的「點名」欄 |
 
 ## L72-76 4:b41ed43a0ff4
 

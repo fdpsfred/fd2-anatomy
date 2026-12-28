@@ -65,7 +65,7 @@
 範圍寫在 `kb_rollcall.py` 的 `SCOPE`：每一列是票號（或排除）與路徑的樣式，每份 `.md` 必須恰好符合一列。份數與行數即時算出。`scope` 列出不屬於任何一列的 `.md` 時（例如新增了頂層資料夾），要在這裡加一列。
 
 - skill 只核對各自的 `SKILL.md` 與 `README.md`。`fd2-knowledge` 的 `data/` 是攻略本原文，`ghidra-usage` 的其他檔案是 Ghidra MCP 附的英文工作流程，都不是本專案的說法，所以排除。
-- 判斷者紀錄由各自的點名腳本檢查，也排除。
+- 判斷者紀錄也排除，各種紀錄由哪個工具檢查見 [`rebuild_info/records/_index.md`](../../rebuild_info/records/_index.md#種類)「種類」。過時（`legacy/`）、暫存（`workspace/`）與議題（`.scratch/`）的資料夾同樣排除。
 
 ## 測試
 

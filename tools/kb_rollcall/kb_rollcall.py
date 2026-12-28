@@ -34,7 +34,7 @@ SCOPE = [
     (46, r"chapters/.*", "章節"),
     (47, r"rebuild_info/(?!records/).*|(tools|tests|ghidra_snapshot)/.*", "重建資訊、工具、測試"),
     (48, r"[^/]+|docs/.*|\.claude/skills/[^/]+/(SKILL|README)\.md", "根目錄文件、docs/、skill 的說明檔"),
-    (None, r"rebuild_info/records/.*", "判斷者紀錄，由各自的點名腳本檢查"),
+    (None, r"rebuild_info/records/.*", "判斷者紀錄"),
     (None, r"(legacy|workspace|\.scratch)/.*", "過時、暫存、議題"),
     (None, r"\.claude/skills/fd2-knowledge/data/.*", "攻略本原文"),
     (None, r"\.claude/skills/ghidra-usage/(?!(SKILL|README)\.md$).*", "Ghidra MCP 附的工作流程原文，不是本專案的說法"),
