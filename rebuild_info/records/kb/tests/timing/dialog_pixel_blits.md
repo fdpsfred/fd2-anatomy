@@ -10,11 +10,11 @@ commit：c03e15032
 | 三個繪製函式的位址與所在檔案；每個像素呼叫一次解碼函式，以 AX 與 ESI 傳遞狀態 | ghidra 0x4E85B-0x4E892 fd2_blit_sprite_with_decoded_pixels；ghidra 0x4E8AF-0x4E8E0 fd2_dialog_sprite_blit_normal；ghidra 0x4E8E1-0x4E914 fd2_dialog_sprite_blit_mirrored；ghidra 0x4E916-0x4E92B fd2_decode_dialog_pixel_byte；src src/gfx/blitspr.c:2425-2428 fd2_blit_sprite_with_decoded_pixels | 保留 | 補上位址，以及後文使用的「透明版、不透明版、鏡像版」是哪一個函式 |
 | 執行的指令只取決於寬高與串流內容；目的位址、列距與目的內容不影響；透明版依像素值是否為 0 決定寫不寫 | ghidra 0x4E868-0x4E88E fd2_blit_sprite_with_decoded_pixels；ghidra 0x4E8BC-0x4E8DC fd2_dialog_sprite_blit_normal；ghidra 0x4E8EE-0x4E910 fd2_dialog_sprite_blit_mirrored；ghidra 0x4E916-0x4E92B fd2_decode_dialog_pixel_byte | 保留 | |
 
-## L5-5 1:1e6d3fc2da3a
+## L5-5 1:20325e1c97e3
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| `fd2_composite_battle_frame` 不會呼叫透明版與鏡像版，所以用補拍快照 | ghidra 0x11CAC-0x11D3F fd2_composite_battle_frame；ghidra 0x4E85B fd2_blit_sprite_with_decoded_pixels；ghidra 0x4E8E1 fd2_dialog_sprite_blit_mirrored；run 查這兩個函式的全部交叉參考：透明版 9 處、鏡像版 5 處，都不在畫戰場的函式之內 | 修改 | 原寫「兩種計時快照呼叫不到」；規格可以直接呼叫任何函式，呼叫不到的是畫戰場的路徑 |
+| 兩種計時快照的等待迴圈畫戰場時都不會呼叫透明版與鏡像版；不透明版只有顯示移動範圍時會呼叫，所以用補拍快照 | ghidra 0x11ADF fd2_wait_for_input_with_idle；ghidra 0x11CAC-0x11D3F fd2_composite_battle_frame；ghidra 0x18BCA-0x18C58, 0x18C14 fd2_wait_input_with_status_panel_repaint；ghidra 0x18CC1 fd2_render_mini_char_status_panel；run 查三個繪製函式的全部交叉參考：透明版 9 處、鏡像版 5 處都不在這兩個迴圈畫戰場的函式之內，不透明版只有 0x18CC1 在 | 修改 | 原寫「兩種計時快照呼叫不到透明版與鏡像版」；規格可以直接呼叫任何函式，不會呼叫的是畫戰場的路徑，所以寫明兩種快照各由哪個函式畫戰場 |
 | 快照是 CH02 戰場的「行軍」確認框，肖像已載入 | repo tests/timing/snap/battle_march_prompt.md；src src/ui_menu/menu.c:63-72 fd2_field_command_menu_loop；run 自寫腳本讀兩邊的快照：FDOTHER.DAT 第 5 項與 DATO.DAT 第 0 項都整項在記憶體中 | 保留 | 加上連結 |
 | 輸入都是遊戲以同一個函式畫的圖 | ghidra 0x1DDCD, 0x1DE3A fd2_play_death_animation_and_mark_dead；ghidra 0x18CC1 fd2_render_mini_char_status_panel；ghidra 0x17F85 fd2_render_status_screen_static_layout；ghidra 0x16573-0x165A2 fd2_paint_portrait_to_dialog_area | 保留 | |
 
