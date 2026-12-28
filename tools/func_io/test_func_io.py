@@ -6,8 +6,9 @@ Needs DOSBox-X, Watcom, LLVM (the key injector) and the live Ghidra with FD2.LE 
 builds from src/ the rebuild (the hand-assembly functions' asm versions) and its -DFD2_PORTABLE_C
 build (side c: their portable C versions), and the prototype hand-assembly build
 (tools/src_ghidra_refine/proto_asmalign_build.py asm: an asm version of every function tests/func_io/
-calls, given to the tool as side asm=EXE,MAP), and snaps CH02 on the original and on the three
-builds into an emptied workspace/func_io/test/; nothing is assumed to exist there.
+calls, given to the tool as side asm=EXE,MAP), and snaps CH02 and every chapter a battle spec
+starts from on the original (from the shared cache when it has them) and on the three builds into
+an emptied workspace/func_io/test/; nothing is assumed to exist there.
 
 What the tools produce is checked against data they do not use: the emulator against
 hand-assembled code whose effects are known (hashes computed here), the copied inputs against the
@@ -39,7 +40,7 @@ CH = 2
 SIDES = ["orig", "c", "asm", "rebuild"]
 LIVE = {}
 SPECS = [p for p in sorted((REPO / "tests" / "func_io").glob("*.md")) if p.name != "_index.md"]
-# the specs that start from a battle snapshot: the real runs below take CH02's snapshots of every
+# the specs that start from a battle snapshot: the real runs below snap their chapters on every
 # side and run on them; a spec on a state snapshot taken to order needs that snapshot of every side
 # (tools/state_snap/test_state_snap.py tests opening one)
 BATTLE_SPECS = [p for p in SPECS

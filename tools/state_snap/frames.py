@@ -12,7 +12,8 @@ below lies in the called function. Every frame of the chain is thereby a CALL wh
 function of the next frame. A snapshot has no ESP, so where the live frames end is not known: a
 frame that already returned still links when its slot was not overwritten since and it lies in
 the called function (typically the call the running function made last, or a deeper call of the
-same function). The outer frames down to the loop the game rests in are live; the deepest ones
+same function). The outer frames down to the loop the game rests in are normally live (only an old
+return address left in an uninitialized local of a live frame could link instead); the deepest ones
 may be such leftovers. A spec's checks name functions the game rests in, never the deepest ones.
 
 The game's functions take their arguments on the stack (rebuild_info/equivalence/watcom_abi.md):

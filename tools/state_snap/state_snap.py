@@ -254,7 +254,8 @@ def take(spec: Spec, side: str, exe: Path, map_path, syms, getds: int, snap_dir:
         cps = wgd.decode(run_dir, meta, sched, exe, map_path)
         cp = cps[spec.at]
         # an unsettled checkpoint still has a snapshot (decode: the last one taken before the
-        # next key is typed); one with none (missing, unsampled, undecoded) never does
+        # next key is typed, else the last one before it is read); one with none (missing,
+        # unsampled, undecoded) never does
         if cp["status"] != "settled" and not (spec.unsettled and cp["status"] == "unsettled"):
             raise RuntimeError("%s %s: checkpoint %d is %s (run %s)"
                                % (side, spec.name, spec.at, cp["status"], meta["ended"]))
