@@ -46,11 +46,12 @@ commit：90e028f01
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 測試需要的環境、輸出位置、略過的情形 | repo tools/evidence/test_evidence.py:5-12,38-40,57-62,472-481 | 修改 | 原來沒有寫需要遊戲檔 |
+| 測試指令，以及只開 FD2.LE 時略過「拒絕其他程式」那一項 | run `python tools/evidence/test_evidence.py`，exit 0，45 項中 44 項通過、1 項略過（test_refuses_another_program_without_creating_the_output_dir，Ghidra 沒有開別的程式） | 保留 | |
 
 ## 刪除
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 測試各項驗證了什麼，以及注入 24 種錯誤的清單 | repo tools/evidence/test_evidence.py:70-481 | 刪除 | 索引不寫測試內容，測試程式的名稱與註解已經說明 |
-| 以試做的定義計算，直接位址的封閉事實正好是 4156 筆 | run `python tools/evidence/evidence.py --out workspace/evidence_kb47` 後依同樣條件計算是 4106 筆（不把動態符號算成其他符號是 4114 筆）；repo tools/rollcall/_index.md:44 | 刪除 | 數字隨 Ghidra 的資料定義改變，已經不成立；條件的正本在 tools/rollcall/_index.md |
+| 以試做的定義計算，直接位址的封閉事實正好是 4156 筆 | run `python tools/evidence/evidence.py --out workspace/evidence_kb47` 後依同樣條件計算是 4106 筆（不把動態符號算成其他符號是 4114 筆）；repo tools/rollcall/_index.md:44 | 刪除 | 數字隨 Ghidra 的資料定義改變，已經不成立；條件的正本在 tools/rollcall/checks.md |
 | 先呼叫 getScalar 時，5645 個運算元中有 253 個回傳 32 位元 | run 唯讀 Ghidra 腳本先取 getScalar 再取 getOpObjects，17454 個立即數中 1790 個位元長度不同；repo tools/evidence/EvidenceFacts.java:231-244 | 刪除 | 現象存在，但筆數隨 Ghidra 的快取狀態改變，重做得到不同的數字。這是寫程式的注意事項，已在 scalarOf 的註解，註解中的數字一併刪除 |
