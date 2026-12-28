@@ -44,12 +44,14 @@ commit：cf616e4d9
 | `c` 加 `-DFD2_PORTABLE_C`，不跑關卡 | repo tools/timing/timing.py:77,109-110；src src/gfx/blittile.c:851-918 fd2_tile_blit_24x24_remap | 保留 | |
 | `名稱=EXE,MAP` 是自己給的建置 | repo tools/timing/timing.py:131-138 | 保留 | 寫法的說明移到表後 |
 
-## L25-27 3:7af0db023708
+## L25-27 3:8e8f8d4edfbe
+
+commit：dba895bd1
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 各邊改以 `;` 分隔，至少要寫兩邊 | repo tools/timing/timing.py:1185；repo tools/func_io/func_io.py:835；run `snap --sides old=EXE,MAP` 只寫一邊時被逗號切開，以 `ValueError` 結束，`orig` 與 `old=EXE,MAP` 兩邊以分號分隔時都備妥 | 修改 | 補上至少兩邊；沒有 `;` 時工具以逗號切開 |
-| `count`、`run` 只寫名稱 | repo tools/timing/timing.py:142-149,1196；repo tools/func_io/func_io.py:841；repo tools/state_snap/state_snap.py:408-424；run `count` 指定 `orig` 與 `old=EXE,MAP` 兩邊時以 `RuntimeError` 結束 | 修改 | 新增；這兩個指令只認名稱 |
+| 各邊改以 `;` 分隔；`timing.py` 與 `state_snap.py` 至少要寫兩邊，`func_io.py` 可以只寫這一邊 | repo tools/timing/timing.py:1185；repo tools/state_snap/state_snap.py:418；repo tools/func_io/func_io.py；run `timing.py snap --sides old=EXE,MAP` 只寫一邊時被逗號切開，以 `ValueError` 結束，`orig` 與 `old=EXE,MAP` 兩邊以分號分隔時都備妥；run `test_func_io.py` 的 SnapSidesTest 通過，`func_io.py snap` 只寫 `old=EXE,MAP` 時當成一邊 | 修改 | 補上至少兩邊與哪個工具可以只寫一邊；沒有 `;` 時前兩個工具以逗號切開 |
+| `count`、`run` 只寫名稱 | repo tools/timing/timing.py:142-149,1196；repo tools/func_io/func_io.py:857；repo tools/state_snap/state_snap.py:408-424；run `count` 指定 `orig` 與 `old=EXE,MAP` 兩邊時以 `RuntimeError` 結束 | 修改 | 新增；這兩個指令只認名稱 |
 | `tools/emu` 只有兩邊，自己的建置用 `--exe`、`--map` | repo tools/emu/emu.py:176-188,855-861 | 修改 | 新增；原來把四種邊寫成三個工具都能用 |
 | 寫了 `rebuild` 或 `c` 時每次重新建置 | repo tools/timing/timing.py:122-139 | 修改 | 補明只建置寫在 `--sides` 的邊 |
 | EXE 與 map 複製到快照目錄，之後的 `count`、`run` 使用它們 | repo tools/emu/battlesnap.py:141-150；repo tools/timing/timing.py:142-149 | 修改 | 補明原版不複製，用的是遊戲檔資料夾的執行檔 |

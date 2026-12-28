@@ -928,6 +928,23 @@ class RunTest(unittest.TestCase):
                     self.assertEqual(got[mode][2], got["both"][2], mode)
 
 
+class SnapSidesTest(unittest.TestCase):
+    """`snap --sides`: the sides the snapshots are taken on."""
+
+    def sides(self, text: str) -> list:
+        with mock.patch.object(T, "snap", return_value=[]) as snap:
+            self.assertEqual(F.main(["snap", "--sides", text]), 0)
+        return snap.call_args.args[1]
+
+    def test_a_given_build_alone(self):
+        self.assertEqual(self.sides("old=C:/x/FD2.EXE,C:/x/fd2.map"), ["old=C:/x/FD2.EXE,C:/x/fd2.map"])
+
+    def test_several_sides(self):
+        self.assertEqual(self.sides("orig,rebuild,c"), ["orig", "rebuild", "c"])
+        self.assertEqual(self.sides("orig"), ["orig"])
+        self.assertEqual(self.sides("orig;old=a.exe,a.map;c"), ["orig", "old=a.exe,a.map", "c"])
+
+
 class CanonicalJobTest(unittest.TestCase):
     """The original's FuncIo.java output kept without names (canonical_job)."""
 

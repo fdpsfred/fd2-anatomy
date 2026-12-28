@@ -833,12 +833,20 @@ def print_report(rep: dict) -> None:
     print("OK" if rep["ok"] else "FAIL")
 
 
+def snap_sides(text: str) -> list:
+    """The sides of `snap --sides`: ';'-separated when there is one, else ','-separated; a
+    NAME=EXE,MAP given alone is one side, its comma no separator."""
+    if ";" in text or "=" in text.split(",")[0]:
+        return text.split(";")
+    return text.split(",")
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("snap")
     p.add_argument("--sides", default="orig,rebuild",
-                   help="orig, rebuild, c, or NAME=EXE,MAP (';'-separated when a path has a comma)")
+                   help="orig, rebuild, c, or NAME=EXE,MAP (with others: ';'-separated)")
     p.add_argument("--chapters", default="2")
     p.add_argument("--jobs", type=int, default=3)
     p = sub.add_parser("run")
@@ -848,8 +856,7 @@ def main(argv=None) -> int:
                    help="run the original too instead of taking its output from the shared cache")
     a = ap.parse_args(argv)
     if a.cmd == "snap":
-        sides = a.sides.split(";") if ";" in a.sides else a.sides.split(",")
-        failed = T.snap(E.chapters(a.chapters), sides, a.jobs, snap_dir=SNAP)
+        failed = T.snap(E.chapters(a.chapters), snap_sides(a.sides), a.jobs, snap_dir=SNAP)
         for f in failed:
             print("FAIL", f)
         return 1 if failed else 0
