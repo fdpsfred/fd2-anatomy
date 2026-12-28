@@ -1,12 +1,22 @@
 # 縮放並跳過透明像素的原始像素圖
 
-`fd2_blit_sprite_scaled_with_skip`（`src/gfx/blitspr.c`）把一張 `image_header` 加寬 × 高 byte 原始像素的圖，以最近鄰取樣縮放成 dst_width × dst_height 像素畫進目的區：取到的像素為 0 就不寫（透明），其他值照寫；五個參數與標頭的寬、高先寫進 `data_fd2_graphics_sprite_blit_scaler_loop_state`、`data_fd2_graphics_sprite_blit_dst_width`、`_dst_height`、`_src_width`、`_src_height`。原版沒有任何地方呼叫它（入口 0x4EAE6 沒有參考），所以沒有遊戲傳入的參數可取，也不寫計數規格：圖取自 CH02 待命快照中已載入的兩張精靈表，縮放後的寬高由判斷者選，涵蓋放大、縮小、原尺寸與兩軸比例不同、不是整數倍的組合。介面精靈表（`data_fd2_ui_anim_sprite_sheet_ptr`，FDOTHER.DAT 第 5 項）取遊戲真正以原始像素畫的圖（與 `raw_sprite_blit.md` 相同），它們沒有值為 0 的像素；透明的跳過由 `data_fd2_resource_effect_sheet_ptr`（FDOTHER.DAT 第 6 項）的第 0x7D 張涵蓋：3 × 13 的原始像素圖（資源中佔正好 4 + 39 bytes），四個角是 0。
+`fd2_blit_sprite_scaled_with_skip`（`src/gfx/blitspr.c`，0x4EAE6）把一張 `image_header` 加寬 × 高 byte 原始像素的圖，以最近鄰取樣縮放成 dst_width × dst_height 像素畫進目的區：取到的像素為 0 就不寫（透明），其他值照寫。列距、目的寬高與標頭的寬高先寫進 `data_fd2_graphics_sprite_blit_scaler_loop_state`、`data_fd2_graphics_sprite_blit_dst_width`、`_dst_height`、`_src_width`、`_src_height`，畫的時候再讀回來。
 
-- 緩衝區 0 是一張圖，從快照複製正好 4 + 寬 × 高 bytes（介面精靈表第 0xD 張 16 × 16 是 0x104、第 0x35 張 29 × 24 是 0x2BC、第 0x37 與 0x3B 張 24 × 20 是 0x1E4、第 0x40 張 21 × 8 是 0xAC、第 0x12 張 14 × 10 是 0x90、第 0x17 張 1 × 5 是 0x9、第 0xA 張 3 × 16 是 0x34；第 6 項第 0x7D 張 3 × 13 是 0x2B）。函式只讀它：兩軸的取樣都在累加器不小於來源大小時才停止前進（0x4EB35-0x4EB47、0x4EB61-0x4EB6A），每列與每欄的最後一次取樣正好落在最後一個來源列與來源欄，所以讀的範圍不超過標頭加像素；長度是上限，讀過結尾時案例會失敗。
-- 緩衝區 1 是目的。目的區是輸入：從快照複製真實的戰場畫面，透明像素與每列寫入範圍之外的 byte 以原有的內容比對，看得出透明的跳過、列距與每列寬度是否正確。列距 0x140 的案例（最多 48 列，48 × 0x140 = 0x3C00）複製工作區開頭起的 0x3C00 bytes；列距 0x1C8 的案例（8 列）複製戰場工作區視窗左上角（`data_fd2_graphics_work_area_ptr + 0x8088`）起的 0x2400 bytes。
-- 每列的欄數是 `LOOP` 的計數（0x4EB78）、列數是 `rows_remaining` 的倒數（0x4EB84），兩者都不為 0；計數為 0 會跑 2^32 欄或 65536 列，不放進規格。
+原版沒有任何地方呼叫它（沒有指令或資料參考入口 0x4EAE6），所以沒有遊戲傳入的參數可取，也沒有計數規格。圖取自 CH02 待命快照中已載入的兩張精靈表，縮放後的寬高是自選的，涵蓋放大、縮小、原尺寸，以及兩軸比例不同、不是整數倍的組合：
 
-函式以 PUSHAD／POPAD 包住本體、沒有回傳值；C 版結束時留在 EAX 的值不同，所以 `returns void`。寫入的五個全域由工具依名稱比對。
+- 介面精靈表（`data_fd2_ui_anim_sprite_sheet_ptr`，FDOTHER.DAT 第 5 項）取遊戲真正以原始像素畫的圖，都是 [`raw_sprite_blit.md`](raw_sprite_blit.md) 用到的圖。這些圖沒有值為 0 的像素。
+- 透明的跳過由 `data_fd2_resource_effect_sheet_ptr`（FDOTHER.DAT 第 6 項）的第 0x7D 張涵蓋：3 × 13 的原始像素圖（資源中佔正好 4 + 39 bytes），四個角是 0，其餘都是 0xFD。
+
+兩個緩衝區：
+
+- 緩衝區 0 是一張圖，從快照複製正好 4 + 寬 × 高 bytes（介面精靈表第 0xD 張 16 × 16 是 0x104、第 0x35 張 29 × 24 是 0x2BC、第 0x37 與 0x3B 張 24 × 20 是 0x1E4、第 0x40 張 21 × 8 是 0xAC、第 0x12 張 14 × 10 是 0x90、第 0x17 張 1 × 5 是 0x9、第 0xA 張 3 × 16 是 0x34；第 6 項第 0x7D 張 3 × 13 是 0x2B）。函式只讀它：兩軸的取樣都是累加器小於來源大小時才前進（0x4EB35-0x4EB47、0x4EB61-0x4EB6A），最後一列與最後一欄的取樣正好落在最後一個來源列與來源欄，所以讀的範圍不超過標頭加像素。長度是上限，讀過結尾時案例會失敗。
+- 緩衝區 1 是目的，從快照複製工作區的內容，每列寫入範圍之外的 byte 以原有的內容比對。
+  - 列距 0x140 的案例（最多 48 列，48 × 0x140 = 0x3C00）複製工作區開頭起的 0x3C00 bytes。這一段在戰場視窗上方，除了 13 個 byte 以外都是 0。圖的像素都不是 0（第 0x7D 張的四個角除外），所以看得出寫在哪些位置；但透明像素誤寫成 0 時，只有底下原本不是 0 的位置看得出來：`effect7d_double` 是 32 個透明像素中的 3 個，`effect7d_wide` 是 15 個中的 5 個，`effect7d_shrink` 唯一的一個看不出來。
+  - 列距 0x1C8 的案例（8 列）複製戰場工作區視窗左上角（`data_fd2_graphics_work_area_ptr + 0x8088`）起的 0x2400 bytes，是真實的戰場畫面。
+
+每列的欄數是 `LOOP` 的計數（0x4EB78），列數是 `rows_remaining` 的倒數（0x4EB84）。目的寬或高為 0 時，累加器每次加 0，取樣的迴圈永遠不會結束，所以不放進規格。
+
+函式以 PUSHAD／POPAD 包住本體、沒有回傳值；原版還原 `EAX`，C 版的原型允許改變它、不保證相同，所以 `returns void`。寫入的五個全域由工具依名稱比對。
 
 ```funcio
 snapshot idle 2
