@@ -56,12 +56,13 @@ commit：3d0dad371
 | `REJECT` 的作用、理由的去處、只對低分的項目有效 | repo tools/program_analysis/crt_fid_match/build_final_lookup.py；run 重跑時 4 筆被排除，理由都在 verify_rejected_debug.md 的內容中 | 修改 | 原寫可以覆寫 PASS 的結果，理由寫在 notes；程式只在低分的清單檢查 REJECT，被排除的項目不在對照表中，也就沒有 notes |
 | 沒有觀察紀錄的低分項目也會收錄 | repo tools/program_analysis/crt_fid_match/build_final_lookup.py | 修改 | 原寫腳本依觀察紀錄決定收錄與否；程式找不到紀錄時照樣收錄成 manual |
 
-## L120-130 7:e4a611d27e47
+## L120-130 7:bc2ba2e70f10
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 指令、輸入與輸出 | repo tools/program_analysis/crt_fid_match/find_crt_to_nongame_calls.py；run 在暫存資料夾以正式的對照表執行，exit 0 | 修改 | 原來沒有指令，也沒有寫輸入要自己準備 |
 | `limit` 預設 1000，超過就截斷 | run Ghidra 的 `get_full_call_graph`，不給 `limit` 時得到 1000 筆呼叫，`limit=1000000` 時 4318 筆；run 以截斷的輸出執行 `find_crt_to_nongame_calls.py`，列出 0 個呼叫者，用完整的輸出是 25 個 | 修改 | 新增；照原來的說明用預設值，結果會是沒有任何項目，看起來像沒有問題 |
+| 沒有 `__CMain` 對 `main` 的呼叫時拒絕 | commit ed9ee8223；run test_crt_fid_match.py，6 項 OK | 修改 | 新增；工具原本照常印出 0 個呼叫者 |
 | 輸入照原樣存檔，有沒有位址都可以 | repo tools/program_analysis/crt_fid_match/find_crt_to_nongame_calls.py；repo tools/program_analysis/crt_fid_match/test_crt_fid_match.py；run 直接用 Ghidra 現在的 get_full_call_graph，列出 25 個呼叫者、32 筆呼叫 | 修改 | 原來沒有寫輸入的格式 |
 | `ail` 與 `game` 要查明，`main` 列在 `hook_user_main` | repo tools/program_analysis/crt_fid_match/find_crt_to_nongame_calls.py；run 以 Ghidra 現在的呼叫關係執行，hook_user_main 只有 main，沒有 ail 與 game | 修改 | 原來只寫用來找出漏掉與認錯的項目；補上怎麼看結果 |
 

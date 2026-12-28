@@ -125,6 +125,6 @@ python tools/program_analysis/crt_fid_match/find_crt_to_nongame_calls.py
 
 它從 repo 根目錄讀正式的 `lookup_9.5a.json`，以及自己準備的 `workspace/crt_fid_match/call_graph_adjacency_post_crt_rename.txt`，結果寫到 `workspace/crt_fid_match/crt_external_callees.json`。
 
-輸入是 Ghidra MCP 的 `get_full_call_graph`（`format=adjacency`）的輸出，照原樣存檔。`limit` 要給得夠大（例如 1000000）：預設只輸出 1000 筆呼叫，超過就截斷而沒有提示，檢查結果會漏掉項目。每行是一個呼叫者與它呼叫的函式，名稱後面有沒有 `@位址` 都可以。
+輸入是 Ghidra MCP 的 `get_full_call_graph`（`format=adjacency`）的輸出，照原樣存檔。`limit` 要給得夠大（例如 1000000）：預設只輸出 1000 筆呼叫，超過就截斷而沒有提示，檢查結果會漏掉項目；檔案中沒有 `__CMain` 對 `main` 的呼叫時，程式當成截斷而拒絕。每行是一個呼叫者與它呼叫的函式，名稱後面有沒有 `@位址` 都可以。
 
 輸出中 `ail` 與 `game` 兩類要查明。`__CMain` 呼叫 `main` 是正常的，列在 `hook_user_main`。
