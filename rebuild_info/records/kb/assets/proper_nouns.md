@@ -33,7 +33,7 @@ commit：d43c3ca74
 | 其餘角色沒有要改的既有寫法 | run 在 src/ 搜尋 Lancelot、Yuni、Sophia、Shan、Sumeti、Mitti、Sara，只剩註解中的正確名稱，Sumeti 已不存在 | 修改 | 刪去這些寫法與「沿用 src」：它們是正確的英文名，或已經改掉 |
 | `proper_noun_occurrences` 列在本表的各處都是正確的識別字或正確的中文名 | run 逐列看過 occurrences.tsv 中位置在本檔的每一處 | 保留 | 例如 `SHORT_SWORD` 中的 Sword、女村民與男村民，都是別的名詞的正確寫法 |
 
-## L52-123 71:7ab5a4cc729c
+## L52-123 71:a44ab77d9c2e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -47,7 +47,7 @@ commit：d43c3ca74
 | 0x4A 惡魔沒有任何出場紀錄 | data FDFIELD.DAT+0x0-0x3B5E0 | 修改 | 原寫「30 章」未使用；結局地圖與序章兩張地圖也沒有 |
 | 0x44 與 0x4C、0x45 與 0x52、0x46 與 0x4F、0x4A 與 0x6D 同名 | data FDTXT.DAT[0] | 保留 | |
 | 0x4B 名稱頁空白，只在序章第二個場景出場一筆 | data FDTXT.DAT[0]；data FDFIELD.DAT[94]；src src/field/chinit.c:119 fd2_chapter_01_init | 保留 | |
-| 0x4B 的頭像是系統對話的說話者：結束回合、存檔、讀檔、離開戰場、出擊、錯誤訊息 | src src/ui_menu/menu.c:132；src src/ui_menu/menufld.c:277,360,395；src src/field/chtrans.c:377,581；src src/ui_menu/promote.c:834；src src/life/main.c:402 fd2_load_save_and_init_engine；src src/util/misc.c:198 fd2_require_char_id_in_active_party | 修改 | 原來漏了結束回合與讀檔；「章節轉換」其實是存檔與出擊的詢問 |
+| 0x4B 的頭像是系統對話的說話者：結束回合、存檔、讀檔、離開戰場、行軍、錯誤訊息 | src src/ui_menu/menu.c:132；src src/ui_menu/menufld.c:277,360,395；src src/field/chtrans.c:377,581；src src/ui_menu/promote.c:834；src src/life/main.c:402 fd2_load_save_and_init_engine；src src/util/misc.c:198 fd2_require_char_id_in_active_party | 修改 | 原來漏了結束回合與讀檔；「章節轉換」其實是存檔與出擊的詢問 |
 | 0x67 獸人隊長沒有要改的既有寫法 | ghidra 0x34CCC fd2_chapter_event_handler_25__ch12_orc_captain_defeat | 修改 | 刪去 orc_leader：函式已改名為 orc_captain；0x66 的 orc 是正確的識別字，也刪去 |
 | 火龍在第 25 章是友軍、第 29 章是敵軍 | data FDFIELD.DAT[73]；data FDFIELD.DAT[85] | 保留 | |
 | 0x70 是機甲突擊兵、0x72 是機甲射手 | data FDTXT.DAT[0] | 修改 | 刪去要改的寫法，五章的文件原本互換，已改正 |
