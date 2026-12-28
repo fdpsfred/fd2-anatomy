@@ -6,7 +6,7 @@ Enumerates the universe afresh (tools/universe/, into DIR/universe/), runs Frame
 live Ghidra (FD2.LE open, Ghidra MCP on 127.0.0.1:8089) into the emptied output directory
 (default workspace/frame/), compares the independent ESP tracking with Ghidra operand by operand,
 writes frame.tsv (the evidence per stack operand) and report.txt. Exit 1 when any check fails.
-Rules and the meaning of each check are in tools/frame/_index.md.
+Rules and the meaning of each check are in tools/frame/rules.md.
 
 Checks (instruction facts only, no classification):
   1. the universe passes its own checks, and FrameFacts saw exactly its stack operands;
