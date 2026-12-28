@@ -46,7 +46,7 @@ def setup_lines(archive: FdtxtArchive, chapter_id: int) -> list[str]:
     e = parse_dat_header(path)["entries"][chapter_id * 3 + 1]
     s = path.read_bytes()[e["start"]:e["end"]]
     party, count = s[1], s[2]
-    out = [f"隊伍欄位數 party_slot_count = {party}（欄位 0x00～0x{party - 1:02X}）；出場紀錄 {count} 筆",
+    out = [f"隊伍欄位數 party_slot_count = {party}{f"（欄位 0x00～0x{party - 1:02X}）" if party else ""}；出場紀錄 {count} 筆",
            "出場紀錄（同一群組依紀錄順序放進陣列尾端；群組 0 在載入時就放）："]
     slot = party
     for i in range(count):
