@@ -2,7 +2,7 @@
 
     python tools/kb_rollcall/test_kb_rollcall.py [-k NAME]
 
-Needs Ghidra with FD2.LE open (127.0.0.1:8089) and the real game files; about 10 s. The
+Needs Ghidra with FD2.LE open (127.0.0.1:8089) and the real game files; about 40 s. The
 documents are taken from the commit BASE, so later corrections of the knowledge base do not change
 what is tested. Copies and records are written to workspace/kb_rollcall/test/, emptied first.
 """

@@ -45,7 +45,17 @@ commit：f76f56e0c
 | 名稱與檔案的寫法 | repo tools/kb_rollcall/refs.py:34-37,260-277 | 保留 |  |
 | 遊戲檔的位移與筆數 | repo tools/kb_rollcall/refs.py:39-40,279-288；repo tools/kb_rollcall/facts.py:223-227 | 保留 |  |
 
-## L38-40 2:85046cb42174
+## L38-43 4:f431589ed618
+
+commit：1812be058
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 函式本體以進入點加大小計算 | repo tools/kb_rollcall/facts.py:76-81,110-114；repo tools/ghidra_snapshot/ExportGhidraSnapshot.java:163 | 修改 | 原文沒有寫這個限制 |
+| 本體分段時會誤報，也會誤放；證據中的名稱也一樣 | repo tools/kb_rollcall/kb_rollcall.py:107-113；repo tools/kb_rollcall/refs.py:225-235；ghidra 0x3C964, 0x3C9DE-0x3CB90；run 以唯讀 Ghidra 腳本列出每個函式的本體，`_cstart_` 是 0x3C964～0x3C965 與 0x3C9DE～0x3CB90 兩段，大小合計 0x1B5；run 對 `_cstart_` 呼叫 `refs.check` 與 `check_evidence`：0x3CB18 通過，0x3CB19 與 0x3CB90 不通過，不屬於它的 0x3C970 通過 | 修改 | 原文沒有寫這個限制 |
+| 誤報時的處理 | repo tools/kb_rollcall/kb_rollcall.py:111,248-254 | 修改 | 原文沒有寫 |
+
+## L45-47 2:85046cb42174
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
