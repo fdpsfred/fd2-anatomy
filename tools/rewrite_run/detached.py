@@ -9,10 +9,11 @@ and a last line "exit=<code>" when it ends. `run` empties LOG, starts the comman
 that line; `wait` only waits (after a `run` that timed out). Both print the last lines of LOG and
 end with the command's exit code; when the line has not appeared after --timeout seconds (default
 540, below the 600 s a foreground shell call may take) they end with 124 and the command keeps
-running: call `wait` again. 125: the started process is gone and never wrote the line (a command
-cmd.exe could not read). Commands separated by an argument "++" run one after another, each
-only when the one before it ended with 0 (a build, then a look at its result); the exit code is
-that of the last one that ran.
+running: call `wait` again. 125, from `run` only: the started process is gone and never wrote the
+line (a command cmd.exe could not read; `wait` does not know the process and runs into its timeout).
+The environment variables set in the caller's shell do not reach the command. Commands
+separated by an argument "++" run one after another, each only when the one before it ended with 0
+(a build, then a look at its result); the exit code is that of the last one that ran.
 
 The command line the process is started with holds the current directory, so
 `merge_queue.py worktree procs` sees a command started from a worktree for as long as it runs.

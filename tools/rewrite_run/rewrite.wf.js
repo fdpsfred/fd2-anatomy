@@ -18,7 +18,8 @@ export const meta = {
 //               a unit given up at any stage, or an agent reporting a problem that may hold for other units,
 //         dry: <test mode, no agent: { request: [unit], conflict: [unit], rerun: [unit], full_path: [unit],
 //               ghidra_down: [unit], fail: [unit], align_fail: [unit], slow_ghidra: [unit], slow_review: [unit], verified: [unit],
-//               process_problem: [unit] } make those units answer so once (fail: always),
+//               process_problem: [unit], align_down: [unit] } make those units answer so once (fail, align_fail and
+//               the slow_ ones: always), overturn: {requesting unit: [unit]} is what its reviewer puts in redo,
 //               partial: {unit: k} makes its first k rewriters stop midway, renames: {requesting unit:
 //               ['old new']} is what its reviewer says was renamed; every other step succeeds> }
 const data = await workflow({ scriptPath: args.plan })
