@@ -58,16 +58,18 @@ commit：10bb091b7
 | 四個選項是跨 commit 的約定，舊 commit 直接報錯 | repo tools/fd2_build/build_fd2.py:33-36；repo tools/shared_cache/shared_cache.py:278-282；run 對 `c28ae7fba` 的前一個 commit 呼叫 `_build_commit`，丟出「older than the build script」 | 保留 | |
 | 持有一個 DOSBox-X 名額，匯出的 script 沿用 | repo tools/dosbox_slots/usage.md | 改成連結 | 名額怎麼沿用與 `PYTHONPATH` 的做法，`tools/dosbox_slots/usage.md` 的「規則」已有，這裡只留一句 |
 | 不跑手寫組語關卡，因為進主線時已通過；其他 commit 要另外跑 | repo tools/shared_cache/shared_cache.py:295-297；repo tools/fd2_build/build_fd2.py:444-447；repo tools/rewrite_run/merge_queue.py:17-19 | 修改 | 補上非主線 commit 的限制；`mainline_build` 接受任何 commit，不檢查它在不在主線上 |
-| FD2.EXE 逐 byte 相同，fd2.map 只差第 3 行 | run 以 `sha256sum` 與 `diff` 比對：`57c44b3fd` 的主線建置與目前的正式建置（其間 `src/`、`libs/` 沒有改動），以及 `b2aec845a` 與 `b8091d5ac`、`cee2ca3ca` 與 `f36ef882d`、`63cdf559e` 與 `d4a8cede9`、`160bcf878` 與 `fea1328e9` 四組 EXE 相同的主線建置，每一組的 map 都只有第 3 行 `Created on` 不同 | 修改 | 原寫「同一個 commit」；`src/`、`libs/` 相同的不同 commit 也是如此 |
+| FD2.EXE 逐 byte 相同，fd2.map 只差第 3 行 | run 以 `sha256sum` 與 `diff` 比對：`57c44b3fd` 的主線建置與目前的正式建置（其間 `src/`、`libs/` 沒有改動），以及 `b2aec845a` 與 `b8091d5ac`、`cee2ca3ca` 與 `f36ef882d`、`63cdf559e` 與 `d4a8cede9`、`160bcf878` 與 `fea1328e9` 四組 EXE 相同的主線建置，每一組的 map 都只有第 3 行 `Created on` 不同；run `python tools/shared_cache/shared_cache.py mainline-build HEAD`（`e11defbd7`）建置出的 FD2.EXE 與 baseline、目前的正式建置 sha256 相同，map 只有第 3 行不同 | 修改 | 原寫「同一個 commit」；`src/`、`libs/` 相同的不同 commit 也是如此 |
 
-## L53-58 5:261c12cea650
+## L53-58 5:f5f93745d87f
+
+commit：79f181aab
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| prune 兩種清理都做；合併佇列也會執行 | repo tools/shared_cache/shared_cache.py:407-409；repo tools/rewrite_run/merge_queue.py:670-679 | 修改 | 補上合併佇列會執行 |
+| prune 兩種清理都做；合併佇列也會執行 | repo tools/shared_cache/shared_cache.py:411-413；repo tools/rewrite_run/merge_queue.py:671-680 | 修改 | 補上合併佇列會執行 |
 | 主線建置保留哪些 commit | repo tools/shared_cache/shared_cache.py:307-321,331,343-346；run 在暫存的快取目錄放主線最新與兩個不存在的 commit，清理後只剩主線最新 | 保留 | |
-| 其他結果 30 天沒被取用就刪除，lookup 更新時間 | repo tools/shared_cache/shared_cache.py:58,190-191,361-386；run 把 `entry.json` 的時間改成 40 天前，`lookup` 後變成當下，沒有 `lookup` 時 `prune_unused` 刪掉它與空的 key 資料夾 | 保留 | |
-| 超過一天的暫存資料夾刪除；主線建置底下有不到一天的就留到下次 | repo tools/shared_cache/shared_cache.py:335-344,372-376；run 在一個不保留的 commit 底下放 `.trash-` 資料夾，不到一天時整份留著，改成 40 天前後整份刪除 | 修改 | 原寫只有 `.tmp-` 會讓這一份留下；`.trash-` 也會 |
+| 其他結果 30 天沒被取用就刪除，lookup 更新時間 | repo tools/shared_cache/shared_cache.py:58,190-191,361-391；run 把 `entry.json` 的時間改成 40 天前，`lookup` 後變成當下，沒有 `lookup` 時 `prune_unused` 刪掉它與變空的 key 資料夾；run `python tools/shared_cache/test_shared_cache.py -k Unit`，41 項 OK，其中 `test_prune_unused_leaves_directories_of_other_uses` 檢查原本就空的 `ghidra_slot/queue/` 不會被刪 | 修改 | 原寫「清空的 key 資料夾一併移除」；補上原本就空的資料夾不動 |
+| 超過一天的暫存資料夾刪除；主線建置底下有不到一天的就留到下次 | repo tools/shared_cache/shared_cache.py:335-344,374-378；run 在一個不保留的 commit 底下放 `.trash-` 資料夾，不到一天時整份留著，改成 40 天前後整份刪除 | 修改 | 原寫只有 `.tmp-` 會讓這一份留下；`.trash-` 也會 |
 | 刪除前先改名，檔案開著時留到下次 | repo tools/shared_cache/shared_cache.py:350-358；run 開著結果檔時 `prune_unused` 與 `prune_mainline` 都沒有刪它，關閉後才刪 | 修改 | 原文只寫在主線建置；其他 namespace 也是同樣的做法 |
 
 ## 刪除
