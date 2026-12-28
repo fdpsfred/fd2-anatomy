@@ -38,5 +38,3 @@ call fd2_slide_panel_step_top_small buf1 10
 call fd2_slide_panel_step_top_small buf1 11
 track fd2_slide_panel_step_top_small arg0:a arg1:v mem:data_fd2_graphics_work_area_ptr+0:4
 ```
-
-結果：兩邊各 12 次呼叫、12 種共同指紋，計數全部相等（合計 6465 條指令，含 `__CHK` 與 `memmove`；字串重複 3996 次）。
