@@ -6,7 +6,7 @@ the same fingerprint must execute the same number of instructions and REP iterat
 
   snap    take the timing snapshots (two states per battle-start save) and check their state
   count   run a spec's driver calls on the snapshots of two or more sides and compare the counts
-  loops   evidence: the BIOS-tick wait loops of the original a function is called in
+  loops   evidence: the wait loops (BIOS tick, DOS time) of the original a function is called in
 
 States: the two battle-start snapshots of tools/emu/battlesnap.py, shared with tools/emu and
 tools/func_io:

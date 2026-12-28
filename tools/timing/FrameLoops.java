@@ -6,7 +6,7 @@
 //                 through a register a constant tick address was copied into in the same
 //                 straight-line run), or that calls INT 21h with AH = 2Ch (DOS get system time,
 //                 what the Watcom CRT's delay() counts)
-//   tick reach    a function that reads the tick or calls (transitively) a function that does
+//   tick reach    a function that reads the tick in a loop or calls (transitively) one that does
 //   loop          a strongly connected component of a function's basic-block graph with a cycle
 //                 (nested loops fall into their outermost component)
 //   frame loop    a loop in which some call reaches the tick, or which reads the tick itself
@@ -19,15 +19,15 @@
 //
 // args: <tick address hex> <out.tsv> <function>[,<function>...]
 // Output TSV (tab-separated):
-//   R reader kind                              a tick reader; kind tick | dostime | tick+dostime
+//   R reader kind wait|read                    a tick reader (kind tick | dostime | tick+dostime); wait: in a loop
 //   L target loopfn lo hi blocks unresolved reach via_target via_tick
 //     loopfn: the function holding the loop; lo..hi: lowest and highest address of its blocks;
 //     unresolved: indirect calls in it Ghidra did not resolve; via_target / via_tick: the
 //     shortest call chain from the loop to the target / to a tick reader ('>'-joined, the loop's
 //     own call site first as callee@site; "self" when the loop itself reads the tick);
 //     reach: direct when some call in the loop reaches the target without entering a function
-//     that owns a frame loop of its own (via_target is then such a chain), else nested (the
-//     target is only reached from inside another frame loop); direct rows come first
+//     that owns a frame loop of its own (via_target is then such a chain), else nested (every
+//     chain enters such a function, not necessarily its loop); direct rows come first
 //   N target callers                           the target is in no frame loop; callers = how
 //                                              many functions call it directly (0: it is only
 //                                              reached by indirect calls, which are not followed)
