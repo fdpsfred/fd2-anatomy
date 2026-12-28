@@ -13,6 +13,7 @@ static (`L$N`)、Ghidra 誤切的 split fragment 與 merger false positive，
 | `extract_obj_bytes.py` | OMF parser：對指定 .obj 抽出每個 function 的 hex bytes + FIXUPP 位置 |
 | `match_callees.py` | 用 callee size + caller `source_obj` heuristic 找 lib candidate（三層 tier 報告） |
 | `verify_pairs.py` | byte-level 比對 (FD2 vs lib，FIXUPP 位置 wildcard)；出 PASS/FAIL 結果 |
+| `test_extract_obj.py` | 兩支 OMF parser 與 `../crt_fid_match/omf_patch_segdef.py` 的測試，讀 Watcom 9.5a 的程式庫 |
 
 ## 典型 session
 
@@ -43,13 +44,10 @@ python tools/program_analysis/crt_callee_match/verify_pairs.py \
 
 ## OMF parser quirks（Watcom Easy OMF-386）
 
-- **SEGDEF**：32-bit segment 由 record type `0x99`（不是 `0x98`）或
-  quirky-detected `0x98` 標示，**不是**靠 ACBP P-bit；P-bit 在 Watcom 不可信
 - **FIXUPP LOCAT field**：byte0 = `1 M LLLL OO`（M=mode bit6,
   location_type=bits5..2, offset hi=bits1..0），byte1 = offset low 8 bit；
   total offset 是 10-bit
-- **Fixup width**：32-bit segment 內 `location_type=1`/`5` 是 4-byte fixup
-  （標準 OMF 是 2-byte）；要從 SEGDEF type/quirky 推得
+- 格式的完整規則（欄位寬度、FIXUPP、區段是不是 32 位元）見 `rebuild_info/link/omf_386.md`
 
 ## 輸入 JSON schema
 

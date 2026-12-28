@@ -103,7 +103,6 @@ commit：cdef6e162
 | WLSYSTEM.LNK | Watcom 9.5a 工具組的檔案，不在 repo |
 | wstub.exe | Watcom 9.5a 工具組的檔案，不在 repo |
 | WSTUB.EXE | Watcom 9.5a 工具組的檔案，不在 repo |
-| GRAPH.LIB | Watcom 9.5a 工具組的程式庫，不在 repo |
 | dos4g.exe | stub 會找的另一個執行檔名稱，遊戲沒有附 |
 
 ## 刪除

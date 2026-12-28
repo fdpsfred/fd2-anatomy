@@ -2,42 +2,23 @@
 that should be wildcarded when comparing against linked binary.
 
 Output: JSON of {obj: {func_name: {offset, size, hex, fixups: [(pos, len)...]}}}
-where pos is offset within the function (0..size) and len is 4 (rel32 or abs32).
+where pos is the offset within the function (0..size) and len the bytes the
+linker rewrites there. The format, Easy OMF-386 ("quirky") included, is in
+rebuild_info/link/omf_386.md. Bytes of LIDATA records are not extracted.
 """
 from __future__ import annotations
 import argparse, json, struct, sys
 from pathlib import Path
 
+from extract_obj_funcs import is_quirky, next_offsets, read_index
 
-def read_index(buf, off):
-    b = buf[off]
-    if b & 0x80:
-        return ((b & 0x7F) << 8) | buf[off + 1], off + 2
-    return b, off + 1
-
-
-def is_quirky(data):
-    off = 0
-    while off + 3 <= len(data):
-        rt = data[off]
-        rl = data[off + 1] | (data[off + 2] << 8)
-        if off + 3 + rl > len(data):
-            return False
-        if rt == 0x98 and rl >= 9 and data[off + 3 + 3] == 0:
-            return True
-        off += 3 + rl
-        if rt in (0x8A, 0x8B):
-            break
-    return False
+# bytes a fixup rewrites, by location type; Easy OMF-386 gives types 5 and 6 another meaning
+WIDTH = {0: 1, 1: 2, 2: 2, 3: 4, 4: 1, 5: 2, 9: 4, 11: 6, 13: 4}
+WIDTH_EASY = {**WIDTH, 5: 4, 6: 6}
 
 
 def parse_obj(data: bytes) -> dict:
     quirky = is_quirky(data)
-    # Watcom 32-bit CLIB3S .obj files use loc_type=1/5 for 32-bit offsets in
-    # USE32 segments (regardless of quirky-ness). We track this per-segment via
-    # the SEGDEF ACBP P-bit (bit0). For simplicity, treat any seg with USE32
-    # attribute as 32-bit-fixup; falls back to standard width if not USE32.
-    seg_use32: dict[int, bool] = {}
     lnames = [""]
     segments = [None]  # 1-based
     pubdefs = []  # list of {name, seg, offset}
@@ -67,10 +48,6 @@ def parse_obj(data: bytes) -> dict:
             i = 0
             acbp = body[i]; i += 1
             A = (acbp >> 5) & 0x7
-            # Watcom Easy OMF-386: 32-bit segments are signaled by record type
-            # 0x99 (SEGDEF32) or by quirky 0x98 in a quirky file. The standard
-            # ACBP P-bit is unreliable here.
-            use32 = (rt == 0x99) or quirky
             if A == 0:
                 i += 3
             seg_len_size = 4 if (rt == 0x99 or quirky) else 2
@@ -88,7 +65,6 @@ def parse_obj(data: bytes) -> dict:
             })
             seg_data[len(segments) - 1] = bytearray(seg_len)
             fixups[len(segments) - 1] = []
-            seg_use32[len(segments) - 1] = use32
 
         elif rt in (0x90, 0x91):  # PUBDEF / PUBDEF32
             i = 0
@@ -135,10 +111,10 @@ def parse_obj(data: bytes) -> dict:
                     # THREAD subrecord — skip
                     flags = first
                     i += 1
-                    method_or_thread = flags & 0x7
+                    method = (flags >> 2) & 0x7
                     is_frame = (flags >> 6) & 1
-                    # Index field follows (1 or 2 bytes)
-                    if method_or_thread <= 3 or (method_or_thread == 4 and is_frame):
+                    # Frame methods 4 and up (location, target) have no index
+                    if not is_frame or method <= 3:
                         _, i = read_index(body, i)
                     continue
                 # FIXUP subrecord. LOCAT field (2 bytes, big-endian):
@@ -151,21 +127,9 @@ def parse_obj(data: bytes) -> dict:
                 data_record_offset = ((first & 0x3) << 8) | body[i + 1]
                 fix_data = body[i + 2]
                 i += 3
-                # location_type: 0=lobyte, 1=offset16, 2=base, 3=ptr16:16, 4=hibyte,
-                #                5=offset16(LE), 6=ptr16:32, 9=offset32, 11=ptr16:32(alt),
-                #                13=offset32(LE)
-                # In Watcom Easy OMF-386 quirky files, location_type 1 / 5 are
-                # actually 32-bit offsets even though the type ID matches the
-                # standard 16-bit OMF encoding (the segment is USE32).
-                base_width = {0: 1, 1: 2, 2: 2, 3: 4, 4: 1, 5: 2, 6: 6, 9: 4, 11: 4, 13: 4}.get(location_type, 4)
-                # For Watcom 32-bit (CLIB3S) files: USE32 segs encode 32-bit
-                # offsets via loc_type=1 / 5 (instead of standard 9 / 13).
-                # Quirky files also do this. Detect via segment's P-bit.
-                last_seg_use32 = seg_use32.get(last_ledata_seg, False) if last_ledata_seg else False
-                if (quirky or last_seg_use32) and location_type in (1, 5):
-                    width = 4
-                else:
-                    width = base_width
+                width = (WIDTH_EASY if quirky else WIDTH).get(location_type)
+                if width is None:
+                    raise ValueError(f"FIXUPP location type {location_type}")
                 # frame method (top 4 bits of fix_data) and target method (bottom 4 bits ish)
                 F = (fix_data >> 7) & 1
                 Frame = (fix_data >> 4) & 7
@@ -180,11 +144,9 @@ def parse_obj(data: bytes) -> dict:
                 # Skip target index if not from thread
                 if not T:
                     _, i = read_index(body, i)
-                # Skip displacement if P=0 (4 bytes for 32-bit, but actually depends)
+                # Skip displacement if P=0
                 if not P:
-                    # In 32-bit OMF (or quirky), displacement is 4 bytes
-                    disp_size = 4 if quirky else 2
-                    i += disp_size
+                    i += 4 if (rt == 0x9D or quirky) else 2
                 # Record fixup position in last LEDATA's segment
                 if last_ledata_seg is not None:
                     abs_off = last_ledata_off + data_record_offset
@@ -210,8 +172,9 @@ def parse_obj(data: bytes) -> dict:
         seg_bytes = bytes(seg_data.get(seg_idx, b""))
         seg_fixups = fixups.get(seg_idx, [])
         sorted_lst = sorted(lst, key=lambda x: x["offset"])
-        for j, p in enumerate(sorted_lst):
-            end = sorted_lst[j + 1]["offset"] if j + 1 < len(sorted_lst) else seg["len"]
+        ends = next_offsets(sorted_lst, seg["len"])
+        for p in sorted_lst:
+            end = ends[p["offset"]]
             sz = end - p["offset"]
             func_bytes = seg_bytes[p["offset"]: end]
             # Filter fixups to those within this function

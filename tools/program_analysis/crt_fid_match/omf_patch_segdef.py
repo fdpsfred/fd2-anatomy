@@ -8,8 +8,10 @@ block name`, EOF) or registers ghost symbols that collide downstream
 
 Fix: change each affected record's type byte to its 32-bit counterpart
 (0x99 / 0x91 / 0xA1 / 0xA3 / 0x9D). Length / offset bytes already in 32-bit
-form are then read correctly. ACBP / fixup-target / segment-USE attributes
-are untouched, so 16-bit segments stay 16-bit semantically.
+form are then read correctly. The one field that is not in 32-bit form is the
+repeat count of an LIDATA block: it is widened from 2 to 4 bytes, and the
+record length with it. ACBP and fixup location types are untouched. The format
+is in rebuild_info/link/omf_386.md.
 
 Detection: a single .obj is "Watcom-quirky" when any 0x98 SEGDEF in it has
 content[3] == 0 (zero where standard 2-byte-length encoding requires
@@ -78,6 +80,19 @@ def is_quirky(data: bytes) -> bool:
     return False
 
 
+def widen_repeats(d: bytes, i: int) -> tuple[bytes, int]:
+    """The LIDATA block at d[i:] with 4-byte repeat counts, and the index after it."""
+    blocks = int.from_bytes(d[i + 2 : i + 4], "little")
+    out = d[i : i + 2] + b"\0\0" + d[i + 2 : i + 4]
+    i += 4
+    if blocks == 0:
+        return out + d[i : i + 1 + d[i]], i + 1 + d[i]
+    for _ in range(blocks):
+        inner, i = widen_repeats(d, i)
+        out += inner
+    return out, i
+
+
 def patch_obj(data: bytes) -> tuple[bytes, dict[int, int]]:
     """Walk OMF records; if file is Watcom-quirky, upgrade all 16-bit-type
     records to their 32-bit counterparts and recompute checksum.
@@ -109,6 +124,17 @@ def patch_obj(data: bytes) -> tuple[bytes, dict[int, int]]:
                     if rt in (REC_MODEND_16, REC_MODEND_32):
                         break
                     continue
+
+            if rt == REC_LIDATA:
+                body = bytes(out[off + 3 : off + rec_total - 1])
+                i = (2 if body[0] & 0x80 else 1) + 4  # segment index, 4-byte offset
+                new = body[:i]
+                while i < len(body):
+                    block, i = widen_repeats(body, i)
+                    new += block
+                out[off + 3 : off + rec_total - 1] = new
+                rec_total = 3 + len(new) + 1
+                out[off + 1 : off + 3] = (len(new) + 1).to_bytes(2, "little")
 
             out[off] = PATCH_PAIRS[rt]
             # OMF checksum: sum of all bytes in the record (incl. type, length,

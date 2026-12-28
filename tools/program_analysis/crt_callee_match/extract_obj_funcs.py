@@ -3,7 +3,8 @@
 For each .obj in --in-dir, dump:
   { obj_name: [ { name, seg, offset, size } ... ] }
 
-Function size = (next PUBDEF offset in same segment, or segment length) - this offset.
+Function size = (next larger PUBDEF offset in the same segment, or segment length) - this offset;
+names at the same offset have the same size.
 """
 from __future__ import annotations
 import argparse, json, struct, sys
@@ -115,9 +116,15 @@ def parse_obj(data: bytes) -> dict:
     return {"lnames": lnames, "segments": segments, "pubdefs": pubdefs}
 
 
+def next_offsets(pubs: list[dict], seg_len: int) -> dict[int, int]:
+    """{offset of a public: the next larger public offset, or the segment's length}."""
+    offs = sorted({p["offset"] for p in pubs})
+    return dict(zip(offs, offs[1:] + [seg_len]))
+
+
 def compute_func_sizes(parsed: dict) -> list[dict]:
-    """For each PUBDEF in a CODE segment, size = next PUBDEF offset in same seg
-    (sorted), or segment length, minus this offset."""
+    """For each PUBDEF in a CODE segment, size = next larger PUBDEF offset in same
+    seg, or segment length, minus this offset."""
     segments = parsed["segments"]
     by_seg: dict[int, list[dict]] = {}
     for p in parsed["pubdefs"]:
@@ -134,8 +141,9 @@ def compute_func_sizes(parsed: dict) -> list[dict]:
         if not is_code:
             continue
         lst_sorted = sorted(lst, key=lambda x: x["offset"])
-        for j, p in enumerate(lst_sorted):
-            end = lst_sorted[j + 1]["offset"] if j + 1 < len(lst_sorted) else seg["len"]
+        ends = next_offsets(lst_sorted, seg["len"])
+        for p in lst_sorted:
+            end = ends[p["offset"]]
             out.append({
                 "name": p["name"],
                 "seg_name": seg["name"],

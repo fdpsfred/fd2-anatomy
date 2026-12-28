@@ -82,4 +82,3 @@ commit：428cceaf3
 | MATH3R.LIB | Watcom 9.5a 附的程式庫檔名，在 repo 之外 |
 | MATH3S.LIB | Watcom 9.5a 附的程式庫檔名，在 repo 之外 |
 | NOEMU387.LIB | Watcom 9.5a 附的程式庫檔名，在 repo 之外 |
-| GRAPH.LIB | Watcom 9.5a 附的程式庫檔名，在 repo 之外 |
