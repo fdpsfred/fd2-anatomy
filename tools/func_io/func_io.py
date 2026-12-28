@@ -94,8 +94,8 @@ class From:
 class CaseSpec:
     name: str
     bufs: dict = field(default_factory=dict)    # index -> ("zero",) / ("empty",) / ("file", path) / ("snap", length, expr)
-    # ("call", fn, [arg]) / ("ani", path, index, buf, fn) / ("bda", address, bytes) /
-    # ("set", global, offset, bytes)
+    # ("call", fn, [arg]) / ("dat", path, index, buf) / ("ani", path, index, buf, fn) /
+    # ("bda", address, bytes) / ("set", global, offset, bytes)
     steps: list = field(default_factory=list)
 
 
@@ -195,7 +195,7 @@ def parse_spec(md: str, where: str) -> Spec:
                     raise ValueError("case NAME (letters, digits, _ . -; unique)")
                 case = CaseSpec(f[1])
                 spec.cases.append(case)
-            elif key in ("buf", "call", "ani", "bda", "set"):
+            elif key in ("buf", "call", "dat", "ani", "bda", "set"):
                 if case is None:
                     raise ValueError("%s outside a case" % key)
                 if key == "buf":
@@ -217,6 +217,10 @@ def parse_spec(md: str, where: str) -> Spec:
                     case.steps.append(("call", f[1], f[2:]))
                 elif key in ("bda", "set"):
                     case.steps.append(T.parse_bytes_step(key, f))
+                elif key == "dat":
+                    if len(f) != 4 or not re.match(r"^buf\d+$", f[3]):
+                        raise ValueError("dat PATH INDEX bufN")
+                    case.steps.append(("dat", f[1], int(f[2], 0), int(f[3][3:])))
                 else:
                     if len(f) != 5 or not re.match(r"^buf\d+$", f[3]):
                         raise ValueError("ani PATH INDEX bufN FUNCTION")
@@ -248,7 +252,7 @@ def parse_spec(md: str, where: str) -> Spec:
             if s[0] == "call":
                 for x in s[2]:
                     used |= {int(t[3:]) for t in x.split("+") if t.startswith("buf")}
-            elif s[0] == "ani":
+            elif s[0] in ("dat", "ani"):
                 used.add(s[3])
         if used - set(c.bufs):
             raise ValueError("%s: case %s uses undeclared buffers %s" % (where, c.name, sorted(used - set(c.bufs))))
@@ -369,6 +373,14 @@ def build_cases(spec: Spec, snap: T.Snap, out_dir: Path, both: bool = False) -> 
                 steps.append(("load", s[1], s[2]))
             elif s[0] == "set":
                 steps.append(s)             # each side has its own address (write_job)
+            elif s[0] == "dat":
+                _, path, index, buf = s
+                data = T.dat_resource(T.shared_cache.repo_file(path), index)
+                if len(data) > BUF_STRIDE:
+                    raise ValueError("case %s: %s resource %d: %d bytes do not fit a buffer"
+                                     % (c.name, path, index, len(data)))
+                if data:
+                    steps.append(("load", buf_addr(buf), data))
             else:
                 _, path, index, buf, f = s
                 for chunks, raw in T.ani_frames(T.shared_cache.repo_file(path), index):

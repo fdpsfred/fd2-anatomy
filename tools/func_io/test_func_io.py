@@ -62,7 +62,7 @@ def proto_side() -> str:
 
 def called(spec: F.Spec) -> set:
     """The functions a spec's cases call."""
-    return {s[1] if s[0] == "call" else s[4] for c in spec.cases for s in c.steps if s[0] not in ("bda", "set")}
+    return {s[1] if s[0] == "call" else s[4] for c in spec.cases for s in c.steps if s[0] in ("call", "ani")}
 
 
 def setUpModule():
@@ -359,6 +359,12 @@ class SpecTest(unittest.TestCase):
             "snapshot range 2\ncase a\nbda 0x4FF 1 2\ncall f 1",   # runs past its end
             "snapshot range 2\ncase a\nbda 0x46C 0x100\ncall f 1", # not a byte
             "snapshot range 2\ncase a\nbda 0x46C 1",               # a case that calls nothing
+            "snapshot range 2\ndat a.dat 0 buf0\ncase a\nbuf 0 empty\ncall f buf0",  # dat outside a case
+            "snapshot range 2\ncase a\nbuf 0 empty\ndat a.dat buf0\ncall f buf0",    # no index
+            "snapshot range 2\ncase a\nbuf 0 empty\ndat a.dat x buf0\ncall f buf0",  # not a number
+            "snapshot range 2\ncase a\nbuf 0 empty\ndat a.dat 0 0\ncall f buf0",     # no buffer
+            "snapshot range 2\ncase a\ndat a.dat 0 buf0\ncall f 1",          # undeclared buffer
+            "snapshot range 2\ncase a\nbuf 0 empty\ndat a.dat 0 buf0",       # a case that calls nothing
             "snapshot range 2\nset data_fd2_x 1\ncase a\ncall f 1",          # set outside a case
             "snapshot range 2\ncase a\nset data_fd2_x\ncall f 1",            # no bytes
             "snapshot range 2\ncase a\nset data_fd2_x 0x100\ncall f 1",      # not a byte
@@ -391,6 +397,21 @@ class SpecTest(unittest.TestCase):
         # the case keeps the name: every side loads the bytes at its own address of the global
         c = F.build_cases(s, None, TEST)[0]
         self.assertEqual(c.steps, [steps[0], ("call", "f", []), steps[2], ("call", "f", [1])])
+
+    def test_dat(self):
+        s = F.parse_spec(spec_text("snapshot range 2\ncase a\nbuf 1 empty\ndat fd2_game_files/FIGANI.DAT 0x3 buf1\n"
+                                   "call f buf1+8\ndat fd2_game_files/FIGANI.DAT 4 buf1\ncall f buf1"), "d")
+        self.assertEqual(s.cases[0].steps, [
+            ("dat", "fd2_game_files/FIGANI.DAT", 3, 1), ("call", "f", ["buf1+8"]),
+            ("dat", "fd2_game_files/FIGANI.DAT", 4, 1), ("call", "f", ["buf1"])])
+        # each resource is the piece of the archive between two entries of its offset table,
+        # loaded where the spec has it
+        d = (T.shared_cache.game_dir() / "FIGANI.DAT").read_bytes()
+        at = struct.unpack_from("<3I", d, 6 + 4 * 3)
+        self.assertLess(at[0], at[1])
+        steps = F.build_cases(s, None, TEST)[0].steps
+        self.assertEqual(steps, [("load", BUF1, d[at[0]:at[1]]), ("call", "f", [BUF1 + 8]),
+                                 ("load", BUF1, d[at[1]:at[2]]), ("call", "f", [BUF1])])
 
     def test_code_span_runs_to_the_end_of_the_last_page(self):
         class Code:

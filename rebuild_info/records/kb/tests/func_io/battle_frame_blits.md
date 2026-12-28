@@ -40,9 +40,10 @@ commit：02ccca234
 | 每個精靈另以這兩個值各跑一次 | repo tools/func_io/func_io.py:344-348；repo tests/func_io/battle_frame_blits.md:25 | 保留 | |
 | 寫入的兩個遊戲全域另外讀出比對；列數每列減 1，結束時是 0 | ghidra 0x4E648, 0x4E650, 0x4E6ED, 0x4E764, 0x4E7EA fd2_rle_blit_sprite；ghidra 0x627B4 data_fd2_graphics_blit_width；ghidra 0x627B6 data_fd2_graphics_blit_row_count；repo tools/func_io/func_io.py:516-535 | 修改 | 補上列數在呼叫結束時的值 |
 
-## L17-21 4:0f2ef6d465a0
+## L17-21 4:3abdf949f5a7
 
-commit：b8245aa7a
+
+commit：61a35d758
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -50,7 +51,7 @@ commit：b8245aa7a
 | 就地轉換讀目的地的 byte 來查表 | ghidra 0x4DD3A-0x4DD40 fd2_tile_blit_24x24_remap | 保留 | |
 | 這兩種命令由 `tile_blit_24x24_remap.md` 涵蓋 | repo tests/func_io/tile_blit_24x24_remap.md；data FDSHAP.DAT[50]+0x455F | 修改 | 新增：圖塊 38 的案例四種命令都有 |
 | `fd2_rle_blit_sprite` 的座標都是 (0, 0)，其他座標由 `rle_blit_sprite.md` 涵蓋 | ghidra 0x1AD81-0x1AD83 fd2_render_terrain_info_hud_panel；ghidra 0x1AEF3-0x1AEF5 fd2_render_signed_modifier_with_icon；src src/gfx/blitspr.c:286；repo tests/func_io/rle_blit_sprite.md | 修改 | 新增：原本沒有寫出沒走到的情形；另一份的案例用 (0, 0x32) 與 (0xA4, 0x9D) |
-| 隔點填色長度都是 1；長度大於 1 的情形，圖塊函式見它自己的規格，精靈函式自己的規格也沒有涵蓋 | ghidra 0x4DF17-0x4DF19 fd2_tile_blit_24x24_passthrough；ghidra 0x4E6BC-0x4E6BE, 0x4E72F-0x4E731, 0x4E7B1-0x4E7B3 fd2_rle_blit_sprite；repo tests/func_io/tile_blit_24x24_passthrough.md；repo tests/func_io/rle_blit_sprite.md；run 自寫腳本解碼這一格的全部串流：圖塊函式有 2 個、精靈函式有 1 個隔點填色，長度都是 1 | 修改 | 原寫兩個函式自己的規格都沒有涵蓋；圖塊函式的規格已加上第 26 章的圖塊 38 |
+| 隔點填色長度都是 1；長度大於 1 的情形，兩個函式各見自己的規格 | ghidra 0x4DF17-0x4DF19 fd2_tile_blit_24x24_passthrough；ghidra 0x4E6BC-0x4E6BE, 0x4E72F-0x4E731, 0x4E7B1-0x4E7B3 fd2_rle_blit_sprite；repo tests/func_io/tile_blit_24x24_passthrough.md；repo tests/func_io/rle_blit_sprite.md；run 自寫腳本解碼這一格的全部串流：圖塊函式有 2 個、精靈函式有 1 個隔點填色，長度都是 1 | 修改 | 新增：原本沒有寫出沒走到的情形 |
 
 ## L23-23 1:c7bac9459a79
 
