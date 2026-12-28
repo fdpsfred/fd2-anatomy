@@ -1,7 +1,7 @@
 """One Ghidra script at a time, across every git worktree: the queue in front of run_ghidra_script.
 
     python tools/ghidra_slot/ghidra_slot.py status
-    python tools/ghidra_slot/ghidra_slot.py waits [--by worktree|tool]
+    python tools/ghidra_slot/ghidra_slot.py waits [--by worktree|tool] [--since TIME]
 
 The running Ghidra executes one script at a time: a script posted while another runs is answered
 only after the other has ended (measured: the 2 s body query of tools/asm_align/ took 157 s behind
@@ -18,14 +18,16 @@ only, and the wait is logged. The slot is a lock file under the shared cache
 system releases it when the holder ends, however it ends. Waiters are served in the order they came:
 each keeps a locked file in ghidra_slot/queue/ named by its arrival time and tries for the slot only
 when no earlier waiter is alive (a file whose lock is free is a dead waiter's, and is removed). A thread that holds the slot may enter it
-again (a tool that posts a second script while holding it); other threads of the process wait.
+again (a tool that posts a second script while holding it); other threads of the process wait, and
+join the queue only when it has left. The slot does not stop a script: one whose tool timed out or was
+killed runs on inside Ghidra, and the next tool's script waits for it there.
 
 Each time the slot is left one row goes to ghidra_slot/waits.tsv: acquired (local time, seconds),
 worktree (the checkout), tool, wait_s (queued), held_s (held), slot (always "ghidra"), pid.
 tools/rewrite_run/run_report.py counts the waits of a run from it.
 
-Scripts an agent runs through the Ghidra MCP do not pass here: they are short, and a tool's script
-behind one waits inside Ghidra for that short time.
+Scripts an agent runs through the Ghidra MCP do not pass here, so only short ones may be run that way:
+a tool's script behind one waits inside Ghidra, within the tool's timeout.
 """
 from __future__ import annotations
 
