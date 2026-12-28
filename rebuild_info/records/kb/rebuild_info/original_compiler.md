@@ -201,12 +201,12 @@ commit：54f0aa113
 | --- | --- | --- | --- |
 | 三類的成因與各數字 | run 以 c7ec6828 的 src/ 建置的目的檔重算，相符；repo tools/compiler_id/micro/enums.c | 保留 |  |
 
-## L167-169 3:37ad448f53bf
+## L167-169 3:7c21bf8cd873
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 189 個有 WPP386 的特徵、0 個有 WCC386 的；最長的一段 29 個 | run 以 c7ec6828 的 src/ 建置的目的檔重算，依位址排列後相符，範圍 0x34E90 起 2650 byte | 保留 |  |
-| 這一段兩個編譯器的輸出大多相同 | ghidra 0x34E90 fd2_chapter_event_handler_0d__ch15_dialog_with_state；run 比較兩個編譯器的目的檔：不同的函式各差 3 到 9 條 | 修改 | 原寫這些函式「都是只有函式呼叫」、兩個編譯器的輸出相同；其實也有比較與計算，而且有幾個函式兩邊差 3 到 9 條指令 |
+| 這一段兩個編譯器的輸出大多相同 | ghidra 0x34E90 fd2_chapter_event_handler_0d__ch15_dialog_with_state；run 比較兩個編譯器的目的檔：不同的函式各差 3 到 9 條；run `python tools/compiler_id/survey.py --runs`，這一段沒有任何一邊的特徵 | 修改 | 原寫這些函式「都是只有函式呼叫」、兩個編譯器的輸出相同；其實也有比較與計算，而且有幾個函式兩邊差 3 到 9 條指令。無從分辨的理由是原版這一段沒有任何一個編譯器獨有的特徵 |
 
 ## L173-177 5:3ac3b9595bed
 
@@ -633,7 +633,7 @@ commit：54f0aa113
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 上表由 `units.py clusters` 列出 | run `python tools/compiler_id/units.py clusters`，各段的範圍與處數、228 個函式、時序敏感 34 個都與本文相同；repo tools/compiler_id/units.py | 保留 |  |
+| 上表由 `units.py clusters` 列出 | run `python tools/compiler_id/units.py clusters`，各段的範圍與處數、228 個函式、時序敏感 35 個都與本文相同；repo tools/compiler_id/units.py | 保留 |  |
 | 沒有填充 byte 不能當依據 | run 檢查 0x10010～0x360FE，每個 byte 都屬於某個函式；run 讀 64 個目的檔，_TEXT 都是 byte 對齊 | 修改 | 原來把沒有填充列為依據；分開編譯的重建版同樣沒有填充 |
 | 合成一個編譯單位的實測 | run `python tools/compiler_id/units.py probe rsrc/rsrc.c spell/spellcin.c fd2_play_rising_pre_cast_effect`，exit 0：單獨 85 條、合併 79 條、原版 79 條，合併與原版都以 JMP 結束；ghidra 0x219A8 fd2_play_rising_pre_cast_effect | 保留 |  |
 
@@ -643,11 +643,11 @@ commit：54f0aa113
 | --- | --- | --- | --- |
 | 標示下列影響 | repo tools/compiler_id/units.py | 保留 |  |
 
-## L535-536 2:5201d6d1743e
+## L535-536 2:25688d271388
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 走步函式照樣合併；34 個時序敏感函式 | src src/anim/aniwalk.c:79-149 fd2_walk_step_down；run 用腳本重算，34 個；repo tools/compiler_id/units.py | 保留 |  |
+| 走步函式照樣合併；35 個時序敏感函式 | src src/anim/aniwalk.c:79-149 fd2_walk_step_down；run `python tools/compiler_id/units.py clusters`，35 個；repo rebuild_info/records/functions/fd2_blit_scaled_tile_map_view.md | 修改 | 原寫 34 個；fd2_blit_scaled_tile_map_view 判定為時序敏感函式，加上它是 35 個 |
 | 以紀錄排除那一條 JMP | repo tools/timing/exceptions.md | 改成連結 | 原來是純文字路徑 |
 
 ## L540-540 1:af60aa2f454a
@@ -711,7 +711,7 @@ commit：54f0aa113
 | --- | --- | --- | --- |
 | 五個小型測試與指令 | run `python tools/compiler_id/micro.py compare --show --no-build`，印出每個函式的指令；repo tools/compiler_id/micro.py | 保留 |  |
 
-## L571-588 18:d8ff9603a2b9
+## L571-588 18:682375d69a51
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -725,7 +725,7 @@ commit：54f0aa113
 | 第 580 行：`TEST byte [mem], imm` | repo tools/compiler_id/micro/enums.c；run `python tools/compiler_id/micro.py enums --show --no-build`，指令相符 | 保留 |  |
 | 第 581 行：`MOV AL, [mem]`／`AND AL, imm`／`CMP AL, imm` | repo tools/compiler_id/micro/compare.c；run `python tools/compiler_id/micro.py compare --show --no-build`，指令相符 | 保留 |  |
 | 第 582 行：`MOV AL, [mem]`／`AND AL, imm`（之後才擴展） | repo tools/compiler_id/micro/compare.c；run `python tools/compiler_id/micro.py compare --show --no-build`，指令相符 | 保留 |  |
-| 第 583 行：`MOV EAX, imm`（兩個值擇一） | repo tools/compiler_id/micro/enums.c；run `python tools/compiler_id/micro.py enums --show --no-build`，指令相符 | 保留 |  |
+| 第 583 行：`MOV EAX, imm`（兩個值擇一） | repo tools/compiler_id/micro/enums.c；run `python tools/compiler_id/micro.py enums --show --no-build`：val_enum 是 MOV AL、CBW、CWDE，val_word 是 MOV EAX、CWDE，val_wide 與字面常數相同 | 修改 | 原寫 enum 常數不轉型就會多出擴展的指令；佔四個位元組的 enum 與字面常數編出的指令相同 |
 | 第 584 行：`CMP r/m32, imm` 後接無號的條件跳躍（`JA`、`JAE`、`JB`、`JBE`） | repo tools/compiler_id/micro/enums.c；run `python tools/compiler_id/micro.py enums --show --no-build`，指令相符 | 保留 |  |
 | 第 585 行：`CMP r/m32, N`／`JGE`（或 `JL`） | repo tools/compiler_id/micro/arith.c；run `python tools/compiler_id/micro.py arith --show --no-build`，指令相符 | 保留 |  |
 | 第 586 行：迴圈先跳到測試、遞增排在測試之前、本體之後無條件跳回遞增（「證據」第二項的排列） | repo tools/compiler_id/micro/loops.c；run `python tools/compiler_id/micro.py loops --show --no-build`，指令相符 | 保留 |  |
@@ -848,11 +848,12 @@ commit：54f0aa113
 | --- | --- | --- | --- |
 | 上面的對照表不適用 | repo tools/fd2_build/build_fd2.py | 保留 |  |
 
-## L673-684 12:6ea5020c8203
+## L673-684 12:8afd22441a9f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 比較、遮罩、enum、迴圈、字串 | run `python tools/compiler_id/micro.py compare --show --no-build` 與 enums、loops、strings，相符 | 保留 |  |
+| 比較、遮罩、enum、字串 | run `python tools/compiler_id/micro.py compare --show --no-build` 與 enums、strings，相符 | 保留 |  |
+| for 迴圈的排列 | repo tools/compiler_id/micro/loops.c；run `python tools/compiler_id/micro.py loops --show --no-build`：WCC386 的 for_no_cond 是頂端測試、以 JMP 跳回，其餘寫了條件的 for 是底部測試 | 修改 | 原寫 for 迴圈一律底部測試；沒有寫條件、本體以 break 開頭的不是 |
 | const 與初值的位置 | run 讀 flat 模型的 model.c 目的檔與 DLLLOAD.OBJ，在 _TEXT | 保留 |  |
 | sqrt、sin、cos 呼叫 IF@D* | repo tools/compiler_id/micro/mathi.c；repo rebuild_info/equivalence/rules.md | 保留 |  |
 | 未初始化全域的順序與區塊中間的宣告 | repo rebuild_info/equivalence/rules.md；repo rebuild_info/build_test/toolchain_quirks.md | 改成連結 | 原來是純文字路徑 |
