@@ -1,18 +1,25 @@
 """Generate STKDIAG.OBJ -- diagnostic replacement for CLIB3S's stk module.
 
-Defines __CHK / __GRO / __STK / __STKOVERFLOW with the same semantics as
-CLIB3S(stk), except the overflow path first prints
+Defines __CHK / __GRO / __STK / __STKOVERFLOW with the same check as
+CLIB3S(stk), except that the overflow path prints
   PROBE=xxxxxxxx ESP=xxxxxxxx
-(xxxxxxxx = return address into the probed function's prologue, i.e.
-function_start+10, and the ESP at check time) before the standard
-"Stack Overflow!" message and exit(1).  Linking this obj as a `file`
-before the CRT libraries shadows CLIB3S(stk) entirely.
+in front of the "Stack Overflow!" message and exits with code 1.  PROBE is the
+return address into the probed function's prologue (PUSH imm32 / CALL __CHK),
+i.e. function start + 10; ESP is taken in __STKOVERFLOW.  Both are run-time
+addresses: they differ from the wlink map by the place DOS/4GW loads the
+object at.  Linking this obj as a `file` before the CRT libraries shadows
+CLIB3S(stk) entirely.
 
-The SS-escape of the CLIB checker is dropped: in the DOS/4GW flat model the
-app / AIL-ISR SS selector is identical, so the escape can never fire in FD2;
-behavior on the abort path is unchanged, we only add the PROBE print.
+Differences from CLIB3S(stk):
+  - __STK there returns without an error when SS is not the SS of program
+    start.  That test is left out: the main stack and the private stack the AIL
+    timer interrupt switches to have the same SS, and no probed function
+    runs on any other stack.
+  - the message goes to handle 2, not to a newly opened CON, and the program
+    ends with INT 21h AH=4Ch without calling __FiniRtns.
 
-Output: workspace/fd2_build/exe/out/obj/STKDIAG.OBJ
+Output: workspace/fd2_build/exe/out/obj/STKDIAG.OBJ (the folder must exist;
+a build deletes the .obj files in it)
 """
 import sys
 from pathlib import Path
