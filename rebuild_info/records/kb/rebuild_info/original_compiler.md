@@ -629,11 +629,11 @@ commit：54f0aa113
 | --- | --- | --- | --- |
 | 十段的範圍與處數 | run 用腳本重算，總和 304；ghidra 0x10056；ghidra 0x360D3；ghidra 0x360DD-0x360FD；ghidra 0x4E1A4-0x4E39C | 修改 | 原來只有 0x10056～0x360D3 一段與後面兩小段 |
 
-## L529-531 3:587278af1350
+## L529-531 3:282b48f33157
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 工具印出的數字含尾端呼叫 | run `python tools/compiler_id/units.py clusters`，303 處、233 個函式；repo tools/compiler_id/units.py | 修改 | 補上工具與本文數字不同的原因 |
+| 上表由 `units.py clusters` 列出 | run `python tools/compiler_id/units.py clusters`，各段的範圍與處數、228 個函式、時序敏感 34 個都與本文相同；repo tools/compiler_id/units.py | 保留 |  |
 | 沒有填充 byte 不能當依據 | run 檢查 0x10010～0x360FE，每個 byte 都屬於某個函式；run 讀 64 個目的檔，_TEXT 都是 byte 對齊 | 修改 | 原來把沒有填充列為依據；分開編譯的重建版同樣沒有填充 |
 | 合成一個編譯單位的實測 | commit 5d269dd3b；ghidra 0x219A8 fd2_play_rising_pre_cast_effect；run 原版這個函式是 79 條、以 JMP 結束 | 保留 |  |
 

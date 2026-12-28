@@ -526,7 +526,7 @@ WCC386 是 30550 → 32566、WPP386 是 26927 → 29098；呼叫者整體變遠�
 | `0x360DD`～`0x360FD` | 4 |
 | `0x4E1A4`～`0x4E39C`（手寫組語） | 2 |
 
-- `python tools/compiler_id/units.py clusters` 列出這些跳躍，但它把尾端呼叫也算進去，所以會把前八段印成一段（`0x10056`～`0x360D3`、303 處）、函式數印成 233。
+- 上表由 `python tools/compiler_id/units.py clusters` 列出。
 - 函式之間沒有填充 byte，但這不能當依據：重建版各目的檔的程式碼段也是 byte 對齊，分開編譯同樣沒有填充。
 - 實測（`python tools/compiler_id/units.py probe rsrc/rsrc.c spell/spellcin.c fd2_play_rising_pre_cast_effect`）：`spellcin.c` 單獨編譯時這個函式是 85 條指令、以自己的結尾結束；排在 `rsrc.c` 之後合成一個編譯單位編譯時是 79 條、以一條 `JMP` 結束，與原版的條數和結尾相同。
 

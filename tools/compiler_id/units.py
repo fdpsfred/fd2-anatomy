@@ -9,7 +9,8 @@ to; the linker does not rewrite code). So two functions that share an epilogue w
 together.
 
 clusters: every direct jump of a game function of the original (ghidra_snapshot/functions.txt) to
-a place outside its own body and inside the code, and every function that runs on into the next
+a place outside its own body and inside the code other than the entry of a function that opens with
+the stack probe (a call in tail position), and every function that runs on into the next
 one without RET or JMP; the address spans of these ties, merged where they overlap, are the
 stretches of code that were one unit. Prints the stretches, the number of functions that leave
 their own body, how many of those the judge records call timing sensitive
@@ -42,7 +43,9 @@ WORK = cid.WORK / "units"
 def ties(orig: cid.Original) -> dict:
     """{function: [(address of the jump or of the function's end, target)]} for the game functions
     whose control flow leaves their own code by a direct jump or by running on. A jump between
-    two stretches of one function (a loop laid out away from its entry) does not leave it."""
+    two stretches of one function (a loop laid out away from its entry) does not leave it, and a
+    jump to the entry of a function that opens with the stack probe is a call in tail position, which
+    needs no common unit (the entry has a symbol)."""
     code_lo = min(a for a, _ in orig.funcs.values())
     code_hi = max(a + s for a, s in orig.funcs.values())
     exit_at = orig.funcs.get("exit", (None,))[0]
@@ -53,7 +56,8 @@ def ties(orig: cid.Original) -> dict:
         for i in ins:
             if i.mnemonic.startswith("j") and i.operands and i.operands[0].type == cid.x86.X86_OP_IMM:
                 t = i.operands[0].imm
-                if not orig.holds(name, t) and code_lo <= t < code_hi and t != exit_at:
+                if (not orig.holds(name, t) and code_lo <= t < code_hi and t != exit_at
+                        and not orig.opens_with_probe(t)):
                     out.setdefault(name, []).append((i.address, t))
         first = [i for i in ins if a <= i.address < a + sz]
         if first and first[-1].mnemonic not in ("ret", "retf", "jmp", "iretd"):

@@ -833,8 +833,8 @@ class JumpsAndUnits(unittest.TestCase):
 
     def test_ties_of_the_original(self):
         """Read from the original again, by hand: a function the judge's shared-epilogue record names leaves
-        its body by the JMP recorded there; every tie starts inside its function and ends outside it; the
-        game's C code is tied into one stretch that ends before the separately compiled DLLLOAD.C module."""
+        its body by the JMP recorded there; every tie starts inside its function and ends outside it; no
+        stretch reaches into the separately compiled DLLLOAD.C module."""
         orig = cid.Original()
         found = units.ties(orig)
         self.assertIn((0x1D518, 0x1A80A), found["fd2_stop_and_free_spell_sfx_bank"])
@@ -849,12 +849,16 @@ class JumpsAndUnits(unittest.TestCase):
         # is not a tie (E9 at 0x205D5 and at 0x1F88F, read in test_original_stretches_...)
         for name in ("fd2_check_battle_end_condition", "fd2_play_palette_fade_to_black"):
             self.assertNotIn(name, found)
+        # a JMP to the entry of a function that opens with the stack probe is a call in tail position
+        # (read by hand: E9 at these addresses, 68 .. E8 at the target), which any object file can make
+        jumps = {at for v in found.values() for at, t in v if at != t}
+        for at in (0x22AEF, 0x33AA9, 0x34CAE, 0x354D8, 0x35D03):
+            self.assertNotIn(at, jumps)
         cl = units.clusters(found)
         dll = orig.funcs["DLL_read"][0]
         big = max(cl, key=lambda c: c[2])
-        self.assertGreater(big[2], 250)
         self.assertLess(big[0], 0x10100)
-        self.assertTrue(dll - 0x100 < big[1] < dll)
+        self.assertLess(big[1], 0x33AA9)
         self.assertTrue(all(e < dll or s > dll for s, e, _ in cl))
 
 

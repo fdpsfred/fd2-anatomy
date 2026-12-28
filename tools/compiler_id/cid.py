@@ -162,11 +162,11 @@ class Original:
             if last is None or last.address + last.size != a + sz or last.mnemonic in ("ret", "retf", "jmp", "iretd"):
                 return a, sz
             nxt = by_addr.get(a + sz)
-            if nxt is None or self._opens_with_probe(a + sz):
+            if nxt is None or self.opens_with_probe(a + sz):
                 return a, sz
             sz += self._piece(nxt)[1]
 
-    def _opens_with_probe(self, a: int) -> bool:
+    def opens_with_probe(self, a: int) -> bool:
         """Whether PUSH n / CALL __CHK is at address a."""
         i = list(MD.disasm(bytes(self.img.img[a:a + 10]), a, 2))
         return (len(i) == 2 and i[0].mnemonic == "push" and i[0].operands[0].type == x86.X86_OP_IMM
