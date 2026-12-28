@@ -96,6 +96,11 @@ void fd2_tick_walk_step_footstep_sfx(uint32 walking_char_idx)
  * 20 ms. num_frames <= 0 only redraws the frame (signed loop test at
  * 0x24BD7).
  *
+ * When the view is at the bottom edge of the map the extra row lies
+ * outside the map: fd2_composite_battle_tile_map does not check for that
+ * (0x12199-0x121B3) and draws the memory after the tile map as tiles.
+ * This can happen in fd2_chapter_29_end.
+ *
  * Callers (chapter event scripts only):
  *   fd2_chapter_23_end  -- 2 calls
  *   fd2_chapter_25_init -- 4 calls
