@@ -41,7 +41,7 @@
 - `labels.tsv`：`fixup` 是 `yes` 時，標籤的位址恰好是一筆 LE fixup 的位置。Ghidra 臨時合成的動態名稱不列。
 - `refs.tsv`：
   - `from_unit` 是來源所在的指令或資料項目的起點；`from_site` 是 `yes` 時，來源位址恰好是 fixup 的位置。
-  - `fixup` 是 `yes` 時，來源的指令或資料項目內有一筆 fixup，存的值等於目標位址。這就是「有 fixup 支持」，規則與 [`tools/coverage/`](../coverage/_index.md) 相同。
+  - `fixup` 是 `yes` 時，來源的指令或資料項目內有一筆 fixup，存的值等於目標位址。這就是「有 fixup 支持」，規則與 [`tools/coverage/`](../coverage/rules.md#名詞) 相同。
   - `to_symbol` 是 Ghidra 在目標顯示的主要符號，`to_dynamic` 是 `yes` 時它是 `DAT_` 這類動態名稱。
 - `fixups.tsv`：`site` 是 fixup 的位置，`stored` 是那裡存的 dword，`where` 是 `site` 的位置，`twhere` 是把 `stored` 當成預設空間位址時的位置。
 
@@ -50,6 +50,6 @@
 | 編號 | 檢查 |
 | --- | --- |
 | 1 | `tools/evidence/` 與全集通過自己的檢查 |
-| 2 | 資料項目互不重疊，每個都整個落在一個記憶體區塊內；每個標籤與每筆 fixup 的位置欄與資料項目、記憶體區塊相符（不檢查 `code` 與 `insn` 的區別） |
+| 2 | 資料項目互不重疊，每個都整個落在一個記憶體區塊內；每個標籤與每筆 fixup 的 `where`、`item`、`ioff` 與資料項目、記憶體區塊相符（不檢查 `code`、`insn`、`undef` 三者的區別，也不檢查 `twhere`） |
 | 3 | 對遊戲指令的每筆直接位址存取，`DataFacts.java` 與 `tools/evidence/` 看到的已定義資料項目（起點、長度、型別、主要符號）相同，而且該位址上的標籤 `tools/evidence/` 都有列出 |
 | 4 | 每筆指向 overlay 空間的引用都從 LE fixup 的位置出發 |

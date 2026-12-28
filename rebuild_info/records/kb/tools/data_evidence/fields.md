@@ -23,12 +23,14 @@ commit：093b98526
 
 ## L19-21 3:3db59c989e92
 
+commit：8544f2d5c
+
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| ref 只列目標在預設空間而且不是指令起點的；引用種類 | repo tools/data_evidence/data_evidence.py:316-323；repo tools/data_evidence/DataFacts.java:128-133；run `python tools/data_evidence/data_evidence.py --out workspace/data_evidence_kb47`，dir 有 READ、WRITE、READ_WRITE、DATA、PARAM | 修改 | 原來沒寫目標不是指令起點，也沒列引用種類 |
+| ref 只列目標在預設空間而且不是指令起點的；引用種類 | repo tools/data_evidence/data_evidence.py:317-324；repo tools/data_evidence/DataFacts.java:128-133；run `python tools/data_evidence/data_evidence.py --out workspace/data_evidence_kb47`，dir 有 READ、WRITE、READ_WRITE、DATA、PARAM | 修改 | 原來沒寫目標不是指令起點，也沒列引用種類 |
 | 目標可以在 BIOS 資料區 | run `python tools/data_evidence/data_evidence.py --out workspace/data_evidence_kb47`，58 列目標是 0x41A、0x41C、0x46C，位置都是 unmapped | 修改 | 新增；看到不在區塊內的位址時需要知道原因 |
 | AIL_internal_set_USE16_ISR_inner 寫入指令中段 | ghidra 0x3EC9A, 0x3ECA2, 0x3ECAB, 0x3EAAD；run 唯讀 Ghidra 腳本查 0x3EAAF，在 0x3EAAD 的 MOV AX,0x9999 中段 | 修改 | 新增；說明為什麼 items.tsv 有指令中段的位址 |
-| 沒有靜態位址項的形式不在 register 列 | repo tools/data_evidence/data_evidence.py:287-297；repo tools/evidence/evidence.py:129-146；run `python tools/data_evidence/data_evidence.py --out workspace/data_evidence_kb47`，LOAD／STORE 2985 筆中 699 筆 TOP、286 筆有 A 項 | 修改 | 新增；避免把沒有 register 列當成沒有經指標的存取 |
+| 沒有靜態位址項的形式不在 register 列 | repo tools/data_evidence/data_evidence.py:288-298；repo tools/evidence/evidence.py:129-146；run `python tools/data_evidence/data_evidence.py --out workspace/data_evidence_kb47`，LOAD／STORE 2985 筆中 558 筆 TOP、302 筆有 A 項 | 修改 | 新增；避免把沒有 register 列當成沒有經指標的存取 |
 
 ## L23-23 1:c7acde893e7c
 
@@ -53,21 +55,21 @@ commit：093b98526
 | .image 是原始檔案映像，在 overlay 空間 | ghidra 0x10034；run 從 Ghidra 讀 .image 全部 346650 bytes 與 fd2_game_files/FD2.LE 比較，完全相同 | 保留 |  |
 | 指向 .image 的引用從指令中段的 fixup 出發，不列入存取 | repo tools/data_evidence/data_evidence.py:317-319,331-335；run `python tools/data_evidence/data_evidence.py --out workspace/data_evidence_kb47`，6240 筆的來源都是指令中段的 fixup 位置 | 保留 |  |
 
-## L39-46 8:287ba807c904
+## L39-46 8:df0051a4e3db
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 位置欄的五種值 | repo tools/data_evidence/DataFacts.java:184-193 | 修改 | 原來 to_where、twhere 的值沒有明說，合成一條 |
 | items.tsv 的 name、func | repo tools/data_evidence/DataFacts.java:92-97 | 保留 |  |
 | labels.tsv 的 fixup；動態名稱不列 | repo tools/data_evidence/DataFacts.java:102-112,195-200 | 修改 | 補上動態名稱不列 |
-| refs.tsv 的 from_unit、from_site、fixup、to_symbol、to_dynamic；規則與 tools/coverage/ 相同 | repo tools/data_evidence/DataFacts.java:121-141,202-214；repo tools/coverage/CoverageFacts.java；repo tools/coverage/_index.md:28 | 保留 |  |
+| refs.tsv 的 from_unit、from_site、fixup、to_symbol、to_dynamic；規則與 tools/coverage/ 相同 | repo tools/data_evidence/DataFacts.java:121-141,202-214；repo tools/coverage/CoverageFacts.java:226-237 | 修改 | 說法不變，連結改到寫有這項規則的一節 |
 | fixups.tsv 的欄 | repo tools/data_evidence/DataFacts.java:147-164；run 以 tools/coverage/test_coverage.py 的 parse_le 解 fd2_game_files/FD2.LE，fixup 的位置與值和 fixups.tsv 完全相同 | 保留 |  |
 
-## L50-55 6:c3253f94776a
+## L50-55 6:849560ae0fa6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 檢查 1 | repo tools/data_evidence/data_evidence.py:248 | 保留 |  |
-| 檢查 2；不檢查 code 與 insn 的區別 | repo tools/data_evidence/data_evidence.py:207-235 | 修改 | 補上 code／insn 不在檢查內：程式只看項目與區塊 |
+| 檢查 2；不檢查 code、insn、undef 的區別與 twhere | repo tools/data_evidence/data_evidence.py:207-235 | 修改 | 補上沒有檢查的部分：程式只看位址在不在項目與區塊內，這三種值用同一個條件；fixup 只核對 site 的位置 |
 | 檢查 3 | repo tools/data_evidence/data_evidence.py:266-283 | 修改 | 標籤原寫成兩邊一致；程式只要求 DataFacts.java 的標籤 tools/evidence/ 都有（後者還會列函式名稱） |
 | 檢查 4 | repo tools/data_evidence/data_evidence.py:331-335 | 保留 |  |

@@ -23,7 +23,7 @@ commit：38af413bb
 | 流程分成跳躍、呼叫與落入 | repo tools/coverage/CoverageFacts.java:165-191 | 修改 | 新增；後面各節用到這個詞 |
 | 種類依 Ghidra 的流程型態，設成 `CALL_RETURN` 的 `JMP` 算呼叫 | repo tools/coverage/CoverageFacts.java:171-172；run Ghidra script 讀 0x10060 與 0x215F6：指令本身的型態是 UNCONDITIONAL_JUMP，override 是 CALL_RETURN，`getFlowType()` 是 CALL_TERMINATOR、`isCall()` 為 true；run `python tools/coverage/coverage.py --out DIR`，flows.tsv 中這類 `JMP` 的 kind 是 CALL | 修改 | 新增；只看指令會以為 `JMP` 都算跳躍 |
 
-## L15-25 10:013865868b0f
+## L15-25 10:70eccee158f0
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -33,10 +33,10 @@ commit：38af413bb
 | 第 3 項：遊戲函式本體只有指令 | repo tools/coverage/coverage.py:160-165；repo tools/coverage/CoverageFacts.java:150-156 | 保留 | |
 | 第 4 項：跳出與進入遊戲函式的流程都落在函式內的指令起點 | repo tools/coverage/coverage.py:167-177；repo tools/coverage/CoverageFacts.java:168-192 | 修改 | 原寫「從別處進入」；這一項只看來源在函式內的流程，來源不在函式內的由第 6 項檢查 |
 | 第 5 項：遊戲函式的計算跳躍都有已知目標 | repo tools/coverage/coverage.py:170-174 | 保留 | |
-| 第 6 項：不指向函式以外的指令或未定義 byte；從函式以外進入遊戲函式時要落在指令起點 | repo tools/coverage/coverage.py:57,179-190 | 修改 | 意思不變；原寫「只能進入遊戲函式的指令起點」，會讀成不准進入非遊戲函式 |
+| 第 6 項：不指向程式碼物件中、函式以外的指令或未定義 byte；從函式以外進入遊戲函式時要落在指令起點 | repo tools/coverage/coverage.py:57,179-190；repo tools/coverage/CoverageFacts.java:209-260 | 修改 | 補上「程式碼物件中」：事實檔只收目標在程式碼物件內的參考與 fixup，指向資料的不檢查。後半意思不變；原寫「只能進入遊戲函式的指令起點」，會讀成不准進入非遊戲函式 |
 | 第 7 項：指向遊戲函式內的 fixup 都指向指令起點 | repo tools/coverage/coverage.py:191-194 | 保留 | |
 
-## L29-38 9:705cb25c7b96
+## L29-38 9:a0cf3965e005
 
 commit：38af413bb
 
@@ -45,7 +45,7 @@ commit：38af413bb
 | 開頭是計數，結尾是流程與 fixup 的分類計數和檢查結果 | repo tools/coverage/coverage.py:203-219,293-316；run `python tools/coverage/coverage.py --out DIR`，報告的順序相同 | 修改 | 補上開頭的函式、指令與 code unit 計數 |
 | 不屬於任何函式的每一段範圍與指向它的流程、參考、fixup | repo tools/coverage/coverage.py:221-239 | 保留 | |
 | 非遊戲函式本體內的資料與未定義 byte，依函式計數 | repo tools/coverage/coverage.py:241-248 | 修改 | 補上只列計數 |
-| 沒有已知目標的計算呼叫；指向函式以外的指令或未定義 byte 的 fixup | repo tools/coverage/coverage.py:250-261 | 保留 | |
+| 沒有已知目標的計算呼叫；指向程式碼物件中、函式以外的指令或未定義 byte 的 fixup | repo tools/coverage/coverage.py:250-261；repo tools/coverage/CoverageFacts.java:246-260 | 修改 | 補上「程式碼物件中」；fixups.tsv 只收這種目標 |
 | 指向遊戲函式中段的非流程參考 | repo tools/coverage/coverage.py:263-268 | 保留 | |
 | 遊戲函式中指向程式碼物件、沒有 fixup 支持的參考 | repo tools/coverage/coverage.py:270-277 | 修改 | 補上「指向程式碼物件」；refs.tsv 只收這種參考 |
 | 遊戲函式進入非遊戲程式碼的流程，呼叫入口除外；指向遊戲函式中段的 fixup | repo tools/coverage/coverage.py:279-291 | 修改 | 原寫「跳進」；落入也包含在內 |

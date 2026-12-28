@@ -1,6 +1,6 @@
 # cut_content 的用法
 
-`survey.py`、`clue_list.py`（`passed-over` 除外）與 `entries.py` 需要 Ghidra 開著 FD2.LE（127.0.0.1:8089），只讀取，不改 Ghidra。`media.py` 只讀遊戲檔。參數寫錯時，四支工具都以結束碼 2 結束。
+`survey.py`、`clue_list.py`（`passed-over` 除外）與 `entries.py` 需要 Ghidra 開著 FD2.LE（127.0.0.1:8089），只讀取，不改 Ghidra。`media.py` 不需要 Ghidra。參數寫錯時，四支工具都以結束碼 2 結束。
 
 ## survey.py：資料面的線索
 

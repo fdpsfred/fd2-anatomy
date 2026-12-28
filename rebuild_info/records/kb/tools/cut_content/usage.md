@@ -3,12 +3,12 @@
 判斷者：agent
 commit：f76f56e0c
 
-## L3-3 1:4bc6ef7726a8
+## L3-3 1:6fda746b76cd
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 需要 Ghidra 的指令；passed-over 不需要；只讀取 | repo tools/cut_content/clue_list.py:305-312；repo tools/cut_content/program.py:46-54；repo tools/kb_rollcall/facts.py:55-66 | 修改 | 新檔，內容由 _index.md 搬來，以下「原寫」指搬移前的文字。原寫「不改 Ghidra 與知識庫」只適用於 survey.py，而且沒有寫 passed-over 不需要 Ghidra |
-| media.py 只讀遊戲檔 | repo tools/cut_content/media.py:40-48,158-164；run `python tools/cut_content/media.py check`，exit 0 | 保留 | |
+| media.py 不需要 Ghidra | repo tools/cut_content/media.py:30-48,65-66,158-164,183-196；run `python tools/cut_content/media.py check`，exit 0 | 保留 | |
 | 參數寫錯時結束碼 2 | repo tools/cut_content/survey.py:365-366；repo tools/cut_content/entries.py:165-166；repo tools/cut_content/media.py:242-243；run 四支各給一個不存在的名稱或指令，都是 exit 2 | 修改 | 原來沒有寫 |
 
 ## L7-14 6:435e986ea748
