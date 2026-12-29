@@ -263,7 +263,10 @@ class RollCall(Case):
                 ("src src/field/chinit.c:210-240 fd2_chapter_04_init", "不在 fd2_chapter_04_init 之內；.* 331-346"), ("ghidra 0x5A000", "沒有這個位址範圍"),
                 ("ghidra 0x10C50 fd2_main_menu_dispatcher", "不在 fd2_main_menu_dispatcher 之內"),
                 ("ghidra /fd2/none", "沒有型別"), ("data NONE.DAT+0x1", "沒有 NONE.DAT"), ("data FDTXT.DAT+0xFFFFFFF", "超出範圍"),
-                ("data FDTXT.DAT[34]", "只有 34 筆"), ("repo tools/none.py", "不存在"), ("commit 0000000", "沒有 commit"),
+                ("data FDTXT.DAT[34]", "只有 34 筆"), ("repo tools/none.py", "不存在"),
+                ("repo tools/kb_overhaul/rebase_row_addr.py；repo tools/program_analysis/function_audit/；"
+                 "repo tools/kb_overhaul/rebase_row_addr.py:1-3", None),     # deleted: looked up in the git history
+                ("repo tools/kb_overhaul/rebase_row_addr.py:1-9999", "行，沒有"), ("commit 0000000", "沒有 commit"),
                 ("compare 沒有", "紀錄沒有"), ("infer 沒有直接證據", "明確標成「推論」"), ("run", "沒有寫位置或內容")):
             with self.subTest(evidence=ev):
                 self.write_record()

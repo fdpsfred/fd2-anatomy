@@ -80,8 +80,11 @@ def check_evidence(kind: str, where: str, commit: str, facts: Facts, rules: dict
         if path.startswith(("legacy/", "workspace/")):
             return f"不能以 {path} 當證據"
         if not spans:
-            return None if path in facts.files or path.rstrip("/") in facts.dirs else f"證據的檔案不存在：{path}"
+            return None if (path in facts.files or path.rstrip("/") in facts.dirs
+                            or facts.deleted_since(path)) else f"證據的檔案不存在：{path}"
         text = facts.at_commit(commit, path)
+        if text is None and kind == "repo" and (last := facts.deleted_since(path)):
+            text = facts.at_commit(last, path)
         if text is None:
             return f"{commit} 沒有 {path}"
         n = len(text.splitlines())

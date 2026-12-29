@@ -214,6 +214,13 @@ class Facts:
         return None if r.returncode else r.stdout.decode("utf-8", errors="replace")
 
     @lru_cache(maxsize=None)
+    def deleted_since(self, path: str) -> str | None:
+        """The last commit that still has a file or folder the repo no longer has; None when it never had it."""
+        r = subprocess.run(["git", "log", "-1", "--format=%P", "--diff-filter=D", "--", path], cwd=REPO,
+                           capture_output=True, text=True)
+        return r.stdout.split()[0] if r.stdout.split() else None
+
+    @lru_cache(maxsize=None)
     def has_commit(self, commit: str) -> bool:
         return subprocess.run(["git", "cat-file", "-e", f"{commit}^{{commit}}"], cwd=REPO,
                               capture_output=True).returncode == 0
