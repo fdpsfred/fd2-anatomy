@@ -61,7 +61,7 @@ commit：10bb091b7
 | no_src.tsv 過期的條件 | repo tools/ghidra_align/ghidra_align.py:1887-1891 | 保留 | |
 | data/ 沒有紀錄或標籤表格式不對時是紀錄錯誤，其他檢查由 data_rollcall 負責 | repo tools/ghidra_align/ghidra_align.py；repo tools/data_rollcall/data_rollcall.py；run `python tools/ghidra_align/test_ghidra_align.py MappedLabels InjectedTypes RealTypeFacts`，42 項 OK | 修改 | 新增；工具現在讀這些紀錄 |
 
-## L46-52 7:df8b4ecea29c
+## L46-52 7:f4fd4cd4ec4d
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

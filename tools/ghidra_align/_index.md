@@ -45,7 +45,7 @@ python tools/ghidra_align/ghidra_align.py --src-only [--only A,B]   # 只做不�
 
 | 檔案 | 內容 |
 | --- | --- |
-| `ghidra_align.py` | 收集、解析 src/、讀判斷者紀錄、比對並寫報告。`tools/rewrite_run/ghidra_sync.py`、`tools/data_design/` 與 `tools/english_check/` 也使用它的解析 |
+| `ghidra_align.py` | 收集、解析 src/、讀判斷者紀錄、比對並寫報告。`tools/rewrite_run/ghidra_sync.py`、`tools/data_design/`、`tools/data_comments/` 與 `tools/english_check/` 也使用它的解析 |
 | `AlignFacts.java` | 收集事實的 Ghidra script，只讀不改 |
 | `kinds.md` | 報告中每個 kind 的條件 |
 | `src_side.md` | src/ 怎麼被解析 |
