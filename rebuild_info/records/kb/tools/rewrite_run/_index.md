@@ -63,6 +63,6 @@ commit：0b0f442aa
 | `test_rewrite_wf.py` 需要 Python 套件 | repo tools/rewrite_run/test_rewrite_wf.py:19-36；run `python tools/rewrite_run/test_rewrite_wf.py`，32 項 OK | 修改 | 原寫不需要外部工具；它以 `py_mini_racer` 執行 JavaScript，沒有裝 `mini-racer` 就不能跑 |
 | `test_detached.py` 會啟動真實的 Windows 行程 | repo tools/rewrite_run/test_detached.py:20-22,41-110；run `python tools/rewrite_run/test_detached.py`，8 項 OK | 修改 | 刪掉「約 12 秒」；實際跑約 22 秒，對使用者沒有影響 |
 | `test_plan.py` 需要 Ghidra，約 13～16 分鐘；三個類別不需要 | repo tools/rewrite_run/test_plan.py:1-13,107-280；run `python tools/rewrite_run/test_plan.py`，21 項 OK，754 秒；run `python tools/rewrite_run/plan.py`，976 秒（同時有其他工作在跑） | 修改 | 原寫約 8 分鐘；它完整執行一次 `plan.py`，所以時間與 `plan.py` 相同，依同時有沒有別的工作而不同 |
-| `test_merge_queue.py` 的兩個類別 | repo tools/rewrite_run/test_merge_queue.py:1-22,49-78,406-447；run `python tools/rewrite_run/test_merge_queue.py`，在 repo 的獨立複本中 20 項 OK | 保留 | |
+| `test_merge_queue.py` 的兩個類別 | repo tools/rewrite_run/test_merge_queue.py:1-22,49-78,406-447；run `python tools/rewrite_run/test_merge_queue.py`，在主 repo 整支執行，20 項 OK、結束碼 0，2209 秒 | 保留 | |
 | `test_ghidra_sync.py` 只有 `-k Ops` 不需要 Ghidra；`Live` 的寫入全部回滾 | repo tools/rewrite_run/test_ghidra_sync.py:91-98,276-280,369-385；run `python tools/rewrite_run/test_ghidra_sync.py`，17 項 OK，結束時前後兩份快照相同 | 修改 | 補上第三個類別 `TypesAndGlobals`，它也要讀 Ghidra，原來沒有提到 |
 | `test_rename.py` 的兩個類別 | repo tools/rewrite_run/test_rename.py:1-15,36-50,157-228；run `python tools/rewrite_run/test_rename.py`，7 項 OK，結束時前後兩份快照相同 | 保留 | |
