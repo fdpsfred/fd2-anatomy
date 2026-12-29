@@ -139,8 +139,8 @@ python tools/compiler_id/traces.py runtime          # 或 init、tables、repeat
 
 - **用哪個 tag 比較**：整份 src/ 比較兩個編譯器用 `K` 與 `Q`；看重建版與原版的距離用 `BAS`。WCC386 在 flat 模型下把 `const` 資料與區域陣列的初值放在程式碼區段的開頭，其中以取位址的方式引用的無法判定是不是資料，`omf.functions` 會拒絕這種目的檔，所以讀整份 src/ 的工具不能用 `C` 開頭的 tag。
 - **編不過的檔**：src/ 只保證正式建置的編譯器能編譯。
-  - `field/chend2.c` 在區塊中間宣告變數，WCC386 編不過。`survey.py` 把它列在「files … does not compile」，`asmdecl.py --each` 與讀 `K` 建置的 `noprobe.py` 遇到它就停下。
-  - `ail/dllload.c` 以 WPP386 編不過。它沒有遊戲函式，`survey.py` 同樣列出它，`asmdecl.py --each` 與 `noprobe.py` 略過它。
+  - `field/chend2.c` 在區塊中間宣告變數，WCC386 編不過。`survey.py` 把它列在「files … does not compile」，`asmdecl.py --each` 與讀 `K` 建置的 `noprobe.py` 遇到它就停下；`asmdecl.py` 指定函式時不會停，把它列在最後的「did not compile」。
+  - `ail/dllload.c` 以 WPP386 編不過。它沒有遊戲函式，`survey.py` 同樣列出它，`asmdecl.py --each` 與 `noprobe.py` 略過它，`asmdecl.py` 指定函式時也把它列在最後。
   - `anim/anidec.c`、`gfx/blitspr.c`、`table/table.c` 的內嵌組語，Watcom 9.5 的兩個編譯器都編不過（`K0S`、`Q0S` 缺這三個檔）；9.5a 到 9.5c 都可以。
 - **以兩個編譯器比較整份 src/**：用 `git worktree add` 取出 `c7ec6828`，以那個版本自己的 `compile.py` 編譯，再以現在的 `cid.object_functions` 讀目的檔、以那個版本的快照（`cid.Original(functions=…)`）讀原版。`rebuild_info/original_compiler.md` 中比較兩個編譯器的數字就是這樣量的。
 - **數字隨 src/ 改變**：距離量的是「src/ 以某個編譯器編譯」與原版的差，src/ 的寫法本身就會讓它偏向某一邊。`data/nearer_wcc.tsv` 是寫下它時的紀錄，`explain.py --rollcall` 會列出之後多出或消失的函式。

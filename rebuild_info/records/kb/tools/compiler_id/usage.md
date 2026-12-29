@@ -1,7 +1,7 @@
 # tools/compiler_id/usage.md
 
 判斷者：agent
-commit：0b0f442aa
+commit：611ec9ae1
 
 ## L3-12 7:89889d70e2f6
 
@@ -58,7 +58,7 @@ commit：0b0f442aa
 | --- | --- | --- | --- |
 | noprobe.py 各指令的用途與輸出，--micro 讀 `noprobe.py micro` 的結果 | repo tools/compiler_id/noprobe.py:1-41,501-700；run `noprobe.py` 的 list、dump、live、live ebx、forms BAS P15 P16 P17 --micro、dir、dist、rollcall，都是 exit 0；run `python tools/compiler_id/noprobe.py micro`，43 組選項、兩個編譯器共 82 格讀得到，WPP386 含 -d2 或 -d3 的 4 格有 omf.py 不讀的紀錄 0xC3，exit 0；run 之後執行 `python tools/compiler_id/noprobe.py forms BAS P15 P16 P17 --micro`，exit 0 | 修改 | 只留用途；判定的方法在程式的 docstring，結果在 original_compiler.md |
 | asmdecl.py 的三個指令、--no-build 與指定函式 | repo tools/compiler_id/asmdecl.py:1-27,177-182,293-315；run `python tools/compiler_id/asmdecl.py --rollcall`，failures 0、exit 0 | 保留 | |
-| 指定函式時五種宣告各建置一次 | repo tools/compiler_id/asmdecl.py:9-15,40,65-92,311-326；run test_compiler_id.py 的 test_asmdecl_edits_a_function_with_a_portable_twin，修正前失敗、修正後通過 | 保留 | 文件上的那個指令還沒有以修正後的程式完整執行過 |
+| 指定函式時五種宣告各建置一次 | repo tools/compiler_id/asmdecl.py:9-15,40,65-92,311-326；run test_compiler_id.py 的 test_asmdecl_edits_a_function_with_a_portable_twin，修正前失敗、修正後通過；run `python tools/compiler_id/asmdecl.py fd2_update_palette_cycle_anim fd2_rle_blit_sprite`，五批各 128 個，印出 14 個與 20 個呼叫者在兩個編譯器、五種宣告下的距離，587 秒、exit 0 | 保留 | |
 | --each 現在會停在 field/chend2.c | repo tools/compiler_id/asmdecl.py:204-211；run `python tools/compiler_id/asmdecl.py --each`，在 field/chend2.c(916) 的 E1058 停下、exit 1 | 修改 | 原來只寫在「判讀時要知道的事」 |
 | 兩個 rollcall 有問題時以 1 結束 | repo tools/compiler_id/noprobe.py:657-665；repo tools/compiler_id/asmdecl.py:302-307 | 修改 | 原來沒有寫結束碼 |
 
@@ -72,13 +72,13 @@ commit：0b0f442aa
 | quirks.py、driver.py 的用途 | repo tools/compiler_id/quirks.py:1-31；repo tools/compiler_id/driver.py:1-10；run `python tools/compiler_id/quirks.py`，exit 0；run `python tools/compiler_id/driver.py --versions 0ABC`，四個版本都是 .c 執行 C 編譯器，.cpp、.cc、.cxx 執行 C++ 編譯器，exit 0 | 保留 | |
 | strings_scan.py、traces.py 的指令與旗標 | repo tools/compiler_id/strings_scan.py:45-59；repo tools/compiler_id/traces.py:156-165；run `strings_scan.py` 與 `traces.py` 的 runtime、init、tables、repeats，都是 exit 0 | 保留 | |
 
-## L138-151 13:4d3ad874d14f
+## L138-151 13:9454d345a827
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 比較兩個編譯器用 K、Q，看重建版用 BAS；C 開頭的不能讀整份 src/ | repo tools/compiler_id/omf.py:343-395；repo tools/compiler_id/compile.py:41-48；run 以 omf.functions 讀既有的 CAS 建置，64 個目的檔中 3 個（ANISPELL、CHEVT1、CHEVT2）被拒絕，KAS 與 BAS 沒有 | 修改 | 原寫「只有不含 const 資料與帶初值區域陣列的檔讀得了」；實際只有以取位址的方式引用那段資料時才拒絕 |
-| field/chend2.c 在區塊中間宣告變數，WCC386 編不過；各工具遇到它的反應 | src src/field/chend2.c:912-916 fd2_chapter_27_end；repo tools/compiler_id/micro/mixdecl.c:1-2；repo tools/compiler_id/survey.py:268-269；repo tools/compiler_id/asmdecl.py:208-211；repo tools/compiler_id/noprobe.py:480-491；run `python tools/compiler_id/survey.py KAS QAS --by-file`，KAS 編不過的檔列出 field/chend2.c；run `python tools/compiler_id/noprobe.py forms KAS`，「KAS: field/chend2.c did not compile」、exit 1；run `python tools/compiler_id/asmdecl.py --each`，在 chend2.c(916) 停下、exit 1 | 保留 | |
-| ail/dllload.c 以 WPP386 編不過，哪些工具略過它 | repo tools/compiler_id/compile.py:159-163；repo tools/compiler_id/asmdecl.py:206-209；repo tools/compiler_id/noprobe.py:486-488；run `compile.py status`，P 與 Q 的建置都列出 DLLLOAD 有錯誤；run `python tools/compiler_id/survey.py KAS QAS --by-file`，QAS 編不過的檔列出 ail/dllload.c | 保留 | |
+| field/chend2.c 在區塊中間宣告變數，WCC386 編不過；各工具遇到它的反應 | src src/field/chend2.c:912-916 fd2_chapter_27_end；repo tools/compiler_id/micro/mixdecl.c:1-2；repo tools/compiler_id/survey.py:268-269；repo tools/compiler_id/asmdecl.py:208-211；repo tools/compiler_id/noprobe.py:480-491；run `python tools/compiler_id/survey.py KAS QAS --by-file`，KAS 編不過的檔列出 field/chend2.c；run `python tools/compiler_id/noprobe.py forms KAS`，「KAS: field/chend2.c did not compile」、exit 1；run `python tools/compiler_id/asmdecl.py --each`，在 chend2.c(916) 停下、exit 1；run `python tools/compiler_id/asmdecl.py fd2_update_palette_cycle_anim fd2_rle_blit_sprite`，最後的 did not compile 列出 WCC386 的 field/chend2.c、exit 0 | 修改 | 補上 asmdecl.py 指定函式時不會停 |
+| ail/dllload.c 以 WPP386 編不過，哪些工具略過它 | repo tools/compiler_id/compile.py:159-163；repo tools/compiler_id/asmdecl.py:206-209；repo tools/compiler_id/noprobe.py:486-488；run `compile.py status`，P 與 Q 的建置都列出 DLLLOAD 有錯誤；run `python tools/compiler_id/survey.py KAS QAS --by-file`，QAS 編不過的檔列出 ail/dllload.c；run `python tools/compiler_id/asmdecl.py fd2_update_palette_cycle_anim fd2_rle_blit_sprite`，最後的 did not compile 列出 WPP386 的 ail/dllload.c、exit 0 | 修改 | 補上 asmdecl.py 指定函式時的反應 |
 | anidec.c、blitspr.c、table.c 以 9.5 的兩個編譯器都編不過，9.5a 到 9.5c 都可以 | run `python tools/compiler_id/compile.py src --versions 0ABC` 之後 `python tools/compiler_id/compile.py status`，K0S、Q0S 列出 ANIDEC、BLITSPR、TABLE，K 與 Q 的 A、B、C 三個版本沒有；run 讀 K0S 與 Q0S 的編譯訊息，三個檔都是組譯錯誤「Invalid indirect memory operand」 | 修改 | 原來沒有寫 |
 | 以 c7ec6828 的 worktree 比較整份 src/ | commit c7ec6828；repo tools/compiler_id/cid.py:128-136；repo rebuild_info/original_compiler.md:3-5 | 保留 | |
 | 距離隨 src/ 改變，nearer_wcc.tsv 是寫下時的紀錄 | repo tools/compiler_id/explain.py:67-79；run `explain.py KAS QAS --nearer a --rollcall`，目前偏向 WCC386 的有 14 個，紀錄有 60 個，列出沒有紀錄的 1 個與不再偏向的函式 | 保留 | |
@@ -94,7 +94,7 @@ commit：0b0f442aa
 | --- | --- | --- | --- |
 | -k Unit 也包含 JumpsAndUnits | run 以 unittest 的 loader 列出 -k 各名稱選到的測試：Unit 選到 Unit 46 項與 JumpsAndUnits 5 項 | 修改 | 原來沒有說明 -k 是比對名稱的一部分 |
 | 只有 Dosbox 需要 DOSBox-X；LinkOrder 沒有建置就略過 | repo tools/compiler_id/test_compiler_id.py:1082-1115；repo tools/compiler_id/test_compiler_id.py:51-1080 | 保留 | |
-| 全部跑十幾分鐘 | run 先前的完整執行，1010 秒 | 修改 | 原寫「數分鐘」；之後新增的測試各自通過，整份還沒有重跑 |
+| 全部跑十幾分鐘 | run `python tools/compiler_id/test_compiler_id.py`，82 項全部通過、沒有略過的，762 秒、exit 0；run 先前的完整執行，1010 秒 | 修改 | 原寫「數分鐘」 |
 
 ## 引用例外
 
