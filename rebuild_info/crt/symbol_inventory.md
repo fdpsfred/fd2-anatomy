@@ -143,3 +143,11 @@ CRT 模組中有些常式沒有公開名稱，也沒有收錄在 `lookup_9.5a.js
   量出的一秒內能呼叫幾次。
 - **結束程式**：`__exit @ 0x3CB91` 跳到 `__exit_with_msg @ 0x3CB93` 的後半段（0x3CBB6），只執行 `__FiniRtns` 並以結束碼返回 DOS；`__exit_with_msg` 先印出訊息。
   兩者都在 `cstart` 模組。`_exit` 呼叫 `__exit`；堆疊溢位（`__STKOVERFLOW`）與缺少浮點支援（`__FpAbort`）呼叫 `__exit_with_msg`。
+
+## 近堆積描述子的前 8 byte
+
+`_nmalloc` 與 `_nfree` 使用的描述子從 0x527B0 開始，共 0x28 byte。配置、釋放與擴充的程式只使用 +8 以後的欄位，前 8 byte 在原版中一直是 0。
+它們在 9.5a 的程式庫中的用途是：
+
+- **+0**：只有 `nheapmin` 模組（`_heapshrink`、`_heapmin` 等）使用，縮小堆積時從它減去縮小的長度。原版沒有連結這個模組。
+- **+4**：`CLIB3S.LIB` 中沒有任何程式使用。

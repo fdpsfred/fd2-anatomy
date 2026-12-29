@@ -50,14 +50,17 @@ commit：428cceaf3
 | by_name 收錄名稱與 aliases | run 逐筆比對 by_name 與 name、aliases；repo rebuild_info/crt/lookup_9.5a.json | 保留 |  |
 | 少數幾筆的額外欄位 | run 統計各筆的欄位，四筆有這些欄位，在 repo 搜尋欄位名稱，沒有程式讀取；repo rebuild_info/crt/lookup_9.5a.json | 修改 | 原來沒有說明 |
 
-## L85-94 8:6b1a3c71ef09
+## L85-97 10:126d352ce8b7
+
+commit：0ebf56284
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 四種 verified 的條件與數量 | run 統計 lookup：102、3、37、62，auto_threshold 最低 30.69、manual 最高 28.68；repo tools/program_analysis/crt_fid_match/build_crt_lookup.py；repo tools/program_analysis/crt_fid_match/build_final_lookup.py；repo rebuild_info/crt/lookup_9.5a.json | 修改 | byte_match 原寫 57；文字改寫成看得懂的說明 |
 | 204 個函式的程式碼都與目的檔相同 | run 以自己寫的 OMF 解析程式讀四個版本 LIB386 與 LIB386/DOS 的全部 .LIB、.OBJ，各模組的程式碼略過重定位欄位後在 FD2.LE 中搜尋，204 筆逐筆放回原位比對，沒有不同；data FD2.LE+0x35218-0x4c0cb | 修改 | 原來只說 byte_match 這一類是逐 byte 相同，實際上全部相同 |
+| 重定位欄位的目標也相符，認錯模組會被看出來 | run 以自己寫的 OMF 與 LE 解析程式，從 `lookup_9.5a.json` 的位址擺放 121 個模組，沿 FIXUPP 走到引用到的區段：1319 個重定位欄位沒有不符，193 個外部名稱各只有一個位址，與定義它的模組的位置一致，擺放到的 158 個區段內容與目的檔相同；run 反向對照：把 `__FpAbort` 改當成 `nomem` 模組時，0x516CC 的字串不符而報錯；data FD2.LE+0x34f-0xe378；ext WATCOM 9.5a 的 LIB386 | 修改 | 新增；原來只比對了重定位欄位以外的程式碼 |
 
-## L96-100 4:52064f529233
+## L99-103 4:52064f529233
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

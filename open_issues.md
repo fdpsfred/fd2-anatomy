@@ -1,95 +1,13 @@
-# 未解問題與未做分析
+# 未解問題
 
-本檔列出比對全知識庫後仍未確定 / 待驗證 / 待做的項目。開放項在最上面、依領域標記；
-已調查定案的結論已整合進對應 KB，文末只留基線索引避免重開。每條開放項描述：現狀 + 為何未解 + 解需做什麼。
+目前沒有未解的問題。
 
-## 開放項目
+這裡只列查過之後仍然無法解決、而且使用者已經確認的問題，每一筆寫明現況、為什麼解不開，以及要解開還需要什麼。還可以處理的工作不寫在這裡，
+寫成 `.scratch/<feature>/issues/` 的議題，做法見 [`issue-tracker.md`](docs/agents/issue-tracker.md)。
 
-### [測試系統]
+不算未解問題、但容易被當成問題的兩件事：
 
-**測試內容擴充（P3-E / P4 / P5）** — 引擎與各核心機制已驗證並 blessed，剩內容量
-工作：P3-E 擴充（12 種 AI behavior class / 法術傷害 / 命中 / 狀態效果，依 `combat_attack` 範式）、P4（招募 / 兌換 /
-結局 / 商店 / options 的狀態斷言，需母本鏈到達章節點）、P5（cinematic golden + 原版差分背書；`diff_original.py`
-未建，原版差分基礎見 `tools/fd2_diff/`）。
-
-### [重建 / 建置]
-
-**#32 gfx/blitspr.c blit-leaf coordinated landing** — 19 個 blit-leaf function 無法逐一落地：其 spy-mock
-（`fd2_blit_indexed_sprite` dispatcher + `fd2_rle_blit_sprite` leaf）住在所有分支共用的 `tests/testglob.c`，被約
-325 處引用、橫跨約 8 個套件且跨分支。emit 真 body 會與同名 spy 形成 Watcom W1027 redefinition，刪 spy 又會弄壞
-依賴它的跨分支套件。需在所有並行分支合併成單一樹後，把整個 blit 子系統當一個 coordinated unit 落地（emit 19 個真
-body + 刪 2 個 spy-mock + 把約 325 處斷言改成真實像素輸出驗證 + 修 `src/include/` 子系統 header 中原型的參數名）。逐 function
-disasm / 分類證據見 `tools/code_emit/data/emit_issues.json` 的 `0002935b` 條目。
-
-**#33 util/pathfnd.c pathfind entry coordinated landing** — 6 個 bottom-up helper 已 emit（done），剩 2 個 entry
-（`fd2_init_movement_range_floodfill @ 0x4E040`、`fd2_pathfind_to_destination @ 0x4E1A6`）不能單獨落地：spy / stub
-在共用 `testglob.c`、被約 25 個跨分支套件依賴。需合併後當 coordinated unit 落地（emit 2 個真 body + 刪 spy / stub
-+ 把約 25 個依賴套件改成用真實演算法結果斷言）。orchestrator 在 entry 寫入的 secondary cost-table base 由
-`data_fd2_battle_pathfind_move_cost_table_ptr @ 0x6006A` 交回。
-
-**#35 le_layout DPMI extender 偵測路徑 runtime 確認 + signature 對映補全** — `rebuild_info/link/le_layout.md`
-§入口點目前泛述 `_cstart_` 的 extender 偵測（DOS/4G、Phar Lap 386|DOS、Intel Code Builder），並由綁定的 DOS4GW
-stub 與 `RATIONAL DOS/4G` 字串推論「FD2 走 DOS/4G 這條路徑」，此推論尚未經 emulator / DOSBox trace 實機確認。另
-Watcom 9.5a `CSTART3S.ASM` 的 `_cstart_` 對 INT 21h AX=3000h 高 16-bit signature 與 AX=FF00h/DX=78h 的三路
-signature→extender 對映（`'DX'`=Phar Lap 386|DOS、`'BC'`=Intel CodeBuilder、FF00h/78h=Rational DOS/4G）尚未寫入
-le_layout.md。純文字精確性，不影響 emit / link。解：emulator / DOSBox trace 確認 FD2 runtime 走 FF00h 路徑，並把
-CSTART3S.ASM 三路 signature 對映補進 le_layout.md。
-
-**#29 3 個無法 import 的 .obj** — 770 個 dedup 後的 Watcom CRT .obj 中 3 個觸發 Ghidra OmfLoader 的 EOF bug 而 import
-失敗（`fpeinth.obj`、`font8x8.obj` ×2）。FD2 都不連結這 3 個，對版本判定與 CRT 識別無影響，但理論完整度仍是缺口。
-解：trace OmfLoader 為何在處理完 MODEND 後仍多讀 1 byte，patch loader 或重組 .obj 結構。
-
-**#31 crt_lookup byte_match 全表 false-positive re-verification** — 只有 0x46b41（`__FpAbort`）比對過
-字串而更正了歸屬，其餘 `verified: byte_match` 的 entry 還沒有逐一重新驗證。解：寫 audit script 把每個 byte_match entry body 內的
-hardcoded immediate（字串 / data / call target ptr）抽出，比對對應 lib `.obj` 相同 offset FIXUPP 後的真實 target，
-找其他 false positive；可作為 lookup 維護的 regression script。
-
-### [Data audit deferred]
-
-- **D8-1 `data_crt_emu387_internal_constant_database_174b @ 0x49a06`** — 174B multi-region const / state table，14 個
-  __int7 DATA read site 分布 9 個 sub-offset 已命名，但每個 sub-region 的具體 semantic（control word / status word /
-  exception mask / precision mode / opcode dispatch...）未逐一拆解。屬 emu387 sub-system 深度 audit。
-- **D8-2 `data_crt_emu387_memory_op_dispatch_table @ 0x49b74`、`data_crt_emu387_register_op_dispatch_table @ 0x49c74`** —
-  兩張 64 格的 x87 指令分派表（記憶體運算元、暫存器運算元），per-slot opcode → handler mapping 未逐一解碼。屬 emu387 深度 audit。
-- **D7-2 `0x527B0..0x527B7` Watcom near-heap descriptor 前 8 bytes** — `+0x8..0x24` 已對應（head_search_ptr /
-  max_free / node_count / sentinel...），前 8 bytes（推測 heap_top / heap_limit）無直接 asm 訪問；需 Watcom 9.5a RTL
-  source 或 emulator-level dump 確認。
-
-### [與攻略本對照]
-
-- **#21 ch23 羅德曼「15 回合內」vs binary `< 15`** — binary gate `< 15` 表 turn 1..14 可加入，攻略「15 回合內」可能對應
-  turn 1..15（攻略筆誤應為「14 回合內」，或 binary off-by-one）。解：emulator 實測 turn 14 與 turn 15 的羅德曼加入結果。
-
-## 已解結論（基線索引）
-
-以下問題均已調查定案、結論已整合進知識庫，僅列索引避免重開；細節見對應 KB 與 Ghidra plate（歷史過程見 git log）。
-
-**遊戲機制／內容**（見 `chapters/`、`program_info/battle.md`·`field.md`、`resource_info/`、`assets/`）：
-ch1 哈瓦特暴走（char_spawn record[8]/[9] + `ai_target_id` 護子）/ ch9 援軍波次 / ch15·17 條件對白 / ch20 沼澤怪物排除·
-達克塞限時招募 / ch23 mid-handler reload / 各章寶物·敵人配置（批次 5D byte-verified FDFIELD 表灌入）/ char_id
-namespace（`< 0x44` player class）/ FDFIELD entry layout（0x83 header + N×0x1A record）/ FDSHAP idx 公式 /
-11 個 LLLLLL DAT 統一格式 / chapter event 非 bytecode（直接函數 dispatch）/ battle drop path（`pickup_kind=2`）/
-runtime_char 80B layout（+0x09·+0x27 為 reserved padding、+0x4C 命中 / +0x4E 迴避）/ FD2.SAV layout /
-Enemy AI 12 種 behavior class·kill-shot 加權·20% idle heal·two-pass caster / endgame char_spawn_count 控制載入範圍 /
-chinese_glyph 1824 字對照 / 攻略筆誤：ch13「哈瓦諾」＝哈瓦特。
-
-**資源檔格式**（見 `resource_info/`；ground-truth 分析工具 `tools/rsrc_unresolved/`）：
-TAI.DAT payload = RLE 4-op sprite（16 placeholder + 40 sprite 全 round-trip）/ FDOTHER 29 nested
-archive·176 sub-entry 內容分類（3 sprite 群組 65 張 + 26 PCM SFX bank 111 樣本；0x1F/0x4D 更正為
-SFX bank）/ ANI.DAT 0xAD header = AFM 工具檔頭（ASCII banner + 320×200 描述子，只讀 `+0xA5`
-frame_count）·per-frame `+4..+7` 恆 0·9 entry 逐一對應 cinematic 場景 / FD2.SAV slot trailer
-`+0xA0A..` 30 bytes = 0xA28 stride 保留 padding（writer 只寫到 `+0xA09`；slot 3 尾 4 byte 與整檔
-checksum 重疊）/ tile_attribute `+1`（0..5）= 地形戰鬥修正 class（AP%/DP% 表）·`+3` 恆 0 且無 consumer /
-FDOTHER dead idx 由 src 全載入點窮舉重驗＝只 3 個真 dead（0x60 tile sheet / 0x61 全螢幕圖 / 0x62 banner）；
-舊「12 dead」有 9 個誤判，實為 `fd2_play_spell_cast_sequence` function-local 表載入的 caster sprite
-（0x25/0x26/0x2B/0x2C）與 spell-intro SFX bank（0x52/0x53/0x55/0x56/0x57）。
-
-**重建分類／audit**（見 `rebuild_info/crt`·`ail`·`equivalence`·`link` 與 Ghidra plate）：
-全 1342 個 function 端到端 re-review（name / cc / plate）/ 四 pool + emit_action 分類架構 / CRT byte_match lookup
-（見 `crt/matched_function_sources.md`、`lookup_9.5a.json`；產生器 `tools/program_analysis/crt_fid_match/gen_matched_sources.py`）/
-AIL 422 個 function 分類 / jump-table·fall-through·全 binary 完整化 audit（見 `rebuild_info/link/code_coverage.md`；
-`__int7` 本體內被自身跳躍表使用的 5-byte JMP 0x4A8E8 留 Ghidra label 交 vendor relink）/ Decompiler fragment·shared epilogue
-（見 `equivalence/watcom_abi.md`）/ 0-arg dispatch callee signature / 28 個 unref chapter event handler（cut content 分類）/
-soft-FP long-double primitive / XI ctor table·CRT ctor 邊界（見 `crt/symbol_inventory.md`）/ AIL timer 16-vs-15 slot
-overflow-array（見 `ail/inventory.md`）/ unaligned 4-byte global emit（見 `equivalence/rules.md`）/ wlink 連結設定·
-le_layout（見 `link/`）/ `tools/decoders/` round-trip 修正。
+- **整局差分沒有走到的函式**：有些遊戲函式沒有任何整局差分案例走到，例如各章的結尾函式與結局。它們以靜態 review 驗證，屬於計算類、手寫組語或時序敏感的
+  函式另有函式級的測試，原版執行不到的除外。使用者已接受這個範圍，不另外補案例。名單是
+  [`static_only.tsv`](rebuild_info/records/review/static_only.tsv)，各種驗證手段的分工見 [`verification.md`](rebuild_info/verification.md)。
+- **原版遊戲自己的 bug**：重建版必須與原版行為一致，所以照樣保留，見 [`known_bugs.md`](program_info/known_bugs.md)。

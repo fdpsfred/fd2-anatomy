@@ -126,6 +126,17 @@ commit：c3610b4c7
 | 校正值的意義 | ghidra 0x3DC9F __delay_init；ghidra 0x3DCA1-0x3DCC4 | 修改 | 新增；先等秒數改變，再數到下一次改變 |
 | __exit 與 __exit_with_msg | ghidra 0x3CB91 __exit；ghidra 0x3CB93 __exit_with_msg；ghidra 0x36E08, 0x36D11, 0x46B48；run 以 OMF 解析程式讀 9.5a 的 CLIB3S.LIB、EMU387.LIB、MATH387S.LIB，列出模組的 PUBDEF、EXTDEF 與區段內容；ext WATCOM 9.5a 的 LIB386 | 修改 | 原寫成「多個 .obj 各帶一份的重複函式」；它們是同一模組的兩個進入點 |
 
+## L149-153 4:6e94c1d76d7e
+
+commit：0ebf56284
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 描述子的位置與大小，原版只使用 +8 以後的欄位 | ghidra 0x36D26 _nmalloc；ghidra 0x527B0-0x527D7；run 列出 FD2.LE 中目標在 0x527B0～0x527B7 的 fixup，只有 `_nmalloc`（0x36D4A）與 `_nfree`（0x37432）取用起點位址當參數；run 反組譯 `memalloc` 模組，`__MemAllocator` 與 `__MemFree` 以 EBX 存取的位移是 +8～+0x24；run 列出 `grownear` 模組對 `__nheapblk` 的引用，是 +8、+0xC、+0x10、+0x14、+0x20 | 修改 | 新增 |
+| 前 8 byte 是 0 | ghidra 0x527B0-0x527B7；data FD2.LE+0x4fcf8-0x4fcff | 修改 | 新增；初值是 0，沒有指令寫入 |
+| +0 只有 nheapmin 使用，原版沒有連結它 | run 列出 9.5a 的 CLIB3S.LIB 中所有引用 `__nheapblk` 的模組並反組譯，只有 `nheapmin` 以 `SUB [__nheapblk+0],EBX` 改寫 +0，EBX 是縮小的長度，之後呼叫 `__brk`；run 在 FD2.LE 搜尋 `nheapmin` 的程式碼片段，沒有找到；ext WATCOM 9.5a 的 LIB386/DOS/CLIB3S.LIB | 修改 | 新增 |
+| +4 沒有程式使用 | run 同上，沒有模組引用 `__nheapblk`+4，以指標存取描述子的 `memalloc` 也沒有用到 +4；ext WATCOM 9.5a 的 LIB386/DOS/CLIB3S.LIB | 修改 | 新增 |
+
 ## 刪除
 
 | 說法 | 證據 | 結論 | 說明 |
