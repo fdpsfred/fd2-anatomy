@@ -19,7 +19,7 @@
 | --- | --- | --- |
 | 1 | `C`、`P` | WCC386、WPP386，正式建置的旗標（flat 記憶體模型） |
 | 1 | `K`、`Q` | WCC386、WPP386，另加 `-ms`（small 記憶體模型） |
-| 1 | `B` | 每個檔用正式建置給它的編譯器 |
+| 1 | `B` | 每個檔用正式建置給它的編譯器；只有 `BAS`，沒有其他版本與選項組 |
 | 2 | `0`、`A`、`B`、`C` | Watcom 9.5、9.5a、9.5b、9.5c |
 | 3 | `S` | src/ |
 | 2～3 | `01`～`24` | 9.5a 加上 `compile.py` 的 `OPTSETS` 中這個編號的選項組，例如 `P01` |
@@ -30,7 +30,7 @@
 
 ## 指令
 
-結束碼：另外註明的以外，完成是 0，讀不到需要的資料或編譯批次沒有跑完是 1，參數寫錯是 2。編譯批次有跑完、只是某個檔編不過時，`compile.py` 仍以 0 結束，用 `compile.py status` 查看。
+結束碼：另外註明的以外，完成是 0，讀不到需要的資料、編譯批次沒有跑完，或 tag、版本、`--compilers` 的字母、函式名不認得是 1，旗標或子指令寫錯是 2。編譯批次有跑完、只是某個檔編不過時，`compile.py` 仍以 0 結束，用 `compile.py status` 查看。
 
 ### 編譯 src/
 
@@ -109,7 +109,7 @@ python tools/compiler_id/noprobe.py dist BAS P15 P16 P17    # tag：與同名函
 python tools/compiler_id/noprobe.py micro                   # 編譯：micro/noprobe.c；--no-build 讀上次的結果
 python tools/compiler_id/noprobe.py rollcall                # 核對 data/no_probe.tsv
 python tools/compiler_id/asmdecl.py fd2_update_palette_cycle_anim fd2_rle_blit_sprite   # 編譯：五種宣告各建置一次
-python tools/compiler_id/asmdecl.py --each                  # 編譯：每個手寫組語函式各實驗一次，寫 asmdecl_each.tsv
+python tools/compiler_id/asmdecl.py --each                  # 編譯：每個被 C 函式呼叫的手寫組語函式各實驗一次，寫 asmdecl_each.tsv
 python tools/compiler_id/asmdecl.py --rollcall              # 核對 data/asm_decl.tsv 與 src/include 的宣告
 ```
 
@@ -137,7 +137,7 @@ python tools/compiler_id/traces.py runtime          # 或 init、tables、repeat
 
 ## 判讀時要知道的事
 
-- **用哪個 tag 比較**：整份 src/ 比較兩個編譯器用 `K` 與 `Q`；看重建版與原版的距離用 `BAS`。WCC386 在 flat 模型下把 `const` 資料與區域陣列的初值放在程式碼區段的開頭，其中以取位址的方式引用的無法判定是不是資料，`omf.functions` 會拒絕這種目的檔，所以讀整份 src/ 的工具不能用 `C` 開頭的 tag。
+- **用哪個 tag 比較**：整份 src/ 比較兩個編譯器用 `K` 與 `Q`；看重建版與原版的距離用 `BAS`。WCC386 在 flat 模型下把 `const` 資料與區域陣列的初值放在程式碼區段的開頭，`omf.py` 切出函式時分不清這些資料與程式碼，會拒絕這種目的檔，所以比較整份 src/ 函式的工具不能用 `C` 開頭的 tag。
 - **編不過的檔**：src/ 只保證正式建置的編譯器能編譯。
   - `field/chend2.c` 在區塊中間宣告變數，WCC386 編不過。`survey.py` 把它列在「files … does not compile」，`asmdecl.py --each` 與讀 `K` 建置的 `noprobe.py` 遇到它就停下；`asmdecl.py` 指定函式時不會停，把它列在最後的「did not compile」。
   - `ail/dllload.c` 以 WPP386 編不過。它沒有遊戲函式，`survey.py` 同樣列出它，`asmdecl.py --each` 與 `noprobe.py` 略過它，`asmdecl.py` 指定函式時也把它列在最後。
@@ -157,4 +157,4 @@ python tools/compiler_id/test_compiler_id.py             # 全部；要 DOSBox-X
 python tools/compiler_id/test_compiler_id.py -k Unit     # 不需要 DOSBox-X，也包含 JumpsAndUnits
 ```
 
-`-k` 依名稱選擇。需要 DOSBox-X 的都在 `Dosbox`；`Unit`、`JumpsAndUnits`、`LeadingData`、`Stretches`、`LinkOrder` 不需要。`LinkOrder` 讀正式建置，沒有建置就略過。依專案規定，整份測試以獨立的行程執行。
+`-k` 依名稱選擇。需要 DOSBox-X 的都在 `Dosbox`；`Unit`、`JumpsAndUnits`、`LeadingData`、`Stretches`、`LinkOrder` 不需要。`LinkOrder` 讀正式建置，沒有建置就略過。整份測試要用 DOSBox-X，以 [`detached.py`](../rewrite_run/workflow.md#detachedpy) 在獨立的行程執行。
