@@ -53,7 +53,7 @@ commit：ff7ee21ca
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 測試的指令與需要的環境 | repo tools/func_io/test_func_io.py:1-23,1005-1006；run `python tools/func_io/test_func_io.py`，35 項全部通過，exit 0（這次之後 `func_io.py` 與它引用的工具又改過，整支沒有再重跑；改到的測試各自跑過） | 保留 | |
+| 測試的指令與需要的環境 | repo tools/func_io/test_func_io.py:1-23,1005-1006；run `python tools/func_io/test_func_io.py`，35 項全部通過，exit 0（這次之後 `func_io.py` 與它引用的工具又改過，整支沒有再重跑，改到的測試各自跑過） | 保留 | |
 | 每次先清空、建置三個版本並拍好各章，只跑一個類別也一樣 | repo tools/func_io/test_func_io.py:56-82；run 同上，拍了第 1、2、8、10、27 章各四邊，原版取自快取 | 修改 | 補上只跑一個類別也一樣，因為準備工作在整個模組開始時就做 |
 | 全部約 1.5 小時 | run 同上，5293 秒 | 修改 | 原寫約 40 分鐘；規格增加之後實跑是 88 分鐘（同時有其他工作在跑） |
 | 與另外兩支測試共用試做組語版的建置目錄，一次只有一支使用，其他的等它結束 | repo tools/src_ghidra_refine/proto_asmalign_build.py；repo tools/timing/test_timing.py；repo tools/func_io/test_func_io.py；repo tools/asm_align/test_asm_align.py；run `test_proto_asmalign_build.py`，3 項通過：占用時另一個行程的建置會等待，占用者結束後才開始，三支測試都在清空自己的資料夾之前先占用 | 修改 | 原寫不能同時跑；現在由建置目錄的鎖排隊，同一支測試的第二份也會等待 |

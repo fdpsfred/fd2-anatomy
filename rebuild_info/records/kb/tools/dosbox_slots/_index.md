@@ -39,7 +39,7 @@ commit：ba4f583b5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 需要 DOSBox-X 與 Watcom，不能有其他 DOSBox-X | repo tools/dosbox_slots/test_dosbox_slots.py:4-9,406-411,476-509；run `python tools/dosbox_slots/test_dosbox_slots.py`，26 項中 1 項失敗：兩個 worktree 的那一項把當時另一個測試的 DOSBox-X 也算進去；沒有在獨占時重跑 | 保留 | |
+| 需要 DOSBox-X 與 Watcom，不能有其他 DOSBox-X | repo tools/dosbox_slots/test_dosbox_slots.py:4-9,406-411,476-509；run `python tools/dosbox_slots/test_dosbox_slots.py`，26 項中 1 項失敗：兩個 worktree 的那一項把當時另一個測試的 DOSBox-X 也算進去，沒有在獨占時重跑 | 保留 | |
 | tools/ 有未 commit 的改動時，兩個 worktree 的那一項失敗 | repo tools/dosbox_slots/test_dosbox_slots.py:512-526 | 修改 | 原只寫「檢查已 commit 的 HEAD」；補上有未 commit 的改動時直接失敗 |
 | 名額與等待紀錄放在暫存的快取目錄 | repo tools/dosbox_slots/test_dosbox_slots.py:159-167 | 保留 | |
 | 啟動點的測試覆寫 replay 建置與單元測試的輸出 | repo tools/dosbox_slots/test_dosbox_slots.py:484-500；repo tools/fd2_play/build_replay.py:41-42；repo tools/code_emit/build_test.py:43-44 | 修改 | 原來沒有寫，只說不動真正的名額；補上會覆寫共用輸出的注意事項 |
