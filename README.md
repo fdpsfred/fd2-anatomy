@@ -24,7 +24,7 @@
 
 ## 如何編譯
 
-[`src/`](src) 底下就是從原始執行檔還原出來的完整 C 原始碼，用當年的開發環境就能重新編譯出跟原版行為一模一樣的 `FD2.EXE`。
+[`src/`](src) 底下就是從原始執行檔還原出來的完整 C 原始碼，用當年的開發環境就能重新編譯出跟原版行為一致的 `FD2.EXE`（檔案的位元組不會完全相同）。
 
 ### 需要的工具
 
@@ -32,14 +32,16 @@
 | --- | --- |
 | **Watcom C/C++ 9.5a** | 當年開發炎2用的編譯器，可以在 Internet Archive 上找到。版本必須完全相同才能忠實重建(細節見 [`rebuild_info/crt/fid_match.md`](rebuild_info/crt/fid_match.md))。安裝後把環境變數 `%WATCOM%` 指向安裝目錄，或直接放在 `%USERPROFILE%\Documents\WATCOM_9.5_series\WATCOM_9.5a`。 |
 | **DOSBox-X** | Watcom 9.5a 是 DOS 時代的工具，透過 DOSBox-X 來跑。記得加入系統 `PATH`。 |
-| **Python 3** | 用來執行建置腳本。 |
+| **Python 3.12 以上** | 用來執行建置腳本，另外要安裝套件 `capstone`。 |
+| **`fd2_game_files/FD2.LE`** 與開著它的 **Ghidra** | 只有建置最後的「組語逐條比對」檢查需要。`FD2.LE` 要從原版 `FD2.EXE` 取出來，Ghidra 要由 Ghidra MCP 提供服務。只想得到 `FD2.EXE` 的話，加上 `--no-gate` 略過這項檢查就不需要這兩樣。 |
 
 ### 指令
 
 在 repo 根目錄執行建置腳本 [`tools/fd2_build/build_fd2.py`](tools/fd2_build/build_fd2.py)：
 
 ```bash
-python tools/fd2_build/build_fd2.py
+python tools/fd2_build/build_fd2.py             # 完整建置，包含組語逐條比對
+python tools/fd2_build/build_fd2.py --no-gate   # 略過組語逐條比對
 ```
 
 腳本會在 DOSBox-X 裡用 Watcom 編譯 `src/` 下的所有原始碼並連結，產出：
@@ -48,11 +50,11 @@ python tools/fd2_build/build_fd2.py
 workspace/fd2_build/exe/out/FD2.EXE
 ```
 
-之後把這個 `FD2.EXE` 覆蓋掉遊戲目錄裡的原檔，就能在 DOSBox-X / 86Box / DOS 實機上照常遊玩(編譯本身不需要遊戲資料檔)。
+之後把這個 `FD2.EXE` 覆蓋掉遊戲目錄裡的原檔，就能在 DOSBox-X / 86Box / DOS 實機上照常遊玩(編譯本身不需要遊戲資料檔)。從準備工具到確認結果的完整步驟見 [`rebuild_info/quickstart.md`](rebuild_info/quickstart.md)。
 
 95 版的 fd2.exe 有包入 dos4gw.exe，98版則沒有，分開成兩個檔案放置。
 
-這個專案是以 98 版為對象還原，如果要放到 95 版的遊戲資料夾內執行，也必須複製 dos4gw.exe  過去。
+這個專案是以 98 版為對象還原，如果要放到 95 版的遊戲資料夾內執行，而那裡沒有 dos4gw.exe，就必須把它複製過去。
 
 本 repo 不包含原始遊戲檔案。
 
@@ -76,7 +78,7 @@ workspace/fd2_build/exe/out/FD2.EXE
 
 遊戲第 1~6 章的戰鬥對白裡，各藏著一頁**永遠不會出現在遊戲中**的孤兒台詞——把程式碼所有會叫出對話的路徑都追過一遍，確定沒有任何地方會顯示這幾頁。
 
-內容還是主角索爾的無厘頭獨白，兩句輪流出現：「奈野啊捏？」和「這‥‥這是什麼碗糕！」。
+內容還是主角索爾的無厘頭獨白，只有兩句：第 1、2、6 章是「奈野啊捏？」，第 3、4、5 章是「這‥‥這是什麼碗糕！」。
 
 > 詳見 [`cut_content/story.md`](cut_content/story.md#c017-前六章不會出現的索爾台語台詞)；其他沒有用到的內容見 [`cut_content/`](cut_content/_index.md)
 
@@ -85,8 +87,9 @@ workspace/fd2_build/exe/out/FD2.EXE
 炎2發行過 1995 初版和 1998 合輯版兩個版本。把兩版的資源檔逐一比對後發現，整套遊戲資料**其實只有三個檔案真的不一樣**：
 
 - **5 個法術改了名字**：`咒殺 → 咒殺術`，另外四個從功能描述式改成比較帥氣的稱呼——`攻擊術 → 魔刃術`、`防禦術 → 魔鎧術`、`速度術 → 風行術`、`施毒術 → 毒擊術`。
-- **中文字模圖集重新編號**：字其實沒變，只是換了編號，卻連帶讓文字檔多出約兩成的位元組差異——一度看起來像大改，實際上一個字都沒動。
+- **中文字模圖集重新編號**：這是法術改名的連帶結果。字模依文字第一次出現的先後編號，名稱一改，後面的編號就跟著順延；字模本身沒有增減，卻讓文字檔約兩成的位元組不同，看起來像大改，實際上除了那 5 個名稱，一個字都沒動。
 - **主角索爾的英雄職戰鬥動畫換版**：初版腳下有個橢圓台座，合輯版把它拿掉了。
+- **哈諾魔戰士的待機圖補上 3 個像素**：初版有 3 個點漏了顏色，合輯版補上。
 
 ![索爾英雄職站姿 95 vs 98 版對照](resource_info/img/verdiff_figani_sol_hero_frame_a.png)
 
@@ -117,23 +120,23 @@ workspace/fd2_build/exe/out/FD2.EXE
 
 | Folder | 內容 |
 | --- | --- |
-| [`src/`](src) | 逆向工程重建的完整 C 原始碼，64 個 `.c` 依 anim / battle / field / gfx / spell / ui_menu / table / save 等子系統目錄組織，用 Watcom 9.5a 可編譯成在 DOS 下正確執行的 `FD2.EXE`。解析遊戲資訊時以 src/ 為主要依據，Ghidra 反組譯為輔 |
+| [`src/`](src) | 逆向工程重建的完整 C 原始碼，64 個 `.c` 依 anim / battle / field / gfx / spell / ui_menu / table / save 等子系統目錄組織，用 Watcom 9.5a 可編譯成在 DOS 下執行的 `FD2.EXE`。解析遊戲資訊時以 src/ 為主要依據，Ghidra 反組譯為輔 |
 | [`program_info/`](program_info) | 遊戲程式怎麼運作，依系統分成一份份文件：整體架構、戰鬥、法術、尋路、章節與事件、操作與選單、存讀檔、畫面、聲音，以及原版的 bug |
-| [`resource_info/`](resource_info) | 對每一個遊戲資源檔案格式的解析。FD2.LE 結構、FD2.SAV 存檔、11 個 LLLLLL DAT (FDTXT / FDFIELD / FDSHAP / FDOTHER / DATO / FDMUS / ...)、FDICON.B24、中文字編碼 |
-| [`rebuild_info/`](rebuild_info) | 重建 FD2.LE / FD2.EXE 所需的 toolchain / lib / 連結環境資料，含等價鐵則、AIL 抽取、wlink 設定與實機 build test |
+| [`resource_info/`](resource_info) | 對每一個遊戲資源檔案格式的解析。FD2.SAV 存檔、11 個 LLLLLL DAT (FDTXT / FDFIELD / FDSHAP / FDOTHER / DATO / FDMUS / ...)、FDICON.B24、中文字編碼 |
+| [`rebuild_info/`](rebuild_info) | 把原版執行檔重建成 `FD2.EXE` 需要的知識：編譯器與程式庫、執行檔結構與連結設定、等價規則、`src/` 的寫法，以及怎麼建置、驗證與找出問題 |
 | [`libs/`](libs) | 重建連結所需的第三方 vendor lib（AIL v3 音訊函式庫 [`ailv3.lib`](libs/ailv3/ailv3.lib) 與標頭） |
-| [`tests/`](tests) | src/ 的決定論 playthrough 整合測試（注入鍵盤事件驅動遊戲、擷取 framebuffer + state 比對 golden）；詳見 [`tests/_index.md`](tests/_index.md) |
+| [`tests/`](tests) | 差分、計數、playthrough 與單元測試的程式、規格與資料；詳見 [`tests/_index.md`](tests/_index.md) |
 | [`chapters/`](chapters) | 30 章每章一檔：劇情概要、加入角色、敵人、寶物、商店、特殊機制、開場與結尾的程式流程、事件與對話全文；各章一覽、跨章的影響與開場、結尾函式的對照表在 [`_index.md`](chapters/_index.md) |
-| [`assets/`](assets) | 從程式和資源檔解析出的遊戲數值內容。32 角色、215 道具、36 法術、68 敵人、27 職業、數值表、結局文字、字模對應表 |
+| [`assets/`](assets) | 從程式和資源檔解析出的遊戲內容：角色、敵人與友軍、道具、法術、職業、種族的名稱與數值，專有名詞對照表、資料表、共用與結局文字、字模對照表 |
 | [`cut_content/`](cut_content/_index.md) | 刪減與未用：遊戲裡做了卻用不到、留了位置卻沒有內容，以及被原版 bug 擋住的東西，附白話說明的總表 |
-| [`tools/`](tools) | 重複利用的 Python script。各資源檔的 parser/decoder、glyph lookup table 建表工具、CRT FidDb pipeline |
+| [`tools/`](tools) | 可重複利用的工具：建置、驗證重建版的行為、資源檔解碼、Ghidra 與知識庫的檢查 |
 | [`ghidra_snapshot/`](ghidra_snapshot/_index.md) | Ghidra 分析狀態（function、簽章、註解、型別、標籤、defined data、bookmark）的文字快照。Ghidra 專案本身不進版控，改過 Ghidra 的 commit 一律帶重新匯出的快照，快照同時是 Ghidra 內容的備份（[ADR 0004](docs/adr/0004-ghidra-state-as-versioned-text.md)）|
 
 ### 額外檔案
 
-- [`open_issues.md`](open_issues.md) — 整理所有當前未解問題與未做分析，分 5 類列出
+- [`open_issues.md`](open_issues.md) — 查過之後仍然無法解決的問題，目前沒有
 - [`GLOSSARY.md`](GLOSSARY.md) — 專案領域用詞表（原版執行檔、重建版、行為一致、差分測試等的定義與應避免的同義詞）
-- [`docs/`](docs) — GitHub Pages 發佈目錄（非知識庫），目前放角色成長數值比較頁，由 [`tools/growth_table/`](tools/growth_table) 產生
+- [`docs/`](docs) — GitHub Pages 發佈目錄（非知識庫），放角色成長數值比較頁，由 [`tools/growth_table/`](tools/growth_table) 產生；`docs/agents/` 是 AI agent 的工作設定
 - [`docs/adr/`](docs/adr) — 架構決策紀錄（ADR），記錄難以反悔、事後看來會意外的取捨，例如手寫組語函式以內嵌組語對齊原版
 - `workspace/` — 真 scratch 區域，POC 與一次性 sanity test 才放這。**其中的東西都是暫時的，隨時可能消失。寫知識庫文件（含 _index.md）時不能假設它們會永久存在；tool script 可以在執行時寫入並讀回自己剛產生的暫存資料，但不能引用其中的程式，也不能假設其中已有任何資料**
 - `legacy/` — 凍結的舊資料 (workflow 過程紀錄、舊 catalog、舊 ground_truth)；
@@ -142,16 +145,16 @@ workspace/fd2_build/exe/out/FD2.EXE
 ### 從哪裡開始讀
 
 - 想了解遊戲整體架構：[`program_info/overview.md`](program_info/overview.md)
-- 想讀重建的遊戲原始碼 / 編譯 FD2.EXE：[`src/`](src)（依子系統分目錄） + [`rebuild_info/build_test/_index.md`](rebuild_info/build_test/_index.md)
+- 想讀重建的遊戲原始碼 / 編譯 FD2.EXE：[`src/`](src)（依子系統分目錄） + [`rebuild_info/quickstart.md`](rebuild_info/quickstart.md)
 - 想實作存檔修改：[`resource_info/save_format.md`](resource_info/save_format.md) + [`assets/items.md`](assets/items.md)
 - 想看遊戲劇情：[`chapters/_index.md`](chapters/_index.md) 然後依章閱讀
 - 想看遊戲裡沒有用到的東西：[`cut_content/_index.md`](cut_content/_index.md) 的總表
 - 想寫資源檔解碼器：[`resource_info/overview.md`](resource_info/overview.md) + 對應檔案的 `.md`
 - 想理解戰鬥 AI：[`program_info/battle.md`](program_info/battle.md)
 - 想知道 FD2 用哪個編譯器和 CRT lib：[`rebuild_info/original_compiler.md`](rebuild_info/original_compiler.md) + [`rebuild_info/crt/fid_match.md`](rebuild_info/crt/fid_match.md)
-- 想理解等價鐵則 / pool 分類 / fall-through pattern：[`rebuild_info/equivalence/_index.md`](rebuild_info/equivalence/_index.md)
+- 想理解等價規則、呼叫慣例與函式的 pool 分類：[`rebuild_info/equivalence/_index.md`](rebuild_info/equivalence/_index.md)
 - 想抽 AIL `.obj` 重建：[`rebuild_info/ail/_index.md`](rebuild_info/ail/_index.md) + [`tools/ail_extract/_index.md`](tools/ail_extract/_index.md)
 - 想改寫 src/ 或 Ghidra 的命名、型別、常數與 header：[`rebuild_info/src_conventions.md`](rebuild_info/src_conventions.md)
 - 想知道 FD2.LE 怎麼連結出來 / wlink 設定：[`rebuild_info/link/wlink_settings.md`](rebuild_info/link/wlink_settings.md) + [`rebuild_info/link/le_layout.md`](rebuild_info/link/le_layout.md)
-- 想知道實機 playtest 解過哪些 rebuild bug / 怎麼建置測試 src-only FD2.EXE：[`rebuild_info/build_test/_index.md`](rebuild_info/build_test/_index.md)
+- 想知道實跑時發現並修正過哪些重建版的問題：[`rebuild_info/build_test/playtest_bugs.md`](rebuild_info/build_test/playtest_bugs.md)；怎麼放進遊戲環境實跑：[`rebuild_info/build_test/workflow.md`](rebuild_info/build_test/workflow.md)
 - 想看每個 folder 的檔案清單：各 folder 內的 `_index.md`
