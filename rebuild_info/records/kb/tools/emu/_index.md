@@ -59,7 +59,7 @@ commit：611ec9ae1
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 三支測試的輸出各在自己的資料夾，開始時先清空，同一支不要同時跑兩份 | repo tools/emu/test_emu.py:34,52-54；repo tools/emu/test_original_cache.py:39,43-51,327-333；repo tools/emu/test_battlesnap.py:22,41-47 | 修改 | 原來只寫 `test_emu.py` 的輸出位置 |
-| 三支測試的指令 | run `python tools/emu/test_emu.py`，exit 0，23 項 OK（之後新增的 `SideTest` 不在這次之內）；run `python tools/emu/test_original_cache.py`，exit 0，13 項 OK；run `python tools/emu/test_original_cache.py -k Unit`，exit 0，11 項 OK；run `python tools/emu/test_battlesnap.py`，exit 0，1 項 OK | 修改 | 補上 `test_battlesnap.py` 的指令 |
+| 三支測試的指令 | run `python tools/emu/test_emu.py`，exit 0，23 項 OK（這次之後 `emu.py` 與它引用的工具又改過，並新增 `SideTest`；整支沒有再重跑）；run `python tools/emu/test_original_cache.py`，exit 0，13 項 OK；run `python tools/emu/test_original_cache.py -k Unit`，exit 0，11 項 OK；run `python tools/emu/test_battlesnap.py`，exit 0，1 項 OK | 修改 | 補上 `test_battlesnap.py` 的指令 |
 | `test_emu.py` 每次都建置並拍 CH02，加 `-k` 也一樣；需要的工具 | repo tools/emu/test_emu.py:1-15,52-63；repo tools/emu/emu.py:171-190 | 修改 | 補上 `-k` 省不掉建置：它在 `setUpModule` |
 | `test_emu.py` 全部約 30 分鐘 | run `python tools/emu/test_emu.py`，1827 秒 | 修改 | 原寫約 26 分鐘 |
 | `-k Unit` 不執行 DOSBox-X、不需要 Ghidra，但要裝有 DOSBox-X 與 LLVM，約 10 秒 | repo tools/emu/test_original_cache.py:1-24,110-323；repo tools/wgd/origcache.py:152-164；repo tools/wgd/keyinj.py:115-133；repo tools/dosbox_slots/dosbox_slots.py:118-125；run `python tools/emu/test_original_cache.py -k Unit`，只跑兩個 Unit 類別，11.4 秒 | 修改 | 原寫不需要 DOSBox-X；快取的指紋要讀 DOSBox-X 執行檔的雜湊與 `clang`、`ld.lld` 的版本 |
