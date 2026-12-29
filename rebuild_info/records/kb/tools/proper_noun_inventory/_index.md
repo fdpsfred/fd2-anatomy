@@ -3,12 +3,14 @@
 判斷者：agent
 commit：c5b4e09a3
 
-## L3-3 1:164dd295d6b6
+## L3-3 1:21352ce5e9d1
+
+commit：d9f8bcb78
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 從遊戲檔解出名稱表、與知識庫比對、與人工撰寫的識別字表合併，產生 `assets/proper_nouns.md` | repo tools/proper_noun_inventory/extract_names.py:103-139；repo tools/proper_noun_inventory/compare_kb.py:72-92；repo tools/proper_noun_inventory/render_table.py:56-127；repo assets/proper_nouns.md:9 | 修改 | 原寫「所有名稱表」；城鎮選單的招牌（0x1EF～0x1F4）也是以索引定位的名稱，工具沒有當成名稱表，只列在 `gap_pages` |
-| 要改識別字、既有寫法或備註，改 `data/proper_nouns.tsv` 後重新產生 | repo tools/proper_noun_inventory/render_table.py:33,59-62,110-127 | 修改 | 新增：原來沒有說明對照表不可直接改，直接改的內容會在下次產生時消失 |
+| 從遊戲檔解出名稱表、與知識庫比對、與人工撰寫的識別字表合併，產生 `assets/proper_nouns.md` | repo tools/proper_noun_inventory/extract_names.py:102-138；repo tools/proper_noun_inventory/compare_kb.py:72-92；repo tools/proper_noun_inventory/render_table.py；repo assets/proper_nouns.md:8 | 修改 | 原寫「所有名稱表」；城鎮選單的招牌（0x1EF～0x1F4）也是以索引定位的名稱，工具沒有當成名稱表，只列在 `gap_pages` |
+| 要改識別字或備註，改 `data/proper_nouns.tsv` 後重新產生 | repo tools/proper_noun_inventory/render_table.py | 修改 | 直接改對照表的內容會在下次產生時消失 |
 
 ## L7-13 7:ea419254da64
 
@@ -25,24 +27,24 @@ commit：7eeffd694
 | 測試需要真實遊戲檔與 `ghidra_snapshot/`；對照表與重新產生的結果不同時會失敗 | repo tools/proper_noun_inventory/test_proper_noun_inventory.py；repo ghidra_snapshot/data.txt；run `python tools/proper_noun_inventory/test_proper_noun_inventory.py`，6 項通過，只改 `proper_nouns.tsv` 而不更新對照表時，對照表那一項失敗 | 修改 | 原寫測試的對象；改寫執行的條件，並說明改了識別字表卻沒有更新對照表時會被測試發現。敵方資料表的位址改由快照查出，所以需要快照 |
 | `data/proper_nouns.tsv` 是識別字的正本，人工撰寫 | repo tools/proper_noun_inventory/render_table.py:6,33；repo tools/proper_noun_inventory/data/proper_nouns.tsv | 保留 | |
 
-## L17-23 7:6f169c28b377
+## L17-22 6:c2278fb601ce
+
+commit：d9f8bcb78
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | `kind` 的八個值 | repo tools/proper_noun_inventory/render_table.py:34-44；repo tools/proper_noun_inventory/data/proper_nouns.tsv | 修改 | 新增：原來只列欄名 |
-| `id` 是不加 `0x` 的十六進位編號，`place` 寫中文名 | repo tools/proper_noun_inventory/render_table.py:75,83,116；repo tools/proper_noun_inventory/data/proper_nouns.tsv；run 檢查每一列的 id，非 `place` 的都是兩位十六進位數字 | 修改 | 補上編號的寫法 |
-| `ident` 不加類別前綴，同一個 `kind` 之內不可重複 | repo tools/proper_noun_inventory/render_table.py:69-72,103；repo tools/proper_noun_inventory/test_proper_noun_inventory.py:60-67 | 修改 | 新增，寫這一欄時需要 |
-| `existing` 是待修正的寫法，格式見對照表開頭 | repo assets/proper_nouns.md:8；repo tools/proper_noun_inventory/render_table.py:104-107 | 保留 | |
-| `tools/proper_noun_occurrences/` 從產生後的對照表讀這一欄，格式不符會拋例外 | repo tools/proper_noun_occurrences/proper_noun_occurrences.py:31,90-106,136-176 | 修改 | 原文讀起來像是直接解析 `proper_nouns.tsv`；它讀的是 `assets/proper_nouns.md` |
-| `note` 是備註 | repo tools/proper_noun_inventory/render_table.py:116,123 | 保留 | |
+| `id` 是不加 `0x` 的十六進位編號，`place` 寫中文名 | repo tools/proper_noun_inventory/render_table.py；repo tools/proper_noun_inventory/data/proper_nouns.tsv；run 檢查每一列的 id，非 `place` 的都是兩位十六進位數字 | 修改 | 補上編號的寫法 |
+| `ident` 不加類別前綴，同一個 `kind` 之內不可重複 | repo tools/proper_noun_inventory/render_table.py:69-72,98；repo tools/proper_noun_inventory/test_proper_noun_inventory.py:90-97 | 修改 | 新增，寫這一欄時需要 |
+| `note` 是備註 | repo tools/proper_noun_inventory/render_table.py | 保留 | |
 
-## L27-31 5:44c7e028214c
+## L26-30 5:44c7e028214c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 三個指令與順序 | run 依序執行 `extract_names.py`、`compare_kb.py --enemy-base 0x61AF9`、`render_table.py`，都是 exit 0，最後印出 all checks passed; 453 rows | 保留 | |
 
-## L33-35 3:b18e09d24110
+## L32-34 3:b18e09d24110
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -50,3 +52,10 @@ commit：7eeffd694
 | `--enemy-base` 必填、十六進位、從 Ghidra 的符號查 | repo tools/proper_noun_inventory/compare_kb.py:74-75；ghidra 0x61AF9 data_fd2_battle_enemy_data_table；run 不給 `--enemy-base` 執行 `compare_kb.py`，exit 2 | 保留 | |
 | 用來檢查 `assets/enemies.md` 每一列的位址，不符的筆數印在 `enemy stride errors` | repo tools/proper_noun_inventory/compare_kb.py:24-25,67-68,90；ghidra /fd2/table/enemy_data；ghidra 0x10D99-0x10DAC fd2_init_runtime_char_for_battle；run 位址給 0x61AFA 時印出 68，給 0x61AF9 時印出 0 | 修改 | 補上這個參數的用途 |
 | `proper_nouns.md` 原樣複製為 `assets/proper_nouns.md` | repo tools/proper_noun_inventory/render_table.py；run 三支依序執行並複製之後，兩個檔案的每個 byte 都相同（換行都是 LF） | 保留 | |
+
+## 刪除
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| `existing` 欄是待修正的寫法 | run 以歷次「既有寫法」欄出現過的 82 種寫法重掃 src/、Ghidra 與知識庫，3715 處逐處看過，錯誤寫法 2 處已改正，其餘是正確用法 | 刪除 | 沒有要改的寫法，這一欄連同對照表的「既有寫法」欄一起刪除 |
+| `tools/proper_noun_occurrences/` 從產生後的對照表讀這一欄，格式不符會拋例外 | repo tools/proper_noun_occurrences/proper_noun_occurrences.py:31,90-106,136-176 | 刪除 | 既有寫法欄已刪除。原文讀起來像是直接解析 `proper_nouns.tsv`；它讀的是 `assets/proper_nouns.md` |

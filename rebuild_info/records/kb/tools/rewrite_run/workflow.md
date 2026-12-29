@@ -10,17 +10,19 @@ commit：c4349225f
 | 佇列與問題的說明在另外兩份文件 | repo tools/rewrite_run/queues.md；repo tools/rewrite_run/problems.md | 修改 | 檔名改成 Markdown 連結 |
 | 全部單位都已完成；只有 `revisit` 會讓單位再排進來，沒有時不派工就結束 | run `python tools/rewrite_run/plan.py`，496 個單位，已合併 496、已對齊 496；run `python tools/rewrite_run/problems.py check`，結束碼 0；run 以這次排出的資料用測試模式執行 `rewrite.wf.js`，dispatched 0、stopped 為空；repo tools/rewrite_run/rewrite_common.py:129-172 | 修改 | 新增；原來讀起來像是還有單位等著派工 |
 
-## L9-19 8:0f96e8a31d66
+## L9-19 8:1b63866979ae
+
+commit：d9f8bcb78
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 指令與 `--out` | repo tools/rewrite_run/plan.py:501-513；run `python tools/rewrite_run/plan.py --out <workspace 底下的資料夾>`，結束碼 0 | 保留 | |
-| 每次啟動前重跑，需要 Ghidra，約 16 分鐘 | repo tools/rewrite_run/plan.py:5-7,439-450,296-307；run `python tools/rewrite_run/plan.py --out <workspace 底下的資料夾>`，976 秒 | 修改 | 原寫約 8 分鐘；實測約 16 分鐘（同時有其他工作在跑），大部分時間花在逐一寫工作包 |
-| 輸出位置，每次先清空，`--out` 只能在 workspace/ 底下 | repo tools/rewrite_run/plan.py:75,442-446 | 修改 | 補上 `--out` 的限制 |
-| `units.wf.js` 的內容 | repo tools/rewrite_run/plan.py:452-456,488-495 | 修改 | 補上成員；「票」改成欄名 `ticket` |
-| 工作包的內容 | repo tools/rewrite_run/plan.py:344-434；repo tools/rewrite_run/rewrite.wf.js:144 | 修改 | 補上手寫組語單位的暫存器共用狀態與族兩節 |
-| `unassigned.tsv` 的內容，有列時結束碼 1 | repo tools/rewrite_run/plan.py:466-468,484-485,510-513 | 保留 | |
-| `ticket` 的三個代號與判斷順序 | repo tools/rewrite_run/plan.py:88-89,97-115；repo tools/rewrite_run/test_plan.py:371-387 | 修改 | 原寫「屬於第 63 張」等；票已做完，讀者需要知道的是這三個值代表哪一類單位，因為 workflow 的 `tickets` 參數要填它們 |
+| 指令與參數 | repo tools/rewrite_run/plan.py；run `python tools/rewrite_run/plan.py --out <workspace 底下的資料夾>`，結束碼 0 | 修改 | 加上 `--names` |
+| 每次啟動前重跑，需要 Ghidra，約 16 分鐘 | repo tools/rewrite_run/plan.py；run `python tools/rewrite_run/plan.py --out <workspace 底下的資料夾>`，976 秒 | 修改 | 原寫約 8 分鐘；實測約 16 分鐘（同時有其他工作在跑），大部分時間花在逐一寫工作包 |
+| 輸出位置，每次先清空，`--out` 只能在 workspace/ 底下 | repo tools/rewrite_run/plan.py | 修改 | 補上 `--out` 的限制 |
+| `units.wf.js` 的內容 | repo tools/rewrite_run/plan.py:456-460,492-499 | 修改 | 補上成員；「票」改成欄名 `ticket` |
+| 工作包的內容；錯誤寫法的出現位置要以 `--names` 提供清單才有 | repo tools/rewrite_run/plan.py；repo tools/rewrite_run/rewrite.wf.js；repo tools/proper_noun_occurrences/rules.md | 修改 | 對照表的「既有寫法」欄已刪除，清單改由使用的人提供 |
+| `unassigned.tsv` 的內容，有列時結束碼 1 | repo tools/rewrite_run/plan.py:470-472,488-489,515-518 | 保留 | |
+| `ticket` 的三個代號與判斷順序 | repo tools/rewrite_run/plan.py:89-90,98-116；repo tools/rewrite_run/test_plan.py:370-386 | 修改 | 原寫「屬於第 63 張」等；票已做完，讀者需要知道的是這三個值代表哪一類單位，因為 workflow 的 `tickets` 參數要填它們 |
 
 ## L21-26 5:8e7e47d0042f
 
