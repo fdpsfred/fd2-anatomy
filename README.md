@@ -50,7 +50,7 @@ python tools/fd2_build/build_fd2.py --no-gate   # 略過組語逐條比對
 workspace/fd2_build/exe/out/FD2.EXE
 ```
 
-之後把這個 `FD2.EXE` 覆蓋掉遊戲目錄裡的原檔，就能在 DOSBox-X / 86Box / DOS 實機上照常遊玩(編譯本身不需要遊戲資料檔)。從準備工具到確認結果的完整步驟見 [`rebuild_info/quickstart.md`](rebuild_info/quickstart.md)。
+先複製一份遊戲資料夾，再用這個 `FD2.EXE` 取代複本中的同名檔案，就能在 DOSBox-X / 86Box / DOS 實機上照常遊玩(編譯本身不需要遊戲資料檔)。從準備工具到確認結果的完整步驟見 [`rebuild_info/quickstart.md`](rebuild_info/quickstart.md)。
 
 95 版的 fd2.exe 有包入 dos4gw.exe，98版則沒有，分開成兩個檔案放置。
 

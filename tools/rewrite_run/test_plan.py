@@ -7,8 +7,8 @@ RegisterState Families Renamed): the format checks of the register-state record 
 the ticket 63 units on made-up rows, the family section of a package, and the follow-ups and reminders
 that name a function by a name it had before a logged rename.
 
-One real plan into workspace/rewrite_run/test/plan/ (about 16 minutes: the roll-call, the worklist
-and tools/proper_noun_occurrences/), then:
+One real plan into workspace/rewrite_run/test/plan/ (about 16 minutes: the roll-call and the
+worklist; without --names, so tools/proper_noun_occurrences/ does not run), then:
 - the units and their members are the stage-1 units as committed (for every unit, the functions
   whose classify/ or functions/ files its first Classify-Unit commit added), except that the units
   holding one group of rebuild_info/records/register_state/functions.tsv (read here with csv) are

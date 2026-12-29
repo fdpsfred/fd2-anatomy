@@ -31,11 +31,13 @@ commit：491263cb0
 | --- | --- | --- | --- |
 | 建置的指令與產出的位置 | repo tools/fd2_build/build_fd2.py；run `python tools/fd2_build/build_fd2.py`，exit 0，產出 `workspace/fd2_build/exe/out/FD2.EXE` | 修改 | 補上 `--no-gate` |
 
-## L53-61 5:c8d08c209d41
+## L53-61 5:1e24ec18ff2e
+
+commit：0c816007c4c1b596fb9b735d87bc1c545e928cb7
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 覆蓋原檔就能遊玩，編譯不需要遊戲資料檔 | repo rebuild_info/build_test/workflow.md；repo tools/fd2_build/build_fd2.py；repo rebuild_info/quickstart.md | 修改 | 補上完整步驟的連結 |
+| 在遊戲資料夾的複本中取代 `FD2.EXE` 就能遊玩，編譯不需要遊戲資料檔 | repo rebuild_info/build_test/workflow.md；repo tools/fd2_build/build_fd2.py；repo rebuild_info/quickstart.md | 修改 | 原寫覆蓋原檔；差分測試以原檔為正解，不能取代。補上完整步驟的連結 |
 | 95 版的 `FD2.EXE` 內含 DOS/4GW，98 版分成兩個檔 | ext 95 初版的 FD2.EXE，509,158 bytes，含 DOS/4G 的字串；data FD2.EXE+0x0；data DOS4GW.EXE+0x0 | 保留 | 98 版是 357,074 bytes |
 | 以 98 版為對象還原；95 版的資料夾沒有 `dos4gw.exe` 時要複製過去 | repo rebuild_info/link/wlink_settings.md；repo rebuild_info/original_compiler.md | 修改 | 補上「那裡沒有」的條件 |
 | repo 不含遊戲檔 | repo .gitignore | 保留 |  |
