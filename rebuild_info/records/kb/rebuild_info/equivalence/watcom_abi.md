@@ -165,7 +165,9 @@ commit：57c44b3fd
 | 26 個 `JMP` 有 `CALL_RETURN`，有些跳到真正的函式 | run 列出全部有 flow override 的指令；ghidra 0x10060；ghidra 0x35893 | 修改 | 原來寫成只有跳到片段的才有 |
 | 還原時把內容寫回進入者的結尾，堆疊清理由編譯器產生 | repo rebuild_info/records/ghidra/no_src.tsv | 修改 | 原來有兩段重複的寫法建議，合成一段 |
 
-## L179-194 16:a3f6f0d9f1d8
+## L179-194 16:5ff90297fe6f
+
+commit：3166529773721ffcc2e08a1db357dd04be9258b3
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
