@@ -16,3 +16,10 @@
 不改變 `FD2.EXE`，但改了要重新執行原版的長測試（`tools/wgd/origcache.py` 的內容指紋包含這些程式），所以和上表一起修，長測試只跑一次。
 
 - `tools/wgd/snapshot.py` 的 `StateReader.read`：`data_fd2_battle_tile_map_ptr` 是 1（`BATTLE_TILE_MAP_DIALOG_ONLY`，在戰場外顯示對話時設定，`src/dialog/dialog.c`）時，把低位記憶體當成地圖讀。應讀成空的。依據是讀程式，沒有重現。
+
+## 修正票做完後要刪的工具
+
+修正時還要用，修完、關卡都通過後在同一張票刪掉，並更新引用它們的 `_index.md`。
+
+- 工具自己的測試（`tools/` 下的 `test_*.py`、`tools/wgd/testdata/settle/`、`tools/src_ghidra_refine/`）。只有測試借用的 `tests/emu/` 與 `tests/test_workspace_out.py` 一併處理。先確認保留的文件沒有拿某支測試當依據。
+- `tools/data_design/` 的 `ghidra_apply.py`、`GhidraApply.java`、`test_ghidra_apply.py`：修正沒有大量更改型別時用不到，少量修改直接在 Ghidra 做，再以 `tools/ghidra_align/` 檢查。
