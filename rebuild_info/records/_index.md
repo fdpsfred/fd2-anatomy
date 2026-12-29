@@ -275,7 +275,7 @@ src 欄的行範圍是這個單位合併當時的 src/：之後別的單位改�
 | long:M:00012345:R | 00012345 |
 ```
 
-缺陷寫成 `undef:<M: key>`、`long:<M: key>`、`cross:<M: key>` 或 `mid:<位址>:<標籤>`（意思見 `tools/data_rollcall/_index.md`）；依據的寫法同 `data/`。
+缺陷寫成 `undef:<M: key>`、`long:<M: key>`、`cross:<M: key>` 或 `mid:<位址>:<標籤>`（意思見 `tools/data_rollcall/checks.md`）；依據的寫法同 `data/`。
 
 整局差分（`tools/wgd/`）中不算遊戲狀態的堆積區塊與純量另加一節表格，比對工具逐列套用：
 
