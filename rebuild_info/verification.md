@@ -14,8 +14,8 @@ runtime 層的 playthrough golden 是重建版自己的回歸，原版 runtime �
 某個資料符號與鄰居換位或位移幾個 byte，連帶改變每個指向被移動符號的 fixup site 值與對應 record 的 target 欄。
 效果 1 載入後的映像完全相同；效果 2 只改變資料放在哪裡，每個引用仍指向同一個符號。效果 2 來自編譯器把未初始化全域排進
 `_BSS` 的順序：WCC386 的順序隨翻譯單元中的宣告改變，所以只搬移或重排 header 中的 extern 宣告就會發生；WPP386 依定義的
-先後排列，不受宣告影響（由 `tools/compiler_id/test_compiler_id.py` 的 `bss`、`bssdecl` 兩個小型測試固定）。遊戲檔以 WPP386 編譯，會有效果 2
-的只有以 WCC386 編譯的 `ail/dllload.c`。
+先後排列，不受宣告影響（由 `tools/compiler_id/test_compiler_id.py` 的 `bss`、`bssdecl` 兩個小型測試固定）。遊戲檔中只有
+`ail/dllload.c` 以 WCC386 編譯，而它沒有未初始化的全域，所以目前沒有檔案會因搬移宣告而發生效果 2。
 
 **判定**：eqcheck 兩級中通過任一級即算功能等價——STRICT：Fixup Record Table 以外全部 byte-identical 且該表
 byte multiset 相同（只發生效果 1，沒有資料移動）；RELOC（STRICT 失敗時才用）：把 candidate
@@ -24,7 +24,7 @@ byte multiset 相同（只發生效果 1，沒有資料移動）；RELOC（STRIC
 fixup site 從 EXE header 即時解析，不寫死。
 
 **盲點**：RELOC 比對前會把 fixup site 與 Fixup Record Table 塗白，所以「換掉某個 fixup 指向的符號」
-（例如修正跨符號讀取，見 [等價規則「跨符號讀取不變式」](equivalence/rules.md#跨符號讀取不變式禁越界索引)）會被判成 PASS[RELOC]。eqcheck PASS
+（例如修正跨符號讀取，見 [等價規則「跨符號讀取不變式」](equivalence/rules.md#跨符號讀取不變式禁越界索引)）會被判成 `PASS[RELOC]`。這個結果
 只保證沒有新增的 code/data 位元組差異，不保證每個 fixup 都指向原本的符號。
 
 **實跑**：`tools/src_refine/_index.md`（`eqcheck.py`；baseline 為 `data/baseline_eq.json`）。
@@ -59,7 +59,7 @@ runtime_char）。決定論靠兩件事：虛擬時鐘（`BIOS_TICK_WORD` 改成
 `fd2_read_bios_midnight_tick`）在 replay 中照真實時鐘推進，所以 `PALnn` 中循環的那幾色每次執行可能不同；`PALnn` 只用來
 把畫面轉成圖檔，不在比對之內（[等價規則「手寫組語函式」](equivalence/rules.md#手寫組語函式)）。
 
-**判定**：`compare.py` 與 `tests/play/golden/` 比對，framebuffer 不同的像素數必須不超過容許值（預設 0），state 必須逐 byte 相同；
+**判定**：`compare.py` 與 `tests/play/golden/` 比對：dump 的檔案清單必須相同，framebuffer 不同像素的比例必須不超過容許值（預設 0），state 必須逐 byte 相同；
 帶 `oracle` 區塊的 scenario（如 `combat_attack`）再跑 `expect.py`，用與遊戲同一條亂數遞推與傷害公式從
 擷取的攻防 runtime_char 預算傷害，並斷言 HP 減少量。兩者都過才 PASS。`run_all.py` 跑整個套件。
 
@@ -237,8 +237,8 @@ python tools/code_compare/code_compare.py compare base workspace/fd2_build/exe
 建置有的函式，加上引用內容不同的資料區段的函式（比對規則見 `tools/code_compare/output.md`「比對規則」）。後面每一項都以這份名單為對象。
 
 - **快速通道**：機器碼、資料與 LE 標頭全部相同（印出 `ALL SAME`、結束碼 0），而且這個 commit 不是行為修正。只跑建置
-  （含組語逐條比對）、機器碼比對與靜態 review 點名（第 2 項第 2 點；單位改寫的函式是計算類時另跑第 2 項第 4 點，見該點
-  「第 2 層不分路徑」），合併後照常過 Ghidra 對齊佇列（第 4b 項）。改寫前
+  （含組語逐條比對）、機器碼比對與第 2 項第 2 點的點名和兩個紀錄檢查；單位改寫的函式是計算類時另跑第 2 項第 4 點（見該點
+  「第 2 層不分路徑」），是手寫組語或時序敏感時另跑第 2 項第 5 點（見下一點）。合併後照常過 Ghidra 對齊佇列（第 4b 項）。改寫前
   已通過的執行期證據沿用，不重跑。這只證明「這次改寫沒有改變編譯結果」，不證明與原版一致；與原版一致由當初的證據與
   改寫流程的找差異步驟（`tools/rewrite_run/rewrite.wf.js` 的改寫者提示）負責。
 - **時序關卡不分路徑**：單位中的手寫組語函式與時序敏感函式（`records/functions/<函式>.md`）沒有「當初的證據」可以沿用，
@@ -499,6 +499,8 @@ python tools/rewrite_run/merge_queue.py worktree remove --unit <U>
   `rebuild_info/equivalence/watcom_abi.md` 的呼叫慣例。
 - 成員的簽章改變會連帶改變呼叫者的反編譯結果：`apply` 記下改動前沒有任何對齊差異的呼叫者，`finish` 對它們再比一次，
   有差異就由對齊的改寫者一併處理。
+- `apply` 列成 `GLOBAL` 的是這次合併改了宣告、Ghidra 還沒跟上的型別或全域，由改寫者手動改，還有剩時 `finish` 會拒絕；列成
+  `REQUEST` 的是請求紀錄留給這次對齊做的步驟。各種輸出的處理見 [佇列說明「apply」](../tools/rewrite_run/queues.md#apply)。
 - `apply` 列成 `REMINDER` 的是成員的殘留提醒（誤建的參考、未知的清除量等）：沒有工具檢查，改寫者逐則查 Ghidra 的現況並處理。
 - 合併時連帶改到標頭或簽章、而單位已經對齊的函式，由 `apply` 列成 `CARRIED` 一併寫入；`finish` 時還有這種函式就拒絕，再執行一次
   `apply`。

@@ -15,7 +15,7 @@ commit：5cc4e4942
 | --- | --- | --- | --- |
 | 只改名稱用 eqcheck，只改註解用 hash_check | repo tools/src_refine/hash_check.py；repo tools/src_refine/eqcheck.py | 修改 | 原寫「`src_refine` Stage 2 對 symbol 改名時」與「一般 src/ 改動用 byte-identical」；前者是已結束的階段名稱，後者與下面的關卡表不符 |
 
-## L12-18 7:98b975d7d5a4
+## L12-18 7:aa4985700f77
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -23,7 +23,7 @@ commit：5cc4e4942
 | 資料重定位改變 fixup site 值與 target 欄 | commit 9f2eea31b；repo tools/src_refine/eqcheck.py | 保留 |  |
 | 效果 1 的映像相同，效果 2 只移動資料 | commit 121320714；commit 9f2eea31b | 修改 | 原寫兩者對載入後的映像都無影響；資料移動後映像的位址不同，只是行為不變 |
 | WCC386 的 _BSS 順序隨宣告改變，WPP386 依定義先後 | repo tools/compiler_id/test_compiler_id.py；repo tools/compiler_id/micro/bss.c；repo tools/compiler_id/micro/bssdecl.c；commit c7ec68287 | 修改 | 刪去「64 個目的檔」的單次實測數字，改指固定這件事的測試 |
-| 只有 ail/dllload.c 用 WCC386 | repo tools/fd2_build/build_fd2.py | 保留 |  |
+| 只有 ail/dllload.c 用 WCC386，它沒有未初始化的全域 | repo tools/fd2_build/build_fd2.py；repo src/ail/dllload.c；run 讀正式建置的 wlink map：`ail/dllload.c` 的 `_BSS` 是 0 byte、`_DATA` 是 0xC byte | 修改 | 原寫這個檔會有效果 2；它的三個全域都有初值，依同一機制沒有東西會被重排 |
 
 ## L20-24 5:496750ebd720
 
@@ -31,11 +31,11 @@ commit：5cc4e4942
 | --- | --- | --- | --- |
 | STRICT 與 RELOC 的判定、LE 表界即時解析 | repo tools/src_refine/eqcheck.py；run `python tools/src_refine/eqcheck.py`，exit 0，PASS[STRICT] | 修改 | 「兩級通過」易誤讀成兩級都要過，改成通過任一級；「真的改到的 byte 都落在 fixup site 之外」與盲點矛盾，改成只有 fixup site 以外的改動會被抓到 |
 
-## L26-28 3:bb1205146b2c
+## L26-28 3:e5cb01eb88f0
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| RELOC 看不出換掉 fixup 指向的符號 | repo tools/src_refine/eqcheck.py；repo rebuild_info/equivalence/rules.md | 修改 | 改成 Markdown 連結，內容不變 |
+| RELOC 看不出換掉 fixup 指向的符號 | repo tools/src_refine/eqcheck.py；repo rebuild_info/equivalence/rules.md | 修改 | 改成 Markdown 連結；只保證位元組差異的是 `PASS[RELOC]`，STRICT 會比對 fixup site 的值 |
 
 ## L30-30 1:55186d639221
 
@@ -81,11 +81,11 @@ commit：5cc4e4942
 | 色盤循環的組語版直接讀真實 tick | src src/gfx/palette.c:220-248 fd2_update_palette_cycle_anim；src src/input/input.c:125-141 fd2_read_bios_midnight_tick | 保留 |  |
 | PALnn 只用來轉圖，不比對 | repo tools/fd2_play/compare.py；repo tools/fd2_play/fb2png.py；repo rebuild_info/equivalence/rules.md | 修改 | 引用改成 Markdown 連結 |
 
-## L62-64 3:9e3d6b23cee8
+## L62-64 3:8efa2dbcb034
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| framebuffer 容許 0 個不同像素、state 逐 byte 相同 | repo tools/fd2_play/compare.py；run `python tools/fd2_play/run_all.py --cov --build`，exit 0，5 個場景都 PASS | 修改 | 補上容許值預設 0；原來只寫 Hamming distance |
+| framebuffer 容許 0 個不同像素、state 逐 byte 相同 | repo tools/fd2_play/compare.py；run `python tools/fd2_play/run_all.py --cov --build`，exit 0，5 個場景都 PASS | 修改 | 補上容許值預設 0，它是不同像素的比例；檔案清單不同也不通過 |
 | combat_attack 的傷害 oracle | repo tools/fd2_play/expect.py；repo tests/play/scenarios/combat_attack.json；run `python tools/fd2_play/expect.py --scenario combat_attack`，exit 0 | 保留 |  |
 | run_all.py 跑整個套件 | repo tools/fd2_play/run_all.py；commit 57c44b3fd | 保留 |  |
 
@@ -276,11 +276,11 @@ commit：5cc4e4942
 | 機器碼比對的指令與輸出 | run `python tools/code_compare/code_compare.py compare base workspace/fd2_build/exe`，exit 0，ALL SAME；repo tools/code_compare/code_compare.py | 保留 |  |
 | 受影響函式的定義 | repo tools/code_compare/output.md | 保留 |  |
 
-## L239-243 5:d12a9101090b
+## L239-243 5:12c3ccf62f08
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 快速通道的條件 | repo tools/rewrite_run/merge_queue.py；repo tools/rewrite_run/rewrite.wf.js | 修改 | 「第 3 階段的找差異步驟」改成指出它所在的提示檔 |
+| 快速通道的條件 | repo tools/rewrite_run/merge_queue.py；repo tools/rewrite_run/rewrite.wf.js | 修改 | 「第 3 階段的找差異步驟」改成指出它所在的提示檔；原寫只跑點名，但 `transcribe.py`、`renames.py` 與時序關卡在快速通道也要跑 |
 
 ## L244-253 10:c1d823d93460
 
@@ -409,14 +409,14 @@ commit：5cc4e4942
 | --- | --- | --- | --- |
 | 對齊的三個指令 | repo tools/rewrite_run/ghidra_sync.py；repo tools/rewrite_run/merge_queue.py；commit 51c38f442；commit d33411769 | 保留 |  |
 
-## L497-510 14:b4ae882858cc
+## L497-512 16:c2fbd02f60f6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| apply 的 LEFT、CARRIED、REMINDER 與呼叫者複查 | repo tools/rewrite_run/ghidra_sync.py | 保留 |  |
+| apply 的 LEFT、GLOBAL、REQUEST、CARRIED、REMINDER 與呼叫者複查 | repo tools/rewrite_run/ghidra_sync.py；repo tools/rewrite_run/queues.md | 修改 | 原來漏寫 `GLOBAL` 與 `REQUEST` |
 | finish 的條件與 commit | repo tools/rewrite_run/ghidra_sync.py；commit 51c38f442 | 修改 | 原寫先存檔再匯出；程式先匯出快照並檢查 error bookmark，通過才存檔與 commit |
 
-## L514-535 20:b6ca362ecbd3
+## L516-537 20:b6ca362ecbd3
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -425,21 +425,21 @@ commit：5cc4e4942
 | 重產名單後核對「只做靜態 review」清單 | repo tools/rewrite_run/static_only.py；repo tools/rewrite_run/queues.md；run `python tools/rewrite_run/static_only.py check`，exit 0，MISSING 0 | 修改 | 原來的里程碑步驟漏了這一步 |
 | golden 與單元測試整套 | repo tools/fd2_play/run_all.py；repo tools/fd2_play/golden_cov.py；repo tools/code_emit/build_test.py；commit 57c44b3fd；commit d33411769；run `python tools/code_emit/build_test.py`，exit 0，gate_pass 為 true、30 個測試通過；run `python tools/fd2_play/run_all.py --cov --build`，exit 0 | 保留 |  |
 
-## L539-546 7:e3d076e2169f
+## L541-548 7:e3d076e2169f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 回報、停止派工 | repo tools/rewrite_run/problems.py；repo tools/rewrite_run/rewrite.wf.js | 修改 | 「第 3 階段進行中」改成「改寫流程進行中」 |
 | 知識庫的說法另外彙整 | repo tools/rewrite_run/problems.py | 修改 | 刪去暫存清單的路徑與「由翻新的票處理」：路徑不是長存的檔案，票是一次性的安排 |
 
-## L547-552 6:acd5cc605c53
+## L549-554 6:acd5cc605c53
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | add、fix、affected、revisit、verified | repo tools/rewrite_run/problems.py；commit 38e53895f | 保留 |  |
 | check 的三個條件 | run `python tools/rewrite_run/problems.py check`，exit 0，no open problem；repo tools/rewrite_run/problems.py | 修改 | 「第 3 階段結案」改成「改寫流程結案」 |
 
-## L556-563 8:f3ec04589842
+## L558-565 8:f3ec04589842
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -447,7 +447,7 @@ commit：5cc4e4942
 | Ghidra 排隊 | run `python tools/ghidra_slot/ghidra_slot.py status`，exit 0；repo tools/ghidra_slot/ghidra_slot.py；repo tools/ghidra_slot/usage.md | 修改 | 補上例外：前一個工具逾時或被中止後，它的腳本仍在 Ghidra 中執行，後面的等待會算進逾時 |
 | 原版結果同時不超過 4 個 | repo tools/wgd/origcache.py | 保留 |  |
 
-## L567-584 14:2981c0134af6
+## L569-586 14:2981c0134af6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -455,20 +455,20 @@ commit：5cc4e4942
 | 鎖定的內容見 AIL 清單 | repo rebuild_info/ail/inventory.md | 修改 | 改成 Markdown 連結 |
 | run_test.py 與 sound_run.py | repo tools/ail_extract/run_test.py；repo tools/ail_extract/sound_run.py；commit 57c44b3fd | 保留 |  |
 
-## L588-599 10:c5837ba77364
+## L590-601 10:c5837ba77364
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 不經合併佇列的關卡與 baseline 更新 | repo tools/src_refine/eqcheck.py；repo tools/src_refine/data/baseline_hash.txt；commit 57c44b3fd | 修改 | 「第 3 階段以外的票」改成「不屬於改寫單位的工作」；「過期的記錄」改指它實際所在的「區塊涵蓋名單」一節 |
 | 已對齊的函式要一起改 Ghidra | repo tools/rewrite_run/ghidra_sync.py；run `python tools/rewrite_run/ghidra_sync.py done`，exit 0 | 保留 |  |
 
-## L603-608 6:e5f06b144d2f
+## L605-610 6:e5f06b144d2f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 發現差異時的步驟 | repo tools/wgd/cases.py；repo tools/rewrite_run/merge_queue.py；repo rebuild_info/records/exceptions/_index.md | 保留 |  |
 
-## L612-620 9:ec538b303e09
+## L614-622 9:ec538b303e09
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
