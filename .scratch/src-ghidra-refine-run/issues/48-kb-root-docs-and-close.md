@@ -37,3 +37,8 @@ Blocked by: 41, 47, 70
 - 第 46 張交接：有些事件函式的名稱與行為不符，例如字尾 `_42__ch28_dialog_only` 的也會放置出場群組，字尾 `_37__ch25_first_time` 的可以重複觸發（註解與文件已改對）。逐一核對章節事件函式的名稱，不符的改名並同步 Ghidra、src/ 與知識庫。專有名詞的錯誤寫法 Dakuse、祛麻還留在 `GLOSSARY.md` 與 `rebuild_info/equivalence/rules.md`，是正文誤用就改，是刻意列出錯誤寫法就保留。
 - 第 106 張交接：核對章節事件函式的名稱時一併看 `_27__ch15_eye_gem_drop`、`_29__ch17_eye_gem_drop`（掉落的是光之眼、冰之眼）與 `_35__ch23_mech_boss_defeat`（死的是機甲隊長）：都是英文，但不夠精確。
 - 使用者決定（2026-12-28）：過程中發現、修正後會改變 `FD2.EXE` 的事項先不修，記進 [`program_fixes.md`](../program_fixes.md)（要記什麼、怎麼記寫在該檔開頭），等第 47、48 張都完成、清單固定後一起開票修正並跑長測試。不改變 `FD2.EXE` 的修正照常在本票做。
+- 第 47 張交接：核對重建資訊、工具與測試時發現、屬於根目錄文件的事項：
+  - `README.md`：需要的工具寫明最低 Python 3.12；補上 capstone、`fd2_game_files/FD2.LE` 與開著 FD2.LE 的 Ghidra（建置時的組語比對需要；只要 EXE 時加 `--no-gate`）。`tests/` 一列改成「差分、計數、playthrough 與單元測試的程式、規格與資料」。`rebuild_info/build_test/_index.md` 一列的「解過哪些 rebuild bug／src-only FD2.EXE」改成與 `playtest_bugs.md` 的標題一致。
+  - `open_issues.md`：#35 的偵測路徑已確認（原版記憶體快照中 0x52832 = 1，判斷條件寫在 `rebuild_info/link/le_layout.md`），查證其餘部分後可刪。#32、#33 說函式還沒寫出、等分支合併，看來已過時（例如 `fd2_blit_indexed_sprite` 已在 `src/anim/anicine.c`），逐一查證。#31 的 204 筆程式碼已確認與程式庫目的檔相同，但重定位欄位的目標沒有比，比完才能結案。「資源檔格式」段的「40 sprite 全 round-trip」應為「40 張圖都能剛好解完」，「舊 12 dead 有 9 個誤判」是流水帳；「AIL 422 個 function」是過時的數字（現在 423）。
+  - `docs/adr/0004-ghidra-state-as-versioned-text.md`：「快照不變」只能證明沒有改到快照涵蓋的內容（不含的項目見 `tools/ghidra_snapshot/_index.md`），依 ADR 慣例加註，不改內文。
+- 使用者決定（2026-12-29）：這個階段不再要求工具沒有瑕疵，改成找出可以刪掉、沒在用的工具、資料與文件。候選清單是 [`deletion_candidates.md`](../deletion_candidates.md)，使用者同意刪除的項目會影響 `README.md` 的結構表與各 `_index.md`，先確認刪除已完成再核對。

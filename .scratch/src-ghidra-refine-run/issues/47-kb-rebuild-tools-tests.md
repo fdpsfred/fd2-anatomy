@@ -19,13 +19,13 @@ Blocked by: 46, 99, 103, 104, 105, 106, 109
 
 ## Acceptance criteria
 
-- [ ] 以文件為單位用 workflow 平行，預設 6 個 agent；一份文件完成就 commit，續跑跳過已 commit 者
-- [ ] 每份文件切段寫核對紀錄（說法、證據種類與位置、保留／修改／刪除），點名腳本確認每一行都被涵蓋、範圍與文件現況一致、正文引用全部存在而且對得上
-- [ ] 每一句都對照證據：對的保留、錯的改、過時的刪；找不到證據的刪除，或明確標成推論並附理由
-- [ ] 重複內容只留正本，其餘改成一句話加連結（正本的歸屬依 spec 故事 95；改成連結的段落在核對紀錄中結論寫「改成連結」，點名檢查連結存在）；專有名詞錯誤寫法與以 0 起算的章號逐處改正
-- [ ] 工具與測試文件上的每個指令都實際跑過，需要 DOSBox-X 的照跑；長時間的完整案例集引用實作票 37 的執行紀錄
-- [ ] 跑不起來的由判斷者決定修腳本或修文件
-- [ ] 會改變 `FD2.EXE` 的發現都已查證並記進 [`program_fixes.md`](../program_fixes.md)；本票結束時 `FD2.EXE` 與開工時的 baseline 相同
+- [x] 以文件為單位用 workflow 平行，預設 6 個 agent；一份文件完成就 commit，續跑跳過已 commit 者（以最多 6 個平行 agent 執行，不是一支 workflow）
+- [x] 每份文件切段寫核對紀錄（說法、證據種類與位置、保留／修改／刪除），點名腳本確認每一行都被涵蓋、範圍與文件現況一致、正文引用全部存在而且對得上
+- [x] 每一句都對照證據：對的保留、錯的改、過時的刪；找不到證據的刪除，或明確標成推論並附理由
+- [x] 重複內容只留正本，其餘改成一句話加連結（正本的歸屬依 spec 故事 95；改成連結的段落在核對紀錄中結論寫「改成連結」，點名檢查連結存在）；專有名詞錯誤寫法與以 0 起算的章號逐處改正
+- [ ] 工具與測試文件上的每個指令都實際跑過，需要 DOSBox-X 的照跑；長時間的完整案例集引用實作票 37 的執行紀錄（範圍已由使用者縮減，沒有以最後一版全部跑過；沒跑的列在 Comments）
+- [ ] 跑不起來的由判斷者決定修腳本或修文件（跑過而失敗的都已處理，只剩 `test_dosbox_slots.py` 的一項沒有重跑確認）
+- [x] 會改變 `FD2.EXE` 的發現都已查證並記進 [`program_fixes.md`](../program_fixes.md)；本票結束時 `FD2.EXE` 與開工時的 baseline 相同
 
 依據：[spec](../spec.md)。
 
@@ -45,3 +45,10 @@ Blocked by: 46, 99, 103, 104, 105, 106, 109
 - 第 99 張交接：`rebuild_info/original_compiler.md`「證據」等節的數字量自 `c7ec6828` 的 src/，不是現況；核對時以那個版本重現，不要拿現在的 src/ 比。`tools/compiler_id/_index.md` 有些說明寫了內部步驟，依 `_index.md` 的規範精簡。
 - 第 104 張交接：`tools/program_analysis/build_call_graph.py` 與 `function_audit/build_worklist.py` 的 CRT 名稱集合改了一項（`__FpAbort`），改完沒有執行。核對這兩支時從 Ghidra 取新資料實際執行一次；它們各自抄了一份相同的集合，而且假設 `workspace/` 已有資料，一併處理。
 - 使用者決定（2026-12-28）：過程中發現、修正後會改變 `FD2.EXE` 的事項先不修，記進 [`program_fixes.md`](../program_fixes.md)（要記什麼、怎麼記寫在該檔開頭），等第 47、48 張都完成、清單固定後一起開票修正並跑長測試。不改變 `FD2.EXE` 的修正照常在本票做。
+- 使用者決定（2026-12-29）：「在這個階段要求工具完全沒有瑕疵已經沒有意義，找出可以刪掉、沒在用的工具和資料跟文件就夠了」。本票因此停止修工具的小瑕疵、補工具測試與審查工具文件，改成盤點。候選清單是 [`deletion_candidates.md`](../deletion_candidates.md)，使用者看過並同意之前不刪清單上的項目；本票等這個決定才結案。
+- 結論：範圍內 313 份文件都有核對紀錄，`kb_rollcall.py check --ticket 47` 全部通過；第 39、42、43、46 張的文件也沒有失效的段落。`FD2.EXE` 與 baseline 相同。會改變 `FD2.EXE` 的發現一項（`src/crt/crt.c` 四個沒有人用的函式），與一項會讓原版結果快取失效的工具修正，都在 `program_fixes.md`。依票面授權刪除的一次性工具列在候選清單末尾。
+- 沒有做完、依上述決定不再做的：
+  - `test_emu.py`、`test_func_io.py` 整支通過之後，工具又改過，沒有再整支重跑；`test_dosbox_slots.py` 26 項中有 1 項失敗，原因判斷是當時有別的測試在用 DOSBox-X，沒有在獨占時重跑確認。`test_rename.py`、`test_state_snap.py`、`test_blockcov.py`、`test_shared_cache.py` 沒有以最後一版重跑。
+  - 8 份計數規格沒有以最後一版的 `timing.py` 重跑：`animate_money_decrement`、`animate_money_increment`、`animate_town_menu_options_spread`、`dialog_pixel_blits`、`dialog_yes_no_prompt_loop`、`party_roster_grid`、`restore_cross_menu_area_from_buffer`、`chapter_24_end`。集中修正票的關卡會用到計數時照常執行。
+  - `tools/rewrite_run/queues.md` 沒有經過第二人審查，`tools/dosbox_slots/` 的文件沒有定案；兩者的核對紀錄點名都通過。
+- 交給第 48 張的事項寫在該票的 Comments。
