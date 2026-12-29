@@ -3,6 +3,12 @@
 判斷者：agent
 commit：184be1164
 
+## L3-4 2:5700859410e5
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 搜尋哪些地方、不搜尋哪些 | repo tools/program_analysis/function_audit/sync_check.py；run `python tools/program_analysis/function_audit/sync_check.py fd2_game_main_loop`，exit 0 | 修改 | 只說明現有的檔案 |
+
 ## 刪除
 
 | 說法 | 證據 | 結論 | 說明 |
@@ -15,4 +21,3 @@ commit：184be1164
 | build_worklist.py 產生工作清單並保留舊判斷；「diff 警告必須處理」 | repo tools/program_analysis/function_audit/build_worklist.py:200-348；ghidra 0x46B41 __FpAbort | 刪除 | 建議刪檔。程式有警告也一律 exit 0，與它的 docstring 寫的 exit 1 不同。它內建一份 CRT 名稱集合，改過的 `__FpAbort` 與 Ghidra 相符，實際執行時這個函式因為在 lookup_9.5a.json 中而歸入 G2，用不到那個集合 |
 | record_verdict.py 記錄判斷與它的範例 | repo tools/program_analysis/function_audit/record_verdict.py:49-139；run 在隔離的複本中執行 `record_verdict.py 0x12247`，exit 4，清單中沒有這個位址 | 刪除 | 建議刪檔。判斷只寫進 workspace/，不能長存；現在的判斷者紀錄寫在 rebuild_info/records/。範例的位址已不是函式起點 |
 | progress.py 顯示進度 | repo tools/program_analysis/function_audit/progress.py:88-180；run 在隔離的複本中執行 `progress.py` 與 `progress.py --group G1`，都是 exit 0 | 刪除 | 只讀工作清單，隨流程一起失去用途；建議刪檔。文件寫它也讀 verdicts.jsonl，實際上只定義了路徑，沒有讀 |
-| sync_check.py 列出 repo 內所有仍引用舊名稱的位置 | repo tools/program_analysis/function_audit/sync_check.py:47-150；run `python tools/program_analysis/function_audit/sync_check.py fd2_game_main_loop`，exit 0，列出 175 處，沒有任何一處在 src/；repo tools/kb_rollcall/checks.md | 刪除 | 建議刪檔。它不搜尋 src/、tests/ 與 chapters/，所以不是「所有」引用；直接用 Grep 更完整，文件中失效的名稱由 tools/kb_rollcall/ 檢查 |

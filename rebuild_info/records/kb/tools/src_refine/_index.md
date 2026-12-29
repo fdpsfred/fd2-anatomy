@@ -3,7 +3,7 @@
 判斷者：agent
 commit：c9f390aa1
 
-## L3-7 5:27a893ee6f3b
+## L3-8 6:4622fbdc9b5c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -11,8 +11,9 @@ commit：c9f390aa1
 | `eqcheck.py` 判定與 baseline 是否只差資料的位置與 fixup 紀錄的次序 | repo tools/src_refine/eqcheck.py；repo tools/src_refine/data/baseline_eq.json；run `python tools/src_refine/eqcheck.py`，目前的建置印出 `PASS[STRICT]`、結束碼 0 | 修改 | 原寫「兩次建置是否只差資料位置」；程式比的是一個執行檔與 `baseline_eq.json`，而且 `PASS[STRICT]` 指的是只有 fixup 紀錄的次序不同。也補上 `--gen` |
 | `baseline_hash.txt` 與 `baseline_eq.json` 是目前主線建置的 baseline | run 以 `eqcheck.py` 的 `profile` 重算目前的建置，各欄與 `baseline_eq.json` 相同，`hash_check.py` 對同一個執行檔 `PASS` | 保留 | |
 | 何時更新、怎麼更新 | repo rebuild_info/verification.md | 改成連結 | 原來只連到整份文件，改成連到「改動 src/ 後的驗證關卡」 |
+| limit_wait.py 由重設時刻算出等待秒數 | repo tools/src_refine/limit_wait.py；run `python tools/src_refine/limit_wait.py "resets 6:50am"`，exit 0，印出秒數 | 保留 | |
 
-## L11-19 8:fb2034613fa6
+## L12-20 8:fb2034613fa6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -21,7 +22,7 @@ commit：c9f390aa1
 | `--gen` 要給路徑、直接覆寫、不核對 `baseline_hash.txt` | repo tools/src_refine/eqcheck.py | 修改 | 原來沒有寫 |
 | 哪一種改動用哪一個指令 | repo rebuild_info/verification.md | 改成連結 | 原來沒有寫，正本是驗證關卡的表格 |
 
-## L21-21 1:02fd455dc61b
+## L22-22 1:02fd455dc61b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

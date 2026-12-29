@@ -3,7 +3,7 @@
 判斷者：agent
 commit：dcd57424f
 
-## L3-11 8:9682e92e3caf
+## L3-14 11:b15686cac8f6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -13,8 +13,9 @@ commit：dcd57424f
 | crt_fid_match/ 用 Function ID 辨識 CRT，並產生來源表 | repo tools/program_analysis/crt_fid_match/_index.md；repo tools/program_analysis/crt_fid_match/gen_matched_sources.py；repo tools/program_analysis/crt_fid_match/ghidra_scripts/FidQuery.java | 修改 | 原寫「產出 `lookup_9.5a.json`」。那裡的腳本不能重新產生現在的正式檔，所以改寫成辨識與產生來源表 |
 | crt_callee_match/ 逐 byte 比對目的檔 | repo tools/program_analysis/crt_callee_match/verify_pairs.py；repo tools/program_analysis/crt_callee_match/match_callees.py | 修改 | 原文夾雜英文術語（FIXUPP-aware、splitter false positive），改成白話 |
 | data_audit/ 解析檔頭、物件表與 fixup 表，供其他工具 import | repo tools/program_analysis/data_audit/parse_le_fixup.py；repo tools/emu/layout.py:26-27 | 修改 | 原寫「全 data item 結構性 audit (12-group)」；那個一次性流程的腳本已刪除，只剩 parse_le_fixup.py |
+| function_audit/、jump_table_audit/、realfile_groundtruth/ 的用途 | repo tools/program_analysis/function_audit/sync_check.py；repo tools/program_analysis/jump_table_audit/compare_lookup_sizes.py；repo tools/program_analysis/realfile_groundtruth/dump_real.py | 保留 | |
 
-## L15-21 6:d0ea20a045e3
+## L18-24 6:d0ea20a045e3
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

@@ -69,9 +69,9 @@
 | `dialog_speakers/` | 對話說話者的紀錄（`rebuild_info/records/dialog_speakers/`）：點名、列出判斷用的證據。改了說話者的紀錄後用 |
 | `media_convert/` | 把一張圖、一組圖、一首樂曲或一個音效從遊戲檔轉成 PNG、標準 MIDI 或 WAV |
 | `glyph/` | 渲染中文字 glyph，並與倚天字型比對，得出每個字模編號是什麼字 |
-| `rsrc_unresolved/` | 從 `src/` 列出 FDOTHER.DAT 的每個載入處，確認列為沒有使用的條目真的沒有地方載入 |
+| `rsrc_unresolved/` | 從 `src/` 列出 FDOTHER.DAT 的每個載入處，確認列為沒有使用的條目真的沒有地方載入；也統計四個資源檔的內容 |
 | `chevt_audit/` | 由 FDFIELD.DAT 與 FDSHAP.DAT 列舉 30 章實際會觸發的章節事件編號與依據，用來判斷某個章節事件函式是否用得到；`kb_overhaul/` 也用它取得寶物的位置。沒有 `_index.md`，說明在 `enum_live_consequence.py` 開頭，測試是 `test_enum_live_consequence.py` |
-| `program_analysis/` | FD2.LE 的 CRT 函式辨識、fixup 表的解析，以及全部函式的呼叫圖與 pool 分類 |
+| `program_analysis/` | FD2.LE 的 CRT 函式辨識、fixup 表的解析，全部函式的呼叫圖與 pool 分類，以及搜尋舊名稱、印出真實遊戲檔的值 |
 | `compiler_id/` | 驗證原版用哪個 Watcom 編譯器與原始碼語言；也可列出指定函式與原版不同的指令，並找出與原版只差條件跳躍號性的地方 |
 | `ail_extract/` | 從 FD2.LE 抽出 Miles AIL，重建成 `ailv3.lib` 與 `ailv3.h` 並驗證 |
 | `growth_table/` | 產生「角色成長數值表」互動網頁，發佈到 `docs/`（GitHub Pages） |
@@ -89,7 +89,7 @@
 
 | 資料夾 | 內容 |
 |---|---|
-| `data_emit/` | 把全域資料寫進 `src/` 時的歷史紀錄，沒有程式。現在要核對資料用 `code_compare/` 的 `vs-original` 與 `ghidra_align/` |
+| `data_emit/` | 把全域資料寫進 `src/` 時的歷史紀錄，與仍可使用的識別字改名腳本。現在要核對資料用 `code_compare/` 的 `vs-original` 與 `ghidra_align/` |
 | `src_ghidra_refine/` | 仍被測試、其他工具或文件引用的試做腳本（`proto_*.py`），正式工具寫在它的 `_index.md` |
 
 ## 資料儲放慣例

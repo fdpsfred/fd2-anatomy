@@ -6,6 +6,7 @@
 | --- | --- |
 | `parse_le_fixup.py` | 其他工具以 import 使用的解析函式；直接執行時把 FD2.LE 的 fixup 索引寫成 JSON |
 | `test_parse_le_fixup.py` | 測試直接執行的情形，以真實的 FD2.LE 執行；不需要 Ghidra |
+| `sync_check.py` | 列出 `program_info/`、`rebuild_info/`、`resource_info/`、`assets/`、`tools/` 與根目錄文件中提到某個舊名稱的每一行；不搜尋 `src/`、`tests/`、`chapters/`。用法 `python tools/program_analysis/data_audit/sync_check.py <舊名> [新名]` |
 
 ## 執行
 

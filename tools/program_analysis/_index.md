@@ -9,6 +9,9 @@
 | [`crt_fid_match/`](crt_fid_match/_index.md) | 用 Ghidra 的 Function ID 辨識 CRT 函式，並產生程式庫函式的來源表 |
 | [`crt_callee_match/`](crt_callee_match/_index.md) | 把函式與 Watcom 程式庫的目的檔逐 byte 比對，辨識 Function ID 沒有找到的 CRT 函式 |
 | [`data_audit/`](data_audit/_index.md) | 解析 LE 執行檔的檔頭、物件表與 fixup 表，也供其他工具 import |
+| [`function_audit/`](function_audit/_index.md) | 列出仍提到某個舊名稱的地方 |
+| [`jump_table_audit/`](jump_table_audit/_index.md) | 比對程式庫函式的大小與目的檔 |
+| [`realfile_groundtruth/`](realfile_groundtruth/_index.md) | 從真實遊戲檔印出部分資源與存檔的值 |
 
 ## 產生呼叫圖
 

@@ -3,7 +3,7 @@
 判斷者：agent
 commit：e2ce94915
 
-## L3-8 5:0e316dbbcad9
+## L3-8 5:936ad5a7b587
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -11,12 +11,13 @@ commit：e2ce94915
 | 比對內容用 code_compare 的 vs-original，任何型別、enum 常數與指標表都能比 | repo tools/code_compare/code_compare.py:1108-1160；run `python tools/code_compare/code_compare.py vs-original workspace/fd2_build/exe <名稱>...`，給 reconcile.py 找到的全部 311 個名稱，310 個相同，唯一不同的 data_fd2_graphics_sprite_blit_scaler_loop_state 每次使用前都先寫入（0x4EAF3、0x4EB25）；ghidra 0x4EAF3, 0x4EB25 fd2_blit_sprite_scaled_with_skip | 修改 | 原寫 verify_real.py 是內容正確的唯一憑據；它現在只認得少數寫法，而 vs-original 直接比建置出的執行檔 |
 | 名稱與型別的差異用 ghidra_align | repo tools/ghidra_align/kinds.md:59-62 | 修改 | 新增；它逐項比對全域的名稱與型別，取代 reconcile.py |
 
-## L12-14 3:bcb0a1102c85
+## L12-15 4:62ac4305a858
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 檔案清單與資料夾現況相同 | run `ls tools/data_emit tools/data_emit/data`，除了 __pycache__ 就是表中的檔 | 保留 | |
 | data_routing.json 是歷史紀錄，許多名稱是舊名 | repo tools/data_emit/data/data_routing.json；run 自寫腳本以位址對照 Ghidra 現在的標籤，347 筆中有 133 筆的名稱在該位址已經找不到 | 修改 | 補上記了哪些內容，以及要用位址對照 |
+| rename_global.py 整字改名、不加 --apply 只列次數、不改 Ghidra | repo tools/data_emit/rename_global.py；run `python tools/data_emit/rename_global.py data_fd2_battle_item_effect_table data_fd2_xx`，exit 0，列出 70 個檔 179 處而沒有改動 | 保留 | |
 
 ## 刪除
 

@@ -80,7 +80,7 @@ commit：fd166e868
 | `cut_content/`：線索、條目檢查與素材 | repo tools/cut_content/survey.py；repo tools/cut_content/clue_list.py；repo tools/cut_content/entries.py；repo tools/cut_content/media.py | 保留 |  |
 
 
-## L66-78 13:14feed0955fe
+## L66-78 13:040e0f47fd82
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -88,9 +88,9 @@ commit：fd166e868
 | `dialog_speakers/`：說話者紀錄的點名與證據 | repo tools/dialog_speakers/speakers.py；repo tools/dialog_speakers/evidence.py | 保留 |  |
 | `media_convert/`：轉成 PNG、MIDI、WAV | repo tools/media_convert/convert.py | 保留 |  |
 | `glyph/`：畫出字模並與倚天字型比對 | repo tools/glyph/render_glyph_atlas.py；repo tools/glyph/et3_pixel_match.py | 修改 | 原寫「glyph id 與 Big5 的對照」；輸出的是編號對應的字，不是 Big5 碼 |
-| `rsrc_unresolved/`：列出 FDOTHER.DAT 的載入處 | repo tools/rsrc_unresolved/verify_dead.py | 修改 | 原寫驗證四種檔案的格式結論；那支腳本已刪，只剩查載入處的 verify_dead.py |
+| `rsrc_unresolved/`：列出 FDOTHER.DAT 的載入處，統計四個資源檔 | repo tools/rsrc_unresolved/verify_dead.py；repo tools/rsrc_unresolved/analyze.py | 修改 | 原寫驗證四種檔案的格式結論；analyze.py 只統計，結論以 resource_info/ 為準 |
 | `chevt_audit/`：列舉會觸發的章節事件編號，寶物位置也由它取得，沒有 _index.md | repo tools/chevt_audit/enum_live_consequence.py；repo tools/kb_overhaul/gen_ch_encounters.py；run `python tools/chevt_audit/enum_live_consequence.py`，exit 0，列出編號、章與來源；run `python tools/chevt_audit/test_enum_live_consequence.py`，3 項通過 | 修改 | 原寫它判斷 `__unref_` handler 是否用得到；腳本只列編號與依據，對到函式與判斷由人做 |
-| `program_analysis/`：CRT 辨識、fixup 表、呼叫圖與 pool | repo tools/program_analysis/_index.md；repo tools/program_analysis/build_call_graph.py；repo tools/program_analysis/data_audit/parse_le_fixup.py | 修改 | 函式、資料、跳躍表的檢查與遊戲檔期望值的腳本已刪 |
+| `program_analysis/`：CRT 辨識、fixup 表、呼叫圖與 pool | repo tools/program_analysis/_index.md；repo tools/program_analysis/build_call_graph.py；repo tools/program_analysis/data_audit/parse_le_fixup.py；repo tools/program_analysis/function_audit/sync_check.py；repo tools/program_analysis/realfile_groundtruth/dump_real.py | 修改 | 函式、資料、跳躍表的檢查與遊戲檔期望值的腳本已刪 |
 | `compiler_id/`：編譯器與語言的證據、fndiff、號性 | repo tools/compiler_id/_index.md；repo tools/compiler_id/fndiff.py；repo tools/compiler_id/signedness.py | 保留 |  |
 | `ail_extract/`：抽出 AIL 並重建、驗證 | repo tools/ail_extract/_index.md；repo tools/ail_extract/verify_lib.py | 保留 |  |
 | `growth_table/`：角色成長數值表網頁 | repo tools/growth_table/build_page.py；repo tools/growth_table/page_template.html | 修改 | 原寫「角色屬性數值比較」，網頁的名稱是「角色成長數值表」 |
@@ -106,11 +106,11 @@ commit：fd166e868
 | `stkdiag/`：找出觸發堆疊探測的函式 | repo tools/stkdiag/gen_stkdiag.py | 修改 | 補上是重建版顯示的訊息 |
 
 
-## L90-93 4:786ff69f1bef
+## L90-93 4:da4f1ac41697
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| `data_emit/`：只剩歷史紀錄；現在用 vs-original 與 ghidra_align | repo tools/data_emit/_index.md；repo tools/data_emit/data/data_routing.json | 修改 | 原寫以 verify_real.py 逐 byte 驗證；該腳本已刪 |
+| `data_emit/`：歷史紀錄與改名腳本；現在用 vs-original 與 ghidra_align 核對 | repo tools/data_emit/_index.md；repo tools/data_emit/rename_global.py | 修改 | 原寫以 verify_real.py 逐 byte 驗證；該腳本的結論不可靠，已刪 |
 | `src_ghidra_refine/`：仍被引用的試做腳本 | repo tools/src_ghidra_refine/_index.md；repo tools/fd2_play/test_golden_cov.py；repo tools/asm_align/test_asm_align.py | 修改 | 指令層歸類、模擬差分、按鍵注入的試做腳本已刪，依留下的檔案改寫 |
 
 
