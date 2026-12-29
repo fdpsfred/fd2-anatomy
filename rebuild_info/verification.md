@@ -277,6 +277,15 @@ python tools/rewrite_run/merge_queue.py submit --unit <U> [--behavior-fix] [--st
    正式建置的 EXE 與 map 是 `workspace/fd2_build/exe/out/FD2.EXE` 與 `fd2.map`。結束碼 0 才算通過；判斷者紀錄的格式見
    `tests/asm_align/_index.md`。
 
+   以 C 寫的函式改動後，另外查條件跳躍的號性。先建置，再執行：
+
+   ```
+   python tools/compiler_id/signedness.py <改到的函式> ...
+   ```
+
+   它列出與原版只差在有號或無號條件跳躍的地方，運算元大於等於 0x80000000 時兩邊的行為不同，所以列出的每一處都要依原版的
+   asm 判斷並修正。結束碼不表示有沒有差異，要看輸出：沒有差異時不列出任何函式，只印總數。
+
 2. **第 1 層（靜態 review）**：每個受影響函式的 `rebuild_info/records/review/<函式>.md` 依改動後的 src/ 更新，每段的檢查項目
    與格式見 `records/_index.md`「review/<函式>.md：靜態 review 對照紀錄」；確認 fixup 指向的符號時可反組譯 `.obj`
    （`build_test/workflow.md`）。寫完點名，末行 `failures 0`（`--complete` 要求每個遊戲函式都有三種紀錄，沒有 src/ 定義的共用尾段也要有；`--overlap` 容許詞彙設計後與直接位址封閉事實重疊的紀錄，

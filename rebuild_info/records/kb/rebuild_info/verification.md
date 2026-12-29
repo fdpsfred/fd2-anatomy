@@ -301,13 +301,14 @@ commit：5cc4e4942
 | --- | --- | --- | --- |
 | 送件的選項 | repo tools/rewrite_run/merge_queue.py；commit 869b35f78；repo tools/rewrite_run/static_only.py | 保留 |  |
 
-## L269-278 7:bb7ad785b7c0
+## L269-287 13:c28a6fd43a36
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 組語逐條比對單獨執行 | run `python tools/asm_align/asm_align.py --exe workspace/fd2_build/exe/out/FD2.EXE --map workspace/fd2_build/exe/out/fd2.map`，exit 0，68 個函式 fail=0；repo tests/asm_align/_index.md | 保留 |  |
+| 改到的 C 函式要查條件跳躍的號性；它列出的地方是行為差異；結束碼不表示有沒有差異 | repo tools/compiler_id/signedness.py:1-18；run `python tools/compiler_id/signedness.py fd2_game_main_loop`，exit 0，只印總數 | 修改 | 新增；原來只寫在派工提示中 |
 
-## L280-305 23:2f107fea69ad
+## L289-314 23:2f107fea69ad
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -316,7 +317,7 @@ commit：5cc4e4942
 | 紀錄的 target 與資料物件紀錄同步 | repo tools/data_design/transcribe.py；repo rebuild_info/records/_index.md | 保留 |  |
 | transcribe.py 與 renames.py | run `python tools/data_design/transcribe.py --complete --settled`，exit 0，failures 0；run `python tools/data_design/renames.py`，exit 0 | 保留 |  |
 
-## L307-333 23:085f211d8219
+## L316-342 23:085f211d8219
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -327,20 +328,20 @@ commit：5cc4e4942
 | 行為修正另跑最短的 12 個 | repo tools/wgd/cases.py | 保留 |  |
 | 名單只由合併佇列與里程碑寫入 | repo tools/rewrite_run/merge_queue.py；repo tools/wgd/cases.py | 保留 |  |
 
-## L335-343 8:ec07425d9d2f
+## L344-352 8:ec07425d9d2f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 第 2 層的對象、規格與快照 | repo tools/rewrite_run/merge_queue.py；repo tools/emu/emu.py；repo tools/shared_cache/shared_cache.py | 保留 |  |
 
-## L345-356 11:02f90b7d6621
+## L354-365 11:02f90b7d6621
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 待補第 2 層的登記、寫入與移除 | repo tools/rewrite_run/merge_queue.py；repo tools/emu/spec.md；repo rebuild_info/records/emulation/layer2_pending.tsv | 修改 | 過場類判準的「配置記憶體」改成大到要向 DOS 擴充堆積的配置：快照的堆積有空間時 `malloc` 照常執行，不需要替身 |
 | 結案時清單必須是空的 | repo tools/rewrite_run/problems.py；run `python tools/rewrite_run/problems.py check`，exit 0 | 修改 | 「第 3 階段結案」改成「改寫流程結案」 |
 
-## L358-368 9:33e3cae53932
+## L367-377 9:33e3cae53932
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -348,7 +349,7 @@ commit：5cc4e4942
 | 有號參數要列負值 | repo tools/emu/emu.py；repo tools/emu/spec.md | 保留 |  |
 | snap 與 run 的參數 | repo tools/emu/emu.py；run `python tools/emu/emu.py snap --chapters 2,5,26`，exit 0 | 保留 |  |
 
-## L370-392 20:ed0ecc3ef428
+## L379-401 20:ed0ecc3ef428
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -356,20 +357,20 @@ commit：5cc4e4942
 | 時序敏感的 C 函式與 loops | repo tools/timing/timing.py；run `python tools/timing/timing.py loops fd2_wait_for_input_with_idle`，exit 0 | 保留 |  |
 | 補拍快照與 reach.py | repo tools/state_snap/state_snap.py；repo tools/state_snap/reach.py；repo tests/timing/snap/_index.md；run `python tools/state_snap/state_snap.py take tests/timing/snap/battle_field_menu.md`，exit 0；run `python tools/state_snap/reach.py --chapters 1`，exit 0 | 保留 |  |
 
-## L394-403 10:d6cb5d1df9c1
+## L403-412 10:d6cb5d1df9c1
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 三種容許的計數差別 | repo tools/timing/timing.py；repo tools/timing/exceptions.md；repo tests/timing/shared_epilogue.tsv；repo tests/timing/register_move.tsv；repo tests/asm_align/flow_exceptions.tsv | 修改 | 原寫合併的對象在 src/ 都不在同一個檔；`fd2_compute_aoe_targets` 的對象在同一個檔，所以只寫重建版無法這樣合併 |
 
-## L404-411 8:dd48fd398a7b
+## L413-420 8:dd48fd398a7b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 計數比的是總數 | repo tools/timing/timing.py | 修改 | 「上一點的兩種紀錄」改成「上一點的紀錄」：容許的紀錄有三種 |
 | snap 放進快照目錄的建置 | repo tools/timing/timing.py；repo tools/func_io/func_io.py | 保留 |  |
 
-## L412-425 12:8bc3f5407088
+## L421-434 12:8bc3f5407088
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -377,7 +378,7 @@ commit：5cc4e4942
 | 不同的鍵可能只是 tick 邊界翻轉 | commit a152046a6；commit 32354ea66 | 保留 |  |
 | 各指令的通過條件 | repo tools/emu/emu.py；repo tools/timing/timing.py；repo tools/func_io/func_io.py；repo tools/state_snap/reach.py | 保留 |  |
 
-## L427-454 23:e53390d0755f
+## L436-463 23:e53390d0755f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -385,38 +386,38 @@ commit：5cc4e4942
 | 單元測試整個跑或不跑 | repo tools/code_emit/unit_scope.py；run `python tools/code_emit/unit_scope.py check <compare.json>`，exit 0，SKIP | 保留 |  |
 | 期望值以原版為準、重新凍結的條件 | repo tools/fd2_play/compare.py；repo tools/fd2_play/fb2png.py；commit d33411769；run `python tools/fd2_play/fb2png.py --scenario combat_attack`，exit 0 | 保留 |  |
 
-## L456-457 2:0f9d75a0da0f
+## L465-466 2:0f9d75a0da0f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | worktree 不改 baseline | repo tools/rewrite_run/merge_queue.py；commit d33411769 | 保留 |  |
 
-## L461-477 14:8f2626d50a4a
+## L470-486 14:8f2626d50a4a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 合併的五種結果與 --gates-rerun | repo tools/rewrite_run/merge_queue.py；commit 869b35f78；commit d33411769 | 修改 | 衝突時分支維持的是 rebase 之前的樣子（可能已接過一次主線），不一定是送件時的樣子 |
 
-## L481-485 5:9149e3c4ff12
+## L490-494 5:9149e3c4ff12
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 合併後工具做的事 | repo tools/rewrite_run/merge_queue.py；commit 869b35f78；commit fb89876a3 | 保留 |  |
 
-## L489-495 6:3c11b504afa2
+## L498-504 6:3c11b504afa2
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 對齊的三個指令 | repo tools/rewrite_run/ghidra_sync.py；repo tools/rewrite_run/merge_queue.py；commit 51c38f442；commit d33411769 | 保留 |  |
 
-## L497-512 16:c2fbd02f60f6
+## L506-521 16:c2fbd02f60f6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | apply 的 LEFT、GLOBAL、REQUEST、CARRIED、REMINDER 與呼叫者複查 | repo tools/rewrite_run/ghidra_sync.py；repo tools/rewrite_run/queues.md | 修改 | 原來漏寫 `GLOBAL` 與 `REQUEST` |
 | finish 的條件與 commit | repo tools/rewrite_run/ghidra_sync.py；commit 51c38f442 | 修改 | 原寫先存檔再匯出；程式先匯出快照並檢查 error bookmark，通過才存檔與 commit |
 
-## L516-537 20:b6ca362ecbd3
+## L525-546 20:b6ca362ecbd3
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -425,21 +426,21 @@ commit：5cc4e4942
 | 重產名單後核對「只做靜態 review」清單 | repo tools/rewrite_run/static_only.py；repo tools/rewrite_run/queues.md；run `python tools/rewrite_run/static_only.py check`，exit 0，MISSING 0 | 修改 | 原來的里程碑步驟漏了這一步 |
 | golden 與單元測試整套 | repo tools/fd2_play/run_all.py；repo tools/fd2_play/golden_cov.py；repo tools/code_emit/build_test.py；commit 57c44b3fd；commit d33411769；run `python tools/code_emit/build_test.py`，exit 0，gate_pass 為 true、30 個測試通過；run `python tools/fd2_play/run_all.py --cov --build`，exit 0 | 保留 |  |
 
-## L541-548 7:e3d076e2169f
+## L550-557 7:e3d076e2169f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 回報、停止派工 | repo tools/rewrite_run/problems.py；repo tools/rewrite_run/rewrite.wf.js | 修改 | 「第 3 階段進行中」改成「改寫流程進行中」 |
 | 知識庫的說法另外彙整 | repo tools/rewrite_run/problems.py | 修改 | 刪去暫存清單的路徑與「由翻新的票處理」：路徑不是長存的檔案，票是一次性的安排 |
 
-## L549-554 6:acd5cc605c53
+## L558-563 6:acd5cc605c53
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | add、fix、affected、revisit、verified | repo tools/rewrite_run/problems.py；commit 38e53895f | 保留 |  |
 | check 的三個條件 | run `python tools/rewrite_run/problems.py check`，exit 0，no open problem；repo tools/rewrite_run/problems.py | 修改 | 「第 3 階段結案」改成「改寫流程結案」 |
 
-## L558-565 8:f3ec04589842
+## L567-574 8:f3ec04589842
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -447,7 +448,7 @@ commit：5cc4e4942
 | Ghidra 排隊 | run `python tools/ghidra_slot/ghidra_slot.py status`，exit 0；repo tools/ghidra_slot/ghidra_slot.py；repo tools/ghidra_slot/usage.md | 修改 | 補上例外：前一個工具逾時或被中止後，它的腳本仍在 Ghidra 中執行，後面的等待會算進逾時 |
 | 原版結果同時不超過 4 個 | repo tools/wgd/origcache.py | 保留 |  |
 
-## L569-586 14:2981c0134af6
+## L578-595 14:2981c0134af6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -455,20 +456,20 @@ commit：5cc4e4942
 | 鎖定的內容見 AIL 清單 | repo rebuild_info/ail/inventory.md | 修改 | 改成 Markdown 連結 |
 | run_test.py 與 sound_run.py | repo tools/ail_extract/run_test.py；repo tools/ail_extract/sound_run.py；commit 57c44b3fd | 保留 |  |
 
-## L590-601 10:c5837ba77364
+## L599-610 10:c5837ba77364
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 不經合併佇列的關卡與 baseline 更新 | repo tools/src_refine/eqcheck.py；repo tools/src_refine/data/baseline_hash.txt；commit 57c44b3fd | 修改 | 「第 3 階段以外的票」改成「不屬於改寫單位的工作」；「過期的記錄」改指它實際所在的「區塊涵蓋名單」一節 |
 | 已對齊的函式要一起改 Ghidra | repo tools/rewrite_run/ghidra_sync.py；run `python tools/rewrite_run/ghidra_sync.py done`，exit 0 | 保留 |  |
 
-## L605-610 6:e5f06b144d2f
+## L614-619 6:e5f06b144d2f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 發現差異時的步驟 | repo tools/wgd/cases.py；repo tools/rewrite_run/merge_queue.py；repo rebuild_info/records/exceptions/_index.md | 保留 |  |
 
-## L614-622 9:ec538b303e09
+## L623-631 9:ec538b303e09
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
