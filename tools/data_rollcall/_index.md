@@ -26,6 +26,7 @@ python tools/data_rollcall/data_rollcall.py --records DIR --out DIR # 點名其�
 - 每次執行先清空輸出目錄，再重新收集全部事實，不沿用任何既有資料。
 - 報告同時印出來；任一檢查失敗就以 exit 1 結束。
 - 執行約一分鐘；另有別的工具在用 Ghidra 時會先排隊（[`tools/ghidra_slot/`](../ghidra_slot/_index.md)）。
+- 在還沒接上主線改名的 worktree 中執行時，收集到的名稱會先換回這個 checkout 的寫法再比對（[改名紀錄](../rewrite_run/problems.md#改名紀錄)）。
 
 ## 輸出（`workspace/data_rollcall/`）
 
@@ -49,4 +50,4 @@ python tools/data_rollcall/data_rollcall.py --records DIR --out DIR # 點名其�
 python tools/data_rollcall/test_data_rollcall.py
 ```
 
-除了執行 `data_rollcall.py` 需要的環境，還需要真實遊戲檔；Ghidra 的狀態要與 `ghidra_snapshot/` 相同；`rebuild_info/records/` 底下（含 `kb/`）不能有未 commit 的改動，否則測試一開始就列出那些檔案並停止。測試不改 Ghidra。輸出寫到 `workspace/data_rollcall/test/`，以預設輸出目錄執行 `data_rollcall.py` 會把它清掉，所以兩者不要同時執行。
+除了執行 `data_rollcall.py` 需要的環境，還需要真實遊戲檔；Ghidra 的狀態要與 `ghidra_snapshot/` 相同；`rebuild_info/records/` 底下（含 `kb/`）不能有未 commit 的改動，否則測試一開始就列出那些檔案並停止。測試不改 Ghidra，執行約 13 分鐘。輸出寫到 `workspace/data_rollcall/test/`，以預設輸出目錄執行 `data_rollcall.py` 會把它清掉，所以兩者不要同時執行。
