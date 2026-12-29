@@ -15,3 +15,10 @@
 - 整數儲存型別的寬度依原版資料版面，號性由判斷者依 asm（`MOVSX`／`MOVZX`、有號或無號的條件跳躍）決定，與取值的 enum 無關。
 - `#define` 只用於帶參數的巨集與非整數常數。
 - Ghidra 的 enum 只有一種大小，所以一個 enum 只註明在一種寬度的整數上：存在欄位或全域的值集合以該儲存的寬度為準，寬度不同的參數與回傳值不加註解、Ghidra 端維持整數（`rebuild_info/src_conventions.md`）。沒有採用「同一個 enum 在 Ghidra 另建不同大小的分身」：成員要在兩處維護，改名與比對工具都得認得分身。
+
+## 加註
+
+- 遊戲檔的編譯器是 C++ 編譯器 WPP386（`rebuild_info/original_compiler.md`），決定不變，但下面三個理由只在限定的情況成立：
+- `-ei` 會把全部 enum 變成 4 byte 的只有 C 編譯器 WCC386。WPP386 不支援這個選項，只印警告 `W366`，enum 的大小不變，所以不能靠它固定大小（`rebuild_info/equivalence/watcom_abi.md`「型別版面與常數的 codegen」）。
+- enum 常數與 `#define` 常數的指令在大多數用法相同，有三種用法不同，要寫成 `(int)常數`（`rebuild_info/src_conventions.md`「列舉、旗標與常數」）。整數常數仍一律用 enum。
+- `const` 全域不摺成立即數的是 WCC386。WPP386 會在定義它的模組內把 `const` 純量摺進指令，但把這個物件放進程式碼段，與原版的版面不合，所以仍不用 `const` 變數當常數（`rebuild_info/src_conventions.md`「唯讀資料的 `const` 與擺放」）。
