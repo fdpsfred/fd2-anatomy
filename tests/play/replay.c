@@ -294,7 +294,7 @@ static void dump_mem(void)
         return;
     }
     map = (uint8 *)data_fd2_battle_tile_map_ptr;
-    if (map != (uint8 *)0) {
+    if ((uint32)map > (uint32)BATTLE_TILE_MAP_DIALOG_ONLY) {
         map_len = 4 + (uint32)map[0] * (uint32)map[2] * 4;
     }
     dump_block(f, "TILEEVT", (uint32)data_fd2_chapter_battle_setup_ptr, 0x8A3);

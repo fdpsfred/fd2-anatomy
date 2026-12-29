@@ -1,6 +1,6 @@
 # CRT 符號的命名與歸屬
 
-這份文件說明 `FD2.LE` 中 Watcom 9.5a 執行期程式庫（CRT）的函式怎麼命名、Ghidra 沒有使用程式庫原名的函式是什麼、啟動與結束時的常式表，
+這份文件說明 `FD2.LE` 中 Watcom 9.5a 執行期程式庫（CRT）的函式怎麼命名、預設的處理常式各是什麼、啟動與結束時的常式表，
 以及哪些模組是因為編譯器加上的引用才連結進來的。
 
 - 每個位址對應程式庫的哪個符號與模組：[`matched_function_sources.md`](matched_function_sources.md)，資料檔是 [`lookup_9.5a.json`](lookup_9.5a.json)。
@@ -14,9 +14,8 @@
 | --- | --- |
 | Watcom 原名，例如 `malloc`、`_nmalloc`、`__filbuf`、`IF@COS`、`__CHK` | 目的檔中有公開名稱（PUBDEF）的函式；例外是 `__FpAbort`，它沒有公開名稱 |
 | `L$N_<模組>_<用途>`，例如 `L$1_stk_save_ss`、`L$1_sprintf_put_char`、`L$1_ioexit_close_streams_with_mask` | 沒有公開名稱、但收錄在 `lookup_9.5a.json` 的模組內常式 |
-| `crt_*`，例如 `crt_fopen_into_stream` | 其他沒有公開名稱的常式，見「模組內的 static 常式」 |
+| `crt_*`，例如 `crt_fopen_into_stream` | 其他沒有公開名稱的常式，見「預設的處理常式」與「模組內的 static 常式」 |
 | `L_CmpBigInt_*` | `i64tos` 模組中 `__CmpBigInt` 取得常數表位址的兩小段程式（0x4DA53、0x4DB08） |
-| `crt_equivalent_*` | 四個預設的處理常式，也來自程式庫，但 Ghidra 用自訂的名稱，見下一節 |
 
 下列兩組函式位在 CRT 函式的附近，但不屬於 CRT：
 
@@ -27,21 +26,19 @@
 程式的進入點 `_cstart_ @ 0x3C964` 是 Watcom 9.5a 的啟動碼（`CSTART3S.ASM`，在 `CLIB3S.LIB` 的 `cstart` 模組），指令逐條相同。
 它由含 `main` 的目的檔所引用的 `_cstart_` 帶進來。
 
-## `crt_equivalent_*` 具名清單
+## 預設的處理常式
 
-這四個函式與 `crt_fpu_state_noop` 都是函式指標的預設目標，內容與 9.5a 程式庫的模組相同。它們在程式庫中的模組與名稱見
+這五個函式是函式指標的預設目標（`matherr` 經由 `__matherr` 到達），內容與 9.5a 程式庫的模組相同，重建版由程式庫連結。
+`crt_` 開頭的兩個在目的檔中沒有公開名稱，名稱是 Ghidra 自訂的。它們在程式庫中的模組見
 [`matched_function_sources.md`](matched_function_sources.md#沒有列入的程式庫函式)「沒有列入的程式庫函式」。
 
 | 位址 | Ghidra 的名稱 | 內容 | 用途 |
 | --- | --- | --- | --- |
-| 0x36DE3 | `crt_equivalent_atexit_default_stub` | `RET` | 結束時呼叫的三個函式指標 `data_crt_exit_hook_1_fnptr`（0x527D8）、`data_crt_exit_hook_2_fnptr`（0x527DC）、`data_crt_exit_hook_3_fnptr`（0x527E0）的初值。`exit` 呼叫前兩個（0x36DE7、0x36DED），`_exit` 呼叫後兩個（0x36DF9、0x36DFF）。原版沒有指令改寫這三個指標 |
-| 0x3D26E | `crt_equivalent_fpe_default_handler` | `RET` | 浮點例外處理函式指標 `data_crt_sigfpe_handler_fnptr`（0x5283C）的初值，由 `__FPE_exception_`（0x4D3D7）與 `__int7`（0x49FEB）呼叫。原版沒有指令改寫這個指標，所以浮點例外到這裡直接返回 |
+| 0x36DE3 | `__null_int23_exit` | `RET` | 結束時呼叫的三個函式指標 `data_crt_exit_hook_1_fnptr`（0x527D8）、`data_crt_exit_hook_2_fnptr`（0x527DC）、`data_crt_exit_hook_3_fnptr`（0x527E0）的初值。`exit` 呼叫前兩個（0x36DE7、0x36DED），`_exit` 呼叫後兩個（0x36DF9、0x36DFF）。原版沒有指令改寫這三個指標 |
+| 0x3D26E | `crt_fpe_default_handler` | `RET` | 浮點例外處理函式指標 `data_crt_sigfpe_handler_fnptr`（0x5283C）的初值，由 `__FPE_exception_`（0x4D3D7）與 `__int7`（0x49FEB）呼叫。原版沒有指令改寫這個指標，所以浮點例外到這裡直接返回 |
 | 0x4CBCE | `crt_fpu_state_noop` | `RET` | 儲存與還原浮點單元狀態的兩個函式指標（0x539A0、0x539A4）的初值。旗標 `data_crt_real_coprocessor_type`（0x527F5）不是 0 時，`__init_8087` 會把它們改寫成真正的常式（0x460AB、0x460B5），但 `__chk8087` 呼叫它之前先把這個旗標清成 0（0x460E1），另一個會進入它的 `_fpreset`（0x460CB）沒有任何引用，所以原版執行時不會改寫。也沒有指令讀取這兩個指標 |
-| 0x4D340 | `crt_equivalent_matherr_default_thunk` | `JMP 0x4D8EA` | 數學錯誤處理函式指標 `data_crt_matherr_user_handler_fnptr`（0x539A8）的初值。`_matherr` 呼叫它（0x4CCF9），回傳 0 表示沒有處理，`_matherr` 就印出錯誤訊息並設定 `errno` |
-| 0x4D8EA | `crt_equivalent_matherr_default_return_zero` | 回傳 0 | 上一列跳到的目標 |
-
-重建版目前與原版不同：程式庫的這些函式都已連結，但 `src/crt/crt.c` 另外定義了四個 `crt_equivalent_*`，除了 0x4D340 那一份跳到 0x4D8EA 那一份之外沒有任何引用，是多出來的程式碼。
-`crt_fpu_state_noop` 沒有這種情形。
+| 0x4D340 | `__matherr` | `JMP 0x4D8EA` | 數學錯誤處理函式指標 `data_crt_matherr_user_handler_fnptr`（0x539A8）的初值。`_matherr` 呼叫它（0x4CCF9），回傳 0 表示沒有處理，`_matherr` 就印出錯誤訊息並設定 `errno` |
+| 0x4D8EA | `matherr` | 回傳 0 | 上一列跳到的目標 |
 
 ## 啟動與結束的常式表
 
@@ -131,7 +128,7 @@ CRT 模組中有些常式沒有公開名稱，也沒有收錄在 `lookup_9.5a.js
 | 0x4C83E | 1 | 正切 | `FPTAN` |
 
 它位在 `emu387` 模組的 `__int7` 範圍（0x49D98～0x4CBCD）之內，沒有公開名稱，只由 `__int7` 使用，Ghidra 把它另外建成一個函式。
-它隨 `emu387` 模組連結，不需要在 `src/` 定義，也不屬於 `crt_equivalent_*`。
+它隨 `emu387` 模組連結，不需要在 `src/` 定義。
 
 `IF@TAN @ 0x3C8AB`（`trig387` 模組）是另一個函式，直接執行 `FPTAN` 指令。沒有浮點單元而安裝了模擬器時，這條指令觸發 7 號中斷，由 `__int7` 執行到上面的常式。
 

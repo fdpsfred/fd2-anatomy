@@ -19,43 +19,47 @@ commit：58bafc84d
 
 ## L11-44 34:dc43a5be2b62
 
+commit：0fe6adac5
+
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 索爾、亞雷斯：第 1 章開場 | src src/field/chinit.c:156,158 fd2_chapter_01_init | 修改 | 原寫「索爾 (Lan)」，遊戲中沒有 Lan 這個名稱，刪去；開場的寫法改成中文 |
 | 悠妮：第 1 章開場 | src src/field/chinit.c:157 fd2_chapter_01_init；src src/rsrc/rsrc.c:422-429 fd2_load_chapter_battle_data；data FDFIELD.DAT[1]+0x1 | 修改 | 原寫「ch1 預初始化，戰場不上」；第 1 章有 4 個我方欄位，隊伍的四人都會上場 |
 | 蓋亞：第 1 章開場 | src src/field/chinit.c:159 fd2_chapter_01_init；src src/rsrc/rsrc.c:422-429 fd2_load_chapter_battle_data；data FDFIELD.DAT[1]+0x1 | 修改 | 原寫「cutscene NPC」；他是正式隊員，第 1 章就出戰 |
-| 哈諾：第 1 章第 3 回合友軍行動前 | src src/field/chevt1.c:171-176 fd2_chapter_event_handler_00__ch1_dialog_with_state；data FDFIELD.DAT[1]+0x3-0x5；src src/battle/btl_turn.c:695 | 修改 | 原寫「ch1 turn 3 (FDFIELD event 0x00)」，補上是哪一方行動之前 |
-| 鐵諾：第 3 章結尾，他沒有陣亡 | src src/field/chend1.c:150-161 fd2_chapter_03_end；data FDFIELD.DAT[7]+0x83-0x9C | 修改 | 原寫「char[6] alive 條件」；第 6 格就是鐵諾自己，所以寫明 |
-| 哈瓦特：第 13 章結尾 | src src/field/chend1.c:655 fd2_chapter_13_end | 保留 | |
-| 洛娜：第 8 章結尾 | src src/field/chend1.c:395 fd2_chapter_08_end | 保留 | |
-| 萊汀、索菲亞：第 10 章結尾 | src src/field/chend1.c:534-535 fd2_chapter_10_end | 保留 | |
-| 蘭斯洛特、約拿：第 18 章結尾 | src src/field/chend1.c:903-904 fd2_chapter_18_end | 保留 | |
-| 希莉亞：第 2 章結尾 | src src/field/chend1.c:107 fd2_chapter_02_end | 保留 | |
-| 瑪琳：第 5 章結尾 | src src/field/chend1.c:238 fd2_chapter_05_end | 保留 | |
-| 凱麗：第 7 章結尾，在戰鬥中登場而且沒有陣亡 | src src/field/chend1.c:312-321 fd2_chapter_07_end；src src/field/chevt1.c:1126-1134 fd2_chapter_event_handler_19__ch7_first_time；data FDFIELD.DAT[19]+0x3F7-0x410 | 修改 | 原寫「tile_event[0x11] AND char[0x2B] alive」，改寫成玩家看得懂的條件；旗標 0x11 在她登場時設定，第 0x2B 格就是她 |
-| 貝克威：第 6 章結尾 | src src/field/chend1.c:264 fd2_chapter_06_end | 保留 | |
-| 珊：第 11 章結尾 | src src/field/chend1.c:569 fd2_chapter_11_end | 保留 | |
-| 塞可邦勒：第 15 章結尾 | src src/field/chend1.c:751 fd2_chapter_15_end | 保留 | |
-| 凱拉斯：第 17 章結尾 | src src/field/chend1.c:833 fd2_chapter_17_end | 保留 | |
-| 米亞斯多德：第 12 章結尾 | src src/field/chend1.c:625 fd2_chapter_12_end | 保留 | |
+| 哈諾：第 1 章第 3 回合友軍行動前 | src src/field/chevt1.c:172-177 fd2_chapter_event_handler_00__ch1_hanno_recruit；data FDFIELD.DAT[1]+0x3-0x5；src src/battle/btl_turn.c:695 | 修改 | 原寫「ch1 turn 3 (FDFIELD event 0x00)」，補上是哪一方行動之前 |
+| 鐵諾：第 3 章結尾，他沒有陣亡 | src src/field/chend1.c:153-164 fd2_chapter_03_end；data FDFIELD.DAT[7]+0x83-0x9C | 修改 | 原寫「char[6] alive 條件」；第 6 格就是鐵諾自己，所以寫明 |
+| 哈瓦特：第 13 章結尾 | src src/field/chend1.c:671 fd2_chapter_13_end | 保留 | |
+| 洛娜：第 8 章結尾 | src src/field/chend1.c:404 fd2_chapter_08_end | 保留 | |
+| 萊汀、索菲亞：第 10 章結尾 | src src/field/chend1.c:550-551 fd2_chapter_10_end | 保留 | |
+| 蘭斯洛特、約拿：第 18 章結尾 | src src/field/chend1.c:922-923 fd2_chapter_18_end | 保留 | |
+| 希莉亞：第 2 章結尾 | src src/field/chend1.c:110 fd2_chapter_02_end | 保留 | |
+| 瑪琳：第 5 章結尾 | src src/field/chend1.c:241 fd2_chapter_05_end | 保留 | |
+| 凱麗：第 7 章結尾，在戰鬥中登場而且沒有陣亡 | src src/field/chend1.c:318-327 fd2_chapter_07_end；src src/field/chevt1.c:1127-1135 fd2_chapter_event_handler_19__ch7_spawn_cutscene；data FDFIELD.DAT[19]+0x3F7-0x410 | 修改 | 原寫「tile_event[0x11] AND char[0x2B] alive」，改寫成玩家看得懂的條件；旗標 0x11 在她登場時設定，第 0x2B 格就是她 |
+| 貝克威：第 6 章結尾 | src src/field/chend1.c:270 fd2_chapter_06_end | 保留 | |
+| 珊：第 11 章結尾 | src src/field/chend1.c:585 fd2_chapter_11_end | 保留 | |
+| 塞可邦勒：第 15 章結尾 | src src/field/chend1.c:767 fd2_chapter_15_end | 保留 | |
+| 凱拉斯：第 17 章結尾 | src src/field/chend1.c:852 fd2_chapter_17_end | 保留 | |
+| 米亞斯多德：第 12 章結尾 | src src/field/chend1.c:641 fd2_chapter_12_end | 保留 | |
 | 蜜蒂：第 16 章結尾，三個條件都要成立 | ghidra 0x23A6B-0x23AA1, 0x23AAD-0x23ABB, 0x23B48 fd2_chapter_16_end；src src/include/field.h:11-13；data FDFIELD.DAT[46]+0x597-0x666 | 修改 | 原寫 `save_metadata<19`，那是回合計數 `data_fd2_battle_turn_counter`，至多 18；「部下」是與她一同出場的 8 名友軍士兵；HP 上限看的是第 0 格的索爾 |
 | 羅德曼：第 23 章結尾，蜜蒂不在隊伍而且在 14 回合以內結束 | ghidra 0x24836-0x24842, 0x248B5-0x248BC, 0x24929-0x2492B fd2_chapter_23_end；src src/include/field.h:24 | 修改 | 原寫 `save_metadata<15`，那是回合計數 |
 | 莎拉：第 22 章第 5 回合我方行動前 | src src/field/chevt2.c:142-149 fd2_chapter_event_handler_32__ch22_sara_recruit；data FDFIELD.DAT[64]+0x6-0x8；src src/battle/btl_turn.c:795 | 修改 | 原寫「FDFIELD event (ch22)」，補上回合與時機 |
 | 卡里斯：第 23 章結尾，出戰的隊員持有天空之鑰 | ghidra 0x247BC-0x247C9, 0x247F2-0x247F4 fd2_chapter_23_end；src src/util/misc.c:45-59 fd2_any_char_has_item | 修改 | 改寫成文字；檢查的是戰場上前 16 格，也就是出戰的隊員 |
 | 羅蘭、希爾法：第 21 章結尾 | src src/field/chend2.c:316-317 fd2_chapter_21_end | 保留 | |
 | 謝多：第 20 章結尾 | ghidra 0x23FEF-0x23FF1 fd2_chapter_20_end | 保留 | |
-| 聖寇拉斯、亞齊梅吉：第 25 章結尾 | src src/field/chend2.c:715-717 fd2_chapter_25_end | 保留 | |
-| 巴拿羅西亞：第 19 章第 6 回合友軍行動前 | src src/field/chevt1.c:1920-1928 fd2_chapter_event_handler_2e__ch19_reinforcement；data FDFIELD.DAT[55]+0x6-0x8 | 修改 | 原寫「FDFIELD event (ch19)」，補上回合與時機 |
+| 聖寇拉斯、亞齊梅吉：第 25 章結尾 | src src/field/chend2.c:719-721 fd2_chapter_25_end | 保留 | |
+| 巴拿羅西亞：第 19 章第 6 回合友軍行動前 | src src/field/chevt1.c:1922-1930 fd2_chapter_event_handler_2e__ch19_banarosia_recruit；data FDFIELD.DAT[55]+0x6-0x8 | 修改 | 原寫「FDFIELD event (ch19)」，補上回合與時機 |
 | 達克塞：第 20 章結尾，在 15 回合以內結束 | ghidra 0x23FFE-0x24005, 0x240BC-0x240BE fd2_chapter_20_end；src src/include/field.h:18 | 修改 | 原寫 `save_metadata<16`，那是回合計數 |
 | 渥德：第 26 章，持有控制中樞的單位在事件格上完成行動，道具會用掉 | src src/field/chevt2.c:616-659 fd2_chapter_event_handler_3d__ch26_ward_recruit；data FDFIELD.DAT[76]+0x37-0x38 | 修改 | 原寫「FDFIELD event (ch26, item 0xD0=控制中樞)」，補上動作與道具會移除 |
 
 ## L46-47 2:8006e5764a6f
 
+commit：0fe6adac5
+
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 開場加入的四人都在第 1 章出戰 | src src/rsrc/rsrc.c:404-443 fd2_load_chapter_battle_data；data FDFIELD.DAT[1]+0x1；src src/field/chinit.c:156-160 fd2_chapter_01_init | 修改 | 原文說悠妮不上戰場、蓋亞是過場 NPC，都不對 |
-| 索爾固定在隊伍第一格，陣亡就戰敗 | src src/util/misc.c:268-304 fd2_reorder_party_by_selection；src src/util/misc.c:338-377 fd2_pin_required_char_to_party_slot1；src src/battle/btl_turn.c:374-377 fd2_check_battle_end_condition | 修改 | 原寫「主角；任章死即 lose」，改用中文並寫明判斷的是第一格 |
-| 凱麗登場的條件 | src src/field/chevt1.c:1126-1127 fd2_chapter_event_handler_19__ch7_first_time；src src/field/chevt1.c:1156-1158 fd2_chapter_event_handler_1a__ch7_char_cond；data FDFIELD.DAT[19]+0x3-0x5；data FDFIELD.DAT[19]+0x33-0x34 | 修改 | 原表只寫旗標編號，補上旗標怎麼來 |
+| 索爾固定在隊伍第一格，陣亡就戰敗 | src src/util/misc.c:269-305 fd2_reorder_party_by_selection；src src/util/misc.c:339-378 fd2_pin_required_char_to_party_slot1；src src/battle/btl_turn.c:374-377 fd2_check_battle_end_condition | 修改 | 原寫「主角；任章死即 lose」，改用中文並寫明判斷的是第一格 |
+| 凱麗登場的條件 | src src/field/chevt1.c:1127-1128 fd2_chapter_event_handler_19__ch7_spawn_cutscene；src src/field/chevt1.c:1157-1159 fd2_chapter_event_handler_1a__ch7_ai_ctrl；data FDFIELD.DAT[19]+0x3-0x5；data FDFIELD.DAT[19]+0x33-0x34 | 修改 | 原表只寫旗標編號，補上旗標怎麼來 |
 
 ## L51-53 3:8c734d28f595
 

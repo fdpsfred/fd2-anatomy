@@ -98,6 +98,6 @@
 
 有些模組的程式碼相同，要靠別的線索分辨：
 
-- **看呼叫者**：`__nmemneed` 與 `crt_equivalent_matherr_default_return_zero @ 0x4D8EA` 的 7 byte 完全相同，都只回傳 0。
-  `_nmalloc` 呼叫的（0x36D72）是 `__nmemneed @ 0x3D6F2`；0x4D8EA 只由 `crt_equivalent_matherr_default_thunk @ 0x4D340` 跳過去，是數學錯誤處理的預設函式。
+- **看呼叫者**：`__nmemneed` 與 `matherr @ 0x4D8EA` 的 7 byte 完全相同，都只回傳 0。
+  `_nmalloc` 呼叫的（0x36D72）是 `__nmemneed @ 0x3D6F2`；0x4D8EA 只由 `__matherr @ 0x4D340` 跳過去，是數學錯誤處理的預設函式。
 - **看引用的內容**：`__FpAbort @ 0x46B41` 的程式碼與 `nomem` 模組相同，但它推入的字串（0x516CC）是「Floating-point support not loaded」，所以屬於 `noefgfmt` 模組。

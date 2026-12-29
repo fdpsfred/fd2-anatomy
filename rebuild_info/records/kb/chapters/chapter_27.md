@@ -19,11 +19,13 @@ commit：2fa3e8dde
 
 ## L12-19 6:45d542f8a605
 
+commit：0fe6adac5
+
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 第 79 筆，共 80 筆，全部是敵人且都有機會出場 | data FDFIELD.DAT[79]+0x02；data FDFIELD.DAT[79]+0x83-0x8A2；run 自寫腳本逐筆解出 80 筆，出場群組只有 0～5，沒有 0xFF | 保留 |  |
 | 群組 0 載入時放置，47 名 | src src/rsrc/rsrc.c:335-453 fd2_load_chapter_battle_data；data FDFIELD.DAT[79]+0x83-0x548 | 修改 | 原沒有分群組 |
-| 群組 1、2 的時機與人數 | ghidra 0x35898-0x358E5；src src/field/chevt2.c:687-696 fd2_chapter_event_handler_3e__ch27_dyn_turn_event；src src/field/chevt2.c:722-728 fd2_chapter_event_handler_3f__ch27_spawn_cutscene；data FDFIELD.DAT[79]+0x549-0x680 | 修改 | 原只寫「各回合援軍波次」 |
+| 群組 1、2 的時機與人數 | ghidra 0x35898-0x358E5；src src/field/chevt2.c:687-696 fd2_chapter_event_handler_3e__ch27_arm_turn_event；src src/field/chevt2.c:722-728 fd2_chapter_event_handler_3f__ch27_spawn_cutscene；data FDFIELD.DAT[79]+0x549-0x680 | 修改 | 原只寫「各回合援軍波次」 |
 | 群組 3、4、5 的時機與人數 | ghidra 0x35918-0x35949 fd2_chapter_event_handler_40__ch27_mech_captain_defeat；data FDFIELD.DAT[79]+0x681-0x8A2 | 修改 | 原文沒有寫這三批援軍 |
 | AI 類別 0、2、3 與 0x80 的意義 | repo program_info/battle.md；ghidra 0x13AEF-0x13DE0 fd2_enemy_turn_action_dispatcher；ghidra 0x1589F-0x15927 fd2_score_item_candidate | 改成連結 | 原寫成 default_attacker／aggressive_physical／targeted_approach |
 | 單位的數值 | repo assets/enemies.md | 改成連結 | 原以 enemy_data 編號列出 |

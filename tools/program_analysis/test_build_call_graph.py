@@ -22,6 +22,13 @@ class Pools(unittest.TestCase):
         self.assertEqual(G.categorise("main"), "fd2")
         self.assertEqual(G.emit_action_for("main", "fd2"), "emit_fd2_source")
 
+    def test_every_library_function_is_linked(self):
+        """The four default handlers, whatever their names begin with: `matherr` is known only by
+        the list of the library functions the lookup leaves out."""
+        for name in ("__null_int23_exit", "crt_fpe_default_handler", "__matherr", "matherr"):
+            self.assertEqual(G.categorise(name), "crt", name)
+            self.assertEqual(G.emit_action_for(name, "crt"), "link_vendor_lib", name)
+
 
 class Live(unittest.TestCase):
     """The whole graph from the open Ghidra, nothing read from an earlier run."""

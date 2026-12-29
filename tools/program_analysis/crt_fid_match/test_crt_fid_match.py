@@ -155,7 +155,7 @@ class MatchedSources(unittest.TestCase):
         gone = self.unlisted["functions"].pop()
         text = self.g.render_unlisted(self.unlisted)
         self.assertIn("下列四個函式", text)
-        self.assertNotIn(gone["name"], text)
+        self.assertNotIn(gone["address"], text)
         self.assertEqual(self.check(self.unlisted)[0], 1)   # the document has the fifth
 
 

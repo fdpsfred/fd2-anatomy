@@ -36,12 +36,10 @@ python -c "import json; print(json.load(open('tools/code_emit/data/routing.json'
 | --- | --- |
 | `target` 是 `<fragment:inline-epilogue>` 的 8 筆 | 編譯器合併出來的共用結尾，不是可以呼叫的函式，`src/` 沒有它們 |
 | 0x21190、0x22BB7、0x35318、0x35C15 | 也是共用結尾，但 `target` 仍寫著原來的 `.c` 檔；`src/` 已經沒有這四個函式 |
-| `target` 是 `<vendor:crt>` 的 1 筆（0x4CBCE `crt_fpu_state_noop`） | Watcom 程式庫的函式，由連結取得，`src/` 沒有它 |
+| `target` 是 `<vendor:crt>` 的 5 筆 | Watcom 程式庫的預設處理常式，由連結取得，`src/` 沒有它們，見 [`symbol_inventory.md`](../../../rebuild_info/crt/symbol_inventory.md#預設的處理常式) |
 | 0x2935B `fd2_blit_indexed_sprite` | `target` 是 `gfx/blitspr.c`，實際在 `src/anim/anicine.c`。與 `fd2_blit_indexed_sprite_rle` 放在同一個檔時，編譯器會合併兩者的結尾，每次呼叫多執行一條原版沒有的 `JMP` |
 
 共用結尾的清單、結構與進入者見 [`watcom_abi.md`](../../../rebuild_info/equivalence/watcom_abi.md#合併的共同結尾)。
-
-`crt/crt.c` 的四個 `crt_equivalent_*` 其實也是程式庫模組的內容，見 [`symbol_inventory.md`](../../../rebuild_info/crt/symbol_inventory.md#crt_equivalent_-具名清單)。
 
 ## 從名稱看不出來的位置
 

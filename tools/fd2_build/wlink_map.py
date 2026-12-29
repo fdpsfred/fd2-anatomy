@@ -122,7 +122,7 @@ def cxx_public_problems(map_text: str) -> list:
 
 
 # a function of a module compiled from src/, by the project's naming rule (CLAUDE.md)
-_GAME_FUNCTION = re.compile(r"^(?:fd2_\w+|main|crt_equivalent_\w+)$")
+_GAME_FUNCTION = re.compile(r"^(?:fd2_\w+|main)$")
 
 
 def code_object_data_problems(map_text: str, vendor=()) -> list:
@@ -131,7 +131,7 @@ def code_object_data_problems(map_text: str, vendor=()) -> list:
     their path on C: or relative to it, so a .c on another drive (the replay harness) is not one.
     A symbol written the C++ way is a function when its text is
     a function declaration; one written the C way when its name is that of a game function
-    (fd2_*, main, crt_equivalent_*). vendor: source paths under src/ with forward slashes, the
+    (fd2_*, main). vendor: source paths under src/ with forward slashes, the
     vendor modules whose names follow the vendor's rule (build_fd2.FILE_CC); they are skipped,
     as are library modules, objects without a .c source and symbols above the first Module line."""
     skip = {v.lower() for v in vendor}

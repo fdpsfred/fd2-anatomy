@@ -121,11 +121,13 @@ commit：8bf4054c8
 
 ## L99-102 4:cb828b9b3bce
 
+commit：0fe6adac5
+
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 走路時亮度減量逐步加 1，畫面變暗 | src src/field/chtrans.c:142-150 fd2_cutscene_event_trigger；src src/field/chinit.c:74-76 fd2_chapter_01_init；src src/include/gfx.h:235-235 | 修改 | 新增 |
-| 抄進 32 格陣列而不檢查對數，現有腳本最多 29 對（0x59，第 30 章結尾） | ghidra 0x1369A-0x136BA fd2_cutscene_event_trigger；src src/field/chtrans.c:65-79 fd2_cutscene_event_trigger；src src/field/chend2.c:1249-1249 fd2_chapter_30_end；run 逐段解析 FD2.LE 0x62980 起的 106 段 350 組，最大的對數依序是 29（0x59）、20（0x57）、19（0x55、0x56） | 修改 | 新增 |
-| 腳本 0x18 的對數寫錯，0x54 後面還有一組不會播放 | ghidra 0x62BD0-0x62BDC；src src/field/chevt1.c:774-790 fd2_chapter_event_handler_11__ch5_dialog_with_state；run 比對每段解析用掉的長度與到下一段的距離，只有 0x18（多讀 2 bytes）與 0x54（剩 4 bytes）不一致 | 修改 | 新增；完整敘述的正本是 known_bugs.md |
+| 抄進 32 格陣列而不檢查對數，現有腳本最多 29 對（0x59，第 30 章結尾） | ghidra 0x1369A-0x136BA fd2_cutscene_event_trigger；src src/field/chtrans.c:65-79 fd2_cutscene_event_trigger；src src/field/chend2.c:1258-1258 fd2_chapter_30_end；run 逐段解析 FD2.LE 0x62980 起的 106 段 350 組，最大的對數依序是 29（0x59）、20（0x57）、19（0x55、0x56） | 修改 | 新增 |
+| 腳本 0x18 的對數寫錯，0x54 後面還有一組不會播放 | ghidra 0x62BD0-0x62BDC；src src/field/chevt1.c:775-791 fd2_chapter_event_handler_11__ch5_orc_flee；run 比對每段解析用掉的長度與到下一段的距離，只有 0x18（多讀 2 bytes）與 0x54（剩 4 bytes）不一致 | 修改 | 新增；完整敘述的正本是 known_bugs.md |
 
 ## L106-108 3:ce685ee760c9
 
@@ -215,13 +217,13 @@ commit：ea8993bc5
 
 ## L186-196 11:48e51d83886d
 
-commit：8bf4054c8
+commit：0fe6adac5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 第 4、7、9、13、14、25、26 章的項目 | src src/field/chevt1.c:592-596 fd2_chapter_event_handler_0c__ch4_orc_flee；src src/field/chevt1.c:479-486 fd2_chapter_event_handler_08__ch13_first_time；src src/field/chevt1.c:1654-1658 fd2_chapter_event_handler_0a__ch14_first_time；src src/field/chevt1.c:1126-1134 fd2_chapter_event_handler_19__ch7_first_time；src src/field/chevt1.c:1156-1159 fd2_chapter_event_handler_1a__ch7_char_cond；src src/field/chend1.c:318-332 fd2_chapter_07_end；src src/field/chevt1.c:1318；src src/field/chevt1.c:1353-1355 fd2_chapter_event_handler_1f__ch9_reinforcement；src src/field/chevt2.c:388-398 fd2_chapter_event_handler_37__ch25_first_time；src src/field/chevt2.c:622-660 fd2_chapter_event_handler_3d__ch26_ward_recruit；src src/field/chend2.c:814-826 fd2_chapter_26_end | 修改 | 原說第 26 章的 0xC 決定「寶箱路線」，它是渥德是否加入的旗標；原只列兩章，補齊全部使用處 |
-| 第 25 章的項目 0：索爾與火龍（0x11）戰鬥後火龍倒下才設定，並給予炎龍劍 | src src/field/chevt2.c:385-398 fd2_chapter_event_handler_37__ch25_first_time；ghidra 0x353DA fd2_chapter_event_handler_37__ch25_flame_dragon_sword_drop；data FDFIELD.DAT[73]+0x9D-0xB6 | 修改 | 原文沒有寫，補上 |
-| 第 27～30 章的項目 | src src/field/chevt2.c:691-694 fd2_chapter_event_handler_3e__ch27_dyn_turn_event；src src/field/chevt2.c:768-782 fd2_chapter_event_handler_40__ch27_mech_defeat_seq；src src/field/chevt2.c:816-819 fd2_chapter_event_handler_41__ch28_dyn_turn_event；src src/field/chevt2.c:925-931 fd2_chapter_event_handler_44__ch28_dialog_with_state；src src/field/chevt2.c:958-963 fd2_chapter_event_handler_45__ch28_dyn_turn_event；src src/field/chevt2.c:1041-1046 fd2_chapter_event_handler_47__ch28_mech_defeat_seq；src src/field/chevt2.c:1143-1151 fd2_chapter_event_handler_4a__ch29_dyn_turn_event；src src/field/chevt2.c:1205-1208 fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger；src src/field/chevt2.c:1256-1270 fd2_chapter_event_handler_4c__ch29_major_cinematic；src src/field/chevt2.c:1443 fd2_chapter_event_handler_51__ch30_boss_defeat_pump；src src/field/chevt2.c:1489-1511 fd2_chapter_event_handler_52__ch30_major_cinematic；ghidra 0x35C41-0x35C4A fd2_chapter_event_handler_4a__ch29_spawn_cutscene | 修改 | 原說第 29 章的 0x12～0x14 是三個祭壇格子，實際是三隻龍被擊倒；0x10 是出場群組 |
+| 第 4、7、9、13、14、25、26 章的項目 | src src/field/chevt1.c:593-597 fd2_chapter_event_handler_0c__ch4_orc_flee；src src/field/chevt1.c:480-487 fd2_chapter_event_handler_08__ch13_hero_badge_pickup；src src/field/chevt1.c:1656-1660 fd2_chapter_event_handler_0a__ch14_ai_ctrl；src src/field/chevt1.c:1127-1135 fd2_chapter_event_handler_19__ch7_spawn_cutscene；src src/field/chevt1.c:1157-1160 fd2_chapter_event_handler_1a__ch7_ai_ctrl；src src/field/chend1.c:318-332 fd2_chapter_07_end；src src/field/chevt1.c:1319；src src/field/chevt1.c:1354-1356 fd2_chapter_event_handler_1f__ch9_reinforcement；src src/field/chevt2.c:388-398 fd2_chapter_event_handler_37__ch25_flame_dragon_sword_drop；src src/field/chevt2.c:622-660 fd2_chapter_event_handler_3d__ch26_ward_recruit；src src/field/chend2.c:814-826 fd2_chapter_26_end | 修改 | 原說第 26 章的 0xC 決定「寶箱路線」，它是渥德是否加入的旗標；原只列兩章，補齊全部使用處 |
+| 第 25 章的項目 0：索爾與火龍（0x11）戰鬥後火龍倒下才設定，並給予炎龍劍 | src src/field/chevt2.c:385-398 fd2_chapter_event_handler_37__ch25_flame_dragon_sword_drop；ghidra 0x353DA fd2_chapter_event_handler_37__ch25_flame_dragon_sword_drop；data FDFIELD.DAT[73]+0x9D-0xB6 | 修改 | 原文沒有寫，補上 |
+| 第 27～30 章的項目 | src src/field/chevt2.c:691-694 fd2_chapter_event_handler_3e__ch27_arm_turn_event；src src/field/chevt2.c:768-782 fd2_chapter_event_handler_40__ch27_mech_captain_defeat；src src/field/chevt2.c:816-819 fd2_chapter_event_handler_41__ch28_arm_turn_event；src src/field/chevt2.c:925-931 fd2_chapter_event_handler_44__ch28_spawn_cutscene；src src/field/chevt2.c:958-963 fd2_chapter_event_handler_45__ch28_arm_turn_event；src src/field/chevt2.c:1041-1046 fd2_chapter_event_handler_47__ch28_mech_captain_defeat；src src/field/chevt2.c:1143-1151 fd2_chapter_event_handler_4a__ch29_spawn_cutscene；src src/field/chevt2.c:1205-1208 fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger；src src/field/chevt2.c:1256-1270 fd2_chapter_event_handler_4c__ch29_dragon_spawn_cutscene；src src/field/chevt2.c:1443 fd2_chapter_event_handler_51__ch30_boss_defeat_pump；src src/field/chevt2.c:1489-1511 fd2_chapter_event_handler_52__ch30_fiend_warp；ghidra 0x35C41-0x35C4A fd2_chapter_event_handler_4a__ch29_spawn_cutscene | 修改 | 原說第 29 章的 0x12～0x14 是三個祭壇格子，實際是三隻龍被擊倒；0x10 是出場群組 |
 | 第 25 章項目 0 也是寶物 0 的已取走標記，插著劍的圖會換掉 | ghidra 0x35455-0x35458 fd2_chapter_event_handler_37__ch25_flame_dragon_sword_drop；ghidra 0x12263 fd2_tick_tile_event_animations；data FDFIELD.DAT[72]；data FDFIELD.DAT[73]；run 讀地圖：寶物編號 0 的格子只有 (10,0)，圖磚 48 | 修改 | 原文沒有寫，補上 |
 | 第 26 章項目 0xC 也是寶物 12 的已取走標記 | ghidra 0x19246-0x1924B fd2_handle_tile_event_interaction；ghidra 0x12263 fd2_tick_tile_event_animations；data FDFIELD.DAT[75]；data FDFIELD.DAT[76]；run 讀地圖：寶物編號 12 的格子是 (1,44) 與 (1,45) | 修改 | 原文沒有寫，補上 |
 
@@ -260,12 +262,12 @@ commit：8bf4054c8
 
 ## L227-233 6:77ae3d11b544
 
-commit：8bf4054c8
+commit：0fe6adac5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 友軍與敵方行動前清成 0xFF，行動後立刻呼叫，再判定勝敗 | ghidra 0x1D853, 0x1D87E-0x1D8A0 fd2_npc_turn_phase_team1；ghidra 0x1D8F8, 0x1D94A-0x1D96C, 0x1D9B0, 0x1D9DA-0x1D9FC fd2_enemy_turn_phase_team0 | 修改 | 原只寫由 AI 行動迴圈呼叫；補上另外兩條路徑 |
-| 不要敵方觸發的事件函式自己檢查陣營 | src src/field/chevt1.c:1156-1159 fd2_chapter_event_handler_1a__ch7_char_cond；src src/field/chevt2.c:558-565 fd2_chapter_event_handler_3b__ch26_ai_ctrl；src src/field/chevt2.c:954-956 fd2_chapter_event_handler_45__ch28_dyn_turn_event | 修改 | 補上 |
+| 不要敵方觸發的事件函式自己檢查陣營 | src src/field/chevt1.c:1157-1160 fd2_chapter_event_handler_1a__ch7_ai_ctrl；src src/field/chevt2.c:558-565 fd2_chapter_event_handler_3b__ch26_ai_ctrl；src src/field/chevt2.c:954-956 fd2_chapter_event_handler_45__ch28_arm_turn_event | 修改 | 補上 |
 | 全體移動時每個單位走完就呼叫 | ghidra 0x17104-0x17134 fd2_field_command_menu_loop；src src/ui_menu/menu.c:99-107 fd2_field_command_menu_loop | 修改 | 補上 |
 | 玩家操作後先判定勝敗、再跑回合循環、最後才呼叫 | ghidra 0x1197B-0x1199C fd2_game_main_loop；src src/ui_menu/menu.c:292-300 fd2_game_main_loop；src src/battle/btl_turn.c:222-246 fd2_check_all_player_acted_or_incapacitated；src src/battle/btl_ai.c:47,101,124 | 修改 | 原來沒有這段順序 |
 | 當回合最後一個能行動的單位觸發的踩格事件會遺失 | ghidra 0x1197B-0x1199C fd2_game_main_loop；ghidra 0x1D853, 0x1D8F8, 0x1D9B0；run 以未修改的原版在第 28 章踩 (29,24)：最後一個行動時沒有觸發，下一回合還有別人沒行動時會觸發 | 修改 | 原來標為推論 |

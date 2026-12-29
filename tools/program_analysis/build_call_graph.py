@@ -12,9 +12,9 @@ emit_action_for():
 - emit_action: link_vendor_lib / emit_fd2_source / skip_artifact
 
 The Watcom library functions are known by the prefixes Ghidra uses for them and by the names in
-rebuild_info/crt/lookup_9.5a.json. In the crt pool only the crt_equivalent_* functions are defined
-by src/; every other one is linked from the Watcom libraries, the static routines (crt_*, L_*)
-included, which have no public symbol and come with their module.
+rebuild_info/crt/lookup_9.5a.json and crt_fid_match/data/unlisted_functions.json. The whole crt pool
+is linked from the Watcom libraries, the static routines (crt_*, L_*) included, which have no
+public symbol and come with their module.
 
 categorise() raises on a name of no pool, so every function has exactly one.
 """
@@ -65,9 +65,12 @@ def address(name_at_address: str) -> str:
 
 
 def _load_lookup_names() -> set[str]:
-    """The names of the Watcom library functions in rebuild_info/crt/lookup_9.5a.json."""
+    """The names of the Watcom library functions in rebuild_info/crt/lookup_9.5a.json, and of
+    those it leaves out, in crt_fid_match/data/unlisted_functions.json."""
     blob = json.loads((REPO / "rebuild_info" / "crt" / "lookup_9.5a.json").read_text(encoding="utf-8"))
-    return {e["name"] for e in blob["by_address"].values()}
+    unlisted = json.loads((Path(__file__).resolve().parent / "crt_fid_match" / "data"
+                           / "unlisted_functions.json").read_text(encoding="utf-8"))
+    return {e["name"] for e in [*blob["by_address"].values(), *unlisted["functions"]]}
 
 
 _LOOKUP_NAMES = _load_lookup_names()
@@ -104,7 +107,7 @@ def emit_action_for(name: str, category: str) -> str:
     if category == "fd2":
         return "emit_fd2_source"
     if category == "crt":
-        return "emit_fd2_source" if name.startswith("crt_equivalent_") else "link_vendor_lib"
+        return "link_vendor_lib"
     raise ValueError(f"unknown category: {category}")
 
 

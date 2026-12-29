@@ -80,7 +80,7 @@ commit：803f4e096
 
 ## L114-127 12:2640b0f9ea75
 
-commit：6f5b37f99
+commit：0fe6adac5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -91,7 +91,7 @@ commit：6f5b37f99
 | 火龍攻擊索爾一次、索爾反擊，火龍倒下才得到炎龍劍，否則可以再觸發 | ghidra 0x35403-0x35470 fd2_chapter_event_handler_37__ch25_flame_dragon_sword_drop；ghidra 0x5274B；src src/anim/anicine.c:354-590 fd2_play_full_combat_cinematic | 修改 | 原稱「觸發對 char 0x11 的 scripted 戰鬥」，沒有寫攻擊的一方是火龍，也沒有寫獎勵與可以重複 |
 | 沒有經驗值 | ghidra 0x35478 fd2_chapter_event_handler_37__ch25_flame_dragon_sword_drop | 修改 | 原文沒有寫 |
 | 火龍的 HP、AP、DP | ghidra 0x61C61-0x61C6A；data FDFIELD.DAT[73]+0x9D-0xB6；repo assets/items.md | 修改 | 原文沒有寫。係數 80、20、10 乘以等級 16，再加火燄的 AP 350 與龍鱗的 DP 260 |
-| 火龍已被敵人打倒時仍會說話並攻擊，然後索爾得到炎龍劍 | repo program_info/known_bugs.md；ghidra 0x353F3-0x3544E fd2_chapter_event_handler_37__ch25_flame_dragon_sword_drop；src src/field/chevt2.c:383-402 fd2_chapter_event_handler_37__ch25_first_time | 改成連結 | 原文沒有寫；攻擊之前沒有檢查火龍是否倒下，成因寫在正本 |
+| 火龍已被敵人打倒時仍會說話並攻擊，然後索爾得到炎龍劍 | repo program_info/known_bugs.md；ghidra 0x353F3-0x3544E fd2_chapter_event_handler_37__ch25_flame_dragon_sword_drop；src src/field/chevt2.c:383-402 fd2_chapter_event_handler_37__ch25_flame_dragon_sword_drop | 改成連結 | 原文沒有寫；攻擊之前沒有檢查火龍是否倒下，成因寫在正本 |
 | 道具欄已滿時選擇不丟，炎龍劍就沒有了 | src src/battle/btl_turn.c:891-1016 fd2_process_battle_drop_entries；ghidra 0x35455-0x35470 fd2_chapter_event_handler_37__ch25_flame_dragon_sword_drop | 修改 | 原文沒有寫；事件在交出道具之前就標記為用過 |
 | 當回合最後一個能行動的單位觸發的事件會遺失 | repo program_info/known_bugs.md | 改成連結 | 原文沒有寫 |
 | 寶物 0 的短劍正常遊玩拿不到 | data FDFIELD.DAT[73]+0x53-0x55；data FDFIELD.DAT[72]+0x2C-0x2F；data FDSHAP.DAT[49]+0xC0-0xC3；ghidra 0x61646-0x61889；ghidra 0x11706-0x11709 fd2_wait_for_action_target_input | 修改 | 原文沒有寫。地形類別 5，每個職業的花費都是 20，傳送也不能選花費 20 的格子 |

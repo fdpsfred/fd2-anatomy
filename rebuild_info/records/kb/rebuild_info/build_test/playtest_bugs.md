@@ -174,11 +174,13 @@ commit：c3610b4c7
 | 兩個函式呼叫 `AIL_disable_interrupts` | ghidra 0x3F22A AIL_internal_driver_timer_isr；ghidra 0x4019A AIL_internal_audio_mix_isr | 保留 |  |
 | SS 不同才放行 | ghidra 0x36CEA-0x36D06 __STK | 保留 |  |
 
-## L156-160 4:917a37ed882b
+## L156-160 4:a02b9772a9c7
+
+commit：0fe6adac5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 兩個檔關閉探測 | src src/crt/crt.c:21；src src/ail/dllload.c:50 | 保留 |  |
+| `ail/dllload.c` 關閉探測 | src src/ail/dllload.c:46 | 修改 | 刪去 `src/crt/crt.c`；它已從 `src/` 移除 |
 | `AIL_disable_interrupts` 現在由程式庫提供 | commit 57c44b3fd | 修改 | 原來沒有寫 |
 | 探測的分布要與原版相同 | repo rebuild_info/link/wlink_settings.md | 改成連結 | 刪去「遊戲碼全帶探測」，手寫組語函式沒有；刪去與 A 類同源的說法 |
 

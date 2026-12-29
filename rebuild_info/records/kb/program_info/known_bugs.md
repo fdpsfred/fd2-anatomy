@@ -78,7 +78,7 @@ commit：cee2ca3ca
 
 ## L128-164 28:64899af72978
 
-commit：e2bc24fa6
+commit：0fe6adac5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -91,7 +91,7 @@ commit：e2bc24fa6
 | 缺火之眼、光之眼或冰之眼就換不到天空之鑰 | ghidra 0x241D6-0x24224 fd2_chapter_21_end | 修改 | 新增；原文沒有 |
 | 第 6 章：貝克威結尾不走進場；第 9 章：萊汀結尾重新出現、士兵不走進場 | ghidra 0x34823-0x34835 fd2_chapter_event_handler_16__ch6_reinforcement；ghidra 0x235C6-0x235D0 fd2_chapter_09_end；run 相關結果 R-18 (a)：第 9 章以未修改的原版確認，第 6 章死於中毒的情形只有推導 | 修改 | 新增；原文沒有 |
 | 搶到寶物的敵人死於中毒，寶物消失；第 11、13、16、19 章 | ghidra 0x13CE2-0x13CEC；ghidra 0x1A941 fd2_tick_status_effects_and_show_messages；run 讀 30 章的出場紀錄：會出場而行為類別是 5 的敵人只在這四章，第 13 章有 10 名 | 修改 | 新增；原文沒有 |
-| 第 30 章少算一個階段時，空魔神不會傳送到中央 | ghidra 0x35F79-0x35F8E fd2_chapter_event_handler_51__ch30_boss_defeat_pump；src src/field/chevt2.c:1483-1513 fd2_chapter_event_handler_52__ch30_major_cinematic；data FDFIELD.DAT[88] | 修改 | 原只寫那一階段的對話與援軍不出現；傳送空魔神的是第 4 階段，只由擊倒事件累加 |
+| 第 30 章少算一個階段時，空魔神不會傳送到中央 | ghidra 0x35F79-0x35F8E fd2_chapter_event_handler_51__ch30_boss_defeat_pump；src src/field/chevt2.c:1483-1513 fd2_chapter_event_handler_52__ch30_fiend_warp；data FDFIELD.DAT[88] | 修改 | 原只寫那一階段的對話與援軍不出現；傳送空魔神的是第 4 階段，只由擊倒事件累加 |
 | 倒下時的話存在掉落欄位，死於中毒就不說；第 15、16、25、26 章的例子 | ghidra 0x1AC26-0x1AC49 fd2_process_battle_drop_entries；ghidra 0x1A941 fd2_tick_status_effects_and_show_messages；data FDFIELD.DAT[43]；data FDFIELD.DAT[46]；data FDFIELD.DAT[73]；data FDFIELD.DAT[76] | 修改 | 新增；原文沒有 |
 | 米亞斯多德裝備黑暗劍；火之眼也是換天空之鑰的道具 | data FDFIELD.DAT[34]；ghidra 0x241D6-0x24224 fd2_chapter_21_end | 修改 | 新增；原文沒有 |
 | 第 30 章：還沒來的魔神都留在上方；再打倒一個魔神階段才繼續，但空魔神一定不會傳送到中央 | ghidra 0x35F79-0x35F8E fd2_chapter_event_handler_51__ch30_boss_defeat_pump；ghidra 0x35FF0-0x36083 fd2_chapter_event_handler_52__ch30_fiend_warp；data FDFIELD.DAT[88]+0x83-0x1D4 | 修改 | 原寫少一段對話與兩名機甲隊長。階段 1～3 才放機甲隊長，階段 4 只有對話與傳送空魔神；四個魔神都要親手打倒才到得了階段 4，所以少掉的一定是空魔神那一階段 |
@@ -293,7 +293,7 @@ commit：b47fb8975
 
 ## L389-416 21:66033e3d92d0
 
-commit：e2bc24fa6
+commit：0fe6adac5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -301,7 +301,7 @@ commit：e2bc24fa6
 | 旗標不是 0 就不找空格；第 1 章第 6 回合與第 2、5、7、12、13 章設了旗標 | ghidra 0x10CB7-0x10CC0 fd2_init_runtime_char_for_battle；ghidra 0x10D4E-0x10D5A fd2_init_runtime_char_for_battle | 修改 | 新增；原文沒有 |
 | 各章的出場時間與終點格 | run 相關結果 R-11 (g)：由出場紀錄與走位腳本算出 | 修改 | 新增；原文沒有 |
 | 第 1 章第 3～5 回合與第 25 章沒有設旗標，出場後照固定步數走，不檢查終點 | ghidra 0x13930-0x13988 fd2_cutscene_event_trigger；ghidra 0x10CB7-0x10D4C fd2_init_runtime_char_for_battle；ghidra 0x354A9；data FDFIELD.DAT[0]；data FDFIELD.DAT[1]；data FDFIELD.DAT[72]；data FDFIELD.DAT[73]；run 逐一看過全部會放置單位的事件函式，由出場位置與走位腳本算出終點，再以移動花費算我方走不走得到 | 修改 | 新增；原文沒有 |
-| 第 30 章的魔神傳送到 (22,18)、機甲隊長傳送到 (21,18) 與 (23,18)，不檢查有沒有人；我方都進不去，會飛的與傳送術也一樣 | ghidra 0x22355-0x2235F fd2_animate_warp_teleport_char；src src/field/chevt2.c:1483-1513 fd2_chapter_event_handler_52__ch30_major_cinematic；data FDFIELD.DAT[87]；ghidra 0x35FF0-0x36073 fd2_chapter_event_handler_52__ch30_fiend_warp；ghidra 0x61646 data_fd2_battle_movement_cost_table；ghidra 0x115B6 fd2_wait_for_action_target_input；run 讀地形類別，(21,18)～(23,18) 都是 5，走路與飛行都要 20 點 | 修改 | 原只寫走路的單位走不進去，也沒有提到魔神 |
+| 第 30 章的魔神傳送到 (22,18)、機甲隊長傳送到 (21,18) 與 (23,18)，不檢查有沒有人；我方都進不去，會飛的與傳送術也一樣 | ghidra 0x22355-0x2235F fd2_animate_warp_teleport_char；src src/field/chevt2.c:1483-1513 fd2_chapter_event_handler_52__ch30_fiend_warp；data FDFIELD.DAT[87]；ghidra 0x35FF0-0x36073 fd2_chapter_event_handler_52__ch30_fiend_warp；ghidra 0x61646 data_fd2_battle_movement_cost_table；ghidra 0x115B6 fd2_wait_for_action_target_input；run 讀地形類別，(21,18)～(23,18) 都是 5，走路與飛行都要 20 點 | 修改 | 原只寫走路的單位走不進去，也沒有提到魔神 |
 | 只實測第 2 章 | run 相關結果 R-11 (g) | 修改 | 新增；原文沒有 |
 | (14,47) 是第 9 名隊員的出場位置 | data FDFIELD.DAT[74]+0x1D6-0x1DB；data FDFIELD.DAT[73] | 修改 | 新增；原文沒有 |
 

@@ -68,14 +68,16 @@ commit：cdef6e162
 | --- | --- | --- | --- |
 | 兩個編譯器、`ail/dllload.c` 的例外與定義的位置 | repo tools/fd2_build/build_fd2.py；repo rebuild_info/original_compiler.md；run 讀目前建置的 `build.bat` | 保留 | |
 
-## L71-83 13:38f2cbed9f5e
+## L71-83 13:92d93a5209b2
+
+commit：0fe6adac5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 記憶體模型與浮點選項 | repo rebuild_info/original_compiler.md | 改成連結 | 原來部分重述正本的內容 |
 | 不加 `-o` 類選項時最接近原版 | repo rebuild_info/original_compiler.md；repo tools/compiler_id/compile.py | 修改 | 原寫「全部函式與原版逐指令對照通過」，實際上只有一部分函式的指令完全相同；`-oh`、`-ol+` 的錯誤訊息沒有實測依據，刪去 |
 | `-s` 會拿掉探測，stack 下方緊鄰 `_BSS` | ext Watcom 9.5a WPP386.EXE 的用法說明：-s remove stack overflow checks；ghidra 0x36CD7-0x36CE4 __CHK；ghidra 0x546B0 | 保留 | |
-| 沒有探測的函式怎麼對齊 | src src/crt/crt.c:21-21；src src/ail/dllload.c:50-50；ghidra 0x36DE3；ghidra 0x3D26E；ghidra 0x4D340；ghidra 0x4D8EA；repo tools/compiler_id/data/no_probe.tsv；run 列出 src/ 中全部的 `#pragma off (check_stack)`，沒有一處是 no_probe.tsv 判為 compiler_tail 的 23 個函式 | 修改 | 原寫沒有探測的函式都這樣對齊；編譯器留下的 23 個片段並沒有 |
+| 沒有探測的函式怎麼對齊 | src src/ail/dllload.c:46-46；repo tools/compiler_id/data/no_probe.tsv；run 列出 src/ 中全部的 `#pragma off (check_stack)`，沒有一處是 no_probe.tsv 判為 compiler_tail 的 23 個函式 | 修改 | 原寫沒有探測的函式都這樣對齊；編譯器留下的 23 個片段並沒有；刪去已移除的 `src/crt/crt.c` |
 | 中斷堆疊上的函式帶探測會被誤判 | ghidra 0x3E77E AIL_internal_timer_isr_master；ghidra 0x36CEA-0x36D11 __STK；repo rebuild_info/build_test/playtest_bugs.md | 改成連結 | 機制的說明正本在 playtest_bugs.md |
 | WPP386 以名稱呼叫數學函式 | ghidra 0x21A5E；ghidra 0x21E0D；ghidra 0x21E57；repo rebuild_info/equivalence/rules.md；run 用腳本列出目的檔的外部符號，只有 `sqrt`、`sin`、`cos`，沒有 `IF@` 開頭的 | 改成連結 | 刪去 8 個 `IF@*` 的引用統計，正本 rules.md 已說明有影響的部分 |
 | `FD2_PORTABLE_C` 的作用與哪些建置定義它 | repo tools/fd2_build/build_fd2.py；repo tools/fd2_play/build_replay.py；repo tools/timing/timing.py；repo tools/src_ghidra_refine/proto_asmalign_build.py；repo tools/compiler_id/compile.py；repo rebuild_info/equivalence/rules.md | 修改 | 補上 replay 的涵蓋率版；原文漏列 |

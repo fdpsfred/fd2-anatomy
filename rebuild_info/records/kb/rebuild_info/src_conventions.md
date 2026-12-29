@@ -299,11 +299,13 @@ commit：428cceaf3
 | --- | --- | --- | --- |
 | 三個純量例外 | ghidra 0x51A87 data_fd2_battle_view_window_width_tiles；ghidra 0x51A8B data_fd2_battle_view_window_height_tiles；ghidra 0x51A93 data_fd2_graphics_forced_tile_anim_frame；repo rebuild_info/records/data/object2_000514ca.md:82-87 | 保留 |  |
 
-## L134-134 1:4ef469a65c5a
+## L134-134 1:73148a2fb82c
+
+commit：0fe6adac5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 連結後檢查程式碼物件中的符號 | repo tools/fd2_build/wlink_map.py；repo tools/fd2_build/build_fd2.py:316-410；repo tools/fd2_play/build_replay.py:247；run 以 `code_object_data_problems` 檢查正式建置的 map：0 筆，不略過 `ail/dllload.c` 時 3 筆 | 保留 |  |
+| 連結後檢查程式碼物件中的符號 | repo tools/fd2_build/wlink_map.py；repo tools/fd2_build/build_fd2.py:318-413；repo tools/fd2_play/build_replay.py:240；run 以 `code_object_data_problems` 檢查正式建置的 map：0 筆，不略過 `ail/dllload.c` 時 3 筆 | 修改 | 函式名稱的樣式刪去 `crt_equivalent_*`，`src/` 已沒有這種函式 |
 
 ## L138-138 1:80e235268a2f
 
@@ -337,12 +339,14 @@ commit：428cceaf3
 | --- | --- | --- | --- |
 | WPP386 零錯誤零警告，唯一例外 dllload.c | repo tools/compiler_id/wppcheck.py；repo tools/compiler_id/test_compiler_id.py:1171-1178；repo tools/fd2_build/build_fd2.py:98-112 | 保留 |  |
 
-## L150-152 3:58a5e5e676ce
+## L150-152 3:2d7a468db234
+
+commit：0fe6adac5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| `extern "C"` 只在 fd2.h；每個非 static 都要宣告；檢查 map | src src/include/fd2.h:4-43；src src/crt/crt.c:25-75；repo tools/fd2_build/wlink_map.py；run 以 `cxx_public_problems` 檢查正式建置的 map：0 筆 | 保留 |  |
-| replay harness 的宣告 | repo tests/play/playharn.h:15-33；repo tests/play/replay.c:128-138 | 保留 |  |
+| `extern "C"` 只在 fd2.h；每個非 static 都要宣告；檢查 map | repo src/include/fd2.h；repo tools/fd2_build/wlink_map.py；run 以 `cxx_public_problems` 檢查正式建置的 map：0 筆 | 修改 | 刪去已移除的例子 |
+| replay harness 的宣告 | repo tests/play/playharn.h:15-35；repo tests/play/replay.c:128-138 | 保留 |  |
 | 函式指標表前後各加一行 | src src/table/chtab.c:74；commit 495ccbd7d | 保留 |  |
 
 ## L153-155 3:8b4a305947e6

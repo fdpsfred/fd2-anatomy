@@ -14,9 +14,11 @@ commit：bb18ecae1
 
 ## L8-8 1:84289436b104
 
+commit：0fe6adac5
+
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 開場、結尾與兩個事件函式都沒有把角色加入隊伍 | src src/field/chinit.c:331-346 fd2_chapter_04_init；src src/field/chend1.c:192-198 fd2_chapter_04_end；src src/field/chevt1.c:557-564 fd2_chapter_event_handler_0b__ch4_dialog；src src/field/chevt1.c:588-598 fd2_chapter_event_handler_0c__ch4_orc_flee | 保留 | |
+| 開場、結尾與兩個事件函式都沒有把角色加入隊伍 | src src/field/chinit.c:331-346 fd2_chapter_04_init；src src/field/chend1.c:192-198 fd2_chapter_04_end；src src/field/chevt1.c:558-565 fd2_chapter_event_handler_0b__ch4_reinforcement；src src/field/chevt1.c:589-599 fd2_chapter_event_handler_0c__ch4_orc_flee | 保留 | |
 
 ## L12-12 1:d8287db14b1f
 

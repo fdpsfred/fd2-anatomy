@@ -47,7 +47,6 @@ D:\BIN\WPP386.EXE field\chinit.c %CF% -fo=E:\out\obj\chinit.obj >> E:\out\build.
 D:\BIN\WPP386.EXE field\chpost.c %CF% -fo=E:\out\obj\chpost.obj >> E:\out\build.out
 D:\BIN\WPP386.EXE ui_menu\shop.c %CF% -fo=E:\out\obj\shop.obj >> E:\out\build.out
 D:\BIN\WPP386.EXE anim\aniend.c %CF% -fo=E:\out\obj\aniend.obj >> E:\out\build.out
-D:\BIN\WPP386.EXE crt\crt.c %CF% -fo=E:\out\obj\crt.obj >> E:\out\build.out
 D:\BIN\WPP386.EXE field\chend1.c %CF% -fo=E:\out\obj\chend1.obj >> E:\out\build.out
 D:\BIN\WPP386.EXE table\audtab.c %CF% -fo=E:\out\obj\audtab.obj >> E:\out\build.out
 D:\BIN\WPP386.EXE table\uitab.c %CF% -fo=E:\out\obj\uitab.obj >> E:\out\build.out

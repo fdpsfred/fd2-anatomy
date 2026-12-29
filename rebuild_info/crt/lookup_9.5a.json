@@ -1390,7 +1390,7 @@
       "verified": "manual",
       "aliases": [],
       "score": 0.0,
-      "notes": "Watcom 9.5a C/C++32 startup `_cstart_`: the DOS LE entry point @ 0x3c964 plus the cstart body. Instruction-for-instruction identical to WATCOM 9.5a SRC/STARTUP/386/CSTART3S.ASM `_cstart_ proc` (stack/CLIB3S model); not a byte_match only because its data-ref FIXUPP relocations to FD2 DGROUP addresses defeat the masked compare (its obj-mate __GETDS @ 0x3cbc4 byte_matched the same obj). Ghidra previously split it into crt_equivalent_entry_start (the 2-byte entry jmp) + crt_equivalent_dos_main_bootstrap (the body) because of the embedded copyright string + __saved_DS + ConsoleName between them; merged into one _cstart_ with non-contiguous body {0x3c964-0x3c965, 0x3c9de-0x3cb90} (437 code bytes). emit_action link_vendor_lib via wlink `system dos4g`.",
+      "notes": "Watcom 9.5a C/C++32 startup `_cstart_`: the DOS LE entry point @ 0x3c964 plus the cstart body. Instruction-for-instruction identical to WATCOM 9.5a SRC/STARTUP/386/CSTART3S.ASM `_cstart_ proc` (stack/CLIB3S model); not a byte_match only because its data-ref FIXUPP relocations to FD2 DGROUP addresses defeat the masked compare (its obj-mate __GETDS @ 0x3cbc4 byte_matched the same obj). The body is not contiguous, {0x3c964-0x3c965, 0x3c9de-0x3cb90} (437 code bytes): the 2-byte entry jmp skips the embedded copyright string, __saved_DS and ConsoleName. emit_action link_vendor_lib via wlink `system dos4g`.",
       "source_libs": [
         {
           "version": "9.5",

@@ -69,11 +69,13 @@ commit：0c816007c4c1b596fb9b735d87bc1c545e928cb7
 | --- | --- | --- | --- |
 | 敵人升級的四個原因：發給被打的一方、殘留的經驗、經驗值從 255 起、沒有成長資料 | repo program_info/known_bugs.md；ghidra 0x15664-0x1566A fd2_execute_ai_physical_attack；ghidra 0x1E2D6-0x1E2F2 fd2_process_xp_and_level_up_for_char；ghidra 0x10FDD fd2_init_runtime_char_for_battle | 保留 |  |
 
-## L121-133 13:587aa92f5ac2
+## L121-133 13:6e5df3310a3f
+
+commit：0fe6adac5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| `src/` 有 64 個 `.c` | run `ls src/*/*.c`，64 個檔 | 修改 | 刪去「正確」二字 |
+| `src/` 有 63 個 `.c` | run `ls src/*/*.c`，63 個檔 | 修改 | 刪去「正確」二字；`src/crt/crt.c` 已移除，64 改成 63 |
 | 各資料夾的用途 | repo program_info/_index.md；repo resource_info/_index.md；repo rebuild_info/_index.md；repo libs/ailv3/ailv3.lib；repo tests/_index.md；repo chapters/_index.md；repo assets/_index.md；repo cut_content/_index.md；repo tools/_index.md；repo ghidra_snapshot/_index.md | 修改 | `resource_info/` 不含 FD2.LE 的結構；`rebuild_info/`、`tests/`、`assets/`、`tools/` 依現況重寫，刪去會過時的數量 |
 | 11 個 LLLLLL 格式的 DAT | repo resource_info/overview.md:5-26 | 保留 |  |
 | 改過 Ghidra 的 commit 帶重新匯出的快照 | repo docs/adr/0004-ghidra-state-as-versioned-text.md | 保留 |  |

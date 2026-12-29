@@ -12,7 +12,7 @@ FD2.LE 的每個函式都歸入四個 pool 之一：`ail`、`crt`、`fd2`、`bin
 | pool | 名稱 | 內容 |
 |---|---|---|
 | `ail` | `AIL_*`，以及 `DLLLOAD.C` 模組的原廠名稱（`MEM_*`、`VMM_*`、`DLL_*`、`FILE_*`） | Miles 音效程式庫 AIL，與它以原始碼隨附的支援模組 |
-| `crt` | Watcom 的符號名稱、`crt_*`（含 `crt_equivalent_*`）、`L$*`、`L_*`、`IF@*`、`__*` | Watcom 9.5a 的 C 執行期程式庫：CLIB3S、MATH387S、EMU387 |
+| `crt` | Watcom 的符號名稱、`crt_*`、`L$*`、`L_*`、`IF@*`、`__*` | Watcom 9.5a 的 C 執行期程式庫：CLIB3S、MATH387S、EMU387 |
 | `fd2` | `fd2_*` 與 `main` | 遊戲自己的函式 |
 | `binary_artifact` | `binary_artifact_*` | 編譯器在函式之間插入的對齊填充，不會執行 |
 
@@ -34,25 +34,19 @@ mcp__ghidra__search_functions(name_pattern="binary_artifact_", limit=1000)
 
 ## crt pool
 
-沒有任何函式來自 Watcom 的繪圖程式庫 GRAPH。名稱分成三類：
+沒有任何函式來自 Watcom 的繪圖程式庫 GRAPH。名稱分成兩類：
 
 - **Watcom 的符號**：在程式庫的目的檔中找到對應的函式，沿用 Watcom 的名稱（`malloc`、`_nmalloc`、`__filbuf`、`IF@COS`、`__CHK` 等）。
   目的檔中沒有公開名稱的，另外取 `L$1_*` 這類名稱。位址與符號的對照存於 `rebuild_info/crt/lookup_9.5a.json`，
   可以閱讀的版本是 [`matched_function_sources.md`](../crt/matched_function_sources.md)。
 - **`crt_*`**：程式庫模組內的 static 常式，沒有 Watcom 的名稱，名稱依行為取，隨所屬的模組連結進來。`__CmpBigInt` 中取得常數表位址的兩小段程式
   以 `L_*` 命名，也是同一類。
-- **`crt_equivalent_*`**：四個預設的處理常式。它們在原版中也是 Watcom 程式庫的內容，見下表。重建版已經連結這些模組，
-  另外又在 `src/crt/crt.c` 定義了同樣的四個函式；除了 0x4D340 那一份跳到 0x4D8EA 那一份，這四份沒有任何地方引用，不影響行為。
 
-| 位址 | 名稱 | 程式庫中的內容 |
-|---|---|---|
-| 0x36DE3 | `crt_equivalent_atexit_default_stub` | CLIB3S 的 `exit` 模組的 `__null_int23_exit` |
-| 0x3D26E | `crt_equivalent_fpe_default_handler` | CLIB3S 的 `crwdata` 模組的程式碼（1 byte 的 `RET`），`__FPE_handler` 的初值指向它 |
-| 0x4D340 | `crt_equivalent_matherr_default_thunk` | MATH387S 的 `__mtherr` 模組的 `__matherr` |
-| 0x4D8EA | `crt_equivalent_matherr_default_return_zero` | MATH387S 的 `matherr` 模組的 `matherr` |
+重建版的 `crt` 函式全部由程式庫連結，`src/` 不定義。
 
-`categorise()` 除了看前綴，也查 `rebuild_info/crt/lookup_9.5a.json` 的名稱。
-新認出的 Watcom 公開符號如果沒有上述前綴，就要收進這份對照表。
+`categorise()` 除了看前綴，也查 `rebuild_info/crt/lookup_9.5a.json` 與
+`tools/program_analysis/crt_fid_match/data/unlisted_functions.json`（對照表沒有收錄的預設處理常式，例如 `matherr`）的名稱。
+新認出的 Watcom 公開符號如果沒有上述前綴，就要收進其中一份。
 
 各函式的細節，以及 387 模擬器內三角函數共用的常式歸在哪裡，見 [`symbol_inventory.md`](../crt/symbol_inventory.md)。
 

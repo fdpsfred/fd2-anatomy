@@ -131,7 +131,7 @@ src/、tests/ 不需要任何修改；FD2.EXE 不變。Ghidra 的標籤刪除與
 | 0003c9d8 | data_crt_initial_ds_selector_snapshot | 外部 | CRT（cstart）：_cstart_ 存下的 DS selector，__GETDS 讀回 | 0003caba, 0003cbc4 |
 | 0003c9da | data_crt_dos_console_filename_string | 外部 | CRT（cstart）：字串 "con"，__exit_with_msg 取它的位址 | 0003cb95 |
 | 0003cf6f | data_align_3cf6f | 外部 | 對齊空白：1 byte 00，在 CRT __set_binary 與 strcmp（0x3CF70）之間，沒有引用 | 0003cf6f, 0003cf70 |
-| 0003d26f | data_align_3d26f | 外部 | 對齊空白：1 byte 00，在 crt_equivalent_fpe_default_handler 與 __MemAllocator（0x3D270）之間，沒有引用 | 0003d26f, 0003d270 |
+| 0003d26f | data_align_3d26f | 外部 | 對齊空白：1 byte 00，在 crt_fpe_default_handler 與 __MemAllocator（0x3D270）之間，沒有引用 | 0003d26f, 0003d270 |
 | 0003d548 | LE_PAGE_48 | 刪除 | | 0003d545 |
 | 0003dd08 | data_align_3dd08 | 外部 | 對齊空白：8 byte 00，在 CRT __delay 與 __STOSB（0x3DD10）之間，沒有引用 | 0003dd08, 0003dd10 |
 | 0003e548 | LE_PAGE_49 | 刪除 | | 0003e546 |
@@ -195,7 +195,7 @@ src/、tests/ 不需要任何修改；FD2.EXE 不變。Ghidra 的標籤刪除與
 | 0004c84b | data_align_nop1_within_int7_at_4c84b | 外部 | 對齊空白：1 byte 90，在 0x4C84A 的 RET 與常數 0x4C84C 之間，沒有引用 | 0004c84a, 0004c84b |
 | 0004c84c | data_crt_emu387_int7_pow2_fraction_table | 外部 | CRT（EMU387）：延伸精度常數 2^(1/16)、2^(1/8)、2^(1/4)、2^(1/2)，共 40 byte | 0004c9e9-0004ca25 |
 | 0004cbcf | align_fill_4cbcf | 外部 | 對齊空白：1 byte 00（未定義），在 crt_fpu_state_noop 與 __init_80x87（0x4CBD0）之間，沒有引用 | 0004cbcf, 0004cbd0 |
-| 0004d33d | data_align_4d33d | 外部 | 對齊空白：3 byte 00，在 CRT _dos_setvect 與 crt_equivalent_matherr_default_thunk（0x4D340）之間，沒有引用 | 0004d33d, 0004d340 |
+| 0004d33d | data_align_4d33d | 外部 | 對齊空白：3 byte 00，在 CRT _dos_setvect 與 __matherr（0x4D340）之間，沒有引用 | 0004d33d, 0004d340 |
 | 0004d44f | data_align_4d44f | 外部 | 對齊空白：1 byte 00，在 CRT __Nan_Inf 與 fabs（0x4D450）之間，沒有引用 | 0004d44f, 0004d450 |
 | 0004d461 | align_fill_4d461 | 外部 | 對齊空白：3 byte 00（未定義），在 CRT IF@DABS 與 IF@LOG（0x4D464）之間，沒有引用 | 0004d461, 0004d464 |
 | 0004d548 | LE_PAGE_64 | 刪除 | | 0004d546 |

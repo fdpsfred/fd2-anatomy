@@ -229,16 +229,17 @@
 
 ## 沒有列入的程式庫函式
 
-下列五個函式也來自程式庫模組，但 Ghidra 用的是自訂的名稱，所以沒有列入上表。四個版本的程式碼都相同，其中
+下列五個函式也來自程式庫模組，但 `lookup_9.5a.json` 沒有收錄，所以不在上表。它們的本體只有 1～7 byte，是以引用它們的程式碼與資料辨識的。
+目的檔中沒有公開名稱的，在 Ghidra 中用 `crt_` 開頭的自訂名稱。四個版本的程式碼都相同，其中
 `exit.obj` 的內容 9.5 與 9.5a 相同、9.5b 與 9.5c 相同。
 
 | 位址 | Ghidra 的名稱 | 目的檔 | 在目的檔中 |
 | --- | --- | --- | --- |
-| 0x36DE3 | `crt_equivalent_atexit_default_stub` | CLIB3S `exit.obj` | `__null_int23_exit` |
-| 0x3D26E | `crt_equivalent_fpe_default_handler` | CLIB3S `crwdata.obj` | 沒有公開名稱，是同一模組 `__FPE_handler` 的初值 |
+| 0x36DE3 | `__null_int23_exit` | CLIB3S `exit.obj` | `__null_int23_exit` |
+| 0x3D26E | `crt_fpe_default_handler` | CLIB3S `crwdata.obj` | 沒有公開名稱，是同一模組 `__FPE_handler` 的初值 |
 | 0x4CBCE | `crt_fpu_state_noop` | CLIB3S `save8087.obj` | 沒有公開名稱，是同一模組 `__Save8087` 與 `__Rest8087` 的初值 |
-| 0x4D340 | `crt_equivalent_matherr_default_thunk` | MATH387S `__mtherr.obj` | `__matherr` |
-| 0x4D8EA | `crt_equivalent_matherr_default_return_zero` | MATH387S `matherr.obj` | `matherr` |
+| 0x4D340 | `__matherr` | MATH387S `__mtherr.obj` | `__matherr` |
+| 0x4D8EA | `matherr` | MATH387S `matherr.obj` | `matherr` |
 
 模組內沒有公開名稱的 static 常式（Ghidra 中多以 `crt_` 開頭）也不在表中，它們隨所屬模組連結，見
 [`symbol_inventory.md`](symbol_inventory.md)。`__int7` 內部的 `crt_emu387_int7_trig_worker_4c630 @ 0x4C630` 也是這一類。

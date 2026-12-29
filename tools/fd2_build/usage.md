@@ -79,7 +79,7 @@ map 的符號行是「段:位移、一個旗標、符號」。旗標空白是一
 | `identifier(text)` | 從符號的寫法取出識別字，連結器的訊息也適用 |
 | `cxx_public_problems(text)`、`code_object_data_problems(text, vendor)` | 建置在連結後做的兩項檢查 |
 
-程式碼物件的檢查以模組的原始檔判斷是不是來源樹的檔：在 `C:` 上或寫成相對路徑的 `.c` 才算，所以程式庫模組、沒有 `.c` 的目的檔與 replay 的 harness 都不檢查。C 寫法的符號依名稱判斷是不是函式（`fd2_*`、`main`、`crt_equivalent_*`），C++ 寫法的依宣告判斷。
+程式碼物件的檢查以模組的原始檔判斷是不是來源樹的檔：在 `C:` 上或寫成相對路徑的 `.c` 才算，所以程式庫模組、沒有 `.c` 的目的檔與 replay 的 harness 都不檢查。C 寫法的符號依名稱判斷是不是函式（`fd2_*`、`main`），C++ 寫法的依宣告判斷。
 
 `tools/emu/symbols.py` 與 `tools/wgd/snapshot.py` 不用它，各有自己的讀法：只讀 C 寫法的公開符號，其他行直接略過。
 

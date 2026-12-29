@@ -4773,20 +4773,24 @@
     "reviewed": true
   },
   "00036de3": {
-    "name": "crt_equivalent_atexit_default_stub",
-    "target": "crt/crt.c",
+    "name": "__null_int23_exit",
+    "target": "<vendor:crt>",
     "phase": 3,
     "done": true,
     "asm": false,
-    "reviewed": true
+    "reviewed": true,
+    "skip": true,
+    "skip_reason": "Watcom CRT function linked from the library, not defined by src/: a lone RET, the initial value of the three exit hook pointers at 0x527D8, 0x527DC and 0x527E0."
   },
   "0003d26e": {
-    "name": "crt_equivalent_fpe_default_handler",
-    "target": "crt/crt.c",
+    "name": "crt_fpe_default_handler",
+    "target": "<vendor:crt>",
     "phase": 3,
     "done": true,
     "asm": false,
-    "reviewed": true
+    "reviewed": true,
+    "skip": true,
+    "skip_reason": "Watcom CRT function linked from the library, not defined by src/: a lone RET, the initial value of the floating-point exception handler pointer at 0x5283C."
   },
   "0004cbce": {
     "name": "crt_fpu_state_noop",
@@ -4799,20 +4803,24 @@
     "skip_reason": "Watcom CRT function linked from the library, not defined by src/: a lone RET, the initial value of the FPU state save and restore pointers at 0x539A0 and 0x539A4."
   },
   "0004d340": {
-    "name": "crt_equivalent_matherr_default_thunk",
-    "target": "crt/crt.c",
+    "name": "__matherr",
+    "target": "<vendor:crt>",
     "phase": 3,
     "done": true,
     "asm": false,
-    "reviewed": true
+    "reviewed": true,
+    "skip": true,
+    "skip_reason": "Watcom CRT function linked from the library, not defined by src/: a jump to matherr, the initial value of the matherr handler pointer at 0x539A8."
   },
   "0004d8ea": {
-    "name": "crt_equivalent_matherr_default_return_zero",
-    "target": "crt/crt.c",
+    "name": "matherr",
+    "target": "<vendor:crt>",
     "phase": 3,
     "done": true,
     "asm": false,
-    "reviewed": true
+    "reviewed": true,
+    "skip": true,
+    "skip_reason": "Watcom CRT function linked from the library, not defined by src/: returns 0, the target of the jump of __matherr."
   },
   "0004db84": {
     "name": "fd2_get_orphan_packed3_table_entry",

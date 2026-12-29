@@ -131,7 +131,7 @@ FDTXT.DAT 的文字 ID：判斷者能說出內容時，寫成依內容命名的 
   | 指令以 `[位址]` 直接讀的純量（沒有索引） | 不帶 `const` 的全域 |
 
 - **最後一列是第一條的唯一例外**：原版沒有寫入、但確定是純量的全域，不加 `const`。每一個都在資料物件紀錄寫明 asm 依據，定義旁的註解寫明它沒有寫入、為什麼不是 `const`。目前有三個：`data_fd2_battle_view_window_width_tiles`、`data_fd2_battle_view_window_height_tiles`、`data_fd2_graphics_forced_tile_anim_frame`（`records/data/object2_000514ca.md`）。
-- **建置檢查**：正式建置與 replay 建置在連結後檢查 map，程式碼物件中由 src/ 編譯的模組只能有函式（`fd2_*`、`main`、`crt_equivalent_*`；音效程式庫的 `ail/dllload.c` 是 vendor 模組，不檢查），有其他符號就是建置失敗（`tools/fd2_build/wlink_map.py` 的 `code_object_data_problems`）。
+- **建置檢查**：正式建置與 replay 建置在連結後檢查 map，程式碼物件中由 src/ 編譯的模組只能有函式（`fd2_*`、`main`；音效程式庫的 `ail/dllload.c` 是 vendor 模組，不檢查），有其他符號就是建置失敗（`tools/fd2_build/wlink_map.py` 的 `code_object_data_problems`）。
 
 ## header 組織
 
@@ -148,7 +148,7 @@ FDTXT.DAT 的文字 ID：判斷者能說出內容時，寫成依內容命名的 
 原版的遊戲函式是 C++ 編譯器 WPP386 編譯 C 風格原始碼的輸出（`original_compiler.md`）。src/ 與 tests/ 維持 C 風格、檔名維持 `.c`，但每個 `.c` 都要能以 WPP386 編譯，零錯誤、零警告；只保證 WPP386 可編譯，不為 C 編譯器另外維持寫法。唯一的例外是 `ail/dllload.c`：它是音效程式庫以 C 編譯器編譯的模組。檢查工具是 `tools/compiler_id/wppcheck.py`。
 
 - **`extern "C"` 的位置**：只有 `fd2.h` 一處，以 `FD2_EXTERN_C_BEGIN`／`FD2_EXTERN_C_END`（定義在 `fd2.h`，C 編譯器下是空的）包住全部子系統 header，子系統 header 自己不寫。header 宣告的函式與全域因此都是 C 連結，目的檔與 wlink map 中的公開符號是 C 的名稱。
-- **每個非 `static` 的函式與全域都要在 header 有宣告**，包含沒有任何 C 呼叫者的函式（例如只被 `#pragma aux` 字串引用的 `crt_equivalent_matherr_default_return_zero`）；沒有宣告的定義會得到 C++ 修飾過的名稱。正式建置與 replay 建置在連結後檢查 map：公開符號是 C++ 的名稱就是建置失敗；`static` 的符號不受 `extern "C"` 影響，以 C++ 的名稱出現是正常的。replay harness（`tests/play/`）的公開函式宣告在 `playharn.h` 的 `FD2_EXTERN_C_BEGIN`／`FD2_EXTERN_C_END` 之間；`.c` 檔裡自己寫的 `extern` 宣告（引用別的目的檔以 C 名稱定義的符號）也要用這兩行包住。
+- **每個非 `static` 的函式與全域都要在 header 有宣告**，包含沒有任何 C 呼叫者的函式；沒有宣告的定義會得到 C++ 修飾過的名稱。正式建置與 replay 建置在連結後檢查 map：公開符號是 C++ 的名稱就是建置失敗；`static` 的符號不受 `extern "C"` 影響，以 C++ 的名稱出現是正常的。replay harness（`tests/play/`）的公開函式宣告在 `playharn.h` 的 `FD2_EXTERN_C_BEGIN`／`FD2_EXTERN_C_END` 之間；`.c` 檔裡自己寫的 `extern` 宣告（引用別的目的檔以 C 名稱定義的符號）也要用這兩行包住。
 - **函式指標表的定義**（型別含函式指標的全域，例如 `data_fd2_chapter_init_handler_table`）前後各加一行 `FD2_EXTERN_C_BEGIN`、`FD2_EXTERN_C_END`：header 宣告的是「指向 C 連結函式的指標」，定義不在 `extern "C"` 內時型別不同，編譯失敗（E042）。
 - **`void *` 不隱含轉成其他指標**：`malloc` 等回傳 `void *` 的結果，指定給其他指標型別時加轉型；接 `fopen` 結果的變數宣告成 `FILE *`。
 - **呼叫之前要有宣告**：用到 `memset`、`memcpy`、`free` 等程式庫函式的檔自己 include 對應的標準 header。

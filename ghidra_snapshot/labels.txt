@@ -159,12 +159,10 @@
 0003c84b | Label | USER_DEFINED | primary | crt_fpu_neg_swap_div
 0003c852 | Label | USER_DEFINED | primary | crt_fpu_neg_div_swap
 0003c962 | Label | USER_DEFINED | primary | data_align_3c962
-0003c964 | Label | USER_DEFINED | - | crt_equivalent_entry_start
 0003c966 | Label | USER_DEFINED | primary | data_crt_watcom_copyright_banner_with_sentinel_ptr
 0003c9d8 | Label | USER_DEFINED | primary | data_crt_initial_ds_selector_snapshot
 0003c9da | Label | USER_DEFINED | primary | data_crt_dos_console_filename_string
-0003c9de | Label | USER_DEFINED | - | around
-0003c9de | Label | USER_DEFINED | primary | crt_equivalent_dos_main_bootstrap
+0003c9de | Label | USER_DEFINED | primary | around
 0003cbb6 | Label | USER_DEFINED | primary | crt_terminate
 0003cf6f | Label | USER_DEFINED | primary | data_align_3cf6f
 0003d26f | Label | USER_DEFINED | primary | data_align_3d26f

@@ -786,11 +786,13 @@ commit：637bbae4a
 
 ## L297-309 12:5a63bde26658
 
+commit：0fe6adac5
+
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 回合相等才觸發 | ghidra 0x1A840-0x1A861 fd2_fire_chapter_turn_events_for_phase | 保留 | |
-| 第 6 章 | src src/field/chevt1.c:994-1015 fd2_chapter_event_handler_17__ch6_captain_defeat | 保留 | |
-| 第 7 章 | src src/field/chevt1.c:1122-1135 fd2_chapter_event_handler_19__ch7_first_time；data FDFIELD.DAT[19]+0x3 | 保留 | |
+| 第 6 章 | src src/field/chevt1.c:995-1016 fd2_chapter_event_handler_17__ch6_captain_defeat | 保留 | |
+| 第 7 章 | src src/field/chevt1.c:1123-1136 fd2_chapter_event_handler_19__ch7_spawn_cutscene；data FDFIELD.DAT[19]+0x3 | 保留 | |
 | 第 16 章 | ghidra 0x23AA1, 0x23ABB, 0x23AEE fd2_chapter_16_end | 保留 | |
 | 第 17 章 | ghidra 0x23B9D, 0x23BE6, 0x23C3D, 0x23C5D fd2_chapter_17_end | 保留 | |
 | 第 20 章 | ghidra 0x23FFE, 0x24015, 0x24050, 0x2408B fd2_chapter_20_end | 保留 | |

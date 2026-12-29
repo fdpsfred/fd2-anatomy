@@ -108,7 +108,7 @@ commit：84e714f53
 
 ## L287-300 12:2aba05580726
 
-commit：3f8e3ca2c
+commit：0fe6adac5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -116,7 +116,7 @@ commit：3f8e3ca2c
 | 六種道具的編號與名稱 | compare 六種道具 | 保留 | |
 | 黃金徽章是索菲亞加入時自帶 | ghidra 0x61DA1 data_fd2_battle_character_base_table；ghidra 0x112A5 fd2_init_runtime_char_from_base_growth | 修改 | 新增來源欄；角色編號 0x0B 的攜帶道具有 0xD1 |
 | 星之眼、暗之眼、火之眼是第 11、20、13 章的寶物 | data FDFIELD.DAT[31]+0x53；data FDFIELD.DAT[58]+0x68；data FDFIELD.DAT[37]+0x6b | 修改 | 新增來源欄；三處都有帶寶物屬性的地圖格指到 |
-| 光之眼是第 15 章敵人的掉落物，冰之眼是第 17 章水魔神的掉落物 | ghidra 0x52742-0x52747；ghidra 0x34F74 fd2_chapter_event_handler_27__ch15_light_eye_drop；data FDFIELD.DAT[43]；data FDFIELD.DAT[49]；src src/field/chevt1.c:1785-1789 fd2_chapter_event_handler_29__ch17_eye_gem_drop | 修改 | 新增來源欄；兩筆出場紀錄的掉落物是事件 0x27 與 0x29 |
+| 光之眼是第 15 章敵人的掉落物，冰之眼是第 17 章水魔神的掉落物 | ghidra 0x52742-0x52747；ghidra 0x34F74 fd2_chapter_event_handler_27__ch15_light_eye_drop；data FDFIELD.DAT[43]；data FDFIELD.DAT[49]；src src/field/chevt1.c:1787-1791 fd2_chapter_event_handler_29__ch17_ice_eye_drop | 修改 | 新增來源欄；兩筆出場紀錄的掉落物是事件 0x27 與 0x29 |
 | 天空之鑰影響第 23 章與第 27 章的結尾 | ghidra 0x247BE fd2_chapter_23_end；ghidra 0x25186 fd2_chapter_27_end | 保留 | |
 | 流程見 `chapters/_index.md` 的「跨章節隱藏機制鏈」 | repo chapters/_index.md | 改成連結 | 原連結只到檔案，補上標題的錨點；更早沒有寫成 Markdown，並同時指到 `program_info/field.md`，那份沒有這項內容 |
 

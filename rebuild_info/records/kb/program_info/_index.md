@@ -55,11 +55,12 @@ commit：ea8993bc5
 | table.md 的程式與內容 | repo program_info/table.md；run 列出 src/table/，14 個檔 | 修改 | 原寫「10 個 accessor」，實際是 13 個；數量寫在 table.md，索引不寫 |
 | util.md 的程式與內容 | repo program_info/util.md；src src/util/misc.c:411 fd2_delay_400ms；repo src/util/noop.c | 修改 | 補上必帶角色，用語改成白話 |
 
-## L51-52 2:5d4825e612f0
+## L51-51 1:74662f22b173
+
+commit：0fe6adac5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| `src/crt/` 是以 C 重寫的執行期程式庫函式，見 rebuild_info/crt/ | src src/crt/crt.c:1-15；repo rebuild_info/crt/_index.md | 修改 | 原寫「`crt` 模組歸 `rebuild_info/crt/`」，補上它是什麼 |
 | 各模組與 Ghidra 名稱的對照見 src_map.md | repo rebuild_info/src_map.md | 修改 | 新增的指引，取代原本的「模組拆分例外」一段；怎麼拆分看「程式」欄就知道 |
 
 ## 刪除

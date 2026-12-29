@@ -26,24 +26,27 @@ commit：f5dbb7afd
 | --- | --- | --- | --- |
 | 查一個位址的指令 | run 文件上的指令，印出 fd2_wait_for_action_target_input 與 input/input.c | 修改 | 原指令沒有指定編碼，在中文 Windows 上會以 cp950 讀檔；原來有兩段相同用途的範例，留一段 |
 
-## L33-40 7:9de962c30dae
+## L33-40 7:0c2b2b0a8596
+
+commit：0fe6adac5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 除改名外，差異只有這幾種 | run 自寫腳本以位址把 routing.json 每一筆對到 Ghidra 現在的名稱，再對到 src/ 定義它的檔案，src/ 的函式全部對得到，其餘項目都在表中 | 修改 | 原寫是完整而現行的對照 |
 | 8 筆共用結尾不在 src/ | repo tools/code_emit/data/routing.json；repo rebuild_info/equivalence/watcom_abi.md:179-192 | 修改 | 原來統計表把同一種目標寫成兩列（6 筆與 8 筆），noop.c 又寫成 0 筆與 1 筆 |
 | 0x21190、0x22BB7、0x35318、0x35C15 也是共用結尾，src/ 沒有它們 | ghidra 0x21190 fd2_composite_then_animate_floating_damage；ghidra 0x22BB7 fd2_composite_battle_frame_zero；ghidra 0x35318 fd2_wrap_cinematic_place_spawn_group_with_white_flash；ghidra 0x35C15 fd2_set_battle_anim_phase_to_1；run 在 src/ 搜尋四個名稱的定義，沒有結果 | 修改 | 原寫其中 0x35318 在 field/chevt2.c、0x35C15 在 battle/btl_init.c、另兩個在 gfx/rndscene.c |
-| 0x4CBCE 是程式庫的函式 | ghidra 0x4CBCE crt_fpu_state_noop；repo rebuild_info/crt/symbol_inventory.md:38-43 | 保留 | |
+| 5 筆 `<vendor:crt>` 是程式庫的函式 | ghidra 0x36DE3 __null_int23_exit；ghidra 0x3D26E crt_fpe_default_handler；ghidra 0x4CBCE crt_fpu_state_noop；ghidra 0x4D340 __matherr；ghidra 0x4D8EA matherr；repo tools/code_emit/data/routing.json；repo rebuild_info/crt/symbol_inventory.md | 修改 | 原來只有 0x4CBCE；其餘四個已從 `src/crt/crt.c` 刪除 |
 | fd2_blit_indexed_sprite 在 anicine.c 與搬移的理由 | src src/anim/anicine.c:679-715 fd2_blit_indexed_sprite；ghidra 0x2935B fd2_blit_indexed_sprite；commit eea681082 | 修改 | 原寫在 gfx/blitspr.c |
 
-## L42-44 2:1ca6e775bf63
+## L42-42 1:5c563af617b2
+
+commit：0fe6adac5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 共用結尾的清單、結構與進入者 | repo rebuild_info/equivalence/watcom_abi.md | 改成連結 | 原來逐一重述六個片段的指令與進入者，而且漏了順序落入的進入者（例如 0x11011 寫成只有一個進入者） |
-| 四個 crt_equivalent_* 是程式庫模組的內容 | repo rebuild_info/crt/symbol_inventory.md | 改成連結 | 原來稱為 CRT 等價函式並說明啟動碼的歸屬；內容以 symbol_inventory.md 為準 |
 
-## L48-59 11:199f45ad8e50
+## L46-57 11:199f45ad8e50
 
 commit：f8e8814ff
 

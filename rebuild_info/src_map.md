@@ -1,6 +1,6 @@
 # src/ 模組地圖
 
-`src/` 的 `.c` 檔依系統分成 16 個資料夾，本文稱為模組；另一個資料夾 `src/include/` 放 header：每個模組一份同名的 `.h`，
+`src/` 的 `.c` 檔依系統分成 15 個資料夾，本文稱為模組；另一個資料夾 `src/include/` 放 header：每個模組一份同名的 `.h`，
 加上共用的 `common.h` 與把它們全部引入的 `fd2.h`。本文列出每個模組有哪些檔案、可以在 Ghidra 中找哪些函式，以及說明它的
 `program_info/` 文件。
 
@@ -34,7 +34,6 @@ Ghidra 中的每個函式依名稱歸入 `ail`、`crt`、`fd2`、`binary_artifac
 | `anim` | anicine, anicombt, anidec, aniend, anispell, anisummn, aniui, aniwalk | `fd2_walk_path_animation_loop` @ 0x13488、`fd2_animate_floating_damage_queue` @ 0x1DF58、`fd2_animate_bg_scroll_right_transition` @ 0x29C90 | [`anim.md`](../program_info/anim.md) |
 | `audio` | audio | `fd2_set_bgm_track_with_fade` @ 0x25977、`fd2_play_sfx_with_handle` @ 0x25A96 | [`audio.md`](../program_info/audio.md)；底層的音效程式庫見 [`ail/`](ail/_index.md) |
 | `battle` | battle, btl_ai, btl_aisc, btl_aitg, btl_init, btl_turn | `fd2_calculate_combat_hit_outcome` @ 0x29F72 | [`battle.md`](../program_info/battle.md) |
-| `crt` | crt | 四個 `crt_equivalent_*`，例如 `crt_equivalent_fpe_default_handler` @ 0x3D26E | [`symbol_inventory.md`](crt/symbol_inventory.md#crt_equivalent_-具名清單)；不屬於遊戲系統，`program_info/` 沒有文件 |
 | `dialog` | dialog | `fd2_display_dialog_scene` @ 0x15F84 | [`dialog.md`](../program_info/dialog.md) |
 | `field` | chinit, chend1, chend2, chpost, chevt1, chevt2, chtrans | 開場 `fd2_chapter_04_init` @ 0x32FB2、結尾 `fd2_chapter_04_end` @ 0x231BC、勝敗判定 `fd2_chapter_02_post_action` @ 0x206C5、劇情事件 `fd2_chapter_event_handler_06__ch2_reinforcement` @ 0x34422、過場走位 `fd2_cutscene_event_trigger` @ 0x1366A | [`field.md`](../program_info/field.md)；各章的內容見 [`chapters/`](../chapters/_index.md)；`chtrans.c` 中章節之間的選單見 [`town_menu.md`](../program_info/town_menu.md) |
 | `gfx` | blitspr, blittile, palette, rndmenu, rndscene, rndstat | `fd2_composite_battle_frame` @ 0x11CAC、`fd2_rle_blit_sprite` @ 0x4E63D、`fd2_apply_palette_remap_run` @ 0x4DB9C | [`gfx.md`](../program_info/gfx.md) |

@@ -48,5 +48,4 @@
 | [`table.md`](table.md) | `src/table/` | 資料表的索引：哪張表在哪個檔案與位址、由哪個函式取用 |
 | [`util.md`](util.md) | `src/util/` 的 `misc.c`、`noop.c` | 雜項工具：隊伍名單的查詢與重排、出戰編成的必帶角色、固定延遲 |
 
-`src/crt/` 是以 C 重寫的幾個 Watcom 執行期程式庫函式，不屬於遊戲系統，見 [`rebuild_info/crt/`](../rebuild_info/crt/_index.md)。
 `src/` 各模組與 Ghidra 名稱的對照見 [`src_map.md`](../rebuild_info/src_map.md)。

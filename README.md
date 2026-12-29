@@ -120,7 +120,7 @@ workspace/fd2_build/exe/out/FD2.EXE
 
 | Folder | 內容 |
 | --- | --- |
-| [`src/`](src) | 逆向工程重建的完整 C 原始碼，64 個 `.c` 依 anim / battle / field / gfx / spell / ui_menu / table / save 等子系統目錄組織，用 Watcom 9.5a 可編譯成在 DOS 下執行的 `FD2.EXE`。解析遊戲資訊時以 src/ 為主要依據，Ghidra 反組譯為輔 |
+| [`src/`](src) | 逆向工程重建的完整 C 原始碼，63 個 `.c` 依 anim / battle / field / gfx / spell / ui_menu / table / save 等子系統目錄組織，用 Watcom 9.5a 可編譯成在 DOS 下執行的 `FD2.EXE`。解析遊戲資訊時以 src/ 為主要依據，Ghidra 反組譯為輔 |
 | [`program_info/`](program_info) | 遊戲程式怎麼運作，依系統分成一份份文件：整體架構、戰鬥、法術、尋路、章節與事件、操作與選單、存讀檔、畫面、聲音，以及原版的 bug |
 | [`resource_info/`](resource_info) | 對每一個遊戲資源檔案格式的解析。FD2.SAV 存檔、11 個 LLLLLL DAT (FDTXT / FDFIELD / FDSHAP / FDOTHER / DATO / FDMUS / ...)、FDICON.B24、中文字編碼 |
 | [`rebuild_info/`](rebuild_info) | 把原版執行檔重建成 `FD2.EXE` 需要的知識：編譯器與程式庫、執行檔結構與連結設定、等價規則、`src/` 的寫法，以及怎麼建置、驗證與找出問題 |

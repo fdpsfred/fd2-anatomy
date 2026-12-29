@@ -341,11 +341,13 @@ commit：54f0aa113
 | --- | --- | --- | --- |
 | 四列 | run `python tools/compiler_id/fpmodel.py options`，exit 0，逐列相符；run 讀它的目的檔，指令逐列相符；repo tools/compiler_id/fpmodel.py | 保留 |  |
 
-## L279-280 2:8f6642bc427e
+## L279-280 2:0894ea3c9917
+
+commit：0fe6adac5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 64 個檔兩種選項的內容相同，6 個多引用 __init_387_emulator | repo tools/compiler_id/micro/fpdata.c；repo tools/compiler_id/micro/fpnone.c；run 逐檔比對 64 對目的檔，只有 ANISUMMN、BATTLE、BTLAISC、RNDSCENE、SPELLCIN、SPELLEFF 多這個引用 | 保留 |  |
+| 63 個檔兩種選項的內容相同，6 個多引用 __init_387_emulator | repo tools/compiler_id/micro/fpdata.c；repo tools/compiler_id/micro/fpnone.c；run 逐檔比對 64 對目的檔，只有 ANISUMMN、BATTLE、BTLAISC、RNDSCENE、SPELLCIN、SPELLEFF 多這個引用，刪去的 `crt/crt.c` 不在這 6 個之內 | 修改 | 原寫 64 個檔；`crt/crt.c` 已從 `src/` 移除 |
 
 ## L282-283 2:7af2c4526386
 

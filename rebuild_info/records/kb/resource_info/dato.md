@@ -60,12 +60,14 @@ commit：c530ae994
 
 ## L49-58 10:b2b9229dd03c
 
+commit：0fe6adac5
+
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 0x27 是第 13 章給勇者徽章的說話者，只有控制碼 −0x11 直接當頭像編號 | ghidra 0x161A2, 0x1628C-0x16292；ghidra 0x34DCD；src src/field/chevt1.c:477-487 fd2_chapter_event_handler_08__ch13_first_time；data FDTXT.DAT[13]；run 掃過全部 34 筆 FDTXT 的說話者控制碼，運算元 0x27 只出現在第 13 筆第 11 頁 | 修改 | 原文沒有提到這個例外 |
-| 0x4B 用在系統對話 | ghidra 0x100BF, 0x171D2, 0x19F1C, 0x1A1AC, 0x1A25D, 0x2CC2B, 0x2D0D3, 0x31D3E, 0x31E0D；src src/ui_menu/menu.c:131-135 fd2_field_command_menu_loop；src src/ui_menu/menufld.c:276-280,359-363,395-399 fd2_field_menu_status_save_load_quit_dispatch；src src/life/main.c:400-404 fd2_load_save_and_init_engine；src src/field/chtrans.c:371-380 fd2_chapter_transition_menu；src src/field/chtrans.c:579-583 fd2_enter_town_facility；src src/ui_menu/promote.c:834-837 fd2_run_recruitment_or_branch_screen；src src/util/misc.c:196-201 fd2_require_char_id_in_active_party | 修改 | 原文沒有提到 |
+| 0x27 是第 13 章給勇者徽章的說話者，只有控制碼 −0x11 直接當頭像編號 | ghidra 0x161A2, 0x1628C-0x16292；ghidra 0x34DCD；src src/field/chevt1.c:478-488 fd2_chapter_event_handler_08__ch13_hero_badge_pickup；data FDTXT.DAT[13]；run 掃過全部 34 筆 FDTXT 的說話者控制碼，運算元 0x27 只出現在第 13 筆第 11 頁 | 修改 | 原文沒有提到這個例外 |
+| 0x4B 用在系統對話 | ghidra 0x100BF, 0x171D2, 0x19F1C, 0x1A1AC, 0x1A25D, 0x2CC2B, 0x2D0D3, 0x31D3E, 0x31E0D；src src/ui_menu/menu.c:133-137 fd2_field_command_menu_loop；src src/ui_menu/menufld.c:278-282,361-365,397-401 fd2_field_menu_status_save_load_quit_dispatch；src src/life/main.c:401-405 fd2_load_save_and_init_engine；src src/field/chtrans.c:371-380 fd2_chapter_transition_menu；src src/field/chtrans.c:579-583 fd2_enter_town_facility；src src/ui_menu/promote.c:836-839 fd2_run_recruitment_or_branch_screen；src src/util/misc.c:196-201 fd2_require_char_id_in_active_party | 修改 | 原文沒有提到 |
 | 0x69 用在結局的一句對話，圖是空白的 | src src/anim/aniend.c:543-547 fd2_play_game_ending_cinematic；data DATO.DAT[105]；data FDTXT.DAT[31]；repo rebuild_info/records/dialog_speakers/characters.tsv | 修改 | 原文沒有提到 |
-| 0x80 到 0x84 是武器店、酒店、道具店、教會、神秘商店的說話者 | ghidra 0x52659 data_fd2_ui_town_menu_speaker_portrait_id_table；src src/table/chtab3.c:15-22；src src/include/ui_menu.h:24-29；src src/save/save.c:436-437 fd2_save_current_state_to_slot；src src/save/save.c:534-535,578-579 fd2_load_state_from_selected_slot | 修改 | 原文沒有提到 |
+| 0x80 到 0x84 是武器店、酒店、道具店、教會、神秘商店的說話者 | ghidra 0x52659 data_fd2_ui_town_menu_speaker_portrait_id_table；src src/table/chtab3.c:15-22；src src/include/ui_menu.h:24-29；src src/save/save.c:438-439 fd2_save_current_state_to_slot；src src/save/save.c:536-537,580-581 fd2_load_state_from_selected_slot | 修改 | 原文沒有提到 |
 
 ## L60-61 2:01cf4810e428
 

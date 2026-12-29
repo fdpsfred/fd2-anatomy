@@ -16053,9 +16053,9 @@ data_crt_fopen_static_file_pool_20entries), with __fprtf. Returns the number of 
 or -1 when the stream has its error flag set after the output.
 
 === 00036de3 [PLATE]
-Empty routine (RET) that the three exit hook pointers hold: data_crt_exit_hook_1_fnptr,
-data_crt_exit_hook_2_fnptr and data_crt_exit_hook_3_fnptr. No code stores another value in them, so
-exit and _exit always call this routine. It has no connection with atexit.
+Empty routine (RET) of the exit module, held by the three exit hook pointers:
+data_crt_exit_hook_1_fnptr, data_crt_exit_hook_2_fnptr and data_crt_exit_hook_3_fnptr. No code
+stores another value in them, so exit and _exit always call this routine.
 
 === 00036de4 [PLATE]
 ANSI exit: ends the program with the given status. Does not return.
@@ -17300,8 +17300,9 @@ Quirk: after a short write in text mode the returned count is source bytes flush
 bytes of the last chunk, which may include added CRs (0x3d1d8, 0x3d25f).
 
 === 0003d26e [PLATE]
-Default SIGFPE handler: does nothing. Initial value of data_crt_sigfpe_handler_fnptr, which __int7
-and __FPE_exception_ call with the floating-point exception code.
+Default SIGFPE handler: does nothing. It has no public name in its module, crwdata. Initial value
+of data_crt_sigfpe_handler_fnptr, which __int7 and __FPE_exception_ call with the floating-point
+exception code.
 
 === 0003d270 [PLATE]
 Heap allocator core of _nmalloc: takes a block of at least size bytes from the free list of one
@@ -22350,9 +22351,8 @@ call for a protected mode vector), else the ordinary function AH=25h with the ve
 DS is changed only during the call. Errors are not reported.
 
 === 0004d340 [PLATE]
-Default matherr handler: jumps to crt_equivalent_matherr_default_return_zero and so returns 0, "not
-handled". Initial value of data_crt_matherr_user_handler_fnptr; _matherr then writes its message and
-sets errno.
+Default matherr handler: jumps to matherr and so returns 0, "not handled". Initial value of
+data_crt_matherr_user_handler_fnptr; _matherr then writes its message and sets errno.
 
 === 0004d345 [PLATE]
 ANSI fputs. Writes the string without its NUL to the stream, one fputc per character.
@@ -22471,8 +22471,8 @@ half up). If that carries out of the 53 mantissa bits, the exponent is not incre
 the result is half of the correct value; for example 2^54 - 1 gives 2^53.
 
 === 0004d8ea [PLATE]
-Returns 0, which tells _matherr that the error was not handled. Body of the default matherr handler,
-reached through crt_equivalent_matherr_default_thunk.
+Returns 0, which tells _matherr that the error was not handled. Body of the default matherr
+handler, reached through __matherr.
 
 === 0004d8f1 [PLATE]
 Reports an argument error of a logarithm and returns the value to use as the result.

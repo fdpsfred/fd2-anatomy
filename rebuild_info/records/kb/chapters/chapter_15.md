@@ -5,12 +5,12 @@ commit：2fadf9a04
 
 ## L3-5 3:162bde1b0409
 
-commit：4a9afa409
+commit：0fe6adac5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 獸人由薩卡率領攻打豹人，索爾一行支援，遇到凱麗的師兄 | data FDTXT.DAT[15]；src src/field/chinit.c:763-782 fd2_chapter_15_init | 保留 |  |
-| 運寶的獸人趕來會合又逃走，其中有光之眼 | data FDTXT.DAT[15]；src src/field/chevt1.c:1685-1692 fd2_chapter_event_handler_26__ch15_dialog | 修改 | 原寫「戰後揭露獸人正在收集光之眼」；第 10、11 頁都在戰鬥中顯示，不是戰後 |
+| 運寶的獸人趕來會合又逃走，其中有光之眼 | data FDTXT.DAT[15]；src src/field/chevt1.c:1687-1694 fd2_chapter_event_handler_26__ch15_reinforcement | 修改 | 原寫「戰後揭露獸人正在收集光之眼」；第 10、11 頁都在戰鬥中顯示，不是戰後 |
 | 戰後塞可邦勒說明幕後陰謀與冰島的集結，並同行 | data FDTXT.DAT[15]；ghidra 0x23A03 fd2_chapter_15_end | 修改 | 原文沒有寫，依第 12、13 頁補上 |
 | 對白依有沒有凱麗分成兩套 | ghidra 0x334E9-0x33513 fd2_chapter_15_init；ghidra 0x239C7-0x239EF fd2_chapter_15_end | 保留 |  |
 

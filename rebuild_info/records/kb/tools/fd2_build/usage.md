@@ -68,13 +68,15 @@ commit：2bd9a0c0d
 | 四種旗標的意思 | run 讀正式建置的 map 開頭的圖例：`* = unreferenced symbol`、`+ = symbol only referenced locally`、`s = symbol is static` | 修改 | 原來沒有寫 `+` 的意思 |
 | 兩種寫法與例子 | repo tools/fd2_build/wlink_map.py:1-28；repo tools/fd2_build/test_wlink_map.py:23-73；run 讀正式建置的 map，唯一的 C++ 寫法是 static 的 `cutscene_event_script_data[]` | 修改 | 原文的例子 `g_ani_cursor` 現在不是這種寫法，換成現有的符號 |
 
-## L75-86 9:5c8b6918fca7
+## L75-86 9:dd36e46edd37
+
+commit：0fe6adac5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 各函式的作用，讀不懂的行丟出 MapError | repo tools/fd2_build/wlink_map.py:66-151；run `python tools/fd2_build/test_wlink_map.py`，16 項通過 | 修改 | 補上 `identifier()` |
-| 程式碼物件的檢查怎樣認定模組與函式 | repo tools/fd2_build/wlink_map.py:125-151 | 保留 | |
-| 兩個不用它的工具只讀 C 寫法的公開符號 | repo tools/emu/symbols.py:109,112-125；repo tools/wgd/snapshot.py:217,238 | 保留 | |
+| 各函式的作用，讀不懂的行丟出 MapError | repo tools/fd2_build/wlink_map.py；run `python tools/fd2_build/test_wlink_map.py`，16 項通過 | 修改 | 補上 `identifier()` |
+| 程式碼物件的檢查怎樣認定模組與函式 | repo tools/fd2_build/wlink_map.py | 修改 | 函式名稱的樣式刪去 `crt_equivalent_*` |
+| 兩個不用它的工具只讀 C 寫法的公開符號 | repo tools/emu/symbols.py:110,113-126；repo tools/wgd/snapshot.py | 保留 | |
 | 必須留在這個資料夾 | repo tools/shared_cache/shared_cache.py:62,262-271 | 保留 | |
 
 ## L90-90 1:163f66da4ab7

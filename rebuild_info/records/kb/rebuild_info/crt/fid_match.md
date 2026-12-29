@@ -60,11 +60,13 @@ commit：0ebf56284
 | 204 個函式的程式碼都與目的檔相同 | run 以自己寫的 OMF 解析程式讀四個版本 LIB386 與 LIB386/DOS 的全部 .LIB、.OBJ，各模組的程式碼略過重定位欄位後在 FD2.LE 中搜尋，204 筆逐筆放回原位比對，沒有不同；data FD2.LE+0x35218-0x4c0cb | 修改 | 原來只說 byte_match 這一類是逐 byte 相同，實際上全部相同 |
 | 重定位欄位的目標也相符，認錯模組會被看出來 | run 以自己寫的 OMF 與 LE 解析程式，從 `lookup_9.5a.json` 的位址擺放 121 個模組，沿 FIXUPP 走到引用到的區段：1319 個重定位欄位沒有不符，193 個外部名稱各只有一個位址，與定義它的模組的位置一致，擺放到的 158 個區段內容與目的檔相同；run 反向對照：把 `__FpAbort` 改當成 `nomem` 模組時，0x516CC 的字串不符而報錯；data FD2.LE+0x34f-0xe378；ext WATCOM 9.5a 的 LIB386 | 修改 | 新增；原來只比對了重定位欄位以外的程式碼 |
 
-## L99-103 4:52064f529233
+## L99-103 4:eb885ef7518c
+
+commit：0fe6adac5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| __nmemneed 與 0x4D8EA 的程式碼相同，看呼叫者分辨 | ghidra 0x4D8EA crt_equivalent_matherr_default_return_zero；ghidra 0x4D340 crt_equivalent_matherr_default_thunk；ghidra 0x36D72；ghidra 0x3D6F2 __nmemneed；run 9.5a 的 nmemneed 與 matherr 目的檔程式碼都是 55 89 E5 31 C0 5D C3 | 修改 | 原寫 0x4D8EA 的呼叫者是「_matherr → matherr_default_thunk」；直接跳到它的只有 0x4D340 |
+| __nmemneed 與 0x4D8EA 的程式碼相同，看呼叫者分辨 | ghidra 0x4D8EA matherr；ghidra 0x4D340 __matherr；ghidra 0x36D72；ghidra 0x3D6F2 __nmemneed；run 9.5a 的 nmemneed 與 matherr 目的檔程式碼都是 55 89 E5 31 C0 5D C3 | 修改 | 原寫 0x4D8EA 的呼叫者是「_matherr → matherr_default_thunk」；直接跳到它的只有 0x4D340；兩個函式在 Ghidra 改用程式庫的原名 |
 | __FpAbort 與 nomem 相同，看字串分辨 | ghidra 0x46B41 __FpAbort；ghidra 0x516CC；run 9.5a 的 nomem 與 noefgfmt 目的檔程式碼相同，字串不同 | 保留 |  |
 
 ## 刪除

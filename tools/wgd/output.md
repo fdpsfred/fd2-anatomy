@@ -35,7 +35,7 @@ python tools/wgd/wgd.py compare --case C --a T1 --b T2 [--keep-snapshots]
 
 - 純量：亂數種子、章節（`chapter_id`，從 0 起算）、戰鬥結束碼、回合、play-active 旗標；隊伍人數、金錢、地形 HUD／速度／BGM／音效旗標、戰場單位數；游標世界座標與畫面座標、視窗原點、AI 的物理／魔法／道具最佳分數。
 - `RUNCHAR_ALLOC`：runtime_char 指標所指堆積區塊的可用長度，指標為 0 時是 0。標題畫面會把這個指標換成另一塊較小的配置而不改戰場單位數（`fd2_title_attract_and_main_menu`，0x1FA5C～0x1FA80），所以要靠它分辨，例如戰敗後回到標題時（[`rebuild_info/verification.md`](../../rebuild_info/verification.md)「戰敗後的標題主選單」）。
-- 堆積區塊：`RUNCHAR`（戰場單位數 × 0x50，不超過 `RUNCHAR_ALLOC`）、`ROSTER`（隊伍名單）、`CONSUMED`（章節事件狀態：拾取點是否已取、事件是否已觸發與進行到第幾步，第 29 章另存一個單位編號）、`TILEEVT`（章節戰場設定：回合事件、地圖格事件、拾取物與出場單位）、`TILEMAP`（地圖尺寸與每格的資料）。指標為 0 時是空的。
+- 堆積區塊：`RUNCHAR`（戰場單位數 × 0x50，不超過 `RUNCHAR_ALLOC`）、`ROSTER`（隊伍名單）、`CONSUMED`（章節事件狀態：拾取點是否已取、事件是否已觸發與進行到第幾步，第 29 章另存一個單位編號）、`TILEEVT`（章節戰場設定：回合事件、地圖格事件、拾取物與出場單位）、`TILEMAP`（地圖尺寸與每格的資料）。指標為 0 時是空的；`TILEMAP` 的指標是 1（不在戰場上顯示對話，`BATTLE_TILE_MAP_DIALOG_ONLY`）時也是空的。
 
 不比對畫面、聲音與執行速度。
 

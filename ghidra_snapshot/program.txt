@@ -21,4 +21,4 @@ counts.excluded.loaderFixupComments = 7892
 counts.excluded.loaderFixupLabels = 0
 counts.excluded.loaderFixupTypes = 8015
 counts.functions = 1411
-counts.labels = 1574
+counts.labels = 1572

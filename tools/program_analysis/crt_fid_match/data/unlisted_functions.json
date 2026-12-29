@@ -1,10 +1,10 @@
 {
  "functions": [
-  {"address": "0x36DE3", "name": "crt_equivalent_atexit_default_stub", "obj": "CLIB3S `exit.obj`", "in_obj": "`__null_int23_exit`"},
-  {"address": "0x3D26E", "name": "crt_equivalent_fpe_default_handler", "obj": "CLIB3S `crwdata.obj`", "in_obj": "沒有公開名稱，是同一模組 `__FPE_handler` 的初值"},
+  {"address": "0x36DE3", "name": "__null_int23_exit", "obj": "CLIB3S `exit.obj`", "in_obj": "`__null_int23_exit`"},
+  {"address": "0x3D26E", "name": "crt_fpe_default_handler", "obj": "CLIB3S `crwdata.obj`", "in_obj": "沒有公開名稱，是同一模組 `__FPE_handler` 的初值"},
   {"address": "0x4CBCE", "name": "crt_fpu_state_noop", "obj": "CLIB3S `save8087.obj`", "in_obj": "沒有公開名稱，是同一模組 `__Save8087` 與 `__Rest8087` 的初值"},
-  {"address": "0x4D340", "name": "crt_equivalent_matherr_default_thunk", "obj": "MATH387S `__mtherr.obj`", "in_obj": "`__matherr`"},
-  {"address": "0x4D8EA", "name": "crt_equivalent_matherr_default_return_zero", "obj": "MATH387S `matherr.obj`", "in_obj": "`matherr`"}
+  {"address": "0x4D340", "name": "__matherr", "obj": "MATH387S `__mtherr.obj`", "in_obj": "`__matherr`"},
+  {"address": "0x4D8EA", "name": "matherr", "obj": "MATH387S `matherr.obj`", "in_obj": "`matherr`"}
  ],
  "static_example": {"address": "0x4C630", "name": "crt_emu387_int7_trig_worker_4c630", "inside": "__int7"}
 }

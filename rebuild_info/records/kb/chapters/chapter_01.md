@@ -18,7 +18,7 @@ commit：bb18ecae1
 
 ## L9-16 7:f2344b795b3c
 
-commit：6f5b37f99
+commit：0fe6adac5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -26,7 +26,7 @@ commit：6f5b37f99
 | 哈諾在第 3 回合友軍行動前加入，前提是登場之前戰鬥還沒有結束；一般判定是敵人全滅就勝利；例外寫在「特殊機制」 | data FDFIELD.DAT[1]+0x3-0x5；ghidra 0x341E6-0x341E8 fd2_chapter_event_handler_00__ch1_hanno_recruit；src src/battle/btl_turn.c:358-379 fd2_check_battle_end_condition；ghidra 0x1A4C7-0x1A4E0 fd2_run_full_turn_cycle | 修改 | 原寫「那時還沒有過關」；第 3 回合由最後一個能行動的單位打倒最後一名敵人時已經判定過關，他仍會加入，所以改寫並指向例外 |
 | 四人是單位 0～3，一開戰就能操作 | data FDFIELD.DAT[1]+0x1；src src/rsrc/rsrc.c:416-446 fd2_load_chapter_battle_data；src src/life/main.c:232-242 fd2_main_menu_dispatcher | 修改 | 原文沒有寫，補上；新遊戲直接呼叫開場，不經過出戰編成 |
 | 哈諾登場就列入隊伍名單，陣亡後仍是隊員 | src src/battle/btl_init.c:287-345 fd2_init_runtime_char_from_base_growth；src src/save/save.c:41-69 fd2_save_runtime_char_to_template；ghidra 0x341E8 | 修改 | 原文沒有寫，補上；存回名單時只保留陣亡旗標 |
-| 哈瓦特這一章不列入名單，第 13 章結尾加入 | src src/field/chevt1.c:171-194 fd2_chapter_event_handler_00__ch1_dialog_with_state；src src/field/chend1.c:666-673 fd2_chapter_13_end；ghidra 0x2389F fd2_chapter_13_end | 修改 | 原文沒有寫，補上 |
+| 哈瓦特這一章不列入名單，第 13 章結尾加入 | src src/field/chevt1.c:172-195 fd2_chapter_event_handler_00__ch1_hanno_recruit；src src/field/chend1.c:666-673 fd2_chapter_13_end；ghidra 0x2389F fd2_chapter_13_end | 修改 | 原文沒有寫，補上 |
 
 ## L20-32 10:51f372f9001f
 
@@ -78,16 +78,16 @@ commit：c8c84eab3
 
 ## L81-86 6:b7410b045861
 
-commit：e2bc24fa6
+commit：0fe6adac5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 敵人全滅勝利、索爾陣亡戰敗 | ghidra 0x51B19 data_fd2_chapter_post_action_handler_table；src src/battle/btl_turn.c:358-379 fd2_check_battle_end_condition；repo program_info/field.md | 保留 | |
-| 哈諾倒下時哈瓦特改成友軍，由電腦以 AI 類別 0 操作，到這一章結束 | ghidra 0x343EC-0x343F6 fd2_chapter_event_handler_04__ch1_hawat_berserk；src src/field/chevt1.c:368-375 fd2_chapter_event_handler_04__ch1_hawat_berserk；src src/battle/btl_ai.c:37-64 fd2_npc_turn_phase_team1；data FDFIELD.DAT[1]+0x164；data FDTXT.DAT[1]+0xC32-0xCEF | 修改 | 原說暴走來自 AI 的目標已死而失準；哈瓦特由玩家操作時根本不用 AI，類別 0 也不看指定目標，他只是改由電腦操作 |
-| 太早過關哈諾不會加入 | src src/field/chevt1.c:171-194 fd2_chapter_event_handler_00__ch1_dialog_with_state；src src/field/chend1.c:21-27 fd2_chapter_01_end；repo program_info/known_bugs.md | 改成連結 | 原只有「加入條件」一句 |
+| 哈諾倒下時哈瓦特改成友軍，由電腦以 AI 類別 0 操作，到這一章結束 | ghidra 0x343EC-0x343F6 fd2_chapter_event_handler_04__ch1_hawat_berserk；src src/field/chevt1.c:369-376 fd2_chapter_event_handler_04__ch1_hawat_berserk；src src/battle/btl_ai.c:37-64 fd2_npc_turn_phase_team1；data FDFIELD.DAT[1]+0x164；data FDTXT.DAT[1]+0xC32-0xCEF | 修改 | 原說暴走來自 AI 的目標已死而失準；哈瓦特由玩家操作時根本不用 AI，類別 0 也不看指定目標，他只是改由電腦操作 |
+| 太早過關哈諾不會加入 | src src/field/chevt1.c:172-195 fd2_chapter_event_handler_00__ch1_hanno_recruit；src src/field/chend1.c:21-27 fd2_chapter_01_end；repo program_info/known_bugs.md | 改成連結 | 原只有「加入條件」一句 |
 | 這時結尾照常播放對話，哈諾與哈瓦特的台詞顯示成索爾的頭像 | ghidra 0x22F1F fd2_chapter_01_end；src src/dialog/dialog.c:181-193 fd2_display_dialog_scene；src src/battle/btl_turn.c:166-196 fd2_find_char_by_id_or_template；data FDTXT.DAT[1]+0xD52-0x10DF；repo program_info/known_bugs.md | 修改 | 原文沒有寫；第 9 頁兩人的台詞以角色編號 3、1 指定，這時戰場與名單都找不到。依程式推得，沒有實跑 |
 | 哈諾在之後許多章的台詞也顯示索爾的頭像；第 8 章結尾起有幾段過場走錯人 | repo program_info/known_bugs.md | 改成連結 | 原文沒有寫，補上；這一章的結尾沒有過場，走錯人不在這一章發生 |
-| 第 3～6 回合登場的單位都照固定的步數走進場，停下的格子有人時會疊在一起 | repo program_info/known_bugs.md；ghidra 0x3438E-0x3439F fd2_chapter_event_handler_03__ch1_reinforcement；ghidra 0x341F0-0x3427A fd2_chapter_event_handler_00__ch1_hanno_recruit；src src/field/chevt1.c:226-289 fd2_chapter_event_handler_02__ch1_dialog_with_state；ghidra 0x13930-0x13988 fd2_cutscene_event_trigger；data FDFIELD.DAT[2]+0x32-0x8B | 改成連結 | 原只寫第 6 回合的士兵；第 3～5 回合登場的單位會先找空格，但走位同樣不檢查終點 |
+| 第 3～6 回合登場的單位都照固定的步數走進場，停下的格子有人時會疊在一起 | repo program_info/known_bugs.md；ghidra 0x3438E-0x3439F fd2_chapter_event_handler_03__ch1_reinforcement；ghidra 0x341F0-0x3427A fd2_chapter_event_handler_00__ch1_hanno_recruit；src src/field/chevt1.c:227-290 fd2_chapter_event_handler_02__ch1_reinforcement；ghidra 0x13930-0x13988 fd2_cutscene_event_trigger；data FDFIELD.DAT[2]+0x32-0x8B | 改成連結 | 原只寫第 6 回合的士兵；第 3～5 回合登場的單位會先找空格，但走位同樣不檢查終點 |
 | 友軍攻擊敵人時偶爾讓敵人連升數級；這一章的起因是我方最後一次行動打傷敵人後被反擊打倒 | ghidra 0x15664-0x1566A fd2_execute_ai_physical_attack；ghidra 0x1E2D6-0x1E2F2 fd2_process_xp_and_level_up_for_char；ghidra 0x10FDD fd2_init_runtime_char_for_battle；repo program_info/known_bugs.md | 改成連結 | 原文沒有寫，補上。這一章的友軍是海防隊士兵與失控的哈瓦特，AI 類別都是 0，會攻擊。推論：正本的另一個起因是等級已滿，隊員在第 1 章練不到上限，所以沒有寫 |
 | 章名「孤島」在遊戲中看不到 | data FDTXT.DAT+0x1878-0x187D；ghidra 0x30545 fd2_render_save_slot_grid；src src/gfx/rndmenu.c:657-692 fd2_render_save_slot_grid；src src/field/chend1.c:21-27 fd2_chapter_01_end；repo cut_content/story.md | 改成連結 | 原文沒有寫，補上 |
 | 第 3 回合由最後一個能行動的單位打倒最後一名敵人時，哈諾仍會登場並加入 | repo program_info/known_bugs.md；ghidra 0x1197B, 0x11985 fd2_game_main_loop；ghidra 0x135AF-0x135C5 fd2_check_all_player_acted_or_incapacitated；ghidra 0x1A4C7, 0x1A4D1, 0x1A4D9 fd2_run_full_turn_cycle；ghidra 0x1A94D fd2_tick_status_effects_and_show_messages；data FDFIELD.DAT[1]+0x3-0x5 | 改成連結 | 原文沒有寫，補上；登場的事件在檢查結束碼之前執行。依 asm，沒有實跑 |

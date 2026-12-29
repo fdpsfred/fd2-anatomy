@@ -282,6 +282,9 @@ RUNCHAR_ALLOC = "RUNCHAR_ALLOC"
 DERIVED = [RUNCHAR_ALLOC]
 
 RUNTIME_CHAR_SIZE = 0x50        # sizeof(runtime_char), src/include/common.h
+# BATTLE_TILE_MAP_DIALOG_ONLY, src/include/battle.h: a value of the tile map pointer that is no
+# address (a dialog shown outside a battle); there is no map, as with 0.
+TILE_MAP_DIALOG_ONLY = 1
 
 
 def heap_size(ram: bytes, ptr: int) -> int:
@@ -340,6 +343,8 @@ class StateReader:
         st = {n: self.value(ram, n) for n in SCALARS}
         ptr = {k: self.value(ram, v) for k, v in POINTERS.items()}
         tmap = ptr["TILEMAP"]
+        if tmap == TILE_MAP_DIALOG_ONLY:
+            tmap = 0
         map_len = 0
         if tmap:
             # tile_map entry of FDFIELD.DAT (resource_info/fdfield.md): byte 0 = width,

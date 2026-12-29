@@ -3,12 +3,14 @@
 判斷者：agent
 commit：93a3aa607
 
-## L3-5 3:4577befb738a
+## L3-5 3:0cd69b78df5e
+
+commit：0fe6adac5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 16 個模組資料夾，另有 `src/include/` 放 header | run 列出 src/ 的全部資料夾與檔案：16 個模組加 include，include 有 16 份同名 header 加 common.h、fd2.h | 修改 | 補上原來沒有提的 include 資料夾 |
-| `fd2.h` 引入全部 header，`common.h` 是共用的 | src src/include/fd2.h:4-6,23-39；src src/include/common.h:4-5 | 修改 | 同上 |
+| 15 個模組資料夾，另有 `src/include/` 放 header | run 列出 src/ 的全部資料夾與檔案：15 個模組加 include，include 有 15 份同名 header 加 common.h、fd2.h | 修改 | 補上原來沒有提的 include 資料夾；`crt` 模組已移除 |
+| `fd2.h` 引入全部 header，`common.h` 是共用的 | repo src/include/fd2.h；src src/include/common.h:4-5 | 修改 | 同上 |
 | 本文列出檔案、Ghidra 名稱與說明文件 | repo rebuild_info/src_map.md | 修改 | 原寫「是新 session 的導航件，也是 program_info 各文件的骨幹依據」；程式行為以 src/ 與 Ghidra 為依據，不以本文為依據 |
 
 ## L7-8 2:1d98ad370e18
@@ -100,84 +102,77 @@ commit：93a3aa607
 | --- | --- | --- | --- |
 | 六個檔案、代表函式與說明文件 | run 列出 src/battle/；src src/battle/battle.c:493 fd2_calculate_combat_hit_outcome；ghidra 0x29F72 fd2_calculate_combat_hit_outcome；repo program_info/battle.md:1-20 | 保留 | |
 
-## L37-37 1:0448b445b106
-
-| 說法 | 證據 | 結論 | 說明 |
-| --- | --- | --- | --- |
-| 四個 `crt_equivalent_*` 在 crt.c | src src/crt/crt.c:41,71,102,174；ghidra 0x36DE3 crt_equivalent_atexit_default_stub；ghidra 0x3D26E crt_equivalent_fpe_default_handler；ghidra 0x4D340 crt_equivalent_matherr_default_thunk；ghidra 0x4D8EA crt_equivalent_matherr_default_return_zero | 保留 | |
-| 說明在 symbol_inventory.md，沒有 program_info 文件 | repo rebuild_info/crt/symbol_inventory.md；run 列出 program_info/ | 改成連結 | 原來另外列出「atexit／fpe／matherr 的預設處理函式」，用途的正本在那份文件 |
-
-## L38-38 1:d70508ad1af0
+## L37-37 1:d70508ad1af0
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 檔案、代表函式與說明文件 | src src/dialog/dialog.c:95 fd2_display_dialog_scene；ghidra 0x15F84 fd2_display_dialog_scene；repo program_info/dialog.md:1-20 | 保留 | |
 
-## L39-39 1:f64d0424d40b
+## L38-38 1:f64d0424d40b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 七個檔案與五類函式的代表 | src src/field/chinit.c:331 fd2_chapter_04_init；src src/field/chend1.c:192 fd2_chapter_04_end；src src/field/chpost.c:24 fd2_chapter_02_post_action；src src/field/chevt1.c:399 fd2_chapter_event_handler_06__ch2_reinforcement；src src/field/chtrans.c:50 fd2_cutscene_event_trigger；ghidra 0x32FB2 fd2_chapter_04_init；ghidra 0x231BC fd2_chapter_04_end；ghidra 0x206C5 fd2_chapter_02_post_action；ghidra 0x34422 fd2_chapter_event_handler_06__ch2_reinforcement；ghidra 0x1366A fd2_cutscene_event_trigger | 修改 | 原寫各章都有 `fd2_chapter_NN_post_action`；第 1、3～9、11、14、24 章沒有自己的，第 22、27、28 章共用一個。原來也沒有列劇情事件與過場走位 |
 | 說明文件 | repo program_info/field.md:1-18；repo chapters/_index.md；repo program_info/town_menu.md:10-15；src src/field/chtrans.c:1-60 | 修改 | 補上 `chtrans.c` 的選單在 town_menu.md |
 
-## L40-40 1:cec3af73b7aa
+## L39-39 1:cec3af73b7aa
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 六個檔案、三個代表函式與說明文件 | run 列出 src/gfx/；src src/gfx/rndscene.c:92 fd2_composite_battle_frame；src src/gfx/blitspr.c:560 fd2_rle_blit_sprite；src src/gfx/palette.c:385 fd2_apply_palette_remap_run；ghidra 0x11CAC fd2_composite_battle_frame；ghidra 0x4E63D fd2_rle_blit_sprite；ghidra 0x4DB9C fd2_apply_palette_remap_run；repo program_info/gfx.md:1-16 | 保留 | |
 
-## L41-41 1:3210f4122709
+## L40-40 1:3210f4122709
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 檔案、代表函式與說明文件 | src src/input/input.c:817 fd2_wait_for_input_with_idle；ghidra 0x11AA8 fd2_wait_for_input_with_idle；repo program_info/input.md:1-18 | 保留 | |
 
-## L42-42 1:3929dbb26f20
+## L41-41 1:3929dbb26f20
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 檔案、代表函式與說明文件 | src src/life/main.c:55 main；src src/life/main.c:218 fd2_main_menu_dispatcher；ghidra 0x25BF4 main；ghidra 0x25EBB fd2_main_menu_dispatcher；repo program_info/overview.md:23-58 | 修改 | 原來沒有寫位址，只列 `main`；補上標題選單的函式 |
 
-## L43-43 1:974d39499999
+## L42-42 1:974d39499999
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 檔案、代表函式與說明文件 | src src/rsrc/rsrc.c:33 fd2_load_dat_resource；ghidra 0x111BA fd2_load_dat_resource；repo program_info/rsrc.md:1-18 | 保留 | |
 
-## L44-44 1:b03d3cd6959b
+## L43-43 1:b03d3cd6959b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 檔案、三個代表函式與說明文件 | src src/save/save.c:379 fd2_save_current_state_to_slot；src src/save/save.c:193 fd2_save_crypt_buffer；src src/save/save.c:106 fd2_save_compute_checksum；ghidra 0x30012 fd2_save_current_state_to_slot；ghidra 0x4DBD8 fd2_save_crypt_buffer；ghidra 0x4DBB9 fd2_save_compute_checksum；repo program_info/save.md:1-18 | 保留 | |
 
-## L45-45 1:481503b69aaf
+## L44-44 1:481503b69aaf
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 四個檔案與代表函式 | run 列出 src/spell/，並列出 Ghidra 的 `fd2_cast_*` 各在哪個檔：全部在這個模組；src src/spell/spelleff.c:1140 fd2_cast_status_inflict_spell；src src/spell/spellcin.c:879 fd2_cast_screen_wide_spell_with_fade；ghidra 0x22D1B fd2_cast_status_inflict_spell；ghidra 0x24618 fd2_cast_screen_wide_spell_with_fade | 保留 | |
 | 說明文件 | repo program_info/spell.md:1-16；repo program_info/anim.md:3-8；repo program_info/battle.md:1-10 | 修改 | 原寫 spell.md 有「dispatch/cinematic/effect 三層」；那份文件還有選法術與選目標，改成只指出另外兩份各寫什麼 |
 
-## L46-46 1:7e866a045d7c
+## L45-45 1:7e866a045d7c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 14 個檔案、兩個存取函式與兩張表 | run 列出 src/table/；src src/table/table.c:40 fd2_get_item_effect_entry；src src/table/table.c:105 fd2_get_spell_effect_entry；src src/table/btltab3.c:90 data_fd2_battle_item_effect_table；src src/table/btltab3.c:514 data_fd2_battle_spell_effect_table；ghidra 0x4E56C fd2_get_item_effect_entry；ghidra 0x4E516 fd2_get_spell_effect_entry；ghidra 0x602AD data_fd2_battle_item_effect_table；ghidra 0x619FD data_fd2_battle_spell_effect_table | 保留 | |
 | 說明文件 | repo program_info/table.md；repo assets/tables/_index.md | 改成連結 | 原來另有「資料表落點」一節重複說明，刪除的內容見下方 |
 
-## L47-47 1:a5b5369c26df
+## L46-46 1:a5b5369c26df
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 八個檔案與三個代表函式 | run 列出 src/ui_menu/；src src/ui_menu/menu.c:201 fd2_game_main_loop；src src/ui_menu/menu.c:384 fd2_player_action_menu_loop；src src/ui_menu/cursor.c:36 fd2_cursor_move_up；ghidra 0x117E7 fd2_game_main_loop；ghidra 0x18890 fd2_player_action_menu_loop；ghidra 0x11B48 fd2_cursor_move_up | 保留 | |
 | 哪個檔案在哪份文件 | repo program_info/ui_menu.md:3-14；repo program_info/town_menu.md:3-36 | 修改 | 原來把 status 全部歸在 town_menu.md；單位的道具選單與隊伍狀態總覽在 ui_menu.md |
 
-## L48-48 1:b5bd14ce7864
+## L47-47 1:b5bd14ce7864
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 三個檔案、代表函式與說明文件 | run 列出 src/util/；src src/util/misc.c:411 fd2_delay_400ms；src src/util/misc.c:125 fd2_check_party_has_char_id；src src/util/pathfnd.c:662 fd2_pathfind_to_destination；ghidra 0x353CC fd2_delay_400ms；ghidra 0x33499 fd2_check_party_has_char_id；ghidra 0x4E1A6 fd2_pathfind_to_destination；repo program_info/util.md:1-18；repo program_info/pathfind.md:1-20 | 保留 | |
 
-## L50-50 1:9b98d91f55fe
+## L49-49 1:9b98d91f55fe
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

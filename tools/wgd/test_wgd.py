@@ -452,6 +452,29 @@ class LiveRun(unittest.TestCase):
             self.assertEqual(st[b], blocks[b], b)
         self.assertEqual(st["TILEEVT"], blocks["TILEEVT"][:len(st["TILEEVT"])])
 
+    def test_tile_map_pointer_marks_read_as_no_map(self):
+        """0 (no map) and 1 (BATTLE_TILE_MAP_DIALOG_ONLY, a dialog shown outside a battle) are
+        not addresses: both read as an empty map, everything else as before."""
+        ram = bytearray(S.guest_ram(side_dir("orig") / "snap" / "k00008.sav"))
+        reader = S.reader_for(dosrun.ORIGINAL_EXE, shared_cache.game_dir() / "FDFIELD.DAT")
+        real = reader.read(ram)
+        self.assertEqual(real["TILEMAP"], state("orig", 8)["TILEMAP"])
+        sym = reader.layout[S.POINTERS["TILEMAP"]]
+        at = reader.locator.base(ram, sym.obj) + sym.offset
+        for mark in (0, 1):
+            struct.pack_into("<I", ram, at, mark)
+            self.assertEqual(reader.read(ram), dict(real, TILEMAP=b""), mark)
+
+    def test_const_anchor_reader_reads_tile_map_pointer_marks_as_no_map(self):
+        mem = bytearray(zipfile.ZipFile(side_dir("orig") / "snap" / "k00008.sav").read("Memory"))
+        base = extract_state.find_dgroup_base(mem)
+        real = extract_state.heap_blocks(mem, base)
+        self.assertEqual(real["TILEMAP"], state("orig", 8)["TILEMAP"])
+        at = base + S.declarations()[S.POINTERS["TILEMAP"]][1]
+        for mark in (0, 1):
+            struct.pack_into("<I", mem, at, mark)
+            self.assertEqual(extract_state.heap_blocks(mem, base), dict(real, TILEMAP=b""), mark)
+
     def test_retention_after_run(self):
         for side in ("orig", "rebuild"):
             files = sorted(p.name for p in (TEST / "pristine" / side / "snap").iterdir())

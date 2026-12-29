@@ -20,7 +20,7 @@ C_LINES = {
     "0001:00000010  main": (1, 0x10, " ", "main"),
     "0001:0000159a  fd2_display_cinematic_image_with_fade": (1, 0x159a, " ", "fd2_display_cinematic_image_with_fade"),
     "0002:000048b5+ data_fd2_audio_bgm_driver_handle": (2, 0x48b5, "+", "data_fd2_audio_bgm_driver_handle"),
-    "0001:0000f25d* crt_equivalent_atexit_default_stub": (1, 0xf25d, "*", "crt_equivalent_atexit_default_stub"),
+    "0001:000132c5* fd2_show_dialog_page_3": (1, 0x132c5, "*", "fd2_show_dialog_page_3"),
     "0001:00000bbas DLL_read": (1, 0xbba, "s", "DLL_read"),
     "0002:00000444s disk_err": (2, 0x444, "s", "disk_err"),
     "0000:00001234  _fltused_": (0, 0x1234, " ", "_fltused_"),
@@ -63,8 +63,6 @@ CXX_PUBLIC = {
     "char unsigned near *, long unsigned, long unsigned, long unsigned, long unsigned )":
         "fd2_play_figani_animation_loop",
     "0001:0000e08a  void near * near fd2_convert_battle_tiles_to_24px()": "fd2_convert_battle_tiles_to_24px",
-    "0001:0000f265* int near crt_equivalent_matherr_default_thunk( void near * )":
-        "crt_equivalent_matherr_default_thunk",
     "0002:000006f4  void (near * const near data_fd2_animation_ani_decoder_frame_dispatch_table[])()":
         "data_fd2_animation_ani_decoder_frame_dispatch_table",
     "0002:00000970  void (near * const near data_fd2_battle_spell_handler_table[])( long unsigned, long unsigned, "
@@ -186,7 +184,7 @@ class CodeObjectData(unittest.TestCase):
 
     def test_functions_pass(self):
         lines = ["0001:00000010  main", "0001:0000159a  fd2_display_cinematic_image_with_fade",
-                 "0001:0000f25d* crt_equivalent_atexit_default_stub",
+                 "0001:000132c5* fd2_show_dialog_page_3",
                  "0001:0002884bs void near fd2_local_helper()",
                  "0002:00000948  data_fd2_battle_view_window_width_tiles",
                  "0002:0000346ds char unsigned const near cutscene_event_script_data[]",

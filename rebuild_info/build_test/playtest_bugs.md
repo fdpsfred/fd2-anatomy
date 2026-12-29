@@ -153,7 +153,7 @@ AIL 的計時器中斷 `AIL_internal_timer_isr_master` 把 ESP 換到 AIL 自己
 `AIL_internal_audio_mix_isr`（0x40170）都呼叫 `AIL_disable_interrupts`（0x37F86）。當時它的本體由 `src/` 編譯而帶有探測，就被誤判成堆疊溢位。
 `__CHK` 在 SS 與啟動時不同時會放行，但兩個堆疊的 SS 相同，所以沒有作用。
 
-**修法**：不使用全域的 `-s`，它會連遊戲函式原有的溢位檢查也拿掉。`src/crt/crt.c` 與 `src/ail/dllload.c` 的函式在原版沒有探測，用 `#pragma off (check_stack)` 關閉。
+**修法**：不使用全域的 `-s`，它會連遊戲函式原有的溢位檢查也拿掉。`src/ail/dllload.c` 的函式在原版沒有探測，用 `#pragma off (check_stack)` 關閉。
 `AIL_disable_interrupts` 現在由 `ailv3.lib` 提供，不經過編譯。診斷工具是 [`tools/stkdiag/`](../../tools/stkdiag/_index.md)。
 
 **教訓**：哪些函式有堆疊探測、哪些沒有，必須與原版相同：全部關閉會失去防護，全部開啟則會在中斷的私有堆疊上誤判。

@@ -1,5 +1,15 @@
-7b5f8ae9b4d2f41f8d3370a8b987b2d495979b238a1ff936df3b1b32cf1c5e47
+625c5fac8ea496107ff61715f879dce0ac0fff505c79f4c78da63b87e6eb9acc
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-12-29: src/crt/crt.c and its header are gone. Its four functions were unused copies of
+#   default handlers the Watcom library links in anyway (exit's __null_int23_exit, crwdata's initial
+#   value of __FPE_handler, __mtherr's __matherr, matherr's matherr); the library's own are in the
+#   EXE once each, as in the original. Machine code of every other function and all data are the
+#   same; only addresses behind the removed code moved. Prior baseline
+#   7b5f8ae9b4d2f41f8d3370a8b987b2d495979b238a1ff936df3b1b32cf1c5e47.
+#   Gates: build with 0 warnings and the asm_align gate, the library and the 80 lock calls in the
+#   EXE compared with FD2.LE (0 differences), whole-game differential of all 143 cases on the
+#   production build (143 agree, original results collected again), golden 5/5 PASS, unit tests
+#   30/30, static review roll-call failures 0.
 # ADVANCED 2026-12-28 (second): libs/ailv3/ailv3.lib generated again as one object per module of the
 #   original (rebuild_info/ail/omf_emit_rules.md R-7), and the link takes the library modules in an
 #   order that keeps math2err's data right behind the mixer's (rebuild_info/link/wlink_settings.md), so

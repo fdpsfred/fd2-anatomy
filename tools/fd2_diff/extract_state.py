@@ -113,6 +113,9 @@ PTR_GLOBALS = {
     "COUNT": "data_fd2_battle_runtime_char_count",
 }
 RUNTIME_CHAR_SIZE = 0x50
+# BATTLE_TILE_MAP_DIALOG_ONLY, src/include/battle.h: a value of the TILEMAP pointer that is no
+# address (a dialog shown outside a battle); there is no map, as with 0.
+TILE_MAP_DIALOG_ONLY = 1
 
 
 def global_vaddrs(names):
@@ -140,6 +143,8 @@ def heap_blocks(mem, dbase):
 
     count = ptr("COUNT")
     tmap = ptr("TILEMAP")
+    if tmap == TILE_MAP_DIALOG_ONLY:
+        tmap = 0
     map_len = 0
     if tmap:
         m = mem[hdr + tmap:hdr + tmap + 4]

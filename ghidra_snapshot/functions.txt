@@ -3352,7 +3352,7 @@
 00036d98 | 0x29 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl int386(int int_no, void * in_regs, void * out_regs)
     var Stack[-0x10]:12 | /byte[12] | kbd_buf
 00036dc1 | 0x22 | __cdecl | USER_DEFINED | 0x0 | varargs | - | int __cdecl printf(char * fmt, ...)
-00036de3 | 0x1 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl crt_equivalent_atexit_default_stub(void)
+00036de3 | 0x1 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl __null_int23_exit(void)
 00036de4 | 0x12 | __cdecl | USER_DEFINED | 0x0 | noreturn,customstorage | - | noreturn void __cdecl exit(int status)
     storage return=<VOID> status=Stack[0x0]:4
 00036df6 | 0x17 | __cdecl | USER_DEFINED | 0x0 | noreturn,customstorage | - | noreturn void __cdecl _exit(int status)
@@ -3531,7 +3531,7 @@
 0003d01c | 0x3a | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl close(int fd)
 0003d056 | 0x3f | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl filelength(int fd)
 0003d095 | 0x1d9 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl write(int fd, void * buf, uint n)
-0003d26e | 0x1 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl crt_equivalent_fpe_default_handler(int fpe_code)
+0003d26e | 0x1 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl crt_fpe_default_handler(int fpe_code)
 0003d270 | 0xb0 | __watcall | USER_DEFINED | 0x0 | - | - | void * __watcall __MemAllocator(uint size, uint ds_selector, void * heap_desc)
 0003d320 | 0x10b | __watcall | USER_DEFINED | 0x0 | - | - | void __watcall __MemFree(void * ptr, uint ds_selector, void * heap_desc)
 0003d42b | 0x23 | __watcall | USER_DEFINED | 0x0 | - | - | uint __watcall __LastFree(void)
@@ -4226,7 +4226,7 @@
 0004d14c | 0x1ba | __cdecl | USER_DEFINED | 0x0 | customstorage | - | double __cdecl strtod(char * str, char * * endptr)
     storage return=EDX:4,EAX:4 str=Stack[0x4]:4 endptr=Stack[0x8]:4
 0004d306 | 0x37 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl _dos_setvect(int vec_num, void * handler, ushort handler_seg)
-0004d340 | 0x5 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl crt_equivalent_matherr_default_thunk(void * exc)
+0004d340 | 0x5 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl __matherr(void * exc)
 0004d345 | 0x79 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fputs(char * s, void * fp)
 0004d3be | 0x7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl __set_EDOM(void)
 0004d3c5 | 0x5 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl __set_ERANGE(void)
@@ -4253,7 +4253,7 @@
 0004d84c | 0x4b | __watcall | USER_DEFINED | 0x0 | - | - | void __watcall __ZBuf2F(char * digits, double * out_double)
 0004d897 | 0x53 | __cdecl | USER_DEFINED | 0x0 | customstorage | - | ulonglong __cdecl crt_softfp_u64_to_double(ulonglong mantissa, uint exponent_bits)
     storage return=EDX:4,EAX:4 mantissa=EDX:4,EAX:4 exponent_bits=EDI:4
-0004d8ea | 0x7 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl crt_equivalent_matherr_default_return_zero(void * exc)
+0004d8ea | 0x7 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl matherr(void * exc)
 0004d8f1 | 0x48 | __cdecl | USER_DEFINED | 0x0 | customstorage | - | double __cdecl __log87_err(double x, int err_flags)
     storage return=EDX:4,EAX:4 x=Stack[0x4]:8 err_flags=Stack[0xc]:4
 0004d93c | 0x3a | __watcall | USER_DEFINED | 0x0 | - | - | int __watcall __CmpBigInt(int index, uint * value)

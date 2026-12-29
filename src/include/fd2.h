@@ -25,7 +25,6 @@ FD2_EXTERN_C_BEGIN
 #include "anim.h"
 #include "audio.h"
 #include "battle.h"
-#include "crt.h"
 #include "dialog.h"
 #include "field.h"
 #include "gfx.h"

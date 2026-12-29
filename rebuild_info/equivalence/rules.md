@@ -21,8 +21,7 @@ pool 分類見 `pool_classification.md`，呼叫慣例見 `watcom_abi.md`。
 
 ### Layer 2：functionally-exact（所有以 C source 重建的 function）
 
-`src/` 重建的函式有三類：遊戲函式（`fd2_*` 與 `main`）；四個 `crt_equivalent_*`，它們在原版中也是 Watcom 程式庫的內容
-（清單見 [`symbol_inventory.md`](../crt/symbol_inventory.md)）；音效程式庫隨附的 `DLLLOAD.C` 模組（`src/ail/dllload.c`）。
+`src/` 重建的函式有兩類：遊戲函式（`fd2_*` 與 `main`）；音效程式庫隨附的 `DLLLOAD.C` 模組（`src/ail/dllload.c`）。
 每個函式在相同的輸入（暫存器、堆疊、記憶體）下執行完，回傳值與寫入記憶體的內容必須相同；呼叫者看得到的暫存器依函式的呼叫慣例。
 
 不要求指令逐 byte 相同：暫存器配置、指令選擇與排列由原始碼的寫法與編譯選項決定，而重建的 C 寫法不會與原本的原始碼完全相同，
@@ -300,7 +299,7 @@ CRT 有 63 條（`__int7` 62 條、`IF@SIN` 1 條），AIL 有 6 條（其中 0x
 
 - pool 分類（四 pool、`binary_artifact` NOP 與連結器的對齊填充）：`pool_classification.md`
 - Watcom ABI（三種 cc、`__CHK`、dispatch 簽名、共用 epilogue fragment 清單）：`watcom_abi.md`
-- `crt_equivalent_*` 具名清單：`../crt/symbol_inventory.md`
+- CRT 函式的命名與歸屬：`../crt/symbol_inventory.md`
 - 驗證手段與改動 `src/` 後的關卡：`../verification.md`
 - 各實證 bug（音效的暫存器破壞、相鄰性、資料號性、時序、寫死的位址、math intrinsic、
   堆疊探測、折疊基底）：`../build_test/playtest_bugs.md`

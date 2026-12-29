@@ -9,13 +9,15 @@ commit：440efce3d
 | --- | --- | --- | --- |
 | 本資料夾說明原版 CRT 的版本、函式的來源模組與命名 | repo rebuild_info/crt/fid_match.md；repo rebuild_info/crt/matched_function_sources.md；repo rebuild_info/crt/symbol_inventory.md | 修改 | 原寫「符號 inventory 與 rebuild EXTDEF 對照」；資料夾中沒有重建版 EXTDEF 的對照，三份文件說的都是原版的程式庫函式 |
 
-## L5-10 6:590410dde00e
+## L5-10 6:1bbf8e63b51f
+
+commit：0fe6adac5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 資料夾中的檔案只有這四份 | run `ls rebuild_info/crt`，除 `_index.md` 外是 `fid_match.md`、`lookup_9.5a.json`、`matched_function_sources.md`、`symbol_inventory.md` | 保留 | |
 | `fid_match.md` 的內容 | repo rebuild_info/crt/fid_match.md | 修改 | 原來直接寫「CLIB3S+EMU387+GRAPH+MATH387S / DOS/4G」；原版沒有用到 `GRAPH.LIB`，extender 是 DOS/4GW。結論由該文件提供，這裡只寫它回答什麼。原來列的「命名規範」不在該文件，在 `symbol_inventory.md` |
-| `symbol_inventory.md` 的內容 | repo rebuild_info/crt/symbol_inventory.md；ghidra 0x36DE3 crt_equivalent_atexit_default_stub；ghidra 0x4D340 crt_equivalent_matherr_default_thunk | 修改 | 原寫「必須在 `src/` 以 C 重寫的 `crt_equivalent_*`」與「static-link duplicates」；那四個函式本來就在程式庫模組中，不必重寫，後者其實是同一功能的多個進入點。補上模組內的 static 常式一節 |
+| `symbol_inventory.md` 的內容 | repo rebuild_info/crt/symbol_inventory.md；ghidra 0x36DE3 __null_int23_exit；ghidra 0x4D340 __matherr | 修改 | 原寫「必須在 `src/` 以 C 重寫的 `crt_equivalent_*`」與「static-link duplicates」；那四個函式本來就在程式庫模組中，不必重寫，後者其實是同一功能的多個進入點。補上模組內的 static 常式一節；四個函式改用程式庫的原名後，改稱「預設的處理常式」 |
 | `matched_function_sources.md` 以位址查來源目的檔與有相同目的檔的版本，由對照資料產生 | repo tools/program_analysis/crt_fid_match/gen_matched_sources.py；run `python tools/program_analysis/crt_fid_match/gen_matched_sources.py --check`，與重新產生的內容一致，exit 0 | 修改 | 原寫「供 build pipeline 決定哪個 .obj 該 EXTDEF 哪個 lib 解析」；建置不讀這張表，程式庫由連結設定決定 |
 | `lookup_9.5a.json` 可以用位址或名稱查詢，供程式讀取 | repo rebuild_info/crt/lookup_9.5a.json；repo tools/fd2_build/crt_modules.py；run 讀出 JSON，每筆的名稱與別名都能在 `by_name` 查回同一個位址 | 修改 | 原來把 `source_libs` 欄的內容與收錄數的算法也寫在這裡，欄位說明的正本是 `fid_match.md` |
 | 名稱與 Ghidra 的函式名稱相同 | run 以 Ghidra 即時列出的全部函式逐筆比對 `by_address`，204 筆的名稱全部相同 | 保留 | |

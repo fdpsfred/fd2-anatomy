@@ -56,14 +56,16 @@ commit：631082835
 | 標題畫面換掉指標而不改戰場單位數 | ghidra 0x1FA5C-0x1FA80 fd2_title_attract_and_main_menu；ghidra 0x53BEB data_fd2_battle_runtime_char_count | 修改 | 原寫只有戰敗後的標題；每次進標題畫面都會換，開機時也一樣。補上函式與位址。寫入戰場單位數的只有 0x1029A、0x1099A、0x1100B，都不在標題流程 |
 | 詳細說明在 verification.md | repo rebuild_info/verification.md | 保留 |  |
 
-## L38-40 2:69c9cbdbc18e
+## L38-40 2:5d4ee29dd9c3
+
+commit：0fe6adac5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | `RUNCHAR` 的長度、`ROSTER` 是隊伍名單、指標為 0 時是空的 | repo tools/wgd/snapshot.py；src src/life/main.c:120 | 保留 |  |
 | `CONSUMED` 是章節事件狀態 | ghidra 0x190F1；ghidra 0x19246-0x1924B；src src/field/chevt2.c:768-782；ghidra 0x35DD6-0x35DE3 | 修改 | 原寫「事件已觸發旗標」；它也記錄拾取點是否已取，有些章節用它計數（事件進行到第幾步），第 29 章的事件把剛放置的三個單位中第一個的編號存進 +0x15 |
 | `TILEEVT` 是章節戰場設定 | src src/include/field.h:115-118；src src/rsrc/rsrc.c:359-361；data FDFIELD.DAT[1] | 修改 | 原寫「地圖事件表」；這塊是 FDFIELD.DAT 每章的第 2 筆，除了地圖格事件還有回合事件、拾取物與出場單位 |
-| `TILEMAP` | repo tools/wgd/snapshot.py；data FDFIELD.DAT[0] | 修改 | 補上開頭的地圖尺寸也在比對範圍；30 章的長度都是 4 + 寬 × 高 × 4 |
+| `TILEMAP`，指標是 1 時也是空的 | repo tools/wgd/snapshot.py；repo src/include/battle.h；data FDFIELD.DAT[0] | 修改 | 補上開頭的地圖尺寸也在比對範圍，以及指標是 1 時不是位址；30 章的長度都是 4 + 寬 × 高 × 4 |
 | 不比對畫面、聲音與執行速度 | repo tools/wgd/wgd.py；repo tools/wgd/snapshot.py | 保留 |  |
 
 ## L42-50 8:3467f7453236

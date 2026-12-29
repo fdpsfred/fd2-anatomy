@@ -13,9 +13,11 @@ commit：1fb2e6861
 
 ## L8-8 1:2ca13abdf559
 
+commit：0fe6adac5
+
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 沒有人加入 | src src/field/chinit.c:1054-1073 fd2_chapter_24_init；src src/field/chend2.c:644-682 fd2_chapter_24_end；src src/field/chevt2.c:335-349 fd2_chapter_event_handler_36__ch24_cinematic | 保留 |  |
+| 沒有人加入 | src src/field/chinit.c:1054-1073 fd2_chapter_24_init；src src/field/chend2.c:644-682 fd2_chapter_24_end；src src/field/chevt2.c:335-349 fd2_chapter_event_handler_36__ch24_reinforcement | 保留 |  |
 
 ## L12-21 7:4247e30b04f7
 
