@@ -312,7 +312,9 @@ commit：8bf4054c8
 | --- | --- | --- | --- |
 | 事件函式分在兩個檔案，名稱中的數字是編號 | src src/field/chevt1.c:171-1925；src src/field/chevt2.c:28-1685；run 讀 src/table/btltab.c 中 data_fd2_chapter_event_handler_table 的 90 個初值，與本表的名稱依序相同 | 修改 | 原寫位址範圍 0x34000-0x36100；改寫哪些編號在哪個檔案 |
 
-## L274-365 92:8598c4e3cef0
+## L274-365 92:f2e1a52b23d7
+
+commit：b47fb8975
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

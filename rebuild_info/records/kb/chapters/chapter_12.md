@@ -106,7 +106,9 @@ commit：6f5b37f99
 | 第 1 頁由事件 0x25 顯示 | ghidra 0x34CED-0x34CF5 fd2_chapter_event_handler_25__ch12_orc_captain_defeat；data FDFIELD.DAT[34]+0xB3-0xB5 | 修改 | 原稱是掉落種類 3 直接顯示；獸人隊長的掉落是種類 2（事件） |
 | 第 2 頁在米亞斯多德被打倒時由掉落物直接顯示，中毒致死不顯示 | data FDFIELD.DAT[34]+0x99-0x9B；ghidra 0x1AC42-0x1AC49 fd2_process_battle_drop_entries；ghidra 0x1A941 fd2_tick_status_effects_and_show_messages | 修改 | 原稱是擊殺敵人觸發；米亞斯多德是友軍 |
 
-## L153-160 7:9696cf2732ea
+## L153-160 7:74ca196f13e3
+
+commit：b47fb8975
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -114,7 +116,7 @@ commit：6f5b37f99
 | 觸發的方式 | repo program_info/field.md | 改成連結 | 原表以 enemy_turn_intro、end_of_player_turn 稱呼觸發時機；第 5 回合那一項是友軍行動前 |
 | 事件 0x23 的內容，援軍當回合就行動 | ghidra 0x34C76-0x34CAE fd2_chapter_event_handler_23__ch12_reinforcement；ghidra 0x62E6A-0x62E84；src src/battle/btl_ai.c:92-137 fd2_enemy_turn_phase_team0 | 修改 | 原只寫 cinematic_no_dialog，沒有寫放哪個群組 |
 | 事件 0x24 的內容，指定的角色是貝克威 | ghidra 0x34CB3-0x34CC7 fd2_chapter_event_handler_24__ch12_ai_ctrl；data FDFIELD.DAT[34]+0x95；src src/battle/btl_init.c:241-242；src src/include/common.h:426 | 修改 | 原只寫 ai_setup；目的地 x 座標 13 與貝克威的角色編號相同，事件沒有另外寫入 |
-| 事件 0x25 的內容 | ghidra 0x34CCC-0x34D63 fd2_chapter_event_handler_25__ch12_orc_captain_defeat；ghidra 0x62E85-0x62EAA；src src/field/chevt1.c:1606-1631 fd2_chapter_event_handler_25__ch12_orc_captain_defeat | 修改 | 原表沒有列 |
+| 事件 0x25 的內容 | ghidra 0x34CCC-0x34D63 fd2_chapter_event_handler_25__ch12_orc_captain_defeat；ghidra 0x62E85-0x62EAA；src src/field/chevt1.c:1607-1632 fd2_chapter_event_handler_25__ch12_orc_captain_defeat | 修改 | 原表沒有列 |
 
 ## L164-340 168:f211ef3efce4
 

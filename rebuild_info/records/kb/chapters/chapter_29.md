@@ -192,7 +192,9 @@ commit：6f5b37f99
 | 觸發的方式 | repo program_info/field.md | 改成連結 | 原以 enemy_turn_intro 等名稱說明 |
 | 回合數 0xFF 由事件函式排定 | repo program_info/field.md；data FDFIELD.DAT[85]+0x03-0x0B | 改成連結 | 原稱 0xFF 永遠不會等於回合數，由踩格函式排定；第 255 回合會相等，正本是 field.md |
 
-## L171-180 10:f82572724b12
+## L171-180 10:b7ca818a4104
+
+commit：b47fb8975
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

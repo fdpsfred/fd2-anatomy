@@ -157,9 +157,9 @@ commit：af92ac231
 | 第 8 頁最後一句的頭像（推論為填錯） | data FDTXT.DAT[26]；repo rebuild_info/records/dialog_speakers/entry_26.tsv | 修改 | 原文沒有寫 |
 | 亞奇梅吉的寫法 | repo assets/names.md | 改成連結 | 原在對話導言 |
 
-## L198-209 10:e05deaccb401
+## L198-209 10:b78f2a6ddb0b
 
-commit：6f5b37f99
+commit：b47fb8975
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

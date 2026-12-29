@@ -711,7 +711,9 @@ commit：54f0aa113
 | --- | --- | --- | --- |
 | 五個小型測試與指令 | run `python tools/compiler_id/micro.py compare --show --no-build`，印出每個函式的指令；repo tools/compiler_id/micro.py | 保留 |  |
 
-## L571-588 18:682375d69a51
+## L571-588 18:8eb85635aec7
+
+commit：b47fb8975
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -729,7 +731,7 @@ commit：54f0aa113
 | 第 584 行：`CMP r/m32, imm` 後接無號的條件跳躍（`JA`、`JAE`、`JB`、`JBE`） | repo tools/compiler_id/micro/enums.c；run `python tools/compiler_id/micro.py enums --show --no-build`，指令相符 | 保留 |  |
 | 第 585 行：`CMP r/m32, N`／`JGE`（或 `JL`） | repo tools/compiler_id/micro/arith.c；run `python tools/compiler_id/micro.py arith --show --no-build`，指令相符 | 保留 |  |
 | 第 586 行：迴圈先跳到測試、遞增排在測試之前、本體之後無條件跳回遞增（「證據」第二項的排列） | repo tools/compiler_id/micro/loops.c；run `python tools/compiler_id/micro.py loops --show --no-build`，指令相符 | 保留 |  |
-| 第 587 行：一個函式只有 `PUSH n`，接著 `JMP` 到前一個函式的 `CALL __CHK` | src src/field/chevt2.c:1620-1623 fd2_chapter_event_handler_56__unref_sentinel；run 讀目前建置的目的檔：第 0x56～0x59 號的四個函式都是 PUSH 4 加 JMP | 修改 | 原來列在小型測試的結果中，小型測試沒有這個情形；補上正式建置中的例子 |
+| 第 587 行：一個函式只有 `PUSH n`，接著 `JMP` 到前一個函式的 `CALL __CHK` | src src/field/chevt2.c:1620-1623 fd2_chapter_event_handler_56__unused_event；run 讀目前建置的目的檔：第 0x56～0x59 號的四個函式都是 PUSH 4 加 JMP | 修改 | 原來列在小型測試的結果中，小型測試沒有這個情形；補上正式建置中的例子 |
 | 第 588 行：同一個字串在資料段連續出現好幾份 | repo tools/compiler_id/micro/strings.c；run `python tools/compiler_id/micro.py strings --show --no-build`，指令相符 | 保留 |  |
 
 ## L590-590 1:d68c23d5a57e

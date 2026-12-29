@@ -112,7 +112,9 @@ commit：6f5b37f99
 | 第 3、4 頁由事件 0x29 顯示 | ghidra 0x35020-0x35028, 0x35058-0x3505A fd2_chapter_event_handler_29__ch17_ice_eye_drop；ghidra 0x34FB7-0x34FBD fd2_chapter_event_handler_27__ch15_light_eye_drop | 修改 | 原表沒有列 |
 | 第 5～8 頁由結尾函式顯示與條件 | ghidra 0x23BB6, 0x23C23, 0x23C7E, 0x23CAF fd2_chapter_17_end | 保留 |  |
 
-## L191-197 6:3c6864b1c171
+## L191-197 6:d3ca2f83fb08
+
+commit：b47fb8975
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

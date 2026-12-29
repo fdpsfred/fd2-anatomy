@@ -138,11 +138,13 @@ commit：6f5b37f99
 | 觸發的方式 | repo program_info/field.md | 改成連結 | 原寫項數、項目大小等格式資料，正本在 field.md 與 fdfield.md |
 | 沒有踩格事件，寶物都是道具 | data FDFIELD.DAT[10]+0x33-0x64 | 修改 | 原文沒有寫，補上 |
 
-## L113-117 5:5c6c617439d7
+## L113-117 5:985e43823172
+
+commit：b47fb8975
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 第 4 回合友軍行動前觸發 0x0B，放群組 2 再顯示第 2 頁 | data FDFIELD.DAT[10]+0x03-0x05；ghidra 0x51BBD data_fd2_chapter_event_handler_table；src src/field/chevt1.c:557-564 fd2_chapter_event_handler_0b__ch4_dialog | 修改 | 原寫只顯示對話（dialog_only），漏了放四個獸人 |
+| 第 4 回合友軍行動前觸發 0x0B，放群組 2 再顯示第 2 頁 | data FDFIELD.DAT[10]+0x03-0x05；ghidra 0x51BBD data_fd2_chapter_event_handler_table；src src/field/chevt1.c:558-565 fd2_chapter_event_handler_0b__ch4_reinforcement | 修改 | 原寫只顯示對話（dialog_only），漏了放四個獸人 |
 | 獸人在同一回合的敵方階段就會行動 | ghidra 0x1A4C7, 0x1A543, 0x1A58F fd2_run_full_turn_cycle | 修改 | 原文沒有寫，補上 |
 | 擊倒獸人觸發 0x0C，只有第一次有作用，把單位 0x18～0x1B 改成類別 7 並顯示第 3 頁 | data FDFIELD.DAT[10]+0x253-0x255；data FDFIELD.DAT[10]+0x26D-0x26F；data FDFIELD.DAT[10]+0x287-0x289；data FDFIELD.DAT[10]+0x2A1-0x2A3；ghidra 0x3459E-0x345E9 fd2_chapter_event_handler_0c__ch4_orc_flee；ghidra 0x341C8-0x341D0 fd2_set_combat_aux_block_byte_d_low4_for_char_range | 修改 | 原文漏了這個事件 |
 | 擊倒盜賊頭目直接顯示第 6 頁 | data FDFIELD.DAT[10]+0x1D1-0x1D3；src src/battle/btl_turn.c:1009-1013 fd2_process_battle_drop_entries | 修改 | 原文沒有列 |

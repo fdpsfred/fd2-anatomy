@@ -113,9 +113,9 @@ commit：400e9ba2f
 | 第 1～5 頁由四個事件顯示，各自的條件與傳入頁碼的位置 | ghidra 0x347D2-0x347D4 fd2_chapter_event_handler_14__ch6_dialog；ghidra 0x347EF-0x347F1, 0x34808 fd2_chapter_event_handler_15__ch6_dialog；ghidra 0x3482F-0x3483F fd2_chapter_event_handler_16__ch6_reinforcement；ghidra 0x34873, 0x34883-0x3488A, 0x348C7 fd2_chapter_event_handler_17__ch6_captain_defeat；ghidra 0x3491D fd2_show_dialog_page_3 | 修改 | 原表只列第 0、6 頁 |
 | 第 7 頁沒有任何地方顯示 | data FDFIELD.DAT[16]+0x3-0x492；ghidra 0x33164 fd2_chapter_06_init；ghidra 0x232E1 fd2_chapter_06_end；ghidra 0x3484E-0x348F7 fd2_chapter_event_handler_17__ch6_captain_defeat；repo cut_content/story.md | 改成連結 | 原文沒有寫；本章的出場紀錄沒有對話類的掉落，開場、結尾與四個事件都不顯示它 |
 
-## L135-143 8:86c72b3a3a35
+## L135-143 8:7f46eb9ca177
 
-commit：6f5b37f99
+commit：b47fb8975
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

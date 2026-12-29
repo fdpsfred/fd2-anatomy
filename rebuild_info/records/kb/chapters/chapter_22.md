@@ -114,9 +114,9 @@ commit：9496147b3
 | 開場與結尾顯示的頁 | ghidra 0x33464 fd2_chapter_12_init；ghidra 0x24531, 0x24562, 0x2459F fd2_chapter_22_end | 保留 |  |
 | 第 1～3 頁由事件 0x31～0x33 顯示 | ghidra 0x35236-0x3525C fd2_chapter_event_handler_31__ch22_reinforcement；ghidra 0x35295 fd2_chapter_event_handler_32__ch22_sara_recruit；ghidra 0x34808 fd2_chapter_event_handler_15__ch6_dialog；ghidra 0x352DB fd2_chapter_event_handler_33__ch22_teleport_staff_drop | 修改 | 原表漏了這三頁，只在導言籠統帶過 |
 
-## L169-178 8:4818027d0f43
+## L169-178 8:a617d1b54b34
 
-commit：6f5b37f99
+commit：b47fb8975
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

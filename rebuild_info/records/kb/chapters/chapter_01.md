@@ -158,9 +158,9 @@ commit：e2bc24fa6
 | 第 32 筆第 0～9 頁的顯示處 | ghidra 0x32586, 0x325C1, 0x325FC, 0x32643, 0x3267E, 0x326C3, 0x326FE, 0x32739, 0x32774, 0x327AF fd2_chapter_01_init | 保留 | |
 | 第 32 筆第 10 頁不會顯示 | data FDTXT.DAT[32]+0x7E8-0x89B；ghidra 0x327A7-0x327EB fd2_chapter_01_init；repo cut_content/story.md | 改成連結 | 原文沒有寫，補上 |
 
-## L179-188 9:eda4c80c5cba
+## L179-188 9:23fea3530dbb
 
-commit：c8c84eab3
+commit：b47fb8975
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

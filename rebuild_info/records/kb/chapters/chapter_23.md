@@ -118,9 +118,9 @@ commit：e2bc24fa6
 | 第 5 頁由事件 0x35 顯示 | ghidra 0x35342-0x3534A fd2_chapter_event_handler_35__ch23_mech_captain_defeat | 修改 | 原表漏了這一頁 |
 | 第 6、7 頁由掉落物直接顯示，中毒致死不顯示 | data FDFIELD.DAT[67]+0x99-0x9B；data FDFIELD.DAT[67]+0xB3-0xB5；ghidra 0x1AC26-0x1AC49 fd2_process_battle_drop_entries；ghidra 0x1A941 fd2_tick_status_effects_and_show_messages | 修改 | 原表漏了這兩頁 |
 
-## L181-198 14:45c15a4a5e99
+## L181-198 14:e024d02160e7
 
-commit：d71262ecb
+commit：b47fb8975
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

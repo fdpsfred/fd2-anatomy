@@ -112,7 +112,9 @@ commit：d71262ecb
 | 第 24 筆，共 4 頁 | data FDTXT.DAT[24]+0x00-0x07 | 保留 |  |
 | 四頁各由誰顯示 | ghidra 0x338EA fd2_chapter_24_init；ghidra 0x33204 fd2_chapter_07_init；ghidra 0x24C44, 0x24CA5 fd2_chapter_24_end | 保留 |  |
 
-## L170-175 5:3e664935a4ed
+## L170-175 5:ee67eb6e7d21
+
+commit：b47fb8975
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

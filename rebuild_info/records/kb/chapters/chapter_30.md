@@ -112,9 +112,9 @@ commit：e2bc24fa6
 | 第 8 頁由事件 0x53 顯示 | ghidra 0x360A9-0x360B1 fd2_chapter_event_handler_53__ch30_final_boss_defeat | 修改 | 原表漏了這一頁 |
 | 結局文字的全文與其餘各頁 | repo assets/text/endgame_text.md；ghidra 0x25919, 0x25960 fd2_chapter_30_end | 改成連結 | 原在文末以「chapter 31 entry」另立一節 |
 
-## L134-157 20:08a66f0d8a61
+## L134-157 20:b3d8a0402484
 
-commit：6f5b37f99
+commit：b47fb8975
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

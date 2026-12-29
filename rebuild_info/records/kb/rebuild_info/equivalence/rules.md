@@ -207,12 +207,14 @@ commit：941e4d48b
 | --- | --- | --- | --- |
 | 落入的結構與成因 | run Ghidra 逐函式找最後一條指令會落入下一個函式入口的位置：遊戲函式 13 處，其餘在 CRT 與 AIL；repo rebuild_info/original_compiler.md:504-517 | 修改 | 原寫分六種模式；AIL 的那一種不成立（見「刪除」），剩五種 |
 
-## L255-258 4:73cc5231b40e
+## L255-258 4:237b0c168e0c
+
+commit：b47fb8975
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 共用結尾的例子 | ghidra 0x10B3E fd2_load_chapter_battle_data；ghidra 0x10B43-0x10B4D fd2_noop_stub_b43；ghidra 0x35316 fd2_chapter_event_handler_34__ch23_spawn_cutscene；ghidra 0x353C9 fd2_chapter_event_handler_36__ch24_reinforcement；ghidra 0x353CC-0x353D9 fd2_delay_400ms；repo tools/compiler_id/data/no_probe.tsv | 修改 | 原來把 handler 34、36 歸在「只有開頭」；它們先做完自己的事才落入最後一次呼叫。原引用的兩句 src/ 註解已不存在，刪去；free 結尾的例子改成 0x10B43 |
-| src/ 在每個函式結尾寫出相同效果 | src src/field/chevt2.c:335-349 fd2_chapter_event_handler_36__ch24_cinematic；src src/field/chevt2.c:219-230 fd2_chapter_event_handler_34__ch23_spawn_cutscene | 保留 |  |
+| src/ 在每個函式結尾寫出相同效果 | src src/field/chevt2.c:335-349 fd2_chapter_event_handler_36__ch24_reinforcement；src src/field/chevt2.c:219-230 fd2_chapter_event_handler_34__ch23_spawn_cutscene | 保留 |  |
 
 ## L262-265 4:44510cd71978
 
@@ -220,12 +222,14 @@ commit：941e4d48b
 | --- | --- | --- | --- |
 | fd2_play_palette_fade_to_black 與它的迴圈 | ghidra 0x1F87A-0x1F87F fd2_load_and_fade_in_cinematic_image；ghidra 0x1F882-0x1F88F fd2_play_palette_fade_to_black；ghidra 0x1F503-0x1F524；src src/gfx/palette.c:537-558 fd2_play_palette_fade_to_black | 修改 | 原寫它是另一個函式迴圈的包裝；迴圈是它自己的，只是排在入口之前，前一個函式則以落入代替呼叫 |
 
-## L269-277 7:2e007dd88e2b
+## L269-277 7:89b1f4097bbf
+
+commit：b47fb8975
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 只有開頭的三個入口 | ghidra 0x205B4-0x205B9 fd2_check_battle_end_default_handler；ghidra 0x348FC-0x34901 fd2_chapter_event_handler_18__ch7_captain_defeat；ghidra 0x34BE2 fd2_chapter_event_handler_20__ch10_ally_spawn；ghidra 0x34BE7 fd2_spawn_group_1_and_show_dialog_page_1 | 修改 | 原列四個章節事件 handler（其中一個名稱已不存在）；34、36 不屬於這一種，並補上漏掉的 `fd2_check_battle_end_default_handler` |
-| src/ 的寫法 | src src/battle/btl_turn.c:400-403 fd2_check_battle_end_default_handler；src src/field/chevt1.c:1043-1049 fd2_chapter_event_handler_18__ch7_captain_defeat；src src/field/chevt1.c:1393-1400 fd2_chapter_event_handler_20__ch10_dialog | 保留 |  |
+| src/ 的寫法 | src src/battle/btl_turn.c:400-403 fd2_check_battle_end_default_handler；src src/field/chevt1.c:1044-1050 fd2_chapter_event_handler_18__ch7_captain_defeat；src src/field/chevt1.c:1394-1401 fd2_chapter_event_handler_20__ch10_ally_spawn | 保留 |  |
 
 ## L281-282 2:54ea8b83178a
 

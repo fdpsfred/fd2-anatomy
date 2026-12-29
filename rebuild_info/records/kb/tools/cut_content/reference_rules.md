@@ -10,7 +10,9 @@ commit：c4349225f
 | 規則的三種來源，找不到指令就報錯 | repo tools/cut_content/program.py:156-164,257-284,406-413；repo tools/cut_content/kinds.py:74-77 | 修改 | 原寫「每一條都綁定一個函式與一個指令樣式」；呼叫引數、資料表與遊戲檔內容的規則不綁指令樣式，是執行時直接讀的 |
 | 沒有規則的算出編號會報錯 | repo tools/cut_content/rules_graphics.py:140-145；repo tools/cut_content/rules_text.py:36-37,132-137；repo tools/cut_content/story.py:176-177；repo tools/cut_content/rules_sound.py:35-36,126-133 | 保留 | 原寫「條目編號」，編號還包括頁碼、出場組、曲目與取樣，改成「編號」 |
 
-## L7-13 7:f42e54221673
+## L7-13 7:0250acc80906
+
+commit：b47fb8975
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

@@ -119,17 +119,19 @@ commit：2ba2dd6c9
 | 第 0、1 頁由開場、第 3、4 頁由結尾顯示，以及傳入頁碼的位置 | ghidra 0x33255 fd2_chapter_08_init；ghidra 0x33042 fd2_chapter_04_init；ghidra 0x2351D, 0x23558 fd2_chapter_08_end | 修改 | 頁碼原本就對，補上位置 |
 | 第 2 頁由打倒隊長的事件 0x1D 顯示 | ghidra 0x34A5D-0x34A65 fd2_chapter_event_handler_1d__ch8_captain_defeat；data FDFIELD.DAT[22]+0x99-0x9B | 修改 | 原只寫「不由開場或結尾直接引用」，沒有找出來源 |
 
-## L151-158 7:c3c1f218d415
+## L151-158 7:725b8c3cbf43
+
+commit：b47fb8975
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 七個回合事件、一個擊倒事件，沒有踩格與調查事件 | data FDFIELD.DAT[22]+0x03-0x82；data FDFIELD.DAT[22]+0x99-0x9B | 修改 | 原只列回合事件，漏了擊倒隊長的事件 0x1D |
 | 觸發的方式 | repo program_info/field.md | 改成連結 | 原表以 enemy_turn_intro 稱呼觸發時機 |
 | 編號與函式的對應 | ghidra 0x51BFD-0x51C08 data_fd2_chapter_event_handler_table | 修改 | 原表只寫位址，沒有 0x1D |
-| 事件 0x1B 的內容 | ghidra 0x349E3-0x34A09 fd2_chapter_event_handler_1b__ch8_reinforcement；src src/field/chevt1.c:1180-1188 fd2_chapter_event_handler_1b__ch8_cinematic | 保留 | |
+| 事件 0x1B 的內容 | ghidra 0x349E3-0x34A09 fd2_chapter_event_handler_1b__ch8_reinforcement；src src/field/chevt1.c:1181-1189 fd2_chapter_event_handler_1b__ch8_reinforcement | 保留 | |
 | 騎兵出現在 (13,7) 與 (15,7)，有人時放在最近的空格，當回合就行動 | data FDFIELD.DAT[23]+0x80-0xC7；src src/battle/btl_init.c:135-153 fd2_init_runtime_char_for_battle；ghidra 0x1A543-0x1A58F fd2_run_full_turn_cycle；src src/battle/btl_ai.c:92-129 fd2_enemy_turn_phase_team0 | 修改 | 原文沒有寫 |
 | 事件 0x1C 把 0x0A～0x1B 改成 AI 類別 0，保留 0x80 | ghidra 0x34A1D-0x34A38 fd2_chapter_event_handler_1c__ch8_ai_ctrl | 修改 | 原語意欄只寫 ai_setup; ch8_ai_ctrl |
-| 事件 0x1D 顯示第 2 頁，再呼叫事件 0x1C 的函式 | ghidra 0x34A46-0x34A71 fd2_chapter_event_handler_1d__ch8_captain_defeat；src src/field/chevt1.c:1244-1249 fd2_chapter_event_handler_1d__ch8_captain_defeat | 修改 | 原表沒有列 |
+| 事件 0x1D 顯示第 2 頁，再呼叫事件 0x1C 的函式 | ghidra 0x34A46-0x34A71 fd2_chapter_event_handler_1d__ch8_captain_defeat；src src/field/chevt1.c:1245-1250 fd2_chapter_event_handler_1d__ch8_captain_defeat | 修改 | 原表沒有列 |
 
 ## L162-357 187:ce1a495b0f58
 

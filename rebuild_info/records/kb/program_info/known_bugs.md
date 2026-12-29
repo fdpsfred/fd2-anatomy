@@ -245,9 +245,9 @@ commit：8bf4054c8
 | 其他地方會檢查麻痺 | ghidra 0x1191D fd2_game_main_loop；ghidra 0x1D910 | 修改 | 新增；原文沒有 |
 | 行軍之後回合結束 | run 相關結果 R-17 (c) | 修改 | 新增；原文沒有 |
 
-## L346-356 8:06599c1248a9
+## L346-356 8:0b874cc258ba
 
-commit：8bf4054c8
+commit：b47fb8975
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -279,9 +279,9 @@ commit：2b8caa88b
 | 三格是步行往西的唯一通道 | run 相關結果 R-17 (b)：以地圖與移動花費逐格計算 | 修改 | 新增；原文沒有 |
 | 第二波由反擊觸發只有 asm 依據 | ghidra 0x35A39-0x35A44；ghidra 0x1A552-0x1A554 | 修改 | 新增；原文沒有 |
 
-## L378-385 5:9fb79b3a9457
+## L378-385 5:affc1539478d
 
-commit：8bf4054c8
+commit：b47fb8975
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -289,7 +289,7 @@ commit：8bf4054c8
 | 階段數加 1，同一個事件排到下一回合 | ghidra 0x35F79-0x35F8E fd2_chapter_event_handler_51__ch30_boss_defeat_pump | 修改 | 新增；原文沒有 |
 | 只用階段數推算單位編號 | ghidra 0x35FF4-0x3606E fd2_chapter_event_handler_52__ch30_fiend_warp | 修改 | 新增；原文沒有 |
 | 過關只看空魔神；等待的地方要會飛或用傳送術才過得去 | run 相關結果 R-11 (e)；ghidra 0x11637-0x11714；data FDFIELD.DAT[87] | 修改 | 新增；原文沒有 |
-| 已經倒下的魔神照樣回答「領命」 | src src/field/chevt2.c:1483-1513 fd2_chapter_event_handler_52__ch30_major_cinematic；ghidra 0x12C99-0x12CA0 fd2_find_char_by_id_or_template；data FDTXT.DAT[30] | 修改 | 新增；原文沒有 |
+| 已經倒下的魔神照樣回答「領命」 | src src/field/chevt2.c:1483-1513 fd2_chapter_event_handler_52__ch30_fiend_warp；ghidra 0x12C99-0x12CA0 fd2_find_char_by_id_or_template；data FDTXT.DAT[30] | 修改 | 新增；原文沒有 |
 
 ## L389-416 21:66033e3d92d0
 
@@ -618,21 +618,21 @@ commit：8bf4054c8
 | 沒有標成陣亡，羅德曼有 | ghidra 0x24806-0x24833 fd2_chapter_23_end；ghidra 0x24881 fd2_chapter_23_end；ghidra 0x248FB fd2_chapter_23_end | 修改 | 新增；原文沒有 |
 | 換地圖後座標不變 | ghidra 0x24A3E-0x24ACA fd2_chapter_23_end | 修改 | 新增；原文沒有 |
 
-## L796-829 25:20924f212134
+## L796-829 25:c94f743585b5
 
-commit：e2bc24fa6
+commit：b47fb8975
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 各章說話的人與時機 | data FDFIELD.DAT[1]；data FDFIELD.DAT[16]；data FDFIELD.DAT[28]；data FDFIELD.DAT[40]；data FDFIELD.DAT[43]；data FDFIELD.DAT[64]；data FDFIELD.DAT[73]；data FDTXT.DAT[1]；data FDTXT.DAT[6]；data FDTXT.DAT[10]；data FDTXT.DAT[14]；data FDTXT.DAT[15]；data FDTXT.DAT[22]；data FDTXT.DAT[25]；run 逐一看過全部事件函式顯示的對話與它的說話者，再以移動花費計算事件之前走不走得到 | 修改 | 新增；原文沒有 |
-| 顯示對話時不檢查死活；以角色編號找人時先找活著的，找不到就用倒下的 | ghidra 0x12C6D-0x12CB9 fd2_find_char_by_id_or_template；src src/field/chevt1.c:889-895 fd2_chapter_event_handler_14__ch6_dialog；src src/field/chevt1.c:368-375 fd2_chapter_event_handler_04__ch1_hawat_berserk | 修改 | 新增；原文沒有 |
+| 顯示對話時不檢查死活；以角色編號找人時先找活著的，找不到就用倒下的 | ghidra 0x12C6D-0x12CB9 fd2_find_char_by_id_or_template；src src/field/chevt1.c:890-896 fd2_chapter_event_handler_14__ch6_dialog；src src/field/chevt1.c:369-376 fd2_chapter_event_handler_04__ch1_hawat_berserk | 修改 | 新增；原文沒有 |
 | 火龍倒下後還會攻擊索爾 | ghidra 0x353F3-0x35470 fd2_chapter_event_handler_37__ch25_flame_dragon_sword_drop；data FDFIELD.DAT[73] | 修改 | 新增；原文沒有 |
 | 隊員倒下也一樣；第 1、2、3、15 章的例子 | data FDTXT.DAT[1]；data FDTXT.DAT[2]；data FDTXT.DAT[3]；data FDTXT.DAT[15]；ghidra 0x12C6D-0x12CB9 fd2_find_char_by_id_or_template | 修改 | 這幾頁以角色編號指定亞雷斯、希莉亞、米亞斯多德與珊；原寫第 10 章最容易遇到 |
-| 第 2 章的兩名村民是單位 8 與 7，HP 36 與 42，事件前就在場 | src src/field/chevt1.c:399-420 fd2_chapter_event_handler_06__ch2_reinforcement；data FDFIELD.DAT[4]；repo rebuild_info/records/dialog_speakers/entry_02.tsv | 修改 | 原表漏列 |
-| 第 5 章的卡特那與獸人 | src src/field/chevt1.c:655-663 fd2_chapter_event_handler_0e__ch5_dialog_with_state；src src/field/chevt1.c:698-713 fd2_chapter_event_handler_0f__ch5_dialog_with_state；src src/field/chevt1.c:774-784 fd2_chapter_event_handler_11__ch5_dialog_with_state；data FDTXT.DAT[5] | 修改 | 原表漏列；三頁都以角色編號指定說話者，獸人有一個還活著就由活著的說 |
+| 第 2 章的兩名村民是單位 8 與 7，HP 36 與 42，事件前就在場 | src src/field/chevt1.c:400-421 fd2_chapter_event_handler_06__ch2_reinforcement；data FDFIELD.DAT[4]；repo rebuild_info/records/dialog_speakers/entry_02.tsv | 修改 | 原表漏列 |
+| 第 5 章的卡特那與獸人 | src src/field/chevt1.c:656-664 fd2_chapter_event_handler_0e__ch5_ai_ctrl；src src/field/chevt1.c:699-714 fd2_chapter_event_handler_0f__ch5_reinforcement_ai_ctrl；src src/field/chevt1.c:775-785 fd2_chapter_event_handler_11__ch5_orc_flee；data FDTXT.DAT[5] | 修改 | 原表漏列；三頁都以角色編號指定說話者，獸人有一個還活著就由活著的說 |
 | 第 14 章第一句是單位 0x20，三名隊長是 0x10～0x12 | repo rebuild_info/records/dialog_speakers/entry_14.tsv；data FDFIELD.DAT[40]；data FDFIELD.DAT[41] | 修改 | 原只寫獸人隊長 |
 | 第 15 章第 0xA 頁責備運寶隊的是單位 0x1E，在 (31,12) | repo rebuild_info/records/dialog_speakers/entry_15.tsv；ghidra 0x34F42-0x34F6F fd2_chapter_event_handler_26__ch15_reinforcement；data FDFIELD.DAT[43]；data FDFIELD.DAT[44] | 修改 | 原表漏列 |
-| 第 21 章的瑪爾由事件 0x2F 第 3 頁說話，不檢查 | src src/field/chevt2.c:28-55 fd2_chapter_event_handler_2f__ch21_turn_gated；data FDTXT.DAT[21] | 修改 | 原表漏列 |
+| 第 21 章的瑪爾由事件 0x2F 第 3 頁說話，不檢查 | src src/field/chevt2.c:28-55 fd2_chapter_event_handler_2f__ch21_reinforcement；data FDTXT.DAT[21] | 修改 | 原表漏列 |
 | 卡特那正常遊玩來不及打倒；有風精之羽時第 4 回合才剛好打得到 | data FDFIELD.DAT[12]；data FDFIELD.DAT[13]；data FDFIELD.DAT[14]；repo chapters/chapter_04.md；infer 沒有實測：以移動花費計算，亞雷斯開場站在 (13,20)，到她兩格內要 32 點，四回合走 28 點，移動力 8 才剛好 32 點。第 3 回合敵方階段之前只有三次行動，要移動力 11。友軍士兵移動力 4，騎兵在這個事件才出場，都更到不了 | 修改 | 一次攻擊要打掉 240，只有高等級又連打才可能 |
 | 瑪爾正常遊玩來不及打倒 | data FDFIELD.DAT[60]；data FDFIELD.DAT[61]；infer 沒有實測：以移動花費計算，隊員到她兩格內最少要 29 點（會飛的也一樣），五格內 26 點，六格內 25 點，八格內 23 點，事件之前只有兩次行動，她的 HP 是 1440 | 修改 | 新增；原文沒有 |
 

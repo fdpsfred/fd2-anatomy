@@ -113,19 +113,19 @@ commit：400e9ba2f
 | 第 3～8、11 頁由哪個事件顯示 | ghidra 0x34627-0x34629 fd2_chapter_event_handler_0e__ch5_ai_ctrl；ghidra 0x34691 fd2_chapter_event_handler_0f__ch5_reinforcement_ai_ctrl；ghidra 0x34516-0x3453D；ghidra 0x346C1-0x346C3 fd2_chapter_event_handler_10__ch5_reinforcement；ghidra 0x346F7-0x34711 fd2_chapter_event_handler_11__ch5_orc_flee；ghidra 0x343FA-0x34421；ghidra 0x3474D-0x347A4 fd2_chapter_event_handler_13__ch5_boss_defeat | 修改 | 原寫「精確對應未逐頁核實」，現在每一頁都已確定 |
 | 第 10 頁不會顯示 | repo cut_content/story.md | 改成連結 | 原文沒有指出 |
 
-## L158-169 10:5bfb69254df9
+## L158-169 10:d434615028f8
 
-commit：4e64bace0
+commit：b47fb8975
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 四個回合事件、一個擊倒事件，沒有踩格與調查事件 | data FDFIELD.DAT[13]+0x03-0x82；data FDFIELD.DAT[13]+0x11B-0x11D | 修改 | 原只列回合事件，漏了擊倒卡特那的事件 0x13 |
 | 觸發的方式 | repo program_info/field.md | 改成連結 | 原表以 enemy_turn_intro、end_of_player_turn 稱呼觸發時機 |
-| 事件 0x0E 的內容 | ghidra 0x345EA-0x34629 fd2_chapter_event_handler_0e__ch5_ai_ctrl；src src/field/chevt1.c:655-663 fd2_chapter_event_handler_0e__ch5_dialog_with_state | 修改 | 原語意欄只抄函式名稱 |
-| 事件 0x0F 的內容 | ghidra 0x3462E-0x34691 fd2_chapter_event_handler_0f__ch5_reinforcement_ai_ctrl；ghidra 0x62BBD-0x62BCF；src src/field/chevt1.c:698-713 fd2_chapter_event_handler_0f__ch5_dialog_with_state；data FDFIELD.DAT[14]+0xD4-0xF7 | 修改 | 同上 |
+| 事件 0x0E 的內容 | ghidra 0x345EA-0x34629 fd2_chapter_event_handler_0e__ch5_ai_ctrl；src src/field/chevt1.c:656-664 fd2_chapter_event_handler_0e__ch5_ai_ctrl | 修改 | 原語意欄只抄函式名稱 |
+| 事件 0x0F 的內容 | ghidra 0x3462E-0x34691 fd2_chapter_event_handler_0f__ch5_reinforcement_ai_ctrl；ghidra 0x62BBD-0x62BCF；src src/field/chevt1.c:699-714 fd2_chapter_event_handler_0f__ch5_reinforcement_ai_ctrl；data FDFIELD.DAT[14]+0xD4-0xF7 | 修改 | 同上 |
 | 事件 0x0E、0x0F 不檢查卡特那是否還活著，會把撤退的單位改回主動進攻 | ghidra 0x345F4-0x34629 fd2_chapter_event_handler_0e__ch5_ai_ctrl；ghidra 0x34675-0x34691 fd2_chapter_event_handler_0f__ch5_reinforcement_ai_ctrl；ghidra 0x34728-0x3472E fd2_chapter_event_handler_13__ch5_boss_defeat | 修改 | 原文沒有寫，補上 |
-| 事件 0x10 的內容，獸人當回合就行動 | ghidra 0x34696-0x346C3 fd2_chapter_event_handler_10__ch5_reinforcement；src src/field/chevt1.c:736-743 fd2_chapter_event_handler_10__ch5_dialog；src src/battle/btl_ai.c:92-129 fd2_enemy_turn_phase_team0 | 修改 | 同上 |
-| 事件 0x11 的內容 | ghidra 0x346C8-0x34711 fd2_chapter_event_handler_11__ch5_orc_flee；src src/field/chevt1.c:774-784 fd2_chapter_event_handler_11__ch5_dialog_with_state | 修改 | 同上 |
+| 事件 0x10 的內容，獸人當回合就行動 | ghidra 0x34696-0x346C3 fd2_chapter_event_handler_10__ch5_reinforcement；src src/field/chevt1.c:737-744 fd2_chapter_event_handler_10__ch5_reinforcement；src src/battle/btl_ai.c:92-129 fd2_enemy_turn_phase_team0 | 修改 | 同上 |
+| 事件 0x11 的內容 | ghidra 0x346C8-0x34711 fd2_chapter_event_handler_11__ch5_orc_flee；src src/field/chevt1.c:775-785 fd2_chapter_event_handler_11__ch5_orc_flee | 修改 | 同上 |
 | 事件 0x13 的內容 | ghidra 0x34716-0x347B0 fd2_chapter_event_handler_13__ch5_boss_defeat；ghidra 0x51BDD data_fd2_chapter_event_handler_table | 修改 | 原表沒有列；原文只猜測「可能由戰鬥事件觸發」 |
 
 ## L170-173 3:0a6471dabaf2

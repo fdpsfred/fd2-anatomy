@@ -109,7 +109,9 @@ commit：4e64bace0
 | 第 0、1 頁由開場，第 4、5 頁由結尾依條件顯示 | ghidra 0x3318F, 0x33204 fd2_chapter_07_init；ghidra 0x23377, 0x233AA fd2_chapter_07_end | 保留 |  |
 | 第 2 頁由事件 0x19、第 3 頁由事件 0x18 顯示 | ghidra 0x34981 fd2_chapter_event_handler_19__ch7_spawn_cutscene；ghidra 0x34901 fd2_chapter_event_handler_18__ch7_captain_defeat；ghidra 0x3491D fd2_show_dialog_page_3 | 修改 | 原只說是戰鬥中的過場對白 |
 
-## L152-161 8:ceaa926f113d
+## L152-161 8:da59aae5e9a7
+
+commit：b47fb8975
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -117,8 +119,8 @@ commit：4e64bace0
 | 觸發的方式 | repo program_info/field.md | 改成連結 | 原表以 enemy_turn_intro 稱呼觸發時機 |
 | 編號與函式的對應 | ghidra 0x51BF1-0x51BFC data_fd2_chapter_event_handler_table | 修改 | 原表只有 0x19 的位址，沒有函式名稱 |
 | 事件 0x1A 的六個格子，經過也算 | data FDFIELD.DAT[18]；data FDFIELD.DAT[19]+0x33-0x34；ghidra 0x13A6B-0x13A95 fd2_check_tile_event_post_action；src src/anim/aniwalk.c:146,231,337,428 | 修改 | 原文沒有寫；觸發方式是 0，單位每走一格檢查一次 |
-| 事件 0x1A 不理會敵方；把單位 9～0x1B 改成類別 0，設項目 0x10；沒有提示 | ghidra 0x349A5-0x349D8 fd2_chapter_event_handler_1a__ch7_ai_ctrl；src src/field/chevt1.c:1154-1160 fd2_chapter_event_handler_1a__ch7_char_cond | 修改 | 原文沒有寫 |
-| 事件 0x19 的條件與內容 | ghidra 0x3492E-0x3499A fd2_chapter_event_handler_19__ch7_spawn_cutscene；src src/field/chevt1.c:1122-1136 fd2_chapter_event_handler_19__ch7_first_time；data FDFIELD.DAT[20]+0x98-0xD3 | 修改 | 原語意欄只抄函式名稱 |
+| 事件 0x1A 不理會敵方；把單位 9～0x1B 改成類別 0，設項目 0x10；沒有提示 | ghidra 0x349A5-0x349D8 fd2_chapter_event_handler_1a__ch7_ai_ctrl；src src/field/chevt1.c:1155-1161 fd2_chapter_event_handler_1a__ch7_ai_ctrl | 修改 | 原文沒有寫 |
+| 事件 0x19 的條件與內容 | ghidra 0x3492E-0x3499A fd2_chapter_event_handler_19__ch7_spawn_cutscene；src src/field/chevt1.c:1123-1137 fd2_chapter_event_handler_19__ch7_spawn_cutscene；data FDFIELD.DAT[20]+0x98-0xD3 | 修改 | 原語意欄只抄函式名稱 |
 | 過場 0x1E：凱麗往左跑到 (22,13)，追兵跟著，凱麗回頭 | ghidra 0x62850-0x62853；ghidra 0x62CD2-0x62D28；run 自寫腳本依走位腳本逐步推算 | 修改 | 原文沒有寫 |
 | 事件 0x18 只顯示第 3 頁 | ghidra 0x348FC-0x34901 fd2_chapter_event_handler_18__ch7_captain_defeat；ghidra 0x34906-0x3491F fd2_show_dialog_page_3 | 修改 | 原文沒有寫 |
 | 第 10 回合之後走過事件格，守備軍仍會進攻，凱麗不再出現 | ghidra 0x349C1-0x349D4 fd2_chapter_event_handler_1a__ch7_ai_ctrl；data FDFIELD.DAT[19]+0x3-0x5 | 修改 | 原文沒有寫；回合事件只在第 10 回合檢查一次 |

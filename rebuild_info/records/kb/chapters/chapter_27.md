@@ -117,9 +117,9 @@ commit：af92ac231
 | 第 8～16 頁由結尾函式顯示 | ghidra 0x25160, 0x251AE, 0x251E9, 0x25230, 0x25263, 0x2535F, 0x2539A, 0x253D5, 0x2543E fd2_chapter_27_end | 保留 |  |
 | 第 17～23 頁在結局中顯示，頭像由程式指定 | ghidra 0x2BE44-0x2BE87, 0x2BF1C-0x2BF47, 0x2C080-0x2C0B7 fd2_play_game_ending_cinematic；src src/anim/aniend.c:540-541, 568-571, 601-604 fd2_play_game_ending_cinematic；data FDTXT.DAT[27] | 修改 | 原稱由回合事件或踩格事件引用 |
 
-## L186-198 11:2b4418137be6
+## L186-198 11:d460b346cdd5
 
-commit：af92ac231
+commit：b47fb8975
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -127,7 +127,7 @@ commit：af92ac231
 | 觸發的方式 | repo program_info/field.md | 改成連結 | 原有一長段說明改寫回合的機制 |
 | 事件 0x3E | data FDFIELD.DAT[79]+0x33-0x52；data FDFIELD.DAT[78]；ghidra 0x35898-0x358C6 fd2_chapter_event_handler_3e__ch27_arm_turn_event；ghidra 0x51C89 data_fd2_chapter_event_handler_table；run 自寫腳本掃出觸發的 31 格 | 修改 | 原稱踩到石碑下方階梯；觸發的是 y = 39 整列 |
 | 事件 0x3F | data FDFIELD.DAT[79]+0x03-0x05；ghidra 0x358C7-0x358E9 fd2_chapter_event_handler_3f__ch27_spawn_cutscene；src src/field/chevt2.c:267-282 fd2_cinematic_place_spawn_group_with_white_flash；src src/battle/btl_turn.c:268-300 fd2_check_tile_event_post_action | 修改 | 原稱「portrait 過場」；它只放置援軍，沒有對話 |
-| 事件 0x40 | ghidra 0x358EA-0x3599A fd2_chapter_event_handler_40__ch27_mech_captain_defeat；src src/field/chevt2.c:761-783 fd2_chapter_event_handler_40__ch27_mech_defeat_seq；ghidra 0x51C91 data_fd2_chapter_event_handler_table | 修改 | 原文沒有寫這個事件 |
+| 事件 0x40 | ghidra 0x358EA-0x3599A fd2_chapter_event_handler_40__ch27_mech_captain_defeat；src src/field/chevt2.c:761-783 fd2_chapter_event_handler_40__ch27_mech_captain_defeat；ghidra 0x51C91 data_fd2_chapter_event_handler_table | 修改 | 原文沒有寫這個事件 |
 | 事件 0x54 | data FDFIELD.DAT[78]；ghidra 0x360C0-0x360D3 fd2_chapter_event_handler_54__ch27_ai_ctrl；src src/field/chevt2.c:1567-1573 fd2_chapter_event_handler_54__ch27_ai_ctrl；ghidra 0x51CE1 data_fd2_chapter_event_handler_table；run 自寫腳本掃出觸發的格子 | 修改 | 原文沒有寫這個事件 |
 | 用「行軍」走到不會觸發事件 0x54 | ghidra 0x13167-0x13175 fd2_walk_step_left；ghidra 0x18AEF, 0x18B0C, 0x18B66 fd2_player_action_menu_loop；ghidra 0x13E77 fd2_enemy_turn_action_dispatcher；ghidra 0x170C1-0x17145 fd2_field_command_menu_loop | 修改 | 原文沒有寫；行軍只經過走路函式，傳入的觸發方式是 0，這個事件要求 1 |
 | 事件 0x41 沒有函式寫入回合 | repo program_info/field.md；data FDFIELD.DAT[79]+0x06-0x08 | 改成連結 | 原在三處重複說明 |

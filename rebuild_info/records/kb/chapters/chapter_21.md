@@ -113,7 +113,9 @@ commit：b37af15ac
 | 第 3 頁由事件 0x2F 在第 2 回合顯示 | ghidra 0x35195-0x351BD fd2_chapter_event_handler_2f__ch21_reinforcement | 修改 | 原表漏了這一頁 |
 | 第 1、2、4 頁在三人被打倒時由掉落物直接顯示，中毒致死不顯示 | data FDFIELD.DAT[61]+0x99-0x9B；data FDFIELD.DAT[61]+0xB3-0xB5；data FDFIELD.DAT[61]+0x19D-0x19F；ghidra 0x1AC26-0x1AC49 fd2_process_battle_drop_entries；ghidra 0x1A941 fd2_tick_status_effects_and_show_messages | 修改 | 原表漏了這三頁 |
 
-## L190-196 6:51e2cf6e9ad3
+## L190-196 6:e2ca8616db1a
+
+commit：b47fb8975
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

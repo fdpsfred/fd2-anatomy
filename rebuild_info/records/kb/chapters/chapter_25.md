@@ -135,9 +135,9 @@ commit：803f4e096
 | 第 1、2、6、7 頁由開場與結尾函式顯示 | ghidra 0x339BC-0x339C4, 0x33A8F-0x33A97 fd2_chapter_25_init；ghidra 0x24E13-0x24E1B, 0x24E5A-0x24E62 fd2_chapter_25_end | 保留 |  |
 | 第 3、4 頁是聖寇拉斯與火魔神的掉落物，死於中毒時不顯示 | data FDFIELD.DAT[73]+0x99-0x9B；data FDFIELD.DAT[73]+0x52B-0x52D；ghidra 0x1AC26-0x1AC49 fd2_process_battle_drop_entries；ghidra 0x1A941 fd2_tick_status_effects_and_show_messages | 修改 | 原稱「不由任何 ch25 handler 或 post-action 引用」，沒有寫出顯示的途徑 |
 
-## L183-191 7:b415f11e70b7
+## L183-191 7:77bf05ae8d04
 
-commit：e2bc24fa6
+commit：b47fb8975
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

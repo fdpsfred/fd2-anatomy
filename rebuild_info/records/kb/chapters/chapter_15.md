@@ -116,17 +116,17 @@ commit：4a9afa409
 | 第 6、8、10、11 頁由哪個事件顯示 | ghidra 0x34EBA fd2_chapter_event_handler_0d__ch15_ai_ctrl；ghidra 0x34F2B fd2_chapter_event_handler_12__ch15_ai_ctrl；ghidra 0x34F6D-0x34F6F fd2_chapter_event_handler_26__ch15_reinforcement；ghidra 0x34C15；ghidra 0x34FBD fd2_chapter_event_handler_27__ch15_light_eye_drop | 修改 | 原只寫「其餘由回合事件引用」，沒有寫是哪一頁；第 11 頁不是回合事件 |
 | 第 7、9 頁由塞可邦勒與薩卡的掉落物顯示，死於中毒時不顯示 | data FDFIELD.DAT[43]+0x579-0x57B；data FDFIELD.DAT[43]+0x99-0x9B；ghidra 0x1AC26-0x1AC49 fd2_process_battle_drop_entries；ghidra 0x1A941 fd2_tick_status_effects_and_show_messages | 修改 | 原說由回合事件引用 |
 
-## L173-184 10:6f7fc02a5a53
+## L173-184 10:972ca6085cca
 
-commit：e2bc24fa6
+commit：b47fb8975
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 三個回合事件、一個擊倒事件，沒有踩格與調查事件 | data FDFIELD.DAT[43]+0x03-0x82；data FDFIELD.DAT[43]+0x67D-0x67F | 修改 | 原只列回合事件，漏了事件 0x27 |
 | 觸發的方式 | repo program_info/field.md | 改成連結 | 原表以 end_of_player_turn、enemy_turn_intro 稱呼觸發時機 |
-| 事件 0x0D 的內容 | ghidra 0x34E90-0x34F01 fd2_chapter_event_handler_0d__ch15_ai_ctrl；src src/field/chevt1.c:620-634 fd2_chapter_event_handler_0d__ch15_dialog_with_state | 修改 | 原語意欄只寫 dialog_with_state |
-| 事件 0x26 的內容 | ghidra 0x34F42-0x34F6F fd2_chapter_event_handler_26__ch15_reinforcement；src src/field/chevt1.c:1685-1692 fd2_chapter_event_handler_26__ch15_dialog | 修改 | 原語意欄只寫 dialog_only，其實先放出四名獸人 |
-| 事件 0x12 的內容 | ghidra 0x34F02-0x34F41 fd2_chapter_event_handler_12__ch15_ai_ctrl；src src/field/chevt1.c:814-821 fd2_chapter_event_handler_12__ch15_dialog_with_state | 修改 | 原語意欄只寫 dialog_with_state |
+| 事件 0x0D 的內容 | ghidra 0x34E90-0x34F01 fd2_chapter_event_handler_0d__ch15_ai_ctrl；src src/field/chevt1.c:621-635 fd2_chapter_event_handler_0d__ch15_ai_ctrl | 修改 | 原語意欄只寫 dialog_with_state |
+| 事件 0x26 的內容 | ghidra 0x34F42-0x34F6F fd2_chapter_event_handler_26__ch15_reinforcement；src src/field/chevt1.c:1687-1694 fd2_chapter_event_handler_26__ch15_reinforcement | 修改 | 原語意欄只寫 dialog_only，其實先放出四名獸人 |
+| 事件 0x12 的內容 | ghidra 0x34F02-0x34F41 fd2_chapter_event_handler_12__ch15_ai_ctrl；src src/field/chevt1.c:815-822 fd2_chapter_event_handler_12__ch15_ai_ctrl | 修改 | 原語意欄只寫 dialog_with_state |
 | 事件 0x27 的內容 | ghidra 0x34F74-0x34FCA fd2_chapter_event_handler_27__ch15_light_eye_drop；ghidra 0x51C2D data_fd2_chapter_event_handler_table | 修改 | 原表沒有列 |
 | 旗標不變 | ghidra 0x341C8-0x341D0 fd2_set_combat_aux_block_byte_d_low4_for_char_range | 修改 | 原文沒有寫 |
 | 從第 4 回合起，友軍使用再生藥時優先選塞可邦勒 | src src/battle/btl_aisc.c:171-224 fd2_score_item_candidate；data FDFIELD.DAT[43]+0x563-0x666；src src/battle/btl_ai.c:653-805 fd2_enemy_turn_action_dispatcher | 修改 | 原文沒有寫；旗標只在替回復道具評分時使用，前三回合的類別 4 不使用道具 |

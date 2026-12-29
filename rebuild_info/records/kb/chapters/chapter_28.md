@@ -105,7 +105,9 @@ commit：803f4e096
 | 第 2～6 頁的來源 | ghidra 0x35B97 fd2_chapter_event_handler_47__ch28_mech_captain_defeat；ghidra 0x359E9, 0x35A1E fd2_chapter_event_handler_42__ch28_spawn_cutscene；ghidra 0x35A69, 0x35A9E fd2_chapter_event_handler_44__ch28_spawn_cutscene；ghidra 0x35B34, 0x35B66 fd2_chapter_event_handler_46__ch28_spawn_cutscene | 修改 | 原表漏了這五頁，導言籠統稱由回合或踩格事件引用；第 2 頁其實由擊倒事件顯示 |
 | 第 1 頁沒有顯示 | repo cut_content/story.md；data FDFIELD.DAT[82]+0x83-0x69A；ghidra 0x33D75 fd2_chapter_28_init | 改成連結 | 原稱由戰場事件引用；沒有函式傳入頁碼 1，也沒有掉落物指到它 |
 
-## L147-162 14:cccf510fbbce
+## L147-162 14:245d4543bc9d
+
+commit：b47fb8975
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

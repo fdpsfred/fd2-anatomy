@@ -122,7 +122,9 @@ commit：ea8993bc5
 | 防守者活著才反擊，只有一次 | src src/anim/anicine.c:518-529 fd2_play_full_combat_cinematic；ghidra 0x155B1-0x155D3 fd2_execute_ai_physical_attack | 保留 | |
 | 三個條件：沒有麻痺、相鄰、武器最小射程是 1 | ghidra 0x1F10F fd2_check_can_counter_attack；ghidra 0x1F148 fd2_check_can_counter_attack；ghidra 0x1F15B fd2_check_can_counter_attack；ghidra 0x1F17A fd2_check_can_counter_attack | 修改 | 原文漏了麻痺，並把武器條件寫成「近戰」 |
 
-## L144-148 4:40639237e0c2
+## L144-148 4:2152643c26ba
+
+commit：b47fb8975
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -274,7 +276,7 @@ commit：ea8993bc5
 | 觸發兩個時只執行後一個 | ghidra 0x13A95 fd2_check_tile_event_post_action | 修改 | 新增；編號存在同一個變數，後者蓋過前者 |
 | 條件與呼叫的時機 | repo program_info/field.md | 改成連結 | 正本是 field.md「踩格事件」；原文把格子的事件編號說成地形類別 |
 
-## L321-327 6:ba93db7a11af
+## L321-327 6:70d69b8dc252
 
 commit：ea8993bc5
 
@@ -283,7 +285,7 @@ commit：ea8993bc5
 | 先收集、再標記陣亡、再處理；不分隊伍 | src src/battle/btl_turn.c:518-535 fd2_collect_pending_death_drops；ghidra 0x18FD6-0x18FEA fd2_player_inline_action_menu_dispatch；src src/battle/btl_ai.c:178-259 fd2_execute_ai_physical_attack | 修改 | 原寫「殺死敵人後」；收集時不分隊伍 |
 | `fd2_collect_pending_death_drops` 收所有種類與它的呼叫者 | ghidra 0x1B6F7 fd2_collect_pending_death_drops；run 以 Ghidra 列出 0x1B6B7 的引用：0x18FD6、0x1D48D、0x1562F、0x21058 | 修改 | 原文把兩個收集函式說成相同 |
 | `fd2_collect_dead_char_drops` 只收劇情對話，只有電腦施法使用 | ghidra 0x1B68F fd2_collect_dead_char_drops；ghidra 0x15433 fd2_execute_ai_offensive_spell | 修改 | 同上 |
-| 會用攻擊法術的友軍遇不到帶掉落物的敵人 | run 相關結果 P1-353、R-04：會用攻擊法術的友軍只有第 11 章的珊（敵人都沒有掉落）與第 18 章的約拿（類別 9，跟隨索爾而不攻擊）；repo program_info/known_bugs.md | 改成連結 | 正本是 known_bugs.md |
+| 友軍施法打倒敵人也只留下劇情對話，第 11 章的珊與第 18 章的約拿會遇到 | ghidra 0x15433 fd2_execute_ai_offensive_spell；ghidra 0x1B68F fd2_collect_dead_char_drops；ghidra 0x13CE2-0x13CEC；ghidra 0x35091；repo program_info/known_bugs.md | 修改 | 原寫原版的配置不會遇到。第 11 章的敵人搶到寶箱後就有掉落物；約拿在第 3 回合的事件之後會攻擊。正本是 known_bugs.md |
 
 ## L329-343 12:6f9102d7d92d
 

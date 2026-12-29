@@ -165,12 +165,14 @@ commit：84e714f53
 | 劇情函式會換掉類別，例如第 4 章的四個獸人 | ghidra 0x345AB-0x345B1 fd2_chapter_event_handler_0c__ch4_orc_flee；data FDFIELD.DAT[10]+0x23D-0x2A4；repo assets/proper_nouns.md | 修改 | 補上 |
 | 其他類別的紀錄也可能填了這兩個參數 | run 統計各類別中參數不為 0 的紀錄：類別 0 有 77 筆、類別 2 有 82 筆、類別 8 有 48 筆 | 修改 | 補上 |
 
-## L194-197 4:046fffdf1957
+## L194-197 4:0cbf4c6f4963
+
+commit：b47fb8975
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 逐筆比較 spawn_group 與引數，相等才放置 | ghidra 0x10BE4-0x10BEA fd2_place_spawn_group_and_dump_tmp；src src/rsrc/rsrc.c:502-514 fd2_place_spawn_group_and_dump_tmp | 保留 | |
-| 群組 0 在載入戰場資料時放置，其他由各章的函式放置 | ghidra 0x10B3C-0x10B3E fd2_load_chapter_battle_data；src src/field/chevt1.c:171-192 | 修改 | 補上群組 0 由誰放置 |
+| 群組 0 在載入戰場資料時放置，其他由各章的函式放置 | ghidra 0x10B3C-0x10B3E fd2_load_chapter_battle_data；src src/field/chevt1.c:172-193 | 修改 | 補上群組 0 由誰放置 |
 | 第 1 章第 3 回合放置群組 3，讓哈諾登場 | ghidra 0x341F0-0x341F2 fd2_chapter_event_handler_00__ch1_hanno_recruit；data FDFIELD.DAT[1]+0x3-0x5；data FDFIELD.DAT[1]+0x16D-0x186；repo assets/proper_nouns.md | 保留 | |
 
 ## L199-200 2:284f08ca0195

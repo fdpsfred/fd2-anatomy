@@ -113,14 +113,16 @@ commit：6f5b37f99
 | 第 8 頁由事件 0x07 顯示 | ghidra 0x34DC6-0x34DC8 fd2_chapter_event_handler_07__ch13_reinforcement | 修改 | 原文沒有寫 |
 | 第 11 頁由事件 0x08 顯示 | ghidra 0x34E21-0x34E29 fd2_chapter_event_handler_08__ch13_hero_badge_pickup | 修改 | 原文沒有寫 |
 
-## L168-175 7:7e4ce589b4c9
+## L168-175 7:55e6a5535d93
+
+commit：b47fb8975
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 兩個回合事件、一個踩格事件，沒有調查與擊倒的事件函式 | data FDFIELD.DAT[37]+0x03-0x82；data FDFIELD.DAT[37]+0x83-0x64C | 修改 | 原只列回合事件，漏了踩格事件 0x08 |
 | 觸發的方式 | repo program_info/field.md | 改成連結 | 原表以 end_of_player_turn、enemy_turn_intro 稱呼觸發時機 |
 | 事件 0x05 的內容 | ghidra 0x34D68-0x34D6D fd2_chapter_event_handler_05__ch13_reinforcement；ghidra 0x34BE7-0x34C1D fd2_spawn_group_1_and_show_dialog_page_1；ghidra 0x1A4C7, 0x1A4EB fd2_run_full_turn_cycle | 修改 | 內容正確；「特殊機制」原稱載入 race=1 的紀錄，那是出場群組 1，也就是紀錄 44 |
-| 事件 0x07 的內容 | ghidra 0x34D7C-0x34DC8 fd2_chapter_event_handler_07__ch13_reinforcement；ghidra 0x62EB4-0x62EE8；ghidra 0x1A554, 0x1A58F fd2_run_full_turn_cycle；src src/field/chevt1.c:445-457 fd2_chapter_event_handler_07__ch13_dialog_with_state | 修改 | 原只寫 dialog_with_state |
+| 事件 0x07 的內容 | ghidra 0x34D7C-0x34DC8 fd2_chapter_event_handler_07__ch13_reinforcement；ghidra 0x62EB4-0x62EE8；ghidra 0x1A554, 0x1A58F fd2_run_full_turn_cycle；src src/field/chevt1.c:446-458 fd2_chapter_event_handler_07__ch13_reinforcement | 修改 | 原只寫 dialog_with_state |
 | 事件 0x08 的位置、條件與內容 | data FDFIELD.DAT[36]；data FDFIELD.DAT[37]+0x33-0x34；ghidra 0x34DD7-0x34E36 fd2_chapter_event_handler_08__ch13_hero_badge_pickup；run 自寫腳本掃描地圖，事件編號 1 只在 (24,5) | 修改 | 原表沒有列 |
 
 ## L179-465 264:4c60bff06cdf
