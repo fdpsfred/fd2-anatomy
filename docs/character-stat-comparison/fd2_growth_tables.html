@@ -3766,7 +3766,7 @@ function renderDetail(){
     '<div class="basegrid">'+STATS.map(s=>'<div class="statcell"><div class="k">'+STAT_LABEL[s]+' 基礎</div><div class="v num">'+c.base[s]+'</div></div>').join("")+'</div>'+
     '<p class="note-dx">命中／迴避未裝備且沒有加速狀態時皆＝DX（遊戲由 DX 導出，裝備才分別加 HT／EV 加成，故不另列欄）；MV 移動力不隨等級變化，轉職時依新職業增加 0～2 點。使用道具永久增加的屬性與移動力都沒有算進來。</p>';
   if(c.buggy && c.buggy.length){
-    html+='<div class="chips" style="margin-top:12px"><span class="chip" style="border-color:var(--max);color:var(--max)">⚠ 機制上可轉 '+c.buggy.map(b=>b.job_name).join("、")+'，但轉職會 crash，不列入</span></div>';
+    html+='<div class="chips" style="margin-top:12px"><span class="chip" style="border-color:var(--max);color:var(--max)">⚠ 機制上可轉 '+c.buggy.map(b=>b.job_name).join("、")+'，但轉職會當掉，不列入</span></div>';
   }
   html+='</div>';
 

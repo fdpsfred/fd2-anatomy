@@ -298,7 +298,7 @@ class Detail(Case):
             expect(page.locator("#dpanel .chip", has_text="不可轉職")).to_have_count(1)
             expect(page.locator(".job")).to_have_count(1)
         show(page, "凱拉斯")
-        expect(page.locator("#dpanel")).to_contain_text("可轉 聖戰士，但轉職會 crash")
+        expect(page.locator("#dpanel")).to_contain_text("可轉 聖戰士，但轉職會當掉")
 
     def test_the_growth_of_every_job(self):
         page = self.open()
