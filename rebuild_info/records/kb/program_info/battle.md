@@ -128,7 +128,7 @@ commit：ea8993bc5
 | --- | --- | --- | --- |
 | 三個前置檢查 | ghidra 0x18DD9 fd2_player_inline_action_menu_dispatch；ghidra 0x14293 fd2_ai_score_physical_attack；ghidra 0x1F15B fd2_check_can_counter_attack | 修改 | 新增；原文沒有寫沒有武器時的情形 |
 | 傷害計算不檢查，會查到短劍，短劍沒有特效 | ghidra 0x1ED54-0x1ED61 fd2_execute_attack_damage_calculation；ghidra 0x2A02C fd2_calculate_combat_hit_outcome；ghidra 0x602AD data_fd2_battle_item_effect_table | 修改 | 新增 |
-| 唯一的例外是第 25 章火龍的事件，火龍帶著火燄 | ghidra 0x35435 fd2_chapter_event_handler_37__ch25_first_time；run 相關結果 P1-117：讀出場資料，第 0x11 號單位火龍固定帶火燄 | 修改 | 新增 |
+| 唯一的例外是第 25 章火龍的事件，火龍帶著火燄 | ghidra 0x35435 fd2_chapter_event_handler_37__ch25_flame_dragon_sword_drop；run 相關結果 P1-117：讀出場資料，第 0x11 號單位火龍固定帶火燄 | 修改 | 新增 |
 
 ## L152-158 5:c6dd799033e3
 

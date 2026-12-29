@@ -1,4 +1,4 @@
-# fd2_chapter_event_handler_42__ch28_dialog_only
+# fd2_chapter_event_handler_42__ch28_spawn_cutscene
 
 判斷者：agent
 
@@ -7,7 +7,7 @@
 - 沒有回傳值的用途：結束時 EAX 是第二次 fd2_display_dialog_scene 的回傳值，0x35A2E 直接 RET；src/ 宣告為 void。依據：00035a26, 00035a2e
 
 ## 手寫組語函式
-- 否：入口是 `PUSH 0x28` 加 `CALL __CHK` 的編譯器序言，其餘是 cdecl 呼叫與 `ADD ESP` 清除；0x359FF 起與 0x35A20 起的尾段被 fd2_chapter_event_handler_46__ch28_dialog_with_state（0x35B66）與 fd2_chapter_event_handler_31__ch22_turn_gated（0x3525C、0x3523D 跳到 0x35A2E）借用，是編譯器合併相同程式碼的產物。依據：000359c8, 000359cd, 000359f6, 00035a04, 00035a2b, 000359ff, 00035a20, 00035a2e
+- 否：入口是 `PUSH 0x28` 加 `CALL __CHK` 的編譯器序言，其餘是 cdecl 呼叫與 `ADD ESP` 清除；0x359FF 起與 0x35A20 起的尾段被 fd2_chapter_event_handler_46__ch28_spawn_cutscene（0x35B66）與 fd2_chapter_event_handler_31__ch22_reinforcement（0x3525C、0x3523D 跳到 0x35A2E）借用，是編譯器合併相同程式碼的產物。依據：000359c8, 000359cd, 000359f6, 00035a04, 00035a2b, 000359ff, 00035a20, 00035a2e
 
 ## 時序敏感
 - 否：沒有迴圈、沒有直接存取硬體，只依序呼叫對話、立繪過場、對話各一次；逐字輸出與延遲的節奏由 callee 決定，不取決於本體的指令數。依據：000359c8-00035a2e

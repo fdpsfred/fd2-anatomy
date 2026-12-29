@@ -4,10 +4,10 @@
 
 ## 參數
 - 無自己的參數：0x34BE7 進入時堆疊頂是進入者推入的 __CHK 大小 0x28（0x34BE2 落入、0x34D68 推入後 0x34D6D JMP），CALL __CHK 以 RET 4 取走後 ESP 等於所屬處理函式的入口；本體之後不讀入口 ESP 以上的任何位置，也不使用進入時的暫存器，RET 直接回到處理函式的呼叫者。依據：00034be2, 00034d68, 00034d6d, 00034be7, 00036ce4, 00034c1a, 00034c1d
-- 0x34BF6 另有進入路徑：fd2_chapter_event_handler_28__ch17_dialog_with_state 在 0x34FEB 以 ESP 等於其入口 JMP 進來，跳過 0x34BEC 的出場群組載入；0x34C0F 與 0x34C1D 被其他處理函式借為共用尾段，都不帶額外參數。依據：00034feb, 00034bf6, 00034c0f, 00034c1d
+- 0x34BF6 另有進入路徑：fd2_chapter_event_handler_28__ch17_reinforcement 在 0x34FEB 以 ESP 等於其入口 JMP 進來，跳過 0x34BEC 的出場群組載入；0x34C0F 與 0x34C1D 被其他處理函式借為共用尾段，都不帶額外參數。依據：00034feb, 00034bf6, 00034c0f, 00034c1d
 
 ## 手寫組語函式
-- 否：本體是 fd2_chapter_event_handler_20__ch10_dialog 的 `PUSH 0x28` 之後的 `CALL __CHK` 序言與一般 cdecl 呼叫、ADD ESP 清除；多個處理函式跳進 0x34BE7、0x34BF6、0x34C0F、0x34C1D 是編譯器合併相同程式碼的產物。依據：00034be2, 00034be7, 00034bf3, 00034c1a, 00034c1d
+- 否：本體是 fd2_chapter_event_handler_20__ch10_ally_spawn 的 `PUSH 0x28` 之後的 `CALL __CHK` 序言與一般 cdecl 呼叫、ADD ESP 清除；多個處理函式跳進 0x34BE7、0x34BF6、0x34C0F、0x34C1D 是編譯器合併相同程式碼的產物。依據：00034be2, 00034be7, 00034bf3, 00034c1a, 00034c1d
 
 ## 時序敏感
 - 否：只有兩次呼叫，沒有迴圈或硬體存取；對話逐字輸出的節奏在 fd2_display_dialog_scene 內。依據：00034be7-00034c1d

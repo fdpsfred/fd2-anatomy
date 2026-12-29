@@ -88,7 +88,7 @@ class Program(unittest.TestCase):
         got = {c.where: c for c in clue_list.unreached(self.book.survey)}
         self.assertEqual(got["fd2_execute_offensive_targeted_spell_variant_b"].address, "0x212b9")
         self.assertIn("沒有任何呼叫、跳躍或指標指到它", got["fd2_execute_offensive_targeted_spell_variant_b"].text)
-        self.assertIn("0x51ce5", got["fd2_chapter_event_handler_55__unref_sentinel"].text)
+        self.assertIn("0x51ce5", got["fd2_chapter_event_handler_55__unused_event"].text)
         self.assertNotIn("fd2_execute_offensive_targeted_spell", got)
         self.assertNotIn("fd2_chapter_01_end", got)
 

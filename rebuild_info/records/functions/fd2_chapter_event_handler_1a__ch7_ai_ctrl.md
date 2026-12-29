@@ -1,4 +1,4 @@
-# fd2_chapter_event_handler_1a__ch7_char_cond
+# fd2_chapter_event_handler_1a__ch7_ai_ctrl
 
 判斷者：agent
 

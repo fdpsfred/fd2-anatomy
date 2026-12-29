@@ -29,7 +29,7 @@ commit：4a9afa409
 | --- | --- | --- | --- |
 | 第 37 筆，共 70 筆出場紀錄 | data FDFIELD.DAT[37]+0x00-0x02；data FDFIELD.DAT[37]+0x83-0x79E | 修改 | 原稱「57 個會生成的 spawn 記錄」 |
 | 群組 0 在載入戰場時放置 | src src/rsrc/rsrc.c:415-452 fd2_load_chapter_battle_data；ghidra 0x10B3C | 修改 | 原只寫「含初始佈署」 |
-| 群組 1、2 放置的函式、時機與位置 | ghidra 0x34BEC-0x34BEE fd2_spawn_group_1_and_show_dialog_page_1；ghidra 0x34D8F-0x34D91 fd2_chapter_event_handler_07__ch13_dialog_with_state；data FDFIELD.DAT[37]+0x03-0x08；data FDFIELD.DAT[38]+0x10A-0x157 | 修改 | 原只寫「各回合援軍波次」，沒有寫各群組的時機與位置 |
+| 群組 1、2 放置的函式、時機與位置 | ghidra 0x34BEC-0x34BEE fd2_spawn_group_1_and_show_dialog_page_1；ghidra 0x34D8F-0x34D91 fd2_chapter_event_handler_07__ch13_reinforcement；data FDFIELD.DAT[37]+0x03-0x08；data FDFIELD.DAT[38]+0x10A-0x157 | 修改 | 原只寫「各回合援軍波次」，沒有寫各群組的時機與位置 |
 | (23,24) 有單位時，哈瓦特改放在最近的空格 | ghidra 0x34BEC-0x34BEE fd2_spawn_group_1_and_show_dialog_page_1；ghidra 0x10CB7-0x10D4C fd2_init_runtime_char_for_battle | 修改 | 原文沒有寫；事件 0x05 沒有設定固定位置的旗標，而 (23,24) 又是搶火之眼的獸人離場的格子 |
 | 紀錄 57～69 是盜賊，群組 0xFF，不會出場 | data FDFIELD.DAT[37]+0x64D-0x79E；src src/rsrc/rsrc.c:482-523 fd2_place_spawn_group_and_dump_tmp | 修改 | 原稱 0xFF 是 race_id，並稱「保留記錄」；它是 +0x15 的出場群組 |
 | 只是填滿名單的空位 | repo cut_content/_index.md | 改成連結 | 正本是排除清單的 C023 |
@@ -58,7 +58,7 @@ commit：4a9afa409
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 擊倒單位的掉落 | data FDFIELD.DAT[37]+0x83-0x64C；run 自寫腳本逐筆解出 +0x16 的掉落物，與表相同 | 修改 | 原只列出三種道具與「金錢 10000」，沒有寫是誰掉的、各有幾筆，也漏了精靈的對話 |
-| 索爾可以從老人手中得到勇者徽章 | ghidra 0x34DFC-0x34E29 fd2_chapter_event_handler_08__ch13_first_time；data FDTXT.DAT[13]+0x864 | 修改 | 原文沒有寫 |
+| 索爾可以從老人手中得到勇者徽章 | ghidra 0x34DFC-0x34E29 fd2_chapter_event_handler_08__ch13_hero_badge_pickup；data FDTXT.DAT[13]+0x864 | 修改 | 原文沒有寫 |
 | 勇者徽章讓索爾轉職成英雄 | repo assets/jobs.md | 改成連結 | 原文沒有寫 |
 
 ## L97-101 4:4e5bfb1f2494
@@ -107,11 +107,11 @@ commit：6f5b37f99
 | --- | --- | --- | --- |
 | FDTXT.DAT 第 13 筆，共 12 頁 | data FDTXT.DAT[13]+0x00-0x17 | 保留 |  |
 | 第 0、9 頁由開場與結尾函式顯示 | ghidra 0x33464 fd2_chapter_12_init；ghidra 0x238C0 fd2_chapter_13_end | 保留 |  |
-| 第 1 頁由事件 0x05 顯示 | ghidra 0x34C0D fd2_spawn_group_1_and_show_dialog_page_1；ghidra 0x34D6D fd2_chapter_event_handler_05__ch13_thunk | 保留 |  |
+| 第 1 頁由事件 0x05 顯示 | ghidra 0x34C0D fd2_spawn_group_1_and_show_dialog_page_1；ghidra 0x34D6D fd2_chapter_event_handler_05__ch13_reinforcement | 保留 |  |
 | 第 2、10 頁由勝敗判定顯示 | ghidra 0x207C5, 0x2080D fd2_chapter_13_post_action | 保留 |  |
 | 第 3～7 頁由五名精靈的掉落物顯示，死於中毒時不顯示 | data FDFIELD.DAT[37]+0x83-0x16C；ghidra 0x1AC42-0x1AC49 fd2_process_battle_drop_entries；ghidra 0x1A941 fd2_tick_status_effects_and_show_messages | 修改 | 原文沒有寫這五頁的來源 |
-| 第 8 頁由事件 0x07 顯示 | ghidra 0x34DC6-0x34DC8 fd2_chapter_event_handler_07__ch13_dialog_with_state | 修改 | 原文沒有寫 |
-| 第 11 頁由事件 0x08 顯示 | ghidra 0x34E21-0x34E29 fd2_chapter_event_handler_08__ch13_first_time | 修改 | 原文沒有寫 |
+| 第 8 頁由事件 0x07 顯示 | ghidra 0x34DC6-0x34DC8 fd2_chapter_event_handler_07__ch13_reinforcement | 修改 | 原文沒有寫 |
+| 第 11 頁由事件 0x08 顯示 | ghidra 0x34E21-0x34E29 fd2_chapter_event_handler_08__ch13_hero_badge_pickup | 修改 | 原文沒有寫 |
 
 ## L168-175 7:7e4ce589b4c9
 
@@ -119,9 +119,9 @@ commit：6f5b37f99
 | --- | --- | --- | --- |
 | 兩個回合事件、一個踩格事件，沒有調查與擊倒的事件函式 | data FDFIELD.DAT[37]+0x03-0x82；data FDFIELD.DAT[37]+0x83-0x64C | 修改 | 原只列回合事件，漏了踩格事件 0x08 |
 | 觸發的方式 | repo program_info/field.md | 改成連結 | 原表以 end_of_player_turn、enemy_turn_intro 稱呼觸發時機 |
-| 事件 0x05 的內容 | ghidra 0x34D68-0x34D6D fd2_chapter_event_handler_05__ch13_thunk；ghidra 0x34BE7-0x34C1D fd2_spawn_group_1_and_show_dialog_page_1；ghidra 0x1A4C7, 0x1A4EB fd2_run_full_turn_cycle | 修改 | 內容正確；「特殊機制」原稱載入 race=1 的紀錄，那是出場群組 1，也就是紀錄 44 |
-| 事件 0x07 的內容 | ghidra 0x34D7C-0x34DC8 fd2_chapter_event_handler_07__ch13_dialog_with_state；ghidra 0x62EB4-0x62EE8；ghidra 0x1A554, 0x1A58F fd2_run_full_turn_cycle；src src/field/chevt1.c:445-457 fd2_chapter_event_handler_07__ch13_dialog_with_state | 修改 | 原只寫 dialog_with_state |
-| 事件 0x08 的位置、條件與內容 | data FDFIELD.DAT[36]；data FDFIELD.DAT[37]+0x33-0x34；ghidra 0x34DD7-0x34E36 fd2_chapter_event_handler_08__ch13_first_time；run 自寫腳本掃描地圖，事件編號 1 只在 (24,5) | 修改 | 原表沒有列 |
+| 事件 0x05 的內容 | ghidra 0x34D68-0x34D6D fd2_chapter_event_handler_05__ch13_reinforcement；ghidra 0x34BE7-0x34C1D fd2_spawn_group_1_and_show_dialog_page_1；ghidra 0x1A4C7, 0x1A4EB fd2_run_full_turn_cycle | 修改 | 內容正確；「特殊機制」原稱載入 race=1 的紀錄，那是出場群組 1，也就是紀錄 44 |
+| 事件 0x07 的內容 | ghidra 0x34D7C-0x34DC8 fd2_chapter_event_handler_07__ch13_reinforcement；ghidra 0x62EB4-0x62EE8；ghidra 0x1A554, 0x1A58F fd2_run_full_turn_cycle；src src/field/chevt1.c:445-457 fd2_chapter_event_handler_07__ch13_dialog_with_state | 修改 | 原只寫 dialog_with_state |
+| 事件 0x08 的位置、條件與內容 | data FDFIELD.DAT[36]；data FDFIELD.DAT[37]+0x33-0x34；ghidra 0x34DD7-0x34E36 fd2_chapter_event_handler_08__ch13_hero_badge_pickup；run 自寫腳本掃描地圖，事件編號 1 只在 (24,5) | 修改 | 原表沒有列 |
 
 ## L179-465 264:4c60bff06cdf
 
@@ -138,7 +138,7 @@ commit：6f5b37f99
 | 開場 17 B、勝敗判定 189 B 的「工作量倒置」 | ghidra 0x3346B-0x3347B fd2_chapter_13_init | 刪除 | 原在「特殊機制」；只是函式大小的比較，開場的共用部分也沒有算進去，不是遊戲機制 |
 | 回合音樂的兩列 | repo program_info/audio.md | 刪除 | 原在「Function 位址」表；正本是 audio.md 與 fdmus.md |
 | 勝敗判定函式的列與「Post-action handler」一節 | repo program_info/field.md | 刪除 | 正本是 field.md，特殊機制已有一句與連結 |
-| 「char_id 初始化序列」與「Cutscene events」兩節 | ghidra 0x238D5 fd2_chapter_13_end；ghidra 0x34DA0-0x34DA2 fd2_chapter_event_handler_07__ch13_dialog_with_state | 刪除 | 內容併入開場、結尾與事件 |
+| 「char_id 初始化序列」與「Cutscene events」兩節 | ghidra 0x238D5 fd2_chapter_13_end；ghidra 0x34DA0-0x34DA2 fd2_chapter_event_handler_07__ch13_reinforcement | 刪除 | 內容併入開場、結尾與事件 |
 | 戰場設定的大小、我方欄位數與 14 個空的回合事件 | repo resource_info/fdfield.md | 刪除 | 格式與各章項數的正本是 fdfield.md |
 | 對話一節的導言 | ghidra 0x33464 fd2_chapter_12_init | 刪除 | 與「對話頁的來源」重複 |
 

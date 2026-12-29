@@ -138,7 +138,7 @@
 |---|---|---|---|
 | 0x50 | 任何單位在戰場上方完成行動：x 是 17～26、y 是 0～15，加上 (27,0)～(27,3)。用「行軍」走到那裡不算 | `fd2_chapter_event_handler_50__ch30_ai_ctrl` @ 0x35F5A | 把空魔神的 AI 類別改成 11，讓他開始施法與攻擊。沒有對話 |
 | 0x51 | 地、水、風、火魔神（紀錄 1～4）中的一個被打倒 | `fd2_chapter_event_handler_51__ch30_boss_defeat_pump` @ 0x35F6F | 階段加 1，並把事件 0x52 排到下一回合 |
-| 0x52 | 事件 0x51 排定的回合，敵方行動前 | `fd2_chapter_event_handler_52__ch30_major_cinematic` @ 0x35F92 | 視窗移到上方，顯示第「階段 + 2」頁，再把下一個魔神傳送到中央的 (22,18)，見下表 |
+| 0x52 | 事件 0x51 排定的回合，敵方行動前 | `fd2_chapter_event_handler_52__ch30_fiend_warp` @ 0x35F92 | 視窗移到上方，顯示第「階段 + 2」頁，再把下一個魔神傳送到中央的 (22,18)，見下表 |
 | 0x53 | 空魔神（紀錄 0）被打倒 | `fd2_chapter_event_handler_53__ch30_final_boss_defeat` @ 0x36088 | 顯示第 8 頁，再由 `fd2_kill_runtime_chars_from_index_to_end(0x14)` 讓所有敵人倒下 |
 
 事件 0x52 在檔案中的回合是 0xFF，沒有打倒魔神就不會觸發。階段記在事件狀態的第 0x10 項。照順序一次打倒一個時，各階段的內容如下，

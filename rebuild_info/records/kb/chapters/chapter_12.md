@@ -24,7 +24,7 @@ commit：38880e23f
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 第 34 筆，共 60 筆出場紀錄，沒有群組 0 | data FDFIELD.DAT[34]+0x00-0x02；data FDFIELD.DAT[34]+0x83-0x69A | 修改 | 原稱「31 個會生成的 spawn 記錄」，沒有寫開場時場上沒有群組 0 |
-| 群組 1～4 放置的函式與時機 | ghidra 0x33417-0x33419 fd2_chapter_12_init；ghidra 0x34C93-0x34C95 fd2_chapter_event_handler_23__ch12_cinematic；ghidra 0x34D10-0x34D45 fd2_chapter_event_handler_25__ch12_orc_captain_defeat；data FDFIELD.DAT[34]+0x03-0x08 | 修改 | 原只寫「含初始佈署與各回合援軍波次」；群組 3、4 不是回合事件，是打倒獸人隊長引來的 |
+| 群組 1～4 放置的函式與時機 | ghidra 0x33417-0x33419 fd2_chapter_12_init；ghidra 0x34C93-0x34C95 fd2_chapter_event_handler_23__ch12_reinforcement；ghidra 0x34D10-0x34D45 fd2_chapter_event_handler_25__ch12_orc_captain_defeat；data FDFIELD.DAT[34]+0x03-0x08 | 修改 | 原只寫「含初始佈署與各回合援軍波次」；群組 3、4 不是回合事件，是打倒獸人隊長引來的 |
 | 各群組出現的位置 | data FDFIELD.DAT[35]+0x02-0xBB | 修改 | 原文沒有寫 |
 | 紀錄 31～59 是盜賊，群組 0xFF，不會出場 | data FDFIELD.DAT[34]+0x3A9-0x69A；src src/rsrc/rsrc.c:482-523 fd2_place_spawn_group_and_dump_tmp | 修改 | 原稱 0xFF 是 race_id，並稱「保留記錄」；它是 +0x15 的出場群組 |
 | 只是填滿名單的空位 | repo cut_content/_index.md | 改成連結 | 正本是排除清單的 C023 |
@@ -112,7 +112,7 @@ commit：6f5b37f99
 | --- | --- | --- | --- |
 | 兩個回合事件、一個擊倒事件，沒有踩格與調查事件 | data FDFIELD.DAT[34]+0x03-0x82；data FDFIELD.DAT[34]+0xB3-0xB5 | 修改 | 原只列回合事件，漏了事件 0x25 |
 | 觸發的方式 | repo program_info/field.md | 改成連結 | 原表以 enemy_turn_intro、end_of_player_turn 稱呼觸發時機；第 5 回合那一項是友軍行動前 |
-| 事件 0x23 的內容，援軍當回合就行動 | ghidra 0x34C76-0x34CAE fd2_chapter_event_handler_23__ch12_cinematic；ghidra 0x62E6A-0x62E84；src src/battle/btl_ai.c:92-137 fd2_enemy_turn_phase_team0 | 修改 | 原只寫 cinematic_no_dialog，沒有寫放哪個群組 |
+| 事件 0x23 的內容，援軍當回合就行動 | ghidra 0x34C76-0x34CAE fd2_chapter_event_handler_23__ch12_reinforcement；ghidra 0x62E6A-0x62E84；src src/battle/btl_ai.c:92-137 fd2_enemy_turn_phase_team0 | 修改 | 原只寫 cinematic_no_dialog，沒有寫放哪個群組 |
 | 事件 0x24 的內容，指定的角色是貝克威 | ghidra 0x34CB3-0x34CC7 fd2_chapter_event_handler_24__ch12_ai_ctrl；data FDFIELD.DAT[34]+0x95；src src/battle/btl_init.c:241-242；src src/include/common.h:426 | 修改 | 原只寫 ai_setup；目的地 x 座標 13 與貝克威的角色編號相同，事件沒有另外寫入 |
 | 事件 0x25 的內容 | ghidra 0x34CCC-0x34D63 fd2_chapter_event_handler_25__ch12_orc_captain_defeat；ghidra 0x62E85-0x62EAA；src src/field/chevt1.c:1606-1631 fd2_chapter_event_handler_25__ch12_orc_captain_defeat | 修改 | 原表沒有列 |
 

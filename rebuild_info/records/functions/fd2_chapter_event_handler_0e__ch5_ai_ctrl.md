@@ -1,4 +1,4 @@
-# fd2_chapter_event_handler_0e__ch5_dialog_with_state
+# fd2_chapter_event_handler_0e__ch5_ai_ctrl
 
 判斷者：agent
 
@@ -6,7 +6,7 @@
 - 第 1 個堆疊參數（入口 ESP +4，堆疊呼叫、呼叫者清除）：章節事件處理表 0x51B91 第 0xE 項（0x51BC9）統一傳入的事件參數，本體與共用尾段都沒有讀取；JMP 時 ESP 為入口 −0x20，尾段推第 1 個參數後 CALL，`ADD ESP,0x24` 回到入口 ESP 再 RET。依據：000345ea-00034629, 0003452f-0003453d
 
 ## 手寫組語函式
-- 否：入口是 `PUSH 0x28` 加 `CALL __CHK` 的編譯器序言，兩次 cdecl 呼叫以 `ADD ESP,0xC` 清除，之後推入 8 個參數並 JMP 進 fd2_chapter_event_handler_09__ch3_char_cond 的共用尾段 0x3452F，是編譯器的尾段合併。依據：000345ea, 000345ef, 000345ff, 0003460d, 00034629, 0003452f
+- 否：入口是 `PUSH 0x28` 加 `CALL __CHK` 的編譯器序言，兩次 cdecl 呼叫以 `ADD ESP,0xC` 清除，之後推入 8 個參數並 JMP 進 fd2_chapter_event_handler_09__ch3_reinforcement 的共用尾段 0x3452F，是編譯器的尾段合併。依據：000345ea, 000345ef, 000345ff, 0003460d, 00034629, 0003452f
 
 ## 時序敏感
 - 否：本體只以常數參數呼叫兩次角色範圍改寫與一次對話顯示，逐字輸出的節奏由 fd2_display_dialog_scene 決定，本函式在第 5 章的劇情節點執行一次，沒有迴圈也不存取硬體。依據：000345f4-00034629, 00034535

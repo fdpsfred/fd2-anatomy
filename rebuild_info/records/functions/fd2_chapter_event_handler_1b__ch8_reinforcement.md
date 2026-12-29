@@ -1,4 +1,4 @@
-# fd2_chapter_event_handler_1b__ch8_cinematic
+# fd2_chapter_event_handler_1b__ch8_reinforcement
 
 判斷者：agent
 

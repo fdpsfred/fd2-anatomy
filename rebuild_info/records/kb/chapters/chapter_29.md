@@ -8,7 +8,7 @@ commit：bb02fd8e0
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 來到次元反應爐，護送悠妮到控制盤，用天空之鑰接管系統 | data FDTXT.DAT[29] | 保留 |  |
-| 防衛中樞失控，三條巨龍要摧毀 | data FDTXT.DAT[29]；ghidra 0x35D60-0x35E59 fd2_chapter_event_handler_4c__ch29_major_cinematic | 保留 |  |
+| 防衛中樞失控，三條巨龍要摧毀 | data FDTXT.DAT[29]；ghidra 0x35D60-0x35E59 fd2_chapter_event_handler_4c__ch29_dragon_spawn_cutscene | 保留 |  |
 | 空魔神（ASR-06）戰後出現並啟動黑暗之焰，悠妮逆轉反應爐 | data FDTXT.DAT[29]；src src/field/chend2.c:1059-1124 fd2_chapter_29_end | 修改 | 原稱「揭露隱身於隊伍中的 char[0x14] 真身為空魔神」；0x14 是已經倒下的敵人（光束砲座），我方只到 0x13，隊伍中沒有人是空魔神 |
 
 ## L9-9 1:2ca13abdf559
@@ -24,8 +24,8 @@ commit：bb02fd8e0
 | 第 85 筆，共 76 筆，沒有群組 0 | data FDFIELD.DAT[85]+0x02；run 自寫腳本逐筆解出 76 筆 | 修改 | 原稱 74 筆會生成並「含初始佈署」；開戰前的敵人是開場函式放的群組 8 |
 | 群組 8 由開場函式放置，56 名 | ghidra 0x33E10-0x33E16 fd2_chapter_29_init；data FDFIELD.DAT[85]+0xD1-0x806 | 修改 | 原文沒有寫各群組的時機 |
 | 群組 2、3 由事件 0x48 放置，出現在寶箱平台 | ghidra 0x35BF2-0x35C10 fd2_chapter_event_handler_48__ch29_spawn_cutscene；data FDFIELD.DAT[85]+0x23D-0x256；data FDFIELD.DAT[86]+0x152-0x175 | 修改 | 原稱踩格子觸發並改寫回合事件、下回合才出現；實際是機甲隊長（紀錄 17）的掉落物事件，倒下時直接放置 |
-| 群組 4～7 由事件 0x4A 連續四個回合放置，位置相同 | ghidra 0x35C32-0x35C74 fd2_chapter_event_handler_4a__ch29_dyn_turn_event；ghidra 0x35D48-0x35D5C fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger；data FDFIELD.DAT[86]+0x176-0x1A5 | 修改 | 原稱 0x4A 是旋轉頭像的演出 |
-| 群組 1 由事件 0x4C 在第四個回合我方行動前放置 | ghidra 0x35D60-0x35E59 fd2_chapter_event_handler_4c__ch29_major_cinematic；data FDFIELD.DAT[85]+0x06-0x08 | 修改 | 原只說再過三回合打三頭龍，沒有寫函式 |
+| 群組 4～7 由事件 0x4A 連續四個回合放置，位置相同 | ghidra 0x35C32-0x35C74 fd2_chapter_event_handler_4a__ch29_spawn_cutscene；ghidra 0x35D48-0x35D5C fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger；data FDFIELD.DAT[86]+0x176-0x1A5 | 修改 | 原稱 0x4A 是旋轉頭像的演出 |
+| 群組 1 由事件 0x4C 在第四個回合我方行動前放置 | ghidra 0x35D60-0x35E59 fd2_chapter_event_handler_4c__ch29_dragon_spawn_cutscene；data FDFIELD.DAT[85]+0x06-0x08 | 修改 | 原只說再過三回合打三頭龍，沒有寫函式 |
 | 群組 9 由結尾函式放置，不戰鬥 | ghidra 0x25503-0x25505 fd2_chapter_29_end | 修改 | 原文把空魔神列在表中，沒有說明只在結尾出現 |
 | 紀錄 74～75 是盜賊，群組 0xFF，不會出場 | data FDFIELD.DAT[85]+0x807-0x83A；src src/rsrc/rsrc.c:482-523 fd2_place_spawn_group_and_dump_tmp | 修改 | 原稱 race_id 0xFF 的保留記錄；0xFF 是出場群組，單位是盜賊 (0x60) |
 | 填滿名單的空位 | repo cut_content/_index.md | 改成連結 | 正本是排除清單的 C007 |
@@ -76,7 +76,7 @@ commit：bb02fd8e0
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 勝敗條件 | repo program_info/field.md；ghidra 0x20B72-0x20BF4 fd2_chapter_29_post_action | 改成連結 | 原稱踩格子的旗標、哈諾陣亡戰敗、悠妮不上戰場；旗標由三條龍的掉落物事件設定，單位 1 是悠妮 |
-| 敵人全滅不算勝利，要先操作控制盤 | ghidra 0x20B7C-0x20B93 fd2_chapter_29_post_action；ghidra 0x35D60-0x35E59 fd2_chapter_event_handler_4c__ch29_major_cinematic | 修改 | 原文沒有寫 |
+| 敵人全滅不算勝利，要先操作控制盤 | ghidra 0x20B7C-0x20B93 fd2_chapter_29_post_action；ghidra 0x35D60-0x35E59 fd2_chapter_event_handler_4c__ch29_dragon_spawn_cutscene | 修改 | 原文沒有寫 |
 
 ## L83-84 2:f6c8fe3db2d3
 
@@ -97,7 +97,7 @@ commit：bb02fd8e0
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 三個回合被標記為已行動 | ghidra 0x35D6E-0x35DA4 fd2_chapter_event_handler_4c__ch29_major_cinematic；src src/battle/btl_turn.c:206-209 fd2_mark_char_acted_this_turn | 修改 | 原只稱再過 3 回合 |
+| 三個回合被標記為已行動 | ghidra 0x35D6E-0x35DA4 fd2_chapter_event_handler_4c__ch29_dragon_spawn_cutscene；src src/battle/btl_turn.c:206-209 fd2_mark_char_acted_this_turn | 修改 | 原只稱再過 3 回合 |
 | 行動術可以讓她行動 | ghidra 0x22C04 fd2_execute_reactivate_spell_id_25；src src/spell/spelleff.c:1016-1057 fd2_execute_reactivate_spell_id_25 | 修改 | 原文沒有寫 |
 
 ## L89-90 2:ec08f0bf3abc
@@ -106,7 +106,7 @@ commit：bb02fd8e0
 | --- | --- | --- | --- |
 | HP 2400、2400、3600 | ghidra 0x61C61-0x61C74, 0x61D47-0x61D50；src src/battle/btl_init.c:180-192 fd2_init_runtime_char_for_battle；data FDFIELD.DAT[85]+0x83-0xD0 | 修改 | 原文沒有寫；每級 80、80、120，等級 30 |
 | 不移動、攻擊距離 1～3、會的法術 | ghidra 0x61C61-0x61C74, 0x61D47-0x61D50；ghidra 0x60BEE-0x60C04, 0x60C33-0x60C60 data_fd2_battle_item_effect_table；data FDFIELD.DAT[85]+0x90-0x93；data FDFIELD.DAT[85]+0xAA-0xAD；data FDFIELD.DAT[85]+0xC4-0xC7 | 修改 | 原文沒有寫；武器是火燄、黑暗波、冰燄 |
-| 每回合只有一條能行動，可能選到倒下的 | ghidra 0x35EE6-0x35F59 fd2_chapter_event_handler_4f__ch29_dyn_turn_event | 修改 | 原把 0x4F 只寫成「動態啟動候選」 |
+| 每回合只有一條能行動，可能選到倒下的 | ghidra 0x35EE6-0x35F59 fd2_chapter_event_handler_4f__ch29_dragon_random_act | 修改 | 原把 0x4F 只寫成「動態啟動候選」 |
 
 ## L91-93 3:1fdd226b35c8
 
@@ -178,7 +178,7 @@ commit：6f5b37f99
 | --- | --- | --- | --- |
 | 第 29 筆，共 16 頁 | data FDTXT.DAT[29]+0x00-0x1F | 保留 |  |
 | 第 0、1 頁 | ghidra 0x35CDF, 0x35D1F fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger；ghidra 0x35CBB-0x35CC0 | 修改 | 原籠統寫第 0～6 頁由回合事件與踩格函式引用 |
-| 第 2～6 頁 | ghidra 0x35DBC, 0x35E3A-0x35E53 fd2_chapter_event_handler_4c__ch29_major_cinematic | 修改 | 同上 |
+| 第 2～6 頁 | ghidra 0x35DBC, 0x35E3A-0x35E53 fd2_chapter_event_handler_4c__ch29_dragon_spawn_cutscene | 修改 | 同上 |
 | 第 7、8 頁 | ghidra 0x33E00, 0x33E35 fd2_chapter_29_init | 保留 |  |
 | 第 9 頁在悠妮陣亡時顯示 | ghidra 0x20BB5-0x20BE2 fd2_chapter_29_post_action | 修改 | 一處寫哈諾死亡、一處寫悠妮死亡；單位 1 是悠妮 |
 | 第 10～15 頁 | ghidra 0x254AE, 0x254F3, 0x25554, 0x255BD, 0x25626, 0x256CF fd2_chapter_29_end | 保留 |  |
@@ -198,9 +198,9 @@ commit：6f5b37f99
 | --- | --- | --- | --- |
 | 事件 0x48 | ghidra 0x35BF2-0x35C10 fd2_chapter_event_handler_48__ch29_spawn_cutscene；ghidra 0x51CB1 data_fd2_chapter_event_handler_table | 修改 | 原稱踩格子後改寫回合事件 |
 | 事件 0x4B | ghidra 0x35C79-0x35D5F fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger；data FDFIELD.DAT[85]+0x35-0x36 | 修改 | 原沒有列出這個事件 |
-| 事件 0x4A | ghidra 0x35C32-0x35C74 fd2_chapter_event_handler_4a__ch29_dyn_turn_event；ghidra 0x35992 fd2_chapter_event_handler_40__ch27_mech_defeat_seq；data FDFIELD.DAT[85]+0x03-0x05 | 修改 | 原稱「8-stage 旋轉肖像 cinematic 排程器」 |
-| 事件 0x4C | ghidra 0x35D60-0x35E59 fd2_chapter_event_handler_4c__ch29_major_cinematic；data FDFIELD.DAT[85]+0x06-0x08 | 修改 | 原稱「空魔神 major cinematic」；內容是三條巨龍登場，沒有空魔神 |
-| 事件 0x4F | ghidra 0x35EE6-0x35F59 fd2_chapter_event_handler_4f__ch29_dyn_turn_event；data FDFIELD.DAT[85]+0x09-0x0B | 修改 | 原只寫「動態啟動候選」 |
+| 事件 0x4A | ghidra 0x35C32-0x35C74 fd2_chapter_event_handler_4a__ch29_spawn_cutscene；ghidra 0x35992 fd2_chapter_event_handler_40__ch27_mech_captain_defeat；data FDFIELD.DAT[85]+0x03-0x05 | 修改 | 原稱「8-stage 旋轉肖像 cinematic 排程器」 |
+| 事件 0x4C | ghidra 0x35D60-0x35E59 fd2_chapter_event_handler_4c__ch29_dragon_spawn_cutscene；data FDFIELD.DAT[85]+0x06-0x08 | 修改 | 原稱「空魔神 major cinematic」；內容是三條巨龍登場，沒有空魔神 |
+| 事件 0x4F | ghidra 0x35EE6-0x35F59 fd2_chapter_event_handler_4f__ch29_dragon_random_act；data FDFIELD.DAT[85]+0x09-0x0B | 修改 | 原只寫「動態啟動候選」 |
 | 事件 0x49、0x4D、0x4E | ghidra 0x35C23-0x35C2D fd2_chapter_event_handler_49__ch29_dragon_down_1；ghidra 0x35EBE-0x35ED1 fd2_chapter_event_handler_4d__ch29_dragon_down_2；ghidra 0x35ED2-0x35EE5 fd2_chapter_event_handler_4e__ch29_dragon_down_3；ghidra 0x35AAE；data FDFIELD.DAT[85]+0x99-0x9B；data FDFIELD.DAT[85]+0xB3-0xB5；data FDFIELD.DAT[85]+0xCD-0xCF | 修改 | 原稱是踩格事件，並把狀態的位置 0x12～0x14 當成事件編號 |
 
 ## L182-182 1:3a04f1fb89ed

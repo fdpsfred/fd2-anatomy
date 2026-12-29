@@ -89,12 +89,12 @@ commit：e2bc24fa6
 | 達克塞裝備毒爪、亞齊梅吉裝備黑暗杖 | repo assets/characters.md；run 相關結果 R-04 | 修改 | 新增；原文沒有 |
 | 各章帶事件的敵人與後果 | run 相關結果 R-04：逐章核對出場紀錄的掉落種類與事件函式；data FDFIELD.DAT[85] | 修改 | 新增；原文沒有 |
 | 缺火之眼、光之眼或冰之眼就換不到天空之鑰 | ghidra 0x241D6-0x24224 fd2_chapter_21_end | 修改 | 新增；原文沒有 |
-| 第 6 章：貝克威結尾不走進場；第 9 章：萊汀結尾重新出現、士兵不走進場 | ghidra 0x34823-0x34835 fd2_chapter_event_handler_16__ch6_char_cond；ghidra 0x235C6-0x235D0 fd2_chapter_09_end；run 相關結果 R-18 (a)：第 9 章以未修改的原版確認，第 6 章死於中毒的情形只有推導 | 修改 | 新增；原文沒有 |
+| 第 6 章：貝克威結尾不走進場；第 9 章：萊汀結尾重新出現、士兵不走進場 | ghidra 0x34823-0x34835 fd2_chapter_event_handler_16__ch6_reinforcement；ghidra 0x235C6-0x235D0 fd2_chapter_09_end；run 相關結果 R-18 (a)：第 9 章以未修改的原版確認，第 6 章死於中毒的情形只有推導 | 修改 | 新增；原文沒有 |
 | 搶到寶物的敵人死於中毒，寶物消失；第 11、13、16、19 章 | ghidra 0x13CE2-0x13CEC；ghidra 0x1A941 fd2_tick_status_effects_and_show_messages；run 讀 30 章的出場紀錄：會出場而行為類別是 5 的敵人只在這四章，第 13 章有 10 名 | 修改 | 新增；原文沒有 |
 | 第 30 章少算一個階段時，空魔神不會傳送到中央 | ghidra 0x35F79-0x35F8E fd2_chapter_event_handler_51__ch30_boss_defeat_pump；src src/field/chevt2.c:1483-1513 fd2_chapter_event_handler_52__ch30_major_cinematic；data FDFIELD.DAT[88] | 修改 | 原只寫那一階段的對話與援軍不出現；傳送空魔神的是第 4 階段，只由擊倒事件累加 |
 | 倒下時的話存在掉落欄位，死於中毒就不說；第 15、16、25、26 章的例子 | ghidra 0x1AC26-0x1AC49 fd2_process_battle_drop_entries；ghidra 0x1A941 fd2_tick_status_effects_and_show_messages；data FDFIELD.DAT[43]；data FDFIELD.DAT[46]；data FDFIELD.DAT[73]；data FDFIELD.DAT[76] | 修改 | 新增；原文沒有 |
 | 米亞斯多德裝備黑暗劍；火之眼也是換天空之鑰的道具 | data FDFIELD.DAT[34]；ghidra 0x241D6-0x24224 fd2_chapter_21_end | 修改 | 新增；原文沒有 |
-| 第 30 章：還沒來的魔神都留在上方；再打倒一個魔神階段才繼續，但空魔神一定不會傳送到中央 | ghidra 0x35F79-0x35F8E fd2_chapter_event_handler_51__ch30_boss_defeat_pump；ghidra 0x35FF0-0x36083 fd2_chapter_event_handler_52__ch30_major_cinematic；data FDFIELD.DAT[88]+0x83-0x1D4 | 修改 | 原寫少一段對話與兩名機甲隊長。階段 1～3 才放機甲隊長，階段 4 只有對話與傳送空魔神；四個魔神都要親手打倒才到得了階段 4，所以少掉的一定是空魔神那一階段 |
+| 第 30 章：還沒來的魔神都留在上方；再打倒一個魔神階段才繼續，但空魔神一定不會傳送到中央 | ghidra 0x35F79-0x35F8E fd2_chapter_event_handler_51__ch30_boss_defeat_pump；ghidra 0x35FF0-0x36083 fd2_chapter_event_handler_52__ch30_fiend_warp；data FDFIELD.DAT[88]+0x83-0x1D4 | 修改 | 原寫少一段對話與兩名機甲隊長。階段 1～3 才放機甲隊長，階段 4 只有對話與傳送空魔神；四個魔神都要親手打倒才到得了階段 4，所以少掉的一定是空魔神那一階段 |
 | 第 30 章的空魔神死於中毒時仍然過關 | ghidra 0x20BF5-0x20C6E fd2_chapter_30_post_action；ghidra 0x1A941-0x1A94D fd2_tick_status_effects_and_show_messages | 修改 | 原與第 7、10、23 章寫在同一句，容易與表中的魔神混淆 |
 
 ## L168-183 10:cbb0cf005a29
@@ -136,7 +136,7 @@ commit：8bf4054c8
 | 友軍以法術打倒時只收集對話，道具、金錢與事件都不處理 | ghidra 0x15433 fd2_execute_ai_offensive_spell；ghidra 0x1B68F fd2_collect_dead_char_drops | 修改 | 新增；原文沒有 |
 | 會用攻擊法術的友軍是第 11 章的珊與第 18 章的約拿，兩章都會遇到 | run 讀 30 章的出場紀錄：其他友軍都沒有攻擊法術；ghidra 0x13CE2-0x13CEC；ghidra 0x35091；data FDFIELD.DAT[31]；data FDFIELD.DAT[52] | 修改 | 原寫原版的配置不會遇到；第 11 章的敵人搶到寶物後就有掉落物，約拿在第 3 回合的事件之後會攻擊 |
 | 有這種情形的章；未能以 runtime 確認 | run 讀 30 章的出場紀錄：逐章列出會攻擊或反擊的友軍、帶道具或金錢的敵人與會搶寶物的敵人；run 相關結果 R-04 | 修改 | 新增；原文沒有 |
-| 不在隊伍中的蜜蒂打倒水魔神，冰之眼跟著她消失 | ghidra 0x35039 fd2_chapter_event_handler_29__ch17_eye_gem_drop；ghidra 0x11555-0x1155F fd2_save_runtime_char_to_template；data FDFIELD.DAT[49] | 修改 | 新增；原文沒有 |
+| 不在隊伍中的蜜蒂打倒水魔神，冰之眼跟著她消失 | ghidra 0x35039 fd2_chapter_event_handler_29__ch17_ice_eye_drop；ghidra 0x11555-0x1155F fd2_save_runtime_char_to_template；data FDFIELD.DAT[49] | 修改 | 新增；原文沒有 |
 
 ## L212-216 3:8908f4528633
 
@@ -251,7 +251,7 @@ commit：8bf4054c8
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 三名隊員登場與加入的時間 | ghidra 0x341E6-0x341E8 fd2_chapter_event_handler_00__ch1_dialog_with_state；ghidra 0x35107-0x35109 fd2_chapter_event_handler_2e__ch19_reinforcement；ghidra 0x3528B-0x3528D fd2_chapter_event_handler_32__ch22_sara_recruit；repo assets/characters.md | 修改 | 新增；原文沒有 |
+| 三名隊員登場與加入的時間 | ghidra 0x341E6-0x341E8 fd2_chapter_event_handler_00__ch1_hanno_recruit；ghidra 0x35107-0x35109 fd2_chapter_event_handler_2e__ch19_banarosia_recruit；ghidra 0x3528B-0x3528D fd2_chapter_event_handler_32__ch22_sara_recruit；repo assets/characters.md | 修改 | 新增；原文沒有 |
 | 莎拉在第 5 回合前過關不加入 | run 相關結果 R-14 (e)：未修改的原版 | 修改 | 新增；原文沒有 |
 | 三章的結尾都不檢查也不補 | repo src/field/chend1.c；repo src/field/chend2.c；run 列出 fd2_init_runtime_char_from_base_growth 的全部呼叫，這三人各只有一處 | 修改 | 新增；原文沒有 |
 | 第 22 章結尾固定擺第 0x48 號單位 | ghidra 0x244F3-0x24512 fd2_chapter_22_end；ghidra 0x2342B-0x23458 | 修改 | 新增；原文沒有 |
@@ -275,7 +275,7 @@ commit：2b8caa88b
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 三波的觸發方式，敵方階段觸發就不來 | run 相關結果 R-11 (d)、R-17 (b)：第一波以未修改的原版確認 | 修改 | 新增；原文沒有 |
-| 排在目前這一回合，敵方階段的事件只在開頭檢查 | ghidra 0x359A5-0x359C3 fd2_chapter_event_handler_41__ch28_dyn_turn_event；ghidra 0x35A39-0x35A44；ghidra 0x1A552-0x1A554 | 修改 | 新增；原文沒有 |
+| 排在目前這一回合，敵方階段的事件只在開頭檢查 | ghidra 0x359A5-0x359C3 fd2_chapter_event_handler_41__ch28_arm_turn_event；ghidra 0x35A39-0x35A44；ghidra 0x1A552-0x1A554 | 修改 | 新增；原文沒有 |
 | 三格是步行往西的唯一通道 | run 相關結果 R-17 (b)：以地圖與移動花費逐格計算 | 修改 | 新增；原文沒有 |
 | 第二波由反擊觸發只有 asm 依據 | ghidra 0x35A39-0x35A44；ghidra 0x1A552-0x1A554 | 修改 | 新增；原文沒有 |
 
@@ -287,7 +287,7 @@ commit：8bf4054c8
 | --- | --- | --- | --- |
 | 連續打倒兩個時少一個階段，機甲隊長留在小房間，可能傳送已倒下的魔神 | run 相關結果 R-11 (e)、(f)：未修改的原版 | 修改 | 新增；原文沒有 |
 | 階段數加 1，同一個事件排到下一回合 | ghidra 0x35F79-0x35F8E fd2_chapter_event_handler_51__ch30_boss_defeat_pump | 修改 | 新增；原文沒有 |
-| 只用階段數推算單位編號 | ghidra 0x35FF4-0x3606E fd2_chapter_event_handler_52__ch30_major_cinematic | 修改 | 新增；原文沒有 |
+| 只用階段數推算單位編號 | ghidra 0x35FF4-0x3606E fd2_chapter_event_handler_52__ch30_fiend_warp | 修改 | 新增；原文沒有 |
 | 過關只看空魔神；等待的地方要會飛或用傳送術才過得去 | run 相關結果 R-11 (e)；ghidra 0x11637-0x11714；data FDFIELD.DAT[87] | 修改 | 新增；原文沒有 |
 | 已經倒下的魔神照樣回答「領命」 | src src/field/chevt2.c:1483-1513 fd2_chapter_event_handler_52__ch30_major_cinematic；ghidra 0x12C99-0x12CA0 fd2_find_char_by_id_or_template；data FDTXT.DAT[30] | 修改 | 新增；原文沒有 |
 
@@ -301,7 +301,7 @@ commit：e2bc24fa6
 | 旗標不是 0 就不找空格；第 1 章第 6 回合與第 2、5、7、12、13 章設了旗標 | ghidra 0x10CB7-0x10CC0 fd2_init_runtime_char_for_battle；ghidra 0x10D4E-0x10D5A fd2_init_runtime_char_for_battle | 修改 | 新增；原文沒有 |
 | 各章的出場時間與終點格 | run 相關結果 R-11 (g)：由出場紀錄與走位腳本算出 | 修改 | 新增；原文沒有 |
 | 第 1 章第 3～5 回合與第 25 章沒有設旗標，出場後照固定步數走，不檢查終點 | ghidra 0x13930-0x13988 fd2_cutscene_event_trigger；ghidra 0x10CB7-0x10D4C fd2_init_runtime_char_for_battle；ghidra 0x354A9；data FDFIELD.DAT[0]；data FDFIELD.DAT[1]；data FDFIELD.DAT[72]；data FDFIELD.DAT[73]；run 逐一看過全部會放置單位的事件函式，由出場位置與走位腳本算出終點，再以移動花費算我方走不走得到 | 修改 | 新增；原文沒有 |
-| 第 30 章的魔神傳送到 (22,18)、機甲隊長傳送到 (21,18) 與 (23,18)，不檢查有沒有人；我方都進不去，會飛的與傳送術也一樣 | ghidra 0x22355-0x2235F fd2_animate_warp_teleport_char；src src/field/chevt2.c:1483-1513 fd2_chapter_event_handler_52__ch30_major_cinematic；data FDFIELD.DAT[87]；ghidra 0x35FF0-0x36073 fd2_chapter_event_handler_52__ch30_major_cinematic；ghidra 0x61646 data_fd2_battle_movement_cost_table；ghidra 0x115B6 fd2_wait_for_action_target_input；run 讀地形類別，(21,18)～(23,18) 都是 5，走路與飛行都要 20 點 | 修改 | 原只寫走路的單位走不進去，也沒有提到魔神 |
+| 第 30 章的魔神傳送到 (22,18)、機甲隊長傳送到 (21,18) 與 (23,18)，不檢查有沒有人；我方都進不去，會飛的與傳送術也一樣 | ghidra 0x22355-0x2235F fd2_animate_warp_teleport_char；src src/field/chevt2.c:1483-1513 fd2_chapter_event_handler_52__ch30_major_cinematic；data FDFIELD.DAT[87]；ghidra 0x35FF0-0x36073 fd2_chapter_event_handler_52__ch30_fiend_warp；ghidra 0x61646 data_fd2_battle_movement_cost_table；ghidra 0x115B6 fd2_wait_for_action_target_input；run 讀地形類別，(21,18)～(23,18) 都是 5，走路與飛行都要 20 點 | 修改 | 原只寫走路的單位走不進去，也沒有提到魔神 |
 | 只實測第 2 章 | run 相關結果 R-11 (g) | 修改 | 新增；原文沒有 |
 | (14,47) 是第 9 名隊員的出場位置 | data FDFIELD.DAT[74]+0x1D6-0x1DB；data FDFIELD.DAT[73] | 修改 | 新增；原文沒有 |
 
@@ -381,7 +381,7 @@ commit：8bf4054c8
 | 先執行友軍階段的事件與中毒結算，才檢查結束碼 | ghidra 0x1A4C5-0x1A4E0 fd2_run_full_turn_cycle | 修改 | 新增；原文沒有 |
 | 中毒結算後重新判定勝負 | ghidra 0x1A941-0x1A954 fd2_tick_status_effects_and_show_messages | 修改 | 新增；原文沒有 |
 | 友軍階段事件放出敵人的只有第 2 章的 0x06 與第 4 章的 0x0B | data FDFIELD.DAT[4]；data FDFIELD.DAT[10]；run 讀 30 章的回合事件表，友軍階段的事件共 12 項，逐一看過事件函式與它放置的出場群組的陣營 | 修改 | 新增；原文沒有 |
-| 第 1、19 章的人仍會登場加入 | data FDFIELD.DAT[1]；data FDFIELD.DAT[55]；ghidra 0x341E6-0x341E8 fd2_chapter_event_handler_00__ch1_dialog_with_state；ghidra 0x35107-0x35109 fd2_chapter_event_handler_2e__ch19_reinforcement | 修改 | 新增；原文沒有 |
+| 第 1、19 章的人仍會登場加入 | data FDFIELD.DAT[1]；data FDFIELD.DAT[55]；ghidra 0x341E6-0x341E8 fd2_chapter_event_handler_00__ch1_hanno_recruit；ghidra 0x35107-0x35109 fd2_chapter_event_handler_2e__ch19_banarosia_recruit | 修改 | 新增；原文沒有 |
 | 五章的友軍死於中毒會使過關變成戰敗 | src src/field/chpost.c:60-70 fd2_chapter_10_post_action；src src/field/chpost.c:91-101 fd2_chapter_12_post_action；src src/field/chpost.c:129-161 fd2_chapter_13_post_action；src src/field/chpost.c:178-187 fd2_chapter_15_post_action；src src/field/chpost.c:206-215 fd2_chapter_16_post_action；run 讀 30 章的出場紀錄：這五章都有裝備黑暗劍、黑暗弓或會毒擊術的敵人 | 修改 | 新增；原文沒有 |
 
 ## L518-525 5:bfa6897d0a9a
@@ -441,7 +441,7 @@ commit：8bf4054c8
 | 第 6 章貝克威、第 9 章士兵停在出場的位置 | run 相關結果 R-18 (a)：未修改的原版，第 6 章兩次（含對照）、第 9 章兩次 | 修改 | 新增；原文沒有 |
 | 五章的條件 | data FDFIELD.DAT[4]；data FDFIELD.DAT[16]；data FDFIELD.DAT[25]；data FDFIELD.DAT[49]；data FDFIELD.DAT[73]；run 依我方欄位數與各出場群組的筆數算出編號，與腳本 0x0E、0x10、0x1B、0x24、0x33、0x34、0x4B 指定的編號對照 | 修改 | 新增；原文沒有 |
 | 編號依放上戰場的先後 | ghidra 0x10C69-0x10C7F fd2_init_runtime_char_for_battle；ghidra 0x10B4E fd2_place_spawn_group_and_dump_tmp | 修改 | 新增；原文沒有 |
-| 第 6 章多出 13 名援軍，腳本仍移動第 0x22 號 | ghidra 0x34823-0x34837 fd2_chapter_event_handler_16__ch6_char_cond；ghidra 0x232AA-0x232C2 fd2_chapter_06_end；run 相關結果 R-18 (a) | 修改 | 新增；原文沒有 |
+| 第 6 章多出 13 名援軍，腳本仍移動第 0x22 號 | ghidra 0x34823-0x34837 fd2_chapter_event_handler_16__ch6_reinforcement；ghidra 0x232AA-0x232C2 fd2_chapter_06_end；run 相關結果 R-18 (a) | 修改 | 新增；原文沒有 |
 | 其他四章播放腳本的位置 | ghidra 0x22FF0-0x22FF2 fd2_chapter_02_end；ghidra 0x23099-0x2309B fd2_chapter_02_end；ghidra 0x235EA-0x235EC fd2_chapter_09_end；ghidra 0x23BE6-0x23C5F fd2_chapter_17_end；ghidra 0x24E39-0x24E3B fd2_chapter_25_end | 修改 | 新增；原文沒有 |
 | 播放時不檢查編號 | ghidra 0x137CE-0x137E6 fd2_cutscene_event_trigger；ghidra 0x13882-0x138A2 fd2_cutscene_event_trigger | 修改 | 新增；原文沒有 |
 | 不影響對話、加入與資料 | run 相關結果 R-18 (a) | 修改 | 新增；原文沒有 |
@@ -626,12 +626,12 @@ commit：e2bc24fa6
 | --- | --- | --- | --- |
 | 各章說話的人與時機 | data FDFIELD.DAT[1]；data FDFIELD.DAT[16]；data FDFIELD.DAT[28]；data FDFIELD.DAT[40]；data FDFIELD.DAT[43]；data FDFIELD.DAT[64]；data FDFIELD.DAT[73]；data FDTXT.DAT[1]；data FDTXT.DAT[6]；data FDTXT.DAT[10]；data FDTXT.DAT[14]；data FDTXT.DAT[15]；data FDTXT.DAT[22]；data FDTXT.DAT[25]；run 逐一看過全部事件函式顯示的對話與它的說話者，再以移動花費計算事件之前走不走得到 | 修改 | 新增；原文沒有 |
 | 顯示對話時不檢查死活；以角色編號找人時先找活著的，找不到就用倒下的 | ghidra 0x12C6D-0x12CB9 fd2_find_char_by_id_or_template；src src/field/chevt1.c:889-895 fd2_chapter_event_handler_14__ch6_dialog；src src/field/chevt1.c:368-375 fd2_chapter_event_handler_04__ch1_hawat_berserk | 修改 | 新增；原文沒有 |
-| 火龍倒下後還會攻擊索爾 | ghidra 0x353F3-0x35470 fd2_chapter_event_handler_37__ch25_first_time；data FDFIELD.DAT[73] | 修改 | 新增；原文沒有 |
+| 火龍倒下後還會攻擊索爾 | ghidra 0x353F3-0x35470 fd2_chapter_event_handler_37__ch25_flame_dragon_sword_drop；data FDFIELD.DAT[73] | 修改 | 新增；原文沒有 |
 | 隊員倒下也一樣；第 1、2、3、15 章的例子 | data FDTXT.DAT[1]；data FDTXT.DAT[2]；data FDTXT.DAT[3]；data FDTXT.DAT[15]；ghidra 0x12C6D-0x12CB9 fd2_find_char_by_id_or_template | 修改 | 這幾頁以角色編號指定亞雷斯、希莉亞、米亞斯多德與珊；原寫第 10 章最容易遇到 |
 | 第 2 章的兩名村民是單位 8 與 7，HP 36 與 42，事件前就在場 | src src/field/chevt1.c:399-420 fd2_chapter_event_handler_06__ch2_reinforcement；data FDFIELD.DAT[4]；repo rebuild_info/records/dialog_speakers/entry_02.tsv | 修改 | 原表漏列 |
 | 第 5 章的卡特那與獸人 | src src/field/chevt1.c:655-663 fd2_chapter_event_handler_0e__ch5_dialog_with_state；src src/field/chevt1.c:698-713 fd2_chapter_event_handler_0f__ch5_dialog_with_state；src src/field/chevt1.c:774-784 fd2_chapter_event_handler_11__ch5_dialog_with_state；data FDTXT.DAT[5] | 修改 | 原表漏列；三頁都以角色編號指定說話者，獸人有一個還活著就由活著的說 |
 | 第 14 章第一句是單位 0x20，三名隊長是 0x10～0x12 | repo rebuild_info/records/dialog_speakers/entry_14.tsv；data FDFIELD.DAT[40]；data FDFIELD.DAT[41] | 修改 | 原只寫獸人隊長 |
-| 第 15 章第 0xA 頁責備運寶隊的是單位 0x1E，在 (31,12) | repo rebuild_info/records/dialog_speakers/entry_15.tsv；ghidra 0x34F42-0x34F6F fd2_chapter_event_handler_26__ch15_dialog；data FDFIELD.DAT[43]；data FDFIELD.DAT[44] | 修改 | 原表漏列 |
+| 第 15 章第 0xA 頁責備運寶隊的是單位 0x1E，在 (31,12) | repo rebuild_info/records/dialog_speakers/entry_15.tsv；ghidra 0x34F42-0x34F6F fd2_chapter_event_handler_26__ch15_reinforcement；data FDFIELD.DAT[43]；data FDFIELD.DAT[44] | 修改 | 原表漏列 |
 | 第 21 章的瑪爾由事件 0x2F 第 3 頁說話，不檢查 | src src/field/chevt2.c:28-55 fd2_chapter_event_handler_2f__ch21_turn_gated；data FDTXT.DAT[21] | 修改 | 原表漏列 |
 | 卡特那正常遊玩來不及打倒；有風精之羽時第 4 回合才剛好打得到 | data FDFIELD.DAT[12]；data FDFIELD.DAT[13]；data FDFIELD.DAT[14]；repo chapters/chapter_04.md；infer 沒有實測：以移動花費計算，亞雷斯開場站在 (13,20)，到她兩格內要 32 點，四回合走 28 點，移動力 8 才剛好 32 點。第 3 回合敵方階段之前只有三次行動，要移動力 11。友軍士兵移動力 4，騎兵在這個事件才出場，都更到不了 | 修改 | 一次攻擊要打掉 240，只有高等級又連打才可能 |
 | 瑪爾正常遊玩來不及打倒 | data FDFIELD.DAT[60]；data FDFIELD.DAT[61]；infer 沒有實測：以移動花費計算，隊員到她兩格內最少要 29 點（會飛的也一樣），五格內 26 點，六格內 25 點，八格內 23 點，事件之前只有兩次行動，她的 HP 是 1440 | 修改 | 新增；原文沒有 |

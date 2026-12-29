@@ -5,7 +5,7 @@
 ## 共用的判斷
 
 - **函式的範圍**：`program.py` 從 Ghidra 取得的只有進入點與大小；本體不連續的函式（`fd2_check_battle_end_condition` 0x205BE 與 0x2067D、`fd2_load_and_fade_in_cinematic_image` 0x1F81E 與 0x1F503）沿流程找出其他段，總和要等於 Ghidra 的大小。
-- **流程**：跳躍會跨函式；結尾沒有 `RET` 或 `JMP` 的函式直接執行到位址相鄰的下一個函式（例如 `fd2_chapter_event_handler_20__ch10_dialog` 0x34BE2）。
+- **流程**：跳躍會跨函式；結尾沒有 `RET` 或 `JMP` 的函式直接執行到位址相鄰的下一個函式（例如 `fd2_chapter_event_handler_20__ch10_ally_spawn` 0x34BE2）。
 - **呼叫引數**：從每個 `CALL` 往回找第 k 個 `PUSH`，走遍所有會到達它的路徑（編譯器會讓不同分支、不同函式共用同一個 `CALL`）。
 - **走得到的函式**：從執行檔進入點與 `main` 開始，沿呼叫、上述流程與函式指標走。`data_fd2_chapter_event_handler_table` 只有會被章節資料觸發的列才算指標。
 - **地圖**：`FDFIELD.DAT` 每 3 條是一張地圖，地圖 n 從第 3n 條開始。n 從 0 起算，等於程式的章節 id，所以第 1～30 章的戰場是地圖 0x00～0x1D；0x1E 是結局，0x20 與 0x1F 是序章的兩個場景（`fd2_chapter_01_init` 0x32326、0x3252E），這三張只演過場，不跑回合、踩踏與寶箱。

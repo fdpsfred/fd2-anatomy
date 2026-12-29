@@ -1,4 +1,4 @@
-# fd2_chapter_event_handler_00__ch1_dialog_with_state
+# fd2_chapter_event_handler_00__ch1_hanno_recruit
 
 判斷者：agent
 

@@ -20,7 +20,7 @@ commit：01780eb35
 | 21 個單位，視窗原點 (10, 13) | run 讀原版 CH02 待命快照的單位陣列：21 個，視窗原點 (10, 13) | 保留 | |
 | 收集範圍是 x 9～23、y 12～22 | ghidra 0x1DBB0-0x1DBE5 fd2_play_death_animation_and_mark_dead；ghidra 0x51A87 data_fd2_battle_view_window_width_tiles；ghidra 0x51A8B data_fd2_battle_view_window_height_tiles | 保留 | x 由原點減 1 到原點加 13，y 由原點減 1 到原點加 8 再加 1 |
 | 把第 n 號以後的單位 HP 設成 0，再呼叫本函式 | ghidra 0x35BC5-0x35BEB fd2_kill_runtime_chars_from_index_to_end | 保留 | |
-| 遊戲中由哪些事件呼叫 | ghidra 0x35354 fd2_chapter_event_handler_35__ch23_mech_boss_defeat；ghidra 0x3598A fd2_chapter_event_handler_40__ch27_mech_defeat_seq；ghidra 0x35BA9 fd2_chapter_event_handler_47__ch28_mech_defeat_seq；ghidra 0x360BB fd2_chapter_event_handler_53__ch30_final_boss_defeat；ghidra 0x254C0 fd2_chapter_29_end | 修改 | 原來只寫「遊戲中劇情事件的呼叫者」，補上位址與是哪幾章；第 30 章的事件跳到 0x35354 共用結尾 |
+| 遊戲中由哪些事件呼叫 | ghidra 0x35354 fd2_chapter_event_handler_35__ch23_mech_captain_defeat；ghidra 0x3598A fd2_chapter_event_handler_40__ch27_mech_captain_defeat；ghidra 0x35BA9 fd2_chapter_event_handler_47__ch28_mech_captain_defeat；ghidra 0x360BB fd2_chapter_event_handler_53__ch30_final_boss_defeat；ghidra 0x254C0 fd2_chapter_29_end | 修改 | 原來只寫「遊戲中劇情事件的呼叫者」，補上位址與是哪幾章；第 30 章的事件跳到 0x35354 共用結尾 |
 | 由後往前呼叫，每次倒下的是還沒標記死亡的單位 | run 以 Unicorn 對原版 CH02 待命快照逐次執行規格的八個驅動呼叫：每次新標記死亡的依序是無、17～20、14～16、11～13、10、7～9、4～6、0～3 號 | 保留 | |
 
 ## L7-16 10:939f4ed133f5

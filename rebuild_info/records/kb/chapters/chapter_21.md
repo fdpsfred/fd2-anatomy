@@ -25,7 +25,7 @@ commit：224c9c790
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 第 61 筆，共 80 筆出場紀錄 | data FDFIELD.DAT[61]+0x02；data FDFIELD.DAT[61]+0x83-0x8A2 | 修改 | 原稱「75 個會生成的 spawn 記錄」 |
-| 群組 0 在載入時放置，群組 1～4 由事件 0x2F 在第 2、4、6、8 回合放置，在四個角落 | src src/rsrc/rsrc.c:335-453 fd2_load_chapter_battle_data；ghidra 0x3511C-0x3512B fd2_chapter_event_handler_2f__ch21_turn_gated；data FDFIELD.DAT[61]+0x03-0x11；data FDFIELD.DAT[62]+0x164-0x1C3 | 保留 |  |
+| 群組 0 在載入時放置，群組 1～4 由事件 0x2F 在第 2、4、6、8 回合放置，在四個角落 | src src/rsrc/rsrc.c:335-453 fd2_load_chapter_battle_data；ghidra 0x3511C-0x3512B fd2_chapter_event_handler_2f__ch21_reinforcement；data FDFIELD.DAT[61]+0x03-0x11；data FDFIELD.DAT[62]+0x164-0x1C3 | 保留 |  |
 | 紀錄 75～79 是盜賊，群組 0xFF，不會出場 | data FDFIELD.DAT[61]+0x821-0x8A2；src src/rsrc/rsrc.c:482-523 fd2_place_spawn_group_and_dump_tmp | 修改 | 原稱 0xFF 是 race_id，並稱「保留記錄」；它是 +0x15 的出場群組 |
 | 只是填滿名單的空位 | repo cut_content/_index.md | 改成連結 | 正本是排除清單的 C023 |
 | AI 類別 0、2、3 的意義 | repo program_info/battle.md；src src/battle/btl_ai.c:653-806 fd2_enemy_turn_action_dispatcher | 改成連結 | 原寫成 default_attacker／aggressive_physical／targeted_approach，名稱與意義都不對 |
@@ -110,7 +110,7 @@ commit：b37af15ac
 | --- | --- | --- | --- |
 | FDTXT.DAT 第 21 筆，共 11 頁 | data FDTXT.DAT[21]+0x00-0x15 | 保留 |  |
 | 開場與結尾顯示的頁 | ghidra 0x33464 fd2_chapter_12_init；ghidra 0x2417A, 0x24243, 0x2427E, 0x242B9, 0x242E5, 0x24300 fd2_chapter_21_end | 保留 |  |
-| 第 3 頁由事件 0x2F 在第 2 回合顯示 | ghidra 0x35195-0x351BD fd2_chapter_event_handler_2f__ch21_turn_gated | 修改 | 原表漏了這一頁 |
+| 第 3 頁由事件 0x2F 在第 2 回合顯示 | ghidra 0x35195-0x351BD fd2_chapter_event_handler_2f__ch21_reinforcement | 修改 | 原表漏了這一頁 |
 | 第 1、2、4 頁在三人被打倒時由掉落物直接顯示，中毒致死不顯示 | data FDFIELD.DAT[61]+0x99-0x9B；data FDFIELD.DAT[61]+0xB3-0xB5；data FDFIELD.DAT[61]+0x19D-0x19F；ghidra 0x1AC26-0x1AC49 fd2_process_battle_drop_entries；ghidra 0x1A941 fd2_tick_status_effects_and_show_messages | 修改 | 原表漏了這三頁 |
 
 ## L190-196 6:51e2cf6e9ad3
@@ -119,7 +119,7 @@ commit：b37af15ac
 | --- | --- | --- | --- |
 | 只有五個回合事件 | data FDFIELD.DAT[61]+0x03-0x82；run 自寫腳本解出 80 筆出場紀錄，沒有事件類的掉落物 | 修改 | 原稱「5/16 active turn-event hooks」，沒有寫其他三種事件都沒有 |
 | 觸發的方式 | repo program_info/field.md | 改成連結 | 原以 enemy_turn_intro 稱呼觸發時機 |
-| 事件 0x2F 的內容，魔鬼當回合就行動 | ghidra 0x3511C-0x351BD fd2_chapter_event_handler_2f__ch21_turn_gated；ghidra 0x1A554-0x1A58F fd2_run_full_turn_cycle | 修改 | 原只寫 4 角魔鬼 spawn，漏了畫面移動與第 3 頁 |
+| 事件 0x2F 的內容，魔鬼當回合就行動 | ghidra 0x3511C-0x351BD fd2_chapter_event_handler_2f__ch21_reinforcement；ghidra 0x1A554-0x1A58F fd2_run_full_turn_cycle | 修改 | 原只寫 4 角魔鬼 spawn，漏了畫面移動與第 3 頁 |
 | 事件 0x30 的內容 | ghidra 0x351D0-0x351E4 fd2_chapter_event_handler_30__ch21_ai_ctrl；ghidra 0x341B6-0x341D6 fd2_set_combat_aux_block_byte_d_low4_for_char_range | 修改 | 原只寫 ai_setup |
 
 ## L200-669 449:c018dfbeff9b

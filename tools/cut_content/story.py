@@ -21,11 +21,11 @@ PLACERS = {"fd2_place_spawn_group_and_dump_tmp": 0, "fd2_animate_party_addition_
 # A group number that is computed: handler, instruction that shows how, groups for the turns it runs on.
 # None as the turn list means the handler counts by itself.
 COMPUTED_GROUPS = {
-    "fd2_chapter_event_handler_1b__ch8_cinematic": (r"push .*battle_turn_counter", lambda t: {t}),
-    "fd2_chapter_event_handler_36__ch24_cinematic": (r"push .*battle_turn_counter", lambda t: {t}),
-    "fd2_chapter_event_handler_39__ch26_cinematic": (r"push .*battle_turn_counter", lambda t: {t}),
-    "fd2_chapter_event_handler_2f__ch21_turn_gated": (r"sar eax, 1", lambda t: {t // 2}),
-    "fd2_chapter_event_handler_31__ch22_turn_gated": (r"sar eax, 1", lambda t: {t // 2}),
+    "fd2_chapter_event_handler_1b__ch8_reinforcement": (r"push .*battle_turn_counter", lambda t: {t}),
+    "fd2_chapter_event_handler_36__ch24_reinforcement": (r"push .*battle_turn_counter", lambda t: {t}),
+    "fd2_chapter_event_handler_39__ch26_reinforcement": (r"push .*battle_turn_counter", lambda t: {t}),
+    "fd2_chapter_event_handler_2f__ch21_reinforcement": (r"sar eax, 1", lambda t: {t // 2}),
+    "fd2_chapter_event_handler_31__ch22_reinforcement": (r"sar eax, 1", lambda t: {t // 2}),
     "fd2_chapter_event_handler_34__ch23_spawn_cutscene":
         (r"sub al, 0xe", lambda t: {(t - 0x0E) * 2 & 0xFF, ((t - 0x0E) * 2 & 0xFF) + 1}),
 }
@@ -34,10 +34,10 @@ COMPUTED_GROUPS = {
 COUNTED_GROUPS = {
     "fd2_chapter_event_handler_1f__ch9_reinforcement":
         ("fd2_chapter_event_handler_1e__ch9_laiten_defeat", r"mov byte ptr \[eax \+ 0x10\], 2", None, {2, 3}),
-    "fd2_chapter_event_handler_4a__ch29_dyn_turn_event":
+    "fd2_chapter_event_handler_4a__ch29_spawn_cutscene":
         ("fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger", r"mov byte ptr \[eax \+ 0x10\], 4",
          r"cmp .*, 7$", {4, 5, 6, 7}),
-    "fd2_chapter_event_handler_52__ch30_major_cinematic":
+    "fd2_chapter_event_handler_52__ch30_fiend_warp":
         ("fd2_chapter_event_handler_51__ch30_boss_defeat_pump", r"inc byte ptr \[eax \+ 0x10\]",
          r"cmp .*, 4$", {1, 2, 3}),
 }

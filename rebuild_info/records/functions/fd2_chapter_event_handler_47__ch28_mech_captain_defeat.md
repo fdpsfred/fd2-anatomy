@@ -1,4 +1,4 @@
-# fd2_chapter_event_handler_47__ch28_mech_defeat_seq
+# fd2_chapter_event_handler_47__ch28_mech_captain_defeat
 
 判斷者：agent
 

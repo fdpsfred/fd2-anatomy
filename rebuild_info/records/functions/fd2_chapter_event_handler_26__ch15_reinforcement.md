@@ -1,4 +1,4 @@
-# fd2_chapter_event_handler_26__ch15_dialog
+# fd2_chapter_event_handler_26__ch15_reinforcement
 
 判斷者：agent
 

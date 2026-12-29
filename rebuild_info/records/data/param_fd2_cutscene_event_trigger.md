@@ -32,7 +32,7 @@
 
 ## 後續事項
 
-followups.tsv 沒有任何一則。已 commit 的其他設計紀錄的「交出的事項」中，指名本單位的只有 `base_work_area_geometry`：它把 I:00034707:0（0x34707 `PUSH 0x18`，`fd2_chapter_event_handler_11__ch5_dialog_with_state`）退回本單位。結論：0x34707 的 0x18 緊接 0x34709 `CALL 0x1366A`，是過場事件編號 0x18，不是幾何值，已列在本單位候選並由「## 決定」0x18 那一組認領（保留字面 `0x18`）。`object2_00053a81` 交給逐函式改寫的 `fd2_cutscene_event_trigger` 標頭「淡入」說法（0x138DA）與參數無關，不屬於本單位。
+followups.tsv 沒有任何一則。已 commit 的其他設計紀錄的「交出的事項」中，指名本單位的只有 `base_work_area_geometry`：它把 I:00034707:0（0x34707 `PUSH 0x18`，`fd2_chapter_event_handler_11__ch5_orc_flee`）退回本單位。結論：0x34707 的 0x18 緊接 0x34709 `CALL 0x1366A`，是過場事件編號 0x18，不是幾何值，已列在本單位候選並由「## 決定」0x18 那一組認領（保留字面 `0x18`）。`object2_00053a81` 交給逐函式改寫的 `fd2_cutscene_event_trigger` 標頭「淡入」說法（0x138DA）與參數無關，不屬於本單位。
 
 ## 重大翻案
 

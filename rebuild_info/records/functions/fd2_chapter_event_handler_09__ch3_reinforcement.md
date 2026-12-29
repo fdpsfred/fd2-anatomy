@@ -1,4 +1,4 @@
-# fd2_chapter_event_handler_09__ch3_char_cond
+# fd2_chapter_event_handler_09__ch3_reinforcement
 
 判斷者：agent
 

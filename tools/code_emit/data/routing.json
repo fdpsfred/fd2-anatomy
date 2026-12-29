@@ -3741,7 +3741,7 @@
     "reviewed": true
   },
   "000341db": {
-    "name": "fd2_chapter_event_handler_00__ch1_dialog_with_state",
+    "name": "fd2_chapter_event_handler_00__ch1_hanno_recruit",
     "target": "field/chevt1.c",
     "phase": 7,
     "done": true,
@@ -3749,7 +3749,7 @@
     "reviewed": true
   },
   "000342b5": {
-    "name": "fd2_chapter_event_handler_01__ch1_dialog_with_state",
+    "name": "fd2_chapter_event_handler_01__ch1_reinforcement",
     "target": "field/chevt1.c",
     "phase": 7,
     "done": true,
@@ -3757,7 +3757,7 @@
     "reviewed": true
   },
   "0003431d": {
-    "name": "fd2_chapter_event_handler_02__ch1_dialog_with_state",
+    "name": "fd2_chapter_event_handler_02__ch1_reinforcement",
     "target": "field/chevt1.c",
     "phase": 7,
     "done": true,
@@ -3765,7 +3765,7 @@
     "reviewed": true
   },
   "00034377": {
-    "name": "fd2_chapter_event_handler_03__ch1_dialog_with_state",
+    "name": "fd2_chapter_event_handler_03__ch1_reinforcement",
     "target": "field/chevt1.c",
     "phase": 7,
     "done": true,
@@ -3789,7 +3789,7 @@
     "reviewed": true
   },
   "000344c2": {
-    "name": "fd2_chapter_event_handler_09__ch3_char_cond",
+    "name": "fd2_chapter_event_handler_09__ch3_reinforcement",
     "target": "field/chevt1.c",
     "phase": 7,
     "done": true,
@@ -3805,7 +3805,7 @@
     "reviewed": true
   },
   "00034565": {
-    "name": "fd2_chapter_event_handler_0b__ch4_dialog",
+    "name": "fd2_chapter_event_handler_0b__ch4_reinforcement",
     "target": "field/chevt1.c",
     "phase": 7,
     "done": true,
@@ -3821,7 +3821,7 @@
     "reviewed": true
   },
   "000345ea": {
-    "name": "fd2_chapter_event_handler_0e__ch5_dialog_with_state",
+    "name": "fd2_chapter_event_handler_0e__ch5_ai_ctrl",
     "target": "field/chevt1.c",
     "phase": 7,
     "done": true,
@@ -3829,7 +3829,7 @@
     "reviewed": true
   },
   "0003462e": {
-    "name": "fd2_chapter_event_handler_0f__ch5_dialog_with_state",
+    "name": "fd2_chapter_event_handler_0f__ch5_reinforcement_ai_ctrl",
     "target": "field/chevt1.c",
     "phase": 7,
     "done": true,
@@ -3837,7 +3837,7 @@
     "reviewed": true
   },
   "00034696": {
-    "name": "fd2_chapter_event_handler_10__ch5_dialog",
+    "name": "fd2_chapter_event_handler_10__ch5_reinforcement",
     "target": "field/chevt1.c",
     "phase": 7,
     "done": true,
@@ -3845,7 +3845,7 @@
     "reviewed": true
   },
   "000346c8": {
-    "name": "fd2_chapter_event_handler_11__ch5_dialog_with_state",
+    "name": "fd2_chapter_event_handler_11__ch5_orc_flee",
     "target": "field/chevt1.c",
     "phase": 7,
     "done": true,
@@ -3869,7 +3869,7 @@
     "reviewed": true
   },
   "000347d9": {
-    "name": "fd2_chapter_event_handler_15__ch6_char_cond",
+    "name": "fd2_chapter_event_handler_15__ch6_dialog",
     "target": "field/chevt1.c",
     "phase": 7,
     "done": true,
@@ -3877,7 +3877,7 @@
     "reviewed": true
   },
   "00034819": {
-    "name": "fd2_chapter_event_handler_16__ch6_char_cond",
+    "name": "fd2_chapter_event_handler_16__ch6_reinforcement",
     "target": "field/chevt1.c",
     "phase": 7,
     "done": true,
@@ -3909,7 +3909,7 @@
     "reviewed": true
   },
   "00034924": {
-    "name": "fd2_chapter_event_handler_19__ch7_first_time",
+    "name": "fd2_chapter_event_handler_19__ch7_spawn_cutscene",
     "target": "field/chevt1.c",
     "phase": 7,
     "done": true,
@@ -3917,7 +3917,7 @@
     "reviewed": true
   },
   "0003499b": {
-    "name": "fd2_chapter_event_handler_1a__ch7_char_cond",
+    "name": "fd2_chapter_event_handler_1a__ch7_ai_ctrl",
     "target": "field/chevt1.c",
     "phase": 7,
     "done": true,
@@ -3925,7 +3925,7 @@
     "reviewed": true
   },
   "000349d9": {
-    "name": "fd2_chapter_event_handler_1b__ch8_cinematic",
+    "name": "fd2_chapter_event_handler_1b__ch8_reinforcement",
     "target": "field/chevt1.c",
     "phase": 7,
     "done": true,
@@ -3965,7 +3965,7 @@
     "reviewed": true
   },
   "00034be2": {
-    "name": "fd2_chapter_event_handler_20__ch10_dialog",
+    "name": "fd2_chapter_event_handler_20__ch10_ally_spawn",
     "target": "field/chevt1.c",
     "phase": 7,
     "done": true,
@@ -3981,7 +3981,7 @@
     "reviewed": true
   },
   "00034c1e": {
-    "name": "fd2_chapter_event_handler_21__ch10_dialog_with_state",
+    "name": "fd2_chapter_event_handler_21__ch10_ai_ctrl",
     "target": "field/chevt1.c",
     "phase": 7,
     "done": true,
@@ -3997,7 +3997,7 @@
     "reviewed": true
   },
   "00034c76": {
-    "name": "fd2_chapter_event_handler_23__ch12_cinematic",
+    "name": "fd2_chapter_event_handler_23__ch12_reinforcement",
     "target": "field/chevt1.c",
     "phase": 7,
     "done": true,
@@ -4021,7 +4021,7 @@
     "reviewed": true
   },
   "00034d68": {
-    "name": "fd2_chapter_event_handler_05__ch13_thunk",
+    "name": "fd2_chapter_event_handler_05__ch13_reinforcement",
     "target": "field/chevt1.c",
     "phase": 7,
     "done": true,
@@ -4029,7 +4029,7 @@
     "reviewed": true
   },
   "00034d72": {
-    "name": "fd2_chapter_event_handler_07__ch13_dialog_with_state",
+    "name": "fd2_chapter_event_handler_07__ch13_reinforcement",
     "target": "field/chevt1.c",
     "phase": 7,
     "done": true,
@@ -4037,7 +4037,7 @@
     "reviewed": true
   },
   "00034dcd": {
-    "name": "fd2_chapter_event_handler_08__ch13_first_time",
+    "name": "fd2_chapter_event_handler_08__ch13_hero_badge_pickup",
     "target": "field/chevt1.c",
     "phase": 7,
     "done": true,
@@ -4045,7 +4045,7 @@
     "reviewed": true
   },
   "00034e3b": {
-    "name": "fd2_chapter_event_handler_0a__ch14_first_time",
+    "name": "fd2_chapter_event_handler_0a__ch14_ai_ctrl",
     "target": "field/chevt1.c",
     "phase": 7,
     "done": true,
@@ -4053,7 +4053,7 @@
     "reviewed": true
   },
   "00034e90": {
-    "name": "fd2_chapter_event_handler_0d__ch15_dialog_with_state",
+    "name": "fd2_chapter_event_handler_0d__ch15_ai_ctrl",
     "target": "field/chevt1.c",
     "phase": 7,
     "done": true,
@@ -4061,7 +4061,7 @@
     "reviewed": true
   },
   "00034f02": {
-    "name": "fd2_chapter_event_handler_12__ch15_dialog_with_state",
+    "name": "fd2_chapter_event_handler_12__ch15_ai_ctrl",
     "target": "field/chevt1.c",
     "phase": 7,
     "done": true,
@@ -4069,7 +4069,7 @@
     "reviewed": true
   },
   "00034f42": {
-    "name": "fd2_chapter_event_handler_26__ch15_dialog",
+    "name": "fd2_chapter_event_handler_26__ch15_reinforcement",
     "target": "field/chevt1.c",
     "phase": 7,
     "done": true,
@@ -4077,7 +4077,7 @@
     "reviewed": true
   },
   "00034f74": {
-    "name": "fd2_chapter_event_handler_27__ch15_eye_gem_drop",
+    "name": "fd2_chapter_event_handler_27__ch15_light_eye_drop",
     "target": "field/chevt1.c",
     "phase": 7,
     "done": true,
@@ -4085,7 +4085,7 @@
     "reviewed": true
   },
   "00034fcb": {
-    "name": "fd2_chapter_event_handler_28__ch17_dialog_with_state",
+    "name": "fd2_chapter_event_handler_28__ch17_reinforcement",
     "target": "field/chevt1.c",
     "phase": 7,
     "done": true,
@@ -4093,7 +4093,7 @@
     "reviewed": true
   },
   "00034ff0": {
-    "name": "fd2_chapter_event_handler_29__ch17_eye_gem_drop",
+    "name": "fd2_chapter_event_handler_29__ch17_ice_eye_drop",
     "target": "field/chevt1.c",
     "phase": 7,
     "done": true,
@@ -4101,7 +4101,7 @@
     "reviewed": true
   },
   "0003505f": {
-    "name": "fd2_chapter_event_handler_2a__ch18_dialog",
+    "name": "fd2_chapter_event_handler_2a__ch18_reinforcement",
     "target": "field/chevt1.c",
     "phase": 7,
     "done": true,
@@ -4133,7 +4133,7 @@
     "reviewed": true
   },
   "000350cc": {
-    "name": "fd2_chapter_event_handler_2e__ch19_reinforcement",
+    "name": "fd2_chapter_event_handler_2e__ch19_banarosia_recruit",
     "target": "field/chevt1.c",
     "phase": 7,
     "done": true,
@@ -4141,7 +4141,7 @@
     "reviewed": true
   },
   "00035112": {
-    "name": "fd2_chapter_event_handler_2f__ch21_turn_gated",
+    "name": "fd2_chapter_event_handler_2f__ch21_reinforcement",
     "target": "field/chevt2.c",
     "phase": 7,
     "done": true,
@@ -4157,7 +4157,7 @@
     "reviewed": true
   },
   "000351e9": {
-    "name": "fd2_chapter_event_handler_31__ch22_turn_gated",
+    "name": "fd2_chapter_event_handler_31__ch22_reinforcement",
     "target": "field/chevt2.c",
     "phase": 7,
     "done": true,
@@ -4197,7 +4197,7 @@
     "reviewed": true
   },
   "00035321": {
-    "name": "fd2_chapter_event_handler_35__ch23_mech_boss_defeat",
+    "name": "fd2_chapter_event_handler_35__ch23_mech_captain_defeat",
     "target": "field/chevt2.c",
     "phase": 7,
     "done": true,
@@ -4205,7 +4205,7 @@
     "reviewed": true
   },
   "0003535d": {
-    "name": "fd2_chapter_event_handler_36__ch24_cinematic",
+    "name": "fd2_chapter_event_handler_36__ch24_reinforcement",
     "target": "field/chevt2.c",
     "phase": 7,
     "done": true,
@@ -4221,7 +4221,7 @@
     "reviewed": true
   },
   "000353da": {
-    "name": "fd2_chapter_event_handler_37__ch25_first_time",
+    "name": "fd2_chapter_event_handler_37__ch25_flame_dragon_sword_drop",
     "target": "field/chevt2.c",
     "phase": 7,
     "done": true,
@@ -4229,7 +4229,7 @@
     "reviewed": true
   },
   "00035487": {
-    "name": "fd2_chapter_event_handler_38__ch25_dialog_with_state",
+    "name": "fd2_chapter_event_handler_38__ch25_reinforcement",
     "target": "field/chevt2.c",
     "phase": 7,
     "done": true,
@@ -4237,7 +4237,7 @@
     "reviewed": true
   },
   "000354dd": {
-    "name": "fd2_chapter_event_handler_39__ch26_cinematic",
+    "name": "fd2_chapter_event_handler_39__ch26_reinforcement",
     "target": "field/chevt2.c",
     "phase": 7,
     "done": true,
@@ -4285,7 +4285,7 @@
     "reviewed": true
   },
   "00035898": {
-    "name": "fd2_chapter_event_handler_3e__ch27_dyn_turn_event",
+    "name": "fd2_chapter_event_handler_3e__ch27_arm_turn_event",
     "target": "field/chevt2.c",
     "phase": 7,
     "done": true,
@@ -4301,7 +4301,7 @@
     "reviewed": true
   },
   "000358ea": {
-    "name": "fd2_chapter_event_handler_40__ch27_mech_defeat_seq",
+    "name": "fd2_chapter_event_handler_40__ch27_mech_captain_defeat",
     "target": "field/chevt2.c",
     "phase": 7,
     "done": true,
@@ -4309,7 +4309,7 @@
     "reviewed": true
   },
   "0003599b": {
-    "name": "fd2_chapter_event_handler_41__ch28_dyn_turn_event",
+    "name": "fd2_chapter_event_handler_41__ch28_arm_turn_event",
     "target": "field/chevt2.c",
     "phase": 7,
     "done": true,
@@ -4317,7 +4317,7 @@
     "reviewed": true
   },
   "000359c8": {
-    "name": "fd2_chapter_event_handler_42__ch28_dialog_only",
+    "name": "fd2_chapter_event_handler_42__ch28_spawn_cutscene",
     "target": "field/chevt2.c",
     "phase": 7,
     "done": true,
@@ -4333,7 +4333,7 @@
     "reviewed": true
   },
   "00035a48": {
-    "name": "fd2_chapter_event_handler_44__ch28_dialog_with_state",
+    "name": "fd2_chapter_event_handler_44__ch28_spawn_cutscene",
     "target": "field/chevt2.c",
     "phase": 7,
     "done": true,
@@ -4341,7 +4341,7 @@
     "reviewed": true
   },
   "00035ab8": {
-    "name": "fd2_chapter_event_handler_45__ch28_dyn_turn_event",
+    "name": "fd2_chapter_event_handler_45__ch28_arm_turn_event",
     "target": "field/chevt2.c",
     "phase": 7,
     "done": true,
@@ -4349,7 +4349,7 @@
     "reviewed": true
   },
   "00035b05": {
-    "name": "fd2_chapter_event_handler_46__ch28_dialog_with_state",
+    "name": "fd2_chapter_event_handler_46__ch28_spawn_cutscene",
     "target": "field/chevt2.c",
     "phase": 7,
     "done": true,
@@ -4357,7 +4357,7 @@
     "reviewed": true
   },
   "00035b6b": {
-    "name": "fd2_chapter_event_handler_47__ch28_mech_defeat_seq",
+    "name": "fd2_chapter_event_handler_47__ch28_mech_captain_defeat",
     "target": "field/chevt2.c",
     "phase": 7,
     "done": true,
@@ -4397,7 +4397,7 @@
     "reviewed": true
   },
   "00035c32": {
-    "name": "fd2_chapter_event_handler_4a__ch29_dyn_turn_event",
+    "name": "fd2_chapter_event_handler_4a__ch29_spawn_cutscene",
     "target": "field/chevt2.c",
     "phase": 7,
     "done": true,
@@ -4413,7 +4413,7 @@
     "reviewed": true
   },
   "00035d60": {
-    "name": "fd2_chapter_event_handler_4c__ch29_major_cinematic",
+    "name": "fd2_chapter_event_handler_4c__ch29_dragon_spawn_cutscene",
     "target": "field/chevt2.c",
     "phase": 7,
     "done": true,
@@ -4445,7 +4445,7 @@
     "reviewed": true
   },
   "00035ee6": {
-    "name": "fd2_chapter_event_handler_4f__ch29_dyn_turn_event",
+    "name": "fd2_chapter_event_handler_4f__ch29_dragon_random_act",
     "target": "field/chevt2.c",
     "phase": 7,
     "done": true,
@@ -4469,7 +4469,7 @@
     "reviewed": true
   },
   "00035f92": {
-    "name": "fd2_chapter_event_handler_52__ch30_major_cinematic",
+    "name": "fd2_chapter_event_handler_52__ch30_fiend_warp",
     "target": "field/chevt2.c",
     "phase": 7,
     "done": true,
@@ -4493,7 +4493,7 @@
     "reviewed": true
   },
   "000360d8": {
-    "name": "fd2_chapter_event_handler_55__unref_sentinel",
+    "name": "fd2_chapter_event_handler_55__unused_event",
     "target": "field/chevt2.c",
     "phase": 7,
     "done": true,
@@ -4501,7 +4501,7 @@
     "reviewed": true
   },
   "000360e3": {
-    "name": "fd2_chapter_event_handler_56__unref_sentinel",
+    "name": "fd2_chapter_event_handler_56__unused_event",
     "target": "field/chevt2.c",
     "phase": 7,
     "done": true,
@@ -4509,7 +4509,7 @@
     "reviewed": true
   },
   "000360ea": {
-    "name": "fd2_chapter_event_handler_57__unref_sentinel",
+    "name": "fd2_chapter_event_handler_57__unused_event",
     "target": "field/chevt2.c",
     "phase": 7,
     "done": true,
@@ -4517,7 +4517,7 @@
     "reviewed": true
   },
   "000360f1": {
-    "name": "fd2_chapter_event_handler_58__unref_sentinel",
+    "name": "fd2_chapter_event_handler_58__unused_event",
     "target": "field/chevt2.c",
     "phase": 7,
     "done": true,
@@ -4525,7 +4525,7 @@
     "reviewed": true
   },
   "000360f8": {
-    "name": "fd2_chapter_event_handler_59__unref_sentinel",
+    "name": "fd2_chapter_event_handler_59__unused_event",
     "target": "field/chevt2.c",
     "phase": 7,
     "done": true,

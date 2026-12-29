@@ -1,4 +1,4 @@
-# fd2_chapter_event_handler_0a__ch14_first_time
+# fd2_chapter_event_handler_0a__ch14_ai_ctrl
 
 判斷者：agent
 

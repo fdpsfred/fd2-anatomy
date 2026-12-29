@@ -24,7 +24,7 @@ commit：bbd79f372
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 第 52 筆，共 70 筆出場紀錄 | data FDFIELD.DAT[52]+0x02；data FDFIELD.DAT[52]+0x83-0x79E | 修改 | 原稱「59 個會生成的 spawn 記錄」 |
-| 群組 0 在載入時放置，群組 1 由事件 0x2A 放置，共 22 名 | src src/rsrc/rsrc.c:335-453 fd2_load_chapter_battle_data；ghidra 0x35069-0x3506B fd2_chapter_event_handler_2a__ch18_dialog；data FDFIELD.DAT[52]+0x445-0x680 | 保留 |  |
+| 群組 0 在載入時放置，群組 1 由事件 0x2A 放置，共 22 名 | src src/rsrc/rsrc.c:335-453 fd2_load_chapter_battle_data；ghidra 0x35069-0x3506B fd2_chapter_event_handler_2a__ch18_reinforcement；data FDFIELD.DAT[52]+0x445-0x680 | 保留 |  |
 | 援軍出現在地圖左側，我方出發的地方 | data FDFIELD.DAT[53]+0xE0-0x163；data FDFIELD.DAT[53]+0x1A6-0x205 | 修改 | 原稱「從地圖後方登場」，沒有說是哪裡 |
 | 紀錄 59～69 是盜賊，群組 0xFF，不會出場 | data FDFIELD.DAT[52]+0x681-0x79E；src src/rsrc/rsrc.c:482-523 fd2_place_spawn_group_and_dump_tmp | 修改 | 原稱 0xFF 是 race_id，並稱「保留記錄」；它是 +0x15 的出場群組 |
 | 只是填滿名單的空位 | repo cut_content/_index.md | 改成連結 | 正本是排除清單的 C023 |
@@ -109,7 +109,7 @@ commit：08ec1d688
 | --- | --- | --- | --- |
 | FDTXT.DAT 第 18 筆，共 11 頁 | data FDTXT.DAT[18]+0x00-0x15 | 保留 |  |
 | 開場與結尾顯示的頁 | ghidra 0x33600, 0x33647 fd2_chapter_18_init；ghidra 0x3312B fd2_chapter_05_init；ghidra 0x23D58, 0x23D93, 0x23DCE, 0x23E09 fd2_chapter_18_end | 保留 |  |
-| 第 6 頁由事件 0x2A 顯示 | ghidra 0x3508A-0x3508C fd2_chapter_event_handler_2a__ch18_dialog | 修改 | 原表漏了這一頁，只寫在導言 |
+| 第 6 頁由事件 0x2A 顯示 | ghidra 0x3508A-0x3508C fd2_chapter_event_handler_2a__ch18_reinforcement | 修改 | 原表漏了這一頁，只寫在導言 |
 | 第 3～5 頁在三人被打倒時由掉落物直接顯示，中毒致死不顯示 | data FDFIELD.DAT[52]+0x99-0x9B；data FDFIELD.DAT[52]+0xB3-0xB5；data FDFIELD.DAT[52]+0x441-0x443；ghidra 0x1AC26-0x1AC49 fd2_process_battle_drop_entries；ghidra 0x1A941 fd2_tick_status_effects_and_show_messages | 修改 | 原表漏了這三頁，也沒有寫由誰顯示 |
 
 ## L169-175 6:922cefed6c40
@@ -121,7 +121,7 @@ commit：08ec1d688
 | 只有兩個回合事件 | data FDFIELD.DAT[52]+0x03-0x82；run 自寫腳本解出 70 筆出場紀錄，沒有事件類的掉落物 | 修改 | 原沒有寫踩格、調查與擊倒事件都沒有 |
 | 觸發的方式 | repo program_info/field.md | 改成連結 | 原以 enemy_turn_intro 稱呼觸發時機 |
 | 事件 0x2B 的內容 | ghidra 0x35091-0x3509F fd2_chapter_event_handler_2b__ch18_ai_ctrl；ghidra 0x3419C-0x341DA fd2_set_combat_aux_block_byte_d_low4_for_char_range；data FDFIELD.DAT[52]+0x95 | 修改 | 原只寫 ai_setup |
-| 事件 0x2A 的內容，援軍當回合就行動 | ghidra 0x3505F-0x3508C fd2_chapter_event_handler_2a__ch18_dialog；ghidra 0x1A554-0x1A58F fd2_run_full_turn_cycle | 保留 |  |
+| 事件 0x2A 的內容，援軍當回合就行動 | ghidra 0x3505F-0x3508C fd2_chapter_event_handler_2a__ch18_reinforcement；ghidra 0x1A554-0x1A58F fd2_run_full_turn_cycle | 保留 |  |
 
 ## L179-600 401:961f1a088977
 

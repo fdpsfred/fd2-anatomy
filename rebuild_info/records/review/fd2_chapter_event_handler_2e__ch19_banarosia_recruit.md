@@ -1,4 +1,4 @@
-# fd2_chapter_event_handler_2e__ch19_reinforcement
+# fd2_chapter_event_handler_2e__ch19_banarosia_recruit
 
 判斷者：agent
 

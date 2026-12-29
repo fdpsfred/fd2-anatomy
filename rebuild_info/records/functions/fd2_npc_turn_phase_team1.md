@@ -17,7 +17,7 @@
 ## 痕跡候選
 - 0x1D817 在迴圈前寫 `data_fd2_battle_cursor_overlay_mode` 為 0，迴圈每次開頭 0x1D832 又寫一次 0，中間沒有讀取；名單為 0 人時只有前一次寫入生效。依據：0001d817, 0001d832
 - EBX 在入口 PUSH、出口 POP，本體沒有使用。依據：0001d815, 0001d8b8
-- 兩個間接呼叫都推入角色索引 ESI，其中部分候選函式的紀錄（例如 fd2_chapter_02_post_action、fd2_check_battle_end_default_handler、fd2_chapter_event_handler_00__ch1_dialog_with_state）記錄它們不讀這個參數。依據：0001d88f, 0001d89f
+- 兩個間接呼叫都推入角色索引 ESI，其中部分候選函式的紀錄（例如 fd2_chapter_02_post_action、fd2_check_battle_end_default_handler、fd2_chapter_event_handler_00__ch1_hanno_recruit）記錄它們不讀這個參數。依據：0001d88f, 0001d89f
 
 ## 只以位址傳出的堆疊實體
 - 無：沒有任何把堆疊位址複製到其他暫存器的指令。依據：0001d80b-0001d8b9

@@ -12,10 +12,10 @@
 - `fd2_chapter_28_init`：0x33D8F `PUSH 0x6`→0x33D95 CALL；0x33D9D `PUSH 0x7`→0x33DA3 CALL。
 - `fd2_chapter_29_init`：0x33E10 `PUSH 0x8`→0x33E16 CALL。
 - `fd2_chapter_event_handler_3f__ch27_spawn_cutscene`：0x358D1 `PUSH 0x1`→0x358D7 CALL；0x358DF `PUSH 0x2` 推完三個值後 0x358E5 `JMP 0x35318`，進與 `fd2_chapter_event_handler_34__ch23_spawn_cutscene` 共用的尾段 0x35318 `CALL 0x35822`（尾段只有 CALL／`ADD ESP,0xc`／RET，不是獨立函式，src/ 沒有定義），參數位置不變。
-- `fd2_chapter_event_handler_40__ch27_mech_defeat_seq`：0x35927 `PUSH 0x3`、0x35935 `PUSH 0x4`、0x35943 `PUSH 0x5`，分別在 0x3592D、0x3593B、0x35949 CALL。
-- `fd2_chapter_event_handler_42__ch28_dialog_only`：0x359F9 `PUSH 0x1`→0x359FF CALL。
-- `fd2_chapter_event_handler_44__ch28_dialog_with_state`：0x35A79 `PUSH 0x2`→0x35A7F CALL。
-- `fd2_chapter_event_handler_46__ch28_dialog_with_state`：0x35B44 `PUSH 0x3`→0x35B4A CALL；0x35B52 `PUSH 0x4`→0x35B58 CALL；0x35B60 `PUSH 0x5` 推完三個值後 0x35B66 `JMP 0x359FF`，借用 handler 42 的 CALL 0x35822 與 0x35A04 `ADD ESP,0xc`。
+- `fd2_chapter_event_handler_40__ch27_mech_captain_defeat`：0x35927 `PUSH 0x3`、0x35935 `PUSH 0x4`、0x35943 `PUSH 0x5`，分別在 0x3592D、0x3593B、0x35949 CALL。
+- `fd2_chapter_event_handler_42__ch28_spawn_cutscene`：0x359F9 `PUSH 0x1`→0x359FF CALL。
+- `fd2_chapter_event_handler_44__ch28_spawn_cutscene`：0x35A79 `PUSH 0x2`→0x35A7F CALL。
+- `fd2_chapter_event_handler_46__ch28_spawn_cutscene`：0x35B44 `PUSH 0x3`→0x35B4A CALL；0x35B52 `PUSH 0x4`→0x35B58 CALL；0x35B60 `PUSH 0x5` 推完三個值後 0x35B66 `JMP 0x359FF`，借用 handler 42 的 CALL 0x35822 與 0x35A04 `ADD ESP,0xc`。
 - `fd2_chapter_event_handler_48__ch29_spawn_cutscene`：0x35BFC `PUSH 0x2`→0x35C02 CALL；0x35C0A `PUSH 0x3`→0x35C10 CALL。
 
 groups.tsv 各組成員的第 1 階段說明都是「出場群組值 N」，只有「寫成字面」與「寫成字面值」的字面差異，全部同義，沒有需要另外處理的成員。
@@ -23,7 +23,7 @@ groups.tsv 各組成員的第 1 階段說明都是「出場群組值 N」，只�
 **決定：全部保留字面值，不新增 enum 或常數。** 理由與已審核通過的 `param_fd2_load_chapter_portraits_and_dump_tmp` 相同，本設計沿用：
 
 - 群組值是 FDFIELD.DAT 各章出場資料中 +0x15 byte 的編號，意義依章而定（第 27 章的群組 3 與第 28 章的群組 3 是不同的角色），沒有跨章共通的具名集合；呼叫處的函式名稱已寫明章節與事件。
-- 另外兩處呼叫推入的是算出來的值，不是封閉的符號集合：`fd2_chapter_event_handler_34__ch23_spawn_cutscene`（0x352FD）與經 0x35310 `MOVZX EAX,AL`／0x35313 `PUSH EAX` 進 0x35318 的那次呼叫，都以回合數 [0x53BEF] 減 0xE 再乘 2（第二次再加 1）算出群組值（0x352EC-0x352F8、0x35305-0x35313）；`fd2_chapter_event_handler_4a__ch29_dyn_turn_event`（0x35C4A）也不是立即數。這幾處不是本單位的候選。
+- 另外兩處呼叫推入的是算出來的值，不是封閉的符號集合：`fd2_chapter_event_handler_34__ch23_spawn_cutscene`（0x352FD）與經 0x35310 `MOVZX EAX,AL`／0x35313 `PUSH EAX` 進 0x35318 的那次呼叫，都以回合數 [0x53BEF] 減 0xE 再乘 2（第二次再加 1）算出群組值（0x352EC-0x352F8、0x35305-0x35313）；`fd2_chapter_event_handler_4a__ch29_spawn_cutscene`（0x35C4A）也不是立即數。這幾處不是本單位的候選。
 
 兩個函式在 src/ 的這個參數都叫 `spawn_group`、型別 `uint32`：`fd2_cinematic_place_spawn_group_with_white_flash` 的第 3 個參數只取低 byte 轉推（0x3583C `MOVZX EAX,byte ptr [ESP+0xc]`，src/ 寫成 `(uint8)spawn_group`），`fd2_place_spawn_group_and_dump_tmp` 以 0x10B5B `MOV EDI,dword ptr [ESP+0x10]` 讀進 EDI，與 0x10BE4 讀出的出場紀錄 +0x15 做相等比較（0x10BE8 `CMP EAX,EDI`、0x10BEA `JNZ`）。
 

@@ -1,4 +1,4 @@
-# fd2_chapter_event_handler_46__ch28_dialog_with_state
+# fd2_chapter_event_handler_46__ch28_spawn_cutscene
 
 判斷者：agent
 
@@ -9,4 +9,4 @@
 | 00035b1d-00035b41 | src/field/chevt2.c:1013-1014 | 行為相同 | 由右到左推入 1（肖像眨眼旗標）、0x13 `DIALOG_LINE_HEIGHT`、0x4A `DIALOG_TEXT_BG_COLOR`、0x4C `DIALOG_TEXT_SHADOW_COLOR`、0xCD `DIALOG_TEXT_FILL_COLOR`、0x140 `SCREEN_PITCH`、0xA0000 `SCREEN_BASE`、對話段落編號 5，0x35B36 `PUSH dword ptr [0x53A79]` 推入 `data_fd2_current_chapter_text_ptr` 的值（src/ 以 `(uint32)` 轉型原值傳入），0x35B3C `CALL 0x15F84`（`fd2_display_dialog_scene`），0x35B41 `ADD ESP,0x24` 清除，回傳值不使用 |
 | 00035b44-00035b4f | src/field/chevt2.c:1015 | 行為相同 | 推入出場群組值 3、目標 Y 7、目標 X 8，0x35B4A `CALL 0x35822`（`fd2_cinematic_place_spawn_group_with_white_flash`），0x35B4F `ADD ESP,0xC` 清除 |
 | 00035b52-00035b5d | src/field/chevt2.c:1016 | 行為相同 | 推入出場群組值 4、目標 Y 7、目標 X 4，0x35B58 `CALL 0x35822`，0x35B5D `ADD ESP,0xC` 清除 |
-| 00035b60-00035b66 | src/field/chevt2.c:1017-1020 | 行為相同 | 推入出場群組值 5、目標 Y 7、目標 X 0，0x35B66 `JMP 0x359FF` 進入 fd2_chapter_event_handler_42__ch28_dialog_only 的尾段：0x359FF `CALL 0x35822` 用這三個參數、0x35A04 `ADD ESP,0xC` 清除，接著推入與 src/ 相同的九個參數顯示對話段落 6（0x35A07-0x35A2B），0x35A2E `RET` 由呼叫者清除本函式的參數；EAX 是對話函式的回傳值，呼叫者不使用，src/ 宣告為 void。src/ 寫出完整的第三次立繪過場與第 6 段對話，共用尾段是編譯器合併相同指令序列的結果 |
+| 00035b60-00035b66 | src/field/chevt2.c:1017-1020 | 行為相同 | 推入出場群組值 5、目標 Y 7、目標 X 0，0x35B66 `JMP 0x359FF` 進入 fd2_chapter_event_handler_42__ch28_spawn_cutscene 的尾段：0x359FF `CALL 0x35822` 用這三個參數、0x35A04 `ADD ESP,0xC` 清除，接著推入與 src/ 相同的九個參數顯示對話段落 6（0x35A07-0x35A2B），0x35A2E `RET` 由呼叫者清除本函式的參數；EAX 是對話函式的回傳值，呼叫者不使用，src/ 宣告為 void。src/ 寫出完整的第三次立繪過場與第 6 段對話，共用尾段是編譯器合併相同指令序列的結果 |

@@ -1,4 +1,4 @@
-# fd2_chapter_event_handler_20__ch10_dialog
+# fd2_chapter_event_handler_20__ch10_ally_spawn
 
 判斷者：agent
 
@@ -16,7 +16,7 @@
 
 ## 痕跡候選
 - 傳入的事件參數沒有被讀取。依據：00034be2-00034c1d
-- 本函式與 fd2_chapter_event_handler_05__ch13_thunk（0x34D68，`PUSH 0x28` 後 JMP 0x34BE7）執行完全相同的本體，事件處理表的第 0x05 項與第 0x20 項效果相同。依據：00034be2, 00034d68, 00034d6d
+- 本函式與 fd2_chapter_event_handler_05__ch13_reinforcement（0x34D68，`PUSH 0x28` 後 JMP 0x34BE7）執行完全相同的本體，事件處理表的第 0x05 項與第 0x20 項效果相同。依據：00034be2, 00034d68, 00034d6d
 
 ## 只以位址傳出的堆疊實體
 - 無：沒有任何堆疊位址的複製。依據：00034be2-00034c1d

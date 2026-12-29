@@ -1,4 +1,4 @@
-# fd2_chapter_event_handler_27__ch15_eye_gem_drop
+# fd2_chapter_event_handler_27__ch15_light_eye_drop
 
 判斷者：agent
 

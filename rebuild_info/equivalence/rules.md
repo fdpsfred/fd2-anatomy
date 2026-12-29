@@ -254,7 +254,7 @@ Ghidra 把每段程式碼當成獨立的 Function，但原版有多處「前一�
 
 前一個函式落入一段以 `RET` 結束的共用結尾，其他函式也以 `JMP` 進入同一段。結尾有的只清理堆疊與還原暫存器（例如
 `fd2_noop_stub_b43`，0x10B43），有的另含一兩個動作：`fd2_chapter_event_handler_34__ch23_spawn_cutscene` 落入 0x35318 的最後一次呼叫，
-`fd2_chapter_event_handler_36__ch24_cinematic` 落入 `fd2_delay_400ms`（0x353CC）的最後一次等待。`src/` 在每個函式的結尾各自寫出那段結尾的效果，
+`fd2_chapter_event_handler_36__ch24_reinforcement` 落入 `fd2_delay_400ms`（0x353CC）的最後一次等待。`src/` 在每個函式的結尾各自寫出那段結尾的效果，
 沒有別的效果時就是函式返回。這些片段的清單見 `watcom_abi.md`「合併的共同結尾」。
 
 ### 模式 B：最後一個呼叫變成落入
@@ -272,7 +272,7 @@ Ghidra 把每段程式碼當成獨立的 Function，但原版有多處「前一�
 | --- | --- | --- |
 | `fd2_check_battle_end_default_handler`（0x205B4） | `PUSH 4`、`CALL __CHK` | `fd2_check_battle_end_condition` |
 | `fd2_chapter_event_handler_18__ch7_captain_defeat`（0x348FC） | `PUSH 0x28`、`CALL __CHK` | `fd2_show_dialog_page_3` |
-| `fd2_chapter_event_handler_20__ch10_dialog`（0x34BE2） | `PUSH 0x28` | `fd2_spawn_group_1_and_show_dialog_page_1`（第一條指令是 `CALL __CHK`） |
+| `fd2_chapter_event_handler_20__ch10_ally_spawn`（0x34BE2） | `PUSH 0x28` | `fd2_spawn_group_1_and_show_dialog_page_1`（第一條指令是 `CALL __CHK`） |
 
 `src/` 把每個入口寫成完整的 C 函式，呼叫本體或重寫相同的動作（`src/battle/btl_turn.c`、`src/field/chevt1.c`）；編譯器會替每個函式產生自己的堆疊探測。
 

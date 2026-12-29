@@ -106,8 +106,8 @@ commit：84e714f53
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 白光過場以 JMP 進入 | ghidra 0x35893 fd2_cinematic_place_spawn_group_with_white_flash；src src/field/chevt2.c:281 fd2_cinematic_place_spawn_group_with_white_flash | 修改 | 原寫「呼叫」；原版是跳進來共用結尾 |
-| 第 24 章事件直接接續進來，第 26 章事件先跳到 0x353C4 | ghidra 0x353C0-0x353C9 fd2_chapter_event_handler_36__ch24_cinematic；ghidra 0x354F5-0x354F9 fd2_chapter_event_handler_39__ch26_cinematic | 修改 | 原文漏了第 26 章 |
-| 第 8、9 章事件跳到 0x353D1，毫秒數 100 與 200 | ghidra 0x34A07-0x34A09 fd2_chapter_event_handler_1b__ch8_cinematic；ghidra 0x34BD8-0x34BDD fd2_chapter_event_handler_1f__ch9_reinforcement | 修改 | 新增；原文沒有寫 |
+| 第 24 章事件直接接續進來，第 26 章事件先跳到 0x353C4 | ghidra 0x353C0-0x353C9 fd2_chapter_event_handler_36__ch24_reinforcement；ghidra 0x354F5-0x354F9 fd2_chapter_event_handler_39__ch26_reinforcement | 修改 | 原文漏了第 26 章 |
+| 第 8、9 章事件跳到 0x353D1，毫秒數 100 與 200 | ghidra 0x34A07-0x34A09 fd2_chapter_event_handler_1b__ch8_reinforcement；ghidra 0x34BD8-0x34BDD fd2_chapter_event_handler_1f__ch9_reinforcement | 修改 | 新增；原文沒有寫 |
 | 這四個函式在 src 寫成 delay | src src/field/chevt2.c:348 fd2_chapter_event_handler_36__ch24_cinematic；src src/field/chevt2.c:465 fd2_chapter_event_handler_39__ch26_cinematic；src src/field/chevt1.c:1187 fd2_chapter_event_handler_1b__ch8_cinematic；src src/field/chevt1.c:1364 fd2_chapter_event_handler_1f__ch9_reinforcement | 修改 | 新增 |
 
 ## L104-107 4:ca2ae3f2a452

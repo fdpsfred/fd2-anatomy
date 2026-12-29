@@ -172,9 +172,9 @@
 |---|---|---|---|
 | 0x48 | 機甲隊長（紀錄 17）被打倒 | `fd2_chapter_event_handler_48__ch29_spawn_cutscene` @ 0x35BF2 | 視窗移到 (4,35) 放置群組 2，再移到 (14,35) 放置群組 3，各閃白一次。沒有對話 |
 | 0x4B | 有單位在 (15,21) 完成行動 | `fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger` @ 0x35C79 | 敵人觸發時沒有作用。悠妮以外的隊員：顯示第 0 頁，之後還能再觸發。悠妮：顯示第 1 頁，把事件 0x4A 排在這一回合、0x4C 排在下一回合，之後不再有反應 |
-| 0x4A | 悠妮操作控制盤的那一回合起，連續四個回合的敵方行動前 | `fd2_chapter_event_handler_4a__ch29_dyn_turn_event` @ 0x35C32 | 視窗移到 (10,29)，放置下一個群組並閃白，依序是 4、5、6、7；放完群組 7 就不再排定 |
-| 0x4C | 操作控制盤的下一回合起，連續四個回合的我方行動前 | `fd2_chapter_event_handler_4c__ch29_major_cinematic` @ 0x35D60 | 前三次把悠妮（單位 1）標記為已行動。第四次：顯示第 2 頁，放置群組 1 的三條巨龍，把事件 0x4F 排在這一回合，閃白兩次，再顯示第 3～6 頁，每頁之前閃白一次 |
-| 0x4F | 三條巨龍出現的那一回合起，每回合敵方行動前 | `fd2_chapter_event_handler_4f__ch29_dyn_turn_event` @ 0x35EE6 | 隨機把三條巨龍中的兩條標記為已行動 |
+| 0x4A | 悠妮操作控制盤的那一回合起，連續四個回合的敵方行動前 | `fd2_chapter_event_handler_4a__ch29_spawn_cutscene` @ 0x35C32 | 視窗移到 (10,29)，放置下一個群組並閃白，依序是 4、5、6、7；放完群組 7 就不再排定 |
+| 0x4C | 操作控制盤的下一回合起，連續四個回合的我方行動前 | `fd2_chapter_event_handler_4c__ch29_dragon_spawn_cutscene` @ 0x35D60 | 前三次把悠妮（單位 1）標記為已行動。第四次：顯示第 2 頁，放置群組 1 的三條巨龍，把事件 0x4F 排在這一回合，閃白兩次，再顯示第 3～6 頁，每頁之前閃白一次 |
+| 0x4F | 三條巨龍出現的那一回合起，每回合敵方行動前 | `fd2_chapter_event_handler_4f__ch29_dragon_random_act` @ 0x35EE6 | 隨機把三條巨龍中的兩條標記為已行動 |
 | 0x49 | 火龍被打倒 | `fd2_chapter_event_handler_49__ch29_dragon_down_1` @ 0x35C23 | 記下火龍已倒下（事件狀態 0x12） |
 | 0x4D | 暗黑龍被打倒 | `fd2_chapter_event_handler_4d__ch29_dragon_down_2` @ 0x35EBE | 記下暗黑龍已倒下（事件狀態 0x13） |
 | 0x4E | 雷龍被打倒 | `fd2_chapter_event_handler_4e__ch29_dragon_down_3` @ 0x35ED2 | 記下雷龍已倒下（事件狀態 0x14） |

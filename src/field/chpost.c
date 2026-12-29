@@ -319,7 +319,7 @@ void fd2_chapter_18_post_action(uint32 event_arg)
  * slots (0..0xF) followed by 48 spawn records of spawn group 0 (slots
  * 0x10..0x3F); the next record, the only one of spawn group 1, is
  * 巴拿羅西亞 (CHAR_BANAROSIA). The chapter's turn-6 event
- * fd2_chapter_event_handler_2e__ch19_reinforcement places group 1, so
+ * fd2_chapter_event_handler_2e__ch19_banarosia_recruit places group 1, so
  * he lands in slot 0x40 and the slot is only filled from then on. Both
  * the slot and the turn threshold are fixed by that chapter's data, so
  * they stay literals.
@@ -516,7 +516,8 @@ void fd2_chapter_22_27_28_post_action_shared(uint32 event_arg)
  *
  * The slot numbers are indices into the battle runtime_char array, not
  * character ids. Slots 0 and 1 are the first two of the chapter's 16
- * party slots, filled from the party roster in order. Slots 0x10 and
+ * party slots, filled from the party roster in order; the party selection
+ * screen (promote.c) moves 希爾法 to slot 1 for this chapter. Slots 0x10 and
  * 0x11 are spawn records 0 and 1 of the chapter's FDFIELD.DAT deployment
  * data (spawn group 0, appended after the party slots when the battle
  * data is loaded); slot 0x12 is spawn record 2, the first record of

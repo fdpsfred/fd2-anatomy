@@ -69,7 +69,7 @@ commit：6f5b37f99
 | 勝敗條件 | repo program_info/field.md；ghidra 0x20707-0x2073C fd2_chapter_10_post_action | 改成連結 | 原在「特殊機制」與「Post-action handler」各寫一次 |
 | 兩名人質的位置，麻痺 100 回合，正常情形下整場不能行動，結尾解除 | data FDFIELD.DAT[29]；ghidra 0x33346-0x3335E fd2_chapter_10_init；ghidra 0x2366A, 0x2367F fd2_chapter_10_end；ghidra 0x1A97F-0x1A9A8 fd2_tick_status_effects_and_show_messages；ghidra 0x61A90-0x61A96 data_fd2_battle_spell_effect_table；src src/spell/spelleff.c:433-475 fd2_cast_status_cure_spell | 修改 | 結尾不是唯一會解除的地方：麻痺每回合減 1，滿 100 回合就自行恢復，袪麻術也能對友軍使用，所以寫「正常情形下」。原把「麻痺」寫成「麻痹」，並解釋沒有睡眠狀態；後者與這一章無關，刪去 |
 | 援軍到了之後仍要保護人質 | ghidra 0x20716-0x20732 fd2_chapter_10_post_action | 修改 | 原寫「需保護到援軍抵達」；戰敗的檢查沒有回合條件 |
-| 兩名黑暗戰士先走到 (8,10)、(22,10) 不攻擊，第 20 回合起主動攻擊 | data FDFIELD.DAT[28]+0x9D-0xD0；data FDFIELD.DAT[29]；src src/battle/btl_ai.c:717-725 fd2_enemy_turn_action_dispatcher；ghidra 0x34C4F-0x34C67 fd2_chapter_event_handler_21__ch10_dialog_with_state | 修改 | 原事件表只寫 dialog_with_state，沒有寫改了誰 |
+| 兩名黑暗戰士先走到 (8,10)、(22,10) 不攻擊，第 20 回合起主動攻擊 | data FDFIELD.DAT[28]+0x9D-0xD0；data FDFIELD.DAT[29]；src src/battle/btl_ai.c:717-725 fd2_enemy_turn_action_dispatcher；ghidra 0x34C4F-0x34C67 fd2_chapter_event_handler_21__ch10_ai_ctrl | 修改 | 原事件表只寫 dialog_with_state，沒有寫改了誰 |
 | 希莉亞陣亡也以滿 HP 進入下一章 | ghidra 0x23698-0x236A2 fd2_chapter_10_end；ghidra 0x1158E-0x1159F fd2_save_runtime_char_to_template | 修改 | 原只寫「revive char[5]」，沒有寫是誰與結果 |
 | 萊汀的成長與道具消失 | repo program_info/known_bugs.md | 改成連結 | 原文沒有寫 |
 | 騎兵打倒敵人時掉落物拿不到 | repo program_info/known_bugs.md | 改成連結 | 原文沒有寫；騎兵是友軍，AI 類別 0 會主動攻擊 |
@@ -109,7 +109,7 @@ commit：6f5b37f99
 | --- | --- | --- | --- |
 | FDTXT.DAT 第 10 筆，共 6 頁 | data FDTXT.DAT[10]+0x00-0x0B | 保留 |  |
 | 第 0 頁由開場、第 4、5 頁由結尾顯示 | ghidra 0x33464 fd2_chapter_12_init；ghidra 0x3320C fd2_chapter_07_init；ghidra 0x23727, 0x23762 fd2_chapter_10_end | 保留 |  |
-| 第 1～3 頁由哪個事件顯示 | ghidra 0x34BE2-0x34C15；ghidra 0x34C3F-0x34C47 fd2_chapter_event_handler_21__ch10_dialog_with_state；ghidra 0x34C71 fd2_chapter_event_handler_22__ch10_boss_defeat；ghidra 0x3491D-0x3491F | 修改 | 原把第 2、3 頁都說成地魔神戰敗的對話；第 2 頁是第 20 回合下令殺國王，只有第 3 頁是戰敗 |
+| 第 1～3 頁由哪個事件顯示 | ghidra 0x34BE2-0x34C15；ghidra 0x34C3F-0x34C47 fd2_chapter_event_handler_21__ch10_ai_ctrl；ghidra 0x34C71 fd2_chapter_event_handler_22__ch10_boss_defeat；ghidra 0x3491D-0x3491F | 修改 | 原把第 2、3 頁都說成地魔神戰敗的對話；第 2 頁是第 20 回合下令殺國王，只有第 3 頁是戰敗 |
 
 ## L163-173 9:26900cba6996
 
@@ -120,7 +120,7 @@ commit：e2bc24fa6
 | 兩個回合事件、一個擊倒事件，沒有踩格與調查事件 | data FDFIELD.DAT[28]+0x03-0x82；data FDFIELD.DAT[28]+0x99-0x9B | 修改 | 原只列回合事件，漏了擊倒地魔神的事件 0x22 |
 | 觸發的方式 | repo program_info/field.md | 改成連結 | 原表以 end_of_player_turn、enemy_turn_intro 稱呼觸發時機 |
 | 事件 0x20 的內容，騎兵當回合就行動 | ghidra 0x34BE2-0x34C1D；data FDFIELD.DAT[29]；ghidra 0x1A4C7-0x1A4EB fd2_run_full_turn_cycle；src src/battle/btl_ai.c:37-63 fd2_npc_turn_phase_team1 | 修改 | 原語意欄只寫 dialog_only，其實先放出騎兵 |
-| 事件 0x21 的內容 | ghidra 0x34C1E-0x34C6B fd2_chapter_event_handler_21__ch10_dialog_with_state；src src/field/chevt1.c:1483-1492 fd2_chapter_event_handler_21__ch10_dialog_with_state | 修改 | 原語意欄只寫 dialog_with_state |
+| 事件 0x21 的內容 | ghidra 0x34C1E-0x34C6B fd2_chapter_event_handler_21__ch10_ai_ctrl；src src/field/chevt1.c:1483-1492 fd2_chapter_event_handler_21__ch10_dialog_with_state | 修改 | 原語意欄只寫 dialog_with_state |
 | 事件 0x22 的內容 | ghidra 0x34C6C-0x34C71 fd2_chapter_event_handler_22__ch10_boss_defeat；ghidra 0x51C19 data_fd2_chapter_event_handler_table | 修改 | 原表沒有列 |
 | 地魔神、萊汀倒下後，第 2、1 頁仍由他們說話 | repo program_info/known_bugs.md；ghidra 0x34BE2-0x34C6B；src src/dialog/dialog.c:233-247 fd2_display_dialog_scene；src src/battle/btl_turn.c:166-196 fd2_find_char_by_id_or_template | 改成連結 | 原文沒有寫；地魔神以單位編號 0xB 指定，萊汀以角色編號指定，倒下後資料仍在。成因寫在正本 |
 | 時間界線是第 20 回合敵方行動前與第 5 回合友軍行動前 | data FDFIELD.DAT[28]+0x03-0x32；ghidra 0x1A4C5-0x1A4C7 fd2_run_full_turn_cycle | 修改 | 原只寫第 20 回合之前、第 5 回合之前 |

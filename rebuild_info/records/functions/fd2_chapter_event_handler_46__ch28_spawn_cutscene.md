@@ -1,10 +1,10 @@
-# fd2_chapter_event_handler_46__ch28_dialog_with_state
+# fd2_chapter_event_handler_46__ch28_spawn_cutscene
 
 判斷者：agent
 
 ## 參數
 - 第 1 個堆疊參數（入口 ESP +4，堆疊呼叫、呼叫者清除）：章節事件處理表 0x51B91 統一傳入的事件參數（本函式是表的第 0x46 項 0x51CA9），本體與借用的共用尾段 0x359FF-0x35A2E 都沒有讀取入口 ESP 以上的堆疊位置；呼叫者如 0x1A85A 間接呼叫後自行清除。依據：00035b05-00035b66, 000359ff-00035a2e, 0001a85a
-- 沒有回傳值的用途：經 0x35B66 JMP 進 fd2_chapter_event_handler_42__ch28_dialog_only 的尾段，結束時 EAX 是第二次 fd2_display_dialog_scene 的回傳值，0x35A2E 直接 RET；src/ 宣告為 void。依據：00035b66, 00035a26, 00035a2e
+- 沒有回傳值的用途：經 0x35B66 JMP 進 fd2_chapter_event_handler_42__ch28_spawn_cutscene 的尾段，結束時 EAX 是第二次 fd2_display_dialog_scene 的回傳值，0x35A2E 直接 RET；src/ 宣告為 void。依據：00035b66, 00035a26, 00035a2e
 
 ## 手寫組語函式
 - 否：入口是 `PUSH 0x28` 加 `CALL __CHK` 的編譯器序言，其餘是 cdecl 呼叫與 `ADD ESP` 清除；推完第三次立繪過場的參數後 JMP 0x359FF，與 handler_42 共用「CALL 立繪過場、清堆疊、顯示第 6 段、RET」的尾段，是編譯器合併相同程式碼的產物。依據：00035b05, 00035b0a, 00035b1a, 00035b41, 00035b4f, 00035b5d, 00035b66, 000359ff-00035a2e

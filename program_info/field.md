@@ -273,96 +273,96 @@
 
 | 編號 | 函式 | 章 | 觸發方式 |
 |---|---|---|---|
-| 0x00 | `fd2_chapter_event_handler_00__ch1_dialog_with_state` @ 0x341DB | 1 | 回合 1 |
-| 0x01 | `fd2_chapter_event_handler_01__ch1_dialog_with_state` @ 0x342B5 | 1 | 回合 1 |
-| 0x02 | `fd2_chapter_event_handler_02__ch1_dialog_with_state` @ 0x3431D | 1 | 回合 1 |
-| 0x03 | `fd2_chapter_event_handler_03__ch1_dialog_with_state` @ 0x34377 | 1 | 回合 1 |
+| 0x00 | `fd2_chapter_event_handler_00__ch1_hanno_recruit` @ 0x341DB | 1 | 回合 1 |
+| 0x01 | `fd2_chapter_event_handler_01__ch1_reinforcement` @ 0x342B5 | 1 | 回合 1 |
+| 0x02 | `fd2_chapter_event_handler_02__ch1_reinforcement` @ 0x3431D | 1 | 回合 1 |
+| 0x03 | `fd2_chapter_event_handler_03__ch1_reinforcement` @ 0x34377 | 1 | 回合 1 |
 | 0x04 | `fd2_chapter_event_handler_04__ch1_hawat_berserk` @ 0x343E2 | 1 | 擊倒 1 |
-| 0x05 | `fd2_chapter_event_handler_05__ch13_thunk` @ 0x34D68 | 13 | 回合 1 |
+| 0x05 | `fd2_chapter_event_handler_05__ch13_reinforcement` @ 0x34D68 | 13 | 回合 1 |
 | 0x06 | `fd2_chapter_event_handler_06__ch2_reinforcement` @ 0x34422 | 2 | 回合 1 |
-| 0x07 | `fd2_chapter_event_handler_07__ch13_dialog_with_state` @ 0x34D72 | 13 | 回合 1 |
-| 0x08 | `fd2_chapter_event_handler_08__ch13_first_time` @ 0x34DCD | 13 | 踩格 1 |
-| 0x09 | `fd2_chapter_event_handler_09__ch3_char_cond` @ 0x344C2 | 3 | 回合 1 |
-| 0x0A | `fd2_chapter_event_handler_0a__ch14_first_time` @ 0x34E3B | 14 | 踩格 1 |
-| 0x0B | `fd2_chapter_event_handler_0b__ch4_dialog` @ 0x34565 | 4 | 回合 1 |
+| 0x07 | `fd2_chapter_event_handler_07__ch13_reinforcement` @ 0x34D72 | 13 | 回合 1 |
+| 0x08 | `fd2_chapter_event_handler_08__ch13_hero_badge_pickup` @ 0x34DCD | 13 | 踩格 1 |
+| 0x09 | `fd2_chapter_event_handler_09__ch3_reinforcement` @ 0x344C2 | 3 | 回合 1 |
+| 0x0A | `fd2_chapter_event_handler_0a__ch14_ai_ctrl` @ 0x34E3B | 14 | 踩格 1 |
+| 0x0B | `fd2_chapter_event_handler_0b__ch4_reinforcement` @ 0x34565 | 4 | 回合 1 |
 | 0x0C | `fd2_chapter_event_handler_0c__ch4_orc_flee` @ 0x34594 | 4 | 擊倒 4 |
-| 0x0D | `fd2_chapter_event_handler_0d__ch15_dialog_with_state` @ 0x34E90 | 15 | 回合 1 |
-| 0x0E | `fd2_chapter_event_handler_0e__ch5_dialog_with_state` @ 0x345EA | 5 | 回合 1 |
-| 0x0F | `fd2_chapter_event_handler_0f__ch5_dialog_with_state` @ 0x3462E | 5 | 回合 1 |
-| 0x10 | `fd2_chapter_event_handler_10__ch5_dialog` @ 0x34696 | 5 | 回合 1 |
-| 0x11 | `fd2_chapter_event_handler_11__ch5_dialog_with_state` @ 0x346C8 | 5 | 回合 1 |
-| 0x12 | `fd2_chapter_event_handler_12__ch15_dialog_with_state` @ 0x34F02 | 15 | 回合 1 |
+| 0x0D | `fd2_chapter_event_handler_0d__ch15_ai_ctrl` @ 0x34E90 | 15 | 回合 1 |
+| 0x0E | `fd2_chapter_event_handler_0e__ch5_ai_ctrl` @ 0x345EA | 5 | 回合 1 |
+| 0x0F | `fd2_chapter_event_handler_0f__ch5_reinforcement_ai_ctrl` @ 0x3462E | 5 | 回合 1 |
+| 0x10 | `fd2_chapter_event_handler_10__ch5_reinforcement` @ 0x34696 | 5 | 回合 1 |
+| 0x11 | `fd2_chapter_event_handler_11__ch5_orc_flee` @ 0x346C8 | 5 | 回合 1 |
+| 0x12 | `fd2_chapter_event_handler_12__ch15_ai_ctrl` @ 0x34F02 | 15 | 回合 1 |
 | 0x13 | `fd2_chapter_event_handler_13__ch5_boss_defeat` @ 0x34716 | 5 | 擊倒 1 |
 | 0x14 | `fd2_chapter_event_handler_14__ch6_dialog` @ 0x347B1 | 6 | 回合 1 |
-| 0x15 | `fd2_chapter_event_handler_15__ch6_char_cond` @ 0x347D9 | 6 | 回合 1 |
-| 0x16 | `fd2_chapter_event_handler_16__ch6_char_cond` @ 0x34819 | 6 | 回合 1 |
+| 0x15 | `fd2_chapter_event_handler_15__ch6_dialog` @ 0x347D9 | 6 | 回合 1 |
+| 0x16 | `fd2_chapter_event_handler_16__ch6_reinforcement` @ 0x34819 | 6 | 回合 1 |
 | 0x17 | `fd2_chapter_event_handler_17__ch6_captain_defeat` @ 0x34844 | 6 | 擊倒 1 |
 | 0x18 | `fd2_chapter_event_handler_18__ch7_captain_defeat` @ 0x348FC | 7 | 擊倒 1 |
-| 0x19 | `fd2_chapter_event_handler_19__ch7_first_time` @ 0x34924 | 7 | 回合 1 |
-| 0x1A | `fd2_chapter_event_handler_1a__ch7_char_cond` @ 0x3499B | 7 | 踩格 1 |
-| 0x1B | `fd2_chapter_event_handler_1b__ch8_cinematic` @ 0x349D9 | 8 | 回合 6 |
+| 0x19 | `fd2_chapter_event_handler_19__ch7_spawn_cutscene` @ 0x34924 | 7 | 回合 1 |
+| 0x1A | `fd2_chapter_event_handler_1a__ch7_ai_ctrl` @ 0x3499B | 7 | 踩格 1 |
+| 0x1B | `fd2_chapter_event_handler_1b__ch8_reinforcement` @ 0x349D9 | 8 | 回合 6 |
 | 0x1C | `fd2_chapter_event_handler_1c__ch8_ai_ctrl` @ 0x34A0E | 8 | 回合 1 |
 | 0x1D | `fd2_chapter_event_handler_1d__ch8_captain_defeat` @ 0x34A3C | 8 | 擊倒 1 |
 | 0x1E | `fd2_chapter_event_handler_1e__ch9_laiten_defeat` @ 0x34A7A | 9 | 擊倒 1 |
 | 0x1F | `fd2_chapter_event_handler_1f__ch9_reinforcement` @ 0x34B5D | 9 | 回合 2 |
-| 0x20 | `fd2_chapter_event_handler_20__ch10_dialog` @ 0x34BE2 | 10 | 回合 1 |
-| 0x21 | `fd2_chapter_event_handler_21__ch10_dialog_with_state` @ 0x34C1E | 10 | 回合 1 |
+| 0x20 | `fd2_chapter_event_handler_20__ch10_ally_spawn` @ 0x34BE2 | 10 | 回合 1 |
+| 0x21 | `fd2_chapter_event_handler_21__ch10_ai_ctrl` @ 0x34C1E | 10 | 回合 1 |
 | 0x22 | `fd2_chapter_event_handler_22__ch10_boss_defeat` @ 0x34C6C | 10 | 擊倒 1 |
-| 0x23 | `fd2_chapter_event_handler_23__ch12_cinematic` @ 0x34C76 | 12 | 回合 1 |
+| 0x23 | `fd2_chapter_event_handler_23__ch12_reinforcement` @ 0x34C76 | 12 | 回合 1 |
 | 0x24 | `fd2_chapter_event_handler_24__ch12_ai_ctrl` @ 0x34CB3 | 12 | 回合 1 |
 | 0x25 | `fd2_chapter_event_handler_25__ch12_orc_captain_defeat` @ 0x34CCC | 12 | 擊倒 1 |
-| 0x26 | `fd2_chapter_event_handler_26__ch15_dialog` @ 0x34F42 | 15 | 回合 1 |
-| 0x27 | `fd2_chapter_event_handler_27__ch15_eye_gem_drop` @ 0x34F74 | 15 | 擊倒 1 |
-| 0x28 | `fd2_chapter_event_handler_28__ch17_dialog_with_state` @ 0x34FCB | 17 | 回合 1 |
-| 0x29 | `fd2_chapter_event_handler_29__ch17_eye_gem_drop` @ 0x34FF0 | 17 | 擊倒 1 |
-| 0x2A | `fd2_chapter_event_handler_2a__ch18_dialog` @ 0x3505F | 18 | 回合 1 |
+| 0x26 | `fd2_chapter_event_handler_26__ch15_reinforcement` @ 0x34F42 | 15 | 回合 1 |
+| 0x27 | `fd2_chapter_event_handler_27__ch15_light_eye_drop` @ 0x34F74 | 15 | 擊倒 1 |
+| 0x28 | `fd2_chapter_event_handler_28__ch17_reinforcement` @ 0x34FCB | 17 | 回合 1 |
+| 0x29 | `fd2_chapter_event_handler_29__ch17_ice_eye_drop` @ 0x34FF0 | 17 | 擊倒 1 |
+| 0x2A | `fd2_chapter_event_handler_2a__ch18_reinforcement` @ 0x3505F | 18 | 回合 1 |
 | 0x2B | `fd2_chapter_event_handler_2b__ch18_ai_ctrl` @ 0x35091 | 18 | 回合 1 |
 | 0x2C | `fd2_chapter_event_handler_2c__ch19_ai_ctrl` @ 0x350A4 | 19 | 回合 1 |
 | 0x2D | `fd2_chapter_event_handler_2d__ch19_ai_ctrl` @ 0x350B9 | 19 | 回合 1 |
-| 0x2E | `fd2_chapter_event_handler_2e__ch19_reinforcement` @ 0x350CC | 19 | 回合 1 |
-| 0x2F | `fd2_chapter_event_handler_2f__ch21_turn_gated` @ 0x35112 | 21 | 回合 4 |
+| 0x2E | `fd2_chapter_event_handler_2e__ch19_banarosia_recruit` @ 0x350CC | 19 | 回合 1 |
+| 0x2F | `fd2_chapter_event_handler_2f__ch21_reinforcement` @ 0x35112 | 21 | 回合 4 |
 | 0x30 | `fd2_chapter_event_handler_30__ch21_ai_ctrl` @ 0x351C6 | 21 | 回合 1 |
-| 0x31 | `fd2_chapter_event_handler_31__ch22_turn_gated` @ 0x351E9 | 22 | 回合 2 |
+| 0x31 | `fd2_chapter_event_handler_31__ch22_reinforcement` @ 0x351E9 | 22 | 回合 2 |
 | 0x32 | `fd2_chapter_event_handler_32__ch22_sara_recruit` @ 0x35261 | 22 | 回合 1 |
 | 0x33 | `fd2_chapter_event_handler_33__ch22_teleport_staff_drop` @ 0x3529A | 22 | 擊倒 1 |
 | 0x34 | `fd2_chapter_event_handler_34__ch23_spawn_cutscene` @ 0x352E2 | 23 | 回合 4 |
-| 0x35 | `fd2_chapter_event_handler_35__ch23_mech_boss_defeat` @ 0x35321 | 23 | 擊倒 1 |
-| 0x36 | `fd2_chapter_event_handler_36__ch24_cinematic` @ 0x3535D | 24 | 回合 4 |
-| 0x37 | `fd2_chapter_event_handler_37__ch25_first_time` @ 0x353DA | 25 | 踩格 1 |
-| 0x38 | `fd2_chapter_event_handler_38__ch25_dialog_with_state` @ 0x35487 | 25 | 回合 1 |
-| 0x39 | `fd2_chapter_event_handler_39__ch26_cinematic` @ 0x354DD | 26 | 回合 9 |
+| 0x35 | `fd2_chapter_event_handler_35__ch23_mech_captain_defeat` @ 0x35321 | 23 | 擊倒 1 |
+| 0x36 | `fd2_chapter_event_handler_36__ch24_reinforcement` @ 0x3535D | 24 | 回合 4 |
+| 0x37 | `fd2_chapter_event_handler_37__ch25_flame_dragon_sword_drop` @ 0x353DA | 25 | 踩格 1 |
+| 0x38 | `fd2_chapter_event_handler_38__ch25_reinforcement` @ 0x35487 | 25 | 回合 1 |
+| 0x39 | `fd2_chapter_event_handler_39__ch26_reinforcement` @ 0x354DD | 26 | 回合 9 |
 | 0x3A | `fd2_chapter_event_handler_3a__ch26_pickup` @ 0x354FE | 26 | 調查 5 |
 | 0x3B | `fd2_chapter_event_handler_3b__ch26_ai_ctrl` @ 0x35641 | 26 | 踩格 1 |
 | 0x3C | `fd2_chapter_event_handler_3c__ch26_ai_ctrl` @ 0x35675 | 26 | 踩格 1 |
 | 0x3D | `fd2_chapter_event_handler_3d__ch26_ward_recruit` @ 0x356B7 | 26 | 踩格 1 |
-| 0x3E | `fd2_chapter_event_handler_3e__ch27_dyn_turn_event` @ 0x35898 | 27 | 踩格 1 |
+| 0x3E | `fd2_chapter_event_handler_3e__ch27_arm_turn_event` @ 0x35898 | 27 | 踩格 1 |
 | 0x3F | `fd2_chapter_event_handler_3f__ch27_spawn_cutscene` @ 0x358C7 | 27 | 回合 1 |
-| 0x40 | `fd2_chapter_event_handler_40__ch27_mech_defeat_seq` @ 0x358EA | 27 | 擊倒 3 |
-| 0x41 | `fd2_chapter_event_handler_41__ch28_dyn_turn_event` @ 0x3599B | 27、28 | 回合 1、踩格 1 |
-| 0x42 | `fd2_chapter_event_handler_42__ch28_dialog_only` @ 0x359C8 | 28 | 回合 1 |
+| 0x40 | `fd2_chapter_event_handler_40__ch27_mech_captain_defeat` @ 0x358EA | 27 | 擊倒 3 |
+| 0x41 | `fd2_chapter_event_handler_41__ch28_arm_turn_event` @ 0x3599B | 27、28 | 回合 1、踩格 1 |
+| 0x42 | `fd2_chapter_event_handler_42__ch28_spawn_cutscene` @ 0x359C8 | 28 | 回合 1 |
 | 0x43 | `fd2_chapter_event_handler_43__ch28_arm_turn_event` @ 0x35A2F | 28 | 擊倒 1 |
-| 0x44 | `fd2_chapter_event_handler_44__ch28_dialog_with_state` @ 0x35A48 | 28 | 回合 1 |
-| 0x45 | `fd2_chapter_event_handler_45__ch28_dyn_turn_event` @ 0x35AB8 | 28 | 踩格 1 |
-| 0x46 | `fd2_chapter_event_handler_46__ch28_dialog_with_state` @ 0x35B05 | 28 | 回合 1 |
-| 0x47 | `fd2_chapter_event_handler_47__ch28_mech_defeat_seq` @ 0x35B6B | 28 | 擊倒 2 |
+| 0x44 | `fd2_chapter_event_handler_44__ch28_spawn_cutscene` @ 0x35A48 | 28 | 回合 1 |
+| 0x45 | `fd2_chapter_event_handler_45__ch28_arm_turn_event` @ 0x35AB8 | 28 | 踩格 1 |
+| 0x46 | `fd2_chapter_event_handler_46__ch28_spawn_cutscene` @ 0x35B05 | 28 | 回合 1 |
+| 0x47 | `fd2_chapter_event_handler_47__ch28_mech_captain_defeat` @ 0x35B6B | 28 | 擊倒 2 |
 | 0x48 | `fd2_chapter_event_handler_48__ch29_spawn_cutscene` @ 0x35BF2 | 29 | 擊倒 1 |
 | 0x49 | `fd2_chapter_event_handler_49__ch29_dragon_down_1` @ 0x35C23 | 29 | 擊倒 1 |
-| 0x4A | `fd2_chapter_event_handler_4a__ch29_dyn_turn_event` @ 0x35C32 | 29 | 回合 1 |
+| 0x4A | `fd2_chapter_event_handler_4a__ch29_spawn_cutscene` @ 0x35C32 | 29 | 回合 1 |
 | 0x4B | `fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger` @ 0x35C79 | 29 | 踩格 1 |
-| 0x4C | `fd2_chapter_event_handler_4c__ch29_major_cinematic` @ 0x35D60 | 29 | 回合 1 |
+| 0x4C | `fd2_chapter_event_handler_4c__ch29_dragon_spawn_cutscene` @ 0x35D60 | 29 | 回合 1 |
 | 0x4D | `fd2_chapter_event_handler_4d__ch29_dragon_down_2` @ 0x35EBE | 29 | 擊倒 1 |
 | 0x4E | `fd2_chapter_event_handler_4e__ch29_dragon_down_3` @ 0x35ED2 | 29 | 擊倒 1 |
-| 0x4F | `fd2_chapter_event_handler_4f__ch29_dyn_turn_event` @ 0x35EE6 | 29 | 回合 1 |
+| 0x4F | `fd2_chapter_event_handler_4f__ch29_dragon_random_act` @ 0x35EE6 | 29 | 回合 1 |
 | 0x50 | `fd2_chapter_event_handler_50__ch30_ai_ctrl` @ 0x35F5A | 30 | 踩格 1 |
 | 0x51 | `fd2_chapter_event_handler_51__ch30_boss_defeat_pump` @ 0x35F6F | 30 | 擊倒 4 |
-| 0x52 | `fd2_chapter_event_handler_52__ch30_major_cinematic` @ 0x35F92 | 30 | 回合 1 |
+| 0x52 | `fd2_chapter_event_handler_52__ch30_fiend_warp` @ 0x35F92 | 30 | 回合 1 |
 | 0x53 | `fd2_chapter_event_handler_53__ch30_final_boss_defeat` @ 0x36088 | 30 | 擊倒 1 |
 | 0x54 | `fd2_chapter_event_handler_54__ch27_ai_ctrl` @ 0x360C0 | 27 | 踩格 1 |
-| 0x55 | `fd2_chapter_event_handler_55__unref_sentinel` @ 0x360D8 | 無 | 無 |
-| 0x56 | `fd2_chapter_event_handler_56__unref_sentinel` @ 0x360E3 | 無 | 無 |
-| 0x57 | `fd2_chapter_event_handler_57__unref_sentinel` @ 0x360EA | 無 | 無 |
-| 0x58 | `fd2_chapter_event_handler_58__unref_sentinel` @ 0x360F1 | 無 | 無 |
-| 0x59 | `fd2_chapter_event_handler_59__unref_sentinel` @ 0x360F8 | 無 | 無 |
+| 0x55 | `fd2_chapter_event_handler_55__unused_event` @ 0x360D8 | 無 | 無 |
+| 0x56 | `fd2_chapter_event_handler_56__unused_event` @ 0x360E3 | 無 | 無 |
+| 0x57 | `fd2_chapter_event_handler_57__unused_event` @ 0x360EA | 無 | 無 |
+| 0x58 | `fd2_chapter_event_handler_58__unused_event` @ 0x360F1 | 無 | 無 |
+| 0x59 | `fd2_chapter_event_handler_59__unused_event` @ 0x360F8 | 無 | 無 |
 
 - 編號 0x00 在第 1、2 章的寶物表第 12 項也各出現一次，但兩章的地圖都沒有寶物格指到那一項，不會觸發，所以沒有列入。
 - 編號 0x55～0x59 沒有任何一章使用，見 [cut_content/story.md 的 C057](../cut_content/story.md#c057-最後五個沒有內容的戰場事件)。

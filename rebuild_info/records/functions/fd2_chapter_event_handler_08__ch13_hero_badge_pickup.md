@@ -1,4 +1,4 @@
-# fd2_chapter_event_handler_08__ch13_first_time
+# fd2_chapter_event_handler_08__ch13_hero_badge_pickup
 
 判斷者：agent
 

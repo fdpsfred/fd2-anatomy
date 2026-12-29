@@ -2896,7 +2896,7 @@
       "fd2_chapter_02_init",
       "fd2_chapter_07_init",
       "fd2_chapter_12_init",
-      "fd2_chapter_event_handler_03__ch1_dialog_with_state"
+      "fd2_chapter_event_handler_03__ch1_reinforcement"
     ],
     "note": "multi-writer:field/chevt1.c,field/chinit.c",
     "emitted": true,

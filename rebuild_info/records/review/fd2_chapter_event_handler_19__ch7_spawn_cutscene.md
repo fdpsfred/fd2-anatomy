@@ -1,4 +1,4 @@
-# fd2_chapter_event_handler_19__ch7_first_time
+# fd2_chapter_event_handler_19__ch7_spawn_cutscene
 
 判斷者：agent
 

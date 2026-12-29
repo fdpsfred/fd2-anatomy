@@ -31,7 +31,7 @@ commit：bb18ecae1
 | --- | --- | --- | --- |
 | 各紀錄的出場群組、單位、等級、數量與 AI 類別 | data FDFIELD.DAT[10]+0x83-0x2A4；run 用 python 逐筆解出紀錄 0～20 的 +0x01、+0x04、+0x11、+0x15 | 修改 | 原以敵人資料編號 28、29、25、22、34 稱呼單位，改成名稱加單位編號；AI 欄原寫舊名稱 default_attacker，改寫類別編號；補上出場群組與紀錄編號 |
 | 群組 1 由開場函式在第 0 頁對話之後放 | src src/field/chinit.c:336-339 fd2_chapter_04_init；ghidra 0x32FF6, 0x33008-0x3300A fd2_chapter_04_init | 修改 | 原文沒有寫由誰放 |
-| 群組 2 由事件 0x0B 在第 4 回合友軍行動前放 | data FDFIELD.DAT[10]+0x03-0x05；ghidra 0x3456F-0x34571 fd2_chapter_event_handler_0b__ch4_dialog；ghidra 0x1A4C5-0x1A4C7 fd2_run_full_turn_cycle | 修改 | 原文沒有寫由誰放 |
+| 群組 2 由事件 0x0B 在第 4 回合友軍行動前放 | data FDFIELD.DAT[10]+0x03-0x05；ghidra 0x3456F-0x34571 fd2_chapter_event_handler_0b__ch4_reinforcement；ghidra 0x1A4C5-0x1A4C7 fd2_run_full_turn_cycle | 修改 | 原文沒有寫由誰放 |
 
 ## L22-24 3:8e6e3a29663a
 
@@ -127,7 +127,7 @@ commit：6f5b37f99
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 第 0、1、4 頁由開場與結尾顯示 | ghidra 0x32FEE-0x32FF6, 0x33042-0x33044 fd2_chapter_04_init；ghidra 0x231DD-0x231E5 fd2_chapter_04_end | 保留 | |
-| 第 2、3 頁由事件 0x0B、0x0C 顯示 | ghidra 0x34590-0x34592 fd2_chapter_event_handler_0b__ch4_dialog；ghidra 0x345D0-0x345D8 fd2_chapter_event_handler_0c__ch4_orc_flee | 修改 | 原表只列第 0、1、4 頁 |
+| 第 2、3 頁由事件 0x0B、0x0C 顯示 | ghidra 0x34590-0x34592 fd2_chapter_event_handler_0b__ch4_reinforcement；ghidra 0x345D0-0x345D8 fd2_chapter_event_handler_0c__ch4_orc_flee | 修改 | 原表只列第 0、1、4 頁 |
 | 第 5 頁不會顯示 | src src/field/chinit.c:331-346 fd2_chapter_04_init；src src/field/chend1.c:192-198 fd2_chapter_04_end；src src/field/chevt1.c:557-598；data FDFIELD.DAT[10]+0x03-0x492；run 以 Ghidra 列出 0x53A79 的全部讀取處，其中這一章走得到的只有開場、結尾、事件 0x0B 與 0x0C、掉落物對話；repo cut_content/story.md | 修改 | 原文沒有寫 |
 | 第 6 頁在盜賊頭目被擊倒時顯示 | data FDFIELD.DAT[10]+0x1D1-0x1D3；ghidra 0x1AC26-0x1AC49 fd2_process_battle_drop_entries | 修改 | 原表沒有列 |
 

@@ -1,4 +1,4 @@
-# fd2_chapter_event_handler_0f__ch5_dialog_with_state
+# fd2_chapter_event_handler_0f__ch5_reinforcement_ai_ctrl
 
 判斷者：agent
 
@@ -7,7 +7,7 @@
 - 沒有回傳值：最後一個呼叫是共用尾段 0x34535 的 fd2_display_dialog_scene，之後只清堆疊並 RET；src/ 宣告為 void。依據：00034691, 00034535, 0003453a, 0003453d
 
 ## 手寫組語函式
-- 否：入口是 `PUSH 0x28` 加 `CALL __CHK` 的編譯器序言，全域寫入與 cdecl 呼叫都是一般寫法，各以 ADD ESP 清除，最後 JMP 進 fd2_chapter_event_handler_09__ch3_char_cond 的共用尾段 0x34516，是編譯器的尾段合併。依據：0003462e, 00034633, 00034691, 00034516
+- 否：入口是 `PUSH 0x28` 加 `CALL __CHK` 的編譯器序言，全域寫入與 cdecl 呼叫都是一般寫法，各以 ADD ESP 清除，最後 JMP 進 fd2_chapter_event_handler_09__ch3_reinforcement 的共用尾段 0x34516，是編譯器的尾段合併。依據：0003462e, 00034633, 00034691, 00034516
 
 ## 時序敏感
 - 否：本體是直線的全域寫入與呼叫，沒有迴圈、等待或硬體存取；平移、過場與逐字輸出的節奏都由 callee 決定。依據：00034638-00034691

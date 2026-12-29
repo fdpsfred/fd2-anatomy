@@ -170,9 +170,9 @@
 
 | 編號 | 觸發時機 | 函式 | 做的事 |
 |---|---|---|---|
-| 0x05 | 第 4 回合友軍行動前 | `fd2_chapter_event_handler_05__ch13_thunk` @ 0x34D68 | 跳到 `fd2_spawn_group_1_and_show_dialog_page_1` @ 0x34BE7：放置群組 1，哈瓦特登場，再顯示第 1 頁。他當回合就會行動 |
-| 0x07 | 第 9 回合敵方行動前 | `fd2_chapter_event_handler_07__ch13_dialog_with_state` @ 0x34D72 | 視窗左上角移到 (27,5)，在 (39,9) 放置群組 2，以過場腳本 0x2E 讓他們散開，所有單位面向下方，再顯示第 8 頁：獸人隊長下令進攻。援軍當回合就會行動 |
-| 0x08 | 在 (24,5) 完成行動 | `fd2_chapter_event_handler_08__ch13_first_time` @ 0x34DCD | 只對索爾有效：道具欄有空格時得到勇者徽章，顯示第 11 頁，並以事件狀態的第 0x10 項記下已經發生，整場只有一次。道具欄全滿時沒有任何反應，空出一格後可以再來 |
+| 0x05 | 第 4 回合友軍行動前 | `fd2_chapter_event_handler_05__ch13_reinforcement` @ 0x34D68 | 跳到 `fd2_spawn_group_1_and_show_dialog_page_1` @ 0x34BE7：放置群組 1，哈瓦特登場，再顯示第 1 頁。他當回合就會行動 |
+| 0x07 | 第 9 回合敵方行動前 | `fd2_chapter_event_handler_07__ch13_reinforcement` @ 0x34D72 | 視窗左上角移到 (27,5)，在 (39,9) 放置群組 2，以過場腳本 0x2E 讓他們散開，所有單位面向下方，再顯示第 8 頁：獸人隊長下令進攻。援軍當回合就會行動 |
+| 0x08 | 在 (24,5) 完成行動 | `fd2_chapter_event_handler_08__ch13_hero_badge_pickup` @ 0x34DCD | 只對索爾有效：道具欄有空格時得到勇者徽章，顯示第 11 頁，並以事件狀態的第 0x10 項記下已經發生，整場只有一次。道具欄全滿時沒有任何反應，空出一格後可以再來 |
 
 ## 對話
 

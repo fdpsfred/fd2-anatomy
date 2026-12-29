@@ -19,7 +19,7 @@
 | --- | --- | --- |
 | `ITEM_SKY_KEY` | 0x64 | fd2_any_char_has_item 的參數（0x247BC fd2_chapter_23_end、0x25184 fd2_chapter_27_end、0x33B3D fd2_chapter_27_init；callee 0x24B14 把它當第 2 個參數傳給 fd2_find_inventory_slot_with_item）；fd2_give_item_to_first_player_char 的參數（0x24222 fd2_chapter_21_end，收齊 6 件收集道具後給予天空之鑰；callee 0x1C257-0x1C259 原樣推給 fd2_add_item_to_inventory 當道具編號） |
 | `ITEM_SPIRIT_PACT_SEAL` | 0x5A | fd2_find_inventory_slot_with_item 的第 2 個參數：0x3182E（fd2_build_promotion_candidates_with_targets，0x31829 形態 9 悠妮且持有它時目標改成 0x34）、0x31516（fd2_run_class_promotion_menu_main，0x3150F 目標是 0x34 時以它為要消耗的道具） |
-| `ITEM_HERO_BADGE` | 0x59 | fd2_add_item_to_inventory 的第 2 個參數（0x34DFC PUSH 0x59、0x34DFE 推角色、0x34E02 CALL；fd2_chapter_event_handler_08__ch13_first_time） |
+| `ITEM_HERO_BADGE` | 0x59 | fd2_add_item_to_inventory 的第 2 個參數（0x34DFC PUSH 0x59、0x34DFE 推角色、0x34E02 CALL；fd2_chapter_event_handler_08__ch13_hero_badge_pickup） |
 | `ITEM_CONTROL_CORE` | 0xD0 | fd2_find_inventory_slot_with_item 的第 2 個參數（0x356F4 PUSH 0xD0、0x356F9 推角色、0x356FD CALL；fd2_chapter_event_handler_3d__ch26_ward_recruit） |
 | `ITEM_POWER_POTION` | 0xC6 | fd2_give_item_to_first_player_char 的參數（0x22F9A PUSH 0xC6、0x22F9F CALL；fd2_chapter_02_end） |
 | `ITEM_GOLD_BADGE` | 0xD1 | fd2_chapter_21_end 兩個迴圈的道具編號起點：0x2418A、0x241D6 `MOV byte ptr [ESP+0x54],0xD1`，0x241B6、0x24202 讀出後推給 fd2_find_inventory_slot_with_item 當第 2 個參數（0x241BB、0x24207） |
@@ -311,7 +311,7 @@ enum item_id {
    - fd2_chapter_27_init 第 1541 行：只把 `fd2_any_char_has_item(100)` 換成 `fd2_any_char_has_item(ITEM_SKY_KEY)`，同一行的比較不動（0x33B3D）。
    - 同函式說明註解第 1496 行：只把 `fd2_any_char_has_item(100)` 換成 `fd2_any_char_has_item(ITEM_SKY_KEY)`。
 7. `src/util/misc.c` fd2_any_char_has_item 說明註解第 76 行：只把 `(e.g. 天空之鑰 / item 100)` 換成 `(e.g. 天空之鑰 / ITEM_SKY_KEY)`。
-8. `src/field/chevt1.c` fd2_chapter_event_handler_08__ch13_first_time（第 442 行）：`fd2_add_item_to_inventory(stepping_char_id, 0x59);` → `fd2_add_item_to_inventory(stepping_char_id, ITEM_HERO_BADGE);`（0x34DFC）。
+8. `src/field/chevt1.c` fd2_chapter_event_handler_08__ch13_hero_badge_pickup（第 442 行）：`fd2_add_item_to_inventory(stepping_char_id, 0x59);` → `fd2_add_item_to_inventory(stepping_char_id, ITEM_HERO_BADGE);`（0x34DFC）。
 9. `src/field/chevt2.c` fd2_chapter_event_handler_3d__ch26_ward_recruit（第 669 行）：只把 `fd2_find_inventory_slot_with_item(stepping_char_id, 0xD0)` 換成 `fd2_find_inventory_slot_with_item(stepping_char_id, ITEM_CONTROL_CORE)`（0x356F4）。
 10. tests/ 不改（見「交出的事項」）。建置後 FD2.EXE 應與套用前逐 byte 相同；0x2419A、0x241E6 的比較以關卡確認仍是有號跳躍。
 

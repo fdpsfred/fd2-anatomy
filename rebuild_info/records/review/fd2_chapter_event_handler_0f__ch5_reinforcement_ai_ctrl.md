@@ -1,4 +1,4 @@
-# fd2_chapter_event_handler_0f__ch5_dialog_with_state
+# fd2_chapter_event_handler_0f__ch5_reinforcement_ai_ctrl
 
 判斷者：agent
 
@@ -12,4 +12,4 @@
 | 00034670-00034670 | src/field/chevt1.c:694 | 行為相同 | `CALL fd2_clear_all_chars_facing`（0x134E4），沒有參數 |
 | 00034675-00034680 | src/field/chevt1.c:695 | 行為相同 | 由右到左推入 `AI_CLASS_ATTACK_SEEK_ADVANCE`（0）、結束索引 0xC、起始索引 7，`CALL fd2_set_combat_aux_block_byte_d_low4_for_char_range`（0x3419C），`ADD ESP,0xC`；回傳值不使用 |
 | 00034683-0003468e | src/field/chevt1.c:696 | 行為相同 | 同上，推入 `AI_CLASS_ATTACK_SEEK_ADVANCE`（0）、結束索引 0x23、起始索引 0x21 後呼叫 0x3419C 並清除 3 個參數；兩次呼叫的先後與 src/ 相同 |
-| 00034691-00034691 | src/field/chevt1.c:697-699 | 行為相同 | 堆疊已回到入口 ESP，`JMP 0x34516` 進入 fd2_chapter_event_handler_09__ch3_char_cond 的尾段：由右到左推入 blink_flag 1、`DIALOG_LINE_HEIGHT`（0x13）、`DIALOG_TEXT_BG_COLOR`（0x4A）、`DIALOG_TEXT_SHADOW_COLOR`（0x4C）、`DIALOG_TEXT_FILL_COLOR`（0xCD）、`SCREEN_PITCH`（0x140）、`SCREEN_BASE`（0xA0000）、段落編號 4、`data_fd2_current_chapter_text_ptr`（[0x53A79]），`CALL fd2_display_dialog_scene`（0x15F84）、`ADD ESP,0x24`、`RET`，與 src/ 直接呼叫後返回相同；回傳值不使用 |
+| 00034691-00034691 | src/field/chevt1.c:697-699 | 行為相同 | 堆疊已回到入口 ESP，`JMP 0x34516` 進入 fd2_chapter_event_handler_09__ch3_reinforcement 的尾段：由右到左推入 blink_flag 1、`DIALOG_LINE_HEIGHT`（0x13）、`DIALOG_TEXT_BG_COLOR`（0x4A）、`DIALOG_TEXT_SHADOW_COLOR`（0x4C）、`DIALOG_TEXT_FILL_COLOR`（0xCD）、`SCREEN_PITCH`（0x140）、`SCREEN_BASE`（0xA0000）、段落編號 4、`data_fd2_current_chapter_text_ptr`（[0x53A79]），`CALL fd2_display_dialog_scene`（0x15F84）、`ADD ESP,0x24`、`RET`，與 src/ 直接呼叫後返回相同；回傳值不使用 |

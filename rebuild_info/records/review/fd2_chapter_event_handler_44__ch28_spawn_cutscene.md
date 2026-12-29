@@ -1,4 +1,4 @@
-# fd2_chapter_event_handler_44__ch28_dialog_with_state
+# fd2_chapter_event_handler_44__ch28_spawn_cutscene
 
 判斷者：agent
 

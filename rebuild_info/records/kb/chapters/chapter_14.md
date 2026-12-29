@@ -16,13 +16,13 @@ commit：9ae770b1e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 沒有角色加入 | ghidra 0x3347C-0x33498 fd2_chapter_14_init；ghidra 0x238DC-0x239BC fd2_chapter_14_end；ghidra 0x34E3B-0x34E8F fd2_chapter_event_handler_0a__ch14_first_time | 保留 |  |
+| 沒有角色加入 | ghidra 0x3347C-0x33498 fd2_chapter_14_init；ghidra 0x238DC-0x239BC fd2_chapter_14_end；ghidra 0x34E3B-0x34E8F fd2_chapter_event_handler_0a__ch14_ai_ctrl | 保留 |  |
 
 ## L12-22 8:73cc05efd28c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 第 40 筆，共 70 筆；群組 0 的 51 筆在載入時全部放好，戰鬥中沒有援軍 | data FDFIELD.DAT[40]+0x00-0x79E；src src/rsrc/rsrc.c:422-452 fd2_load_chapter_battle_data；ghidra 0x34E3B-0x34E8F fd2_chapter_event_handler_0a__ch14_first_time | 修改 | 原稱 52 筆「含初始佈署與各回合援軍波次」；沒有任何回合事件，踩格事件也沒有放置群組 |
+| 第 40 筆，共 70 筆；群組 0 的 51 筆在載入時全部放好，戰鬥中沒有援軍 | data FDFIELD.DAT[40]+0x00-0x79E；src src/rsrc/rsrc.c:422-452 fd2_load_chapter_battle_data；ghidra 0x34E3B-0x34E8F fd2_chapter_event_handler_0a__ch14_ai_ctrl | 修改 | 原稱 52 筆「含初始佈署與各回合援軍波次」；沒有任何回合事件，踩格事件也沒有放置群組 |
 | 群組 1 由結尾函式放置，是受審的俘虜 | ghidra 0x23919-0x2391B fd2_chapter_14_end；data FDFIELD.DAT[40]+0x633-0x64C | 修改 | 原把這名 5 級的獸人列為戰鬥中的敵人 |
 | 紀錄 6～10、57～69 的群組是 0xFF，不會出場 | data FDFIELD.DAT[40]+0x11F-0x1A0；data FDFIELD.DAT[40]+0x64D-0x79E；ghidra 0x10BE4-0x10BEA fd2_place_spawn_group_and_dump_tmp | 修改 | 原稱 0xFF 是 race_id，並稱「保留記錄」；它是 +0x15 的出場群組 |
 | 6～10 是五名獸人 | repo cut_content/story.md；data FDFIELD.DAT[40]+0x11F-0x1A0 | 改成連結 | 原文沒有寫；正本是 C075 |
@@ -63,7 +63,7 @@ commit：10517380a
 | 敵人會反擊近身攻擊，黑暗射手不會 | ghidra 0x1F148-0x1F17D fd2_check_can_counter_attack；ghidra 0x606DA data_fd2_battle_item_effect_table；data FDFIELD.DAT[40]+0x3F7-0x42A；data FDFIELD.DAT[40]+0x4AD-0x548 | 修改 | 原文沒有寫；武器的最短射程要是 1 才能反擊，黑暗弓是 2 |
 | 用傳送術越過線不會叫醒敵人 | ghidra 0x2218A-0x22252 fd2_cast_spell_17_teleport；ghidra 0x13A8F-0x13A95 fd2_check_tile_event_post_action；data FDFIELD.DAT[40]+0x33-0x34；src src/ui_menu/menu.c:465-495 | 修改 | 原文沒有寫；傳送直接改座標，不檢查走上格子的事件，行動完的檢查用觸發方式 1，本章的事件是 0 |
 | 線由 16 格組成，走路的單位一定要踩過，會飛的可以繞過 | data FDFIELD.DAT[39]；data FDFIELD.DAT[41]+0x1A6-0x205；data FDSHAP.DAT[27]；run 自寫腳本從我方出發地搜尋：避開這 16 格時走路的單位到不了任何敵人的位置，會飛的單位到得了全部 51 個 | 修改 | 原只寫「地圖中央一帶」，依據是攻略 |
-| 敵人從當回合的敵方行動起主動進攻 | ghidra 0x34E53-0x34E57 fd2_chapter_event_handler_0a__ch14_first_time；ghidra 0x3419C-0x341DA fd2_set_combat_aux_block_byte_d_low4_for_char_range；src src/battle/btl_ai.c:92-137 fd2_enemy_turn_phase_team0 | 修改 | 原文沒有寫 |
+| 敵人從當回合的敵方行動起主動進攻 | ghidra 0x34E53-0x34E57 fd2_chapter_event_handler_0a__ch14_ai_ctrl；ghidra 0x3419C-0x341DA fd2_set_combat_aux_block_byte_d_low4_for_char_range；src src/battle/btl_ai.c:92-137 fd2_enemy_turn_phase_team0 | 修改 | 原文沒有寫 |
 | 當回合最後一個能行動的單位踩線時事件遺失，再踩上去才發生 | repo program_info/known_bugs.md；data FDFIELD.DAT[40]+0x33-0x34；ghidra 0x13A8F-0x13A95 fd2_check_tile_event_post_action | 改成連結 | 原文沒有寫；觸發方式是 0，所以在原地再行動一次沒有用 |
 | 用「行軍」移動時事件不會遺失 | repo program_info/known_bugs.md；ghidra 0x17104-0x1712D fd2_field_command_menu_loop | 改成連結 | 原文沒有寫；每個單位走完就執行事件 |
 | 帶錢的敵人死於中毒時錢拿不到 | repo program_info/known_bugs.md；data FDFIELD.DAT[40]+0x9D-0xD0 | 改成連結 | 原文沒有寫 |
@@ -102,7 +102,7 @@ commit：6f5b37f99
 | --- | --- | --- | --- |
 | FDTXT.DAT 第 14 筆，共 4 頁 | data FDTXT.DAT[14]+0x00-0x07 | 保留 |  |
 | 第 0 頁由開場、第 2、3 頁由結尾顯示 | ghidra 0x33464 fd2_chapter_12_init；ghidra 0x23961, 0x2399C fd2_chapter_14_end | 保留 |  |
-| 第 1 頁由事件 0x0A 顯示 | ghidra 0x34E76-0x34E7E fd2_chapter_event_handler_0a__ch14_first_time | 修改 | 原只寫由 FDFIELD 的位置觸發引用，沒有寫是哪個函式 |
+| 第 1 頁由事件 0x0A 顯示 | ghidra 0x34E76-0x34E7E fd2_chapter_event_handler_0a__ch14_ai_ctrl | 修改 | 原只寫由 FDFIELD 的位置觸發引用，沒有寫是哪個函式 |
 
 ## L122-127 5:0a3a55a4a6d7
 
@@ -113,9 +113,9 @@ commit：e2bc24fa6
 | 只有一個踩格事件，沒有回合、調查與擊倒的事件 | data FDFIELD.DAT[40]+0x03-0x82；run 自寫腳本查過 70 筆出場紀錄的掉落物，種類只有金錢與沒有 | 修改 | 原只列空的回合事件，並稱全章「完全靜態」；漏了踩格事件 0x0A |
 | 觸發的方式 | repo program_info/field.md | 改成連結 | 原在「特殊機制」解釋觸發流程 |
 | 觸發的 16 格，走上去就算，行動完才執行 | data FDFIELD.DAT[39]；data FDFIELD.DAT[40]+0x33-0x34；src src/ui_menu/menu.c:285-303 | 修改 | 原文沒有寫位置 |
-| 事件 0x0A 改 AI 類別並顯示第 1 頁，只發生一次 | ghidra 0x34E3B-0x34E8F fd2_chapter_event_handler_0a__ch14_first_time；ghidra 0x51BB9 data_fd2_chapter_event_handler_table；src src/field/chevt1.c:1650-1660 fd2_chapter_event_handler_0a__ch14_first_time | 修改 | 原文沒有寫 |
-| 範圍多出 0x43～0x47 五個編號，這時還沒有單位 | ghidra 0x34E53-0x34E55 fd2_chapter_event_handler_0a__ch14_first_time；data FDFIELD.DAT[40]+0x83-0x64C | 修改 | 原文沒有寫；俘虜要到結尾才放 |
-| 獸人（單位 0x20）與獸人隊長已經倒下，第 1 頁仍由他們說話 | repo program_info/known_bugs.md；ghidra 0x34E3B-0x34E8F fd2_chapter_event_handler_0a__ch14_first_time；data FDTXT.DAT[14]+0xC0-0x195 | 改成連結 | 原文沒有寫，補上；第 1 頁以單位編號 16～18 指定三名獸人隊長，事件函式不檢查他們是否倒下 |
+| 事件 0x0A 改 AI 類別並顯示第 1 頁，只發生一次 | ghidra 0x34E3B-0x34E8F fd2_chapter_event_handler_0a__ch14_ai_ctrl；ghidra 0x51BB9 data_fd2_chapter_event_handler_table；src src/field/chevt1.c:1650-1660 fd2_chapter_event_handler_0a__ch14_first_time | 修改 | 原文沒有寫 |
+| 範圍多出 0x43～0x47 五個編號，這時還沒有單位 | ghidra 0x34E53-0x34E55 fd2_chapter_event_handler_0a__ch14_ai_ctrl；data FDFIELD.DAT[40]+0x83-0x64C | 修改 | 原文沒有寫；俘虜要到結尾才放 |
+| 獸人（單位 0x20）與獸人隊長已經倒下，第 1 頁仍由他們說話 | repo program_info/known_bugs.md；ghidra 0x34E3B-0x34E8F fd2_chapter_event_handler_0a__ch14_ai_ctrl；data FDTXT.DAT[14]+0xC0-0x195 | 改成連結 | 原文沒有寫，補上；第 1 頁以單位編號 16～18 指定三名獸人隊長，事件函式不檢查他們是否倒下 |
 
 ## L131-326 189:9a11a40c9ec2
 
@@ -134,7 +134,7 @@ commit：e2bc24fa6
 | 勝敗判定函式的列與「Post-action handler」一節 | repo program_info/field.md | 刪除 | 正本是 field.md，特殊機制已有一句與連結 |
 | 「char_id 初始化序列」與「Cutscene events」兩節 | ghidra 0x2397B-0x2397D fd2_chapter_14_end | 刪除 | 沒有角色加入；過場腳本併入結尾的步驟 |
 | 戰場設定的大小、我方欄位數與出場紀錄數 | repo resource_info/fdfield.md | 刪除 | 格式與各章項數的正本是 fdfield.md |
-| 對話一節的導言 | ghidra 0x34E76 fd2_chapter_event_handler_0a__ch14_first_time | 刪除 | 與「對話頁的來源」重複 |
+| 對話一節的導言 | ghidra 0x34E76 fd2_chapter_event_handler_0a__ch14_ai_ctrl | 刪除 | 與「對話頁的來源」重複 |
 
 ## 比對 對話
 

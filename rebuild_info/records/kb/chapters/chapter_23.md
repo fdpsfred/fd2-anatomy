@@ -64,7 +64,7 @@ commit：6f5b37f99
 | --- | --- | --- | --- |
 | 勝敗條件 | repo program_info/field.md；ghidra 0x20AB9-0x20B13 fd2_chapter_23_post_action | 改成連結 | 原在「特殊機制」與「Post-action handler」各寫一次 |
 | 希爾法必須出場，排在單位 1 | ghidra 0x31CA0-0x31CCA, 0x31D12-0x31D34 fd2_run_recruitment_or_branch_screen；repo program_info/util.md | 修改 | 原只寫 chars[1] 是希爾法 |
-| 首領倒下時全體倒下 | ghidra 0x35352-0x35354 fd2_chapter_event_handler_35__ch23_mech_boss_defeat | 修改 | 原文完全沒有提到事件 0x35 |
+| 首領倒下時全體倒下 | ghidra 0x35352-0x35354 fd2_chapter_event_handler_35__ch23_mech_captain_defeat | 修改 | 原文完全沒有提到事件 0x35 |
 | 機甲守衛帶六個修理套件，範圍內一名剩三分之一以下或兩名以上剩一半以下時可能使用，各恢復 450～499 | data FDFIELD.DAT[67]+0xD1-0x104；ghidra 0x1C947-0x1C98D fd2_apply_hp_heal_and_award_xp；data FDFIELD.DAT[68]+0x14-0x1F；ghidra 0x60BE4-0x60BE9；ghidra 0x1589F-0x15927 fd2_score_item_candidate；ghidra 0x14EF0 fd2_attack_action_dispatch；src src/battle/btl_aisc.c:407-505 fd2_ai_score_item_use；src src/include/battle.h:198-209 | 修改 | 舊文件沒有寫。每名目標剩三分之一以下得 8 分、剩一半以下得 3 分，相加達到 6 分就可能使用 |
 | 援軍事件四次中有兩次落空 | repo program_info/known_bugs.md；ghidra 0x352EC-0x35316 fd2_chapter_event_handler_34__ch23_spawn_cutscene | 改成連結 | 原在三處重複說明成因；各回合的結果只留在「事件」 |
 | 首領死於中毒時過關但沒有第 5 頁 | repo program_info/known_bugs.md；ghidra 0x1A941-0x1A94D fd2_tick_status_effects_and_show_messages | 改成連結 | 原文沒有寫 |
@@ -115,7 +115,7 @@ commit：e2bc24fa6
 | --- | --- | --- | --- |
 | FDTXT.DAT 第 23 筆，共 18 頁 | data FDTXT.DAT[23]+0x00-0x23 | 保留 |  |
 | 開場與結尾顯示的頁與條件 | ghidra 0x33759, 0x33796, 0x337C7, 0x337F8, 0x338AA fd2_chapter_23_init；ghidra 0x247E2, 0x24812, 0x2485B, 0x248A0, 0x248D5, 0x24919, 0x2494F, 0x249A1, 0x249ED, 0x24AFD fd2_chapter_23_end | 修改 | 原把第 12、13 頁寫成「15 回合」的內外，沒有說明第 15 回合屬於哪一邊 |
-| 第 5 頁由事件 0x35 顯示 | ghidra 0x35342-0x3534A fd2_chapter_event_handler_35__ch23_mech_boss_defeat | 修改 | 原表漏了這一頁 |
+| 第 5 頁由事件 0x35 顯示 | ghidra 0x35342-0x3534A fd2_chapter_event_handler_35__ch23_mech_captain_defeat | 修改 | 原表漏了這一頁 |
 | 第 6、7 頁由掉落物直接顯示，中毒致死不顯示 | data FDFIELD.DAT[67]+0x99-0x9B；data FDFIELD.DAT[67]+0xB3-0xB5；ghidra 0x1AC26-0x1AC49 fd2_process_battle_drop_entries；ghidra 0x1A941 fd2_tick_status_effects_and_show_messages | 修改 | 原表漏了這兩頁 |
 
 ## L181-198 14:45c15a4a5e99
@@ -128,7 +128,7 @@ commit：d71262ecb
 | 觸發的方式 | repo program_info/field.md | 改成連結 | 原以 enemy_turn_intro 稱呼觸發時機 |
 | 事件 0x34 的內容與四次的結果 | ghidra 0x352E2-0x35316 fd2_chapter_event_handler_34__ch23_spawn_cutscene；ghidra 0x35822-0x35893 fd2_cinematic_place_spawn_group_with_white_flash；data FDFIELD.DAT[67]+0x03-0x0E | 修改 | 原把第 18 回合的 8 名寫成機甲射手 |
 | 援軍當回合就行動 | ghidra 0x1A554-0x1A58F fd2_run_full_turn_cycle | 修改 | 原文沒有寫 |
-| 事件 0x35 的內容 | ghidra 0x35321-0x3535C fd2_chapter_event_handler_35__ch23_mech_boss_defeat；ghidra 0x35BBA fd2_kill_runtime_chars_from_index_to_end | 修改 | 原文沒有寫 |
+| 事件 0x35 的內容 | ghidra 0x35321-0x3535C fd2_chapter_event_handler_35__ch23_mech_captain_defeat；ghidra 0x35BBA fd2_kill_runtime_chars_from_index_to_end | 修改 | 原文沒有寫 |
 | 要讓羅德曼加入就不會遇到援軍 | ghidra 0x248B5-0x248BC fd2_chapter_23_end；data FDFIELD.DAT[67]+0x03-0x0E | 修改 | 原文沒有寫；第一批有人的援軍在第 15 回合 |
 
 ## L202-939 703:28f15b368fc0
@@ -148,7 +148,7 @@ commit：d71262ecb
 | 勝敗判定函式的列與「Post-action handler」一節 | repo program_info/field.md | 刪除 | 正本是 field.md，特殊機制已有一句與連結 |
 | 「char_id 初始化序列」與「Cutscene events」兩節 | ghidra 0x33775, 0x337A6, 0x337D7 fd2_chapter_23_init；ghidra 0x2482C, 0x24875, 0x248EF, 0x24ABC fd2_chapter_23_end | 刪除 | 內容併入開場與結尾的步驟 |
 | 戰場設定的大小、我方欄位數與空的回合事件 | repo resource_info/fdfield.md | 刪除 | 格式與各章項數的正本是 fdfield.md |
-| 對話一節的導言 | ghidra 0x35342 fd2_chapter_event_handler_35__ch23_mech_boss_defeat | 刪除 | 與「對話頁的來源」重複 |
+| 對話一節的導言 | ghidra 0x35342 fd2_chapter_event_handler_35__ch23_mech_captain_defeat | 刪除 | 與「對話頁的來源」重複 |
 
 ## 比對 對話
 

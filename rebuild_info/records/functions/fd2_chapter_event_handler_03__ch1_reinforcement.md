@@ -1,4 +1,4 @@
-# fd2_chapter_event_handler_03__ch1_dialog_with_state
+# fd2_chapter_event_handler_03__ch1_reinforcement
 
 判斷者：agent
 
@@ -7,7 +7,7 @@
 - 沒有回傳值：最後一個呼叫是共用尾段 0x34313 的 fd2_display_dialog_scene，之後只 ADD ESP,0x24、POP EBX、RET，EAX 是該 callee 留下的值，src/ 宣告為 void。依據：000343dd, 00034313, 00034318, 0003431b, 0003431c
 
 ## 手寫組語函式
-- 否：入口是 `PUSH 0x2C` 加 `CALL __CHK` 的編譯器序言，EBX 以 PUSH 保存，cdecl 呼叫各以 ADD ESP 清除；最後推入 8 個參數後在 ESP 入口 −0x24 時 JMP 進 fd2_chapter_event_handler_01__ch1_dialog_with_state 的 0x3430D 共用尾段（推第 1 個參數、CALL、`ADD ESP,0x24`、POP EBX、RET），是編譯器的尾段合併。依據：00034377, 0003437c, 00034381, 000343dd, 0003430d, 00034318, 0003431b
+- 否：入口是 `PUSH 0x2C` 加 `CALL __CHK` 的編譯器序言，EBX 以 PUSH 保存，cdecl 呼叫各以 ADD ESP 清除；最後推入 8 個參數後在 ESP 入口 −0x24 時 JMP 進 fd2_chapter_event_handler_01__ch1_reinforcement 的 0x3430D 共用尾段（推第 1 個參數、CALL、`ADD ESP,0x24`、POP EBX、RET），是編譯器的尾段合併。依據：00034377, 0003437c, 00034381, 000343dd, 0003430d, 00034318, 0003431b
 
 ## 時序敏感
 - 否：本體是直線呼叫，沒有迴圈、等待或硬體存取；平移、角色建立、出場演出與逐字輸出的節奏都由 callee 決定，本體的指令數不影響可觀察時序。依據：00034382-000343dd

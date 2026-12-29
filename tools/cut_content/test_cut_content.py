@@ -116,7 +116,7 @@ class Chapters(unittest.TestCase):
     def test_tail_shared_by_two_functions_belongs_to_both(self):
         a = PROG.call_args("fd2_place_spawn_group_and_dump_tmp", 0)
         tail = next(x for x in a if x.func == "fd2_spawn_group_1_and_show_dialog_page_1")
-        self.assertIn("fd2_chapter_event_handler_05__ch13_thunk", PROG.entries_reaching(tail.push))
+        self.assertIn("fd2_chapter_event_handler_05__ch13_reinforcement", PROG.entries_reaching(tail.push))
 
     def test_a_handler_without_a_return_runs_into_the_next_function(self):
         """Handler 0x20 of chapter 10 pushes and falls into the code that places group 1 and shows page 1;

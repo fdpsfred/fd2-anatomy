@@ -1,10 +1,10 @@
-# fd2_chapter_event_handler_4a__ch29_dyn_turn_event
+# fd2_chapter_event_handler_4a__ch29_spawn_cutscene
 
 判斷者：agent
 
 ## 參數
 - 第 1 個堆疊參數（入口 ESP +4，堆疊呼叫、呼叫者清除）：章節事件處理表 0x51B91 第 0x4A 項（0x51CB9）統一傳入的事件參數，本體沒有讀取入口 ESP 以上的堆疊位置；呼叫者如 0x1A85A 間接呼叫，回合事件由 fd2_fire_chapter_turn_events_for_phase 發出。依據：00035c32-00035c74, 0001a85a
-- 沒有回傳值的用途：兩條路徑都跳進 fd2_chapter_event_handler_40__ch27_mech_defeat_seq 的共用尾段 0x35992，它以 [0x53AD5] 的值覆寫 EAX 後 RET。依據：00035c5e, 00035c74, 00035992, 0003599a
+- 沒有回傳值的用途：兩條路徑都跳進 fd2_chapter_event_handler_40__ch27_mech_captain_defeat 的共用尾段 0x35992，它以 [0x53AD5] 的值覆寫 EAX 後 RET。依據：00035c5e, 00035c74, 00035992, 0003599a
 
 ## 手寫組語函式
 - 否：入口是 `PUSH 0x10` 加 `CALL __CHK` 的編譯器序言，一次 cdecl 呼叫以 ADD ESP 清除，兩個出口以 JZ／JMP 跳進 handler_40 相同內容的遞增尾段（ESP 是入口值），是編譯器合併相同尾段的結果。依據：00035c32, 00035c37, 00035c4a, 00035c4f, 00035c5e, 00035c74

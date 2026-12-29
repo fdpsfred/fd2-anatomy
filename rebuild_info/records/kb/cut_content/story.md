@@ -380,7 +380,7 @@ commit：637bbae4a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 喚醒 56 個 | ghidra 0x34E52-0x34E57 fd2_chapter_event_handler_0a__ch14_first_time | 保留 | |
+| 喚醒 56 個 | ghidra 0x34E52-0x34E57 fd2_chapter_event_handler_0a__ch14_ai_ctrl | 保留 | |
 | 開場的敵人 51 個 | data FDFIELD.DAT[40]+0x83；run 用 python 數第 0 組的紀錄 | 保留 | |
 | 後來才改成不出場 | infer 喚醒的 56 個與 51 + 5 剛好相等，且五筆夾在第 0 組的紀錄中間，但沒有修改過程的直接證據 | 保留 | |
 | 改成第 0 組後的樣子 | run 只改 FDFIELD.DAT 複本的出場組，以未修改的原版執行檔實跑，起點、按鍵與觀察值在 `rebuild_info/records/cut_content/C075.md`「實跑」 | 保留 | |
@@ -471,7 +471,7 @@ commit：637bbae4a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 以回合數當出場組 | ghidra 0x349F9-0x349FF fd2_chapter_event_handler_1b__ch8_cinematic | 保留 | |
+| 以回合數當出場組 | ghidra 0x349F9-0x349FF fd2_chapter_event_handler_1b__ch8_reinforcement | 保留 | |
 | 只排了第 2～7 回合，還有九個空位 | data FDFIELD.DAT+0x82F6-0x8325 | 保留 | |
 | 其他地方不放 | ghidra 0x33219-0x33278 fd2_chapter_08_init；ghidra 0x234BB-0x235B7 fd2_chapter_08_end；run 用 tools/cut_content/ 的 story.py 列出地圖 7 的出場組是 0 與 2～7 | 保留 | |
 

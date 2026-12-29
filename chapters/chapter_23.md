@@ -184,7 +184,7 @@
 | 編號 | 觸發時機 | 函式 | 做的事 |
 |---|---|---|---|
 | 0x34 | 第 13、15、18、22 回合敵方行動前 | `fd2_chapter_event_handler_34__ch23_spawn_cutscene` @ 0x352E2 | 視窗先後移到 (2,11) 與 (26,11)，各放一個群組並閃白。編號是（回合數 − 14）× 2 與再加 1，只取 8 位元（0x352EC～0x35313）。沒有對話 |
-| 0x35 | 首領機甲隊長（紀錄 2）被打倒 | `fd2_chapter_event_handler_35__ch23_mech_boss_defeat` @ 0x35321 | 顯示第 5 頁，再由 `fd2_kill_runtime_chars_from_index_to_end(0x12)` 讓單位 0x12 以後的所有敵人倒下 |
+| 0x35 | 首領機甲隊長（紀錄 2）被打倒 | `fd2_chapter_event_handler_35__ch23_mech_captain_defeat` @ 0x35321 | 顯示第 5 頁，再由 `fd2_kill_runtime_chars_from_index_to_end(0x12)` 讓單位 0x12 以後的所有敵人倒下 |
 
 事件 0x34 四次的結果：
 

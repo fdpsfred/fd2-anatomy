@@ -5870,7 +5870,7 @@ a character id. Chapter 19's FDFIELD.DAT battle setup has 16 party
 slots (0..0xF) followed by 48 spawn records of spawn group 0 (slots
 0x10..0x3F); the next record, the only one of spawn group 1, is
 巴拿羅西亞 (CHAR_BANAROSIA). The chapter's turn-6 event
-fd2_chapter_event_handler_2e__ch19_reinforcement places group 1, so
+fd2_chapter_event_handler_2e__ch19_banarosia_recruit places group 1, so
 he lands in slot 0x40 and the slot is only filled from then on. Both
 the slot and the turn threshold are fixed by that chapter's data, so
 they stay literals.
@@ -5977,7 +5977,8 @@ order:
 
 The slot numbers are indices into the battle runtime_char array, not
 character ids. Slots 0 and 1 are the first two of the chapter's 16
-party slots, filled from the party roster in order. Slots 0x10 and
+party slots, filled from the party roster in order; the party selection
+screen (promote.c) moves 希爾法 to slot 1 for this chapter. Slots 0x10 and
 0x11 are spawn records 0 and 1 of the chapter's FDFIELD.DAT deployment
 data (spawn group 0, appended after the party slots when the battle
 data is loaded); slot 0x12 is spawn record 2, the first record of
@@ -7620,7 +7621,7 @@ Steps: copy the three scene tables (per-char X, Y and facing of runtime
 chars 0..8) onto the stack, write the battlefield units back into the
 party roster, then decide whether 凱麗 joins. She joins only if both hold:
   - byte 0x11 of the tile-event consumed-flags block is 1: the chapter-7
-    event fd2_chapter_event_handler_19__ch7_first_time ran during the
+    event fd2_chapter_event_handler_19__ch7_spawn_cutscene ran during the
     battle (it sets that byte);
   - runtime char 0x2B, the slot 凱麗 occupies on the chapter-7
     battlefield, is still alive.
@@ -8005,7 +8006,7 @@ whose last two instructions (0x231F2 `INC [data_fd2_chapter_current_chapter_id]`
 
 This handler recruits no character: 巴拿羅西亞 (CHAR_BANAROSIA) enters the
 battle through the chapter's turn-6 reinforcement event
-(fd2_chapter_event_handler_2e__ch19_reinforcement).
+(fd2_chapter_event_handler_2e__ch19_banarosia_recruit).
 
 Paired init handler: fd2_chapter_19_20_21_init_shared @ 0x33674.
 Post-action handler: fd2_chapter_19_post_action @ 0x20926 (extra defeat
@@ -12238,8 +12239,8 @@ Args (cdecl, void return):
                fd2_place_spawn_group_and_dump_tmp, which places the
                current chapter's spawn records of that group. The callers
                pass 1 and 2 (fd2_chapter_01_init), 4
-               (fd2_chapter_event_handler_01__ch1_dialog_with_state) and 5
-               (fd2_chapter_event_handler_02__ch1_dialog_with_state).
+               (fd2_chapter_event_handler_01__ch1_reinforcement) and 5
+               (fd2_chapter_event_handler_02__ch1_reinforcement).
 
 The work area is copied to a backup buffer before the units are placed, so
 the backup starts as the scene without them. The new units are the runtime
@@ -12972,7 +12973,7 @@ position too. Because the new position equals the animation tile,
 the warp plays its arrival sample and the unit appears there.
 
 Callers (chapter 30 event scripts only): fd2_chapter_30_init and
-fd2_chapter_event_handler_52__ch30_major_cinematic.
+fd2_chapter_event_handler_52__ch30_fiend_warp.
 
 Args (cdecl, void return):
   char_slot -- index into data_fd2_battle_runtime_char_array_ptr of
@@ -13098,18 +13099,19 @@ Callers are chapter event handlers that switch a group of enemies or
 NPCs to another AI behavior at a story point.
 
 === 000341db [PLATE]
-fd2_chapter_event_handler_00__ch1_dialog_with_state @ 0x341DB
+fd2_chapter_event_handler_00__ch1_hanno_recruit @ 0x341DB
 
-Chapter 1 arrival of 哈諾 (CHAR_HANNO). Steps:
-  - build 哈諾's runtime char from his base and growth entries, then
-    place the characters of spawn group 3 (spawn records whose
+Chapter 1 arrival of 哈諾 (CHAR_HANNO), who joins the party, and of
+哈瓦特. Steps:
+  - add 哈諾 to the party roster, built from his base and growth entries,
+    then place the characters of spawn group 3 (spawn records whose
     spawn_group byte is 3) on the battlefield;
   - pan the view window to (5, 8), redraw the battle frame without the
     palette-cycle step, wait 100 ms, play cutscene event 7, drop
     pending keys and show dialog page 0xB of the chapter text (drawn
     straight to the screen, portrait blinking on);
   - cursor overlay off (CURSOR_OVERLAY_NONE);
-  - place spawn group 7, redraw the frame, wait 100 ms, play cutscene
+  - place spawn group 7 (哈瓦特), redraw the frame, wait 100 ms, play cutscene
     event 8, drop pending keys and show dialog page 3;
   - reset every character's facing.
 
@@ -13118,7 +13120,7 @@ handler table at 0x51B91. event_arg is the table's uniform argument
 and is not read; no callee's return value is used.
 
 === 000342b5 [PLATE]
-fd2_chapter_event_handler_01__ch1_dialog_with_state @ 0x342B5
+fd2_chapter_event_handler_01__ch1_reinforcement @ 0x342B5
 
 Chapter 1 reinforcements, turn 4: pan the battle view so its origin
 moves to tile (0xB, 0x10), bring in the units of spawn group 4 with the
@@ -13139,8 +13141,8 @@ four UNIT_THIEF enemies at level 2.
 
 The dialog call at 0x342F4..0x3431C (push the nine arguments, call,
 remove them, restore EBX, return) is also the tail of
-fd2_chapter_event_handler_02__ch1_dialog_with_state and
-fd2_chapter_event_handler_03__ch1_dialog_with_state, which push their
+fd2_chapter_event_handler_02__ch1_reinforcement and
+fd2_chapter_event_handler_03__ch1_reinforcement, which push their
 own last eight arguments and jump to 0x3430D (from 0x34375 and
 0x343DD). The compiler merges the identical tails of the handlers; the
 source writes every handler in full.
@@ -13148,7 +13150,7 @@ source writes every handler in full.
 Walkthrough: chapters/chapter_01.md
 
 === 0003431d [PLATE]
-fd2_chapter_event_handler_02__ch1_dialog_with_state @ 0x3431D
+fd2_chapter_event_handler_02__ch1_reinforcement @ 0x3431D
   -- Event handler 0x02 (dispatch table 0x51B91, entry at 0x51B99):
      chapter 1 turn event, turn 5, phase 0 (the TEAM_ENEMY turn is
      about to start).
@@ -13176,7 +13178,7 @@ read. EBX is saved and restored; the __CHK(0x2C) stack-probe prologue
 is omitted here.
 
 In the original the body ends at 0x34375 with a JMP into the tail of
-fd2_chapter_event_handler_01__ch1_dialog_with_state at 0x3430D (push
+fd2_chapter_event_handler_01__ch1_reinforcement at 0x3430D (push
 data_fd2_current_chapter_text_ptr, CALL fd2_display_dialog_scene,
 ADD ESP,0x24, POP EBX, RET), after pushing the other eight arguments
 itself. The compiler merges identical handler tails; the source writes
@@ -13185,7 +13187,7 @@ the call in full.
 Walkthrough SOT: chapters/chapter_01.md
 
 === 00034377 [PLATE]
-fd2_chapter_event_handler_03__ch1_dialog_with_state @ 0x34377
+fd2_chapter_event_handler_03__ch1_reinforcement @ 0x34377
   -- Event handler 0x03 (dispatch table 0x51B91, entry at 0x51B9D):
      chapter 1 turn event, end of the player's turn 6 (phase 1).
 
@@ -13212,7 +13214,7 @@ event_arg is the table's uniform cdecl argument and is never read; no
 return value. The original saves EBX without using it; the __CHK(0x2C)
 stack-probe prologue is compiler-injected and omitted here. After
 pushing the last eight dialog arguments the original JMPs (0x343DD)
-into the tail of fd2_chapter_event_handler_01__ch1_dialog_with_state
+into the tail of fd2_chapter_event_handler_01__ch1_reinforcement
 at 0x3430D (PUSH data_fd2_current_chapter_text_ptr, CALL
 fd2_display_dialog_scene, ADD ESP,0x24, POP EBX, RET); that is the
 compiler merging an identical tail, written here as a direct call.
@@ -13233,13 +13235,13 @@ DROP_EVENT drop of param 4, so fd2_process_battle_drop_entries runs
 idx 0x04 of the per-event handler table at 0x51B91 (entry 0x51BA1)
 when 哈諾 dies. Slot 0xD is 哈瓦特: the 4 party slots come first,
 the chapter init places spawn groups 1 and 2 (slots 4..0xB), and at
-turn 3 fd2_chapter_event_handler_00__ch1_dialog_with_state places
+turn 3 fd2_chapter_event_handler_00__ch1_hanno_recruit places
 group 3 (哈諾, slot 0xC) and then group 7 (spawn record 8, CHAR_HAWAT,
 slot 0xD). event_arg is the table's uniform argument and is not read.
 
 The dialog call at 0x343FA..0x34421 (push the nine arguments, call,
 remove them, return) is also the tail of
-fd2_chapter_event_handler_11__ch5_dialog_with_state, which jumps to
+fd2_chapter_event_handler_11__ch5_orc_flee, which jumps to
 0x343FA from 0x34711. The compiler merges the identical tails of the
 handlers; the source writes every handler in full.
 
@@ -13268,7 +13270,7 @@ the per-event handler table at 0x51B91. event_arg is the table's
 uniform argument and is not read; no callee's return value is used.
 
 === 000344c2 [PLATE]
-fd2_chapter_event_handler_09__ch3_char_cond @ 0x344C2
+fd2_chapter_event_handler_09__ch3_reinforcement @ 0x344C2
 
 Chapter 3 turn event that runs only while 鐵諾 is alive: if the unit
 in runtime_char slot 6 is not dead, place the characters of spawn
@@ -13290,10 +13292,10 @@ fd2_check_char_is_dead is used.
 
 The dialog call at 0x34516..0x3453D (push the nine arguments, call,
 remove them, return) is shared with other handlers by the compiler's
-tail merging: fd2_chapter_event_handler_0f__ch5_dialog_with_state
+tail merging: fd2_chapter_event_handler_0f__ch5_reinforcement_ai_ctrl
 jumps to 0x34516 with nothing pushed (it shows the same page 4), and
-fd2_chapter_event_handler_0b__ch4_dialog, _0e__ch5_dialog_with_state,
-_10__ch5_dialog and _14__ch6_dialog push their own last eight
+fd2_chapter_event_handler_0b__ch4_reinforcement, _0e__ch5_ai_ctrl,
+_10__ch5_reinforcement and _14__ch6_dialog push their own last eight
 arguments and jump to 0x3452F, where the text pointer is pushed. The
 source writes every handler in full.
 
@@ -13311,7 +13313,7 @@ chapter scripts pass slot numbers that follow the deployment order of
 the chapter's battle data. Counterpart of fd2_mark_char_as_dead.
 
 === 00034565 [PLATE]
-fd2_chapter_event_handler_0b__ch4_dialog @ 0x34565
+fd2_chapter_event_handler_0b__ch4_reinforcement @ 0x34565
 
 Chapter 4 turn event (turn 4, end of the player turn): create the
 characters of spawn group 2, then show dialog page 2. No branches and
@@ -13326,7 +13328,7 @@ straight to the screen. Page 2 is spoken by runtime_char slots
 
 In the original the function ends at 0x34592: after pushing the last
 eight arguments of the dialog call it jumps to 0x3452F in
-fd2_chapter_event_handler_09__ch3_char_cond, which pushes the text
+fd2_chapter_event_handler_09__ch3_reinforcement, which pushes the text
 pointer, makes the call, removes the nine arguments and returns. The
 compiler merges the identical tails of the handlers of this file; the
 source writes every handler in full.
@@ -13348,13 +13350,13 @@ spawn group 2), each with a DROP_EVENT drop of param 0x0C, so
 fd2_process_battle_drop_entries runs idx 0x0C of the per-event
 handler table at 0x51B91 (entry 0x51BC1) when one of them dies.
 Spawn group 2 is placed at turn 4 by
-fd2_chapter_event_handler_0b__ch4_dialog, after the 7 party slots
+fd2_chapter_event_handler_0b__ch4_reinforcement, after the 7 party slots
 and the 17 group-1 units placed by fd2_chapter_04_init, which puts
 the 獸人 in slots 0x18..0x1B. event_arg is the table's uniform
 argument and is not read.
 
 === 000345ea [PLATE]
-fd2_chapter_event_handler_0e__ch5_dialog_with_state @ 0x345EA
+fd2_chapter_event_handler_0e__ch5_ai_ctrl @ 0x345EA
 
 Chapter 5 AI switch and dialog: give the runtime_char slots 0x25..0x28
 (4 slots) and then 0x0D..0x18 (12 slots), both inclusive, the AI class
@@ -13367,13 +13369,13 @@ handler table at 0x51B91. event_arg is the table's uniform argument
 and is not read.
 
 The original pushes the last eight dialog arguments and JMPs (0x34629)
-into the tail of fd2_chapter_event_handler_09__ch3_char_cond at
+into the tail of fd2_chapter_event_handler_09__ch3_reinforcement at
 0x3452F (PUSH data_fd2_current_chapter_text_ptr, CALL
 fd2_display_dialog_scene, ADD ESP,0x24, RET); that is the compiler
 merging an identical tail, written here as a direct call.
 
 === 0003462e [PLATE]
-fd2_chapter_event_handler_0f__ch5_dialog_with_state @ 0x3462E
+fd2_chapter_event_handler_0f__ch5_reinforcement_ai_ctrl @ 0x3462E
 
 Chapter 5 turn event with reinforcements and an AI switch. Steps:
   - cursor overlay off (CURSOR_OVERLAY_NONE);
@@ -13398,7 +13400,7 @@ used.
 
 The original pushes nothing for the dialog call itself: with the stack
 back at its entry level it JMPs (0x34691) to 0x34516 in
-fd2_chapter_event_handler_09__ch3_char_cond, whose tail pushes all
+fd2_chapter_event_handler_09__ch3_reinforcement, whose tail pushes all
 nine arguments (page 4, the same page that handler shows), calls
 fd2_display_dialog_scene, removes them and returns. That is the
 compiler merging an identical tail, written here as a direct call.
@@ -13406,7 +13408,7 @@ compiler merging an identical tail, written here as a direct call.
 Walkthrough: chapters/chapter_05.md
 
 === 00034696 [PLATE]
-fd2_chapter_event_handler_10__ch5_dialog @ 0x34696
+fd2_chapter_event_handler_10__ch5_reinforcement @ 0x34696
   — Chapter 5 turn-event slot 2 (triggered at turn 7 / phase 0),
     dispatched as idx 0x10 of the per-event handler table at 0x51B91.
 
@@ -13420,14 +13422,14 @@ handler never reads it.
 
 The original pushes the last 8 dialog arguments itself and then JMPs
 into the call tail that the compiler shares with
-fd2_chapter_event_handler_09__ch3_char_cond (0x3452F: push the text
+fd2_chapter_event_handler_09__ch3_reinforcement (0x3452F: push the text
 pointer, CALL fd2_display_dialog_scene, ADD ESP,0x24, RET); the C
 below is the plain call that the compiler merges into that tail.
 
 Walkthrough: chapters/chapter_05.md
 
 === 000346c8 [PLATE]
-fd2_chapter_event_handler_11__ch5_dialog_with_state @ 0x346C8
+fd2_chapter_event_handler_11__ch5_orc_flee @ 0x346C8
 
 Chapter 5 獸人 retreat: give the runtime_char slots 0x30..0x33
 (inclusive) the AI class AI_CLASS_ESCAPE_AT_TILE, so they walk to
@@ -13438,7 +13440,7 @@ AI_FLAG_* bits and the rest of each slot are left alone. No branches;
 no callee's return value is used.
 
 Slots 0x30..0x33 are the four UNIT_ORC units of spawn group 3
-(spawn records 41..44), which fd2_chapter_event_handler_10__ch5_dialog
+(spawn records 41..44), which fd2_chapter_event_handler_10__ch5_reinforcement
 places at turn 7 after the 7 party slots, the 34 units of spawn
 group 0, the one unit of group 1 placed by fd2_chapter_05_init and
 the 6 units of group 2 placed at turn 4.
@@ -13494,13 +13496,13 @@ the screen.
 
 In the original the function ends at 0x347D4: after pushing the last
 eight arguments of the dialog call it jumps to 0x3452F in
-fd2_chapter_event_handler_09__ch3_char_cond, which pushes the text
+fd2_chapter_event_handler_09__ch3_reinforcement, which pushes the text
 pointer, makes the call, removes the nine arguments and returns. The
 compiler merges the identical tails of the handlers of this file; the
 source writes every handler in full.
 
 === 000347d9 [PLATE]
-fd2_chapter_event_handler_15__ch6_char_cond @ 0x347D9
+fd2_chapter_event_handler_15__ch6_dialog @ 0x347D9
 
 Chapter 6 turn event (turn 10, start of the player turn): if the unit
 in runtime_char slot 8 is still alive, show dialog page 2; if it is
@@ -13521,7 +13523,7 @@ compiler merges the identical tails of the handlers; the source
 writes every handler in full.
 
 === 00034819 [PLATE]
-fd2_chapter_event_handler_16__ch6_char_cond @ 0x34819
+fd2_chapter_event_handler_16__ch6_reinforcement @ 0x34819
 
 Chapter 6 turn event (turn 15, start of the player turn): if the unit
 in runtime_char slot 8 is still alive, place spawn group 1 on the
@@ -13611,7 +13613,7 @@ fd2_show_dialog_page_3 @ 0x34906
     with the standard dialog layout used by every chapter event handler.
 
 Entry paths in the original (no CALL reaches it):
-  - fd2_chapter_event_handler_16__ch6_char_cond tail-JMPs here
+  - fd2_chapter_event_handler_16__ch6_reinforcement tail-JMPs here
     (0x3483F -> 0x34906) after placing spawn group 1 on the battlefield
     (fd2_place_spawn_group_and_dump_tmp(1) at 0x34837);
   - fd2_chapter_event_handler_18__ch7_captain_defeat (0x348FC) falls into
@@ -13640,7 +13642,7 @@ blink flag 1 (step the portrait blink animation per printed character).
 Walkthrough SOT: chapters/chapter_06.md
 
 === 00034924 [PLATE]
-fd2_chapter_event_handler_19__ch7_first_time @ 0x34924
+fd2_chapter_event_handler_19__ch7_spawn_cutscene @ 0x34924
 
 Chapter 7 turn event: if the party has already stepped on the chapter's
 trigger tile, bring in 凱麗 and the kingdom troops chasing her and play
@@ -13652,7 +13654,7 @@ equals data_fd2_battle_turn_counter. event_arg is the table's uniform
 argument and is not read.
 
 Gate: byte 0x10 of the tile event fired-flag array must be 1. The
-chapter 7 tile event fd2_chapter_event_handler_1a__ch7_char_cond sets it
+chapter 7 tile event fd2_chapter_event_handler_1a__ch7_ai_ctrl sets it
 when a unit not on TEAM_ENEMY steps on the trigger tile. If the tile was
 not reached by turn 10 nothing happens.
 
@@ -13671,7 +13673,7 @@ When the gate passes:
     it (0x23323): 凱麗 joins only if this scene ran and she survived.
 
 === 0003499b [PLATE]
-fd2_chapter_event_handler_1a__ch7_char_cond @ 0x3499B
+fd2_chapter_event_handler_1a__ch7_ai_ctrl @ 0x3499B
 
 Chapter 7 tile event: when a unit not on TEAM_ENEMY steps on the
 trigger tile, set the AI class of runtime_char slots 9..0x1B (19
@@ -13684,10 +13686,10 @@ fd2_check_tile_event_post_action latches the event and the loop that
 lets a unit act then calls the handler with the runtime_char index of
 that unit (0x1198A-0x119A3). The fired flag at index 0x10 of the tile
 event fired-flag array is what gates
-fd2_chapter_event_handler_19__ch7_first_time.
+fd2_chapter_event_handler_19__ch7_spawn_cutscene.
 
 === 000349d9 [PLATE]
-fd2_chapter_event_handler_1b__ch8_cinematic @ 0x349D9
+fd2_chapter_event_handler_1b__ch8_reinforcement @ 0x349D9
 
 Chapter 8 reinforcements: pan the view to (8, 2), wait 100 ms, place
 the units of the spawn group equal to the current turn, and wait
@@ -13787,7 +13789,7 @@ fd2_chapter_event_handler_1f__ch9_reinforcement @ 0x34B5D
 
 Chapter 9 turn-event entries 0 and 1 point here; both start with turn
 0xFF (idle before turn 255) and are armed by fd2_chapter_event_handler_1e__ch9_laiten_defeat
-for the next two turns, after it sets the wave counter to 2.
+for the next two turns; it also sets the wave counter to 2.
 
 The wave counter is byte [0x10] of the per-chapter event state block
 (data_fd2_chapter_event_state_ptr). Its current value is
@@ -13809,7 +13811,7 @@ fd2_delay_400ms; src/ writes it as an ordinary call.
 Walkthrough: chapters/chapter_09.md
 
 === 00034be2 [PLATE]
-fd2_chapter_event_handler_20__ch10_dialog @ 0x34BE2
+fd2_chapter_event_handler_20__ch10_ally_spawn @ 0x34BE2
   -- Event handler 0x20 (dispatch table 0x51B91, entry at 0x51C11):
      chapter 10 turn event, end of the player's turn 5.
 
@@ -13847,19 +13849,19 @@ the entering handler's own entry ESP, so the final RET returns to that
 handler's caller.
 
 No CALL reaches 0x34BE7. Entry paths in the original:
-  - fd2_chapter_event_handler_20__ch10_dialog (0x34BE2, PUSH 0x28)
+  - fd2_chapter_event_handler_20__ch10_ally_spawn (0x34BE2, PUSH 0x28)
     falls into it; the C version of that handler repeats the two calls;
-  - fd2_chapter_event_handler_05__ch13_thunk pushes 0x28 and JMPs here
+  - fd2_chapter_event_handler_05__ch13_reinforcement pushes 0x28 and JMPs here
     (0x34D6D); the C version of that handler calls this function.
 Other handlers jump into the middle of the body:
   - 0x34BF6, the first argument push of the dialog call, skipping the
-    spawn: fd2_chapter_event_handler_28__ch17_dialog_with_state (0x34FEB);
+    spawn: fd2_chapter_event_handler_28__ch17_reinforcement (0x34FEB);
   - 0x34C0F, the push of data_fd2_current_chapter_text_ptr followed by
     the call, ADD ESP,0x24 and RET: fd2_show_dialog_page_3
-    (0x3491F), fd2_chapter_event_handler_07__ch13_dialog_with_state
-    (0x34DC8), fd2_chapter_event_handler_26__ch15_dialog (0x34F6F) and
-    fd2_chapter_event_handler_2a__ch18_dialog (0x3508C);
-  - 0x34C1D, the bare RET: fd2_chapter_event_handler_16__ch6_char_cond
+    (0x3491F), fd2_chapter_event_handler_07__ch13_reinforcement
+    (0x34DC8), fd2_chapter_event_handler_26__ch15_reinforcement (0x34F6F) and
+    fd2_chapter_event_handler_2a__ch18_reinforcement (0x3508C);
+  - 0x34C1D, the bare RET: fd2_chapter_event_handler_16__ch6_reinforcement
     (0x3482F).
 Each of those handlers writes its own calls in C.
 
@@ -13872,7 +13874,7 @@ blink flag 1 (step the portrait blink animation per printed character).
 Walkthrough SOT: chapters/chapter_13.md
 
 === 00034c1e [PLATE]
-fd2_chapter_event_handler_21__ch10_dialog_with_state @ 0x34C1E
+fd2_chapter_event_handler_21__ch10_ai_ctrl @ 0x34C1E
 
 Chapter 10 dialog and AI switch: show dialog page 2 of the chapter text
 (the boss orders the captive 卡納恩三世 killed), then give runtime_char slots
@@ -13912,7 +13914,7 @@ and returns. The compiler merges handlers with identical bodies; the
 source writes every handler in full.
 
 === 00034c76 [PLATE]
-fd2_chapter_event_handler_23__ch12_cinematic @ 0x34C76
+fd2_chapter_event_handler_23__ch12_reinforcement @ 0x34C76
   -- Event handler 0x23 (dispatch table 0x51B91, entry at 0x51C1D):
      chapter 12 turn event, turn 1, phase 0.
 
@@ -13972,7 +13974,7 @@ not a function of its own, and the source writes the cursor overlay
 store here.
 
 === 00034d68 [PLATE]
-fd2_chapter_event_handler_05__ch13_thunk @ 0x34D68
+fd2_chapter_event_handler_05__ch13_reinforcement @ 0x34D68
   -- Event handler 0x05 (dispatch table 0x51B91, entry at 0x51BA5):
      chapter 13 (哈斯米爾之戰) turn event, end of the player's turn 4.
 
@@ -13988,7 +13990,7 @@ version is a plain call of that function.
 Walkthrough SOT: chapters/chapter_13.md
 
 === 00034d72 [PLATE]
-fd2_chapter_event_handler_07__ch13_dialog_with_state @ 0x34D72
+fd2_chapter_event_handler_07__ch13_reinforcement @ 0x34D72
 
 Chapter 13 turn event (chapters/chapter_13.md lists it in the FDFIELD
 turn-event hooks of the chapter). Steps:
@@ -14012,7 +14014,7 @@ ADD ESP,0x24, RET); that is the compiler merging an identical tail,
 written here as a direct call.
 
 === 00034dcd [PLATE]
-fd2_chapter_event_handler_08__ch13_first_time @ 0x34DCD
+fd2_chapter_event_handler_08__ch13_hero_badge_pickup @ 0x34DCD
 
 Chapter 13 hidden item (勇者徽章, the walkthrough's tile (24, 5)): when
 the unit in runtime_char slot 0 ends up on the event tile, its
@@ -14030,14 +14032,15 @@ the argument itself (0x34DDE, 0x34DFE), so both inventory calls take
 char_idx rather than a literal 0.
 
 === 00034e3b [PLATE]
-fd2_chapter_event_handler_0a__ch14_first_time @ 0x34E3B
+fd2_chapter_event_handler_0a__ch14_ai_ctrl @ 0x34E3B
 
 Chapter 14 獸人 camp wake-up: the first time a unit walks onto the
-trigger tile, runtime_char slots 0x10..0x47 (the enemy slots after
-the 16 party slots) get AI_CLASS_ATTACK_SEEK_ADVANCE, and dialog
-page 1 is shown (the 獸人 notice someone approaching and wake the
-army). Every chapter 14 spawn record starts with AI_CLASS_SKIP_TURN,
-so until this event the resting army does nothing on its turns.
+trigger tile, runtime_char slots 0x10..0x47 (the slots after the 16
+party slots; the last enemy is in slot 0x42 and 0x43..0x47 hold no
+unit) get AI_CLASS_ATTACK_SEEK_ADVANCE, and dialog page 1 is shown (the
+獸人 notice someone approaching and wake the army). Every spawn record
+of the placed groups starts with AI_CLASS_SKIP_TURN, so until this event
+the resting army does nothing on its turns.
 Byte 0x10 of the tile-event flags block is the one-time gate: the body
 runs only while it is 0 and sets it to 1 at the end, so stepping on
 the tile again does nothing.
@@ -14050,7 +14053,7 @@ handler table at 0x51B91 after the unit's action. event_arg is the table's
 uniform argument and is not read.
 
 === 00034e90 [PLATE]
-fd2_chapter_event_handler_0d__ch15_dialog_with_state @ 0x34E90
+fd2_chapter_event_handler_0d__ch15_ai_ctrl @ 0x34E90
 
 Chapter 15 AI switch with dialog: show dialog page 6, then make the
 runtime_char slots 0x40..0x49 (10 slots) follow 索爾 and the slots
@@ -14070,7 +14073,7 @@ of the per-event handler table at 0x51B91. event_arg is the table's
 uniform argument and is not read.
 
 === 00034f02 [PLATE]
-fd2_chapter_event_handler_12__ch15_dialog_with_state @ 0x34F02
+fd2_chapter_event_handler_12__ch15_ai_ctrl @ 0x34F02
 
 Chapter 15 turn-9 event: show dialog page 8 of the chapter text, then
 give the 19 runtime_char slots 0x10..0x22 (inclusive) the AI class
@@ -14098,7 +14101,7 @@ Each of those handlers is written here with its own direct call.
 Walkthrough: chapters/chapter_15.md
 
 === 00034f42 [PLATE]
-fd2_chapter_event_handler_26__ch15_dialog @ 0x34F42
+fd2_chapter_event_handler_26__ch15_reinforcement @ 0x34F42
   — Chapter 15 turn-event slot 2 (triggered at turn 7 / phase 0),
     dispatched as idx 0x26 of the per-event handler table at 0x51B91.
 
@@ -14121,7 +14124,7 @@ merges into that tail.
 Walkthrough: chapters/chapter_15.md
 
 === 00034f74 [PLATE]
-fd2_chapter_event_handler_27__ch15_eye_gem_drop @ 0x34F74
+fd2_chapter_event_handler_27__ch15_light_eye_drop @ 0x34F74
 
 Chapter 15 drop event: give ITEM_LIGHT_EYE to the recipient, then show
 page 0xB of the current chapter text.
@@ -14130,7 +14133,7 @@ Runs as idx 0x27 of the per-event handler table at 0x51B91 (the entry at
 0x51C2D); there is no direct caller. A unit whose drop is DROP_EVENT
 with param 0x27 reaches it through fd2_process_battle_drop_entries,
 which passes the runtime_char index of the drop recipient as
-stepping_char_id (0x1AC19). This handler hands a one-entry drop_record
+char_idx (0x1AC19). This handler hands a one-entry drop_record
 array {DROP_ITEM, ITEM_LIGHT_EYE} to fd2_process_battle_drop_entries
 with that index as the recipient. That call shows nothing and returns
 at once when the recipient is not on TEAM_PLAYER; the dialog page is
@@ -14139,12 +14142,12 @@ shown either way.
 The drop array is a local whose initial value the original copies from
 0x52742 with MOVSW + MOVSB. The instructions from 0x34FB7 (push the text
 pointer, call fd2_display_dialog_scene, release the frame and return)
-are also the tail that fd2_chapter_event_handler_29__ch17_eye_gem_drop
+are also the tail that fd2_chapter_event_handler_29__ch17_ice_eye_drop
 jumps into. Handlers 0x33 and 0x37 (src/field/chevt2.c) jump into it
 at 0x34FB7 and 0x34FC5 in the original and have their own copies here.
 
 === 00034fcb [PLATE]
-fd2_chapter_event_handler_28__ch17_dialog_with_state @ 0x34FCB
+fd2_chapter_event_handler_28__ch17_reinforcement @ 0x34FCB
   -- Event handler 0x28 (dispatch table 0x51B91, entry at 0x51C31):
      chapter 17 turn event, end of the player's turn 4.
 
@@ -14169,7 +14172,7 @@ blink flag 1 (step the portrait blink animation per printed character).
 Walkthrough SOT: chapters/chapter_17.md
 
 === 00034ff0 [PLATE]
-fd2_chapter_event_handler_29__ch17_eye_gem_drop @ 0x34FF0
+fd2_chapter_event_handler_29__ch17_ice_eye_drop @ 0x34FF0
 
 Chapter 17 drop event: show page 3 of the current chapter text, give
 ITEM_ICE_EYE to the recipient, then show page 4.
@@ -14178,7 +14181,7 @@ Runs as idx 0x29 of the per-event handler table at 0x51B91 (the entry at
 0x51C35); there is no direct caller. A unit whose drop is DROP_EVENT
 with param 0x29 reaches it through fd2_process_battle_drop_entries,
 which passes the runtime_char index of the drop recipient as
-stepping_char_id (0x1AC19). This handler hands a one-entry drop_record
+char_idx (0x1AC19). This handler hands a one-entry drop_record
 array {DROP_ITEM, ITEM_ICE_EYE} to fd2_process_battle_drop_entries with
 that index as the recipient. That call shows nothing and returns at
 once when the recipient is not on TEAM_PLAYER; both dialog pages are
@@ -14187,11 +14190,11 @@ shown either way.
 The drop array is a local whose initial value the original copies from
 0x52745 with MOVSW + MOVSB. After pushing the page-4 arguments the
 original jumps (0x3505A) into the tail of
-fd2_chapter_event_handler_27__ch15_eye_gem_drop at 0x34FB7; the compiler
+fd2_chapter_event_handler_27__ch15_light_eye_drop at 0x34FB7; the compiler
 produces that jump from the call written out here.
 
 === 0003505f [PLATE]
-fd2_chapter_event_handler_2a__ch18_dialog @ 0x3505F
+fd2_chapter_event_handler_2a__ch18_reinforcement @ 0x3505F
 
 Chapter 18 reinforcements: place the units of spawn group 1 (a wave of
 22 enemies) and show dialog page 6.
@@ -14219,7 +14222,7 @@ handler table at 0x51B91. event_arg is the table's uniform argument
 and is not read.
 
 The original pushes the AI class and the end index and JMPs (0x3509F)
-into the tail of fd2_chapter_event_handler_12__ch15_dialog_with_state
+into the tail of fd2_chapter_event_handler_12__ch15_ai_ctrl
 at 0x34F37, which pushes the start index 0x10, makes the call and
 returns; that is the compiler merging an identical tail, written here
 as a direct call.
@@ -14239,7 +14242,7 @@ handler table at 0x51B91. event_arg is the table's uniform argument
 and is not read.
 
 The original pushes the three arguments and JMPs (0x350B4) into the
-call-and-return tail of fd2_chapter_event_handler_12__ch15_dialog_with_state
+call-and-return tail of fd2_chapter_event_handler_12__ch15_ai_ctrl
 at 0x34F39 (CALL, ADD ESP,0xC, RET); that is the compiler merging an
 identical tail, written here as a direct call.
 
@@ -14256,7 +14259,7 @@ handler table at 0x51B91. event_arg is the table's uniform argument
 and is not read.
 
 The original pushes the AI class and the end index and JMPs (0x350C7)
-into the tail of fd2_chapter_event_handler_12__ch15_dialog_with_state
+into the tail of fd2_chapter_event_handler_12__ch15_ai_ctrl
 at 0x34F37, which pushes the start index 0x10, makes the call and
 returns; that is the compiler merging an identical tail, written here
 as a direct call.
@@ -14264,7 +14267,7 @@ as a direct call.
 Walkthrough: chapters/chapter_19.md
 
 === 000350cc [PLATE]
-fd2_chapter_event_handler_2e__ch19_reinforcement @ 0x350CC
+fd2_chapter_event_handler_2e__ch19_banarosia_recruit @ 0x350CC
   -- idx 0x2E of the per-event handler table at 0x51B91.
 
 Chapter 19: 巴拿羅西亞 arrives as a reinforcement. The chapter's
@@ -14286,7 +14289,7 @@ does not read event_arg.
 Walkthrough: chapters/chapter_19.md
 
 === 00035112 [PLATE]
-fd2_chapter_event_handler_2f__ch21_turn_gated @ 0x35112
+fd2_chapter_event_handler_2f__ch21_reinforcement @ 0x35112
   -- Chapter 21 corner reinforcements, dispatched as idx 0x2F of the
      per-event handler table at 0x51B91.
 
@@ -14318,12 +14321,12 @@ Runs in chapter 21 as idx 0x30 of the per-event handler table at
 
 For the second call the original pushes the three arguments and JMPs
 (0x351E4) into the call-and-return tail of
-fd2_chapter_event_handler_12__ch15_dialog_with_state at 0x34F39
+fd2_chapter_event_handler_12__ch15_ai_ctrl at 0x34F39
 (CALL, ADD ESP,0xC, RET); that is the compiler merging an identical
 tail, written here as a direct call.
 
 === 000351e9 [PLATE]
-fd2_chapter_event_handler_31__ch22_turn_gated @ 0x351E9
+fd2_chapter_event_handler_31__ch22_reinforcement @ 0x351E9
   -- Chapter 22 魔鬼 reinforcements, dispatched as idx 0x31 of the
      per-event handler table at 0x51B91.
 
@@ -14338,7 +14341,7 @@ The handler table calls every entry as cdecl with one argument; this
 handler never reads it.
 
 The original shares its tail with
-fd2_chapter_event_handler_42__ch28_dialog_only: when the turn is not 3
+fd2_chapter_event_handler_42__ch28_spawn_cutscene: when the turn is not 3
 it JNZs to that function's RET (0x3523D -> 0x35A2E); otherwise it
 pushes eight dialog arguments and JMPs to 0x35A20, which pushes
 data_fd2_current_chapter_text_ptr, calls fd2_display_dialog_scene and
@@ -14365,7 +14368,7 @@ level) and increments the party member count, so she stays in the
 party after the chapter. Page 2 is her conversation with the party.
 
 In the original the function ends at 0x35295 with a jump to 0x347F1
-in fd2_chapter_event_handler_15__ch6_char_cond, which pushes the nine
+in fd2_chapter_event_handler_15__ch6_dialog, which pushes the nine
 arguments of the page 2 dialog call, makes the call, removes them and
 returns. The compiler merges the identical tails of the handlers; the
 source writes every handler in full.
@@ -14380,7 +14383,7 @@ Runs as idx 0x33 of the per-event handler table at 0x51B91 (the entry at
 0x51C5D); there is no direct caller. A unit whose drop is DROP_EVENT
 with param 0x33 reaches it through fd2_process_battle_drop_entries,
 which passes the runtime_char index of the drop recipient as
-stepping_char_id (0x1AC19). This handler hands a one-entry drop_record
+char_idx (0x1AC19). This handler hands a one-entry drop_record
 array {DROP_ITEM, ITEM_TELEPORT_STAFF} to
 fd2_process_battle_drop_entries with that index as the recipient. That
 call shows nothing and returns at once when the recipient is not on
@@ -14389,7 +14392,7 @@ TEAM_PLAYER; the dialog page is shown either way.
 The drop array is a local whose initial value the original copies from
 0x52748 with MOVSW + MOVSB. After pushing the page-3 arguments the
 original jumps (0x352DD) into the tail of
-fd2_chapter_event_handler_27__ch15_eye_gem_drop at 0x34FB7, which is in
+fd2_chapter_event_handler_27__ch15_light_eye_drop at 0x34FB7, which is in
 src/field/chevt1.c; this function has its own copy of those
 instructions.
 
@@ -14451,7 +14454,7 @@ fd2_cinematic_place_spawn_group_with_white_flash directly
 (rebuild_info/records/ghidra/no_src.tsv).
 
 === 00035321 [PLATE]
-fd2_chapter_event_handler_35__ch23_mech_boss_defeat @ 0x35321
+fd2_chapter_event_handler_35__ch23_mech_captain_defeat @ 0x35321
 
 Chapter 23 機甲隊長 defeat: show dialog page 5 of the chapter text
 (the 機甲隊長, runtime_char slot 0x12, falls), then kill every
@@ -14470,7 +14473,7 @@ fd2_chapter_event_handler_53__ch30_final_boss_defeat, which pushes its
 own start slot and jumps there (0x360BB).
 
 === 0003535d [PLATE]
-fd2_chapter_event_handler_36__ch24_cinematic @ 0x3535D
+fd2_chapter_event_handler_36__ch24_reinforcement @ 0x3535D
 
 Chapter 24 reinforcements: place the units of the spawn group equal
 to the current turn, then pan the view to (0, 4), (0, 0x16),
@@ -14489,7 +14492,7 @@ the fourth pan (ADD ESP,8 at 0x353C9) it falls through into the body
 of fd2_delay_400ms at 0x353CC (PUSH 0x190 / CALL delay / ADD ESP,4 /
 RET), which also serves as this function's return. The fourth pan
 from 0x353C4 on is in turn entered by JMP from
-fd2_chapter_event_handler_39__ch26_cinematic. All four waits are
+fd2_chapter_event_handler_39__ch26_reinforcement. All four waits are
 written as direct delay calls here.
 
 === 000353cc [PLATE]
@@ -14501,15 +14504,15 @@ No instruction in the original calls 0x353CC. It is entered three ways:
   - JMP 0x353CC at 0x35893, the tail of
     fd2_cinematic_place_spawn_group_with_white_flash (its src/ writes
     the tail as a call to this function);
-  - falling through from fd2_chapter_event_handler_36__ch24_cinematic,
+  - falling through from fd2_chapter_event_handler_36__ch24_reinforcement,
     whose last pan ends at 0x353C9 just before this entry;
   - the CALL at 0x353D1 (with its cleanup and RET) is also reached by
-    JMP from fd2_chapter_event_handler_1b__ch8_cinematic (0x34A09, after
+    JMP from fd2_chapter_event_handler_1b__ch8_reinforcement (0x34A09, after
     PUSH 0x64) and fd2_chapter_event_handler_1f__ch9_reinforcement
     (0x34BDD, after PUSH 0xC8), which src/ writes as inline delay calls.
 
 === 000353da [PLATE]
-fd2_chapter_event_handler_37__ch25_first_time @ 0x353DA
+fd2_chapter_event_handler_37__ch25_flame_dragon_sword_drop @ 0x353DA
 
 Chapter 25 tile event: whenever unit 0 finishes an action on the tile
 (TILE_EVENT_TRIGGER_ACTION), unit 0x11 attacks it; when unit 0x11 is
@@ -14536,12 +14539,12 @@ The drop array is a local whose initial value the original copies from
 0x5274B ({DROP_ITEM, ITEM_FLAME_DRAGON_SWORD}) with MOVSW + MOVSB.
 
 The original ends with JMP 0x34FC5 into the ADD ESP,4 / POP EDI /
-POP ESI / RET tail of fd2_chapter_event_handler_27__ch15_eye_gem_drop,
+POP ESI / RET tail of fd2_chapter_event_handler_27__ch15_light_eye_drop,
 which is in src/field/chevt1.c; this function has its own copy of those
 instructions.
 
 === 00035487 [PLATE]
-fd2_chapter_event_handler_38__ch25_dialog_with_state @ 0x35487
+fd2_chapter_event_handler_38__ch25_reinforcement @ 0x35487
 
 Chapter 25 scene at the end of the player's turn 6: pan the view to
 (6, 0x28), place the units of spawn group 1, play cutscene event 0x4A,
@@ -14567,7 +14570,7 @@ ESP back at its entry value (tail call), so that function's RET returns
 to this handler's caller; it is written as a plain call here.
 
 === 000354dd [PLATE]
-fd2_chapter_event_handler_39__ch26_cinematic @ 0x354DD
+fd2_chapter_event_handler_39__ch26_reinforcement @ 0x354DD
 
 Chapter 26 reinforcements: place the units of the spawn group equal to
 the current turn, pan the view to (9, 0), and wait 400 ms.
@@ -14579,7 +14582,7 @@ data_fd2_battle_turn_counter, so the spawn group passed here is the
 turn number. event_arg is the table's uniform argument and is not read.
 
 The original pushes the pan arguments and does JMP 0x353C4 into the
-last pan call of fd2_chapter_event_handler_36__ch24_cinematic, which
+last pan call of fd2_chapter_event_handler_36__ch24_reinforcement, which
 falls through into fd2_delay_400ms and returns from there; the pan and
 the wait are written as direct calls here.
 
@@ -14643,7 +14646,7 @@ ai_class is replaced; the AI_FLAG_* bits and the rest of each slot are
 left alone. An enemy stepper (team == TEAM_ENEMY) changes nothing.
 
 Runs as ch26 tile-step slot 1, idx 0x3C of the per-event handler table
-at 0x51B91 (entry 0x51C81). stepping_char_id is the table's uniform
+at 0x51B91 (entry 0x51C81). char_idx is the table's uniform
 argument, the runtime_char index of the unit that stepped on the tile:
 the loop that lets a unit act calls the handler (0x1198A-0x119A3).
 
@@ -14661,7 +14664,7 @@ finishes an action standing on the event tile.
 Runs as ch26 step_events[2] (tile event 3, trigger
 TILE_EVENT_TRIGGER_ACTION), idx 0x3D of the per-event handler table at
 0x51B91 (entry 0x51C85): fd2_check_tile_event_post_action latches it and
-the action loop then calls it. stepping_char_id is the table's uniform
+the action loop then calls it. char_idx is the table's uniform
 argument, the runtime_char index of the unit that acted.
 
 Byte 0xC of the event state buffer (data_fd2_chapter_event_state_ptr)
@@ -14712,7 +14715,7 @@ fd2_delay_400ms, whose RET returns to this function's caller; the source
 writes it as an ordinary call.
 
 === 00035898 [PLATE]
-fd2_chapter_event_handler_3e__ch27_dyn_turn_event @ 0x35898  (0 direct callers)
+fd2_chapter_event_handler_3e__ch27_arm_turn_event @ 0x35898  (0 direct callers)
 
 Entry 0x3E of data_fd2_chapter_event_handler_table (0x51C89); no code calls
 it directly. Chapter 27's battle setup (FDFIELD.DAT) lists it as
@@ -14745,7 +14748,7 @@ and brings in spawn group 2.
 
 Chapter 27 lists this handler as turn event 0, phase 0 (start of the
 enemy turn), with turn 0xFF, so it does not fire by itself before turn
-255. fd2_chapter_event_handler_3e__ch27_dyn_turn_event sets that
+255. fd2_chapter_event_handler_3e__ch27_arm_turn_event sets that
 turn to the next turn the first time a unit steps onto tile event 1,
 so the cutscene runs at the start of the following enemy turn.
 
@@ -14759,7 +14762,7 @@ tail is the compiler merging the two handlers' identical endings, not a
 function of its own, so the source writes a direct call here.
 
 === 000358ea [PLATE]
-fd2_chapter_event_handler_40__ch27_mech_defeat_seq @ 0x358EA
+fd2_chapter_event_handler_40__ch27_mech_captain_defeat @ 0x358EA
   (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51C91)
 
 Entry 0x40 of data_fd2_chapter_event_handler_table. Chapter 27 reaches
@@ -14785,23 +14788,23 @@ The count is then raised by 1 on every path (INC byte ptr [EAX+0x10] at
 In the original the count-1 path ends with JMP 0x35992 (0x3595B), a count
 other than 1 or 2 jumps there with JNZ (0x35960), and the count-2 path
 falls through into it at 0x35992 (MOV EAX,[0x53AD5]; INC byte ptr
-[EAX+0x10]; RET). fd2_chapter_event_handler_4a__ch29_dyn_turn_event also
+[EAX+0x10]; RET). fd2_chapter_event_handler_4a__ch29_spawn_cutscene also
 jumps into that tail (0x35C5E, 0x35C74) because its own ending is the same
 increment; the compiler shares the identical tail.
 
 === 0003599b [PLATE]
-fd2_chapter_event_handler_41__ch28_dyn_turn_event @ 0x3599B
+fd2_chapter_event_handler_41__ch28_arm_turn_event @ 0x3599B
 
 Chapter 28 one-shot turn-event scheduler. The first time it runs
 (tile event state byte 0x10 still 0) it sets turn_events[0].turn of
 the chapter battle setup to the current turn counter, then sets state
 byte 0x10 to 1 so later calls do nothing. Unlike
-fd2_chapter_event_handler_3e__ch27_dyn_turn_event it schedules the
+fd2_chapter_event_handler_3e__ch27_arm_turn_event it schedules the
 current turn, not the next one.
 
 In the shipped chapter 28 data, step_events[0] (tile event 1,
 trigger 0) holds idx 0x41, and turn_events[0] holds idx 0x42
-(fd2_chapter_event_handler_42__ch28_dialog_only) with phase TEAM_ENEMY
+(fd2_chapter_event_handler_42__ch28_spawn_cutscene) with phase TEAM_ENEMY
 and turn 0xFF, so once armed it fires when
 fd2_fire_chapter_turn_events_for_phase(TEAM_ENEMY) runs on this same
 turn. It does not check which side stepped on the tile: when a unit does so
@@ -14817,14 +14820,14 @@ Only the low byte of the turn counter is stored
 (MOV DL,[0x53BEF] / MOV [EAX+3],DL @ 0x359B5).
 
 === 000359c8 [PLATE]
-fd2_chapter_event_handler_42__ch28_dialog_only @ 0x359C8
+fd2_chapter_event_handler_42__ch28_spawn_cutscene @ 0x359C8
   (0 direct callers; data_fd2_chapter_event_handler_table @ 0x51B91,
    entry 0x42 @ 0x51C99)
 
 Chapter 28 first enemy reinforcement wave. Chapter 28 ships
 turn_events[0] with handler 0x42, phase TEAM_ENEMY and turn 0xFF, so it
 does not fire on its own before turn 255. When a unit first steps onto tile event 1,
-fd2_chapter_event_handler_41__ch28_dyn_turn_event copies the current turn
+fd2_chapter_event_handler_41__ch28_arm_turn_event copies the current turn
 into that turn byte, and fd2_fire_chapter_turn_events_for_phase calls this
 handler when the enemy phase of that turn starts. Like every entry of the
 table it takes one cdecl argument; this handler does not read it.
@@ -14838,9 +14841,9 @@ armed only once because handler 0x41 sets tile event state byte 0x10.
 
 The original shares the code from 0x359FF on (the spawn call, its
 ADD ESP,0xC, the page 6 dialog and RET) with
-fd2_chapter_event_handler_46__ch28_dialog_with_state, which pushes its
+fd2_chapter_event_handler_46__ch28_spawn_cutscene, which pushes its
 own spawn arguments and jumps there (JMP 0x359FF at 0x35B66).
-fd2_chapter_event_handler_31__ch22_turn_gated also borrows the last
+fd2_chapter_event_handler_31__ch22_reinforcement also borrows the last
 dialog call (JMP 0x35A20 at 0x3525C, after pushing its own eight dialog
 arguments) and the lone RET (JNZ 0x35A2E at 0x3523D). Each function is
 written here as its own complete call sequence.
@@ -14860,7 +14863,7 @@ handler does not read it.
 Effect: copy the current turn number into
 chapter_battle_setup.turn_events[1].turn. Chapter 28 ships that entry with
 turn 0xFF, handler 0x44 and phase 0, so fd2_fire_chapter_turn_events_for_phase
-fires handler 0x44 (fd2_chapter_event_handler_44__ch28_dialog_with_state) the
+fires handler 0x44 (fd2_chapter_event_handler_44__ch28_spawn_cutscene) the
 next time it runs for phase 0 while the turn counter still holds this value.
 There is no gate: each call overwrites the same byte with the current turn.
 When the unit falls during the enemy phase (to a counter-attack), the phase 0
@@ -14871,7 +14874,7 @@ Only the low byte of data_fd2_battle_turn_counter is read and stored
 keeps that byte move.
 
 === 00035a48 [PLATE]
-fd2_chapter_event_handler_44__ch28_dialog_with_state @ 0x35A48
+fd2_chapter_event_handler_44__ch28_spawn_cutscene @ 0x35A48
   (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51CA1)
 
 Entry 0x44 of data_fd2_chapter_event_handler_table. Chapter 28 ships
@@ -14886,7 +14889,7 @@ Effect: show dialog page 4, play the white-flash cutscene that pans to tile
 (0xE, 7) and brings in spawn group 2 (six enemy reinforcements, spawn
 records 14-19), show dialog page 6, then set chapter event state byte 0x12
 to 1. This handler never reads that byte: it records that the scene has
-played, and fd2_chapter_event_handler_45__ch28_dyn_turn_event requires it
+played, and fd2_chapter_event_handler_45__ch28_arm_turn_event requires it
 (CMP byte ptr [EAX+0x12],0 @ 0x35AE7) before it schedules turn event 2.
 
 The byte store (0x35AAE-0x35AB7: MOV EAX,[0x53AD5] / MOV byte ptr
@@ -14896,7 +14899,7 @@ fd2_chapter_event_handler_49__ch29_dragon_down_1, which jumps into it at
 function's source writes the store itself.
 
 === 00035ab8 [PLATE]
-fd2_chapter_event_handler_45__ch28_dyn_turn_event @ 0x35AB8
+fd2_chapter_event_handler_45__ch28_arm_turn_event @ 0x35AB8
   (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51CA5)
 
 Entry 0x45 of data_fd2_chapter_event_handler_table. Chapter 28 uses it as
@@ -14918,13 +14921,13 @@ The turn counter is stored as its low byte (MOV DL,[0x53BEF] /
 MOV [EAX+9],DL @ 0x35AF2), with no +1.
 
 === 00035b05 [PLATE]
-fd2_chapter_event_handler_46__ch28_dialog_with_state @ 0x35B05
+fd2_chapter_event_handler_46__ch28_spawn_cutscene @ 0x35B05
   (0 direct callers; data_fd2_chapter_event_handler_table @ 0x51B91,
    entry 0x46 @ 0x51CA9)
 
 Chapter 28 third enemy reinforcement wave. Chapter 28 ships
 turn_events[2] with handler 0x46, phase TEAM_ENEMY and turn 0xFF.
-fd2_chapter_event_handler_45__ch28_dyn_turn_event copies the current
+fd2_chapter_event_handler_45__ch28_arm_turn_event copies the current
 turn into that turn byte once a non-enemy unit steps onto tile event 2
 after the second wave has arrived, and
 fd2_fire_chapter_turn_events_for_phase calls this handler when the enemy
@@ -14945,12 +14948,12 @@ Nothing marks the scene as played: turn_events[2] is armed only once
 because handler 0x45 sets tile event state byte 0x11.
 
 The original pushes the arguments of the third spawn call (0, 7, 5) and
-jumps into fd2_chapter_event_handler_42__ch28_dialog_only (JMP 0x359FF
+jumps into fd2_chapter_event_handler_42__ch28_spawn_cutscene (JMP 0x359FF
 at 0x35B66), whose code from there on (the spawn call, ADD ESP,0xC, the
 page 6 dialog and RET) is the same as the rest of this function.
 
 === 00035b6b [PLATE]
-fd2_chapter_event_handler_47__ch28_mech_defeat_seq @ 0x35B6B
+fd2_chapter_event_handler_47__ch28_mech_captain_defeat @ 0x35B6B
   (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51CAD)
 
 Entry 0x47 of data_fd2_chapter_event_handler_table. Chapter 28 reaches
@@ -14987,9 +14990,9 @@ Callers pass a chapter-specific literal slot (0x10, 0x12, 0x14); in
 chapters 27, 28 and 30 it is the first slot after the party, so the
 event wipes every non-party unit.
 Callers: fd2_chapter_29_end @ 0x2548C,
-  fd2_chapter_event_handler_35__ch23_mech_boss_defeat @ 0x35321,
-  fd2_chapter_event_handler_40__ch27_mech_defeat_seq @ 0x358EA,
-  fd2_chapter_event_handler_47__ch28_mech_defeat_seq @ 0x35B6B,
+  fd2_chapter_event_handler_35__ch23_mech_captain_defeat @ 0x35321,
+  fd2_chapter_event_handler_40__ch27_mech_captain_defeat @ 0x358EA,
+  fd2_chapter_event_handler_47__ch28_mech_captain_defeat @ 0x35B6B,
   fd2_chapter_event_handler_53__ch30_final_boss_defeat @ 0x36088.
 
 === 00035bf2 [PLATE]
@@ -15027,7 +15030,7 @@ It is the common end of four frameless chapter event handlers. RET returns
 to the entrant's caller, so calling it as a cdecl function would be wrong.
 Entrants:
   - 0x35C15: fd2_chapter_event_handler_48__ch29_spawn_cutscene falls in
-    after CALL 0x35822 at 0x35C10; fd2_chapter_event_handler_52__ch30_major_cinematic
+    after CALL 0x35822 at 0x35C10; fd2_chapter_event_handler_52__ch30_fiend_warp
     JMPs here at 0x36073 and 0x36083. Both still have the three arguments of
     their last call on the stack, which ADD ESP,0xC removes.
   - 0x35C18: fd2_chapter_event_handler_17__ch6_captain_defeat (JMP at 0x348F7)
@@ -15054,13 +15057,13 @@ are set by the drop events of the three chapter 29 dragons (handlers 0x49,
 all three are non-zero (CMP byte ptr [EAX+0x12],0 @ 0x20B81).
 
 The original body is PUSH 4 / CALL __CHK / JMP 0x35AAE: it jumps into the
-tail of fd2_chapter_event_handler_44__ch28_dialog_with_state, which performs
+tail of fd2_chapter_event_handler_44__ch28_spawn_cutscene, which performs
 the same store (MOV EAX,[0x53AD5] / MOV byte ptr [EAX+0x12],1 / RET). The
 compiler merged the identical instruction sequences; the source writes the
 store itself.
 
 === 00035c32 [PLATE]
-fd2_chapter_event_handler_4a__ch29_dyn_turn_event @ 0x35C32
+fd2_chapter_event_handler_4a__ch29_spawn_cutscene @ 0x35C32
   (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51CB9)
 
 Entry 0x4A of data_fd2_chapter_event_handler_table. Chapter 29 holds it in
@@ -15084,7 +15087,7 @@ cast of the byte store reproduces.
 
 In the original both exits (JZ at 0x35C5E for group 7, JMP at 0x35C74
 after scheduling) jump into the increment tail of
-fd2_chapter_event_handler_40__ch27_mech_defeat_seq at 0x35992
+fd2_chapter_event_handler_40__ch27_mech_captain_defeat at 0x35992
 (MOV EAX,[0x53AD5]; INC byte ptr [EAX+0x10]; RET): the compiler shares the
 identical tail.
 
@@ -15107,11 +15110,11 @@ flag 0x11 is no longer 0. Otherwise:
   - 悠妮: show the full-screen dialog page 1, then
       flag 0x11 = 1          -- closes this tile, and is the start
                                 value of the stage counter that
-                                fd2_chapter_event_handler_4c__ch29_major_cinematic
+                                fd2_chapter_event_handler_4c__ch29_dragon_spawn_cutscene
                                 counts up to 4
       turn event 1 at turn_counter + 1 (handler 0x4C, next turn)
       flag 0x10 = 4          -- spawn group that
-                                fd2_chapter_event_handler_4a__ch29_dyn_turn_event
+                                fd2_chapter_event_handler_4a__ch29_spawn_cutscene
                                 brings in next (it counts 4 .. 7)
       turn event 0 at turn_counter (handler 0x4A, this turn)
     Both turn bytes are 8-bit: the original reads the low byte of the
@@ -15122,7 +15125,7 @@ fd2_close_battle_dialog_with_slide_out (0x35D03); the C below is the
 plain call and return that the compiler turns into that tail jump.
 
 === 00035d60 [PLATE]
-fd2_chapter_event_handler_4c__ch29_major_cinematic @ 0x35D60
+fd2_chapter_event_handler_4c__ch29_dragon_spawn_cutscene @ 0x35D60
   (0 direct callers; data_fd2_chapter_event_handler_table @ 0x51B91,
    entry 0x4C @ 0x51CC1)
 
@@ -15143,7 +15146,7 @@ so the fourth call finds 4 and plays the cinematic instead:
   - spawn group 1: the three dragons of chapter 29, spawn records 0-2,
     which become the last three used runtime_char slots;
   - byte 0x15 = data_fd2_battle_runtime_char_count - 3, the first of those
-    three slots, read by fd2_chapter_event_handler_4f__ch29_dyn_turn_event
+    three slots, read by fd2_chapter_event_handler_4f__ch29_dragon_random_act
     to pick among the dragons (the same 3 as its % 3);
   - turn_events[2] (handler 0x4F, phase TEAM_ENEMY) armed for the current
     turn, so the dragon picker starts in this turn's enemy phase;
@@ -15179,7 +15182,7 @@ __CHK(0x14) stack-probe prologue is compiler-generated and omitted here.
 Callers:
   fd2_chapter_29_end                                 @ 0x25682, 0x25694, 0x256A6
   fd2_chapter_30_init                                @ 0x33EFD
-  fd2_chapter_event_handler_4c__ch29_major_cinematic @ 0x35DF4, 0x35E06, 0x35E1E
+  fd2_chapter_event_handler_4c__ch29_dragon_spawn_cutscene @ 0x35DF4, 0x35E06, 0x35E1E
 
 === 00035ebe [PLATE]
 fd2_chapter_event_handler_4d__ch29_dragon_down_2 @ 0x35EBE
@@ -15217,12 +15220,12 @@ sets data_fd2_battle_end_code to BATTLE_END_VICTORY once all three are
 nonzero (CMP byte ptr [EAX+0x14],0 @ 0x20B8D).
 
 === 00035ee6 [PLATE]
-fd2_chapter_event_handler_4f__ch29_dyn_turn_event @ 0x35EE6
+fd2_chapter_event_handler_4f__ch29_dragon_random_act @ 0x35EE6
   (1 caller: dispatch table @ 0x51B91, entry @ 0x51CCD)
 
 Entry 0x4F of data_fd2_chapter_event_handler_table. Chapter 29 holds it in
 turn_events[2] with phase TEAM_ENEMY and turn 0xFF, so before turn 255 it stays idle until
-fd2_chapter_event_handler_4c__ch29_major_cinematic writes the current turn
+fd2_chapter_event_handler_4c__ch29_dragon_spawn_cutscene writes the current turn
 into that turn byte; fd2_fire_chapter_turn_events_for_phase then calls it at
 the start of the enemy phase (after fd2_clear_all_chars_acted_flag) with
 event_arg 0 (PUSH 0 @ 0x1A858). Like every entry of the table it takes one
@@ -15255,14 +15258,14 @@ AI_CLASS_SCORED_ACTION.
 Only the class nibble of ai_class is replaced; the AI_FLAG_* bits and
 the rest of the slot are left alone. Whichever unit triggers it, the
 effect is the same; the argument is not read. The last stage of
-fd2_chapter_event_handler_52__ch30_major_cinematic gives the same slot
+fd2_chapter_event_handler_52__ch30_fiend_warp gives the same slot
 the same class.
 
 Runs as ch30 step_events[0] (tile event 1, trigger
 TILE_EVENT_TRIGGER_ACTION), idx 0x50 of the per-event handler table at
 0x51B91 (entry 0x51CD1): fd2_check_tile_event_post_action latches it
 when a unit finishes an action standing on such a tile, and the battle
-action loop then calls it. stepping_char_id is the table's uniform
+action loop then calls it. char_idx is the table's uniform
 argument: the runtime_char index of that unit.
 
 After pushing its three arguments the handler JMPs (0x35F6A) into the
@@ -15283,7 +15286,7 @@ four bosses that is killed, except by poison. The handler does not read its argu
 
 Effect: advance the chapter 30 stage counter (event state byte 0x10) by one,
 then schedule turn event 0 (handler 0x52, the stage cinematic
-fd2_chapter_event_handler_52__ch30_major_cinematic, which reads the stage
+fd2_chapter_event_handler_52__ch30_fiend_warp, which reads the stage
 counter at 0x36012) for the next turn by writing turn counter + 1 into its
 turn byte. There is no gate: every call advances the counter and
 re-schedules the same turn event, so two bosses killed in one turn skip a stage.
@@ -15294,7 +15297,7 @@ incremented in 8 bits before the byte store (MOV DL,[0x53BEF] / INC DL /
 MOV [EAX+3],DL @ 0x35F81-0x35F8E); the (uint8) cast keeps that byte store.
 
 === 00035f92 [PLATE]
-fd2_chapter_event_handler_52__ch30_major_cinematic @ 0x35F92
+fd2_chapter_event_handler_52__ch30_fiend_warp @ 0x35F92
   (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51CD9)
 
 Entry 0x52 of data_fd2_chapter_event_handler_table, run by chapter 30
@@ -15342,11 +15345,11 @@ The handler does not read its argument.
 Effect: show dialog page 8, then kill every runtime_char from slot 0x14
 to the last used slot. Chapter 30 has 20 party slots (0..0x13), so 0x14
 is 空魔神's own slot and the call wipes every non-party unit still on
-the field. Same shape as fd2_chapter_event_handler_35__ch23_mech_boss_defeat
+the field. Same shape as fd2_chapter_event_handler_35__ch23_mech_captain_defeat
 with page 8 instead of 5 and start slot 0x14 instead of 0x12.
 
 The original pushes 0x14 and JMPs (0x360BB) into the tail of
-fd2_chapter_event_handler_35__ch23_mech_boss_defeat at 0x35354, which
+fd2_chapter_event_handler_35__ch23_mech_captain_defeat at 0x35354, which
 makes the kill call, pops the argument and returns; that is the compiler
 merging an identical tail, written here as a direct call.
 
@@ -15366,13 +15369,13 @@ Runs in chapter 27 as idx 0x54 of the per-event handler table at
 0x51B91. event_arg is the table's uniform argument and is not read.
 
 The original pushes the AI class and the end index and JMPs (0x360D3)
-into the tail of fd2_chapter_event_handler_12__ch15_dialog_with_state
+into the tail of fd2_chapter_event_handler_12__ch15_ai_ctrl
 at 0x34F37, which pushes the start index 0x10, makes the call and
 returns; that is the compiler merging an identical tail, written here
 as a direct call.
 
 === 000360d8 [PLATE]
-fd2_chapter_event_handler_55__unref_sentinel @ 0x360D8
+fd2_chapter_event_handler_55__unused_event @ 0x360D8
   (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51CE5)
 
 Entry 0x55 of data_fd2_chapter_event_handler_table. The only reference to
@@ -15392,7 +15395,7 @@ handlers 0x56..0x59 each push their own probe size and JMP into it
 and return. Every one of them is an empty body in source.
 
 === 000360e3 [PLATE]
-fd2_chapter_event_handler_56__unref_sentinel @ 0x360E3
+fd2_chapter_event_handler_56__unused_event @ 0x360E3
   (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51CE9)
 
 Entry 0x56 of data_fd2_chapter_event_handler_table. The only reference to
@@ -15407,12 +15410,12 @@ immediate return; it changes no state and shows nothing.
 
 In the binary the body is PUSH 0x4 / JMP 0x360DD (0x360E3-0x360E8): it
 pushes its own probe size and jumps into the CALL __CHK; RET tail of
-fd2_chapter_event_handler_55__unref_sentinel instead of emitting its own
+fd2_chapter_event_handler_55__unused_event instead of emitting its own
 call and return. That shared tail is how the compiler emits several empty
 bodies; in source it is an empty body like handler 0x55.
 
 === 000360ea [PLATE]
-fd2_chapter_event_handler_57__unref_sentinel @ 0x360EA
+fd2_chapter_event_handler_57__unused_event @ 0x360EA
   (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51CED)
 
 Entry 0x57 of data_fd2_chapter_event_handler_table. The only reference to
@@ -15424,13 +15427,13 @@ does not read it.
 
 Effect: none. The body is a 7-byte stub, PUSH 0x4 (0x360EA) then
 JMP 0x360DD (0x360EF): it pushes its own stack-probe size and jumps into
-the CALL __CHK; RET tail of fd2_chapter_event_handler_55__unref_sentinel
+the CALL __CHK; RET tail of fd2_chapter_event_handler_55__unused_event
 (a Class-3 shared tail), so it probes the stack and returns. It changes no
 state and shows nothing. The shared tail is a compiler size optimisation;
 the source is an empty body, the same as handler 0x55.
 
 === 000360f1 [PLATE]
-fd2_chapter_event_handler_58__unref_sentinel @ 0x360F1
+fd2_chapter_event_handler_58__unused_event @ 0x360F1
   (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51CF1)
 
 Entry 0x58 of data_fd2_chapter_event_handler_table. The only reference to
@@ -15441,13 +15444,13 @@ every table entry it takes the 1-argument cdecl event argument, and it
 does not read it.
 
 Effect: none. The body pushes the stack-probe size and jumps into the
-shared CALL __CHK; RET tail of fd2_chapter_event_handler_55__unref_sentinel
+shared CALL __CHK; RET tail of fd2_chapter_event_handler_55__unused_event
 (PUSH 0x4 / JMP 0x360DD @ 0x360F1-0x360F6), so it probes the stack and
 returns; it changes no state and shows nothing. The shared tail is a
 compiler tail merge of identical bodies; in source this is an empty body.
 
 === 000360f8 [PLATE]
-fd2_chapter_event_handler_59__unref_sentinel @ 0x360F8
+fd2_chapter_event_handler_59__unused_event @ 0x360F8
   (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51CF5)
 
 Entry 0x59 of data_fd2_chapter_event_handler_table, the last of its 90
@@ -15458,7 +15461,7 @@ Like every table entry it takes the 1-argument cdecl event argument, and
 it does not read it.
 
 Effect: none. The body pushes the stack-probe size and jumps into the
-shared CALL __CHK; RET tail of fd2_chapter_event_handler_55__unref_sentinel
+shared CALL __CHK; RET tail of fd2_chapter_event_handler_55__unused_event
 (PUSH 0x4 / JMP 0x360DD @ 0x360F8-0x360FD); it changes no state and shows
 nothing.
 
@@ -26584,14 +26587,14 @@ the copy when the member's inventory is empty (0x2F6DE).
 data_fd2_chapter_event_handler_27_drop_entry_inline @ 0x52742
 
 Initial value of the local array drop_entry of
-fd2_chapter_event_handler_27__ch15_eye_gem_drop:
+fd2_chapter_event_handler_27__ch15_light_eye_drop:
 one record, DROP_ITEM with ITEM_LIGHT_EYE (光之眼).
 
 === 00052745 [PLATE]
 data_fd2_chapter_event_handler_29_drop_entry_inline @ 0x52745
 
 Initial value of the local array drop_entry of
-fd2_chapter_event_handler_29__ch17_eye_gem_drop:
+fd2_chapter_event_handler_29__ch17_ice_eye_drop:
 one record, DROP_ITEM with ITEM_ICE_EYE (冰之眼).
 
 === 00052748 [PLATE]
@@ -26605,7 +26608,7 @@ one record, DROP_ITEM with ITEM_TELEPORT_STAFF (傳送法杖).
 data_fd2_chapter_event_handler_37_drop_entry_inline @ 0x5274B
 
 Initial value of the local array drop_entry of
-fd2_chapter_event_handler_37__ch25_first_time:
+fd2_chapter_event_handler_37__ch25_flame_dragon_sword_drop:
 one record, DROP_ITEM with ITEM_FLAME_DRAGON_SWORD (炎龍劍).
 
 === 0005274e [PLATE]
@@ -30411,7 +30414,7 @@ spread out.
 data_fd2_chapter_cutscene_event_script_030 @ 0x62CD2
 
 cutscene_event_script_data[850..936] in src/table/chtab3.c.
-Played by fd2_chapter_event_handler_19__ch7_first_time (0x34962):
+Played by fd2_chapter_event_handler_19__ch7_spawn_cutscene (0x34962):
 runtime char 43 walks 7 tiles left,
 34-42 joining the walk group by group; then 43 turns left and right, 8 frames each.
 
@@ -30504,7 +30507,7 @@ others joining group by group; then they spread out, mostly sideways.
 data_fd2_chapter_cutscene_event_script_042 @ 0x62E6A
 
 cutscene_event_script_data[1258..1284] in src/table/chtab3.c.
-Played by fd2_chapter_event_handler_23__ch12_cinematic (0x34CA6):
+Played by fd2_chapter_event_handler_23__ch12_reinforcement (0x34CA6):
 runtime chars 25-28 and 30-32
 spread out, 1 or 2 tiles each.
 
@@ -30536,7 +30539,7 @@ stands for 6 frames.
 data_fd2_chapter_cutscene_event_script_046 @ 0x62EB4
 
 cutscene_event_script_data[1332..1384] in src/table/chtab3.c.
-Played by fd2_chapter_event_handler_07__ch13_dialog_with_state (0x34DA2):
+Played by fd2_chapter_event_handler_07__ch13_reinforcement (0x34DA2):
 runtime chars 61-71 spread
 out, 1 to 3 tiles each.
 
@@ -30731,7 +30734,7 @@ Played by fd2_chapter_23_end (three times, 0x24ABE..0x24ADE).
 data_fd2_chapter_cutscene_event_script_074 @ 0x63160
 
 cutscene_event_script_data[2016..2034] in src/table/chtab3.c.
-Played by fd2_chapter_event_handler_38__ch25_dialog_with_state (0x354A9).
+Played by fd2_chapter_event_handler_38__ch25_reinforcement (0x354A9).
 
 === 00063173 [PLATE]
 data_fd2_chapter_cutscene_event_script_075 @ 0x63173

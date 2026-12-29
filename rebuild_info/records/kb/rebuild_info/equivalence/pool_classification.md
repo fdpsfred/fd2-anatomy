@@ -69,7 +69,7 @@ commit：941e4d48b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 包括 C、手寫組語與沒有呼叫者的函式 | ghidra 0x4DB84 fd2_get_password_answer_entry；ghidra 0x360D8 fd2_chapter_event_handler_55__unref_sentinel | 修改 | 原來列舉存檔、法術等功能，程式行為的正本在 program_info，刪掉 |
+| 包括 C、手寫組語與沒有呼叫者的函式 | ghidra 0x4DB84 fd2_get_password_answer_entry；ghidra 0x360D8 fd2_chapter_event_handler_55__unused_event | 修改 | 原來列舉存檔、法術等功能，程式行為的正本在 program_info，刪掉 |
 | `fd2_noop_stub_*` 是合併結尾的片段 | ghidra 0x10B43 fd2_noop_stub_b43；ghidra 0x10C49 fd2_noop_stub_c49；ghidra 0x11011 fd2_noop_stub_1011；ghidra 0x11452 fd2_noop_stub_1452；ghidra 0x13994 fd2_noop_stub_13994 | 修改 | 原寫 shared-epilogue 或 tail-JMP stub；五個都是調整堆疊、還原暫存器再 RET，沒有 JMP |
 | `main` 保留原名 | src src/life/main.c:55-55 main | 保留 | |
 

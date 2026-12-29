@@ -1,5 +1,5 @@
 entry	page	n	op	operand	name	status	basis	judge	note
-14	1	1	TOP_BY_SLOT	0x20	獸人	確定	第 1 頁只由事件 0x0A 的 fd2_chapter_event_handler_0a__ch14_first_time（0x34E3B）在 0x34E7E 顯示；它只登記在事件表的 0x51BB9，觸發者是 FDFIELD 第 40 筆的踏格事件 0（0A 00），[0x53AD5]+0x10 讓它只顯示一次。陣列是我方 16 格（0x10987 讀 party_slot_count，隊伍不滿也補滿，0x00～0x0F）接載入時放的群組 0（0x10B3E）；群組 1 到章末 0x2391B 才放，本章沒有回合事件。紀錄 6～10 是群組 255、不放，所以格 0x20 是群組 0 的第 17 筆，紀錄 21（char_id 0x66）；ch14.sav 的 0x20 也是 0x66	agent	發現有人接近而示警的一般獸人，不是隊長
+14	1	1	TOP_BY_SLOT	0x20	獸人	確定	第 1 頁只由事件 0x0A 的 fd2_chapter_event_handler_0a__ch14_ai_ctrl（0x34E3B）在 0x34E7E 顯示；它只登記在事件表的 0x51BB9，觸發者是 FDFIELD 第 40 筆的踏格事件 0（0A 00），[0x53AD5]+0x10 讓它只顯示一次。陣列是我方 16 格（0x10987 讀 party_slot_count，隊伍不滿也補滿，0x00～0x0F）接載入時放的群組 0（0x10B3E）；群組 1 到章末 0x2391B 才放，本章沒有回合事件。紀錄 6～10 是群組 255、不放，所以格 0x20 是群組 0 的第 17 筆，紀錄 21（char_id 0x66）；ch14.sav 的 0x20 也是 0x66	agent	發現有人接近而示警的一般獸人，不是隊長
 14	1	2	TOP_BY_SLOT	0x10	獸人隊長	確定	同一次顯示（0x34E7E），陣列只有我方 16 格與群組 0；格 0x10 是群組 0 的第一筆，紀錄 0（char_id 0x67），與 ch14.sav 的 0x10 相符	agent	叫醒全軍的隊長
 14	1	3	TOP_BY_SLOT	0x11	獸人隊長	確定	同一次顯示（0x34E7E），群組 1 還沒放；格 0x11 是群組 0 的第二筆，紀錄 1（char_id 0x67），與 ch14.sav 的 0x11 相符	agent	與標記 2 的格 0x10 是不同的單位
 14	1	4	TOP_BY_SLOT	0x12	獸人隊長	確定	同一次顯示（0x34E7E），群組 1 還沒放；格 0x12 是群組 0 的第三筆，紀錄 2（char_id 0x67），與 ch14.sav 的 0x12 相符；台詞說「我們大軍在此集結」，是獸人一方	agent	與標記 2、3 是不同的單位

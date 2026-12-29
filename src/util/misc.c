@@ -401,10 +401,10 @@ void fd2_pin_required_char_to_party_slot1(uint8 /* enum char_id */ char_id)
  *   - JMP 0x353CC at 0x35893, the tail of
  *     fd2_cinematic_place_spawn_group_with_white_flash (its src/ writes
  *     the tail as a call to this function);
- *   - falling through from fd2_chapter_event_handler_36__ch24_cinematic,
+ *   - falling through from fd2_chapter_event_handler_36__ch24_reinforcement,
  *     whose last pan ends at 0x353C9 just before this entry;
  *   - the CALL at 0x353D1 (with its cleanup and RET) is also reached by
- *     JMP from fd2_chapter_event_handler_1b__ch8_cinematic (0x34A09, after
+ *     JMP from fd2_chapter_event_handler_1b__ch8_reinforcement (0x34A09, after
  *     PUSH 0x64) and fd2_chapter_event_handler_1f__ch9_reinforcement
  *     (0x34BDD, after PUSH 0xC8), which src/ writes as inline delay calls.
  * ---------------------------------------------------------------- */

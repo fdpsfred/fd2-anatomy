@@ -29,12 +29,12 @@ commit：8bf4054c8
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 第 2 章村民全部生還時得到力量藥水 | ghidra 0x22F9F fd2_chapter_02_end；src src/field/chend1.c:70-82 fd2_chapter_02_end | 保留 | |
-| 第 13 章索爾走到事件格而且道具欄有空位時得到勇者徽章 | ghidra 0x34E02 fd2_chapter_event_handler_08__ch13_first_time；src src/field/chevt1.c:479-486 | 保留 | |
-| 第 15 章打倒帶事件 0x27 的獸人得到光之眼 | ghidra 0x34F96 fd2_chapter_event_handler_27__ch15_eye_gem_drop；data FDFIELD.DAT+0x165BD-0x165D6；src src/field/chevt1.c:1717-1721 fd2_chapter_event_handler_27__ch15_eye_gem_drop | 保留 | |
-| 第 17 章打倒水魔神得到冰之眼 | ghidra 0x35039 fd2_chapter_event_handler_29__ch17_eye_gem_drop；data FDFIELD.DAT+0x1AC83-0x1AC9C | 保留 | |
+| 第 13 章索爾走到事件格而且道具欄有空位時得到勇者徽章 | ghidra 0x34E02 fd2_chapter_event_handler_08__ch13_hero_badge_pickup；src src/field/chevt1.c:479-486 | 保留 | |
+| 第 15 章打倒帶事件 0x27 的獸人得到光之眼 | ghidra 0x34F96 fd2_chapter_event_handler_27__ch15_light_eye_drop；data FDFIELD.DAT+0x165BD-0x165D6；src src/field/chevt1.c:1717-1721 fd2_chapter_event_handler_27__ch15_eye_gem_drop | 保留 | |
+| 第 17 章打倒水魔神得到冰之眼 | ghidra 0x35039 fd2_chapter_event_handler_29__ch17_ice_eye_drop；data FDFIELD.DAT+0x1AC83-0x1AC9C | 保留 | |
 | 第 21 章結尾以六件道具換取天空之鑰 | ghidra 0x24224 fd2_chapter_21_end；src src/field/chend2.c:279-296 fd2_chapter_21_end | 保留 | |
 | 第 22 章打倒風魔神得到傳送法杖 | ghidra 0x352BC fd2_chapter_event_handler_33__ch22_teleport_staff_drop；data FDFIELD.DAT+0x255C0-0x255D9 | 保留 | |
-| 第 25 章索爾在 (10,1) 完成行動、火龍已倒下時得到炎龍劍 | ghidra 0x35442-0x35470 fd2_chapter_event_handler_37__ch25_first_time；data FDFIELD.DAT[73]+0x33-0x34；src src/field/chevt2.c:383-399 fd2_chapter_event_handler_37__ch25_first_time | 修改 | 原寫走到事件格；觸發方式是在格子上完成行動，而且還要火龍已倒下 |
+| 第 25 章索爾在 (10,1) 完成行動、火龍已倒下時得到炎龍劍 | ghidra 0x35442-0x35470 fd2_chapter_event_handler_37__ch25_flame_dragon_sword_drop；data FDFIELD.DAT[73]+0x33-0x34；src src/field/chevt2.c:383-399 fd2_chapter_event_handler_37__ch25_first_time | 修改 | 原寫走到事件格；觸發方式是在格子上完成行動，而且還要火龍已倒下 |
 
 ## L31-36 5:5d263e3bca93
 

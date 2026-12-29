@@ -24,7 +24,7 @@ commit：1fb2e6861
 | 第 70 筆，共 70 筆出場紀錄 | data FDFIELD.DAT[70]+0x02；data FDFIELD.DAT[70]+0x83-0x79E | 修改 | 原稱「60 個會生成的 spawn 記錄」 |
 | 四隊的位置 | data FDFIELD.DAT[71]+0x02-0x169；run 自寫腳本列出 60 筆的位置，都在這四格的兩格之內 | 修改 | 原只寫「四個角落」 |
 | 群組 1 由開場函式放置 | ghidra 0x338FA-0x338FC fd2_chapter_24_init；data FDFIELD.DAT[70]+0x633-0x69A | 修改 | 原文沒有寫群組 1 是誰、什麼時候出場 |
-| 群組 2、4、7、10 由事件 0x36 以回合數當群組編號放置 | ghidra 0x35367-0x3536D fd2_chapter_event_handler_36__ch24_cinematic；data FDFIELD.DAT[70]+0x03-0x0E | 保留 |  |
+| 群組 2、4、7、10 由事件 0x36 以回合數當群組編號放置 | ghidra 0x35367-0x3536D fd2_chapter_event_handler_36__ch24_reinforcement；data FDFIELD.DAT[70]+0x03-0x0E | 保留 |  |
 | 紀錄 60～69 的單位與群組 0xFF，不會出場 | data FDFIELD.DAT[70]+0x69B-0x79E；src src/rsrc/rsrc.c:482-523 fd2_place_spawn_group_and_dump_tmp | 修改 | 原稱 0xFF 是 race_id，並稱「保留記錄」；它是 +0x15 的出場群組，單位是九名盜賊與一座光束砲座 |
 | 只是填滿名單的空位 | repo cut_content/_index.md | 改成連結 | 正本是排除清單的 C023 |
 | AI 類別 0 的意義 | repo program_info/battle.md | 改成連結 | 原寫 default_attacker，不是現行的類別名稱 |
@@ -118,7 +118,7 @@ commit：d71262ecb
 | --- | --- | --- | --- |
 | 第 70 筆，只有四個回合事件 | data FDFIELD.DAT[70]+0x03-0x82；run 自寫腳本解出踩格 16 項全空，60 筆掉落物都是道具或金錢 | 修改 | 原沒有寫踩格、調查與擊倒事件都沒有 |
 | 觸發的方式 | repo program_info/field.md | 改成連結 | 原以 enemy_turn_intro 稱呼觸發時機 |
-| 事件 0x36 的時機與內容 | data FDFIELD.DAT[70]+0x03-0x0E；ghidra 0x3535D-0x353CB fd2_chapter_event_handler_36__ch24_cinematic；ghidra 0x51C69 data_fd2_chapter_event_handler_table | 修改 | 原稱第 4、7、10 回合「不生成單位」；每次都以當回合數放置群組，這三批分別有 12、16、20 名 |
+| 事件 0x36 的時機與內容 | data FDFIELD.DAT[70]+0x03-0x0E；ghidra 0x3535D-0x353CB fd2_chapter_event_handler_36__ch24_reinforcement；ghidra 0x51C69 data_fd2_chapter_event_handler_table | 修改 | 原稱第 4、7、10 回合「不生成單位」；每次都以當回合數放置群組，這三批分別有 12、16、20 名 |
 
 ## L179-358 173:c12151397a12
 

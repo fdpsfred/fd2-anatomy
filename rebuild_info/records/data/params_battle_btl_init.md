@@ -14,7 +14,7 @@ callee 對這個參數的使用（0x112A5 起）：0x112CE `PUSH dword ptr [ESP+
 | 值 | 常數 | 呼叫點（PUSH 位址，函式） |
 | --- | --- | --- |
 | 0x00 | `CHAR_SOL` | 0x327F5 fd2_chapter_01_init |
-| 0x01 | `CHAR_HANNO` | 0x341E6 fd2_chapter_event_handler_00__ch1_dialog_with_state |
+| 0x01 | `CHAR_HANNO` | 0x341E6 fd2_chapter_event_handler_00__ch1_hanno_recruit |
 | 0x02 | `CHAR_TINO` | 0x231AD fd2_chapter_03_end |
 | 0x03 | `CHAR_HAWAT` | 0x238D5 fd2_chapter_13_end（JMP 0x237C8） |
 | 0x04 | `CHAR_ARES` | 0x32809 fd2_chapter_01_init |
@@ -39,7 +39,7 @@ callee 對這個參數的使用（0x112A5 起）：0x112CE `PUSH dword ptr [ESP+
 | 0x17 | `CHAR_ROLAND` | 0x2431A fd2_chapter_21_end |
 | 0x19 | `CHAR_SHEDO` | 0x23FEF fd2_chapter_20_end |
 | 0x1A | `CHAR_SAINT_KOLAS` | 0x24E6A fd2_chapter_25_end |
-| 0x1B | `CHAR_BANAROSIA` | 0x35107 fd2_chapter_event_handler_2e__ch19_reinforcement |
+| 0x1B | `CHAR_BANAROSIA` | 0x35107 fd2_chapter_event_handler_2e__ch19_banarosia_recruit |
 | 0x1C | `CHAR_DAKSE` | 0x240BC fd2_chapter_20_end |
 | 0x1D | `CHAR_AZIMEGI` | 0x24E79 fd2_chapter_25_end（JMP 0x237C8） |
 | 0x1E | `CHAR_GAIA` | 0x32813 fd2_chapter_01_init |
@@ -68,7 +68,7 @@ followups.tsv 沒有第 1 階段留給本票的線索。其他紀錄交給本單
 
 ## 交出的事項
 
-- 給第 36 張（逐函式改寫）：src/field/chevt1.c fd2_chapter_event_handler_2e__ch19_reinforcement 的函式標頭（第 2126 行）`fd2_init_runtime_char_from_base_growth(0x1B)` 可改寫成 `CHAR_BANAROSIA`（依據 0x35107）；本單位不動函式標頭，因為標頭要與 Ghidra plate 一起改。
+- 給第 36 張（逐函式改寫）：src/field/chevt1.c fd2_chapter_event_handler_2e__ch19_banarosia_recruit 的函式標頭（第 2126 行）`fd2_init_runtime_char_from_base_growth(0x1B)` 可改寫成 `CHAR_BANAROSIA`（依據 0x35107）；本單位不動函式標頭，因為標頭要與 Ghidra plate 一起改。
 
 ## 套用
 
@@ -105,8 +105,8 @@ src/ 修改只把字面值換成 `enum char_id` 的常數名，不新增定義�
    - fd2_chapter_25_end 第 559 行 `fd2_init_runtime_char_from_base_growth(0x1A);` → `fd2_init_runtime_char_from_base_growth(CHAR_SAINT_KOLAS);`
    - fd2_chapter_25_end 第 564 行 `fd2_init_runtime_char_from_base_growth(0x1D);` → `fd2_init_runtime_char_from_base_growth(CHAR_AZIMEGI);`
 4. `src/field/chevt1.c`：
-   - fd2_chapter_event_handler_00__ch1_dialog_with_state 第 164 行 `fd2_init_runtime_char_from_base_growth(1);` → `fd2_init_runtime_char_from_base_growth(CHAR_HANNO);`
-   - fd2_chapter_event_handler_2e__ch19_reinforcement 第 2143 行 `fd2_init_runtime_char_from_base_growth(0x1B);` → `fd2_init_runtime_char_from_base_growth(CHAR_BANAROSIA);`（第 2126 行函式標頭中的同一段文字不動，見「交出的事項」）
+   - fd2_chapter_event_handler_00__ch1_hanno_recruit 第 164 行 `fd2_init_runtime_char_from_base_growth(1);` → `fd2_init_runtime_char_from_base_growth(CHAR_HANNO);`
+   - fd2_chapter_event_handler_2e__ch19_banarosia_recruit 第 2143 行 `fd2_init_runtime_char_from_base_growth(0x1B);` → `fd2_init_runtime_char_from_base_growth(CHAR_BANAROSIA);`（第 2126 行函式標頭中的同一段文字不動，見「交出的事項」）
 5. `src/field/chevt2.c`：
    - fd2_chapter_event_handler_32__ch22_sara_recruit 第 148 行 `fd2_init_runtime_char_from_base_growth(0x14);` → `fd2_init_runtime_char_from_base_growth(CHAR_SARA);`
    - fd2_chapter_event_handler_3d__ch26_ward_recruit 第 698 行 `fd2_init_runtime_char_from_base_growth(0x1F);` → `fd2_init_runtime_char_from_base_growth(CHAR_WARD);`

@@ -206,7 +206,7 @@ commit：54f0aa113
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 189 個有 WPP386 的特徵、0 個有 WCC386 的；最長的一段 29 個 | run 以 c7ec6828 的 src/ 建置的目的檔重算，依位址排列後相符，範圍 0x34E90 起 2650 byte | 保留 |  |
-| 這一段兩個編譯器的輸出大多相同 | ghidra 0x34E90 fd2_chapter_event_handler_0d__ch15_dialog_with_state；run 比較兩個編譯器的目的檔：不同的函式各差 3 到 9 條；run `python tools/compiler_id/survey.py --runs`，這一段沒有任何一邊的特徵 | 修改 | 原寫這些函式「都是只有函式呼叫」、兩個編譯器的輸出相同；其實也有比較與計算，而且有幾個函式兩邊差 3 到 9 條指令。無從分辨的理由是原版這一段沒有任何一個編譯器獨有的特徵 |
+| 這一段兩個編譯器的輸出大多相同 | ghidra 0x34E90 fd2_chapter_event_handler_0d__ch15_ai_ctrl；run 比較兩個編譯器的目的檔：不同的函式各差 3 到 9 條；run `python tools/compiler_id/survey.py --runs`，這一段沒有任何一邊的特徵 | 修改 | 原寫這些函式「都是只有函式呼叫」、兩個編譯器的輸出相同；其實也有比較與計算，而且有幾個函式兩邊差 3 到 9 條指令。無從分辨的理由是原版這一段沒有任何一個編譯器獨有的特徵 |
 
 ## L173-177 5:3ac3b9595bed
 
@@ -736,7 +736,7 @@ commit：54f0aa113
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 實例的正本 | ghidra 0x34BE2 fd2_chapter_event_handler_20__ch10_dialog；repo rebuild_info/equivalence/rules.md；infer 成因沒有以小型測試重現，正文寫明是推論 | 改成連結 | 原來是純文字路徑 |
+| 實例的正本 | ghidra 0x34BE2 fd2_chapter_event_handler_20__ch10_ally_spawn；repo rebuild_info/equivalence/rules.md；infer 成因沒有以小型測試重現，正文寫明是推論 | 改成連結 | 原來是純文字路徑 |
 
 ## L592-592 1:47cc7e007228
 

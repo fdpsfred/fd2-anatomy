@@ -1,4 +1,4 @@
-# fd2_chapter_event_handler_29__ch17_eye_gem_drop
+# fd2_chapter_event_handler_29__ch17_ice_eye_drop
 
 判斷者：agent
 
@@ -7,7 +7,7 @@
 - 沒有回傳值的用途：結尾 JMP 到 0x34FB7 的共用尾段，最後一次寫 EAX 的是 0x34FBD 的 fd2_display_dialog_scene，之後只清堆疊、POP 後 RET。依據：0003505a, 00034fbd, 00034fc2-00034fca
 
 ## 手寫組語函式
-- 否：入口是 `PUSH 0x34` 加 `CALL __CHK` 的編譯器序言，3 byte 區域初始化以 MOVSW＋MOVSB 搬移是編譯器的小型結構複製，結尾推完 8 個參數後 JMP 進 fd2_chapter_event_handler_27__ch15_eye_gem_drop 的尾段，是編譯器的尾段合併。依據：00034ff0, 00034ff5, 00035006, 00035008, 0003505a, 00034fb7
+- 否：入口是 `PUSH 0x34` 加 `CALL __CHK` 的編譯器序言，3 byte 區域初始化以 MOVSW＋MOVSB 搬移是編譯器的小型結構複製，結尾推完 8 個參數後 JMP 進 fd2_chapter_event_handler_27__ch15_light_eye_drop 的尾段，是編譯器的尾段合併。依據：00034ff0, 00034ff5, 00035006, 00035008, 0003505a, 00034fb7
 
 ## 時序敏感
 - 否：沒有迴圈、沒有直接存取硬體，只依序呼叫三個函式。依據：00034ff0-0003505a, 00034fb7-00034fca

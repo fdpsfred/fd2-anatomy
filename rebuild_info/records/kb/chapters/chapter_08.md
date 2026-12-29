@@ -25,7 +25,7 @@ commit：5d0bf652d
 | --- | --- | --- | --- |
 | 第 22 筆，共 60 筆 | data FDFIELD.DAT[22]+0x02 | 保留 | |
 | 群組 0 在載入戰場時放置 | src src/rsrc/rsrc.c:452 fd2_load_chapter_battle_data；ghidra 0x10B3C-0x10B3E fd2_load_chapter_battle_data | 修改 | 原只寫「含初始佈署與各回合援軍波次」 |
-| 群組 2～7 由事件 0x1B 在第 2～7 回合放置，群組就是回合數 | ghidra 0x349F9-0x349FF fd2_chapter_event_handler_1b__ch8_cinematic；data FDFIELD.DAT[22]+0x03-0x14 | 保留 | |
+| 群組 2～7 由事件 0x1B 在第 2～7 回合放置，群組就是回合數 | ghidra 0x349F9-0x349FF fd2_chapter_event_handler_1b__ch8_reinforcement；data FDFIELD.DAT[22]+0x03-0x14 | 保留 | |
 | 群組 1、8、9、10 的八名騎兵沒有函式放置 | data FDFIELD.DAT[22]+0x271-0x2A4；data FDFIELD.DAT[22]+0x3DD-0x478；ghidra 0x33219-0x33278 fd2_chapter_08_init；ghidra 0x234BB-0x235B7 fd2_chapter_08_end；ghidra 0x34A0E-0x34A3B fd2_chapter_event_handler_1c__ch8_ai_ctrl；ghidra 0x34A3C-0x34A79 fd2_chapter_event_handler_1d__ch8_captain_defeat；repo cut_content/story.md | 改成連結 | 原把 39 筆都算成會出場，騎兵寫 20 名；實際出場的是 31 筆，騎兵 12 名 |
 | 紀錄 39～59 的群組是 0xFF，單位是等級 11 的騎兵，不會出場 | data FDFIELD.DAT[22]+0x479-0x69A；src src/rsrc/rsrc.c:482-523 fd2_place_spawn_group_and_dump_tmp | 修改 | 原稱 0xFF 是 race_id；+0x15 是出場群組 |
 | 只是填滿名單的空位 | repo cut_content/_index.md | 改成連結 | 正本是排除清單的 C082b |
@@ -126,7 +126,7 @@ commit：2ba2dd6c9
 | 七個回合事件、一個擊倒事件，沒有踩格與調查事件 | data FDFIELD.DAT[22]+0x03-0x82；data FDFIELD.DAT[22]+0x99-0x9B | 修改 | 原只列回合事件，漏了擊倒隊長的事件 0x1D |
 | 觸發的方式 | repo program_info/field.md | 改成連結 | 原表以 enemy_turn_intro 稱呼觸發時機 |
 | 編號與函式的對應 | ghidra 0x51BFD-0x51C08 data_fd2_chapter_event_handler_table | 修改 | 原表只寫位址，沒有 0x1D |
-| 事件 0x1B 的內容 | ghidra 0x349E3-0x34A09 fd2_chapter_event_handler_1b__ch8_cinematic；src src/field/chevt1.c:1180-1188 fd2_chapter_event_handler_1b__ch8_cinematic | 保留 | |
+| 事件 0x1B 的內容 | ghidra 0x349E3-0x34A09 fd2_chapter_event_handler_1b__ch8_reinforcement；src src/field/chevt1.c:1180-1188 fd2_chapter_event_handler_1b__ch8_cinematic | 保留 | |
 | 騎兵出現在 (13,7) 與 (15,7)，有人時放在最近的空格，當回合就行動 | data FDFIELD.DAT[23]+0x80-0xC7；src src/battle/btl_init.c:135-153 fd2_init_runtime_char_for_battle；ghidra 0x1A543-0x1A58F fd2_run_full_turn_cycle；src src/battle/btl_ai.c:92-129 fd2_enemy_turn_phase_team0 | 修改 | 原文沒有寫 |
 | 事件 0x1C 把 0x0A～0x1B 改成 AI 類別 0，保留 0x80 | ghidra 0x34A1D-0x34A38 fd2_chapter_event_handler_1c__ch8_ai_ctrl | 修改 | 原語意欄只寫 ai_setup; ch8_ai_ctrl |
 | 事件 0x1D 顯示第 2 頁，再呼叫事件 0x1C 的函式 | ghidra 0x34A46-0x34A71 fd2_chapter_event_handler_1d__ch8_captain_defeat；src src/field/chevt1.c:1244-1249 fd2_chapter_event_handler_1d__ch8_captain_defeat | 修改 | 原表沒有列 |
@@ -146,7 +146,7 @@ commit：2ba2dd6c9
 | 勝敗判定函式的列與「Post-action handler」一節 | repo program_info/field.md | 刪除 | 正本是 field.md，特殊機制已有一句與連結 |
 | 「char_id 初始化序列」與「Cutscene events」兩節 | ghidra 0x235B5 fd2_chapter_08_end；ghidra 0x33234, 0x33271 fd2_chapter_08_init | 刪除 | 內容併入開場與結尾的步驟 |
 | 「女神之淚」在後續章節有相關劇情 | run 在 `chapters/` 的對話全文搜尋「女神之淚」，只有第 8 章第 0 頁一處 | 刪除 | 原在「特殊機制」；找不到依據 |
-| 章末加入洛娜、黑屏轉場、每回合援軍三項說明 | ghidra 0x23590-0x235B7 fd2_chapter_08_end；ghidra 0x349D9-0x34A09 fd2_chapter_event_handler_1b__ch8_cinematic | 刪除 | 原在「特殊機制」；與加入角色、結尾函式、事件三節重複 |
+| 章末加入洛娜、黑屏轉場、每回合援軍三項說明 | ghidra 0x23590-0x235B7 fd2_chapter_08_end；ghidra 0x349D9-0x34A09 fd2_chapter_event_handler_1b__ch8_reinforcement | 刪除 | 原在「特殊機制」；與加入角色、結尾函式、事件三節重複 |
 | 戰場設定的大小、我方欄位數與九個空的回合事件 | repo resource_info/fdfield.md | 刪除 | 格式與各章項數的正本是 fdfield.md |
 | 對話一節的導言 | ghidra 0x34A5D fd2_chapter_event_handler_1d__ch8_captain_defeat | 刪除 | 與「對話頁的來源」重複 |
 

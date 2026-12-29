@@ -91,7 +91,7 @@ commit：3f8e3ca2c
 | 第 24 章：四批援軍的回合 | src src/field/chevt2.c:335-349 fd2_chapter_event_handler_36__ch24_cinematic；data FDFIELD.DAT[70] | 修改 | 原寫開場的鏡頭與結尾的捲動（「30 章唯一」），換成影響戰鬥的特點；捲動見 chapter_24.md |
 | 第 25 章：結尾加入聖寇拉斯與亞齊梅吉 | src src/field/chend2.c:710-723 fd2_chapter_25_end | 修改 | 原寫「亞齊梅吉在 save 後 init（不進 template）」，不正確；0x24E79 之後直接把他加到隊伍名單 |
 | 第 25 章：聖寇拉斯陣亡就戰敗 | src src/field/chpost.c:563-573 fd2_chapter_25_post_action | 修改 | 原寫「char[0x10]」 |
-| 第 25 章：索爾在火龍面前完成行動，火龍攻擊他，反擊打倒火龍就得到炎龍劍 | src src/field/chevt2.c:383-402 fd2_chapter_event_handler_37__ch25_first_time；ghidra 0x35433-0x35455 fd2_chapter_event_handler_37__ch25_first_time；data FDFIELD.DAT[73] | 修改 | 原寫「init 4 連震 cutscene」，換成影響遊戲的特點；火龍是友軍，玩家不能直接攻擊，觸發方式是在格子上完成行動（FDFIELD.DAT 第 73 筆 +0x33 是 37 01） |
+| 第 25 章：索爾在火龍面前完成行動，火龍攻擊他，反擊打倒火龍就得到炎龍劍 | src src/field/chevt2.c:383-402 fd2_chapter_event_handler_37__ch25_first_time；ghidra 0x35433-0x35455 fd2_chapter_event_handler_37__ch25_flame_dragon_sword_drop；data FDFIELD.DAT[73] | 修改 | 原寫「init 4 連震 cutscene」，換成影響遊戲的特點；火龍是友軍，玩家不能直接攻擊，觸發方式是在格子上完成行動（FDFIELD.DAT 第 73 筆 +0x33 是 37 01） |
 | 第 26 章：用控制中樞讓渥德加入 | src src/field/chevt2.c:616-662 fd2_chapter_event_handler_3d__ch26_ward_recruit；data FDFIELD.DAT[76] | 修改 | 原只寫「FDFIELD（渥德）」 |
 | 第 26 章：五個寶箱只能選一件武器；九批援軍 | src src/field/chevt2.c:501-539 fd2_chapter_event_handler_3a__ch26_pickup；src src/field/chevt2.c:459-466 fd2_chapter_event_handler_39__ch26_cinematic；data FDFIELD.DAT[76] | 修改 | 原寫「5 寶箱選 1 切 5 路線 dynamic dialog」，不正確 |
 | 第 26 章：結尾的對話與寶箱無關 | src src/field/chend2.c:785-839 fd2_chapter_26_end | 修改 | 結尾只看渥德有沒有加入（0x24F35、0x24FB6）；這一點寫在 chapter_26.md，索引不重複 |

@@ -49,9 +49,9 @@ COMPUTED_PAGES = {
     "fd2_chapter_15_init": (r"mul ah", set(range(0, 6))),
     "fd2_chapter_15_end": (r"add al, 0xc", {0x0C, 0x0D}),
     "fd2_chapter_26_end": (r"add eax, 5$", {5, 6, 8, 9}),
-    "fd2_chapter_event_handler_40__ch27_mech_defeat_seq": (r"cmp eax, 2$", {1, 2}),
-    "fd2_chapter_event_handler_4c__ch29_major_cinematic": (r"cmp ebx, 6$", {3, 4, 5, 6}),
-    "fd2_chapter_event_handler_52__ch30_major_cinematic": (r"add eax, 2$", {3, 4, 5, 6}),
+    "fd2_chapter_event_handler_40__ch27_mech_captain_defeat": (r"cmp eax, 2$", {1, 2}),
+    "fd2_chapter_event_handler_4c__ch29_dragon_spawn_cutscene": (r"cmp ebx, 6$", {3, 4, 5, 6}),
+    "fd2_chapter_event_handler_52__ch30_fiend_warp": (r"add eax, 2$", {3, 4, 5, 6}),
     "fd2_show_portrait_dialog_with_input": (r"push dword ptr \[esp \+ 0x28\]", set()),   # counted by its callers
     # 0x0C + char_id of each party member in the first pass, 0x2D in the last
     "fd2_play_final_chapter_30_ending": (r"add bl, 0xc", lambda sv: {0x0C + c for c in sv.u.joined} | {0x2D}),

@@ -165,8 +165,8 @@
 
 | 編號 | 觸發時機 | 函式 | 做的事 |
 |---|---|---|---|
-| 0x20 | 第 5 回合友軍行動前 | `fd2_chapter_event_handler_20__ch10_dialog` @ 0x34BE2 | 在地圖下緣（y 41～44）放置群組 1 的八名騎兵，顯示第 1 頁。騎兵當回合就會行動 |
-| 0x21 | 第 20 回合敵方行動前 | `fd2_chapter_event_handler_21__ch10_dialog_with_state` @ 0x34C1E | 顯示第 2 頁，再把單位 0xC、0xD 的黑暗戰士改成 AI 類別 0 |
+| 0x20 | 第 5 回合友軍行動前 | `fd2_chapter_event_handler_20__ch10_ally_spawn` @ 0x34BE2 | 在地圖下緣（y 41～44）放置群組 1 的八名騎兵，顯示第 1 頁。騎兵當回合就會行動 |
+| 0x21 | 第 20 回合敵方行動前 | `fd2_chapter_event_handler_21__ch10_ai_ctrl` @ 0x34C1E | 顯示第 2 頁，再把單位 0xC、0xD 的黑暗戰士改成 AI 類別 0 |
 | 0x22 | 打倒地魔神 | `fd2_chapter_event_handler_22__ch10_boss_defeat` @ 0x34C6C | 顯示第 3 頁 |
 
 **原版 bug**：地魔神在第 20 回合敵方行動之前就被打倒，而戰鬥還沒結束時，第 2 頁仍會由他下令；萊汀在第 5 回合友軍行動之前陣亡時，第 1 頁也照樣由他回話，見

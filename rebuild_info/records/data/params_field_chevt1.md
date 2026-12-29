@@ -5,7 +5,7 @@
 
 ## 設計
 
-本單位只有 1 筆候選：`fd2_chapter_event_handler_08__ch13_first_time`（0x34DCD）在 0x34DD7 `CMP dword ptr [ESP+0x4],0x0` 把唯一的參數與 0 比較，0x34DDC `JNZ 0x34E3A` 不等於 0 就直接跳到 RET。
+本單位只有 1 筆候選：`fd2_chapter_event_handler_08__ch13_hero_badge_pickup`（0x34DCD）在 0x34DD7 `CMP dword ptr [ESP+0x4],0x0` 把唯一的參數與 0 比較，0x34DDC `JNZ 0x34E3A` 不等於 0 就直接跳到 RET。
 
 這個參數是戰場陣列的角色槽索引，不是角色編號（`enum char_id`）：同一個參數在 0x34DDE 原樣推給 `fd2_count_occupied_inventory_slots`（0x1B8A6），在 0x34DFE 推給 `fd2_add_item_to_inventory`（0x1BB8C）；兩個 callee 都把它乘 0x50（0x1B8B7-0x1B8BE、0x1BB9B-0x1BBA2：`EAX = idx*4 + idx`，再左移 4）後加上 `[0x53A45]` `data_fd2_battle_runtime_char_array_ptr`（0x1B8C1-0x1B8C7、0x1BBA5-0x1BBAB），取得那個角色槽的 `runtime_char`，再掃描 +0x0A 起的 8 個背包格。所以 0 是「戰場陣列第 0 個角色槽」。
 
@@ -30,11 +30,11 @@ followups.tsv 沒有任何一則。已 commit 的設計紀錄的「## 交出的�
 
 ## 交出的事項
 
-- 給第 36 張（逐函式改寫）：src/field/chevt1.c 中 `fd2_chapter_event_handler_08__ch13_first_time` 的標頭註解說「the lord (char 0)」「the count of the lord's used slots」，參數其實是戰場陣列的角色槽索引，0 是第 0 個角色槽（不是角色編號 0）；註解改成以角色槽索引描述。依據 0x34DD7、0x1B8B7-0x1B8C7、0x1BB9B-0x1BBAB。
+- 給第 36 張（逐函式改寫）：src/field/chevt1.c 中 `fd2_chapter_event_handler_08__ch13_hero_badge_pickup` 的標頭註解說「the lord (char 0)」「the count of the lord's used slots」，參數其實是戰場陣列的角色槽索引，0 是第 0 個角色槽（不是角色編號 0）；註解改成以角色槽索引描述。依據 0x34DD7、0x1B8B7-0x1B8C7、0x1BB9B-0x1BBAB。
 
 ## 套用
 
-本設計不改 src/：候選維持 src/field/chevt1.c `fd2_chapter_event_handler_08__ch13_first_time` 中 `stepping_char_id == 0` 的字面值 0，不新增 header 宣告。註解改寫見「## 交出的事項」，由第 36 張處理。FD2.EXE 不變。
+本設計不改 src/：候選維持 src/field/chevt1.c `fd2_chapter_event_handler_08__ch13_hero_badge_pickup` 中 `stepping_char_id == 0` 的字面值 0，不新增 header 宣告。註解改寫見「## 交出的事項」，由第 36 張處理。FD2.EXE 不變。
 
 ### 手動
 
@@ -49,7 +49,7 @@ followups.tsv 沒有任何一則。已 commit 的設計紀錄的「## 交出的�
 
 | 位置 | 值 | 筆數 | src/ 寫法 | 依據 | 說明 |
 | --- | --- | --- | --- | --- | --- |
-| param:fd2_chapter_event_handler_08__ch13_first_time#0 | 0x0 | 1 | 0 | 00034dd7, 00034ddc, 0001b8b7-0001b8c7, 0001bb9b-0001bbab | 戰場陣列角色槽索引 0，保留字面（不是角色編號，不用 CHAR_SOL） |
+| param:fd2_chapter_event_handler_08__ch13_hero_badge_pickup#0 | 0x0 | 1 | 0 | 00034dd7, 00034ddc, 0001b8b7-0001b8c7, 0001bb9b-0001bbab | 戰場陣列角色槽索引 0，保留字面（不是角色編號，不用 CHAR_SOL） |
 
 ## 個別決定
 

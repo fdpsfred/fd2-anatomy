@@ -41,15 +41,15 @@ fd2_compute_equipped_stats_with_item_preview	src_structure	both builds are far (
 fd2_save_current_state_to_slot	truth_test	one CMP byte [mem],0 that src writes as != 0; one address computed differently
 fd2_execute_class_promotion_with_dialog	src_structure	both builds differ from the original by a block it does not have (27 and 28 of 126); one test WPP386 does not merge
 fd2_check_char_is_dead	mask_literal	original MOV AL / AND AL,1 / MOVZX, which WPP386 emits for a literal mask (micro compare: mask_return); it widens first here because src masks with an enum constant; WCC386 output equals the original
-fd2_chapter_event_handler_37__ch25_first_time	truth_test	one CMP byte [mem],0 that src writes as != 0; one PUSH 0 that WPP386 takes from a register
+fd2_chapter_event_handler_37__ch25_flame_dragon_sword_drop	truth_test	one CMP byte [mem],0 that src writes as != 0; one PUSH 0 that WPP386 takes from a register
 fd2_chapter_event_handler_3d__ch26_ward_recruit	truth_test	one CMP byte [mem],0 that src writes as != 0
-fd2_chapter_event_handler_3e__ch27_dyn_turn_event	truth_test	one CMP byte [mem],0 that src writes as != 0; WCC386 output equals the original
-fd2_chapter_event_handler_41__ch28_dyn_turn_event	truth_test	one CMP byte [mem],0 that src writes as != 0; WCC386 output equals the original
-fd2_chapter_event_handler_45__ch28_dyn_turn_event	truth_test	three CMP byte [mem],0 that src writes as != 0
-fd2_chapter_event_handler_47__ch28_mech_defeat_seq	truth_test	one CMP byte [mem],0 that src writes as != 0
+fd2_chapter_event_handler_3e__ch27_arm_turn_event	truth_test	one CMP byte [mem],0 that src writes as != 0; WCC386 output equals the original
+fd2_chapter_event_handler_41__ch28_arm_turn_event	truth_test	one CMP byte [mem],0 that src writes as != 0; WCC386 output equals the original
+fd2_chapter_event_handler_45__ch28_arm_turn_event	truth_test	three CMP byte [mem],0 that src writes as != 0
+fd2_chapter_event_handler_47__ch28_mech_captain_defeat	truth_test	one CMP byte [mem],0 that src writes as != 0
 fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger	truth_test	two CMP byte [mem],0 that src writes as != 0
-fd2_chapter_event_handler_4c__ch29_major_cinematic	src_structure	the original has the wide compares (MOVZX / CMP r32) of WPP386 and a byte counter kept on the stack; neither build has that loop (50 and 52 of 70)
-fd2_chapter_event_handler_52__ch30_major_cinematic	src_structure	one compare the original does not repeat; otherwise both builds are near (7 and 8 of 73)
+fd2_chapter_event_handler_4c__ch29_dragon_spawn_cutscene	src_structure	the original has the wide compares (MOVZX / CMP r32) of WPP386 and a byte counter kept on the stack; neither build has that loop (50 and 52 of 70)
+fd2_chapter_event_handler_52__ch30_fiend_warp	src_structure	one compare the original does not repeat; otherwise both builds are near (7 and 8 of 73)
 fd2_ai_score_item_use	regalloc	ESI/EDX and EBP/stack slot hold the same values in the original and under WCC386, other places under WPP386; two stack slots swapped (50 and 54 of 153)
 fd2_apply_damage_and_award_xp	signedness	original divides signed (SAR EDX,31 / IDIV); WPP386 divides unsigned (XOR EDX,EDX / DIV) for the types src gives the operands; both builds are far (58 and 78 of 63)
 fd2_attack_action_dispatch	mask_literal	original MOV BL / AND BL,0x40 / MOVZX; WPP386 widens first because src masks with an enum constant (AI_FLAG_PREFER_PHYSICAL); the other stretch is an address folded into the operand

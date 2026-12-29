@@ -1,4 +1,4 @@
-# fd2_chapter_event_handler_15__ch6_char_cond
+# fd2_chapter_event_handler_15__ch6_dialog
 
 判斷者：agent
 

@@ -1,4 +1,4 @@
-# fd2_chapter_event_handler_20__ch10_dialog
+# fd2_chapter_event_handler_20__ch10_ally_spawn
 
 判斷者：agent
 

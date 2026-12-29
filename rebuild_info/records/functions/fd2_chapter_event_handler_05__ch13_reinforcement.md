@@ -1,4 +1,4 @@
-# fd2_chapter_event_handler_05__ch13_thunk
+# fd2_chapter_event_handler_05__ch13_reinforcement
 
 判斷者：agent
 
@@ -16,7 +16,7 @@
 
 ## 痕跡候選
 - 傳入的事件參數沒有被讀取。依據：00034d68-00034d6d
-- 跳入的本體與 fd2_chapter_event_handler_20__ch10_dialog（0x34BE2）落入的本體相同，事件處理表的第 0x05 項與第 0x20 項效果相同。依據：00034d6d, 00034be2
+- 跳入的本體與 fd2_chapter_event_handler_20__ch10_ally_spawn（0x34BE2）落入的本體相同，事件處理表的第 0x05 項與第 0x20 項效果相同。依據：00034d6d, 00034be2
 
 ## 只以位址傳出的堆疊實體
 - 無：沒有任何堆疊位址的複製。依據：00034d68-00034d6d

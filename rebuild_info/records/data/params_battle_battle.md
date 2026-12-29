@@ -46,7 +46,7 @@ x 必須小於 320，所以這兩個分解是唯一的。不另訂 enum：兩個
 ### 4. 退回與保留字面
 
 - **法術編號 → consts_spell_id**：fd2_deduct_caster_mp 第 2 個參數的 0x9、0x12（2 筆）、0x13、0x17、0x19，fd2_calc_magic_damage 第 2 個參數的 0x9（0x214E7），以及 fd2_calc_magic_damage 內與法術編號比較的 0x9、0xD（0x1C7C6、0x1C7D0）。fd2_deduct_caster_mp（0x1CA89）以這個參數查 `spell_effect` 表取 `mp_cost`，fd2_calc_magic_damage 以它查表並比較；都是法術編號，法術編號的常數屬於單位 consts_spell_id（object3_00060000.md 的結論，`SPELL_` 前綴加 assets/proper_nouns.md 的識別字）。各筆的法術與注意事項見「交出的事項」。
-- **runtime_char 角色槽 8**：fd2_chapter_event_handler_15__ch6_char_cond 0x347E3 `PUSH 0x8` 傳給 fd2_check_char_is_dead（0x3453E，以參數乘 0x50 索引 `runtime_char` 陣列），0x347EF `JNZ` 已死亡就跳過對話。是第 6 章出場資料決定的戰場角色槽編號，不是全域角色編號；runtime_char.md 對 fd2_check_char_is_dead 第 1 個參數的同類值（包括同一章 0x34823 的 0x8）都決定保留字面，本單位沿用，寫成 `8`（src/ 的現有寫法）。
+- **runtime_char 角色槽 8**：fd2_chapter_event_handler_15__ch6_dialog 0x347E3 `PUSH 0x8` 傳給 fd2_check_char_is_dead（0x3453E，以參數乘 0x50 索引 `runtime_char` 陣列），0x347EF `JNZ` 已死亡就跳過對話。是第 6 章出場資料決定的戰場角色槽編號，不是全域角色編號；runtime_char.md 對 fd2_check_char_is_dead 第 1 個參數的同類值（包括同一章 0x34823 的 0x8）都決定保留字面，本單位沿用，寫成 `8`（src/ 的現有寫法）。
 
 ## 型別、長度、邊界與依據
 

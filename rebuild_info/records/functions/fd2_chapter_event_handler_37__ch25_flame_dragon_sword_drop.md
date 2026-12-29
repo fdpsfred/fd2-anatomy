@@ -1,4 +1,4 @@
-# fd2_chapter_event_handler_37__ch25_first_time
+# fd2_chapter_event_handler_37__ch25_flame_dragon_sword_drop
 
 判斷者：agent
 
@@ -7,7 +7,7 @@
 - 沒有回傳值的用途：所有路徑在 0x35478 清除 `data_fd2_battle_pending_xp_credit` 後 JMP 到 0x34FC5 的共用收尾（ADD ESP,4、POP EDI、POP ESI、RET），EAX 是最後一次 callee 呼叫或 0x35450 載入的值。依據：00035478, 00035482, 00034fc5-00034fca
 
 ## 手寫組語函式
-- 否：入口是 `PUSH 0x34` 加 `CALL __CHK` 的編譯器序言，3 byte 區域初始化以 MOVSW＋MOVSB 搬移是編譯器的小型結構複製，結尾 JMP 進 fd2_chapter_event_handler_27__ch15_eye_gem_drop 的收尾，是編譯器的尾段合併。依據：000353da, 000353df, 000353f0, 000353f2, 00035482, 00034fc5
+- 否：入口是 `PUSH 0x34` 加 `CALL __CHK` 的編譯器序言，3 byte 區域初始化以 MOVSW＋MOVSB 搬移是編譯器的小型結構複製，結尾 JMP 進 fd2_chapter_event_handler_27__ch15_light_eye_drop 的收尾，是編譯器的尾段合併。依據：000353da, 000353df, 000353f0, 000353f2, 00035482, 00034fc5
 
 ## 時序敏感
 - 否：沒有迴圈、沒有直接存取硬體，只依條件依序呼叫各個 callee；動畫與等待在 callee 內。依據：000353da-00035482

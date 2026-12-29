@@ -1,4 +1,4 @@
-# fd2_chapter_event_handler_40__ch27_mech_defeat_seq
+# fd2_chapter_event_handler_40__ch27_mech_captain_defeat
 
 判斷者：agent
 
@@ -12,4 +12,4 @@
 | 0003595d-00035960 | src/field/chevt2.c:790 | 行為相同 | `EAX` 仍是 0x358F9 讀出的計數；`CMP EAX,0x2`／`JNZ 0x35992`：不是 2 時直接到遞增尾段（計數 0 或 3 以上什麼都不做），與 `else if (defeat_count == 2)` 相同 |
 | 00035962-00035985 | src/field/chevt2.c:791-792 | 行為相同 | 同 0x35902 段：`PUSH 0x1` 推眨眼旗標、6 個顯示參數同值同序、`PUSH EAX` 推段落編號 2（此時 `EAX` 已知是 2）、`PUSH dword [0x53A79]`；`CALL 0x15F84` 後 `ADD ESP,0x24` 清除；回傳值不使用 |
 | 00035988-0003598f | src/field/chevt2.c:793 | 行為相同 | `PUSH 0x10`、`CALL 0x35BBA`（`fd2_kill_runtime_chars_from_index_to_end`，參數 `int32 start_char_idx`）後 `ADD ESP,0x4` 由本函式清除（cdecl）；字面值 0x10 在 `int32` 參數中不變；回傳值不使用；之後落入 0x35992 |
-| 00035992-0003599a | src/field/chevt2.c:796-797 | 行為相同 | 三條路徑（0x3595B `JMP`、0x35960 `JNZ`、0x3598F 落入）在此會合：`MOV EAX,[0x53AD5]` 在呼叫後重新讀指標全域，`INC byte ptr [EAX+0x10]` 以 8 位元讀改寫同一項，與 `data_fd2_chapter_event_state_ptr[0x10]++`（`uint8` 元素，0xFF 加 1 繞回 0）相同；bare `RET` 由呼叫者清除參數，`EAX` 不是回傳值。`fd2_chapter_event_handler_4a__ch29_dyn_turn_event` 也跳進這段尾段（0x35C5E、0x35C74），重建版同樣由編譯器共用 |
+| 00035992-0003599a | src/field/chevt2.c:796-797 | 行為相同 | 三條路徑（0x3595B `JMP`、0x35960 `JNZ`、0x3598F 落入）在此會合：`MOV EAX,[0x53AD5]` 在呼叫後重新讀指標全域，`INC byte ptr [EAX+0x10]` 以 8 位元讀改寫同一項，與 `data_fd2_chapter_event_state_ptr[0x10]++`（`uint8` 元素，0xFF 加 1 繞回 0）相同；bare `RET` 由呼叫者清除參數，`EAX` 不是回傳值。`fd2_chapter_event_handler_4a__ch29_spawn_cutscene` 也跳進這段尾段（0x35C5E、0x35C74），重建版同樣由編譯器共用 |

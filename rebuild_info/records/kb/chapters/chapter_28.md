@@ -23,9 +23,9 @@ commit：803f4e096
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 第 82 筆，共 60 筆，全部是敵方，沒有群組 0 | data FDFIELD.DAT[82]+0x02；data FDFIELD.DAT[82]+0x83-0x69A；run 自寫腳本逐筆解出 60 筆 | 修改 | 原只寫 44 個會生成，沒有分群組 |
-| 援軍沒有固定的回合，達成條件才會來 | data FDFIELD.DAT[82]+0x03-0x0B；ghidra 0x359A5-0x359C3 fd2_chapter_event_handler_41__ch28_dyn_turn_event | 修改 | 不寫成玩家做的事：事件 0x41 不檢查陣營，敵人踩到也算 |
+| 援軍沒有固定的回合，達成條件才會來 | data FDFIELD.DAT[82]+0x03-0x0B；ghidra 0x359A5-0x359C3 fd2_chapter_event_handler_41__ch28_arm_turn_event | 修改 | 不寫成玩家做的事：事件 0x41 不檢查陣營，敵人踩到也算 |
 | 群組 6、7 由開場函式放置，共 14 名 | ghidra 0x33D8F-0x33DA3 fd2_chapter_28_init；data FDFIELD.DAT[82]+0x83-0x152；data FDFIELD.DAT[82]+0x45F-0x4FA | 修改 | 原文沒有寫各群組的人數 |
-| 群組 1、2 與 3～5 由事件 0x42、0x44、0x46 放置，人數 6、6、18 | ghidra 0x359F9-0x359FF fd2_chapter_event_handler_42__ch28_dialog_only；ghidra 0x35A79-0x35A7F fd2_chapter_event_handler_44__ch28_dialog_with_state；ghidra 0x35B44-0x35B66 fd2_chapter_event_handler_46__ch28_dialog_with_state；data FDFIELD.DAT[82]+0x153-0x45E | 修改 | 原只稱「各回合援軍波次」 |
+| 群組 1、2 與 3～5 由事件 0x42、0x44、0x46 放置，人數 6、6、18 | ghidra 0x359F9-0x359FF fd2_chapter_event_handler_42__ch28_spawn_cutscene；ghidra 0x35A79-0x35A7F fd2_chapter_event_handler_44__ch28_spawn_cutscene；ghidra 0x35B44-0x35B66 fd2_chapter_event_handler_46__ch28_spawn_cutscene；data FDFIELD.DAT[82]+0x153-0x45E | 修改 | 原只稱「各回合援軍波次」 |
 | 紀錄 44～59 是不會出場的盜賊，本章沒有函式放群組 0xFF | data FDFIELD.DAT[82]+0x4FB-0x69A；ghidra 0x10BE4-0x10BEA fd2_place_spawn_group_and_dump_tmp | 修改 | 原寫「16 筆 race_id 0xFF 保留記錄」；0xFF 是出場群組，單位是盜賊 |
 | AI 類別 0、2、3 與 0x80 的意義；類別 3 跟隨的是機甲隊長 | repo program_info/battle.md；src src/battle/btl_ai.c:653-725 fd2_enemy_turn_action_dispatcher；ghidra 0x158D1-0x158DC fd2_score_item_candidate；data FDFIELD.DAT[82]+0xC8-0xC9 | 改成連結 | 原寫成 aggressive_physical、targeted_approach 等舊名稱 |
 | 單位的數值 | repo assets/enemies.md | 改成連結 | 原以 enemy_data 編號列出 |
@@ -59,11 +59,11 @@ commit：803f4e096
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 勝敗條件 | repo program_info/field.md；ghidra 0x20A91-0x20AA4 fd2_chapter_22_27_28_post_action_shared | 改成連結 | 原在「特殊機制」與「Post-action handler」各寫一次 |
-| 打倒兩名機甲隊長就過關 | ghidra 0x35B7A-0x35BB6 fd2_chapter_event_handler_47__ch28_mech_defeat_seq；ghidra 0x35BC5-0x35BEB fd2_kill_runtime_chars_from_index_to_end；ghidra 0x1197B fd2_game_main_loop；ghidra 0x1D96C fd2_enemy_turn_phase_team0 | 修改 | 舊文件完全沒有提到 |
+| 打倒兩名機甲隊長就過關 | ghidra 0x35B7A-0x35BB6 fd2_chapter_event_handler_47__ch28_mech_captain_defeat；ghidra 0x35BC5-0x35BEB fd2_kill_runtime_chars_from_index_to_end；ghidra 0x1197B fd2_game_main_loop；ghidra 0x1D96C fd2_enemy_turn_phase_team0 | 修改 | 舊文件完全沒有提到 |
 | 索爾之外要選滿 19 人（前面各章 15 人），悠妮必須出場並排在單位 1 | ghidra 0x2CCD6-0x2CCE7 fd2_chapter_transition_menu；ghidra 0x318BE, 0x318D7-0x318E0, 0x31A5D-0x31A6C, 0x31C70-0x31CCA, 0x31CEF-0x31D34 fd2_run_recruitment_or_branch_screen；repo program_info/util.md | 修改 | 原只寫 chars[1] 是悠妮（編成畫面固定） |
 | 修理套件的恢復量 450～499 | ghidra 0x60BE4-0x60BEA；ghidra 0x1C947-0x1C98D | 修改 | 舊文件沒有寫。基礎值 500 的 90%，加上 0～9.9% 的亂數，不超過 HP 上限 |
 | 機甲守衛的修理套件與使用條件 | data FDFIELD.DAT[82]+0xB7-0xEA；data FDFIELD.DAT[83]+0x0E-0x19；ghidra 0x60BE4-0x60BEA；ghidra 0x1589F-0x15927 fd2_score_item_candidate；src src/battle/btl_aisc.c:407-505 fd2_ai_score_item_use；ghidra 0x14EF0 fd2_attack_action_dispatch | 修改 | 舊文件沒有寫。隊長有 0x80 旗標，分數乘以 3：剩一半以下得 9 分，超過使用的門檻 6 分；其他敵人剩三分之一以下得 8 分、一半以下得 3 分 |
-| 敵方行動時才達成條件，援軍就不來 | repo program_info/known_bugs.md；ghidra 0x1A554 fd2_run_full_turn_cycle；ghidra 0x359B5-0x359BB fd2_chapter_event_handler_41__ch28_dyn_turn_event；ghidra 0x35A3E-0x35A44 fd2_chapter_event_handler_43__ch28_arm_turn_event | 改成連結 | 舊文件沒有寫 |
+| 敵方行動時才達成條件，援軍就不來 | repo program_info/known_bugs.md；ghidra 0x1A554 fd2_run_full_turn_cycle；ghidra 0x359B5-0x359BB fd2_chapter_event_handler_41__ch28_arm_turn_event；ghidra 0x35A3E-0x35A44 fd2_chapter_event_handler_43__ch28_arm_turn_event | 改成連結 | 舊文件沒有寫 |
 | 機甲隊長與機甲突擊兵死於中毒的後果 | repo program_info/known_bugs.md；ghidra 0x1A941 fd2_tick_status_effects_and_show_messages；ghidra 0x1B6ED fd2_collect_pending_death_drops | 改成連結 | 舊文件沒有寫 |
 | 最後一個能行動的單位踩到的事件會遺失 | repo program_info/known_bugs.md；ghidra 0x11985-0x1199C fd2_game_main_loop；ghidra 0x1D8F8 fd2_enemy_turn_phase_team0 | 改成連結 | 舊文件沒有寫 |
 | 機甲隊長、機甲守衛、光束砲座、機甲兵的 DP 是 609、548、540、518 | ghidra 0x61CA7-0x61CE2；ghidra 0x612D9-0x61306；src src/battle/btl_init.c:183 fd2_init_runtime_char_for_battle；data FDFIELD.DAT[82]+0x83-0x152 | 修改 | 舊文件沒有寫。DP 是等級乘以每級係數，加上防具的 DP |
@@ -102,7 +102,7 @@ commit：803f4e096
 | --- | --- | --- | --- |
 | FDTXT.DAT 第 28 筆，共 8 頁 | data FDTXT.DAT[28]+0x00-0x0F | 保留 |  |
 | 第 0 頁與第 7 頁的來源 | ghidra 0x33D75 fd2_chapter_28_init；ghidra 0x25485 fd2_chapter_28_end | 保留 |  |
-| 第 2～6 頁的來源 | ghidra 0x35B97 fd2_chapter_event_handler_47__ch28_mech_defeat_seq；ghidra 0x359E9, 0x35A1E fd2_chapter_event_handler_42__ch28_dialog_only；ghidra 0x35A69, 0x35A9E fd2_chapter_event_handler_44__ch28_dialog_with_state；ghidra 0x35B34, 0x35B66 fd2_chapter_event_handler_46__ch28_dialog_with_state | 修改 | 原表漏了這五頁，導言籠統稱由回合或踩格事件引用；第 2 頁其實由擊倒事件顯示 |
+| 第 2～6 頁的來源 | ghidra 0x35B97 fd2_chapter_event_handler_47__ch28_mech_captain_defeat；ghidra 0x359E9, 0x35A1E fd2_chapter_event_handler_42__ch28_spawn_cutscene；ghidra 0x35A69, 0x35A9E fd2_chapter_event_handler_44__ch28_spawn_cutscene；ghidra 0x35B34, 0x35B66 fd2_chapter_event_handler_46__ch28_spawn_cutscene | 修改 | 原表漏了這五頁，導言籠統稱由回合或踩格事件引用；第 2 頁其實由擊倒事件顯示 |
 | 第 1 頁沒有顯示 | repo cut_content/story.md；data FDFIELD.DAT[82]+0x83-0x69A；ghidra 0x33D75 fd2_chapter_28_init | 改成連結 | 原稱由戰場事件引用；沒有函式傳入頁碼 1，也沒有掉落物指到它 |
 
 ## L147-162 14:cccf510fbbce
@@ -111,13 +111,13 @@ commit：803f4e096
 | --- | --- | --- | --- |
 | 三個回合事件、兩個踩格事件、兩種擊倒事件，沒有調查事件 | data FDFIELD.DAT[82]+0x03-0x82；data FDFIELD.DAT[82]+0x99-0x9B；data FDFIELD.DAT[82]+0x169-0x16B；run 自寫腳本解出全部觸發項目 | 修改 | 原只列三個回合事件 |
 | 觸發的方式，以及回合數 0xFF 由其他事件改寫 | repo program_info/field.md | 改成連結 | 原寫 0xFF「不會等於回合計數」；第 255 回合會相等，正本已說明 |
-| 事件 0x41 的格子、只有一次、排在這一回合、不檢查陣營 | ghidra 0x359A5-0x359C3 fd2_chapter_event_handler_41__ch28_dyn_turn_event；data FDFIELD.DAT[81]；data FDFIELD.DAT[82]+0x33-0x34 | 修改 | 原寫排到「下一回合」 |
-| 事件 0x42 的內容 | ghidra 0x359D2-0x35A2E fd2_chapter_event_handler_42__ch28_dialog_only | 修改 | 原只寫「待 tile-step 啟動」 |
+| 事件 0x41 的格子、只有一次、排在這一回合、不檢查陣營 | ghidra 0x359A5-0x359C3 fd2_chapter_event_handler_41__ch28_arm_turn_event；data FDFIELD.DAT[81]；data FDFIELD.DAT[82]+0x33-0x34 | 修改 | 原寫排到「下一回合」 |
+| 事件 0x42 的內容 | ghidra 0x359D2-0x35A2E fd2_chapter_event_handler_42__ch28_spawn_cutscene | 修改 | 原只寫「待 tile-step 啟動」 |
 | 事件 0x43 由紀錄 8 倒下觸發，排定事件 0x44 | ghidra 0x35A39-0x35A44 fd2_chapter_event_handler_43__ch28_arm_turn_event；data FDFIELD.DAT[82]+0x169-0x16B | 修改 | 原稱事件 0x44 也由踩格啟動 |
-| 事件 0x44 的內容 | ghidra 0x35A52-0x35AB7 fd2_chapter_event_handler_44__ch28_dialog_with_state | 修改 | 原只寫「待 tile-step 啟動」 |
-| 事件 0x45 的格子與條件 | ghidra 0x35AC2-0x35B00 fd2_chapter_event_handler_45__ch28_dyn_turn_event；data FDFIELD.DAT[81]；data FDFIELD.DAT[82]+0x35-0x36 | 修改 | 原文沒有寫 |
-| 事件 0x46 的內容 | ghidra 0x35B0F-0x35B66 fd2_chapter_event_handler_46__ch28_dialog_with_state；ghidra 0x341B6-0x341D6 fd2_set_combat_aux_block_byte_d_low4_for_char_range | 修改 | 原只寫「待 tile-step 啟動」 |
-| 事件 0x47 的內容 | ghidra 0x35B75-0x35BB9 fd2_chapter_event_handler_47__ch28_mech_defeat_seq；ghidra 0x35BC5-0x35BEB fd2_kill_runtime_chars_from_index_to_end | 修改 | 舊文件沒有寫 |
+| 事件 0x44 的內容 | ghidra 0x35A52-0x35AB7 fd2_chapter_event_handler_44__ch28_spawn_cutscene | 修改 | 原只寫「待 tile-step 啟動」 |
+| 事件 0x45 的格子與條件 | ghidra 0x35AC2-0x35B00 fd2_chapter_event_handler_45__ch28_arm_turn_event；data FDFIELD.DAT[81]；data FDFIELD.DAT[82]+0x35-0x36 | 修改 | 原文沒有寫 |
+| 事件 0x46 的內容 | ghidra 0x35B0F-0x35B66 fd2_chapter_event_handler_46__ch28_spawn_cutscene；ghidra 0x341B6-0x341D6 fd2_set_combat_aux_block_byte_d_low4_for_char_range | 修改 | 原只寫「待 tile-step 啟動」 |
+| 事件 0x47 的內容 | ghidra 0x35B75-0x35BB9 fd2_chapter_event_handler_47__ch28_mech_captain_defeat；ghidra 0x35BC5-0x35BEB fd2_kill_runtime_chars_from_index_to_end | 修改 | 舊文件沒有寫 |
 | 援軍當回合就行動 | ghidra 0x1A554-0x1A58F fd2_run_full_turn_cycle | 修改 | 原寫「下回合敵方 turn」 |
 | 兩組格子的位置，都是步行的唯一通道 | data FDFIELD.DAT[81]；data FDSHAP.DAT[54]；data FDSHAP.DAT[55]；run 自寫腳本畫出地圖，並以擋住這些格子後能否走到西側確認 | 修改 | 原只寫「藍色平台左側火焰」 |
 
@@ -138,7 +138,7 @@ commit：803f4e096
 | 勝敗判定函式的列與「Post-action handler」一節 | repo program_info/field.md | 刪除 | 正本是 field.md，特殊機制已有一句與連結 |
 | 「char_id 初始化序列」與「Cutscene events」兩節 | ghidra 0x33D3B-0x33D51 fd2_chapter_28_init | 刪除 | 內容併入開場的步驟 |
 | 戰場設定的大小、我方欄位數與空的回合事件 | repo resource_info/fdfield.md | 刪除 | 格式與各章項數的正本是 fdfield.md |
-| 對話一節的導言 | ghidra 0x35B97 fd2_chapter_event_handler_47__ch28_mech_defeat_seq | 刪除 | 與「對話頁的來源」重複，而且第 1、2 頁的來源不對 |
+| 對話一節的導言 | ghidra 0x35B97 fd2_chapter_event_handler_47__ch28_mech_captain_defeat | 刪除 | 與「對話頁的來源」重複，而且第 1、2 頁的來源不對 |
 
 ## 比對 對話
 

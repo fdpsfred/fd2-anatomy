@@ -7,7 +7,7 @@
 - 沒有回傳值的用途：0x360BB JMP 到 0x35354 呼叫 fd2_kill_runtime_chars_from_index_to_end，之後 EAX 未被改寫就在 0x3535C RET，呼叫者如 0x1AC21 呼叫後只清除堆疊。依據：000360bb, 00035354, 0003535c, 0001ac21
 
 ## 手寫組語函式
-- 否：入口是 `PUSH 0x28` 加 `CALL __CHK` 的編譯器序言，接著一次 cdecl 呼叫以 ADD ESP,0x24 清除，再推入參數後 JMP 進 fd2_chapter_event_handler_35__ch23_mech_boss_defeat 的 CALL／ADD／RET 尾段，是編譯器合併相同程式碼的產物。依據：00036088, 0003608d, 000360b6, 000360bb, 00035354
+- 否：入口是 `PUSH 0x28` 加 `CALL __CHK` 的編譯器序言，接著一次 cdecl 呼叫以 ADD ESP,0x24 清除，再推入參數後 JMP 進 fd2_chapter_event_handler_35__ch23_mech_captain_defeat 的 CALL／ADD／RET 尾段，是編譯器合併相同程式碼的產物。依據：00036088, 0003608d, 000360b6, 000360bb, 00035354
 
 ## 時序敏感
 - 否：只有兩次呼叫，沒有迴圈、沒有直接存取硬體；對話逐字輸出與死亡動畫的節奏都在 callee 內。依據：000360b1, 00035354

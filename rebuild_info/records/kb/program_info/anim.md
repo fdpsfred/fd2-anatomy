@@ -147,7 +147,7 @@ commit：f8e8814ff
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 滑入、播放攻擊姿勢表、回到戰場，唯一呼叫者是 0x15055 | src src/anim/anicine.c:194-281 fd2_play_figani_char_intro_animation；src src/battle/btl_ai.c:460-469 fd2_execute_ai_item_use；ghidra 0x15195 fd2_execute_ai_item_use | 修改 | 原寫「章節登場 FIGANI 動畫」，與章節無關 |
-| 起始姿勢沒有設定，沿用目標數 | ghidra 0x288FB fd2_play_figani_char_intro_animation；ghidra 0x28960-0x28969 fd2_play_figani_char_intro_animation；ghidra 0x1511C fd2_execute_ai_item_use ；run 未修改的原版，第 27 章讓敵人以光束砲同時打中多個目標：攻擊姿勢從第「目標數」個開始播 | 修改 | 新增；EDI 在 0x1511C 存放目標數，到 0x28960 比較之前沒有人寫入 |
+| 起始姿勢沒有設定，沿用目標數 | ghidra 0x288FB fd2_play_figani_char_intro_animation；ghidra 0x28960-0x28969 fd2_play_figani_char_intro_animation；ghidra 0x1511C fd2_execute_ai_item_use ；run 未修改的原版，第 27 章讓敵人以光束炮同時打中多個目標：攻擊姿勢從第「目標數」個開始播 | 修改 | 新增；EDI 在 0x1511C 存放目標數，到 0x28960 比較之前沒有人寫入 |
 
 ## L122-123 2:743dcddd589d
 

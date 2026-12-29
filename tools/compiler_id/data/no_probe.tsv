@@ -16,16 +16,16 @@ fd2_composite_battle_frame_zero	compiler_tail	沒有 CALL 進入；24 處 JMP �
 fd2_chapter_16_init	compiler_tail	只有 PUSH 0x28 與 JMP 到 0x33470（另一個函式的 CALL __CHK）；位址只存在 0x51DAD 的派送表。兩個編譯器對內容相同的函式都產生這個形狀（micro/arith.c 的 div_define）。
 fd2_chapter_19_20_21_init_shared	compiler_tail	只有 PUSH 0x28 與 JMP 到 0x33470 的 CALL __CHK；位址存在派送表的 0x51DB9、0x51DBD、0x51DC1。與 fd2_chapter_16_init 同一個形狀。
 fd2_show_dialog_page_3	compiler_tail	沒有 CALL 進入；fd2_chapter_event_handler_18__ch7_captain_defeat 的 PUSH 0x28、CALL __CHK 之後順序落入，0x3483F 的 JMP 進入。內容是 8 個 PUSH 加 JMP 到 0x34C0F 的共用呼叫與清除。
-fd2_spawn_group_1_and_show_dialog_page_1	compiler_tail	沒有 CALL 進入；第一條指令就是 CALL __CHK（fd2_chapter_event_handler_20__ch10_dialog 的 PUSH 0x28 之後順序落入），7 處 JMP 進入 0x34BE7、0x34BF6、0x34C0F、0x34C1D。內容是一般的推參數、CALL、ADD ESP、RET。
+fd2_spawn_group_1_and_show_dialog_page_1	compiler_tail	沒有 CALL 進入；第一條指令就是 CALL __CHK（fd2_chapter_event_handler_20__ch10_ally_spawn 的 PUSH 0x28 之後順序落入），7 處 JMP 進入 0x34BE7、0x34BF6、0x34C0F、0x34C1D。內容是一般的推參數、CALL、ADD ESP、RET。
 fd2_chapter_event_handler_22__ch10_boss_defeat	compiler_tail	只有 PUSH 0x28 與 JMP 到 0x34901 的 CALL __CHK；位址只存在 0x51C19 的派送表。內容相同的函式被編成跳進前一個的形狀。
-fd2_chapter_event_handler_05__ch13_thunk	compiler_tail	只有 PUSH 0x28 與 JMP 到 0x34BE7 的 CALL __CHK；位址只存在 0x51BA5 的派送表。內容相同的函式被編成跳進前一個的形狀。
+fd2_chapter_event_handler_05__ch13_reinforcement	compiler_tail	只有 PUSH 0x28 與 JMP 到 0x34BE7 的 CALL __CHK；位址只存在 0x51BA5 的派送表。內容相同的函式被編成跳進前一個的形狀。
 fd2_wrap_cinematic_place_spawn_group_with_white_flash	compiler_tail	沒有 CALL 進入；0x358E5 的 JMP 進入，fd2_chapter_event_handler_34__ch23_spawn_cutscene 順序落入。內容是 CALL、ADD ESP,0xC、RET 的共用結尾。
-fd2_delay_400ms	compiler_tail	沒有 CALL 進入；3 處 JMP 進入（0x353CC 與 0x353D1），fd2_chapter_event_handler_36__ch24_cinematic 順序落入。內容是 PUSH 0x190、CALL、ADD ESP,4、RET 的共用結尾。
+fd2_delay_400ms	compiler_tail	沒有 CALL 進入；3 處 JMP 進入（0x353CC 與 0x353D1），fd2_chapter_event_handler_36__ch24_reinforcement 順序落入。內容是 PUSH 0x190、CALL、ADD ESP,4、RET 的共用結尾。
 fd2_set_battle_anim_phase_to_1	compiler_tail	沒有 CALL 進入；5 處 JMP 進入（0x35C15、0x35C18、0x35C22），fd2_chapter_event_handler_48__ch29_spawn_cutscene 順序落入。內容是 ADD ESP,0xC、一條全域寫入、RET 的共用結尾。
-fd2_chapter_event_handler_56__unref_sentinel	compiler_tail	只有 PUSH 4 與 JMP 到 0x360DD 的 CALL __CHK；位址只存在 0x51CE9 的派送表。內容相同的函式被編成跳進前一個的形狀。
-fd2_chapter_event_handler_57__unref_sentinel	compiler_tail	只有 PUSH 4 與 JMP 到 0x360DD 的 CALL __CHK；位址只存在 0x51CED 的派送表。內容相同的函式被編成跳進前一個的形狀。
-fd2_chapter_event_handler_58__unref_sentinel	compiler_tail	只有 PUSH 4 與 JMP 到 0x360DD 的 CALL __CHK；位址只存在 0x51CF1 的派送表。內容相同的函式被編成跳進前一個的形狀。
-fd2_chapter_event_handler_59__unref_sentinel	compiler_tail	只有 PUSH 4 與 JMP 到 0x360DD 的 CALL __CHK；位址只存在 0x51CF5 的派送表。內容相同的函式被編成跳進前一個的形狀。
+fd2_chapter_event_handler_56__unused_event	compiler_tail	只有 PUSH 4 與 JMP 到 0x360DD 的 CALL __CHK；位址只存在 0x51CE9 的派送表。內容相同的函式被編成跳進前一個的形狀。
+fd2_chapter_event_handler_57__unused_event	compiler_tail	只有 PUSH 4 與 JMP 到 0x360DD 的 CALL __CHK；位址只存在 0x51CED 的派送表。內容相同的函式被編成跳進前一個的形狀。
+fd2_chapter_event_handler_58__unused_event	compiler_tail	只有 PUSH 4 與 JMP 到 0x360DD 的 CALL __CHK；位址只存在 0x51CF1 的派送表。內容相同的函式被編成跳進前一個的形狀。
+fd2_chapter_event_handler_59__unused_event	compiler_tail	只有 PUSH 4 與 JMP 到 0x360DD 的 CALL __CHK；位址只存在 0x51CF5 的派送表。內容相同的函式被編成跳進前一個的形狀。
 fd2_ani_decoder_chunk_palette_fill_byte	asm	3 條換向指令都是 reg,r/m（0x36AE8 的 8A E0、0x36AEA 的 66 8B D8、0x36AF0 的 66 8B C3）；LODSB 與 REP STOSD 填值是編譯器沒有的形式。位址只存在 0x5276A 的派送表，以 ESI 傳入並傳回串流位置，不保存改動的 EBX、EDI。
 fd2_ani_decoder_chunk_palette_load_literal	asm	沒有暫存器間指令，形式本身（MOV EDI、MOV ECX、REP MOVSD、RET）編譯器的結構複製也會產生；判定依據是介面與位置：來源指標以 ESI 傳入並以前進後的 ESI 傳回、不保存 EDI，位址只存在 0x5276E 的派送表（由 0x36CBC 的組語分派），夾在 0x36AE7 與 0x36B0F 兩個組語函式之間。
 fd2_ani_decoder_chunk_palette_load_rle	asm	7 條換向指令都是 reg,r/m（0x36B0F 的 66 2B DB、0x36B12 的 2B C9、0x36B1E 的 66 3B DA 等）；LODSB、STOSB、REP STOSW、RCL 加 REP STOSB 是編譯器沒有的形式。0x36B23 與 0x36B32 各有 4 個 NOP 緊接在短的條件跳躍之後，是組譯器替往前的跳躍保留 6 byte 後縮短留下的填充。

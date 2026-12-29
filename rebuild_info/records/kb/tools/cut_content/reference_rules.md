@@ -15,7 +15,7 @@ commit：c4349225f
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 兩個不連續的函式與找其他段的方法 | repo tools/cut_content/program.py:56-97；ghidra 0x205BE fd2_check_battle_end_condition；ghidra 0x2067D；ghidra 0x1F81E fd2_load_and_fade_in_cinematic_image；ghidra 0x1F503；run 以 Program 算出函式的各段，遊戲函式中只有這兩個是兩段 | 修改 | 原寫「Ghidra 的快照」；程式讀的是 Ghidra 的即時匯出，不是 ghidra_snapshot/ |
-| 沒有 RET 或 JMP 的函式執行到下一個函式 | repo tools/cut_content/program.py:166-189；ghidra 0x34BE2 fd2_chapter_event_handler_20__ch10_dialog；ghidra 0x34BE7 fd2_spawn_group_1_and_show_dialog_page_1 | 保留 | |
+| 沒有 RET 或 JMP 的函式執行到下一個函式 | repo tools/cut_content/program.py:166-189；ghidra 0x34BE2 fd2_chapter_event_handler_20__ch10_ally_spawn；ghidra 0x34BE7 fd2_spawn_group_1_and_show_dialog_page_1 | 保留 | |
 | 呼叫引數的找法 | repo tools/cut_content/program.py:257-284 | 保留 | |
 | 走得到的函式與事件表的限制 | repo tools/cut_content/program.py:309-357；repo tools/cut_content/survey.py:41-44 | 保留 | |
 | 每 3 條一張地圖，地圖編號等於章節 id | ghidra 0x108C9-0x10918 fd2_load_chapter_battle_data；repo tools/cut_content/game_data.py:140-160 | 修改 | 補上地圖編號從 0 起算、與第幾章的對應，後面的「地圖 24」等編號才看得懂 |
@@ -114,7 +114,7 @@ commit：c4349225f
 | --- | --- | --- | --- |
 | 地圖 | repo tools/cut_content/rules_units.py:146-156 | 修改 | 原寫「章節 id 會是這個值」，改成明確的範圍 |
 | 三種事件資料的條件 | repo tools/cut_content/rules_units.py:159-202；repo tools/cut_content/story.py:141-144,180-206 | 修改 | 原句把回合事件與踩踏事件的條件連在一起，看不出哪個條件屬於哪一種，分開寫 |
-| 地圖 24 的 0 號與地圖 25 的 12 號 | ghidra 0x35450-0x35458 fd2_chapter_event_handler_37__ch25_first_time；ghidra 0x357D6-0x357DF fd2_chapter_event_handler_3d__ch26_ward_recruit；run 解 FDFIELD.DAT 與 FDSHAP.DAT，兩個編號的格子都是走不上去的地形，內容都是種類 0、參數 0 | 保留 | |
+| 地圖 24 的 0 號與地圖 25 的 12 號 | ghidra 0x35450-0x35458 fd2_chapter_event_handler_37__ch25_flame_dragon_sword_drop；ghidra 0x357D6-0x357DF fd2_chapter_event_handler_3d__ch26_ward_recruit；run 解 FDFIELD.DAT 與 FDSHAP.DAT，兩個編號的格子都是走不上去的地形，內容都是種類 0、參數 0 | 保留 | |
 | 地圖事件標記 | repo tools/cut_content/story.py:193-206；repo tools/cut_content/rules_units.py:195-198 | 修改 | 補上寶箱與埋藏格不算，也要有處理函式 |
 | 事件處理函式的觸發來源 | ghidra 0x1AC05-0x1AC1A fd2_process_battle_drop_entries；ghidra 0x19429, 0x194FC-0x19511 fd2_handle_tile_event_interaction；repo tools/cut_content/story.py:240-258；run 解 FDFIELD.DAT，地圖 25 的寶箱 0～4 是種類 2 | 修改 | 原來漏了寶箱與埋藏物也會觸發 |
 | 過場腳本的引數全部是立即數 | repo tools/cut_content/rules_units.py:217-226；run 以 Program.call_args 列出 114 筆引數，沒有算出來的 | 保留 | |

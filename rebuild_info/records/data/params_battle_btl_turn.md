@@ -48,7 +48,7 @@ fd2_roll_stat_gain_and_show_message（0x1E529）的第 3 個參數在 0x1E599 `P
 
 ### 5. 保留字面：runtime_char 角色槽 0x30、0x33
 
-fd2_chapter_event_handler_11__ch5_dialog_with_state 0x346D6 `PUSH 0x30`（第 1 個參數）、0x346D4 `PUSH 0x33`（第 2 個參數），0x346D8 CALL 0x3419C fd2_set_combat_aux_block_byte_d_low4_for_char_range；被呼叫端 0x341B0 以第 1 個參數當迴圈起點、0x341A8 以第 2 個參數當上限，逐一改寫這些 `runtime_char` 的 AI 類別。這是第 5 章出場資料決定的戰場角色槽範圍，不是全域角色編號；runtime_char.md 對角色槽的同類值決定保留字面（params_battle_battle.md 的 `8` 也沿用），本單位同樣保留 `0x30`、`0x33`（src/ 的現有寫法）。
+fd2_chapter_event_handler_11__ch5_orc_flee 0x346D6 `PUSH 0x30`（第 1 個參數）、0x346D4 `PUSH 0x33`（第 2 個參數），0x346D8 CALL 0x3419C fd2_set_combat_aux_block_byte_d_low4_for_char_range；被呼叫端 0x341B0 以第 1 個參數當迴圈起點、0x341A8 以第 2 個參數當上限，逐一改寫這些 `runtime_char` 的 AI 類別。這是第 5 章出場資料決定的戰場角色槽範圍，不是全域角色編號；runtime_char.md 對角色槽的同類值決定保留字面（params_battle_battle.md 的 `8` 也沿用），本單位同樣保留 `0x30`、`0x33`（src/ 的現有寫法）。
 
 ## 型別、長度、邊界與依據
 

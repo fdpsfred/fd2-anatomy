@@ -62,7 +62,7 @@ commit：637bbae4a
 | 1,882 筆是 1，10 筆是 2，6 筆是 11，1 筆是 255 | run 用 python 逐筆讀 1,899 筆的 +0x03 | 保留 | |
 | 17 筆屬於第 1 章與序章第二個場景的士兵、獸人隊長，以及第 11 章的珊 | data FDFIELD.DAT+0xD73-0xE42；data FDFIELD.DAT+0x3A0B6-0x3A185；data FDFIELD.DAT+0xD8C9-0xD8E2 | 保留 | |
 | 值會存進戰場存檔，別的程式不讀它 | ghidra 0x19FE9-0x19FF5 fd2_field_menu_status_save_load_quit_dispatch；repo rebuild_info/records/cut_content/C015.md；run 用 `tools/cut_content/program.py` 列出戰場設定指標 0x53A55 的 39 處引用並逐處閱讀 | 保留 | |
-| 士兵與獸人隊長那 16 筆不會出場，珊會出場 | ghidra 0x32610, 0x3269C, 0x3289B, 0x328BB fd2_chapter_01_init；ghidra 0x333B5 fd2_chapter_11_init；ghidra 0x341F2, 0x3425C fd2_chapter_event_handler_00__ch1_dialog_with_state | 保留 | |
+| 士兵與獸人隊長那 16 筆不會出場，珊會出場 | ghidra 0x32610, 0x3269C, 0x3289B, 0x328BB fd2_chapter_01_init；ghidra 0x333B5 fd2_chapter_11_init；ghidra 0x341F2, 0x3425C fd2_chapter_event_handler_00__ch1_hanno_recruit | 保留 | |
 | 預設填 1 的設定；等級與這一項填反 | infer 真正沒用的兩個 byte 全是 0，而且 16 筆的等級都是 1，對調後是 2 與 11。正文標明推論 | 保留 | |
 | 可能來自一代 | infer 沒有一代的資料可以對照，正文寫明判斷不出來 | 保留 | |
 
@@ -358,11 +358,11 @@ commit：637bbae4a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 三條巨龍在第 29 章同時出場 | data FDFIELD.DAT+0x3445f-0x344ac；ghidra 0x35DCC-0x35DCE fd2_chapter_event_handler_4c__ch29_major_cinematic | 保留 | |
+| 三條巨龍在第 29 章同時出場 | data FDFIELD.DAT+0x3445f-0x344ac；ghidra 0x35DCC-0x35DCE fd2_chapter_event_handler_4c__ch29_dragon_spawn_cutscene | 保留 | |
 | 火龍的頭像是一雙眼睛 | data DATO.DAT+0x171fce-0x172728；run `python tools/media_convert/convert.py DATO.DAT 0x68 0` 等，看圖 | 保留 | |
 | 雷龍與暗黑龍的四個表情全是對話框的底色 | data DATO.DAT+0x172739-0x172a78；data DATO.DAT+0x1bd1f2-0x1bd531；ghidra 0x1A902, 0x1A9D3 fd2_tick_status_effects_and_show_messages | 保留 | |
 | 狀態畫面打不開 | ghidra 0x11905-0x1190C, 0x11A09-0x11A10 fd2_game_main_loop | 保留 | |
-| 這兩條龍沒有台詞，火龍有 | repo rebuild_info/records/dialog_speakers/entry_29.tsv；ghidra 0x35E18-0x35E53 fd2_chapter_event_handler_4c__ch29_major_cinematic | 保留 | |
+| 這兩條龍沒有台詞，火龍有 | repo rebuild_info/records/dialog_speakers/entry_29.tsv；ghidra 0x35E18-0x35E53 fd2_chapter_event_handler_4c__ch29_dragon_spawn_cutscene | 保留 | |
 | 中毒扣 HP 的訊息會用到頭像，看起來沒有頭像 | ghidra 0x1A8F1-0x1A8F6 fd2_tick_status_effects_and_show_messages；ghidra 0x1966A-0x1969A fd2_dialog_open_speaker_portrait；run 未修改的原版，改過的 `tests/saves/battle/ch29.sav`，兩條龍中毒時頭像位置只有底色 | 保留 | |
 | 帶毒的武器對牠們有效 | ghidra 0x1EE29-0x1EE5D fd2_execute_attack_damage_calculation | 保留 | |
 | 沼澤怪物的頭像與火龍相同，0x39 是同一張空白圖 | run 用 python 比對，DATO.DAT 第 0x68 與 0x79 筆相同，第 0x39、0x69、0x7F 筆相同 | 保留 | |

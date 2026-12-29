@@ -92,9 +92,9 @@
 `fd2_delay_400ms` 就是 `delay(400)`。原版沒有指令以 `CALL` 呼叫它，這段程式是幾個函式共用的結尾：
 
 - `fd2_cinematic_place_spawn_group_with_white_flash` 以 `JMP` 跳到開頭（`src/` 寫成呼叫 `fd2_delay_400ms`）。
-- `fd2_chapter_event_handler_36__ch24_cinematic` 執行到最後直接接續進來；`fd2_chapter_event_handler_39__ch26_cinematic`
+- `fd2_chapter_event_handler_36__ch24_reinforcement` 執行到最後直接接續進來；`fd2_chapter_event_handler_39__ch26_reinforcement`
   先跳進前者的最後一次鏡頭移動，再一起接續進來。
-- `fd2_chapter_event_handler_1b__ch8_cinematic` 與 `fd2_chapter_event_handler_1f__ch9_reinforcement` 先推入自己的
+- `fd2_chapter_event_handler_1b__ch8_reinforcement` 與 `fd2_chapter_event_handler_1f__ch9_reinforcement` 先推入自己的
   毫秒數（100 與 200），再跳到 0x353D1 的 `CALL`，只共用後半段。
 
 後面這四個函式在 `src/` 都直接寫成 `delay`。

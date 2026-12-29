@@ -21,13 +21,13 @@ commit：2fa3e8dde
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 第 88 筆，共 70 筆出場紀錄 | data FDFIELD.DAT[88]+0x02 | 保留 |  |
-| 群組 0 在載入時放置，群組 1～3 由事件 0x52 放置，各兩名 | ghidra 0x10B3C fd2_load_chapter_battle_data；ghidra 0x3601B-0x3601C fd2_chapter_event_handler_52__ch30_major_cinematic；data FDFIELD.DAT[88]+0x83-0x1D4 | 修改 | 原只寫「含初始佈署與各回合援軍波次」，沒有分群組；援軍不是依回合出現 |
+| 群組 0 在載入時放置，群組 1～3 由事件 0x52 放置，各兩名 | ghidra 0x10B3C fd2_load_chapter_battle_data；ghidra 0x3601B-0x3601C fd2_chapter_event_handler_52__ch30_fiend_warp；data FDFIELD.DAT[88]+0x83-0x1D4 | 修改 | 原只寫「含初始佈署與各回合援軍波次」，沒有分群組；援軍不是依回合出現 |
 | 紀錄 13～69 是群組 0xFF 的盜賊，沒有函式放置 | data FDFIELD.DAT[88]+0x1D5-0x79E；src src/field/chevt2.c:1410-1544；src src/field/chinit.c:1364-1390 fd2_chapter_30_init；src src/field/chend2.c:1196-1259 fd2_chapter_30_end；run 自寫腳本解出 57 筆，char_id 都是 0x60、+0x15 都是 0xFF | 修改 | 原稱「race_id 0xFF 保留記錄」；0xFF 是出場群組 |
 | AI 類別 0 與 8 的意義 | repo program_info/battle.md；ghidra 0x13AEF-0x13DA3 fd2_enemy_turn_action_dispatcher | 改成連結 | 原寫成 default_attacker／hard_skip |
 | 單位的數值 | repo assets/enemies.md | 改成連結 | 原以 enemy_data 編號列出，並附別的版本執行檔的位址 |
 | 各列的紀錄、單位、等級、數量、AI 類別 | data FDFIELD.DAT[88]+0x83-0x1D4；run 自寫腳本逐筆解出，與表相同 | 保留 |  |
 | 各魔神會用的法術 | data FDFIELD.DAT[88]+0x90-0x93；data FDFIELD.DAT[88]+0xAA-0xAD；data FDFIELD.DAT[88]+0xC4-0xC7；data FDFIELD.DAT[88]+0xDE-0xE1；data FDFIELD.DAT[88]+0xF8-0xFB；repo assets/spells.md:13-31 | 修改 | 原文沒有寫；依出場紀錄 +0x0D 的法術位元解出 |
-| 單位編號的排列 | data FDFIELD.DAT[88]+0x01；src src/rsrc/rsrc.c:335-453 fd2_load_chapter_battle_data；ghidra 0x35FFD-0x36005, 0x3604D-0x3606E fd2_chapter_event_handler_52__ch30_major_cinematic | 修改 | 原寫成 chars[0x14]，其他單位沒有寫 |
+| 單位編號的排列 | data FDFIELD.DAT[88]+0x01；src src/rsrc/rsrc.c:335-453 fd2_load_chapter_battle_data；ghidra 0x35FFD-0x36005, 0x3604D-0x3606E fd2_chapter_event_handler_52__ch30_fiend_warp | 修改 | 原寫成 chars[0x14]，其他單位沒有寫 |
 
 ## L38-43 5:11d0a3524580
 
@@ -50,12 +50,12 @@ commit：e2bc24fa6
 | --- | --- | --- | --- |
 | 勝敗條件，不限回合 | repo program_info/field.md；ghidra 0x20BF5-0x20C6E fd2_chapter_30_post_action | 改成連結 | 原在「特殊機制」與「Post-action handler」各寫一次 |
 | 悠妮必須出場，排在單位 1 | ghidra 0x31C70-0x31C7B, 0x31CC9-0x31CD2, 0x31CEF-0x31D34 fd2_run_recruitment_or_branch_screen；repo program_info/util.md | 修改 | 原只寫 chars[1] 是悠妮 |
-| 開戰時只有地魔神與兩名機甲隊長行動，打倒後依序來水、風、火、空魔神 | data FDFIELD.DAT[88]+0x83-0x138；ghidra 0x35F7E-0x35F8E fd2_chapter_event_handler_51__ch30_boss_defeat_pump；ghidra 0x35FF0-0x36083 fd2_chapter_event_handler_52__ch30_major_cinematic | 修改 | 原文沒有寫 |
+| 開戰時只有地魔神與兩名機甲隊長行動，打倒後依序來水、風、火、空魔神 | data FDFIELD.DAT[88]+0x83-0x138；ghidra 0x35F7E-0x35F8E fd2_chapter_event_handler_51__ch30_boss_defeat_pump；ghidra 0x35FF0-0x36083 fd2_chapter_event_handler_52__ch30_fiend_warp | 修改 | 原文沒有寫 |
 | 上方與中央隔著走不過去的地形，會飛的隊員或傳送術才能到 | data FDFIELD.DAT[87]；data FDSHAP.DAT[59]；ghidra 0x61646 data_fd2_battle_movement_cost_table；ghidra 0x1F183 fd2_check_char_is_flying；run 自寫腳本從我方起點搜尋，不飛的單位最北只到 y = 17，(22,0)～(22,9) 是地形類別 0 | 修改 | 原稱第 1 回合就能打倒空魔神是刻意設計；改寫成走得到的方法 |
 | 傳送術不限制目的地的距離 | ghidra 0x11637-0x11714 fd2_wait_for_action_target_input；repo assets/spells.md:112 | 修改 | 原文沒有寫；只檢查有沒有單位與地形 |
 | 裂地術 9 步以內、不打飛行單位 | repo assets/spells.md:53-72；data FDFIELD.DAT[88]+0xF8-0xFB；src src/battle/battle.c:340-355 | 修改 | 原文沒有寫 |
 | 水魔神會恢復同伴；兩名以上的敵方單位沒有加成、又沒有更好的攻擊機會時替他們加成 | data FDFIELD.DAT[88]+0xDE-0xE1；src src/battle/btl_aisc.c:44-130 fd2_score_spell_candidate；ghidra 0x15B77 fd2_score_spell_candidate；ghidra 0x14F62-0x15041 fd2_attack_action_dispatch；src src/include/battle.h:190-212 | 修改 | 原文沒有寫；每名目標得 3 分，達到 6 分才可能施放，而打得到人的一般攻擊有 8 分，分數高的優先 |
-| 空魔神同一回合可以施法又攻擊 | ghidra 0x13E02-0x13E41 fd2_enemy_turn_action_dispatcher；ghidra 0x36078-0x3607E fd2_chapter_event_handler_52__ch30_major_cinematic | 修改 | 原文沒有寫 |
+| 空魔神同一回合可以施法又攻擊 | ghidra 0x13E02-0x13E41 fd2_enemy_turn_action_dispatcher；ghidra 0x36078-0x3607E fd2_chapter_event_handler_52__ch30_fiend_warp | 修改 | 原文沒有寫 |
 | 第 2 頁的治療只是演出，HP 在第 29 章結尾補滿 | ghidra 0x33EFD-0x33F21 fd2_chapter_30_init；ghidra 0x35E5A fd2_animate_palette_flash_pulse_white；ghidra 0x1158E-0x115A7 fd2_save_runtime_char_to_template；src src/field/chend2.c:1059-1125 fd2_chapter_29_end | 修改 | 原文沒有寫 |
 | 連續打倒兩個魔神會少一個階段 | repo program_info/known_bugs.md；ghidra 0x35F7E-0x35F8E fd2_chapter_event_handler_51__ch30_boss_defeat_pump | 改成連結 | 原文沒有寫 |
 | 魔神死於中毒的後果 | repo program_info/known_bugs.md；ghidra 0x1A941-0x1A94D fd2_tick_status_effects_and_show_messages；src src/field/chend2.c:1196-1259 fd2_chapter_30_end；ghidra 0x35F7E-0x35F8E fd2_chapter_event_handler_51__ch30_boss_defeat_pump | 改成連結 | 原文沒有寫；事件 0x51 不執行，階段少算一個，到不了第四階段，所以空魔神不會傳送。結尾函式沒有移除敵人 |
@@ -64,7 +64,7 @@ commit：e2bc24fa6
 | 悠妮最後一個行動而被反擊打倒時，第 7 頁顯示兩次 | repo program_info/known_bugs.md；ghidra 0x1197B, 0x11985 fd2_game_main_loop；ghidra 0x135AF-0x135C5 fd2_check_all_player_acted_or_incapacitated；ghidra 0x1A4C7, 0x1A4D1, 0x1A4D9 fd2_run_full_turn_cycle；ghidra 0x1A94D fd2_tick_status_effects_and_show_messages；ghidra 0x20BF5-0x20C6E fd2_chapter_30_post_action；data FDTXT.DAT[30]+0x776-0x7A9 | 改成連結 | 原文沒有寫，補上；行動後與友軍階段結算中毒後各判定一次。依 asm，沒有實跑 |
 | 空、地、水魔神與機甲隊長、火、風魔神的 DP 是 620、600、592、544、520、500 | data FDFIELD.DAT[88]+0x83-0x1D4；ghidra 0x61AF9 data_fd2_battle_enemy_data_table；ghidra 0x602AD data_fd2_battle_item_effect_table；src src/battle/btl_init.c:173-199 fd2_init_runtime_char_for_battle；run 自寫腳本以等級乘以每級係數，再加裝備的 DP，逐筆算出 | 修改 | 原文沒有寫，補上 |
 | 鐵諾的熾炎刀可能替 DP 高的敵人補血 | repo program_info/known_bugs.md；ghidra 0x27C31-0x27C35 fd2_execute_special_attack_skill；ghidra 0x1C850-0x1C89F fd2_apply_damage_and_award_xp | 改成連結 | 原文沒有寫，補上 |
-| 魔神死於中毒時少一段對話；還沒來的魔神都留在上方 | repo program_info/known_bugs.md；ghidra 0x35F79-0x35F8E fd2_chapter_event_handler_51__ch30_boss_defeat_pump；ghidra 0x35FF0-0x36083 fd2_chapter_event_handler_52__ch30_major_cinematic | 修改 | 原寫少一段對話與兩名機甲隊長；階段 4 不放機甲隊長，機甲隊長不會少 |
+| 魔神死於中毒時少一段對話；還沒來的魔神都留在上方 | repo program_info/known_bugs.md；ghidra 0x35F79-0x35F8E fd2_chapter_event_handler_51__ch30_boss_defeat_pump；ghidra 0x35FF0-0x36083 fd2_chapter_event_handler_52__ch30_fiend_warp | 修改 | 原寫少一段對話與兩名機甲隊長；階段 4 不放機甲隊長，機甲隊長不會少 |
 
 ## L75-80 5:ffcd8029f428
 
@@ -107,7 +107,7 @@ commit：e2bc24fa6
 | --- | --- | --- | --- |
 | FDTXT.DAT 第 30 筆，共 11 頁 | data FDTXT.DAT[30]+0x00-0x15 | 保留 |  |
 | 開場與結尾顯示的頁 | ghidra 0x33E78, 0x33EED, 0x33F19 fd2_chapter_30_init；ghidra 0x257D3, 0x2580E fd2_chapter_30_end | 保留 |  |
-| 第 3～6 頁由事件 0x52 顯示，頁碼是階段加 2 | ghidra 0x35FBF-0x35FD2 fd2_chapter_event_handler_52__ch30_major_cinematic | 修改 | 原表漏了這四頁 |
+| 第 3～6 頁由事件 0x52 顯示，頁碼是階段加 2 | ghidra 0x35FBF-0x35FD2 fd2_chapter_event_handler_52__ch30_fiend_warp | 修改 | 原表漏了這四頁 |
 | 第 7 頁在悠妮陣亡時顯示 | ghidra 0x20C2F-0x20C64 fd2_chapter_30_post_action | 保留 |  |
 | 第 8 頁由事件 0x53 顯示 | ghidra 0x360A9-0x360B1 fd2_chapter_event_handler_53__ch30_final_boss_defeat | 修改 | 原表漏了這一頁 |
 | 結局文字的全文與其餘各頁 | repo assets/text/endgame_text.md；ghidra 0x25919, 0x25960 fd2_chapter_30_end | 改成連結 | 原在文末以「chapter 31 entry」另立一節 |
@@ -122,10 +122,10 @@ commit：6f5b37f99
 | 觸發的方式 | repo program_info/field.md | 改成連結 | 原以 enemy_turn_intro 稱呼觸發時機 |
 | 事件 0x50 的範圍與內容 | data FDFIELD.DAT[87]；data FDFIELD.DAT[88]+0x33-0x34；ghidra 0x35F5A-0x35F6A fd2_chapter_event_handler_50__ch30_ai_ctrl；ghidra 0x13A44 fd2_check_tile_event_post_action；ghidra 0x13167-0x13175 fd2_walk_step_left；ghidra 0x17104-0x1712D fd2_field_command_menu_loop；run 自寫腳本列出事件編號 1 的全部格子 | 修改 | 原稱踩格事件會改寫回合、啟動援軍；它只改空魔神的 AI 類別。行軍只在走路時以觸發方式 0 檢查格子，這個事件的觸發方式是 1，所以不會觸發 |
 | 事件 0x51 的內容 | ghidra 0x35F6F-0x35F91 fd2_chapter_event_handler_51__ch30_boss_defeat_pump；ghidra 0x51CD5 data_fd2_chapter_event_handler_table | 修改 | 原文沒有寫；排定事件 0x52 的是它 |
-| 事件 0x52 的內容、階段與各階段的單位 | ghidra 0x35F92-0x36083 fd2_chapter_event_handler_52__ch30_major_cinematic；data FDFIELD.DAT[88]+0x03-0x05 | 修改 | 原稱「sentinel-like」與「空魔神傳送援軍」，沒有寫內容 |
+| 事件 0x52 的內容、階段與各階段的單位 | ghidra 0x35F92-0x36083 fd2_chapter_event_handler_52__ch30_fiend_warp；data FDFIELD.DAT[88]+0x03-0x05 | 修改 | 原稱「sentinel-like」與「空魔神傳送援軍」，沒有寫內容 |
 | 來到中央的單位當回合就行動 | ghidra 0x1A554-0x1A58F fd2_run_full_turn_cycle | 修改 | 原文沒有寫 |
 | 事件 0x53 的內容 | ghidra 0x36088-0x360BB fd2_chapter_event_handler_53__ch30_final_boss_defeat；ghidra 0x35BBA fd2_kill_runtime_chars_from_index_to_end | 修改 | 原文沒有寫 |
-| 機甲隊長先放在小房間再傳送，前一批還在時會疊在同一格 | repo program_info/known_bugs.md；data FDFIELD.DAT[89]+0x20-0x4F；ghidra 0x22355-0x2235F fd2_animate_warp_teleport_char；ghidra 0x36040-0x3606E fd2_chapter_event_handler_52__ch30_major_cinematic；run 自寫腳本確認 (37,22)～(40,22) 四格與外面不相連 | 改成連結 | 原文沒有寫；成因寫在正本 |
+| 機甲隊長先放在小房間再傳送，前一批還在時會疊在同一格 | repo program_info/known_bugs.md；data FDFIELD.DAT[89]+0x20-0x4F；ghidra 0x22355-0x2235F fd2_animate_warp_teleport_char；ghidra 0x36040-0x3606E fd2_chapter_event_handler_52__ch30_fiend_warp；run 自寫腳本確認 (37,22)～(40,22) 四格與外面不相連 | 改成連結 | 原文沒有寫；成因寫在正本 |
 | 最後一個單位觸發事件 0x50 時會遺失 | repo program_info/known_bugs.md；ghidra 0x11985-0x1199C fd2_game_main_loop | 改成連結 | 原文沒有寫 |
 
 ## L163-706 524:6b70239d00be
@@ -144,7 +144,7 @@ commit：6f5b37f99
 | 勝敗判定函式的列與「Post-action handler」一節 | repo program_info/field.md | 刪除 | 正本是 field.md，特殊機制已有一句與連結 |
 | 「char_id 初始化序列」與「Cutscene events」兩節 | ghidra 0x33E4B fd2_chapter_30_init；ghidra 0x257ED, 0x2593F fd2_chapter_30_end | 刪除 | 內容併入開場與結尾的步驟 |
 | 戰場設定的大小、我方欄位數與空的回合事件 | repo resource_info/fdfield.md | 刪除 | 格式與各章項數的正本是 fdfield.md |
-| 對話一節的導言與文末「Epilogue」一節 | ghidra 0x35FCB fd2_chapter_event_handler_52__ch30_major_cinematic；ghidra 0x25919 fd2_chapter_30_end | 刪除 | 與「對話頁的來源」重複 |
+| 對話一節的導言與文末「Epilogue」一節 | ghidra 0x35FCB fd2_chapter_event_handler_52__ch30_fiend_warp；ghidra 0x25919 fd2_chapter_30_end | 刪除 | 與「對話頁的來源」重複 |
 
 ## 比對 對話
 

@@ -6,7 +6,7 @@
 - 第 1 個堆疊參數（入口 ESP +4，由章節事件處理表 0x51B91 第 0x30 項（0x51C51）經呼叫者間接呼叫的統一單參數堆疊呼叫、呼叫者清除）：事件參數，本體與借用的共用尾段都不讀它。依據：000351c6-000351e4, 00034f39-00034f41
 
 ## 手寫組語函式
-- 否：入口是 `PUSH 0x10` 加 `CALL __CHK` 的編譯器序言，第一次 cdecl 呼叫以 `ADD ESP,0xC` 清除，第二次推三個參數後 JMP 進 fd2_chapter_event_handler_12__ch15_dialog_with_state 的共用尾段（CALL、ADD ESP,0xC、RET），是編譯器合併相同尾段的產物。依據：000351c6, 000351cb, 000351db, 000351e4, 00034f39, 00034f3e, 00034f41
+- 否：入口是 `PUSH 0x10` 加 `CALL __CHK` 的編譯器序言，第一次 cdecl 呼叫以 `ADD ESP,0xC` 清除，第二次推三個參數後 JMP 進 fd2_chapter_event_handler_12__ch15_ai_ctrl 的共用尾段（CALL、ADD ESP,0xC、RET），是編譯器合併相同尾段的產物。依據：000351c6, 000351cb, 000351db, 000351e4, 00034f39, 00034f3e, 00034f41
 
 ## 時序敏感
 - 否：只呼叫兩次 fd2_set_combat_aux_block_byte_d_low4_for_char_range 改寫兩段各 8 個角色槽的 AI 行為類別，沒有迴圈、沒有直接存取硬體，只在第 21 章的劇情節點由事件分派呼叫。依據：000351d0-000351e4, 00034f39

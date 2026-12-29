@@ -194,7 +194,7 @@ AI 類別 5 的單位走到寶物格時由 `fd2_enemy_turn_action_dispatcher` @ 
 **出場群組**：`fd2_place_spawn_group_and_dump_tmp` @ 0x10B4E 逐筆比較 `spawn_group` 與傳入的群組編號，
 相等的紀錄才放上戰場（0x10BE4–0x10BEA）。群組 0 在載入戰場資料時就放置（0x10B3C），
 其他群組由各章的開場、結尾與事件函式在需要時放置，用來演出或增援。例如第 1 章第 3 回合的事件函式
-`fd2_chapter_event_handler_00__ch1_dialog_with_state` 放置群組 3，讓哈諾登場（0x341F0）。
+`fd2_chapter_event_handler_00__ch1_hanno_recruit` 放置群組 3，讓哈諾登場（0x341F0）。
 
 **異常的一筆**：第 15 章第 33 筆（從 0 起算）的掉落物是 `kind` 0xCB、`param` 0，不是任何一個有效種類，
 所以擊倒這個單位什麼都不會得到。0xCB 是藍寶石的道具編號，推論是原本要填「道具 0xCB」而填錯了一格。

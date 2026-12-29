@@ -27,7 +27,7 @@ commit：8fa9f9fec
 | --- | --- | --- | --- |
 | 第 76 筆，共 70 筆 | data FDFIELD.DAT[76]+0x02；data FDFIELD.DAT[76]+0x83-0x79E | 修改 | 原稱「69 個會生成的 spawn 記錄」都是敵人；其中紀錄 68 是我方的渥德 |
 | 群組 0 載入時放置，群組 1 由事件 0x3D 放置 | src src/rsrc/rsrc.c:335-453 fd2_load_chapter_battle_data；ghidra 0x357E4-0x357E6 fd2_chapter_event_handler_3d__ch26_ward_recruit | 修改 | 原文沒有寫各群組由誰放置 |
-| 其餘九個群組由事件 0x39 以回合數放置 | data FDFIELD.DAT[76]+0x03-0x1D；ghidra 0x354E7-0x354ED fd2_chapter_event_handler_39__ch26_cinematic | 保留 |  |
+| 其餘九個群組由事件 0x39 以回合數放置 | data FDFIELD.DAT[76]+0x03-0x1D；ghidra 0x354E7-0x354ED fd2_chapter_event_handler_39__ch26_reinforcement | 保留 |  |
 | 三個出場位置，被佔住時改到最近的空格 | data FDFIELD.DAT[77]；src src/battle/btl_init.c:93-258 fd2_init_runtime_char_for_battle | 修改 | 原文沒有寫 |
 | 當回合就會行動 | ghidra 0x1A554-0x1A599 fd2_run_full_turn_cycle | 修改 | 原文沒有寫；事件在敵方行動之前觸發 |
 | 紀錄 69 是盜賊，群組 0xFF，不會出場 | data FDFIELD.DAT[76]+0x785-0x79E；src src/rsrc/rsrc.c:482-523 fd2_place_spawn_group_and_dump_tmp | 修改 | 原稱「race_id 0xFF 保留記錄」；0xFF 是 +0x15 的出場群組 |
@@ -165,7 +165,7 @@ commit：6f5b37f99
 | --- | --- | --- | --- |
 | 觸發的方式 | repo program_info/field.md | 改成連結 | 原以 enemy_turn_intro 稱呼觸發時機 |
 | 只有機甲隊長的掉落是對話，沒有擊倒事件 | data FDFIELD.DAT[76]+0x83-0x784；run 自寫腳本逐筆解出 70 筆出場紀錄，與表相同 | 修改 | 原文沒有寫 |
-| 事件 0x39 | data FDFIELD.DAT[76]+0x03-0x1D；ghidra 0x354DD-0x354F9 fd2_chapter_event_handler_39__ch26_cinematic；ghidra 0x353C4-0x353D9 | 保留 |  |
+| 事件 0x39 | data FDFIELD.DAT[76]+0x03-0x1D；ghidra 0x354DD-0x354F9 fd2_chapter_event_handler_39__ch26_reinforcement；ghidra 0x353C4-0x353D9 | 保留 |  |
 | 事件 0x3A | data FDFIELD.DAT[76]+0x53-0x61；ghidra 0x354FE-0x35640 fd2_chapter_event_handler_3a__ch26_pickup | 修改 | 原稱踩上去就拿到，實際要調查並確認 |
 | 事件 0x3B | data FDFIELD.DAT[76]+0x33-0x34；data FDFIELD.DAT[75]；run 自寫腳本掃過 31×47 格，列出有寶物屬性或事件編號的格子；ghidra 0x3565F-0x3566C fd2_chapter_event_handler_3b__ch26_ai_ctrl | 修改 | 原文沒有寫這個事件 |
 | 事件 0x3C | data FDFIELD.DAT[76]+0x35-0x36；data FDFIELD.DAT[75]；run 自寫腳本掃過 31×47 格，列出有寶物屬性或事件編號的格子；ghidra 0x35693-0x356AE fd2_chapter_event_handler_3c__ch26_ai_ctrl | 修改 | 原文沒有寫這個事件 |

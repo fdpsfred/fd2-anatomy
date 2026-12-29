@@ -1,4 +1,4 @@
-# fd2_chapter_event_handler_31__ch22_turn_gated
+# fd2_chapter_event_handler_31__ch22_reinforcement
 
 判斷者：agent
 
@@ -7,7 +7,7 @@
 - 沒有回傳值的用途：回合不是 3 時 EAX 是 fd2_wait_n_bios_ticks 留下的值，回合是 3 時是 fd2_display_dialog_scene 的回傳值，兩條路都直接 RET；呼叫者如 0x1A861 呼叫後只清除堆疊。依據：0003522e, 0003523d, 00035a26, 00035a2e, 0001a861
 
 ## 手寫組語函式
-- 否：入口是 `PUSH 0x28` 加 `CALL __CHK` 的編譯器序言，接著一般 cdecl 呼叫與 ADD ESP 清除；條件不成立時 JNZ 到 fd2_chapter_event_handler_42__ch28_dialog_only 的 RET，成立時推完 8 個參數後 JMP 進它的共用尾段，是編譯器合併相同程式碼的產物。依據：000351e9, 000351ee, 00035207, 0003523d, 0003525c, 00035a20-00035a2e
+- 否：入口是 `PUSH 0x28` 加 `CALL __CHK` 的編譯器序言，接著一般 cdecl 呼叫與 ADD ESP 清除；條件不成立時 JNZ 到 fd2_chapter_event_handler_42__ch28_spawn_cutscene 的 RET，成立時推完 8 個參數後 JMP 進它的共用尾段，是編譯器合併相同程式碼的產物。依據：000351e9, 000351ee, 00035207, 0003523d, 0003525c, 00035a20-00035a2e
 
 ## 時序敏感
 - 否：沒有迴圈、沒有直接存取硬體；兩次 8 tick 的停頓由 fd2_wait_n_bios_ticks 依 BIOS 計時器決定，平移與對話的節奏在各自的 callee 內。依據：000351e9-0003525c, 00035218, 0003522e

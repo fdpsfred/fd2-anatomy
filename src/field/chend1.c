@@ -288,7 +288,7 @@ void fd2_chapter_06_end(void)
  * chars 0..8) onto the stack, write the battlefield units back into the
  * party roster, then decide whether 凱麗 joins. She joins only if both hold:
  *   - byte 0x11 of the tile-event consumed-flags block is 1: the chapter-7
- *     event fd2_chapter_event_handler_19__ch7_first_time ran during the
+ *     event fd2_chapter_event_handler_19__ch7_spawn_cutscene ran during the
  *     battle (it sets that byte);
  *   - runtime char 0x2B, the slot 凱麗 occupies on the chapter-7
  *     battlefield, is still alive.
@@ -1023,7 +1023,7 @@ void fd2_chapter_16_end(void)
  *
  * This handler recruits no character: 巴拿羅西亞 (CHAR_BANAROSIA) enters the
  * battle through the chapter's turn-6 reinforcement event
- * (fd2_chapter_event_handler_2e__ch19_reinforcement).
+ * (fd2_chapter_event_handler_2e__ch19_banarosia_recruit).
  *
  * Paired init handler: fd2_chapter_19_20_21_init_shared @ 0x33674.
  * Post-action handler: fd2_chapter_19_post_action @ 0x20926 (extra defeat

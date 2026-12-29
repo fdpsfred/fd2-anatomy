@@ -5,7 +5,7 @@
 
 ## 設計
 
-本單位的 4 筆候選都是 `fd2_animate_party_addition_with_appear_effect`（0x32999）唯一參數的字面值。`get_xrefs_to` 0x32999 列出的 4 處呼叫全部是 `PUSH imm8` 後緊接 `CALL 0x32999`、`ADD ESP,4`：0x32899 `PUSH 0x1`／0x3289B（`fd2_chapter_01_init`）、0x328B9 `PUSH 0x2`／0x328BB（同函式）、0x342CC `PUSH 0x4`／0x342CE（`fd2_chapter_event_handler_01__ch1_dialog_with_state`）、0x34334 `PUSH 0x5`／0x34336（`fd2_chapter_event_handler_02__ch1_dialog_with_state`）。
+本單位的 4 筆候選都是 `fd2_animate_party_addition_with_appear_effect`（0x32999）唯一參數的字面值。`get_xrefs_to` 0x32999 列出的 4 處呼叫全部是 `PUSH imm8` 後緊接 `CALL 0x32999`、`ADD ESP,4`：0x32899 `PUSH 0x1`／0x3289B（`fd2_chapter_01_init`）、0x328B9 `PUSH 0x2`／0x328BB（同函式）、0x342CC `PUSH 0x4`／0x342CE（`fd2_chapter_event_handler_01__ch1_reinforcement`）、0x34334 `PUSH 0x5`／0x34336（`fd2_chapter_event_handler_02__ch1_reinforcement`）。
 
 callee 只在一處用到這個參數：入口推了 4 個暫存器、`SUB ESP,0x10`，所以 0x329FE `PUSH dword ptr [ESP+0x24]` 推的就是第 1 個參數，0x32A02 原樣交給 `fd2_place_spawn_group_and_dump_tmp`（0x10B4E），函式內沒有其他讀取、比較或分支用到它。0x329F8 先把當時的角色數 [0x53BEB] 存進 EDI，之後的動畫迴圈只處理 EDI 之後新增的角色，與參數的值無關。因此這個參數的意義完全等於 `fd2_place_spawn_group_and_dump_tmp` 的參數：出場群組（該函式 0x10BE4 讀出場紀錄 +0x15 的 `spawn_group`、0x10BE8 與參數比較，見已審核通過的 `param_fd2_load_chapter_portraits_and_dump_tmp`）。
 

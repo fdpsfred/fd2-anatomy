@@ -8,7 +8,7 @@ commit：256334f42
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 黑森林中遭死亡骷髏傭兵團攔截，狂戰士為上次的損失報仇 | data FDTXT.DAT[19]；src src/field/chinit.c:906-912 fd2_chapter_19_20_21_init_shared | 修改 | 原稱「死亡骷髏殘部突襲」；對白說的是上次折損了不少弟兄，沒有說這批是殘部 |
-| 巴拿羅西亞與凱拉斯舊識，途中加入 | data FDTXT.DAT[19]；ghidra 0x350D8-0x35109 fd2_chapter_event_handler_2e__ch19_reinforcement | 修改 | 原稱「奉聖寇拉斯王之命前來支援」；第 3 頁說的是先來查看，而且那句的頭像是凱拉斯，改在對話頁的來源說明 |
+| 巴拿羅西亞與凱拉斯舊識，途中加入 | data FDTXT.DAT[19]；ghidra 0x350D8-0x35109 fd2_chapter_event_handler_2e__ch19_banarosia_recruit | 修改 | 原稱「奉聖寇拉斯王之命前來支援」；第 3 頁說的是先來查看，而且那句的頭像是凱拉斯，改在對話頁的來源說明 |
 | 戰後決定趕去與聖寇拉斯會合 | data FDTXT.DAT[19] | 修改 | 原文沒有寫 |
 
 ## L8-14 6:06bb168fe0e2
@@ -17,7 +17,7 @@ commit：6f5b37f99
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 第 6 回合友軍行動前登場，同時加入隊伍 | data FDFIELD.DAT[55]+0x06-0x08；ghidra 0x1A4C5-0x1A4C7 fd2_run_full_turn_cycle；ghidra 0x350D8-0x35109 fd2_chapter_event_handler_2e__ch19_reinforcement | 修改 | 原稱登場後「須再消滅完全部敵人才會加入」；登場的當下就加入隊伍名單，結尾函式沒有加入的動作 |
+| 第 6 回合友軍行動前登場，同時加入隊伍 | data FDFIELD.DAT[55]+0x06-0x08；ghidra 0x1A4C5-0x1A4C7 fd2_run_full_turn_cycle；ghidra 0x350D8-0x35109 fd2_chapter_event_handler_2e__ch19_banarosia_recruit | 修改 | 原稱登場後「須再消滅完全部敵人才會加入」；登場的當下就加入隊伍名單，結尾函式沒有加入的動作 |
 | 登場前打倒所有敵人就不會加入 | ghidra 0x23E39-0x23E73 fd2_chapter_19_end；repo program_info/known_bugs.md | 改成連結 | 原文只說不會加入，補上這是原版 bug 與正本的連結 |
 | 第 6 回合由最後一個能行動的單位打倒最後一名敵人時仍來得及登場 | repo program_info/known_bugs.md；ghidra 0x1197B, 0x11985 fd2_game_main_loop；ghidra 0x135AF-0x135C5 fd2_check_all_player_acted_or_incapacitated；ghidra 0x1A4C7, 0x1A4D1, 0x1A4D9 fd2_run_full_turn_cycle；ghidra 0x1A94D fd2_tick_status_effects_and_show_messages | 改成連結 | 原文沒有寫；過關判定之後仍會跑完整個回合循環，事件在檢查結束碼之前觸發。成因寫在正本 |
 | 登場時等級 5，裝備護手刀與神祕裝，由玩家操作 | data FDFIELD.DAT[55]+0x563-0x57C；ghidra 0x62029-0x62040 | 修改 | 原文沒有寫；隊伍名單中的那一份等級與裝備相同 |
@@ -30,7 +30,7 @@ commit：1fb2e6861
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 第 55 筆，共 70 筆出場紀錄 | data FDFIELD.DAT[55]+0x02；data FDFIELD.DAT[55]+0x83-0x79E | 修改 | 原稱「49 個會生成的 spawn 記錄」 |
-| 群組 0 載入時放置 48 名敵人；群組 1 由事件 0x2E 放置，只有巴拿羅西亞 | src src/rsrc/rsrc.c:335-453 fd2_load_chapter_battle_data；ghidra 0x350D6-0x350D8 fd2_chapter_event_handler_2e__ch19_reinforcement；data FDFIELD.DAT[55]+0x83-0x57C | 修改 | 原稱敵軍含「各回合援軍波次」；敵人沒有援軍 |
+| 群組 0 載入時放置 48 名敵人；群組 1 由事件 0x2E 放置，只有巴拿羅西亞 | src src/rsrc/rsrc.c:335-453 fd2_load_chapter_battle_data；ghidra 0x350D6-0x350D8 fd2_chapter_event_handler_2e__ch19_banarosia_recruit；data FDFIELD.DAT[55]+0x83-0x57C | 修改 | 原稱敵軍含「各回合援軍波次」；敵人沒有援軍 |
 | 他出現在 (3,39) | data FDFIELD.DAT[56]+0x122-0x127；data FDFIELD.DAT[54] | 修改 | 原文沒有寫；地圖是 25×40 |
 | 紀錄 49～69 是盜賊，群組 0xFF，不會出場 | data FDFIELD.DAT[55]+0x57D-0x79E；src src/rsrc/rsrc.c:482-523 fd2_place_spawn_group_and_dump_tmp | 修改 | 原稱 0xFF 是 race_id，並稱「保留記錄」；它是 +0x15 的出場群組 |
 | 只是填滿名單的空位 | repo cut_content/_index.md | 改成連結 | 正本是排除清單的 C023 |
@@ -102,7 +102,7 @@ commit：6f5b37f99
 | --- | --- | --- | --- |
 | FDTXT.DAT 第 19 筆，共 4 頁 | data FDTXT.DAT[19]+0x00-0x07 | 保留 |  |
 | 第 0、3 頁由開場與結尾顯示 | ghidra 0x33464 fd2_chapter_12_init；ghidra 0x23E5F fd2_chapter_19_end | 保留 |  |
-| 第 1 頁由事件 0x2E 顯示 | ghidra 0x350F7-0x350FF fd2_chapter_event_handler_2e__ch19_reinforcement | 修改 | 原表漏了這一頁 |
+| 第 1 頁由事件 0x2E 顯示 | ghidra 0x350F7-0x350FF fd2_chapter_event_handler_2e__ch19_banarosia_recruit | 修改 | 原表漏了這一頁 |
 | 第 2 頁在狂戰士被打倒時由掉落物顯示 | data FDFIELD.DAT[55]+0x99-0x9B；ghidra 0x1AC26-0x1AC49 fd2_process_battle_drop_entries | 修改 | 原表漏了這一頁，導言只稱「敵將陣亡的插話」 |
 | 第 3 頁有兩句的頭像與內容不合 | data FDTXT.DAT[19]；repo rebuild_info/records/dialog_speakers/entry_19.tsv | 修改 | 原文沒有寫 |
 | 推論：後一句是巴拿羅西亞說的，前一句不是 | infer 約拿接著追問聖寇拉斯的去向，由巴拿羅西亞回答，而且第 1 頁凱拉斯與巴拿羅西亞早就認識 | 修改 | 原文沒有寫；沒有其他資料能證明原意，正文寫明是推論 |
@@ -114,7 +114,7 @@ commit：6f5b37f99
 | 只有三個回合事件 | data FDFIELD.DAT[55]+0x03-0x82；run 自寫腳本解出 70 筆出場紀錄，沒有事件類的掉落物 | 修改 | 原沒有寫踩格、調查與擊倒事件都沒有 |
 | 觸發的方式 | repo program_info/field.md | 改成連結 | 原以 new_player_turn_intro、end_of_player_turn 稱呼觸發時機 |
 | 事件 0x2C：單位 0x1D～0x3B 改成類別 3，走向索爾 | ghidra 0x350A4-0x350B4 fd2_chapter_event_handler_2c__ch19_ai_ctrl；ghidra 0x3419C-0x341DA fd2_set_combat_aux_block_byte_d_low4_for_char_range；data FDFIELD.DAT[55]+0x1D5-0x4FA | 修改 | 原只寫 ai_setup；這些紀錄的參數 1 都是 0x00（索爾） |
-| 事件 0x2E 的內容 | ghidra 0x350CC-0x35111 fd2_chapter_event_handler_2e__ch19_reinforcement | 修改 | 原只寫 reinforcement_spawner，沒有寫第 1 頁與加入隊伍 |
+| 事件 0x2E 的內容 | ghidra 0x350CC-0x35111 fd2_chapter_event_handler_2e__ch19_banarosia_recruit | 修改 | 原只寫 reinforcement_spawner，沒有寫第 1 頁與加入隊伍 |
 | 事件 0x2D：單位 0x10～0x1F 改成類別 3，狂戰士走向索爾，其餘走向狂戰士 | ghidra 0x350B9-0x350C7 fd2_chapter_event_handler_2d__ch19_ai_ctrl；ghidra 0x34F37-0x34F39；ghidra 0x13B66-0x13BC2 fd2_enemy_turn_action_dispatcher；data FDFIELD.DAT[55]+0x83-0x222 | 修改 | 原只寫 ai_setup；紀錄 1～12 的參數 1 是 0x51（狂戰士） |
 | 紀錄 44 與影之忍者不受影響 | ghidra 0x350B0 fd2_chapter_event_handler_2c__ch19_ai_ctrl；ghidra 0x350C5 fd2_chapter_event_handler_2d__ch19_ai_ctrl；data FDFIELD.DAT[55]+0x4FB-0x562 | 修改 | 原文沒有寫 |
 

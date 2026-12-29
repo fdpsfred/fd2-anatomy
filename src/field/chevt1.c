@@ -1,58 +1,58 @@
 /*
  * chevt1.c — chapter turn-event handlers (group 1)
  *
- * fd2_chapter_event_handler_00__ch1_dialog_with_state @ 0x341DB
+ * fd2_chapter_event_handler_00__ch1_hanno_recruit @ 0x341DB
  *     (0 direct callers; dispatched as idx 0x00 of the per-event
  *      handler table at 0x51B91)
- * fd2_chapter_event_handler_01__ch1_dialog_with_state @ 0x342B5
+ * fd2_chapter_event_handler_01__ch1_reinforcement @ 0x342B5
  *     (0 direct callers; dispatched as idx 0x01 of the per-event
  *      handler table at 0x51B91)
- * fd2_chapter_event_handler_02__ch1_dialog_with_state @ 0x3431D
+ * fd2_chapter_event_handler_02__ch1_reinforcement @ 0x3431D
  *     (0 direct callers; dispatched as idx 0x02 of the per-event
  *      handler table at 0x51B91)
- * fd2_chapter_event_handler_03__ch1_dialog_with_state @ 0x34377
+ * fd2_chapter_event_handler_03__ch1_reinforcement @ 0x34377
  *     (0 direct callers; dispatched as idx 0x03 of the per-event
  *      handler table at 0x51B91)
  * fd2_chapter_event_handler_04__ch1_hawat_berserk @ 0x343E2
  *     (0 direct callers; dispatched as idx 0x04 of the per-event
  *      handler table at 0x51B91 via the ch1 kill-drop path)
- * fd2_chapter_event_handler_05__ch13_thunk @ 0x34D68
+ * fd2_chapter_event_handler_05__ch13_reinforcement @ 0x34D68
  *     (0 direct callers; dispatched as idx 0x05 of the per-event
  *      handler table at 0x51B91)
  * fd2_chapter_event_handler_06__ch2_reinforcement @ 0x34422
  *     (0 direct callers; dispatched as idx 0x06 of the per-event
  *      handler table at 0x51B91)
- * fd2_chapter_event_handler_08__ch13_first_time @ 0x34DCD
+ * fd2_chapter_event_handler_08__ch13_hero_badge_pickup @ 0x34DCD
  *     (0 direct callers; dispatched as idx 0x08 of the per-event
  *      handler table at 0x51B91)
- * fd2_chapter_event_handler_09__ch3_char_cond @ 0x344C2
+ * fd2_chapter_event_handler_09__ch3_reinforcement @ 0x344C2
  *     (0 direct callers; dispatched as idx 0x09 of the per-event
  *      handler table at 0x51B91)
- * fd2_chapter_event_handler_0a__ch14_first_time @ 0x34E3B
+ * fd2_chapter_event_handler_0a__ch14_ai_ctrl @ 0x34E3B
  *     (0 direct callers; dispatched as idx 0x0A of the per-event
  *      handler table at 0x51B91)
- * fd2_chapter_event_handler_0b__ch4_dialog @ 0x34565
+ * fd2_chapter_event_handler_0b__ch4_reinforcement @ 0x34565
  *     (0 direct callers; dispatched as idx 0x0B of the per-event
  *      handler table at 0x51B91)
  * fd2_chapter_event_handler_0c__ch4_orc_flee @ 0x34594
  *     (0 direct callers; dispatched as idx 0x0C of the per-event
  *      handler table at 0x51B91)
- * fd2_chapter_event_handler_0d__ch15_dialog_with_state @ 0x34E90
+ * fd2_chapter_event_handler_0d__ch15_ai_ctrl @ 0x34E90
  *     (0 direct callers; dispatched as idx 0x0D of the per-event
  *      handler table at 0x51B91)
- * fd2_chapter_event_handler_0e__ch5_dialog_with_state @ 0x345EA
+ * fd2_chapter_event_handler_0e__ch5_ai_ctrl @ 0x345EA
  *     (0 direct callers; dispatched as idx 0x0E of the per-event
  *      handler table at 0x51B91)
- * fd2_chapter_event_handler_0f__ch5_dialog_with_state @ 0x3462E
+ * fd2_chapter_event_handler_0f__ch5_reinforcement_ai_ctrl @ 0x3462E
  *     (0 direct callers; dispatched as idx 0x0F of the per-event
  *      handler table at 0x51B91)
- * fd2_chapter_event_handler_10__ch5_dialog @ 0x34696
+ * fd2_chapter_event_handler_10__ch5_reinforcement @ 0x34696
  *     (0 direct callers; dispatched as idx 0x10 of the per-event
  *      handler table at 0x51B91)
- * fd2_chapter_event_handler_11__ch5_dialog_with_state @ 0x346C8
+ * fd2_chapter_event_handler_11__ch5_orc_flee @ 0x346C8
  *     (0 direct callers; dispatched as idx 0x11 of the per-event
  *      handler table at 0x51B91)
- * fd2_chapter_event_handler_12__ch15_dialog_with_state @ 0x34F02
+ * fd2_chapter_event_handler_12__ch15_ai_ctrl @ 0x34F02
  *     (0 direct callers; dispatched as idx 0x12 of the per-event
  *      handler table at 0x51B91)
  * fd2_chapter_event_handler_13__ch5_boss_defeat @ 0x34716
@@ -61,10 +61,10 @@
  * fd2_chapter_event_handler_14__ch6_dialog @ 0x347B1
  *     (0 direct callers; dispatched as idx 0x14 of the per-event
  *      handler table at 0x51B91)
- * fd2_chapter_event_handler_15__ch6_char_cond @ 0x347D9
+ * fd2_chapter_event_handler_15__ch6_dialog @ 0x347D9
  *     (0 direct callers; dispatched as idx 0x15 of the per-event
  *      handler table at 0x51B91)
- * fd2_chapter_event_handler_16__ch6_char_cond @ 0x34819
+ * fd2_chapter_event_handler_16__ch6_reinforcement @ 0x34819
  *     (0 direct callers; dispatched as idx 0x16 of the per-event
  *      handler table at 0x51B91)
  * fd2_chapter_event_handler_17__ch6_captain_defeat @ 0x34844
@@ -74,14 +74,14 @@
  *     (0 direct callers; dispatched as idx 0x18 of the per-event
  *      handler table at 0x51B91)
  * fd2_show_dialog_page_3 @ 0x34906
- *     (entered by a tail JMP from fd2_chapter_event_handler_16__ch6_char_cond
+ *     (entered by a tail JMP from fd2_chapter_event_handler_16__ch6_reinforcement
  *      @ 0x3483F, and by fall-through from the __CHK prologue of
  *      fd2_chapter_event_handler_18__ch7_captain_defeat @ 0x34901, which
  *      fd2_chapter_event_handler_22__ch10_boss_defeat also JMPs into)
- * fd2_chapter_event_handler_19__ch7_first_time @ 0x34924
+ * fd2_chapter_event_handler_19__ch7_spawn_cutscene @ 0x34924
  *     (0 direct callers; dispatched as idx 0x19 of the per-event
  *      handler table at 0x51B91)
- * fd2_chapter_event_handler_1a__ch7_char_cond @ 0x3499B
+ * fd2_chapter_event_handler_1a__ch7_ai_ctrl @ 0x3499B
  *     (0 direct callers; dispatched as idx 0x1A of the per-event
  *      handler table at 0x51B91)
  * fd2_chapter_event_handler_1c__ch8_ai_ctrl @ 0x34A0E
@@ -97,20 +97,20 @@
  * fd2_chapter_event_handler_1f__ch9_reinforcement @ 0x34B5D
  *     (0 direct callers; dispatched as idx 0x1F of the per-event
  *      handler table at 0x51B91)
- * fd2_chapter_event_handler_20__ch10_dialog @ 0x34BE2
+ * fd2_chapter_event_handler_20__ch10_ally_spawn @ 0x34BE2
  *     (0 direct callers; dispatched as idx 0x20 of the per-event
  *      handler table at 0x51B91)
  * fd2_spawn_group_1_and_show_dialog_page_1 @ 0x34BE7
- *     (no CALL reaches it; fd2_chapter_event_handler_20__ch10_dialog falls
- *      into it and fd2_chapter_event_handler_05__ch13_thunk JMPs to it
+ *     (no CALL reaches it; fd2_chapter_event_handler_20__ch10_ally_spawn falls
+ *      into it and fd2_chapter_event_handler_05__ch13_reinforcement JMPs to it
  *      @ 0x34D6D)
- * fd2_chapter_event_handler_21__ch10_dialog_with_state @ 0x34C1E
+ * fd2_chapter_event_handler_21__ch10_ai_ctrl @ 0x34C1E
  *     (0 direct callers; dispatched as idx 0x21 of the per-event
  *      handler table at 0x51B91)
  * fd2_chapter_event_handler_22__ch10_boss_defeat @ 0x34C6C
  *     (0 direct callers; dispatched as idx 0x22 of the per-event
  *      handler table at 0x51B91)
- * fd2_chapter_event_handler_23__ch12_cinematic @ 0x34C76
+ * fd2_chapter_event_handler_23__ch12_reinforcement @ 0x34C76
  *     (0 direct callers; dispatched as idx 0x23 of the per-event
  *      handler table at 0x51B91)
  * fd2_chapter_event_handler_24__ch12_ai_ctrl @ 0x34CB3
@@ -119,16 +119,16 @@
  * fd2_chapter_event_handler_25__ch12_orc_captain_defeat @ 0x34CCC
  *     (0 direct callers; dispatched as idx 0x25 of the per-event
  *      handler table at 0x51B91)
- * fd2_chapter_event_handler_27__ch15_eye_gem_drop @ 0x34F74
+ * fd2_chapter_event_handler_27__ch15_light_eye_drop @ 0x34F74
  *     (0 direct callers; dispatched as idx 0x27 of the per-event
  *      handler table at 0x51B91)
- * fd2_chapter_event_handler_28__ch17_dialog_with_state @ 0x34FCB
+ * fd2_chapter_event_handler_28__ch17_reinforcement @ 0x34FCB
  *     (0 direct callers; dispatched as idx 0x28 of the per-event
  *      handler table at 0x51B91)
- * fd2_chapter_event_handler_29__ch17_eye_gem_drop @ 0x34FF0
+ * fd2_chapter_event_handler_29__ch17_ice_eye_drop @ 0x34FF0
  *     (0 direct callers; dispatched as idx 0x29 of the per-event
  *      handler table at 0x51B91)
- * fd2_chapter_event_handler_2a__ch18_dialog @ 0x3505F
+ * fd2_chapter_event_handler_2a__ch18_reinforcement @ 0x3505F
  *     (0 direct callers; dispatched as idx 0x2A of the per-event
  *      handler table at 0x51B91)
  * fd2_chapter_event_handler_2b__ch18_ai_ctrl @ 0x35091
@@ -140,7 +140,7 @@
  * fd2_chapter_event_handler_2d__ch19_ai_ctrl @ 0x350B9
  *     (0 direct callers; dispatched as idx 0x2D of the per-event
  *      handler table at 0x51B91)
- * fd2_chapter_event_handler_2e__ch19_reinforcement @ 0x350CC
+ * fd2_chapter_event_handler_2e__ch19_banarosia_recruit @ 0x350CC
  *     (0 direct callers; dispatched as idx 0x2E of the per-event
  *      handler table at 0x51B91)
  */
@@ -149,18 +149,19 @@
 #include "fd2.h"
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_00__ch1_dialog_with_state @ 0x341DB
+ * fd2_chapter_event_handler_00__ch1_hanno_recruit @ 0x341DB
  *
- * Chapter 1 arrival of 哈諾 (CHAR_HANNO). Steps:
- *   - build 哈諾's runtime char from his base and growth entries, then
- *     place the characters of spawn group 3 (spawn records whose
+ * Chapter 1 arrival of 哈諾 (CHAR_HANNO), who joins the party, and of
+ * 哈瓦特. Steps:
+ *   - add 哈諾 to the party roster, built from his base and growth entries,
+ *     then place the characters of spawn group 3 (spawn records whose
  *     spawn_group byte is 3) on the battlefield;
  *   - pan the view window to (5, 8), redraw the battle frame without the
  *     palette-cycle step, wait 100 ms, play cutscene event 7, drop
  *     pending keys and show dialog page 0xB of the chapter text (drawn
  *     straight to the screen, portrait blinking on);
  *   - cursor overlay off (CURSOR_OVERLAY_NONE);
- *   - place spawn group 7, redraw the frame, wait 100 ms, play cutscene
+ *   - place spawn group 7 (哈瓦特), redraw the frame, wait 100 ms, play cutscene
  *     event 8, drop pending keys and show dialog page 3;
  *   - reset every character's facing.
  *
@@ -168,7 +169,7 @@
  * handler table at 0x51B91. event_arg is the table's uniform argument
  * and is not read; no callee's return value is used.
  * ---------------------------------------------------------------- */
-void fd2_chapter_event_handler_00__ch1_dialog_with_state(uint32 event_arg)
+void fd2_chapter_event_handler_00__ch1_hanno_recruit(uint32 event_arg)
 {
     (void)event_arg;
 
@@ -194,7 +195,7 @@ void fd2_chapter_event_handler_00__ch1_dialog_with_state(uint32 event_arg)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_01__ch1_dialog_with_state @ 0x342B5
+ * fd2_chapter_event_handler_01__ch1_reinforcement @ 0x342B5
  *
  * Chapter 1 reinforcements, turn 4: pan the battle view so its origin
  * moves to tile (0xB, 0x10), bring in the units of spawn group 4 with the
@@ -215,15 +216,15 @@ void fd2_chapter_event_handler_00__ch1_dialog_with_state(uint32 event_arg)
  *
  * The dialog call at 0x342F4..0x3431C (push the nine arguments, call,
  * remove them, restore EBX, return) is also the tail of
- * fd2_chapter_event_handler_02__ch1_dialog_with_state and
- * fd2_chapter_event_handler_03__ch1_dialog_with_state, which push their
+ * fd2_chapter_event_handler_02__ch1_reinforcement and
+ * fd2_chapter_event_handler_03__ch1_reinforcement, which push their
  * own last eight arguments and jump to 0x3430D (from 0x34375 and
  * 0x343DD). The compiler merges the identical tails of the handlers; the
  * source writes every handler in full.
  *
  * Walkthrough: chapters/chapter_01.md
  * ---------------------------------------------------------------- */
-void fd2_chapter_event_handler_01__ch1_dialog_with_state(uint32 event_arg)
+void fd2_chapter_event_handler_01__ch1_reinforcement(uint32 event_arg)
 {
     (void)event_arg;
 
@@ -238,7 +239,7 @@ void fd2_chapter_event_handler_01__ch1_dialog_with_state(uint32 event_arg)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_02__ch1_dialog_with_state @ 0x3431D
+ * fd2_chapter_event_handler_02__ch1_reinforcement @ 0x3431D
  *   -- Event handler 0x02 (dispatch table 0x51B91, entry at 0x51B99):
  *      chapter 1 turn event, turn 5, phase 0 (the TEAM_ENEMY turn is
  *      about to start).
@@ -266,7 +267,7 @@ void fd2_chapter_event_handler_01__ch1_dialog_with_state(uint32 event_arg)
  * is omitted here.
  *
  * In the original the body ends at 0x34375 with a JMP into the tail of
- * fd2_chapter_event_handler_01__ch1_dialog_with_state at 0x3430D (push
+ * fd2_chapter_event_handler_01__ch1_reinforcement at 0x3430D (push
  * data_fd2_current_chapter_text_ptr, CALL fd2_display_dialog_scene,
  * ADD ESP,0x24, POP EBX, RET), after pushing the other eight arguments
  * itself. The compiler merges identical handler tails; the source writes
@@ -274,7 +275,7 @@ void fd2_chapter_event_handler_01__ch1_dialog_with_state(uint32 event_arg)
  *
  * Walkthrough SOT: chapters/chapter_01.md
  * ---------------------------------------------------------------- */
-void fd2_chapter_event_handler_02__ch1_dialog_with_state(uint32 event_arg)
+void fd2_chapter_event_handler_02__ch1_reinforcement(uint32 event_arg)
 {
     (void)event_arg;
 
@@ -289,7 +290,7 @@ void fd2_chapter_event_handler_02__ch1_dialog_with_state(uint32 event_arg)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_03__ch1_dialog_with_state @ 0x34377
+ * fd2_chapter_event_handler_03__ch1_reinforcement @ 0x34377
  *   -- Event handler 0x03 (dispatch table 0x51B91, entry at 0x51B9D):
  *      chapter 1 turn event, end of the player's turn 6 (phase 1).
  *
@@ -316,14 +317,14 @@ void fd2_chapter_event_handler_02__ch1_dialog_with_state(uint32 event_arg)
  * return value. The original saves EBX without using it; the __CHK(0x2C)
  * stack-probe prologue is compiler-injected and omitted here. After
  * pushing the last eight dialog arguments the original JMPs (0x343DD)
- * into the tail of fd2_chapter_event_handler_01__ch1_dialog_with_state
+ * into the tail of fd2_chapter_event_handler_01__ch1_reinforcement
  * at 0x3430D (PUSH data_fd2_current_chapter_text_ptr, CALL
  * fd2_display_dialog_scene, ADD ESP,0x24, POP EBX, RET); that is the
  * compiler merging an identical tail, written here as a direct call.
  *
  * Walkthrough SOT: chapters/chapter_01.md
  * ---------------------------------------------------------------- */
-void fd2_chapter_event_handler_03__ch1_dialog_with_state(uint32 event_arg)
+void fd2_chapter_event_handler_03__ch1_reinforcement(uint32 event_arg)
 {
     (void)event_arg;
 
@@ -353,13 +354,13 @@ void fd2_chapter_event_handler_03__ch1_dialog_with_state(uint32 event_arg)
  * idx 0x04 of the per-event handler table at 0x51B91 (entry 0x51BA1)
  * when 哈諾 dies. Slot 0xD is 哈瓦特: the 4 party slots come first,
  * the chapter init places spawn groups 1 and 2 (slots 4..0xB), and at
- * turn 3 fd2_chapter_event_handler_00__ch1_dialog_with_state places
+ * turn 3 fd2_chapter_event_handler_00__ch1_hanno_recruit places
  * group 3 (哈諾, slot 0xC) and then group 7 (spawn record 8, CHAR_HAWAT,
  * slot 0xD). event_arg is the table's uniform argument and is not read.
  *
  * The dialog call at 0x343FA..0x34421 (push the nine arguments, call,
  * remove them, return) is also the tail of
- * fd2_chapter_event_handler_11__ch5_dialog_with_state, which jumps to
+ * fd2_chapter_event_handler_11__ch5_orc_flee, which jumps to
  * 0x343FA from 0x34711. The compiler merges the identical tails of the
  * handlers; the source writes every handler in full.
  *
@@ -419,7 +420,7 @@ void fd2_chapter_event_handler_06__ch2_reinforcement(uint32 event_arg)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_07__ch13_dialog_with_state @ 0x34D72
+ * fd2_chapter_event_handler_07__ch13_reinforcement @ 0x34D72
  *
  * Chapter 13 turn event (chapters/chapter_13.md lists it in the FDFIELD
  * turn-event hooks of the chapter). Steps:
@@ -442,7 +443,7 @@ void fd2_chapter_event_handler_06__ch2_reinforcement(uint32 event_arg)
  * ADD ESP,0x24, RET); that is the compiler merging an identical tail,
  * written here as a direct call.
  * ---------------------------------------------------------------- */
-void fd2_chapter_event_handler_07__ch13_dialog_with_state(uint32 event_arg)
+void fd2_chapter_event_handler_07__ch13_reinforcement(uint32 event_arg)
 {
     (void)event_arg;
 
@@ -457,7 +458,7 @@ void fd2_chapter_event_handler_07__ch13_dialog_with_state(uint32 event_arg)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_08__ch13_first_time @ 0x34DCD
+ * fd2_chapter_event_handler_08__ch13_hero_badge_pickup @ 0x34DCD
  *
  * Chapter 13 hidden item (勇者徽章, the walkthrough's tile (24, 5)): when
  * the unit in runtime_char slot 0 ends up on the event tile, its
@@ -474,7 +475,7 @@ void fd2_chapter_event_handler_07__ch13_dialog_with_state(uint32 event_arg)
  * the argument itself (0x34DDE, 0x34DFE), so both inventory calls take
  * char_idx rather than a literal 0.
  * ---------------------------------------------------------------- */
-void fd2_chapter_event_handler_08__ch13_first_time(uint32 char_idx)
+void fd2_chapter_event_handler_08__ch13_hero_badge_pickup(uint32 char_idx)
 {
     if (char_idx == 0 &&
         fd2_count_occupied_inventory_slots(char_idx) != INVENTORY_SLOT_COUNT &&
@@ -487,7 +488,7 @@ void fd2_chapter_event_handler_08__ch13_first_time(uint32 char_idx)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_09__ch3_char_cond @ 0x344C2
+ * fd2_chapter_event_handler_09__ch3_reinforcement @ 0x344C2
  *
  * Chapter 3 turn event that runs only while 鐵諾 is alive: if the unit
  * in runtime_char slot 6 is not dead, place the characters of spawn
@@ -509,16 +510,16 @@ void fd2_chapter_event_handler_08__ch13_first_time(uint32 char_idx)
  *
  * The dialog call at 0x34516..0x3453D (push the nine arguments, call,
  * remove them, return) is shared with other handlers by the compiler's
- * tail merging: fd2_chapter_event_handler_0f__ch5_dialog_with_state
+ * tail merging: fd2_chapter_event_handler_0f__ch5_reinforcement_ai_ctrl
  * jumps to 0x34516 with nothing pushed (it shows the same page 4), and
- * fd2_chapter_event_handler_0b__ch4_dialog, _0e__ch5_dialog_with_state,
- * _10__ch5_dialog and _14__ch6_dialog push their own last eight
+ * fd2_chapter_event_handler_0b__ch4_reinforcement, _0e__ch5_ai_ctrl,
+ * _10__ch5_reinforcement and _14__ch6_dialog push their own last eight
  * arguments and jump to 0x3452F, where the text pointer is pushed. The
  * source writes every handler in full.
  *
  * Walkthrough: chapters/chapter_03.md
  * ---------------------------------------------------------------- */
-void fd2_chapter_event_handler_09__ch3_char_cond(uint32 event_arg)
+void fd2_chapter_event_handler_09__ch3_reinforcement(uint32 event_arg)
 {
     (void)event_arg;
 
@@ -534,7 +535,7 @@ void fd2_chapter_event_handler_09__ch3_char_cond(uint32 event_arg)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_0b__ch4_dialog @ 0x34565
+ * fd2_chapter_event_handler_0b__ch4_reinforcement @ 0x34565
  *
  * Chapter 4 turn event (turn 4, end of the player turn): create the
  * characters of spawn group 2, then show dialog page 2. No branches and
@@ -549,12 +550,12 @@ void fd2_chapter_event_handler_09__ch3_char_cond(uint32 event_arg)
  *
  * In the original the function ends at 0x34592: after pushing the last
  * eight arguments of the dialog call it jumps to 0x3452F in
- * fd2_chapter_event_handler_09__ch3_char_cond, which pushes the text
+ * fd2_chapter_event_handler_09__ch3_reinforcement, which pushes the text
  * pointer, makes the call, removes the nine arguments and returns. The
  * compiler merges the identical tails of the handlers of this file; the
  * source writes every handler in full.
  * ---------------------------------------------------------------- */
-void fd2_chapter_event_handler_0b__ch4_dialog(uint32 event_arg)
+void fd2_chapter_event_handler_0b__ch4_reinforcement(uint32 event_arg)
 {
     (void)event_arg;
 
@@ -580,7 +581,7 @@ void fd2_chapter_event_handler_0b__ch4_dialog(uint32 event_arg)
  * fd2_process_battle_drop_entries runs idx 0x0C of the per-event
  * handler table at 0x51B91 (entry 0x51BC1) when one of them dies.
  * Spawn group 2 is placed at turn 4 by
- * fd2_chapter_event_handler_0b__ch4_dialog, after the 7 party slots
+ * fd2_chapter_event_handler_0b__ch4_reinforcement, after the 7 party slots
  * and the 17 group-1 units placed by fd2_chapter_04_init, which puts
  * the 獸人 in slots 0x18..0x1B. event_arg is the table's uniform
  * argument and is not read.
@@ -598,7 +599,7 @@ void fd2_chapter_event_handler_0c__ch4_orc_flee(uint32 event_arg)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_0d__ch15_dialog_with_state @ 0x34E90
+ * fd2_chapter_event_handler_0d__ch15_ai_ctrl @ 0x34E90
  *
  * Chapter 15 AI switch with dialog: show dialog page 6, then make the
  * runtime_char slots 0x40..0x49 (10 slots) follow 索爾 and the slots
@@ -617,7 +618,7 @@ void fd2_chapter_event_handler_0c__ch4_orc_flee(uint32 event_arg)
  * of the per-event handler table at 0x51B91. event_arg is the table's
  * uniform argument and is not read.
  * ---------------------------------------------------------------- */
-void fd2_chapter_event_handler_0d__ch15_dialog_with_state(uint32 event_arg)
+void fd2_chapter_event_handler_0d__ch15_ai_ctrl(uint32 event_arg)
 {
     int32 i;
 
@@ -634,7 +635,7 @@ void fd2_chapter_event_handler_0d__ch15_dialog_with_state(uint32 event_arg)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_0e__ch5_dialog_with_state @ 0x345EA
+ * fd2_chapter_event_handler_0e__ch5_ai_ctrl @ 0x345EA
  *
  * Chapter 5 AI switch and dialog: give the runtime_char slots 0x25..0x28
  * (4 slots) and then 0x0D..0x18 (12 slots), both inclusive, the AI class
@@ -647,12 +648,12 @@ void fd2_chapter_event_handler_0d__ch15_dialog_with_state(uint32 event_arg)
  * and is not read.
  *
  * The original pushes the last eight dialog arguments and JMPs (0x34629)
- * into the tail of fd2_chapter_event_handler_09__ch3_char_cond at
+ * into the tail of fd2_chapter_event_handler_09__ch3_reinforcement at
  * 0x3452F (PUSH data_fd2_current_chapter_text_ptr, CALL
  * fd2_display_dialog_scene, ADD ESP,0x24, RET); that is the compiler
  * merging an identical tail, written here as a direct call.
  * ---------------------------------------------------------------- */
-void fd2_chapter_event_handler_0e__ch5_dialog_with_state(uint32 event_arg)
+void fd2_chapter_event_handler_0e__ch5_ai_ctrl(uint32 event_arg)
 {
     (void)event_arg;
 
@@ -663,7 +664,7 @@ void fd2_chapter_event_handler_0e__ch5_dialog_with_state(uint32 event_arg)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_0f__ch5_dialog_with_state @ 0x3462E
+ * fd2_chapter_event_handler_0f__ch5_reinforcement_ai_ctrl @ 0x3462E
  *
  * Chapter 5 turn event with reinforcements and an AI switch. Steps:
  *   - cursor overlay off (CURSOR_OVERLAY_NONE);
@@ -688,14 +689,14 @@ void fd2_chapter_event_handler_0e__ch5_dialog_with_state(uint32 event_arg)
  *
  * The original pushes nothing for the dialog call itself: with the stack
  * back at its entry level it JMPs (0x34691) to 0x34516 in
- * fd2_chapter_event_handler_09__ch3_char_cond, whose tail pushes all
+ * fd2_chapter_event_handler_09__ch3_reinforcement, whose tail pushes all
  * nine arguments (page 4, the same page that handler shows), calls
  * fd2_display_dialog_scene, removes them and returns. That is the
  * compiler merging an identical tail, written here as a direct call.
  *
  * Walkthrough: chapters/chapter_05.md
  * ---------------------------------------------------------------- */
-void fd2_chapter_event_handler_0f__ch5_dialog_with_state(uint32 event_arg)
+void fd2_chapter_event_handler_0f__ch5_reinforcement_ai_ctrl(uint32 event_arg)
 {
     (void)event_arg;
 
@@ -713,7 +714,7 @@ void fd2_chapter_event_handler_0f__ch5_dialog_with_state(uint32 event_arg)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_10__ch5_dialog @ 0x34696
+ * fd2_chapter_event_handler_10__ch5_reinforcement @ 0x34696
  *   — Chapter 5 turn-event slot 2 (triggered at turn 7 / phase 0),
  *     dispatched as idx 0x10 of the per-event handler table at 0x51B91.
  *
@@ -727,13 +728,13 @@ void fd2_chapter_event_handler_0f__ch5_dialog_with_state(uint32 event_arg)
  *
  * The original pushes the last 8 dialog arguments itself and then JMPs
  * into the call tail that the compiler shares with
- * fd2_chapter_event_handler_09__ch3_char_cond (0x3452F: push the text
+ * fd2_chapter_event_handler_09__ch3_reinforcement (0x3452F: push the text
  * pointer, CALL fd2_display_dialog_scene, ADD ESP,0x24, RET); the C
  * below is the plain call that the compiler merges into that tail.
  *
  * Walkthrough: chapters/chapter_05.md
  * ---------------------------------------------------------------- */
-void fd2_chapter_event_handler_10__ch5_dialog(uint32 event_arg)
+void fd2_chapter_event_handler_10__ch5_reinforcement(uint32 event_arg)
 {
     (void)event_arg;
 
@@ -743,7 +744,7 @@ void fd2_chapter_event_handler_10__ch5_dialog(uint32 event_arg)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_11__ch5_dialog_with_state @ 0x346C8
+ * fd2_chapter_event_handler_11__ch5_orc_flee @ 0x346C8
  *
  * Chapter 5 獸人 retreat: give the runtime_char slots 0x30..0x33
  * (inclusive) the AI class AI_CLASS_ESCAPE_AT_TILE, so they walk to
@@ -754,7 +755,7 @@ void fd2_chapter_event_handler_10__ch5_dialog(uint32 event_arg)
  * no callee's return value is used.
  *
  * Slots 0x30..0x33 are the four UNIT_ORC units of spawn group 3
- * (spawn records 41..44), which fd2_chapter_event_handler_10__ch5_dialog
+ * (spawn records 41..44), which fd2_chapter_event_handler_10__ch5_reinforcement
  * places at turn 7 after the 7 party slots, the 34 units of spawn
  * group 0, the one unit of group 1 placed by fd2_chapter_05_init and
  * the 6 units of group 2 placed at turn 4.
@@ -771,7 +772,7 @@ void fd2_chapter_event_handler_10__ch5_dialog(uint32 event_arg)
  *
  * Walkthrough: chapters/chapter_05.md
  * ---------------------------------------------------------------- */
-void fd2_chapter_event_handler_11__ch5_dialog_with_state(uint32 event_arg)
+void fd2_chapter_event_handler_11__ch5_orc_flee(uint32 event_arg)
 {
     (void)event_arg;
 
@@ -784,7 +785,7 @@ void fd2_chapter_event_handler_11__ch5_dialog_with_state(uint32 event_arg)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_12__ch15_dialog_with_state @ 0x34F02
+ * fd2_chapter_event_handler_12__ch15_ai_ctrl @ 0x34F02
  *
  * Chapter 15 turn-9 event: show dialog page 8 of the chapter text, then
  * give the 19 runtime_char slots 0x10..0x22 (inclusive) the AI class
@@ -811,7 +812,7 @@ void fd2_chapter_event_handler_11__ch5_dialog_with_state(uint32 event_arg)
  *
  * Walkthrough: chapters/chapter_15.md
  * ---------------------------------------------------------------- */
-void fd2_chapter_event_handler_12__ch15_dialog_with_state(uint32 event_arg)
+void fd2_chapter_event_handler_12__ch15_ai_ctrl(uint32 event_arg)
 {
     (void)event_arg;
 
@@ -881,7 +882,7 @@ void fd2_chapter_event_handler_13__ch5_boss_defeat(uint32 event_arg)
  *
  * In the original the function ends at 0x347D4: after pushing the last
  * eight arguments of the dialog call it jumps to 0x3452F in
- * fd2_chapter_event_handler_09__ch3_char_cond, which pushes the text
+ * fd2_chapter_event_handler_09__ch3_reinforcement, which pushes the text
  * pointer, makes the call, removes the nine arguments and returns. The
  * compiler merges the identical tails of the handlers of this file; the
  * source writes every handler in full.
@@ -895,7 +896,7 @@ void fd2_chapter_event_handler_14__ch6_dialog(uint32 event_arg)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_15__ch6_char_cond @ 0x347D9
+ * fd2_chapter_event_handler_15__ch6_dialog @ 0x347D9
  *
  * Chapter 6 turn event (turn 10, start of the player turn): if the unit
  * in runtime_char slot 8 is still alive, show dialog page 2; if it is
@@ -915,7 +916,7 @@ void fd2_chapter_event_handler_14__ch6_dialog(uint32 event_arg)
  * compiler merges the identical tails of the handlers; the source
  * writes every handler in full.
  * ---------------------------------------------------------------- */
-void fd2_chapter_event_handler_15__ch6_char_cond(uint32 event_arg)
+void fd2_chapter_event_handler_15__ch6_dialog(uint32 event_arg)
 {
     (void)event_arg;
 
@@ -926,7 +927,7 @@ void fd2_chapter_event_handler_15__ch6_char_cond(uint32 event_arg)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_16__ch6_char_cond @ 0x34819
+ * fd2_chapter_event_handler_16__ch6_reinforcement @ 0x34819
  *
  * Chapter 6 turn event (turn 15, start of the player turn): if the unit
  * in runtime_char slot 8 is still alive, place spawn group 1 on the
@@ -948,7 +949,7 @@ void fd2_chapter_event_handler_15__ch6_char_cond(uint32 event_arg)
  * equal to this handler's entry ESP, so both return straight to the
  * handler's caller; the source writes a call and a plain return.
  * ---------------------------------------------------------------- */
-void fd2_chapter_event_handler_16__ch6_char_cond(uint32 event_arg)
+void fd2_chapter_event_handler_16__ch6_reinforcement(uint32 event_arg)
 {
     (void)event_arg;
 
@@ -1054,7 +1055,7 @@ void fd2_chapter_event_handler_18__ch7_captain_defeat(uint32 event_arg)
  *     with the standard dialog layout used by every chapter event handler.
  *
  * Entry paths in the original (no CALL reaches it):
- *   - fd2_chapter_event_handler_16__ch6_char_cond tail-JMPs here
+ *   - fd2_chapter_event_handler_16__ch6_reinforcement tail-JMPs here
  *     (0x3483F -> 0x34906) after placing spawn group 1 on the battlefield
  *     (fd2_place_spawn_group_and_dump_tmp(1) at 0x34837);
  *   - fd2_chapter_event_handler_18__ch7_captain_defeat (0x348FC) falls into
@@ -1089,7 +1090,7 @@ void fd2_show_dialog_page_3(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_19__ch7_first_time @ 0x34924
+ * fd2_chapter_event_handler_19__ch7_spawn_cutscene @ 0x34924
  *
  * Chapter 7 turn event: if the party has already stepped on the chapter's
  * trigger tile, bring in 凱麗 and the kingdom troops chasing her and play
@@ -1101,7 +1102,7 @@ void fd2_show_dialog_page_3(void)
  * argument and is not read.
  *
  * Gate: byte 0x10 of the tile event fired-flag array must be 1. The
- * chapter 7 tile event fd2_chapter_event_handler_1a__ch7_char_cond sets it
+ * chapter 7 tile event fd2_chapter_event_handler_1a__ch7_ai_ctrl sets it
  * when a unit not on TEAM_ENEMY steps on the trigger tile. If the tile was
  * not reached by turn 10 nothing happens.
  *
@@ -1119,7 +1120,7 @@ void fd2_show_dialog_page_3(void)
  *   - set byte 0x11 of the fired-flag array to 1. fd2_chapter_07_end reads
  *     it (0x23323): 凱麗 joins only if this scene ran and she survived.
  * ---------------------------------------------------------------- */
-void fd2_chapter_event_handler_19__ch7_first_time(uint32 event_arg)
+void fd2_chapter_event_handler_19__ch7_spawn_cutscene(uint32 event_arg)
 {
     (void)event_arg;
 
@@ -1136,7 +1137,7 @@ void fd2_chapter_event_handler_19__ch7_first_time(uint32 event_arg)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_1a__ch7_char_cond @ 0x3499B
+ * fd2_chapter_event_handler_1a__ch7_ai_ctrl @ 0x3499B
  *
  * Chapter 7 tile event: when a unit not on TEAM_ENEMY steps on the
  * trigger tile, set the AI class of runtime_char slots 9..0x1B (19
@@ -1149,18 +1150,18 @@ void fd2_chapter_event_handler_19__ch7_first_time(uint32 event_arg)
  * lets a unit act then calls the handler with the runtime_char index of
  * that unit (0x1198A-0x119A3). The fired flag at index 0x10 of the tile
  * event fired-flag array is what gates
- * fd2_chapter_event_handler_19__ch7_first_time.
+ * fd2_chapter_event_handler_19__ch7_spawn_cutscene.
  * ---------------------------------------------------------------- */
-void fd2_chapter_event_handler_1a__ch7_char_cond(uint32 stepping_char_id)
+void fd2_chapter_event_handler_1a__ch7_ai_ctrl(uint32 char_idx)
 {
-    if (data_fd2_battle_runtime_char_array_ptr[stepping_char_id].team != TEAM_ENEMY) {
+    if (data_fd2_battle_runtime_char_array_ptr[char_idx].team != TEAM_ENEMY) {
         fd2_set_combat_aux_block_byte_d_low4_for_char_range(9, 0x1B, AI_CLASS_ATTACK_SEEK_ADVANCE);
         *(uint8 *)(data_fd2_chapter_event_state_ptr + 0x10) = 1;
     }
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_1b__ch8_cinematic @ 0x349D9
+ * fd2_chapter_event_handler_1b__ch8_reinforcement @ 0x349D9
  *
  * Chapter 8 reinforcements: pan the view to (8, 2), wait 100 ms, place
  * the units of the spawn group equal to the current turn, and wait
@@ -1177,7 +1178,7 @@ void fd2_chapter_event_handler_1a__ch7_char_cond(uint32 stepping_char_id)
  * ADD ESP,4 / RET tail of fd2_delay_400ms, so the last wait is still
  * delay(100); it is written as a direct call here.
  * ---------------------------------------------------------------- */
-void fd2_chapter_event_handler_1b__ch8_cinematic(uint32 event_arg)
+void fd2_chapter_event_handler_1b__ch8_reinforcement(uint32 event_arg)
 {
     (void)event_arg;
 
@@ -1325,7 +1326,7 @@ void fd2_chapter_event_handler_1e__ch9_laiten_defeat(uint32 event_arg)
  *
  * Chapter 9 turn-event entries 0 and 1 point here; both start with turn
  * 0xFF (idle before turn 255) and are armed by fd2_chapter_event_handler_1e__ch9_laiten_defeat
- * for the next two turns, after it sets the wave counter to 2.
+ * for the next two turns; it also sets the wave counter to 2.
  *
  * The wave counter is byte [0x10] of the per-chapter event state block
  * (data_fd2_chapter_event_state_ptr). Its current value is
@@ -1365,7 +1366,7 @@ void fd2_chapter_event_handler_1f__ch9_reinforcement(uint32 event_arg)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_20__ch10_dialog @ 0x34BE2
+ * fd2_chapter_event_handler_20__ch10_ally_spawn @ 0x34BE2
  *   -- Event handler 0x20 (dispatch table 0x51B91, entry at 0x51C11):
  *      chapter 10 turn event, end of the player's turn 5.
  *
@@ -1390,7 +1391,7 @@ void fd2_chapter_event_handler_1f__ch9_reinforcement(uint32 event_arg)
  *
  * Walkthrough SOT: chapters/chapter_10.md
  * ---------------------------------------------------------------- */
-void fd2_chapter_event_handler_20__ch10_dialog(uint32 event_arg)
+void fd2_chapter_event_handler_20__ch10_ally_spawn(uint32 event_arg)
 {
     (void)event_arg;
 
@@ -1412,19 +1413,19 @@ void fd2_chapter_event_handler_20__ch10_dialog(uint32 event_arg)
  * handler's caller.
  *
  * No CALL reaches 0x34BE7. Entry paths in the original:
- *   - fd2_chapter_event_handler_20__ch10_dialog (0x34BE2, PUSH 0x28)
+ *   - fd2_chapter_event_handler_20__ch10_ally_spawn (0x34BE2, PUSH 0x28)
  *     falls into it; the C version of that handler repeats the two calls;
- *   - fd2_chapter_event_handler_05__ch13_thunk pushes 0x28 and JMPs here
+ *   - fd2_chapter_event_handler_05__ch13_reinforcement pushes 0x28 and JMPs here
  *     (0x34D6D); the C version of that handler calls this function.
  * Other handlers jump into the middle of the body:
  *   - 0x34BF6, the first argument push of the dialog call, skipping the
- *     spawn: fd2_chapter_event_handler_28__ch17_dialog_with_state (0x34FEB);
+ *     spawn: fd2_chapter_event_handler_28__ch17_reinforcement (0x34FEB);
  *   - 0x34C0F, the push of data_fd2_current_chapter_text_ptr followed by
  *     the call, ADD ESP,0x24 and RET: fd2_show_dialog_page_3
- *     (0x3491F), fd2_chapter_event_handler_07__ch13_dialog_with_state
- *     (0x34DC8), fd2_chapter_event_handler_26__ch15_dialog (0x34F6F) and
- *     fd2_chapter_event_handler_2a__ch18_dialog (0x3508C);
- *   - 0x34C1D, the bare RET: fd2_chapter_event_handler_16__ch6_char_cond
+ *     (0x3491F), fd2_chapter_event_handler_07__ch13_reinforcement
+ *     (0x34DC8), fd2_chapter_event_handler_26__ch15_reinforcement (0x34F6F) and
+ *     fd2_chapter_event_handler_2a__ch18_reinforcement (0x3508C);
+ *   - 0x34C1D, the bare RET: fd2_chapter_event_handler_16__ch6_reinforcement
  *     (0x3482F).
  * Each of those handlers writes its own calls in C.
  *
@@ -1444,7 +1445,7 @@ void fd2_spawn_group_1_and_show_dialog_page_1(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_05__ch13_thunk @ 0x34D68
+ * fd2_chapter_event_handler_05__ch13_reinforcement @ 0x34D68
  *   -- Event handler 0x05 (dispatch table 0x51B91, entry at 0x51BA5):
  *      chapter 13 (哈斯米爾之戰) turn event, end of the player's turn 4.
  *
@@ -1459,7 +1460,7 @@ void fd2_spawn_group_1_and_show_dialog_page_1(void)
  *
  * Walkthrough SOT: chapters/chapter_13.md
  * ---------------------------------------------------------------- */
-void fd2_chapter_event_handler_05__ch13_thunk(uint32 event_arg)
+void fd2_chapter_event_handler_05__ch13_reinforcement(uint32 event_arg)
 {
     (void)event_arg;
 
@@ -1467,7 +1468,7 @@ void fd2_chapter_event_handler_05__ch13_thunk(uint32 event_arg)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_21__ch10_dialog_with_state @ 0x34C1E
+ * fd2_chapter_event_handler_21__ch10_ai_ctrl @ 0x34C1E
  *
  * Chapter 10 dialog and AI switch: show dialog page 2 of the chapter text
  * (the boss orders the captive 卡納恩三世 killed), then give runtime_char slots
@@ -1480,7 +1481,7 @@ void fd2_chapter_event_handler_05__ch13_thunk(uint32 event_arg)
  * handler table at 0x51B91. event_arg is the table's uniform argument
  * and is not read.
  * ---------------------------------------------------------------- */
-void fd2_chapter_event_handler_21__ch10_dialog_with_state(uint32 event_arg)
+void fd2_chapter_event_handler_21__ch10_ai_ctrl(uint32 event_arg)
 {
     (void)event_arg;
 
@@ -1525,7 +1526,7 @@ void fd2_chapter_event_handler_22__ch10_boss_defeat(uint32 event_arg)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_23__ch12_cinematic @ 0x34C76
+ * fd2_chapter_event_handler_23__ch12_reinforcement @ 0x34C76
  *   -- Event handler 0x23 (dispatch table 0x51B91, entry at 0x51C1D):
  *      chapter 12 turn event, turn 1, phase 0.
  *
@@ -1544,7 +1545,7 @@ void fd2_chapter_event_handler_22__ch10_boss_defeat(uint32 event_arg)
  * and omitted here. The original ends with a tail JMP (0x34CAE) to
  * fd2_clear_all_chars_facing, the compiler's form of the final call.
  * ---------------------------------------------------------------- */
-void fd2_chapter_event_handler_23__ch12_cinematic(uint32 event_arg)
+void fd2_chapter_event_handler_23__ch12_reinforcement(uint32 event_arg)
 {
     (void)event_arg;
 
@@ -1628,14 +1629,15 @@ void fd2_chapter_event_handler_25__ch12_orc_captain_defeat(uint32 event_arg)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_0a__ch14_first_time @ 0x34E3B
+ * fd2_chapter_event_handler_0a__ch14_ai_ctrl @ 0x34E3B
  *
  * Chapter 14 獸人 camp wake-up: the first time a unit walks onto the
- * trigger tile, runtime_char slots 0x10..0x47 (the enemy slots after
- * the 16 party slots) get AI_CLASS_ATTACK_SEEK_ADVANCE, and dialog
- * page 1 is shown (the 獸人 notice someone approaching and wake the
- * army). Every chapter 14 spawn record starts with AI_CLASS_SKIP_TURN,
- * so until this event the resting army does nothing on its turns.
+ * trigger tile, runtime_char slots 0x10..0x47 (the slots after the 16
+ * party slots; the last enemy is in slot 0x42 and 0x43..0x47 hold no
+ * unit) get AI_CLASS_ATTACK_SEEK_ADVANCE, and dialog page 1 is shown (the
+ * 獸人 notice someone approaching and wake the army). Every spawn record
+ * of the placed groups starts with AI_CLASS_SKIP_TURN, so until this event
+ * the resting army does nothing on its turns.
  * Byte 0x10 of the tile-event flags block is the one-time gate: the body
  * runs only while it is 0 and sets it to 1 at the end, so stepping on
  * the tile again does nothing.
@@ -1647,7 +1649,7 @@ void fd2_chapter_event_handler_25__ch12_orc_captain_defeat(uint32 event_arg)
  * handler table at 0x51B91 after the unit's action. event_arg is the table's
  * uniform argument and is not read.
  * ---------------------------------------------------------------- */
-void fd2_chapter_event_handler_0a__ch14_first_time(uint32 event_arg)
+void fd2_chapter_event_handler_0a__ch14_ai_ctrl(uint32 event_arg)
 {
     (void)event_arg;
 
@@ -1660,7 +1662,7 @@ void fd2_chapter_event_handler_0a__ch14_first_time(uint32 event_arg)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_26__ch15_dialog @ 0x34F42
+ * fd2_chapter_event_handler_26__ch15_reinforcement @ 0x34F42
  *   — Chapter 15 turn-event slot 2 (triggered at turn 7 / phase 0),
  *     dispatched as idx 0x26 of the per-event handler table at 0x51B91.
  *
@@ -1682,7 +1684,7 @@ void fd2_chapter_event_handler_0a__ch14_first_time(uint32 event_arg)
  *
  * Walkthrough: chapters/chapter_15.md
  * ---------------------------------------------------------------- */
-void fd2_chapter_event_handler_26__ch15_dialog(uint32 event_arg)
+void fd2_chapter_event_handler_26__ch15_reinforcement(uint32 event_arg)
 {
     (void)event_arg;
 
@@ -1692,7 +1694,7 @@ void fd2_chapter_event_handler_26__ch15_dialog(uint32 event_arg)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_27__ch15_eye_gem_drop @ 0x34F74
+ * fd2_chapter_event_handler_27__ch15_light_eye_drop @ 0x34F74
  *
  * Chapter 15 drop event: give ITEM_LIGHT_EYE to the recipient, then show
  * page 0xB of the current chapter text.
@@ -1701,7 +1703,7 @@ void fd2_chapter_event_handler_26__ch15_dialog(uint32 event_arg)
  * 0x51C2D); there is no direct caller. A unit whose drop is DROP_EVENT
  * with param 0x27 reaches it through fd2_process_battle_drop_entries,
  * which passes the runtime_char index of the drop recipient as
- * stepping_char_id (0x1AC19). This handler hands a one-entry drop_record
+ * char_idx (0x1AC19). This handler hands a one-entry drop_record
  * array {DROP_ITEM, ITEM_LIGHT_EYE} to fd2_process_battle_drop_entries
  * with that index as the recipient. That call shows nothing and returns
  * at once when the recipient is not on TEAM_PLAYER; the dialog page is
@@ -1710,21 +1712,21 @@ void fd2_chapter_event_handler_26__ch15_dialog(uint32 event_arg)
  * The drop array is a local whose initial value the original copies from
  * 0x52742 with MOVSW + MOVSB. The instructions from 0x34FB7 (push the text
  * pointer, call fd2_display_dialog_scene, release the frame and return)
- * are also the tail that fd2_chapter_event_handler_29__ch17_eye_gem_drop
+ * are also the tail that fd2_chapter_event_handler_29__ch17_ice_eye_drop
  * jumps into. Handlers 0x33 and 0x37 (src/field/chevt2.c) jump into it
  * at 0x34FB7 and 0x34FC5 in the original and have their own copies here.
  * ---------------------------------------------------------------- */
-void fd2_chapter_event_handler_27__ch15_eye_gem_drop(uint32 stepping_char_id)
+void fd2_chapter_event_handler_27__ch15_light_eye_drop(uint32 char_idx)
 {
     drop_record drop_entry[1] = { { DROP_ITEM, ITEM_LIGHT_EYE } };
 
-    fd2_process_battle_drop_entries(stepping_char_id, 1, (uint32)drop_entry);
+    fd2_process_battle_drop_entries(char_idx, 1, (uint32)drop_entry);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0xB, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_28__ch17_dialog_with_state @ 0x34FCB
+ * fd2_chapter_event_handler_28__ch17_reinforcement @ 0x34FCB
  *   -- Event handler 0x28 (dispatch table 0x51B91, entry at 0x51C31):
  *      chapter 17 turn event, end of the player's turn 4.
  *
@@ -1748,7 +1750,7 @@ void fd2_chapter_event_handler_27__ch15_eye_gem_drop(uint32 stepping_char_id)
  *
  * Walkthrough SOT: chapters/chapter_17.md
  * ---------------------------------------------------------------- */
-void fd2_chapter_event_handler_28__ch17_dialog_with_state(uint32 event_arg)
+void fd2_chapter_event_handler_28__ch17_reinforcement(uint32 event_arg)
 {
     (void)event_arg;
 
@@ -1759,7 +1761,7 @@ void fd2_chapter_event_handler_28__ch17_dialog_with_state(uint32 event_arg)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_29__ch17_eye_gem_drop @ 0x34FF0
+ * fd2_chapter_event_handler_29__ch17_ice_eye_drop @ 0x34FF0
  *
  * Chapter 17 drop event: show page 3 of the current chapter text, give
  * ITEM_ICE_EYE to the recipient, then show page 4.
@@ -1768,7 +1770,7 @@ void fd2_chapter_event_handler_28__ch17_dialog_with_state(uint32 event_arg)
  * 0x51C35); there is no direct caller. A unit whose drop is DROP_EVENT
  * with param 0x29 reaches it through fd2_process_battle_drop_entries,
  * which passes the runtime_char index of the drop recipient as
- * stepping_char_id (0x1AC19). This handler hands a one-entry drop_record
+ * char_idx (0x1AC19). This handler hands a one-entry drop_record
  * array {DROP_ITEM, ITEM_ICE_EYE} to fd2_process_battle_drop_entries with
  * that index as the recipient. That call shows nothing and returns at
  * once when the recipient is not on TEAM_PLAYER; both dialog pages are
@@ -1777,22 +1779,22 @@ void fd2_chapter_event_handler_28__ch17_dialog_with_state(uint32 event_arg)
  * The drop array is a local whose initial value the original copies from
  * 0x52745 with MOVSW + MOVSB. After pushing the page-4 arguments the
  * original jumps (0x3505A) into the tail of
- * fd2_chapter_event_handler_27__ch15_eye_gem_drop at 0x34FB7; the compiler
+ * fd2_chapter_event_handler_27__ch15_light_eye_drop at 0x34FB7; the compiler
  * produces that jump from the call written out here.
  * ---------------------------------------------------------------- */
-void fd2_chapter_event_handler_29__ch17_eye_gem_drop(uint32 stepping_char_id)
+void fd2_chapter_event_handler_29__ch17_ice_eye_drop(uint32 char_idx)
 {
     drop_record drop_entry[1] = { { DROP_ITEM, ITEM_ICE_EYE } };
 
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 3, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-    fd2_process_battle_drop_entries(stepping_char_id, 1, (uint32)drop_entry);
+    fd2_process_battle_drop_entries(char_idx, 1, (uint32)drop_entry);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 4, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_2a__ch18_dialog @ 0x3505F
+ * fd2_chapter_event_handler_2a__ch18_reinforcement @ 0x3505F
  *
  * Chapter 18 reinforcements: place the units of spawn group 1 (a wave of
  * 22 enemies) and show dialog page 6.
@@ -1807,7 +1809,7 @@ void fd2_chapter_event_handler_29__ch17_eye_gem_drop(uint32 stepping_char_id)
  * fd2_spawn_group_1_and_show_dialog_page_1, so the dialog is written
  * as a direct call here.
  * ---------------------------------------------------------------- */
-void fd2_chapter_event_handler_2a__ch18_dialog(uint32 event_arg)
+void fd2_chapter_event_handler_2a__ch18_reinforcement(uint32 event_arg)
 {
     (void)event_arg;
 
@@ -1830,7 +1832,7 @@ void fd2_chapter_event_handler_2a__ch18_dialog(uint32 event_arg)
  * and is not read.
  *
  * The original pushes the AI class and the end index and JMPs (0x3509F)
- * into the tail of fd2_chapter_event_handler_12__ch15_dialog_with_state
+ * into the tail of fd2_chapter_event_handler_12__ch15_ai_ctrl
  * at 0x34F37, which pushes the start index 0x10, makes the call and
  * returns; that is the compiler merging an identical tail, written here
  * as a direct call.
@@ -1857,7 +1859,7 @@ void fd2_chapter_event_handler_2b__ch18_ai_ctrl(uint32 event_arg)
  * and is not read.
  *
  * The original pushes the three arguments and JMPs (0x350B4) into the
- * call-and-return tail of fd2_chapter_event_handler_12__ch15_dialog_with_state
+ * call-and-return tail of fd2_chapter_event_handler_12__ch15_ai_ctrl
  * at 0x34F39 (CALL, ADD ESP,0xC, RET); that is the compiler merging an
  * identical tail, written here as a direct call.
  * ---------------------------------------------------------------- */
@@ -1881,7 +1883,7 @@ void fd2_chapter_event_handler_2c__ch19_ai_ctrl(uint32 event_arg)
  * and is not read.
  *
  * The original pushes the AI class and the end index and JMPs (0x350C7)
- * into the tail of fd2_chapter_event_handler_12__ch15_dialog_with_state
+ * into the tail of fd2_chapter_event_handler_12__ch15_ai_ctrl
  * at 0x34F37, which pushes the start index 0x10, makes the call and
  * returns; that is the compiler merging an identical tail, written here
  * as a direct call.
@@ -1896,7 +1898,7 @@ void fd2_chapter_event_handler_2d__ch19_ai_ctrl(uint32 event_arg)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_2e__ch19_reinforcement @ 0x350CC
+ * fd2_chapter_event_handler_2e__ch19_banarosia_recruit @ 0x350CC
  *   -- idx 0x2E of the per-event handler table at 0x51B91.
  *
  * Chapter 19: 巴拿羅西亞 arrives as a reinforcement. The chapter's
@@ -1917,7 +1919,7 @@ void fd2_chapter_event_handler_2d__ch19_ai_ctrl(uint32 event_arg)
  *
  * Walkthrough: chapters/chapter_19.md
  * ---------------------------------------------------------------- */
-void fd2_chapter_event_handler_2e__ch19_reinforcement(uint32 event_arg)
+void fd2_chapter_event_handler_2e__ch19_banarosia_recruit(uint32 event_arg)
 {
     (void)event_arg;
 

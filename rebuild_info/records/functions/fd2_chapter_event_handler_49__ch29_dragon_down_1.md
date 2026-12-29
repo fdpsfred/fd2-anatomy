@@ -4,16 +4,16 @@
 
 ## 參數
 - 第 1 個堆疊參數（入口 ESP +4，堆疊呼叫、呼叫者清除）：章節事件處理表 0x51B91 統一傳入的事件參數（本函式的表項在 0x51CB5），本體與借用的 0x35AAE 尾段都沒有讀取入口 ESP 以上的堆疊位置；呼叫者如 0x1AC19 推入 EDI 後在 0x1AC1A 間接呼叫、0x1AC21 以 ADD ESP,4 清除。依據：00035c23-00035c2d, 00035aae-00035ab7, 0001ac19, 0001ac1a, 0001ac21
-- 沒有回傳值的用途：0x35C2D JMP 到 fd2_chapter_event_handler_44__ch28_dialog_with_state 的尾段 0x35AAE，EAX 只是旗標陣列指標就在 0x35AB7 RET，呼叫者如 0x1AC21 呼叫後只清除堆疊；src/ 宣告為 void。依據：00035c2d, 00035aae, 00035ab7, 0001ac21
+- 沒有回傳值的用途：0x35C2D JMP 到 fd2_chapter_event_handler_44__ch28_spawn_cutscene 的尾段 0x35AAE，EAX 只是旗標陣列指標就在 0x35AB7 RET，呼叫者如 0x1AC21 呼叫後只清除堆疊；src/ 宣告為 void。依據：00035c2d, 00035aae, 00035ab7, 0001ac21
 
 ## 手寫組語函式
-- 否：入口是 `PUSH 0x4` 加 `CALL __CHK` 的編譯器序言，接著以 JMP 進 fd2_chapter_event_handler_44__ch28_dialog_with_state 的相同程式碼尾段（ESP 是本函式入口值），是編譯器合併相同程式碼的產物。依據：00035c23, 00035c28, 00035c2d, 00035aae
+- 否：入口是 `PUSH 0x4` 加 `CALL __CHK` 的編譯器序言，接著以 JMP 進 fd2_chapter_event_handler_44__ch28_spawn_cutscene 的相同程式碼尾段（ESP 是本函式入口值），是編譯器合併相同程式碼的產物。依據：00035c23, 00035c28, 00035c2d, 00035aae
 
 ## 時序敏感
 - 否：沒有呼叫、沒有迴圈、沒有直接存取硬體，只寫一個旗標。依據：00035c2d, 00035ab3
 
 ## 計算類函式
-- 否：只把格事件已觸發旗標陣列第 0x12 項設為 1（第 29 章三隻龍中第一隻已被擊倒），不計算遊戲數值；這一筆寫入的紀錄屬於尾段擁有者 fd2_chapter_event_handler_44__ch28_dialog_with_state。依據：00035c2d, 00035aae, 00035ab3
+- 否：只把格事件已觸發旗標陣列第 0x12 項設為 1（第 29 章三隻龍中第一隻已被擊倒），不計算遊戲數值；這一筆寫入的紀錄屬於尾段擁有者 fd2_chapter_event_handler_44__ch28_spawn_cutscene。依據：00035c2d, 00035aae, 00035ab3
 
 ## 痕跡候選
 - 入口沒有直接呼叫者，只由章節事件處理表 0x51CB5 參考，經間接呼叫進入（如 0x1AC1A）。依據：00035c23, 0001ac1a

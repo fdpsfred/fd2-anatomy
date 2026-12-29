@@ -24,7 +24,7 @@ commit：bb18ecae1
 | --- | --- | --- | --- |
 | 第 13 筆，共 50 筆出場紀錄 | data FDFIELD.DAT[13]+0x02 | 保留 |  |
 | 群組 0 在載入戰場時放置 | src src/rsrc/rsrc.c:452 fd2_load_chapter_battle_data | 修改 | 原只寫「含初始佈署與各回合援軍波次」，改為逐群組寫明 |
-| 群組 1、2、3 放置的函式與時機 | ghidra 0x330A2-0x330A4 fd2_chapter_05_init；ghidra 0x34649-0x3464B fd2_chapter_event_handler_0f__ch5_dialog_with_state；ghidra 0x346A0-0x346A2 fd2_chapter_event_handler_10__ch5_dialog；data FDFIELD.DAT[13]+0x03-0x0E | 修改 | 同上 |
+| 群組 1、2、3 放置的函式與時機 | ghidra 0x330A2-0x330A4 fd2_chapter_05_init；ghidra 0x34649-0x3464B fd2_chapter_event_handler_0f__ch5_reinforcement_ai_ctrl；ghidra 0x346A0-0x346A2 fd2_chapter_event_handler_10__ch5_reinforcement；data FDFIELD.DAT[13]+0x03-0x0E | 修改 | 同上 |
 | 紀錄 45～49 的群組是 0xFF，不會出場 | data FDFIELD.DAT[13]+0x515-0x596；src src/rsrc/rsrc.c:482-523 fd2_place_spawn_group_and_dump_tmp | 修改 | 原稱 0xFF 是 race_id，並稱「保留記錄」；+0x15 是出場群組，紀錄的單位是鐵諾 LV4 |
 | 只是填滿名單的空位 | repo cut_content/_index.md | 改成連結 | 正本是排除清單的 C023 |
 
@@ -110,7 +110,7 @@ commit：400e9ba2f
 | --- | --- | --- | --- |
 | FDTXT.DAT 第 5 筆，共 12 頁 | data FDTXT.DAT[5]+0x00-0x01 | 保留 |  |
 | 第 0～2 頁由開場、第 9 頁由結尾顯示 | ghidra 0x33077, 0x330EC, 0x33133 fd2_chapter_05_init；ghidra 0x23273 fd2_chapter_05_end | 保留 |  |
-| 第 3～8、11 頁由哪個事件顯示 | ghidra 0x34627-0x34629 fd2_chapter_event_handler_0e__ch5_dialog_with_state；ghidra 0x34691 fd2_chapter_event_handler_0f__ch5_dialog_with_state；ghidra 0x34516-0x3453D；ghidra 0x346C1-0x346C3 fd2_chapter_event_handler_10__ch5_dialog；ghidra 0x346F7-0x34711 fd2_chapter_event_handler_11__ch5_dialog_with_state；ghidra 0x343FA-0x34421；ghidra 0x3474D-0x347A4 fd2_chapter_event_handler_13__ch5_boss_defeat | 修改 | 原寫「精確對應未逐頁核實」，現在每一頁都已確定 |
+| 第 3～8、11 頁由哪個事件顯示 | ghidra 0x34627-0x34629 fd2_chapter_event_handler_0e__ch5_ai_ctrl；ghidra 0x34691 fd2_chapter_event_handler_0f__ch5_reinforcement_ai_ctrl；ghidra 0x34516-0x3453D；ghidra 0x346C1-0x346C3 fd2_chapter_event_handler_10__ch5_reinforcement；ghidra 0x346F7-0x34711 fd2_chapter_event_handler_11__ch5_orc_flee；ghidra 0x343FA-0x34421；ghidra 0x3474D-0x347A4 fd2_chapter_event_handler_13__ch5_boss_defeat | 修改 | 原寫「精確對應未逐頁核實」，現在每一頁都已確定 |
 | 第 10 頁不會顯示 | repo cut_content/story.md | 改成連結 | 原文沒有指出 |
 
 ## L158-169 10:5bfb69254df9
@@ -121,11 +121,11 @@ commit：4e64bace0
 | --- | --- | --- | --- |
 | 四個回合事件、一個擊倒事件，沒有踩格與調查事件 | data FDFIELD.DAT[13]+0x03-0x82；data FDFIELD.DAT[13]+0x11B-0x11D | 修改 | 原只列回合事件，漏了擊倒卡特那的事件 0x13 |
 | 觸發的方式 | repo program_info/field.md | 改成連結 | 原表以 enemy_turn_intro、end_of_player_turn 稱呼觸發時機 |
-| 事件 0x0E 的內容 | ghidra 0x345EA-0x34629 fd2_chapter_event_handler_0e__ch5_dialog_with_state；src src/field/chevt1.c:655-663 fd2_chapter_event_handler_0e__ch5_dialog_with_state | 修改 | 原語意欄只抄函式名稱 |
-| 事件 0x0F 的內容 | ghidra 0x3462E-0x34691 fd2_chapter_event_handler_0f__ch5_dialog_with_state；ghidra 0x62BBD-0x62BCF；src src/field/chevt1.c:698-713 fd2_chapter_event_handler_0f__ch5_dialog_with_state；data FDFIELD.DAT[14]+0xD4-0xF7 | 修改 | 同上 |
-| 事件 0x0E、0x0F 不檢查卡特那是否還活著，會把撤退的單位改回主動進攻 | ghidra 0x345F4-0x34629 fd2_chapter_event_handler_0e__ch5_dialog_with_state；ghidra 0x34675-0x34691 fd2_chapter_event_handler_0f__ch5_dialog_with_state；ghidra 0x34728-0x3472E fd2_chapter_event_handler_13__ch5_boss_defeat | 修改 | 原文沒有寫，補上 |
-| 事件 0x10 的內容，獸人當回合就行動 | ghidra 0x34696-0x346C3 fd2_chapter_event_handler_10__ch5_dialog；src src/field/chevt1.c:736-743 fd2_chapter_event_handler_10__ch5_dialog；src src/battle/btl_ai.c:92-129 fd2_enemy_turn_phase_team0 | 修改 | 同上 |
-| 事件 0x11 的內容 | ghidra 0x346C8-0x34711 fd2_chapter_event_handler_11__ch5_dialog_with_state；src src/field/chevt1.c:774-784 fd2_chapter_event_handler_11__ch5_dialog_with_state | 修改 | 同上 |
+| 事件 0x0E 的內容 | ghidra 0x345EA-0x34629 fd2_chapter_event_handler_0e__ch5_ai_ctrl；src src/field/chevt1.c:655-663 fd2_chapter_event_handler_0e__ch5_dialog_with_state | 修改 | 原語意欄只抄函式名稱 |
+| 事件 0x0F 的內容 | ghidra 0x3462E-0x34691 fd2_chapter_event_handler_0f__ch5_reinforcement_ai_ctrl；ghidra 0x62BBD-0x62BCF；src src/field/chevt1.c:698-713 fd2_chapter_event_handler_0f__ch5_dialog_with_state；data FDFIELD.DAT[14]+0xD4-0xF7 | 修改 | 同上 |
+| 事件 0x0E、0x0F 不檢查卡特那是否還活著，會把撤退的單位改回主動進攻 | ghidra 0x345F4-0x34629 fd2_chapter_event_handler_0e__ch5_ai_ctrl；ghidra 0x34675-0x34691 fd2_chapter_event_handler_0f__ch5_reinforcement_ai_ctrl；ghidra 0x34728-0x3472E fd2_chapter_event_handler_13__ch5_boss_defeat | 修改 | 原文沒有寫，補上 |
+| 事件 0x10 的內容，獸人當回合就行動 | ghidra 0x34696-0x346C3 fd2_chapter_event_handler_10__ch5_reinforcement；src src/field/chevt1.c:736-743 fd2_chapter_event_handler_10__ch5_dialog；src src/battle/btl_ai.c:92-129 fd2_enemy_turn_phase_team0 | 修改 | 同上 |
+| 事件 0x11 的內容 | ghidra 0x346C8-0x34711 fd2_chapter_event_handler_11__ch5_orc_flee；src src/field/chevt1.c:774-784 fd2_chapter_event_handler_11__ch5_dialog_with_state | 修改 | 同上 |
 | 事件 0x13 的內容 | ghidra 0x34716-0x347B0 fd2_chapter_event_handler_13__ch5_boss_defeat；ghidra 0x51BDD data_fd2_chapter_event_handler_table | 修改 | 原表沒有列；原文只猜測「可能由戰鬥事件觸發」 |
 
 ## L170-173 3:0a6471dabaf2
@@ -135,7 +135,7 @@ commit：e2bc24fa6
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 卡特那正常遊玩來不及在事件 0x0E、0x0F 之前打倒 | repo program_info/known_bugs.md；data FDFIELD.DAT[12]；data FDFIELD.DAT[14]；infer 沒有實測：亞雷斯到她兩格內要走 32 點，前四回合只走 28 點 | 修改 | 原文沒有寫，補上 |
-| 四個獸人都已經倒下時，第 6、7 頁仍由獸人說話 | repo program_info/known_bugs.md；ghidra 0x346C8-0x34711 fd2_chapter_event_handler_11__ch5_dialog_with_state；ghidra 0x12C6D-0x12CB9 fd2_find_char_by_id_or_template；data FDTXT.DAT[5] | 改成連結 | 原文沒有寫，補上 |
+| 四個獸人都已經倒下時，第 6、7 頁仍由獸人說話 | repo program_info/known_bugs.md；ghidra 0x346C8-0x34711 fd2_chapter_event_handler_11__ch5_orc_flee；ghidra 0x12C6D-0x12CB9 fd2_find_char_by_id_or_template；data FDTXT.DAT[5] | 改成連結 | 原文沒有寫，補上 |
 
 ## L177-530 331:6c80f7b9a914
 

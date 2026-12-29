@@ -281,7 +281,7 @@ enum char_id_range {
 - chend2.c fd2_chapter_23_end（第 417 行）：`if (fd2_find_template_char_by_id(0x12) != 0) {` → `if (fd2_find_template_char_by_id(CHAR_MITTI) != 0) {`
 - chend2.c fd2_chapter_26_end（第 624 行）：`if (pChar->form_id == 0x1F) {` → `if (pChar->form_id == CHAR_WARD) {`
 - chend2.c fd2_chapter_29_end（第 866、867 行）：`.form_id = 0x7E;` → `.form_id = UNIT_SKY_FIEND;`，`.char_id = 0x7E;` → `.char_id = UNIT_SKY_FIEND;`
-- chevt1.c fd2_chapter_event_handler_0d__ch15_dialog_with_state（第 594 行）：`data_fd2_battle_runtime_char_array_ptr[i].ai_param1 = 0;` → `data_fd2_battle_runtime_char_array_ptr[i].ai_param1 = CHAR_SOL;`
+- chevt1.c fd2_chapter_event_handler_0d__ch15_ai_ctrl（第 594 行）：`data_fd2_battle_runtime_char_array_ptr[i].ai_param1 = 0;` → `data_fd2_battle_runtime_char_array_ptr[i].ai_param1 = CHAR_SOL;`
 - chevt1.c fd2_chapter_event_handler_1e__ch9_laiten_defeat（第 1323、1324 行）：`p[0xB].form_id = 6;` → `p[0xB].form_id = CHAR_LAITEN;`，`p[0xB].char_id = 6;` → `p[0xB].char_id = CHAR_LAITEN;`
 - chevt2.c fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger（第 1236 行）：`.char_id != 9) {` → `.char_id != CHAR_YUNI) {`
 

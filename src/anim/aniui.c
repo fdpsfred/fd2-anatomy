@@ -623,8 +623,8 @@ void fd2_animate_shop_transaction_feedback(void)
  *                fd2_place_spawn_group_and_dump_tmp, which places the
  *                current chapter's spawn records of that group. The callers
  *                pass 1 and 2 (fd2_chapter_01_init), 4
- *                (fd2_chapter_event_handler_01__ch1_dialog_with_state) and 5
- *                (fd2_chapter_event_handler_02__ch1_dialog_with_state).
+ *                (fd2_chapter_event_handler_01__ch1_reinforcement) and 5
+ *                (fd2_chapter_event_handler_02__ch1_reinforcement).
  *
  * The work area is copied to a backup buffer before the units are placed, so
  * the backup starts as the scene without them. The new units are the runtime
@@ -775,7 +775,7 @@ void fd2_animate_party_addition_with_appear_effect(uint32 spawn_group)
  * the warp plays its arrival sample and the unit appears there.
  *
  * Callers (chapter 30 event scripts only): fd2_chapter_30_init and
- * fd2_chapter_event_handler_52__ch30_major_cinematic.
+ * fd2_chapter_event_handler_52__ch30_fiend_warp.
  *
  * Args (cdecl, void return):
  *   char_slot -- index into data_fd2_battle_runtime_char_array_ptr of
@@ -811,7 +811,7 @@ void fd2_cinematic_warp_char_to_tile(uint32 char_slot, uint32 tile_x, uint32 til
  * Callers:
  *   fd2_chapter_29_end                                 @ 0x25682, 0x25694, 0x256A6
  *   fd2_chapter_30_init                                @ 0x33EFD
- *   fd2_chapter_event_handler_4c__ch29_major_cinematic @ 0x35DF4, 0x35E06, 0x35E1E
+ *   fd2_chapter_event_handler_4c__ch29_dragon_spawn_cutscene @ 0x35DF4, 0x35E06, 0x35E1E
  * ---------------------------------------------------------------- */
 void fd2_animate_palette_flash_pulse_white(void)
 {

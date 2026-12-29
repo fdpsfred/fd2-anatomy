@@ -1,4 +1,4 @@
-# fd2_chapter_event_handler_57__unref_sentinel
+# fd2_chapter_event_handler_57__unused_event
 
 判斷者：agent
 
@@ -6,7 +6,7 @@
 - 第 1 個堆疊參數（入口 ESP +4，堆疊呼叫、呼叫者清除）：章節事件處理表 0x51B91 統一傳入的事件參數（本函式是表的第 0x57 項 0x51CED），本體與借用的尾段都沒有讀取入口 ESP 以上的任何堆疊位置；呼叫者如 fd2_fire_chapter_turn_events_for_phase 在 0x1A858 推入 0、fd2_process_battle_drop_entries 在 0x1AC19 推入 EDI 後間接呼叫，並以 ADD ESP,4 清除。依據：000360ea, 000360ef, 000360dd, 000360e2, 0001a858, 0001a85a, 0001a861, 0001ac19, 0001ac1a, 0001ac21
 
 ## 手寫組語函式
-- 否：`PUSH 0x4` 後 JMP 進 fd2_chapter_event_handler_55__unref_sentinel 的 `CALL __CHK; RET` 尾段，是編譯器序言加上相同尾段合併的產物，沒有手寫組語的特徵。依據：000360ea, 000360ef, 000360dd, 000360e2
+- 否：`PUSH 0x4` 後 JMP 進 fd2_chapter_event_handler_55__unused_event 的 `CALL __CHK; RET` 尾段，是編譯器序言加上相同尾段合併的產物，沒有手寫組語的特徵。依據：000360ea, 000360ef, 000360dd, 000360e2
 
 ## 時序敏感
 - 否：只做堆疊檢查就返回，沒有迴圈、沒有呼叫其他遊戲函式、沒有存取硬體。依據：000360ea, 000360ef, 000360dd, 000360e2

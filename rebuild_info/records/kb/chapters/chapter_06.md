@@ -32,13 +32,13 @@ commit：bb18ecae1
 | 40 筆紀錄的單位、等級、數量、AI 類別與群組 | data FDFIELD.DAT[16]+0x83-0x492 | 修改 | 原表以 enemy_data 編號列出，沒有出場群組，也漏了紀錄 39 的貝克威 |
 | 單位名稱 | data FDTXT.DAT[0]；repo assets/proper_nouns.md:30-106 | 保留 | |
 | 群組 0 在載入戰場時放 | src src/rsrc/rsrc.c:452 fd2_load_chapter_battle_data；ghidra 0x33155 fd2_chapter_06_init | 修改 | 原寫「含初始佈署與各回合援軍波次」，沒有說哪一批何時出場 |
-| 群組 1、2、3 分別由事件 0x16、事件 0x17 與結尾放 | ghidra 0x34835-0x34837 fd2_chapter_event_handler_16__ch6_char_cond；ghidra 0x34890-0x34892 fd2_chapter_event_handler_17__ch6_captain_defeat；ghidra 0x232AA-0x232AC fd2_chapter_06_end | 修改 | 原文沒有寫 |
+| 群組 1、2、3 分別由事件 0x16、事件 0x17 與結尾放 | ghidra 0x34835-0x34837 fd2_chapter_event_handler_16__ch6_reinforcement；ghidra 0x34890-0x34892 fd2_chapter_event_handler_17__ch6_captain_defeat；ghidra 0x232AA-0x232AC fd2_chapter_06_end | 修改 | 原文沒有寫 |
 
 ## L44-46 3:db290f0797f9
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 紀錄 0 的精英戰士是小隊長，單位 0x08；兩個事件看他是否活著，他倒下觸發另一個 | data FDFIELD.DAT[16]+0x83-0x9C；data FDTXT.DAT[6]；ghidra 0x347E3-0x347EF fd2_chapter_event_handler_15__ch6_char_cond；ghidra 0x34823-0x3482F fd2_chapter_event_handler_16__ch6_char_cond | 修改 | 原文沒有寫 |
+| 紀錄 0 的精英戰士是小隊長，單位 0x08；兩個事件看他是否活著，他倒下觸發另一個 | data FDFIELD.DAT[16]+0x83-0x9C；data FDTXT.DAT[6]；ghidra 0x347E3-0x347EF fd2_chapter_event_handler_15__ch6_dialog；ghidra 0x34823-0x3482F fd2_chapter_event_handler_16__ch6_reinforcement | 修改 | 原文沒有寫 |
 | 紀錄 38 是史恩，演完就離場，不會交戰 | data FDFIELD.DAT[16]+0x45F-0x478；ghidra 0x34890-0x348EF fd2_chapter_event_handler_17__ch6_captain_defeat；data FDTXT.DAT[6]+0x670-0x721 | 修改 | 原把「士兵 LV5 ×1」與一般敵人並列 |
 | 四名傭兵是瑪琳的護衛，其中一人是艾迪．沙林斯 | data FDTXT.DAT[6]+0x10-0x40D；repo rebuild_info/records/dialog_speakers/entry_06.tsv；data FDFIELD.DAT[16]+0x2A5-0x30C | 修改 | 原只寫「友軍 NPC」 |
 | 對白以 0x46 指定，顯示第一個活著的傭兵，開場時是單位 0x1D | ghidra 0x12C89-0x12CAC fd2_find_char_by_id_or_template；data FDFIELD.DAT[16]+0x2A5 | 修改 | 原文沒有寫；我方 8 格加上紀錄 21，等於 0x1D |
@@ -70,7 +70,7 @@ commit：400e9ba2f
 | 勝敗條件只用一般判定 | ghidra 0x51B2D data_fd2_chapter_post_action_handler_table；ghidra 0x205B4 fd2_check_battle_end_default_handler；repo program_info/field.md | 改成連結 | 原只寫「失敗條件：索爾死亡」，在三處重複 |
 | 開場的敵人不主動靠近，只在攻擊得到對手時行動 | data FDFIELD.DAT[16]+0x83-0x2A4；src src/battle/btl_ai.c:699-703 | 修改 | 原文把這些敵人寫成 aggressive_physical |
 | 小隊長倒下後其餘敵人主動進攻 | ghidra 0x3484E-0x34854 fd2_chapter_event_handler_17__ch6_captain_defeat；ghidra 0x341C8-0x341D0 fd2_set_combat_aux_block_byte_d_low4_for_char_range | 修改 | 原文沒有寫 |
-| 第 15 回合我方行動前打倒他，援軍就不出現，也拿不到短劍 | data FDFIELD.DAT[16]+0x9-0xB；ghidra 0x34823-0x34837 fd2_chapter_event_handler_16__ch6_char_cond | 修改 | 原文沒有寫援軍的條件 |
+| 第 15 回合我方行動前打倒他，援軍就不出現，也拿不到短劍 | data FDFIELD.DAT[16]+0x9-0xB；ghidra 0x34823-0x34837 fd2_chapter_event_handler_16__ch6_reinforcement | 修改 | 原文沒有寫援軍的條件 |
 | 小隊長死於中毒時事件 0x17 不執行 | ghidra 0x1B6ED-0x1B6F1 fd2_collect_pending_death_drops；repo program_info/known_bugs.md | 改成連結 | 原文沒有寫 |
 | 貝克威有時不會走進場 | ghidra 0x62BE5-0x62BE9；ghidra 0x232C0-0x232C2 fd2_chapter_06_end；repo program_info/known_bugs.md | 改成連結 | 原文沒有寫 |
 | 傭兵打倒敵人時掉落消失，攻擊可能讓敵人升級 | ghidra 0x1AC7B-0x1AC82 fd2_process_battle_drop_entries；ghidra 0x10FDD fd2_init_runtime_char_for_battle；repo program_info/known_bugs.md | 改成連結 | 原文沒有寫 |
@@ -110,7 +110,7 @@ commit：400e9ba2f
 | --- | --- | --- | --- |
 | 第 6 筆共 8 頁 | data FDTXT.DAT[6]+0x0-0xF | 保留 | |
 | 第 0、6 頁由開場與結尾顯示；頁碼在 0x33464 與 0x232E1 傳入 | ghidra 0x33164 fd2_chapter_06_init；ghidra 0x33464-0x33466 fd2_chapter_12_init；ghidra 0x232E1-0x232E3 fd2_chapter_06_end | 修改 | 原表沒有寫位置 |
-| 第 1～5 頁由四個事件顯示，各自的條件與傳入頁碼的位置 | ghidra 0x347D2-0x347D4 fd2_chapter_event_handler_14__ch6_dialog；ghidra 0x347EF-0x347F1, 0x34808 fd2_chapter_event_handler_15__ch6_char_cond；ghidra 0x3482F-0x3483F fd2_chapter_event_handler_16__ch6_char_cond；ghidra 0x34873, 0x34883-0x3488A, 0x348C7 fd2_chapter_event_handler_17__ch6_captain_defeat；ghidra 0x3491D fd2_show_dialog_page_3 | 修改 | 原表只列第 0、6 頁 |
+| 第 1～5 頁由四個事件顯示，各自的條件與傳入頁碼的位置 | ghidra 0x347D2-0x347D4 fd2_chapter_event_handler_14__ch6_dialog；ghidra 0x347EF-0x347F1, 0x34808 fd2_chapter_event_handler_15__ch6_dialog；ghidra 0x3482F-0x3483F fd2_chapter_event_handler_16__ch6_reinforcement；ghidra 0x34873, 0x34883-0x3488A, 0x348C7 fd2_chapter_event_handler_17__ch6_captain_defeat；ghidra 0x3491D fd2_show_dialog_page_3 | 修改 | 原表只列第 0、6 頁 |
 | 第 7 頁沒有任何地方顯示 | data FDFIELD.DAT[16]+0x3-0x492；ghidra 0x33164 fd2_chapter_06_init；ghidra 0x232E1 fd2_chapter_06_end；ghidra 0x3484E-0x348F7 fd2_chapter_event_handler_17__ch6_captain_defeat；repo cut_content/story.md | 改成連結 | 原文沒有寫；本章的出場紀錄沒有對話類的掉落，開場、結尾與四個事件都不顯示它 |
 
 ## L135-143 8:86c72b3a3a35
@@ -122,8 +122,8 @@ commit：6f5b37f99
 | 三個回合事件、一個擊倒事件，沒有踩格事件，寶物不是事件 | data FDFIELD.DAT[16]+0x3-0x82；data FDFIELD.DAT[16]+0x99-0x9B | 修改 | 原漏了擊倒小隊長的事件 0x17 |
 | 回合 5、10、15，都在我方行動前 | data FDFIELD.DAT[16]+0x3-0xB | 保留 | |
 | 編號與函式的對應 | ghidra 0x51BE1-0x51BF0 data_fd2_chapter_event_handler_table；src src/table/btltab.c:96-99 data_fd2_chapter_event_handler_table | 修改 | 原表只寫位址，沒有函式名稱與 0x17 |
-| 事件 0x14 只顯示第 1 頁，小隊長已經倒下也照樣說話 | repo program_info/known_bugs.md；ghidra 0x347BB-0x347D4 fd2_chapter_event_handler_14__ch6_dialog；ghidra 0x3452F fd2_chapter_event_handler_09__ch3_char_cond；data FDTXT.DAT[6]+0x40E-0x4BD | 改成連結 | 原寫 dialog_only，沒有說明內容；第 1 頁由單位 0x08 說話，成因寫在正本 |
-| 事件 0x15、0x16 只在小隊長活著時執行 | ghidra 0x347E3-0x34818 fd2_chapter_event_handler_15__ch6_char_cond；ghidra 0x34823-0x3483F fd2_chapter_event_handler_16__ch6_char_cond；ghidra 0x3455B-0x34561 fd2_check_char_is_dead | 修改 | 原只寫 char_conditional |
+| 事件 0x14 只顯示第 1 頁，小隊長已經倒下也照樣說話 | repo program_info/known_bugs.md；ghidra 0x347BB-0x347D4 fd2_chapter_event_handler_14__ch6_dialog；ghidra 0x3452F fd2_chapter_event_handler_09__ch3_reinforcement；data FDTXT.DAT[6]+0x40E-0x4BD | 改成連結 | 原寫 dialog_only，沒有說明內容；第 1 頁由單位 0x08 說話，成因寫在正本 |
+| 事件 0x15、0x16 只在小隊長活著時執行 | ghidra 0x347E3-0x34818 fd2_chapter_event_handler_15__ch6_dialog；ghidra 0x34823-0x3483F fd2_chapter_event_handler_16__ch6_reinforcement；ghidra 0x3455B-0x34561 fd2_check_char_is_dead | 修改 | 原只寫 char_conditional |
 | 群組 1 從 (11,23) 附近的空格出場，是我方開場的一帶 | data FDFIELD.DAT[17]+0x98-0xE5；data FDFIELD.DAT[17]+0xF2-0x121；ghidra 0x10CB7-0x10D4C fd2_init_runtime_char_for_battle | 修改 | 原文沒有寫 |
 | 觸發的機制 | repo program_info/field.md | 改成連結 | 原在這一節解釋各欄位 |
 

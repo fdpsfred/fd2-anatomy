@@ -1,4 +1,4 @@
-# fd2_chapter_event_handler_3e__ch27_dyn_turn_event
+# fd2_chapter_event_handler_3e__ch27_arm_turn_event
 
 判斷者：agent
 

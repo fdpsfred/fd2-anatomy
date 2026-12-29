@@ -81,7 +81,7 @@ commit：941e4d48b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 沒有堆疊探測的遊戲函式 91 個，68 個手寫組語，其餘 23 個是 15 個結尾片段與 8 個相同本體 | run Ghidra 逐函式檢查開頭是不是 `PUSH n`／`CALL __CHK`：632 個遊戲函式中 91 個不是；repo tools/compiler_id/data/no_probe.tsv；ghidra 0x335A0 fd2_chapter_16_init；ghidra 0x33674 fd2_chapter_19_20_21_init_shared；ghidra 0x34C6C fd2_chapter_event_handler_22__ch10_boss_defeat；ghidra 0x34D68 fd2_chapter_event_handler_05__ch13_thunk；ghidra 0x360E3 fd2_chapter_event_handler_56__unref_sentinel；ghidra 0x360EA fd2_chapter_event_handler_57__unref_sentinel；ghidra 0x360F1 fd2_chapter_event_handler_58__unref_sentinel；ghidra 0x360F8 fd2_chapter_event_handler_59__unref_sentinel | 修改 | 原寫「FD2 函式必有」，後來把 23 個都說成合併結尾的片段；其中 8 個是 `PUSH n` 加 `JMP` 到內容相同的函式的 `CALL __CHK` |
+| 沒有堆疊探測的遊戲函式 91 個，68 個手寫組語，其餘 23 個是 15 個結尾片段與 8 個相同本體 | run Ghidra 逐函式檢查開頭是不是 `PUSH n`／`CALL __CHK`：632 個遊戲函式中 91 個不是；repo tools/compiler_id/data/no_probe.tsv；ghidra 0x335A0 fd2_chapter_16_init；ghidra 0x33674 fd2_chapter_19_20_21_init_shared；ghidra 0x34C6C fd2_chapter_event_handler_22__ch10_boss_defeat；ghidra 0x34D68 fd2_chapter_event_handler_05__ch13_reinforcement；ghidra 0x360E3 fd2_chapter_event_handler_56__unused_event；ghidra 0x360EA fd2_chapter_event_handler_57__unused_event；ghidra 0x360F1 fd2_chapter_event_handler_58__unused_event；ghidra 0x360F8 fd2_chapter_event_handler_59__unused_event | 修改 | 原寫「FD2 函式必有」，後來把 23 個都說成合併結尾的片段；其中 8 個是 `PUSH n` 加 `JMP` 到內容相同的函式的 `CALL __CHK` |
 | 兩段位址 | ghidra 0x36AE7 fd2_ani_decoder_chunk_palette_fill_byte；ghidra 0x36C9E fd2_ani_decoder_decode_frame_bytes；ghidra 0x4DB84 fd2_get_password_answer_entry；ghidra 0x4EB90 fd2_blit_buffer_with_per_row_offset | 保留 |  |
 | 判定的依據 | repo rebuild_info/original_compiler.md:338-370 | 保留 |  |
 
@@ -211,7 +211,7 @@ commit：941e4d48b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 共用結尾的例子 | ghidra 0x10B3E fd2_load_chapter_battle_data；ghidra 0x10B43-0x10B4D fd2_noop_stub_b43；ghidra 0x35316 fd2_chapter_event_handler_34__ch23_spawn_cutscene；ghidra 0x353C9 fd2_chapter_event_handler_36__ch24_cinematic；ghidra 0x353CC-0x353D9 fd2_delay_400ms；repo tools/compiler_id/data/no_probe.tsv | 修改 | 原來把 handler 34、36 歸在「只有開頭」；它們先做完自己的事才落入最後一次呼叫。原引用的兩句 src/ 註解已不存在，刪去；free 結尾的例子改成 0x10B43 |
+| 共用結尾的例子 | ghidra 0x10B3E fd2_load_chapter_battle_data；ghidra 0x10B43-0x10B4D fd2_noop_stub_b43；ghidra 0x35316 fd2_chapter_event_handler_34__ch23_spawn_cutscene；ghidra 0x353C9 fd2_chapter_event_handler_36__ch24_reinforcement；ghidra 0x353CC-0x353D9 fd2_delay_400ms；repo tools/compiler_id/data/no_probe.tsv | 修改 | 原來把 handler 34、36 歸在「只有開頭」；它們先做完自己的事才落入最後一次呼叫。原引用的兩句 src/ 註解已不存在，刪去；free 結尾的例子改成 0x10B43 |
 | src/ 在每個函式結尾寫出相同效果 | src src/field/chevt2.c:335-349 fd2_chapter_event_handler_36__ch24_cinematic；src src/field/chevt2.c:219-230 fd2_chapter_event_handler_34__ch23_spawn_cutscene | 保留 |  |
 
 ## L262-265 4:44510cd71978
@@ -224,7 +224,7 @@ commit：941e4d48b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 只有開頭的三個入口 | ghidra 0x205B4-0x205B9 fd2_check_battle_end_default_handler；ghidra 0x348FC-0x34901 fd2_chapter_event_handler_18__ch7_captain_defeat；ghidra 0x34BE2 fd2_chapter_event_handler_20__ch10_dialog；ghidra 0x34BE7 fd2_spawn_group_1_and_show_dialog_page_1 | 修改 | 原列四個章節事件 handler（其中一個名稱已不存在）；34、36 不屬於這一種，並補上漏掉的 `fd2_check_battle_end_default_handler` |
+| 只有開頭的三個入口 | ghidra 0x205B4-0x205B9 fd2_check_battle_end_default_handler；ghidra 0x348FC-0x34901 fd2_chapter_event_handler_18__ch7_captain_defeat；ghidra 0x34BE2 fd2_chapter_event_handler_20__ch10_ally_spawn；ghidra 0x34BE7 fd2_spawn_group_1_and_show_dialog_page_1 | 修改 | 原列四個章節事件 handler（其中一個名稱已不存在）；34、36 不屬於這一種，並補上漏掉的 `fd2_check_battle_end_default_handler` |
 | src/ 的寫法 | src src/battle/btl_turn.c:400-403 fd2_check_battle_end_default_handler；src src/field/chevt1.c:1043-1049 fd2_chapter_event_handler_18__ch7_captain_defeat；src src/field/chevt1.c:1393-1400 fd2_chapter_event_handler_20__ch10_dialog | 保留 |  |
 
 ## L281-282 2:54ea8b83178a

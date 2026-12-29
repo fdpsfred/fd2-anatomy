@@ -25,7 +25,7 @@ commit：8fa9f9fec
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 第 73 筆，共 70 筆出場紀錄 | data FDFIELD.DAT[73]+0x02；data FDFIELD.DAT[73]+0x83-0x79E | 修改 | 原稱「55 個會生成的 spawn 記錄」 |
-| 群組 0 載入時放置，群組 1 由事件 0x38 放置，群組 2 由結尾函式放置 | src src/rsrc/rsrc.c:335-453 fd2_load_chapter_battle_data；ghidra 0x3549D-0x3549F fd2_chapter_event_handler_38__ch25_dialog_with_state；ghidra 0x24E2F-0x24E31 fd2_chapter_25_end；data FDFIELD.DAT[73]+0x83-0x618 | 修改 | 原沒有分群組，並稱有「各回合援軍波次」；援軍只有第 6 回合的一批 |
+| 群組 0 載入時放置，群組 1 由事件 0x38 放置，群組 2 由結尾函式放置 | src src/rsrc/rsrc.c:335-453 fd2_load_chapter_battle_data；ghidra 0x3549D-0x3549F fd2_chapter_event_handler_38__ch25_reinforcement；ghidra 0x24E2F-0x24E31 fd2_chapter_25_end；data FDFIELD.DAT[73]+0x83-0x618 | 修改 | 原沒有分群組，並稱有「各回合援軍波次」；援軍只有第 6 回合的一批 |
 | 亞齊梅吉列為敵方，只在戰後出來說話 | data FDFIELD.DAT[73]+0x5FF-0x618；ghidra 0x24E31 fd2_chapter_25_end | 修改 | 原把他列在敵人表中，讀起來像戰鬥中的敵人 |
 | 紀錄 55～69 是盜賊，群組 0xFF，不會出場 | data FDFIELD.DAT[73]+0x619-0x79E；src src/rsrc/rsrc.c:482-523 fd2_place_spawn_group_and_dump_tmp | 修改 | 原稱「race_id 0xFF 保留記錄」；0xFF 是 +0x15 的出場群組 |
 | 只是填滿名單的空位 | repo cut_content/_index.md | 改成連結 | 正本是排除清單的 C023 |
@@ -85,17 +85,17 @@ commit：6f5b37f99
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 火龍站在 (10,0)，不移動也不主動攻擊 | data FDFIELD.DAT[73]+0x9D-0xB6；data FDFIELD.DAT[74]+0x08-0x0D；src src/battle/btl_ai.c:653-806 fd2_enemy_turn_action_dispatcher | 修改 | 原文沒有寫；AI 類別 8 直接返回 |
-| 索爾在 (10,1) 完成行動才觸發，只限索爾 | data FDFIELD.DAT[73]+0x33-0x34；data FDFIELD.DAT[72]+0x90-0x93；ghidra 0x13A74-0x13A95 fd2_check_tile_event_post_action；ghidra 0x18B01-0x18B0C fd2_player_action_menu_loop；ghidra 0x353F3-0x353F8 fd2_chapter_event_handler_37__ch25_first_time | 修改 | 原稱「領主首次踩上 gated tile」就觸發；觸發方式是 1，要在格子上完成行動 |
+| 索爾在 (10,1) 完成行動才觸發，只限索爾 | data FDFIELD.DAT[73]+0x33-0x34；data FDFIELD.DAT[72]+0x90-0x93；ghidra 0x13A74-0x13A95 fd2_check_tile_event_post_action；ghidra 0x18B01-0x18B0C fd2_player_action_menu_loop；ghidra 0x353F3-0x353F8 fd2_chapter_event_handler_37__ch25_flame_dragon_sword_drop | 修改 | 原稱「領主首次踩上 gated tile」就觸發；觸發方式是 1，要在格子上完成行動 |
 | (10,1) 四周索爾都走不進去，要靠傳送 | data FDFIELD.DAT[72]；data FDSHAP.DAT[49]；ghidra 0x61646-0x61889；ghidra 0x116A2-0x11709 fd2_wait_for_action_target_input；run 自寫腳本查出 (10,1) 是地形類別 0，(9,1) 與 (10,2) 是 1，(10,0) 與 (11,1) 是 5 | 修改 | 原文沒有寫 |
 | 誰能傳送 | repo assets/spells.md；repo assets/characters.md；repo assets/items.md | 改成連結 | 原文沒有寫 |
-| 火龍攻擊索爾一次、索爾反擊，火龍倒下才得到炎龍劍，否則可以再觸發 | ghidra 0x35403-0x35470 fd2_chapter_event_handler_37__ch25_first_time；ghidra 0x5274B；src src/anim/anicine.c:354-590 fd2_play_full_combat_cinematic | 修改 | 原稱「觸發對 char 0x11 的 scripted 戰鬥」，沒有寫攻擊的一方是火龍，也沒有寫獎勵與可以重複 |
-| 沒有經驗值 | ghidra 0x35478 fd2_chapter_event_handler_37__ch25_first_time | 修改 | 原文沒有寫 |
+| 火龍攻擊索爾一次、索爾反擊，火龍倒下才得到炎龍劍，否則可以再觸發 | ghidra 0x35403-0x35470 fd2_chapter_event_handler_37__ch25_flame_dragon_sword_drop；ghidra 0x5274B；src src/anim/anicine.c:354-590 fd2_play_full_combat_cinematic | 修改 | 原稱「觸發對 char 0x11 的 scripted 戰鬥」，沒有寫攻擊的一方是火龍，也沒有寫獎勵與可以重複 |
+| 沒有經驗值 | ghidra 0x35478 fd2_chapter_event_handler_37__ch25_flame_dragon_sword_drop | 修改 | 原文沒有寫 |
 | 火龍的 HP、AP、DP | ghidra 0x61C61-0x61C6A；data FDFIELD.DAT[73]+0x9D-0xB6；repo assets/items.md | 修改 | 原文沒有寫。係數 80、20、10 乘以等級 16，再加火燄的 AP 350 與龍鱗的 DP 260 |
-| 火龍已被敵人打倒時仍會說話並攻擊，然後索爾得到炎龍劍 | repo program_info/known_bugs.md；ghidra 0x353F3-0x3544E fd2_chapter_event_handler_37__ch25_first_time；src src/field/chevt2.c:383-402 fd2_chapter_event_handler_37__ch25_first_time | 改成連結 | 原文沒有寫；攻擊之前沒有檢查火龍是否倒下，成因寫在正本 |
-| 道具欄已滿時選擇不丟，炎龍劍就沒有了 | src src/battle/btl_turn.c:891-1016 fd2_process_battle_drop_entries；ghidra 0x35455-0x35470 fd2_chapter_event_handler_37__ch25_first_time | 修改 | 原文沒有寫；事件在交出道具之前就標記為用過 |
+| 火龍已被敵人打倒時仍會說話並攻擊，然後索爾得到炎龍劍 | repo program_info/known_bugs.md；ghidra 0x353F3-0x3544E fd2_chapter_event_handler_37__ch25_flame_dragon_sword_drop；src src/field/chevt2.c:383-402 fd2_chapter_event_handler_37__ch25_first_time | 改成連結 | 原文沒有寫；攻擊之前沒有檢查火龍是否倒下，成因寫在正本 |
+| 道具欄已滿時選擇不丟，炎龍劍就沒有了 | src src/battle/btl_turn.c:891-1016 fd2_process_battle_drop_entries；ghidra 0x35455-0x35470 fd2_chapter_event_handler_37__ch25_flame_dragon_sword_drop | 修改 | 原文沒有寫；事件在交出道具之前就標記為用過 |
 | 當回合最後一個能行動的單位觸發的事件會遺失 | repo program_info/known_bugs.md | 改成連結 | 原文沒有寫 |
 | 寶物 0 的短劍正常遊玩拿不到 | data FDFIELD.DAT[73]+0x53-0x55；data FDFIELD.DAT[72]+0x2C-0x2F；data FDSHAP.DAT[49]+0xC0-0xC3；ghidra 0x61646-0x61889；ghidra 0x11706-0x11709 fd2_wait_for_action_target_input | 修改 | 原文沒有寫。地形類別 5，每個職業的花費都是 20，傳送也不能選花費 20 的格子 |
-| 標記為已取走之後換成劍已經拔走的圖 | ghidra 0x12263-0x122D0 fd2_tick_tile_event_animations；ghidra 0x35455-0x35458 fd2_chapter_event_handler_37__ch25_first_time；data FDSHAP.DAT[48] | 修改 | 原文沒有寫 |
+| 標記為已取走之後換成劍已經拔走的圖 | ghidra 0x12263-0x122D0 fd2_tick_tile_event_animations；ghidra 0x35455-0x35458 fd2_chapter_event_handler_37__ch25_flame_dragon_sword_drop；data FDSHAP.DAT[48] | 修改 | 原文沒有寫 |
 
 ## L133-139 6:10ba8bda5ce1
 
@@ -131,7 +131,7 @@ commit：803f4e096
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 第 25 筆，共 8 頁 | data FDTXT.DAT[25]+0x00-0x0F | 保留 |  |
-| 第 0、5 頁由事件顯示 | ghidra 0x3541F-0x35427 fd2_chapter_event_handler_37__ch25_first_time；ghidra 0x354C8-0x354D0 fd2_chapter_event_handler_38__ch25_dialog_with_state | 修改 | 原表漏列，只寫在導言 |
+| 第 0、5 頁由事件顯示 | ghidra 0x3541F-0x35427 fd2_chapter_event_handler_37__ch25_flame_dragon_sword_drop；ghidra 0x354C8-0x354D0 fd2_chapter_event_handler_38__ch25_reinforcement | 修改 | 原表漏列，只寫在導言 |
 | 第 1、2、6、7 頁由開場與結尾函式顯示 | ghidra 0x339BC-0x339C4, 0x33A8F-0x33A97 fd2_chapter_25_init；ghidra 0x24E13-0x24E1B, 0x24E5A-0x24E62 fd2_chapter_25_end | 保留 |  |
 | 第 3、4 頁是聖寇拉斯與火魔神的掉落物，死於中毒時不顯示 | data FDFIELD.DAT[73]+0x99-0x9B；data FDFIELD.DAT[73]+0x52B-0x52D；ghidra 0x1AC26-0x1AC49 fd2_process_battle_drop_entries；ghidra 0x1A941 fd2_tick_status_effects_and_show_messages | 修改 | 原稱「不由任何 ch25 handler 或 post-action 引用」，沒有寫出顯示的途徑 |
 
@@ -143,8 +143,8 @@ commit：e2bc24fa6
 | --- | --- | --- | --- |
 | 一個回合事件與一個踩格事件，寶物與掉落物都不觸發事件 | data FDFIELD.DAT[73]+0x03-0x82；data FDFIELD.DAT[73]+0x83-0x618；run 自寫腳本解出三張表與掉落物，種類只有 0、1、3 | 修改 | 原只列回合事件，漏列踩格事件 0x37 |
 | 觸發的方式 | repo program_info/field.md | 改成連結 | 原以 end_of_player_turn 稱呼觸發時機 |
-| 事件 0x37 的內容 | data FDFIELD.DAT[73]+0x33-0x34；ghidra 0x353F3-0x35478 fd2_chapter_event_handler_37__ch25_first_time；ghidra 0x51C6D data_fd2_chapter_event_handler_table | 修改 | 原稱第 0 頁是「火魔神被打擾的睡眠對白」；說話的是火龍，單位 0x11 |
-| 事件 0x38 的時機與內容 | data FDFIELD.DAT[73]+0x03-0x05；ghidra 0x35491-0x354D8 fd2_chapter_event_handler_38__ch25_dialog_with_state；ghidra 0x63160-0x63172；ghidra 0x1A4C5-0x1A4C7 fd2_run_full_turn_cycle | 修改 | 原只稱「對話事件」；它還放置 8 名龍人並播放走位 |
+| 事件 0x37 的內容 | data FDFIELD.DAT[73]+0x33-0x34；ghidra 0x353F3-0x35478 fd2_chapter_event_handler_37__ch25_flame_dragon_sword_drop；ghidra 0x51C6D data_fd2_chapter_event_handler_table | 修改 | 原稱第 0 頁是「火魔神被打擾的睡眠對白」；說話的是火龍，單位 0x11 |
+| 事件 0x38 的時機與內容 | data FDFIELD.DAT[73]+0x03-0x05；ghidra 0x35491-0x354D8 fd2_chapter_event_handler_38__ch25_reinforcement；ghidra 0x63160-0x63172；ghidra 0x1A4C5-0x1A4C7 fd2_run_full_turn_cycle | 修改 | 原只稱「對話事件」；它還放置 8 名龍人並播放走位 |
 | 龍人停下的格子有人時會疊在同一格 | repo program_info/known_bugs.md；ghidra 0x10CB7-0x10D4C fd2_init_runtime_char_for_battle；ghidra 0x13930-0x13988 fd2_cutscene_event_trigger；ghidra 0x63160-0x63172；data FDFIELD.DAT[74]+0x116-0x145 | 改成連結 | 原把成因與停下的八格都寫在這裡，正本已經有，只留現象與連結 |
 | (14,47) 是第 9 名隊員的出場位置 | data FDFIELD.DAT[74]+0x1D6-0x1DB；data FDFIELD.DAT[73] | 修改 | 原文沒有寫，補上 |
 
@@ -163,7 +163,7 @@ commit：e2bc24fa6
 | 勝敗判定函式的列與「Post-action handler」一節 | repo program_info/field.md | 刪除 | 正本是 field.md，特殊機制已有一句與連結 |
 | 「char_id 初始化序列」「Cutscene events」與「DAT resources loaded」三節 | ghidra 0x33974-0x33AA9 fd2_chapter_25_init；ghidra 0x24DFC-0x24E7B fd2_chapter_25_end | 刪除 | 內容已寫在開場與結尾函式的步驟裡 |
 | 「Save-split 加入」一項 | ghidra 0x24E6C-0x24E7B fd2_chapter_25_end | 刪除 | 結論錯誤，正確的說法已寫在「加入角色」 |
-| 「Turn 6 dialog event」與「Init 從 page 1 開始」兩項 | ghidra 0x35427 fd2_chapter_event_handler_37__ch25_first_time | 刪除 | 與「事件」和「對話頁的來源」重複 |
+| 「Turn 6 dialog event」與「Init 從 page 1 開始」兩項 | ghidra 0x35427 fd2_chapter_event_handler_37__ch25_flame_dragon_sword_drop | 刪除 | 與「事件」和「對話頁的來源」重複 |
 | 戰場設定的大小、我方欄位數與空的回合事件 | repo resource_info/fdfield.md | 刪除 | 格式與各章項數的正本是 fdfield.md |
 | 對話一節的導言，含「亞奇梅吉」是名稱變體的說明 | repo assets/names.md | 刪除 | 頁的來源與上面的表重複；名稱變體的正本是 names.md |
 

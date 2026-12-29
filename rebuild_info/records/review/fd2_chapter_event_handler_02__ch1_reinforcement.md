@@ -1,4 +1,4 @@
-# fd2_chapter_event_handler_02__ch1_dialog_with_state
+# fd2_chapter_event_handler_02__ch1_reinforcement
 
 判斷者：agent
 
@@ -11,4 +11,4 @@
 | 00034343-0003434a | src/field/chevt1.c:284 | 行為相同 | `PUSH 1`（不推進調色盤循環動畫的旗標），`CALL fd2_composite_battle_frame`（0x11CAC），`ADD ESP,4` 清除；回傳值不使用 |
 | 0003434d-00034354 | src/field/chevt1.c:285 | 行為相同 | `PUSH 4`（過場事件編號 4），`CALL fd2_cutscene_event_trigger`（0x1366A），`ADD ESP,4` 清除；回傳值不使用 |
 | 00034357-00034357 | src/field/chevt1.c:286 | 行為相同 | 無參數 `CALL fd2_clear_all_chars_facing`（0x134E4），回傳值不使用 |
-| 0003435c-00034375 | src/field/chevt1.c:287-288 | 行為相同 | 由右到左推入 blink_flag 1、`DIALOG_LINE_HEIGHT`（0x13）、`DIALOG_TEXT_BG_COLOR`（0x4A）、`DIALOG_TEXT_SHADOW_COLOR`（0x4C）、`DIALOG_TEXT_FILL_COLOR`（0xCD）、`SCREEN_PITCH`（0x140）、`SCREEN_BASE`（0xA0000）、段落編號 5，0x34375 `JMP 0x3430D` 進 fd2_chapter_event_handler_01__ch1_dialog_with_state 的共用尾段：`PUSH dword ptr [0x53A79]`（`data_fd2_current_chapter_text_ptr`，第 1 個參數）、`CALL fd2_display_dialog_scene`（0x15F84）、`ADD ESP,0x24` 清除 9 個參數、`POP EBX`、`RET`。參數順序與值、呼叫後的堆疊與 EBX 還原都與 src/ 的整段呼叫相同；回傳值不使用，src/ 宣告為 void |
+| 0003435c-00034375 | src/field/chevt1.c:287-288 | 行為相同 | 由右到左推入 blink_flag 1、`DIALOG_LINE_HEIGHT`（0x13）、`DIALOG_TEXT_BG_COLOR`（0x4A）、`DIALOG_TEXT_SHADOW_COLOR`（0x4C）、`DIALOG_TEXT_FILL_COLOR`（0xCD）、`SCREEN_PITCH`（0x140）、`SCREEN_BASE`（0xA0000）、段落編號 5，0x34375 `JMP 0x3430D` 進 fd2_chapter_event_handler_01__ch1_reinforcement 的共用尾段：`PUSH dword ptr [0x53A79]`（`data_fd2_current_chapter_text_ptr`，第 1 個參數）、`CALL fd2_display_dialog_scene`（0x15F84）、`ADD ESP,0x24` 清除 9 個參數、`POP EBX`、`RET`。參數順序與值、呼叫後的堆疊與 EBX 還原都與 src/ 的整段呼叫相同；回傳值不使用，src/ 宣告為 void |

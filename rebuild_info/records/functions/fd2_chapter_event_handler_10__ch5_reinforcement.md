@@ -1,4 +1,4 @@
-# fd2_chapter_event_handler_10__ch5_dialog
+# fd2_chapter_event_handler_10__ch5_reinforcement
 
 判斷者：agent
 
@@ -6,7 +6,7 @@
 - 第 1 個堆疊參數（入口 ESP +4，事件處理表 0x51B91 第 0x10 項（0x51BD1）的統一單參數 cdecl 呼叫）：事件參數，本函式與它跳入的共用尾段都沒有讀取。依據：00034696-000346c3, 0003452f-0003453d
 
 ## 手寫組語函式
-- 否：入口是 `PUSH 0x28` 加 `CALL __CHK` 的編譯器序言，推入 8 個參數後 JMP 到 fd2_chapter_event_handler_09__ch3_char_cond 共用的呼叫尾段（推第 1 個參數、CALL fd2_display_dialog_scene、`ADD ESP,0x24`、RET），是編譯器的尾段合併。依據：00034696, 0003469b, 000346c3, 0003452f, 00034535, 0003453a, 0003453d
+- 否：入口是 `PUSH 0x28` 加 `CALL __CHK` 的編譯器序言，推入 8 個參數後 JMP 到 fd2_chapter_event_handler_09__ch3_reinforcement 共用的呼叫尾段（推第 1 個參數、CALL fd2_display_dialog_scene、`ADD ESP,0x24`、RET），是編譯器的尾段合併。依據：00034696, 0003469b, 000346c3, 0003452f, 00034535, 0003453a, 0003453d
 
 ## 時序敏感
 - 否：本身只是直線呼叫兩個函式，沒有迴圈或硬體存取；逐字輸出的節奏在 fd2_display_dialog_scene 內。依據：000346a0-000346c3

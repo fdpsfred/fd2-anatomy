@@ -1,4 +1,4 @@
-# fd2_chapter_event_handler_36__ch24_cinematic
+# fd2_chapter_event_handler_36__ch24_reinforcement
 
 判斷者：agent
 
@@ -12,4 +12,4 @@
 | 0003539a-000353a4 | src/field/chevt2.c:363 | 行為相同 | `PUSH 0x190`、`CALL 0x375B2`（`delay`）、`ADD ESP,0x4`，等待 400 毫秒 |
 | 000353a7-000353b0 | src/field/chevt2.c:364 | 行為相同 | `PUSH 0x18`、`PUSH 0x1A` 後 `CALL 0x135DD`，目標 X 0x1A、目標 Y 0x18，與 `fd2_pan_cursor_and_window(0x1A, 0x18)` 相同；`ADD ESP,0x8` 清除 |
 | 000353b3-000353bd | src/field/chevt2.c:365 | 行為相同 | `PUSH 0x190`、`CALL 0x375B2`（`delay`）、`ADD ESP,0x4`，等待 400 毫秒 |
-| 000353c0-000353c9 | src/field/chevt2.c:366-368 | 行為相同 | `PUSH 2`、`PUSH 0x1A` 後 0x353C4 `CALL 0x135DD`，目標 X 0x1A、目標 Y 2，與 `fd2_pan_cursor_and_window(0x1A, 2)` 相同；0x353C9 `ADD ESP,0x8` 清除後沒有 RET，直接落入 0x353CC 的 fd2_delay_400ms 本體（`PUSH 0x190`、`CALL delay`、`ADD ESP,0x4`、不帶清除量的 `RET`），所以第四次等待 400 毫秒並返回本函式的呼叫者，堆疊與 src/ 的 `delay(400)` 後返回相同；EAX 不是回傳值。fd2_chapter_event_handler_39__ch26_cinematic 以 JMP 進入 0x353C4，不影響本函式的行為 |
+| 000353c0-000353c9 | src/field/chevt2.c:366-368 | 行為相同 | `PUSH 2`、`PUSH 0x1A` 後 0x353C4 `CALL 0x135DD`，目標 X 0x1A、目標 Y 2，與 `fd2_pan_cursor_and_window(0x1A, 2)` 相同；0x353C9 `ADD ESP,0x8` 清除後沒有 RET，直接落入 0x353CC 的 fd2_delay_400ms 本體（`PUSH 0x190`、`CALL delay`、`ADD ESP,0x4`、不帶清除量的 `RET`），所以第四次等待 400 毫秒並返回本函式的呼叫者，堆疊與 src/ 的 `delay(400)` 後返回相同；EAX 不是回傳值。fd2_chapter_event_handler_39__ch26_reinforcement 以 JMP 進入 0x353C4，不影響本函式的行為 |

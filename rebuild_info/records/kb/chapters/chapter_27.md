@@ -24,7 +24,7 @@ commit：2fa3e8dde
 | 第 79 筆，共 80 筆，全部是敵人且都有機會出場 | data FDFIELD.DAT[79]+0x02；data FDFIELD.DAT[79]+0x83-0x8A2；run 自寫腳本逐筆解出 80 筆，出場群組只有 0～5，沒有 0xFF | 保留 |  |
 | 群組 0 載入時放置，47 名 | src src/rsrc/rsrc.c:335-453 fd2_load_chapter_battle_data；data FDFIELD.DAT[79]+0x83-0x548 | 修改 | 原沒有分群組 |
 | 群組 1、2 的時機與人數 | ghidra 0x35898-0x358E5；src src/field/chevt2.c:687-696 fd2_chapter_event_handler_3e__ch27_dyn_turn_event；src src/field/chevt2.c:722-728 fd2_chapter_event_handler_3f__ch27_spawn_cutscene；data FDFIELD.DAT[79]+0x549-0x680 | 修改 | 原只寫「各回合援軍波次」 |
-| 群組 3、4、5 的時機與人數 | ghidra 0x35918-0x35949 fd2_chapter_event_handler_40__ch27_mech_defeat_seq；data FDFIELD.DAT[79]+0x681-0x8A2 | 修改 | 原文沒有寫這三批援軍 |
+| 群組 3、4、5 的時機與人數 | ghidra 0x35918-0x35949 fd2_chapter_event_handler_40__ch27_mech_captain_defeat；data FDFIELD.DAT[79]+0x681-0x8A2 | 修改 | 原文沒有寫這三批援軍 |
 | AI 類別 0、2、3 與 0x80 的意義 | repo program_info/battle.md；ghidra 0x13AEF-0x13DE0 fd2_enemy_turn_action_dispatcher；ghidra 0x1589F-0x15927 fd2_score_item_candidate | 改成連結 | 原寫成 default_attacker／aggressive_physical／targeted_approach |
 | 單位的數值 | repo assets/enemies.md | 改成連結 | 原以 enemy_data 編號列出 |
 
@@ -59,7 +59,7 @@ commit：6f5b37f99
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 勝敗條件 | repo program_info/field.md；ghidra 0x20A87 fd2_chapter_22_27_28_post_action_shared；src src/field/chpost.c:482-492 fd2_chapter_22_27_28_post_action_shared | 改成連結 | 原在「特殊機制」與「Post-action handler」各寫一次 |
-| 打倒第三個機甲隊長時敵人全部倒下 | ghidra 0x35979-0x3598A fd2_chapter_event_handler_40__ch27_mech_defeat_seq；src src/battle/btl_turn.c:1238-1247 fd2_kill_runtime_chars_from_index_to_end | 修改 | 原文沒有寫 |
+| 打倒第三個機甲隊長時敵人全部倒下 | ghidra 0x35979-0x3598A fd2_chapter_event_handler_40__ch27_mech_captain_defeat；src src/battle/btl_turn.c:1238-1247 fd2_kill_runtime_chars_from_index_to_end | 修改 | 原文沒有寫 |
 | 悠妮必須出場，排在單位 1 | ghidra 0x31C70-0x31C7B, 0x31CEF-0x31CF8 fd2_run_recruitment_or_branch_screen；repo program_info/util.md | 修改 | 原寫成編成畫面的 pin 表 |
 | 鑰匙要在出戰的 16 人身上，開場與結尾各查一次 | ghidra 0x24B24-0x24B4C fd2_any_char_has_item；src src/util/misc.c:45-59 fd2_any_char_has_item；ghidra 0x33B3F fd2_chapter_27_init；ghidra 0x25186 fd2_chapter_27_end | 修改 | 原寫「隊伍持有」；程式只看單位 0～0xF |
 | 鑰匙的來源 | repo assets/items.md | 改成連結 | 原把跨章的兌換鏈整段寫在這裡；連到「天空之鑰」一節 |
@@ -67,7 +67,7 @@ commit：6f5b37f99
 | 機甲守衛的修理套件 | data FDFIELD.DAT[79]+0x1A1-0x208；ghidra 0x60BD7-0x60BED；ghidra 0x1C947-0x1C98D fd2_apply_hp_heal_and_award_xp；ghidra 0x1589F-0x15927 fd2_score_item_candidate；src src/battle/btl_aisc.c:407-504 fd2_ai_score_item_use | 修改 | 原文沒有寫。目標剩三分之一以下得 8 分、一半以下得 3 分，帶 0x80 的機甲隊長加三倍，合計達到 6 分就可能使用 |
 | 光束砲座不能移動，只沿直線射 15 格 | data FDFIELD.DAT[79]+0x83-0x152；data FDFIELD.DAT[79]+0x515-0x548；src src/battle/btl_ai.c:653-806 fd2_enemy_turn_action_dispatcher；repo assets/items.md | 修改 | 原文沒有寫；光束炮 (0x4F) 的基礎攻擊射程是 0 |
 | 中央平台要會飛的隊員、龍劍士或傳送才上得去 | data FDFIELD.DAT[78]；data FDSHAP.DAT[53]；run 自寫腳本從 (15,56) 展開可走範圍，走不到平台；src src/input/input.c:930-956 fd2_wait_for_action_target_input；repo assets/tables/movement_cost.md | 修改 | 原文沒有寫；傳送只看目的地那一格能不能站 |
-| 機甲隊長死於中毒時少算一個 | repo program_info/known_bugs.md；ghidra 0x1A941-0x1A94D fd2_tick_status_effects_and_show_messages；ghidra 0x358F9-0x35997 fd2_chapter_event_handler_40__ch27_mech_defeat_seq | 改成連結 | 原文沒有寫；計數在事件 0x40，中毒死亡不執行掉落處理 |
+| 機甲隊長死於中毒時少算一個 | repo program_info/known_bugs.md；ghidra 0x1A941-0x1A94D fd2_tick_status_effects_and_show_messages；ghidra 0x358F9-0x35997 fd2_chapter_event_handler_40__ch27_mech_captain_defeat | 改成連結 | 原文沒有寫；計數在事件 0x40，中毒死亡不執行掉落處理 |
 | 最後一個隊員踩到的事件會遺失，用「行軍」走過 y = 39 不會 | repo program_info/known_bugs.md；ghidra 0x17104-0x1712D fd2_field_command_menu_loop | 改成連結 | 原文沒有寫；影響事件 0x3E 與 0x54，行軍時每個單位走完就執行事件 |
 | 光束砲座不優先攻擊打得倒的隊員，發射動畫少播前幾格 | repo program_info/known_bugs.md | 改成連結 | 原文沒有寫 |
 | 沒有天空之鑰的結局，第 23 頁捲動後留下直線 | repo program_info/known_bugs.md；ghidra 0x2C0A1-0x2C0B7 fd2_play_game_ending_cinematic | 改成連結 | 原文沒有寫 |
@@ -113,7 +113,7 @@ commit：af92ac231
 | --- | --- | --- | --- |
 | 第 27 筆，共 24 頁 | data FDTXT.DAT[27]+0x00-0x2F | 保留 |  |
 | 第 0、3～7 頁由開場函式顯示 | ghidra 0x33B2D, 0x33B63, 0x33B8A, 0x33BE9, 0x33C43, 0x33C96 fd2_chapter_27_init | 保留 |  |
-| 第 1、2 頁由事件 0x40 顯示 | ghidra 0x35918, 0x35979 fd2_chapter_event_handler_40__ch27_mech_defeat_seq | 修改 | 原稱由回合事件或踩格事件引用 |
+| 第 1、2 頁由事件 0x40 顯示 | ghidra 0x35918, 0x35979 fd2_chapter_event_handler_40__ch27_mech_captain_defeat | 修改 | 原稱由回合事件或踩格事件引用 |
 | 第 8～16 頁由結尾函式顯示 | ghidra 0x25160, 0x251AE, 0x251E9, 0x25230, 0x25263, 0x2535F, 0x2539A, 0x253D5, 0x2543E fd2_chapter_27_end | 保留 |  |
 | 第 17～23 頁在結局中顯示，頭像由程式指定 | ghidra 0x2BE44-0x2BE87, 0x2BF1C-0x2BF47, 0x2C080-0x2C0B7 fd2_play_game_ending_cinematic；src src/anim/aniend.c:540-541, 568-571, 601-604 fd2_play_game_ending_cinematic；data FDTXT.DAT[27] | 修改 | 原稱由回合事件或踩格事件引用 |
 
@@ -125,9 +125,9 @@ commit：af92ac231
 | --- | --- | --- | --- |
 | 兩個踩格事件、一個回合事件、一個擊倒事件，沒有調查事件 | data FDFIELD.DAT[79]+0x03-0x82；data FDFIELD.DAT[79]+0x153-0x1A0；run 自寫腳本解出全部項目 | 修改 | 原只列回合事件 |
 | 觸發的方式 | repo program_info/field.md | 改成連結 | 原有一長段說明改寫回合的機制 |
-| 事件 0x3E | data FDFIELD.DAT[79]+0x33-0x52；data FDFIELD.DAT[78]；ghidra 0x35898-0x358C6 fd2_chapter_event_handler_3e__ch27_dyn_turn_event；ghidra 0x51C89 data_fd2_chapter_event_handler_table；run 自寫腳本掃出觸發的 31 格 | 修改 | 原稱踩到石碑下方階梯；觸發的是 y = 39 整列 |
+| 事件 0x3E | data FDFIELD.DAT[79]+0x33-0x52；data FDFIELD.DAT[78]；ghidra 0x35898-0x358C6 fd2_chapter_event_handler_3e__ch27_arm_turn_event；ghidra 0x51C89 data_fd2_chapter_event_handler_table；run 自寫腳本掃出觸發的 31 格 | 修改 | 原稱踩到石碑下方階梯；觸發的是 y = 39 整列 |
 | 事件 0x3F | data FDFIELD.DAT[79]+0x03-0x05；ghidra 0x358C7-0x358E9 fd2_chapter_event_handler_3f__ch27_spawn_cutscene；src src/field/chevt2.c:267-282 fd2_cinematic_place_spawn_group_with_white_flash；src src/battle/btl_turn.c:268-300 fd2_check_tile_event_post_action | 修改 | 原稱「portrait 過場」；它只放置援軍，沒有對話 |
-| 事件 0x40 | ghidra 0x358EA-0x3599A fd2_chapter_event_handler_40__ch27_mech_defeat_seq；src src/field/chevt2.c:761-783 fd2_chapter_event_handler_40__ch27_mech_defeat_seq；ghidra 0x51C91 data_fd2_chapter_event_handler_table | 修改 | 原文沒有寫這個事件 |
+| 事件 0x40 | ghidra 0x358EA-0x3599A fd2_chapter_event_handler_40__ch27_mech_captain_defeat；src src/field/chevt2.c:761-783 fd2_chapter_event_handler_40__ch27_mech_defeat_seq；ghidra 0x51C91 data_fd2_chapter_event_handler_table | 修改 | 原文沒有寫這個事件 |
 | 事件 0x54 | data FDFIELD.DAT[78]；ghidra 0x360C0-0x360D3 fd2_chapter_event_handler_54__ch27_ai_ctrl；src src/field/chevt2.c:1567-1573 fd2_chapter_event_handler_54__ch27_ai_ctrl；ghidra 0x51CE1 data_fd2_chapter_event_handler_table；run 自寫腳本掃出觸發的格子 | 修改 | 原文沒有寫這個事件 |
 | 用「行軍」走到不會觸發事件 0x54 | ghidra 0x13167-0x13175 fd2_walk_step_left；ghidra 0x18AEF, 0x18B0C, 0x18B66 fd2_player_action_menu_loop；ghidra 0x13E77 fd2_enemy_turn_action_dispatcher；ghidra 0x170C1-0x17145 fd2_field_command_menu_loop | 修改 | 原文沒有寫；行軍只經過走路函式，傳入的觸發方式是 0，這個事件要求 1 |
 | 事件 0x41 沒有函式寫入回合 | repo program_info/field.md；data FDFIELD.DAT[79]+0x06-0x08 | 改成連結 | 原在三處重複說明 |
@@ -150,7 +150,7 @@ commit：af92ac231
 | 戰場設定的大小、我方欄位數與空的回合事件 | repo resource_info/fdfield.md | 刪除 | 格式與各章項數的正本是 fdfield.md |
 | 踩格事件改寫回合的機制說明 | repo program_info/field.md | 刪除 | 正本是 field.md；其中「寫入目前回合或下一回合」在本章只有下一回合 |
 | 結尾函式的 0x52326 是閃爍目標的初值 | src src/field/chend2.c:900-992 fd2_chapter_27_end | 刪除 | 程式的實作細節，步驟中已寫明閃爍的是悠妮 |
-| 對話一節的導言 | ghidra 0x35918, 0x35979 fd2_chapter_event_handler_40__ch27_mech_defeat_seq；ghidra 0x2BE44-0x2C0B7 fd2_play_game_ending_cinematic | 刪除 | 第 1、2、17～23 頁的來源寫錯，正確的已寫在「對話頁的來源」 |
+| 對話一節的導言 | ghidra 0x35918, 0x35979 fd2_chapter_event_handler_40__ch27_mech_captain_defeat；ghidra 0x2BE44-0x2C0B7 fd2_play_game_ending_cinematic | 刪除 | 第 1、2、17～23 頁的來源寫錯，正確的已寫在「對話頁的來源」 |
 
 ## 比對 對話
 

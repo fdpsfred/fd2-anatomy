@@ -298,7 +298,7 @@ class Unit(unittest.TestCase):
         # 0x1F87F: ADD ESP,0xC, then the entry of fd2_play_palette_fade_to_black
         self.assertEqual(o.extent("fd2_load_and_fade_in_cinematic_image"), (0x1F81E, 0x64))
         # 0x34BE2: PUSH n alone, then the CALL __CHK of an identical function; 0x10B43: an epilogue
-        self.assertEqual(o.extent("fd2_chapter_event_handler_20__ch10_dialog")[1],
+        self.assertEqual(o.extent("fd2_chapter_event_handler_20__ch10_ally_spawn")[1],
                          5 + o._piece("fd2_spawn_group_1_and_show_dialog_page_1")[1])
         self.assertEqual(o.code("fd2_load_chapter_battle_data").norm()[-1], "ret")
 

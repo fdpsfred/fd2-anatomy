@@ -1,0 +1,2 @@
+key	class	target	basis	judge	note	range
+I:000360f1:0	compiler_idiom	__CHK 的堆疊檢查大小 0x4（框架檢查的 byte 數），編譯器序言的參數，src/ 沒有對應數值	000360f1,000360f6,000360dd,00036cd7,00036ce4	agent	PUSH 0x4 後 JMP 到 fd2_chapter_event_handler_55__unused_event 本體內的 CALL __CHK（0x360DD），不是緊接的 CALL，所以不算封閉事實；__CHK 以 XCHG 取出這個值檢查堆疊並以 RET 4 清掉它，與 0x360D8 該處理函式自己的 PUSH 0x4 序言相同；本函式沒有區域變數也沒有呼叫參數，0x4 只是返回位址的大小，是編譯器算出的框架用量	

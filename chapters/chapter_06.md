@@ -138,8 +138,8 @@
 | 編號 | 觸發時機 | 函式 | 做的事 |
 |---|---|---|---|
 | 0x14 | 第 5 回合我方行動前 | `fd2_chapter_event_handler_14__ch6_dialog` @ 0x347B1 | 顯示第 1 頁。小隊長已經倒下也照樣說話，這是原版的 bug，見 [`known_bugs.md`](../program_info/known_bugs.md#58-倒下的人照樣說話) |
-| 0x15 | 第 10 回合我方行動前 | `fd2_chapter_event_handler_15__ch6_char_cond` @ 0x347D9 | 小隊長還活著時顯示第 2 頁，否則什麼都不做 |
-| 0x16 | 第 15 回合我方行動前 | `fd2_chapter_event_handler_16__ch6_char_cond` @ 0x34819 | 小隊長還活著時放群組 1，再顯示第 3 頁，否則什麼都不做。萊汀與突擊騎兵從 (11,23) 附近的空格出場，也就是我方開場時的那一帶 |
+| 0x15 | 第 10 回合我方行動前 | `fd2_chapter_event_handler_15__ch6_dialog` @ 0x347D9 | 小隊長還活著時顯示第 2 頁，否則什麼都不做 |
+| 0x16 | 第 15 回合我方行動前 | `fd2_chapter_event_handler_16__ch6_reinforcement` @ 0x34819 | 小隊長還活著時放群組 1，再顯示第 3 頁，否則什麼都不做。萊汀與突擊騎兵從 (11,23) 附近的空格出場，也就是我方開場時的那一帶 |
 | 0x17 | 擊倒小隊長 | `fd2_chapter_event_handler_17__ch6_captain_defeat` @ 0x34844 | 見下 |
 
 事件 0x17 依序做這些事：
