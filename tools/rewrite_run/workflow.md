@@ -7,13 +7,13 @@
 ## plan.py
 
 ```
-python tools/rewrite_run/plan.py [--out DIR]
+python tools/rewrite_run/plan.py [--out DIR] [--names FILE]
 ```
 
 每次啟動 workflow 之前都要重跑，需要 Ghidra，約 16 分鐘。輸出在 `workspace/rewrite_run/plan/`（`--out` 可改到 `workspace/` 底下的其他資料夾），每次先清空：
 
 - `units.wf.js`：workflow 的資料檔（單位、成員、層級、`ticket`、已合併、已對齊、待重看）。
-- `packages/<單位>.md`：工作包，由改寫者自己讀，編排者不必經手。內容是成員與判斷、後續事項、殘留提醒、相關的紀錄與專有名詞出現位置、要重看的問題與先前的回報；手寫組語的單位另有暫存器共用狀態與同族的單位。
+- `packages/<單位>.md`：工作包，由改寫者自己讀，編排者不必經手。內容是成員與判斷、後續事項、殘留提醒、相關的紀錄與專有名詞錯誤寫法的出現位置（要以 `--names` 提供錯誤寫法的清單，格式見 [`proper_noun_occurrences/rules.md`](../proper_noun_occurrences/rules.md)；沒有提供就是空的）、要重看的問題與先前的回報；手寫組語的單位另有暫存器共用狀態與同族的單位。
 - `unassigned.tsv`：沒有進任何工作包的後續事項與提醒。有任何一列時結束碼 1，要在來源清單補上正確的單位或函式名再重跑。
 
 `ticket` 是單位的類別代號，由成員的函式層級判斷（`rebuild_info/records/functions/`）決定：`63` 有手寫組語成員，`64` 沒有手寫組語成員而有時序敏感成員，`36` 是其餘的單位。

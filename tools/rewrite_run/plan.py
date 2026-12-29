@@ -22,7 +22,8 @@ workspace/rewrite_run/plan/, must be inside workspace/):
    the families of the ticket 63 units (.scratch/src-ghidra-refine-run/phase3_asm_families.tsv and
    phase3_asm_family_notes.tsv, a judge's) are roll-called: one row for every ticket 63 unit and
    no other, every note for a family that has a unit;
-3. proper_noun_occurrences/: tools/proper_noun_occurrences/ (the misspellings in src/ and Ghidra),
+3. proper_noun_occurrences/: tools/proper_noun_occurrences/ (the misspellings in src/ and Ghidra;
+   only with --names, the table that lists them),
    and the body ranges of every game function (tools/worklist/BodyRanges.java);
 4. packages/<unit>.md: the work package of every unit (see build_package);
 5. unassigned.tsv: follow-ups of ticket 36 and reminders that are in no package;
@@ -293,11 +294,14 @@ class Occurrences:
     bodies: dict = field(default_factory=dict)
 
 
-def collect_occurrences(out: Path) -> Occurrences:
-    """Runs tools/proper_noun_occurrences/ into out/proper_noun_occurrences/ and the body ranges
-    of every game function into out/bodies.tsv."""
+def collect_occurrences(out: Path, names: Path | None = None) -> Occurrences:
+    """Runs tools/proper_noun_occurrences/ on the table names into out/proper_noun_occurrences/
+    (no table: no occurrences) and the body ranges of every game function into out/bodies.tsv."""
+    if names is None:
+        ec.collect_bodies(out / "bodies.tsv")
+        return Occurrences([], ec.read_bodies(out / "bodies.tsv"))
     d = out / "proper_noun_occurrences"
-    r = subprocess.run([sys.executable, str(PNO_SCRIPT), "--out", str(d)], capture_output=True,
+    r = subprocess.run([sys.executable, str(PNO_SCRIPT), "--names", str(names), "--out", str(d)], capture_output=True,
                        text=True, encoding="utf-8")
     (out / "proper_noun_occurrences.log").write_text(r.stdout + r.stderr, encoding="utf-8", newline="\n")
     if r.returncode:
@@ -437,7 +441,7 @@ def build_package(u: dict, total: int, kinds: dict, fups: list, rems: list[dict]
 # ---------------------------------------------------------------------------------------------
 
 def plan(out: Path, records: Path = RECORDS, occ: Occurrences | None = None,
-         stage1: dict | None = None) -> dict:
+         stage1: dict | None = None, names: Path | None = None) -> dict:
     """occ, stage1: already collected inputs (tests); otherwise collected afresh."""
     out = out.resolve()
     if WORKSPACE not in out.parents:
@@ -458,7 +462,7 @@ def plan(out: Path, records: Path = RECORDS, occ: Occurrences | None = None,
     fam_rows, fam_notes = read_families()
     fam = check_families(fam_rows, fam_notes, units)
     merged_now = set(C.done_units(REPO, C.MERGE_TRAILER))
-    occ = occ or collect_occurrences(out)
+    occ = occ or collect_occurrences(out, names)
     fups = followups_36()
     renames = C.read_renames(REPO)
     by_unit_f = assign_followups(fups, units, renames)
@@ -501,8 +505,9 @@ def plan(out: Path, records: Path = RECORDS, occ: Occurrences | None = None,
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--out", type=Path, default=WORK)
+    ap.add_argument("--names", type=Path, help="name table that lists the misspellings to look for")
     a = ap.parse_args(argv)
-    d = plan(a.out)
+    d = plan(a.out, names=a.names)
     c = collections.Counter(u["ticket"] for u in d["units"])
     print(f"units {d['total']}: ticket 36 {c[36]} ({sum(1 for u in d['units'] if u['ticket'] == 36 and u['compute'])} "
           f"with a computation member), ticket 63 {c[63]}, ticket 64 {c[64]}; merged {len(d['merged'])}, "

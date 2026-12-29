@@ -8,8 +8,7 @@ workspace/proper_noun_occurrences/test/, emptied first. The parsed existing-writ
 checked by rebuilding each cell from its parts, the matcher with worked examples, and the run over
 the real src/, Ghidra and knowledge base with an independent search (one regex per form over the
 raw files) and the committed Ghidra snapshot (ghidra_snapshot/). That run reads a name table of
-the test (LIVE_TABLE), because the real one lists only the writings still to be corrected, which
-can be none.
+the test (LIVE_TABLE).
 """
 from __future__ import annotations
 
@@ -147,14 +146,6 @@ class Parse(unittest.TestCase):
         entries = po.load_entries(write(fresh("round_trip") / "names.md", LIVE_TABLE))
         self.assertEqual(len(entries), LIVE_TABLE.count("| `"))
         self.check_round_trip(entries)
-
-    def test_real_table(self):
-        """Every row of the real table is read, and the cells that are filled in parse. The list
-        may be empty: it holds only the writings still to be corrected."""
-        counts = [int(n) for n in re.findall(r"^共 (\d+) 筆。$", po.NAMES.read_text(encoding="utf-8"), re.M)]
-        self.assertTrue(counts)
-        self.assertEqual(len(list(po.table_rows(po.NAMES))), sum(counts))
-        self.check_round_trip(po.load_entries())
 
     def test_load_entries(self):
         d = fresh("load")
@@ -484,19 +475,6 @@ class Live(unittest.TestCase):
         self.assertLessEqual({"comment", "code", "string"}, kinds["src"])
         self.assertLessEqual({"comment:PLATE", "symbol:Function"}, kinds["ghidra"])
         self.assertEqual(kinds["kb"], {"md", "adr"})
-
-    def test_real_table_writings_are_still_there(self):
-        """Every cell of the real table is a writing still to be corrected, so the sides it names
-        have it. Nothing to check when no cell is filled in."""
-        entries = po.load_entries()
-        own = po.owners(entries)
-        m = po.Matcher(list(own), {f: [e.ident for e in es] for f, es in own.items()})
-        found = {(h.form, h.side) for h in po.scan_src(m)[0] + po.scan_kb(m, po.kb_files())[0]}
-        for e in entries:
-            for source, side in (("src:", "src"), ("KB:", "kb")):
-                if source in e.existing:
-                    with self.subTest(existing=e.existing):
-                        self.assertTrue(any((f, side) in found for f in po.forms_of(po.parse_existing(e.existing))))
 
     def test_src_matches_independent_search(self):
         mine = self.by_file("src")

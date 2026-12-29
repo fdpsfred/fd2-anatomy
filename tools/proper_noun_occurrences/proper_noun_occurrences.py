@@ -1,10 +1,10 @@
 """Occurrences of the existing proper-noun writings: every place in src/, Ghidra and the
-knowledge base where a writing listed in the "src／知識庫既有寫法" column of
-assets/proper_nouns.md appears.
+knowledge base where a writing listed in the "src／知識庫既有寫法" column of the given name table
+appears. The caller supplies the table: assets/proper_nouns.md has no such column.
 
 Usage:
-    python tools/proper_noun_occurrences/proper_noun_occurrences.py            # workspace/proper_noun_occurrences/
-    python tools/proper_noun_occurrences/proper_noun_occurrences.py --out DIR  # another directory under workspace/
+    python tools/proper_noun_occurrences/proper_noun_occurrences.py --names FILE            # workspace/proper_noun_occurrences/
+    python tools/proper_noun_occurrences/proper_noun_occurrences.py --names FILE --out DIR  # another directory under workspace/
 
 The output is evidence only: judges decide place by place, those of the src/ and Ghidra rewrite
 (stage 3 in the output) and those of the knowledge-base check (stage 4). Exits 1 when a file is not
@@ -29,7 +29,6 @@ import english_check as ec  # noqa: E402
 WORKSPACE = REPO / "workspace"
 WORK = WORKSPACE / "proper_noun_occurrences"
 SRC = REPO / "src"
-NAMES = REPO / "assets" / "proper_nouns.md"
 COLUMN = "src／知識庫既有寫法"
 
 # The knowledge base searched here: the .md files of these folders and of the repo root. Every
@@ -88,7 +87,7 @@ def table_rows(path: Path):
         yield no, section, head, cells, spans
 
 
-def load_entries(path: Path = NAMES) -> list[Entry]:
+def load_entries(path: Path) -> list[Entry]:
     """Every row of the table whose existing-writing cell is not empty. Raises when the file has
     no table with the column or a row has the wrong number of cells."""
     out, rows = [], 0
@@ -350,7 +349,7 @@ def existing_cell_spans(table: Path) -> dict[int, tuple[int, int]]:
     return {no: spans[head.index(COLUMN)] for no, _, head, _, spans in table_rows(table)}
 
 
-def scan_kb(m: Matcher, files: list[Path], table: Path = NAMES,
+def scan_kb(m: Matcher, files: list[Path], table: Path,
             rel_to: Path = REPO) -> tuple[list[Hit], list[str]]:
     """Occurrences in the knowledge-base files, skipping the existing-writing cells of the table
     file; errors for files that are not UTF-8."""
@@ -408,7 +407,7 @@ def write_tsv(path: Path, cols: list[str], rows: list[list[str]]) -> None:
     path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
 
-def run(out_dir: Path, src: Path = SRC, kb: list[Path] | None = None, names: Path = NAMES,
+def run(out_dir: Path, names: Path, src: Path = SRC, kb: list[Path] | None = None,
         texts: Path | None = None, rel_to: Path = REPO) -> int:
     """Writes occurrences.tsv and forms.tsv to out_dir (inside workspace/) and returns the exit
     status. kb: the knowledge-base files (default kb_files()); texts: an existing texts.tsv to
@@ -450,7 +449,10 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", type=Path, default=WORK,
                     help="output directory under workspace/ (relative paths are relative to the repo)")
-    return run(ap.parse_args().out)
+    ap.add_argument("--names", type=Path, required=True,
+                    help="Markdown name table with the column of the writings to look for")
+    args = ap.parse_args()
+    return run(args.out, args.names)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 # tools/proper_noun_inventory/
 
-遊戲專有名詞識別字對照表 [`assets/proper_nouns.md`](../../assets/proper_nouns.md) 的產生工具：從遊戲檔解出專有名詞的名稱表，與知識庫比對，再與人工撰寫的識別字表合併。要改識別字、既有寫法或備註，改 `data/proper_nouns.tsv` 後重新產生，不直接改對照表。
+遊戲專有名詞識別字對照表 [`assets/proper_nouns.md`](../../assets/proper_nouns.md) 的產生工具：從遊戲檔解出專有名詞的名稱表，與知識庫比對，再與人工撰寫的識別字表合併。要改識別字或備註，改 `data/proper_nouns.tsv` 後重新產生，不直接改對照表。
 
 ## 檔案
 
@@ -19,7 +19,6 @@
 | `kind` | `character`、`unit`、`race`、`job`、`item`、`spell`、`chapter`、`place` |
 | `id` | 十六進位編號，不加 `0x`；`place`（地名與組織）沒有編號，寫中文名 |
 | `ident` | 識別字，不加類別前綴；同一個 `kind` 之內不可重複 |
-| `existing` | src/ 或知識庫裡待修正的寫法，沒有就留空。格式見 `assets/proper_nouns.md` 開頭的說明；[`tools/proper_noun_occurrences/`](../proper_noun_occurrences/_index.md) 從產生後的對照表讀這一欄，格式不符會拋例外 |
 | `note` | 備註 |
 
 ## 執行順序

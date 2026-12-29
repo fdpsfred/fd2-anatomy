@@ -14,8 +14,8 @@ Checks (any failure exits non-zero, nothing is written):
   * identifiers match ^[A-Z][A-Z0-9_]*$ and are unique within a kind;
   * every `place` row's Chinese name occurs in the text of FDTXT.DAT (line ends and
     blanks left out);
-  * every name the KB writes differently from the game (kb_compare.json) is mentioned in the
-    table's existing column; ids the KB does not list are not checked.
+  * the KB writes every name as the game does (kb_compare.json); ids it leaves out or blank are
+    not checked.
 """
 import csv
 import json
@@ -82,14 +82,9 @@ def main():
     errors += [f"place {name} not found in FDTXT.DAT"
                for name in missing_places([r["id"] for r in by_kind.get("place", [])])]
     for kind, v in kbc["kinds"].items():
-        drows = {int(r["id"], 16): r for r in by_kind.get(kind, [])}
         for d in v["diffs"]:
-            if d["kb"] is None:
-                continue
-            row = drows.get(d["id"])
-            if row is None or d["kb"] not in row["existing"]:
-                errors.append(f"KB diff {kind} 0x{d['id']:02X} {d['kb']} "
-                              "not recorded in existing column")
+            if d["kb"]:
+                errors.append(f"KB diff {kind} 0x{d['id']:02X} {d['kb']}")
     if errors:
         print("\n".join(errors))
         sys.exit(f"{len(errors)} check failures; nothing written")
@@ -101,26 +96,22 @@ def main():
            "- 章節的中文名是存檔格顯示的場景副標，也就是本專案的章名；"
            "攻略本另有三章寫法不同，對照見 `chapters/_index.md`「章名的出處」。",
            "- 「識別字」欄只列識別字本體，類別前綴（如 `ITEM_`）與 enum 寫法見 `rebuild_info/src_conventions.md`「命名」。",
-           "- 「src／知識庫既有寫法」欄記錄還留在 src/ 或知識庫、與名稱表或本表不一致的寫法，"
-           "是待修正清單；空白表示沒有要修正的寫法。格式為以「; 」分隔的段落，每段是可省略的「來源: 」、"
-           "以「 / 」分隔的寫法、可省略的「 (位置)」與可省略的「，」開頭附註；"
-           "每種寫法在 src/、Ghidra、知識庫的出現位置由 `tools/proper_noun_occurrences/` 列出。",
            "- 本檔由 `tools/proper_noun_inventory/render_table.py` 產生，"
            "識別字的正本是 `tools/proper_noun_inventory/data/proper_nouns.tsv`。", ""]
     for kind, title in TITLES:
         rows = by_kind.get(kind, [])
         out += [f"## {title}", "", f"共 {len(rows)} 筆。", ""]
         if kind == "place":
-            out += ["| 中文名 | 識別字 | src／知識庫既有寫法 | 備註 |", "|---|---|---|---|"]
+            out += ["| 中文名 | 識別字 | 備註 |", "|---|---|---|"]
             for r in rows:
-                out.append(f"| {r['id']} | `{r['ident']}` | {r['existing']} | {r['note']} |")
+                out.append(f"| {r['id']} | `{r['ident']}` | {r['note']} |")
         else:
             names = {g["id"]: g["name"] for g in game[KIND_OF_TABLE[kind]]}
-            out += ["| id | 中文名 | 識別字 | src／知識庫既有寫法 | 備註 |", "|---|---|---|---|---|"]
+            out += ["| id | 中文名 | 識別字 | 備註 |", "|---|---|---|---|"]
             for r in sorted(rows, key=lambda r: int(r["id"], 16)):
                 i = int(r["id"], 16)
                 zh = names[i] or "（空白）"
-                out.append(f"| 0x{i:02X} | {zh} | `{r['ident']}` | {r['existing']} | {r['note']} |")
+                out.append(f"| 0x{i:02X} | {zh} | `{r['ident']}` | {r['note']} |")
         out.append("")
     dst = WS / "proper_nouns.md"
     dst.write_text("\n".join(out), encoding="utf-8", newline="\n")
