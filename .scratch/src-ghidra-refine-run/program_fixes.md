@@ -1,6 +1,6 @@
 # 待修的程式事項
 
-第 47、48 張核對知識庫時發現、修正後會改變 `FD2.EXE` 的事項記在這裡，當下不修。兩張票都完成、清單固定之後，由編排者一起開票修正，長測試（完整案例集的整局差分等）只跑一次。使用者決定（2026-12-28）。
+第 47、48 張核對知識庫時發現、修正後會改變 `FD2.EXE` 的事項記在這裡，當下不修。兩張票都已完成、清單已固定，由編排者一起開票修正，長測試（完整案例集的整局差分等）只跑一次。使用者決定（2026-12-28）。
 
 - **要記的**：修正後會改變 `FD2.EXE` 的一切，包括 `src/`、`libs/`、連結指示與建置選項。
 - **不記、當下就修的**：不改變 `FD2.EXE` 的修正，例如文件、註解、改名、工具與測試。以 `tools/src_refine/hash_check.py` 與 baseline 相同為準；不同就還原，改記在這裡。
@@ -15,4 +15,4 @@
 
 不改變 `FD2.EXE`，但改了要重新執行原版的長測試（`tools/wgd/origcache.py` 的內容指紋包含這些程式），所以和上表一起修，長測試只跑一次。
 
-- `tools/wgd/snapshot.py` 的 `StateReader.read`：`data_fd2_battle_tile_map_ptr` 是 1（`BATTLE_TILE_MAP_DIALOG_ONLY`，在戰場外顯示對話時設定，`src/dialog/dialog.c`）時，把低位記憶體當成地圖讀。應讀成空的。依據是讀程式，沒有重現。
+- `tools/wgd/snapshot.py` 的 `StateReader.read`：`data_fd2_battle_tile_map_ptr` 是 1（`BATTLE_TILE_MAP_DIALOG_ONLY`，在戰場外顯示對話時設定，`src/dialog/dialog.c`）時，把低位記憶體當成地圖讀。修法：這個值是 1 時與 0 一樣讀成空的；`tools/fd2_diff/extract_state.py` 有同樣的讀法，一起改。已重現：把一份原版戰場快照的指標改成 1 再執行現行的 `read`，讀出 193,924 bytes 的低位記憶體當地圖，正常是 2,308 bytes。目前快取的檢查點沒有一筆的指標是 1，所以既有的比對結果不受影響。關卡：`tools/wgd/` 的測試，再重新收集原版的快取並跑完整案例集。
