@@ -150,6 +150,7 @@ button,h3{white-space:nowrap}
   background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:6px 8px 10px;
   box-shadow:var(--shadow); position:sticky; top:12px; max-height:calc(100vh - 24px); overflow:auto;
 }
+@media(max-width:900px){.roster{position:static; max-height:60vh}}
 /* the three roster categories laid out as three side-by-side columns */
 .rostercols{display:grid; grid-template-columns:repeat(3,1fr); gap:2px 8px; align-items:start}
 @media(max-width:1250px){.rostercols{grid-template-columns:1fr}}
@@ -243,12 +244,10 @@ table.grow tr.promo div{position:sticky; left:12px; width:calc(100cqw - 24px)}
 @media(max-width:900px){.cmp-layout{grid-template-columns:minmax(0,1fr)}}
 .charpick{
   background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:10px 12px; box-shadow:var(--shadow);
-  position:sticky; top:12px; max-height:calc(100vh - 24px); overflow:auto;
 }
 .charpick h3{font-size:16px}
 .charpick > p{margin:2px 0 9px; font-size:14px; color:var(--ink-2)}
-/* right column of the compare grid: chart + (on this tab) the relocated method,
-   making the column tall enough for the sticky picker to actually stick */
+/* right column of the compare grid: chart + (on this tab) the relocated method, beside the picker, which is taller */
 .cmp-right{min-width:0; display:flex; flex-direction:column; gap:18px}
 .cmp-right .method{margin-top:0}
 
@@ -266,7 +265,6 @@ table.grow tr.promo div{position:sticky; left:12px; width:calc(100cqw - 24px)}
 
 /* build picker grouped by character (each build = one full growth path);
    four narrow side-by-side columns in the left sidebar, chart stays wide on the right */
-@media(max-width:900px){.roster,.charpick{position:static; max-height:60vh}}
 .buildgroups{display:grid; grid-template-columns:repeat(var(--columns,4),1fr); gap:7px; align-items:start}
 @media(max-width:560px){.buildgroups{--columns:2}}
 .cgroup{border:1px solid var(--line); border-radius:10px; background:var(--surface-2); padding:6px 7px; min-width:0}
@@ -339,7 +337,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:14px; text-align:cente
 .rseg button{appearance:none; border:none; background:transparent; color:var(--ink-2);
   padding:4px 8px; border-radius:6px; cursor:pointer; font-size:14px; font-weight:600; white-space:nowrap}
 .rseg button[aria-pressed="true"]{background:var(--accent); color:var(--accent-ink)}
-.rlist{overflow-y:auto; max-height:calc(100vh - 232px); margin-top:9px; padding-right:3px}
+.rlist{margin-top:9px}
 .rrow{position:relative; height:26px; margin:0 0 4px; border-radius:6px; overflow:hidden;
   background:var(--surface-2); border:1px solid var(--line)}
 /* up to the smallest value, from there to the largest, and the end the column is sorted by */
@@ -437,8 +435,7 @@ footer{padding:26px 0 40px; color:var(--ink-3); font-size:14px; text-align:cente
           <div class="legend" id="legend"></div>
           <div class="tbl-open" id="cmpTableView" hidden></div>
         </div>
-        <!-- 推導依據 (method) is relocated here on the compare tab so the right
-             column is tall enough for the left picker to stay sticky -->
+        <!-- 推導依據 (method) is relocated here on the compare tab, beside the picker, which is taller than the chart -->
       </div>
     </div>
   </section>
@@ -4077,8 +4074,8 @@ function selectTab(which){
     const on=name===which;
     tab.setAttribute("aria-selected",on); tab.tabIndex=on?0:-1; panel.classList.toggle("active",on);
   }
-  // On the compare tab 推導依據 stands below the chart, which makes the right column tall enough for the
-  // sticky picker to stay put; on the other tabs it returns to its normal place.
+  // On the compare tab 推導依據 stands below the chart, beside the picker, which is taller than the chart; on the
+  // other tabs it returns to its normal place.
   if(which==="compare") cmpRightEl.appendChild(methodEl); else mainEl.insertBefore(methodEl, footerEl);
   redrawCharts();
 }

@@ -156,6 +156,7 @@ def choice(page: Page, build: str):
 
 def hover(page: Page, chart, x: int) -> str:
     """The text that appears over the chart (its box) at the level x of the horizontal axis."""
+    chart.scroll_into_view_if_needed()              # choosing a build far down the menu scrolls the chart away
     (first, x0), *_, (last, x1) = chart.locator("svg .xtick").evaluate_all(
         "ts => ts.map(t => { const r = t.getBoundingClientRect(); return [+t.textContent, r.left + r.width / 2]; })")
     box = chart.locator("svg").bounding_box()
@@ -784,6 +785,13 @@ ASTRAY = """boxes => boxes.map(box => {
   return [name.textContent, own.top, top > 0 ? top : Math.min(0, bottom - own.height)];
 }).filter(([, is, due]) => Math.abs(is - due) > 1.5)"""
 
+# What has to be scrolled up and down by itself, and what stays in the window though it is taller than the window
+SCROLLS = """() => [...document.querySelectorAll("body *")].filter(e => e.checkVisibility()).filter(e => {
+  const {overflowY, position} = getComputedStyle(e);
+  return ["auto", "scroll"].includes(overflowY) && e.scrollHeight > e.clientHeight
+    || ["sticky", "fixed"].includes(position) && e.offsetHeight > innerHeight;
+}).map(e => `${e.tagName}.${e.className}#${e.id} ${e.scrollHeight}/${e.clientHeight}`)"""
+
 # As many builds as can be compared, with the two characters that go up to level 99
 EIGHT = ("蓋亞 機兵", "渥德 機兵", "索爾 英雄", "悠妮 召喚師", "洛娜 聖騎士", "米亞斯多德 龍劍士", "巴拿羅西亞 龍劍士", "聖寇拉斯 龍劍士")
 
@@ -829,6 +837,36 @@ class Layout(Case):
                 with self.subTest(size=size, name=name):
                     show(page, name, promoted=30)
                     self.assertEqual(page.locator("table.levels tr").evaluate_all(CUT), [])
+
+    def test_the_ranking_and_the_comparison_scroll_only_with_the_page(self):
+        """Nothing in these two tabs is scrolled up and down by itself, whatever is chosen or unfolded."""
+        for size in (WIDE, PHONE, (1920, 1080), (1280, 600), (1000, 800), (768, 1024), (360, 740)):
+            page = self.open(size=size)
+
+            def check(state: str):
+                with self.subTest(size=size, state=state):
+                    self.assertEqual(page.evaluate(SCROLLS), [])
+
+            check("ranking")
+            if page.locator("#rankStat").is_visible():
+                for button in page.locator("#rankStat button").all():
+                    button.click()
+                    check("ranking " + button.text_content())
+            for button in page.locator(".rseg button:visible").all():
+                button.click()
+                check("ranking " + button.text_content())
+            page.get_by_text("推導依據").click()
+            check("ranking, explanation")
+            page.get_by_role("tab", name="成長曲線比較").click()
+            check("comparison, explanation")
+            page.get_by_text("推導依據").click()
+            page.get_by_role("button", name="顯示數值表").click()
+            for builds in (None, EIGHT, EIGHT[:1], ()):
+                if builds is not None:
+                    pick(page, *builds)
+                for mode in ("全程最大", "全程最小", "範圍"):
+                    page.get_by_role("group", name="版本").get_by_role("button", name=mode).click()
+                    check(f"comparison, {'the first' if builds is None else len(builds)} builds, {mode}")
 
     def test_the_names_of_the_columns_stay_while_reading_down(self):
         """At the top of the window, over their column, as long as a row of the table is below them."""
