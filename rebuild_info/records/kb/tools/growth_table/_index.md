@@ -44,7 +44,7 @@ commit：b7acea758
 | 重新產生網頁、`--out` | repo tools/growth_table/build_page.py:33-45；run `build_page.py --out <暫存檔>` 寫出網頁，exit 0，除換行格式外和發佈的相同 | 修改 | 補上 `--out`，原來沒有寫 |
 | `--check` 不寫檔，不同時結束碼是 1 | repo tools/growth_table/build_page.py:38-42；run `--check` 對發佈的網頁 exit 0，對加了一行的副本 exit 1，對不存在的檔案 exit 1 | 修改 | 補上檔案不存在時也是 1 |
 | `spot_check.py` 的輸出位置 | repo tools/growth_table/spot_check.py:35-39；repo tools/growth_table/gen_growth.py:19 | 修改 | 新增；原來的用法沒有這個指令，也沒有寫輸出在哪裡 |
-| 兩支測試的指令 | run `python tools/growth_table/test_growth_table.py`，20 項 OK、exit 0；run `python tools/growth_table/test_page.py`，58 項 OK、exit 0 | 保留 | |
+| 兩支測試的指令 | run `python tools/growth_table/test_growth_table.py`，20 項 OK、exit 0；run `python tools/growth_table/test_page.py`，59 項 OK、exit 0 | 保留 | |
 | 兩支測試可以加 `-k` | repo tools/growth_table/test_growth_table.py:3；repo tools/growth_table/test_page.py:4 | 修改 | 新增；原來沒有寫 |
 
 ## L33-34 2:fc1372e9d8e1

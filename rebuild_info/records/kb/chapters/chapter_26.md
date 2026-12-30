@@ -144,7 +144,9 @@ commit：af92ac231
 | 各頁的內容 | data FDTXT.DAT[26] | 修改 | 原把第 5、6 頁寫成追問來歷；這兩頁問的是古代人與機甲兵的秘密、機甲兵的啟動碼，問從哪裡來的是第 7 頁 |
 | 寫回隊伍名單，進入第 27 章 | ghidra 0x25042-0x25047 fd2_chapter_26_end | 保留 |  |
 
-## L176-194 17:2054d2f0f5ba
+## L176-193 16:44c2f227fa09
+
+commit：215082683
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -154,10 +156,9 @@ commit：af92ac231
 | 第 2、3、4 頁 | ghidra 0x35729, 0x35779, 0x35817 fd2_chapter_event_handler_3d__ch26_ward_recruit | 保留 |  |
 | 第 5～11 頁 | ghidra 0x24F43, 0x24F7E, 0x24FC4, 0x24FFF, 0x2503A fd2_chapter_26_end | 保留 |  |
 | 第 2、3 頁的頭像是行動的單位 | ghidra 0x356D3-0x356EC fd2_chapter_event_handler_3d__ch26_ward_recruit | 修改 | 原文沒有寫 |
-| 第 8 頁最後一句的頭像（推論為填錯） | data FDTXT.DAT[26]；repo rebuild_info/records/dialog_speakers/entry_26.tsv | 修改 | 原文沒有寫 |
 | 亞奇梅吉的寫法 | repo assets/names.md | 改成連結 | 原在對話導言 |
 
-## L198-209 10:b78f2a6ddb0b
+## L197-208 10:b78f2a6ddb0b
 
 commit：b47fb8975
 
@@ -175,7 +176,7 @@ commit：b47fb8975
 | 第 36、22 列橫貫地圖 | data FDFIELD.DAT[75]；run 自寫腳本掃過 31×47 格，列出有寶物屬性或事件編號的格子 | 修改 | 原文沒有寫 |
 | 敵人在 (1,46) 完成行動會說第 2 頁 | repo program_info/known_bugs.md；ghidra 0x1D94A-0x1D95C, 0x1D9DA-0x1D9EC fd2_enemy_turn_phase_team0；ghidra 0x356C3-0x35729 fd2_chapter_event_handler_3d__ch26_ward_recruit；ghidra 0x13E5A-0x13E94 fd2_enemy_turn_action_dispatcher | 改成連結 | 原文沒有寫；沒有實測。成因寫在正本 |
 
-## L213-718 483:54066f069527
+## L212-717 483:54066f069527
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

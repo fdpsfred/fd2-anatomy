@@ -26,9 +26,6 @@
 | `battle_assets/c021-fdother-0x04.png` | `FDOTHER.DAT 0x04 0x0A-0x10,0x12-0x15,0x17-0x18,0x1A-0x23,0x112,0x113,0x67E,0x67F,0x680,0x328,0x32A,0x3AE,0x681 --columns 23` | 玩家看不到的 32 個字 |
 | `battle_assets/c042-fdother-0x1e.png` | `FDOTHER.DAT 0x1E 0x00-0x1F --columns 4 --backdrop 8` | 敵方施放聖光彈，32 格 |
 | `battle_assets/c042-fdother-0x1c.png` | `FDOTHER.DAT 0x1C 0x00-0x1F --columns 4 --backdrop 8` | 我方施放聖光彈，32 格，供對照 |
-| `battle_assets/c042-fdother-0x59-0.wav` | `FDOTHER.DAT 0x59 0` | 聖光彈施法者出手的音效 |
-| `battle_assets/c042-fdother-0x59-1.wav` | `FDOTHER.DAT 0x59 1` | 聖光彈的光束飛出的音效 |
-| `battle_assets/c042-fdother-0x59-2.wav` | `FDOTHER.DAT 0x59 2` | 聖光彈爆開的音效 |
 | `battle_assets/c047-figani-337.png` | `FIGANI.DAT 337 18,19 --columns 1` | 播出的最後一格與沒有播出的一格 |
 | `battle_assets/c047-figani-336-0.png` | `FIGANI.DAT 336 0` | 待機，供對照 |
 | `battle_assets/c067-fdother-0x05.png` | `FDOTHER.DAT 0x05 0x37-0x3D` | 彎起的手臂（第 4 個）與前後各三個圖示 |

@@ -41,32 +41,40 @@ commit：7658b2e1a
 | 不相鄰的顏色沒有保證 | run 重算不相鄰的組合：紅與橙在兩個主題的正常視覺都是 7.1，綠與青在深色主題是 11.9，淺色主題則在 15 以上 | 修改 | 原寫「紅與橙、綠與青」；綠與青只有深色主題低於門檻，補上這個條件 |
 | 圖例、線尾標籤、滑鼠提示與數值表都寫名字 | repo tools/growth_table/page_template.html:783-792,823-829,869-877,890-897 | 保留 | |
 
-## L36-38 3:e36808f6e90c
+## L36-38 3:d10e90724eb5
+
+commit：215082683
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 每屬性一欄，每欄 47 條，依最高等級排名 | repo tools/growth_table/page_template.html:913-928；run gen_growth.load() 的 32 名角色共 47 個職業組合 | 保留 | |
-| 可切換最大最小與順序 | repo tools/growth_table/page_template.html:919-963 | 保留 | |
-| 橫條的兩段、短線與長度 | repo tools/growth_table/page_template.html:343-350,926-937 | 修改 | 原寫「橫條的實色到最小值，淺色段到最大值」；兩段都是半透明的同一種顏色，只有深淺不同，改成較深與較淺的一段 |
-| 名次與名字在左、數值在右、都有描邊 | repo tools/growth_table/page_template.html:21-22,351-356,937-938 | 保留 | |
-| 窄螢幕一次只顯示一欄 | repo tools/growth_table/page_template.html:326-331,950-958 | 保留 | |
+| 每屬性一欄，每欄 47 條，依最高等級排名 | repo tools/growth_table/page_template.html:910-925；run gen_growth.load() 的 32 名角色共 47 個職業組合 | 保留 | |
+| 可切換最大最小與順序 | repo tools/growth_table/page_template.html:916-960 | 保留 | |
+| 橫條的兩段、短線與長度 | repo tools/growth_table/page_template.html:341-348,923-934 | 修改 | 原寫「橫條的實色到最小值，淺色段到最大值」；兩段都是半透明的同一種顏色，只有深淺不同，改成較深與較淺的一段 |
+| 名次與名字在左、數值在右、都有描邊 | repo tools/growth_table/page_template.html:21-22,349-354,934-935 | 保留 | |
+| 窄螢幕一次只顯示一欄 | repo tools/growth_table/page_template.html:324-329,947-955 | 保留 | |
+| 47 條全部攤開，隨頁面捲動 | repo tools/growth_table/page_template.html:340；repo tools/growth_table/test_page.py:841-869 | 修改 | 依使用者的決定改了網頁，原來每欄各自捲動，文件沒有寫 |
 
-## L42-45 4:0051511ca4db
+## L42-45 4:ca62ec64632a
 
-| 說法 | 證據 | 結論 | 說明 |
-| --- | --- | --- | --- |
-| 選單固定在畫面上，窄螢幕時在上方且不固定 | repo tools/growth_table/page_template.html:239-247,269 | 保留 | |
-| 依角色分組、每個組合一個按鈕，最多 8 條，選滿停用，顏色不變 | repo tools/growth_table/page_template.html:731-737,752-777 | 保留 | |
-| 預設四條、最大成長；線尾標籤的條件 | repo tools/growth_table/page_template.html:730-736,845,869-877；run 四個預設形態是索爾的英雄、哈諾的聖戰士、凱麗的武聖、蓋亞的機兵 | 保留 | |
-| 數值表每 5 級一次加最後一級，版面同逐級數值表 | repo tools/growth_table/page_template.html:194-233,782-792,693-709 | 保留 | |
-| 推導依據移到右欄 | repo tools/growth_table/page_template.html:980-982 | 保留 | |
-
-## L49-51 3:f7d7e244b549
+commit：215082683
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 名單的三欄與較窄時的一欄 | repo tools/growth_table/page_template.html:144-157,269,602-624 | 保留 | |
-| 右側各區塊的順序與內容 | repo tools/growth_table/page_template.html:647-690,712-728 | 保留 | |
+| 選單攤開、隨頁面捲動，窄螢幕時在上方 | repo tools/growth_table/page_template.html:242-247；repo tools/growth_table/test_page.py:841-869 | 修改 | 依使用者的決定改了網頁，原寫選單固定在畫面上 |
+| 依角色分組、每個組合一個按鈕，最多 8 條，選滿停用，顏色不變 | repo tools/growth_table/page_template.html:728-735,749-774 | 保留 | |
+| 預設四條、最大成長；線尾標籤的條件 | repo tools/growth_table/page_template.html:728-733,842,866-874；run 四個預設形態是索爾的英雄、哈諾的聖戰士、凱麗的武聖、蓋亞的機兵 | 保留 | |
+| 數值表每 5 級一次加最後一級，版面同逐級數值表 | repo tools/growth_table/page_template.html:204-218,779-789,690-706 | 保留 | |
+| 推導依據移到右欄，在折線圖與數值表下面 | repo tools/growth_table/page_template.html:426-440,977-979 | 修改 | 刪掉「讓左側選單能固定在畫面上」，選單不再固定 |
+
+## L49-51 3:1525e97280ed
+
+commit：215082683
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 名單固定在畫面上，放不下時在名單內捲動；窄螢幕時在上方且不固定 | repo tools/growth_table/page_template.html:149-153 | 修改 | 原寫「窄螢幕時同上」，指的是比較分頁的選單；那個選單不再固定，所以在這裡寫明 |
+| 名單的三欄與較窄時的一欄 | repo tools/growth_table/page_template.html:144-158,599-621 | 保留 | |
+| 右側各區塊的順序與內容 | repo tools/growth_table/page_template.html:644-687,709-725 | 保留 | |
 
 ## L53-55 3:9c59709953bc
 

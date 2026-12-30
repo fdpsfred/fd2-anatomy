@@ -7,14 +7,16 @@ commit：637bbae4a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 素材都由工具從原版遊戲檔產生，只放條目引用的項目；文字在條目裡或在 assets/text/ | repo tools/cut_content/media.py；run `python tools/cut_content/media.py check`，69 個素材、0 個問題；repo assets/text/_index.md | 保留 | |
+| 素材都由工具從原版遊戲檔產生，只放條目引用的項目；文字在條目裡或在 assets/text/ | repo tools/cut_content/media.py；run `python tools/cut_content/media.py check`，66 個素材、0 個問題；repo assets/text/_index.md | 保留 | |
 | 檔名的寫法；別的條目也可以引用 | repo tools/cut_content/media.py；repo cut_content/units.md | 保留 | |
 | 產生的參數是 convert.py 的參數；合成一張的排法、間隔與相對位置 | repo tools/media_convert/convert.py；repo tools/media_convert/pictures.py；repo tools/media_convert/rules.md | 保留 | |
 | 有 `--backdrop` 的圖幾乎全白，其他圖沒有畫到的地方透明 | run `python tools/cut_content/media.py make`，逐張看過；repo tools/media_convert/pictures.py | 保留 | |
 | 顏色都用第 0x00 條調色盤；C002、C067 的編碼與調色盤是推論 | repo tools/media_convert/rules.md | 保留 | |
 | 新增或改掉一個素材的步驟 | repo tools/cut_content/media.py；repo tools/cut_content/_index.md | 保留 | |
 
-## L15-85 71:eb264143e139
+## L15-82 68:48c02df5ef00
+
+commit：215082683
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -30,9 +32,6 @@ commit：637bbae4a
 | `battle_assets/c021-fdother-0x04.png` 的產生參數與內容：玩家看不到的 32 個字 | run `python tools/cut_content/media.py make battle_assets/c021-fdother-0x04.png`，看圖，內容相符 | 保留 | |
 | `battle_assets/c042-fdother-0x1e.png` 的產生參數與內容：敵方施放聖光彈，32 格 | run `python tools/cut_content/media.py make battle_assets/c042-fdother-0x1e.png`，看圖，內容相符 | 保留 | |
 | `battle_assets/c042-fdother-0x1c.png` 的產生參數與內容：我方施放聖光彈，32 格，供對照 | run `python tools/cut_content/media.py make battle_assets/c042-fdother-0x1c.png`，看圖，內容相符 | 保留 | |
-| `battle_assets/c042-fdother-0x59-0.wav` 的產生參數與內容：聖光彈施法者出手的音效 | run `python tools/cut_content/media.py make battle_assets/c042-fdother-0x59-0.wav`，以 python 的 wave 讀出長度與取樣率 | 保留 | |
-| `battle_assets/c042-fdother-0x59-1.wav` 的產生參數與內容：聖光彈的光束飛出的音效 | run `python tools/cut_content/media.py make battle_assets/c042-fdother-0x59-1.wav`，以 python 的 wave 讀出長度與取樣率 | 保留 | |
-| `battle_assets/c042-fdother-0x59-2.wav` 的產生參數與內容：聖光彈爆開的音效 | run `python tools/cut_content/media.py make battle_assets/c042-fdother-0x59-2.wav`，以 python 的 wave 讀出長度與取樣率 | 保留 | |
 | `battle_assets/c047-figani-337.png` 的產生參數與內容：播出的最後一格與沒有播出的一格 | run `python tools/cut_content/media.py make battle_assets/c047-figani-337.png`，看圖，內容相符 | 保留 | |
 | `battle_assets/c047-figani-336-0.png` 的產生參數與內容：待機，供對照 | run `python tools/cut_content/media.py make battle_assets/c047-figani-336-0.png`，看圖，內容相符 | 保留 | |
 | `battle_assets/c067-fdother-0x05.png` 的產生參數與內容：彎起的手臂（第 4 個）與前後各三個圖示 | run `python tools/cut_content/media.py make battle_assets/c067-fdother-0x05.png`，看圖，內容相符 | 保留 | |

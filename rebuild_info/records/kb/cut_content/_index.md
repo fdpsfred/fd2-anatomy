@@ -58,7 +58,7 @@ commit：637bbae4a
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 條目的標題、分類行與四點的寫法；空殼寫「為什麼沒有內容」 | repo tools/cut_content/_index.md；repo rebuild_info/records/_index.md；repo cut_content/code.md | 保留 | |
-| 圖與音效在 media/，由工具產生；「供對照」的意思；文字全文寫在條目或連到別處 | repo cut_content/media/_index.md；repo tools/cut_content/media.py；run `python tools/cut_content/media.py check`，69 個素材、0 個問題 | 保留 | |
+| 圖與音效在 media/，由工具產生；「供對照」的意思；文字全文寫在條目或連到別處 | repo cut_content/media/_index.md；repo tools/cut_content/media.py；run `python tools/cut_content/media.py check`，66 個素材、0 個問題 | 保留 | |
 | 素材行的寫法是檢查工具讀的寫法；整筆空的或全部透明的不必附圖 | repo tools/cut_content/media.py；repo tools/cut_content/test_media.py | 保留 | |
 | 編號是驗證時的編號，拆開的加小寫字母；查證過程在同編號的紀錄 | repo rebuild_info/records/_index.md；repo rebuild_info/records/cut_content/C019.md | 保留 | |
 | 名稱與分類由 entries.py check 核對 | run `python tools/cut_content/entries.py check`；repo tools/cut_content/entries.py | 保留 | |

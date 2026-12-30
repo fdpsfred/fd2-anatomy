@@ -15,7 +15,7 @@ commit：f76f56e0c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 兩個 check 都以結束碼 0 結束 | run `python tools/cut_content/entries.py check` 的程式（只改輸出資料夾），104 條、0 個問題、exit 0；run `python tools/cut_content/media.py check`，69 個素材、0 個問題、exit 0 | 修改 | 原來兩個指令散在各節，沒有寫什麼時候要跑；它們核對紀錄、主題檔、總表與素材是否一致，所以寫成改動之後要跑的檢查 |
+| 兩個 check 都以結束碼 0 結束 | run `python tools/cut_content/entries.py check` 的程式（只改輸出資料夾），104 條、0 個問題、exit 0；run `python tools/cut_content/media.py check`，66 個素材、0 個問題、exit 0 | 修改 | 原來兩個指令散在各節，沒有寫什麼時候要跑；它們核對紀錄、主題檔、總表與素材是否一致，所以寫成改動之後要跑的檢查 |
 | 前者需要 Ghidra，後者不需要 | repo tools/cut_content/entries.py:175-179；repo tools/cut_content/media.py:15-22,183-227；repo tools/kb_rollcall/facts.py:55-66 | 保留 | |
 | 用法在 usage.md | repo tools/cut_content/usage.md | 修改 | 指令、欄位表與檢查項目原來都寫在索引，索引只寫用途與指引，所以搬到新的 usage.md，核對結果在它自己的紀錄 |
 

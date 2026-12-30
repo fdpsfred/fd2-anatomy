@@ -13,4 +13,3 @@ entry	page	n	op	operand	name	status	basis	judge	note
 25	6	1	TOP_BY_SLOT	0x10	聖寇拉斯	確定	第 6 頁由 fd2_chapter_25_end 一開頭顯示（0x24E13 推入頁碼 6，0x24E1B 呼叫），在 0x24E31 放群組 2 之前；事件 0x38 的群組 1 不論放過沒有，都在 0x3E 以後。0x10 仍是 FDFIELD 第 73 筆的紀錄 0（char_id 0x1A）	agent	叫「約拿老頭」，標記 2 約拿回答；與第 2 頁兩人相識相符
 25	6	3	TOP_BY_SLOT	0x10	聖寇拉斯	確定	同一次顯示（fd2_chapter_25_end，0x24E1B），0x10 仍是紀錄 0（char_id 0x1A）；台詞說正愁召集不到軍隊、已調查過熔岩洞窟的通道，接著標記 2 約拿的介紹	agent	
 25	6	6	TOP_BY_SLOT	0x10	聖寇拉斯	確定	同一次顯示（fd2_chapter_25_end，0x24E1B），0x10 仍是紀錄 0（char_id 0x1A）；台詞說「幸好你們及時抵達」，是先到場與火魔神對峙的他對索爾等人說的	agent	
-25	7	10	TOP_BY_CHAR_ID	0x10	凱拉斯	待確認	標記的運算元是角色編號 0x10，畫面顯示凱拉斯的頭像（第 7 頁由 fd2_chapter_25_end 在 0x24E62 顯示；編號經 0x12C60 找單位）。但這句「那接下來便由你來帶路了」像是聖寇拉斯說的：第 6 頁標記 3、6 由他提出要經熔岩洞窟的通道前往遺跡，而本筆其他用到 0x10 的上方標記（第 1、2、3、5、6 頁）都是 TOP_BY_SLOT，格 0x10 就是聖寇拉斯；凱拉斯在第 2 頁的兩處（標記 9、12）都用下方的 BOTTOM_BY_CHAR_ID	agent	name 依畫面的頭像寫。像聖寇拉斯，可能是原版資料把 TOP_BY_SLOT 寫成 TOP_BY_CHAR_ID；台詞本身兩人都說得通，沒有其他資料能證明原意

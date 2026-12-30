@@ -72,7 +72,7 @@ commit：f76f56e0c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| make 只寫清單上的檔、不刪多出來的檔；--root | repo tools/cut_content/media.py:233-249；run 在 cut_content 的副本以 --root 執行 make：一個檔與全部 69 個檔都 exit 0，產生的檔與進版控的逐 byte 相同，多放的檔仍在 | 修改 | 補上 --root |
+| make 只寫清單上的檔、不刪多出來的檔；--root | repo tools/cut_content/media.py:233-249；run 在 cut_content 的副本以 --root 執行 make：一個檔與全部 66 個檔都 exit 0，產生的檔與進版控的逐 byte 相同，多放的檔仍在 | 修改 | 補上 --root |
 | 清單的一列是一個檔與 convert.py 的參數 | repo tools/cut_content/media.py:30-48；repo cut_content/media/_index.md | 保留 | |
 | check 核對三者，不一致就 exit 1 | repo tools/cut_content/media.py:183-230,250-253；run `python tools/cut_content/media.py check`，exit 0，在副本刪一個檔、多放一個檔後列出兩者，exit 1 | 保留 | |
 | 要由人核對的事項；文字只確認那一頁的字出現在條目或連到的文件 | repo tools/cut_content/media.py:158-175,198-224 | 保留 | |
