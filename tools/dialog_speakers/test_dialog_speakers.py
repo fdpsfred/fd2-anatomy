@@ -99,6 +99,14 @@ class Transcript(Case):
             "[乙]", "『你們想到賽拉村嗎？", "[LINE_ADVANCE]", "　你們是來幹什麼的？』", "[LINE_ADVANCE]",
             "[甲]", "『干你屁事！不要礙路！』", "[LINE_ADVANCE]", "[乙]"])
 
+    def test_a_chapter_shows_line_advance_as_a_line_break(self):
+        self.assertEqual(decoder.plain_breaks("[乙]\n甲\n[LINE_ADVANCE]\n乙\n[LINE_ADVANCE]\n[甲]\n丙\n[END]"),
+                         "[乙]\n甲\n乙\n[甲]\n丙\n[END]")
+        for page in ("甲\n[LINE_ADVANCE]\n[LINE_ADVANCE]\n乙", "[甲]\n[LINE_ADVANCE]\n乙",
+                     "甲\n[LINE_ADVANCE]\n[PAGE_BREAK]\n乙", "甲\n[LINE_ADVANCE]\n[END]"):
+            with self.subTest(page=page):
+                self.assertEqual(decoder.plain_breaks(page), page)
+
     def test_a_place_row_overrides_the_character_table(self):
         s = self.load([SOL, THIEF], ["4\t6\t1\tTOP_BY_CHAR_ID\t0x61\t己\t確定\t0x1\tagent\t"])
         self.assertEqual(decoder.render_page(ARCHIVE, s, 4, 6), "[己]\n『哇‥啊‥‥！』\n[END]")

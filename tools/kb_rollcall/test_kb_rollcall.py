@@ -381,6 +381,13 @@ class Dialogue(Case):
         self.doc.write_text(t[:t.index("### Page 6")], encoding="utf-8", newline="\n")
         self.assertEqual(self.compare().diffs, ["L106: 缺第 6 頁"])
 
+    def test_line_advance_written_as_a_line_break(self):
+        t = self.doc.read_text(encoding="utf-8").replace("[LINE_ADVANCE]\n", "")
+        self.doc.write_text(t, encoding="utf-8", newline="\n")
+        self.assertEqual(self.compare().diffs, [])
+        self.edit("　很快就到了。怎樣？\n", "　很快就到了。怎樣？\n[LINE_ADVANCE]\n")
+        self.assertTrue(self.compare().diffs)
+
     def test_wrong_entry(self):
         self.assertTrue(self.compare(DIALOGUE.replace("entry = 4", "entry = 5")).diffs)
 

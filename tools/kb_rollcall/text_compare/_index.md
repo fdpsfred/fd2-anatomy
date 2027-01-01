@@ -43,6 +43,7 @@ block = 'Page (?P<page>\d+)'
 ## 比對什麼
 
 - 文字、控制碼（`[LINE_ADVANCE]`、`[PAGE_BREAK]`、`[EMBED_LAST_ACTION_TEXT]`、`[EMBED_DROP_SWAP_TEXT]`、`[EMBED_NUMBER]`、`[END]`）與換行都要相同，全形空格也算。`[EMBED_NUMBER]` 寫在文字行之中，其他控制碼各自單獨一行。
+- `[LINE_ADVANCE]` 可以整個區塊都不寫（`chapters/` 的寫法）：文字行之後直接接文字行或說話者標記，就是一次 `LINE_ADVANCE`。出現在其他位置的仍然要寫；同一個區塊只寫一部分算不同。
 - 字模對照用 `assets/tables/glyph_id_to_character.csv`；表中沒有的字模寫成 `〈NNNN〉`，NNNN 是四位十六進位大寫的字模編號。
 - **說話者標記不比對寫法**：單獨一行、以方括號包住、不是上列控制碼的，就是說話者標記；只確認它出現在遊戲檔設定頭像的位置。標記寫的是頭像編號或人名都一樣。
 

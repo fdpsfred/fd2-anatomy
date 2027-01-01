@@ -44,6 +44,19 @@ def decode(page: bytes) -> list[str]:
     return lines + ([cur] if cur else [])
 
 
+def without_advances(lines: list[str]) -> list[str]:
+    """The lines as the chapters write them: LINE_ADVANCE is left out where it ends a text line and
+    text or a speaker follows; anywhere else it stays."""
+    out = []
+    for i, line in enumerate(lines):
+        before, after = lines[i - 1] if i else None, lines[i + 1] if i + 1 < len(lines) else None
+        marks = {SPEAKER, None} | {f"[{c}]" for c in OWN_LINE}
+        if line == "[LINE_ADVANCE]" and before not in marks and after not in marks - {SPEAKER}:
+            continue
+        out.append(line)
+    return out
+
+
 def written(line: str) -> str:
     """A line of the document with its speaker marker, however written, as SPEAKER."""
     m = re.fullmatch(r"\[([^\[\]]+)\]\s*", line)
@@ -113,6 +126,8 @@ def compare(doc: Doc, rule: Rule, facts: Facts) -> Outcome:
             if m.groupdict().get(group) is not None and number(m.group(group)) != real:
                 diffs.append(f"L{h.line}: 標題的 {group} 是 {m.group(group)}，遊戲檔是 {real}（0x{real:x}）")
         expect, have = decode(raw), [written(l) for l in f.body]
+        if "[LINE_ADVANCE]" not in have:               # a block writes all of them or none
+            expect = without_advances(expect)
         n_lines += len(expect)
         n_speakers += expect.count(SPEAKER)
         for k in range(max(len(expect), len(have))):
