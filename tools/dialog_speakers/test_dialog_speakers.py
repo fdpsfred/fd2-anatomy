@@ -95,11 +95,14 @@ class ControlCodes(unittest.TestCase):
 class Transcript(Case):
     def test_page_with_names(self):
         s = self.load([SOL, THIEF, "0x04\t戊\t確定\t圖\t0x1\tagent\t"])
-        self.assertEqual(decoder.render_page(ARCHIVE, s, 4, 1).split("\n")[:9], [
-            "[乙]", "『你們想到賽拉村嗎？", "[LINE_ADVANCE]", "　你們是來幹什麼的？』", "[LINE_ADVANCE]",
-            "[甲]", "『干你屁事！不要礙路！』", "[LINE_ADVANCE]", "[乙]"])
+        self.assertEqual(decoder.render_page(ARCHIVE, s, 4, 1).split("\n")[:6], [
+            "[乙]", "『你們想到賽拉村嗎？", "　你們是來幹什麼的？』", "[甲]", "『干你屁事！不要礙路！』", "[乙]"])
 
-    def test_a_chapter_shows_line_advance_as_a_line_break(self):
+    def test_embedded_names_stand_within_the_text(self):
+        self.assertEqual(decoder.render_page(ARCHIVE, self.load([SOL]), 0, 425),
+                         "拿起[EMBED_LAST_ACTION_TEXT]，\n把[EMBED_DROP_SWAP_TEXT]放了回去！\n[END]")
+
+    def test_line_advance_after_text_is_only_the_line_break(self):
         self.assertEqual(decoder.plain_breaks("[乙]\n甲\n[LINE_ADVANCE]\n乙\n[LINE_ADVANCE]\n[甲]\n丙\n[END]"),
                          "[乙]\n甲\n乙\n[甲]\n丙\n[END]")
         for page in ("甲\n[LINE_ADVANCE]\n[LINE_ADVANCE]\n乙", "[甲]\n[LINE_ADVANCE]\n乙",

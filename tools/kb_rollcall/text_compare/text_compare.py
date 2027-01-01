@@ -21,7 +21,7 @@ import fdtxt_parser  # noqa: E402  (tools/decoders/, on the path through facts)
 from fdtxt_parser import glyphs  # noqa: E402
 
 CONTROLS = {name for name, _ in fdtxt_parser.OPCODES.values() if not name.startswith("SPEAKER_")}
-OWN_LINE = CONTROLS - {"EMBED_NUMBER"}
+OWN_LINE = {name for name in CONTROLS if not name.startswith("EMBED_")}
 SPEAKER = "[說話者]"
 KEYS = {"kind", "basis", "file", "entry", "heading", "nth", "block", "pages"}
 
@@ -34,8 +34,8 @@ def decode(page: bytes) -> list[str]:
     for t in fdtxt_parser.tokenize(page):
         if t.name == "GLYPH":
             cur += glyphs().get(t.value, f"〈{t.value:04X}〉")
-        elif t.name == "EMBED_NUMBER":
-            cur += "[EMBED_NUMBER]"
+        elif t.name.startswith("EMBED_"):
+            cur += f"[{t.name}]"
         else:
             if cur:
                 lines.append(cur)
@@ -45,7 +45,7 @@ def decode(page: bytes) -> list[str]:
 
 
 def without_advances(lines: list[str]) -> list[str]:
-    """The lines as the chapters write them: LINE_ADVANCE is left out where it ends a text line and
+    """The lines as the documents write them: LINE_ADVANCE is left out where it ends a text line and
     text or a speaker follows; anywhere else it stays."""
     out = []
     for i, line in enumerate(lines):

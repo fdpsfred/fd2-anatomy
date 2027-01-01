@@ -6,8 +6,8 @@
 ## 寫法
 
 - 標題中的 offset 是這一頁從第 0 筆開頭算起的位置，span 是大小，含最後 2 bytes 的 `[END]`。
-- 方括號內是控制碼的名稱。除了 `[EMBED_NUMBER]` 接在同一行的文字中，其他控制碼各占一行。
-- 遊戲只在 `[LINE_ADVANCE]` 與 `[PAGE_BREAK]` 換行；其他地方的換行只是為了排版。
+- 方括號內是控制碼的名稱。三個 `[EMBED_…]` 是顯示時代入的名稱或數字，寫在文字中；`[PAGE_BREAK]` 與 `[END]` 各占一行。
+- 文字之間的換行就是遊戲的換行（控制碼 `LINE_ADVANCE`），不另外標出。
 - 用字照字模抄錄。例如第 628 頁的「密蒂」指的是蜜蒂，原版在這裡用了不同的字。
 
 ## Page 語意分區
@@ -2988,7 +2988,6 @@
 
 ```text
 好的，
-[LINE_ADVANCE]
 就結束本回合的行動吧！
 [END]
 ```
@@ -3003,9 +3002,7 @@
 ### Page 422  (offset 0x113c, span 20 bytes)
 
 ```text
-打開寶箱，發現
-[EMBED_LAST_ACTION_TEXT]
-！
+打開寶箱，發現[EMBED_LAST_ACTION_TEXT]！
 [END]
 ```
 
@@ -3019,9 +3016,7 @@
 ### Page 424  (offset 0x1166, span 24 bytes)
 
 ```text
-那麼就把
-[EMBED_LAST_ACTION_TEXT]
-[LINE_ADVANCE]
+那麼就把[EMBED_LAST_ACTION_TEXT]
 放回去吧！
 [END]
 ```
@@ -3029,13 +3024,8 @@
 ### Page 425  (offset 0x117e, span 26 bytes)
 
 ```text
-拿起
-[EMBED_LAST_ACTION_TEXT]
-，
-[LINE_ADVANCE]
-把
-[EMBED_DROP_SWAP_TEXT]
-放了回去！
+拿起[EMBED_LAST_ACTION_TEXT]，
+把[EMBED_DROP_SWAP_TEXT]放了回去！
 [END]
 ```
 
@@ -3043,7 +3033,6 @@
 
 ```text
 打開寶箱，
-[LINE_ADVANCE]
 發現[EMBED_NUMBER]元！
 [END]
 ```
@@ -3065,9 +3054,7 @@
 ### Page 429  (offset 0x11de, span 20 bytes)
 
 ```text
-挖掘寶藏，得到
-[EMBED_LAST_ACTION_TEXT]
-！
+挖掘寶藏，得到[EMBED_LAST_ACTION_TEXT]！
 [END]
 ```
 
@@ -3075,7 +3062,6 @@
 
 ```text
 挖掘寶藏，
-[LINE_ADVANCE]
 發現[EMBED_NUMBER]元！
 [END]
 ```
@@ -3091,10 +3077,7 @@
 
 ```text
 從敵人身上，
-[LINE_ADVANCE]
-得到
-[EMBED_LAST_ACTION_TEXT]
-！
+得到[EMBED_LAST_ACTION_TEXT]！
 [END]
 ```
 
@@ -3108,9 +3091,7 @@
 ### Page 434  (offset 0x1250, span 18 bytes)
 
 ```text
-那麼就放棄
-[EMBED_LAST_ACTION_TEXT]
-吧！
+那麼就放棄[EMBED_LAST_ACTION_TEXT]吧！
 [END]
 ```
 
@@ -3118,7 +3099,6 @@
 
 ```text
 從敵人身上，
-[LINE_ADVANCE]
 得到[EMBED_NUMBER]元！
 [END]
 ```
@@ -3127,7 +3107,6 @@
 
 ```text
 戰況記錄被破壞了，
-[LINE_ADVANCE]
 放棄讀取！
 [END]
 ```
@@ -3136,7 +3115,6 @@
 
 ```text
 現在的隊伍之中，
-[LINE_ADVANCE]
 似乎沒有人可以裝備喔！
 [END]
 ```
@@ -3151,8 +3129,7 @@
 ### Page 439  (offset 0x12d6, span 18 bytes)
 
 ```text
-[EMBED_LAST_ACTION_TEXT]
-要[EMBED_NUMBER]元，好嗎？
+[EMBED_LAST_ACTION_TEXT]要[EMBED_NUMBER]元，好嗎？
 [END]
 ```
 
@@ -3487,7 +3464,6 @@
 
 ```text
 毒性發作，
-[LINE_ADVANCE]
 HP減少[EMBED_NUMBER]點！
 [END]
 ```
@@ -3599,10 +3575,7 @@ MMP上升[EMBED_NUMBER]點！
 ### Page 502  (offset 0x15b4, span 28 bytes)
 
 ```text
-這個
-[EMBED_LAST_ACTION_TEXT]
-，
-[LINE_ADVANCE]
+這個[EMBED_LAST_ACTION_TEXT]，
 [EMBED_NUMBER]元，要不要啊？
 [END]
 ```
@@ -3631,8 +3604,7 @@ MMP上升[EMBED_NUMBER]點！
 ### Page 506  (offset 0x15fa, span 14 bytes)
 
 ```text
-[EMBED_LAST_ACTION_TEXT]
-帶不動了！
+[EMBED_LAST_ACTION_TEXT]帶不動了！
 [END]
 ```
 
@@ -3646,10 +3618,7 @@ MMP上升[EMBED_NUMBER]點！
 ### Page 508  (offset 0x1618, span 28 bytes)
 
 ```text
-這個
-[EMBED_LAST_ACTION_TEXT]
-，
-[LINE_ADVANCE]
+這個[EMBED_LAST_ACTION_TEXT]，
 [EMBED_NUMBER]元，賣不賣啊？
 [END]
 ```
@@ -3657,8 +3626,7 @@ MMP上升[EMBED_NUMBER]點！
 ### Page 509  (offset 0x1634, span 16 bytes)
 
 ```text
-[EMBED_LAST_ACTION_TEXT]
-沒東西可賣！
+[EMBED_LAST_ACTION_TEXT]沒東西可賣！
 [END]
 ```
 
@@ -3672,8 +3640,7 @@ MMP上升[EMBED_NUMBER]點！
 ### Page 511  (offset 0x1650, span 14 bytes)
 
 ```text
-[EMBED_LAST_ACTION_TEXT]
-沒東西了！
+[EMBED_LAST_ACTION_TEXT]沒東西了！
 [END]
 ```
 
@@ -4195,9 +4162,7 @@ MMP上升[EMBED_NUMBER]點！
 ### Page 587  (offset 0x196a, span 12 bytes)
 
 ```text
-學會了
-[EMBED_LAST_ACTION_TEXT]
-！
+學會了[EMBED_LAST_ACTION_TEXT]！
 [END]
 ```
 
@@ -4218,9 +4183,7 @@ MMP上升[EMBED_NUMBER]點！
 ### Page 590  (offset 0x199c, span 24 bytes)
 
 ```text
-[EMBED_LAST_ACTION_TEXT]
-復活
-[LINE_ADVANCE]
+[EMBED_LAST_ACTION_TEXT]復活
 要[EMBED_NUMBER]元，好嗎？
 [END]
 ```
@@ -4249,17 +4212,14 @@ MMP上升[EMBED_NUMBER]點！
 ### Page 594  (offset 0x19e2, span 14 bytes)
 
 ```text
-[EMBED_LAST_ACTION_TEXT]
-要轉職嗎？
+[EMBED_LAST_ACTION_TEXT]要轉職嗎？
 [END]
 ```
 
 ### Page 595  (offset 0x19f0, span 14 bytes)
 
 ```text
-職業轉成
-[EMBED_LAST_ACTION_TEXT]
-！
+職業轉成[EMBED_LAST_ACTION_TEXT]！
 [END]
 ```
 
@@ -4407,7 +4367,6 @@ MMP上升[EMBED_NUMBER]點！
 
 ```text
 索爾死亡　索菲亞死亡
-[LINE_ADVANCE]
 卡納恩三世死亡
 [END]
 ```
@@ -4437,7 +4396,6 @@ MMP上升[EMBED_NUMBER]點！
 
 ```text
 索爾死亡
-[LINE_ADVANCE]
 米亞斯多德死亡
 [END]
 ```
@@ -4481,7 +4439,6 @@ MMP上升[EMBED_NUMBER]點！
 
 ```text
 索爾死亡
-[LINE_ADVANCE]
 塞可邦勒死亡
 [END]
 ```
@@ -4497,7 +4454,6 @@ MMP上升[EMBED_NUMBER]點！
 
 ```text
 索爾死亡
-[LINE_ADVANCE]
 密蒂死亡
 [END]
 ```
@@ -4527,7 +4483,6 @@ MMP上升[EMBED_NUMBER]點！
 
 ```text
 索爾死亡　約拿死亡
-[LINE_ADVANCE]
 蘭斯洛特死亡
 [END]
 ```
@@ -4543,7 +4498,6 @@ MMP上升[EMBED_NUMBER]點！
 
 ```text
 索爾死亡
-[LINE_ADVANCE]
 巴拿羅西亞死亡
 [END]
 ```
@@ -4552,7 +4506,6 @@ MMP上升[EMBED_NUMBER]點！
 
 ```text
 沼澤怪物之外的
-[LINE_ADVANCE]
 敵人全滅
 [END]
 ```
@@ -4561,7 +4514,6 @@ MMP上升[EMBED_NUMBER]點！
 
 ```text
 索爾死亡
-[LINE_ADVANCE]
 謝多死亡或精靈全滅
 [END]
 ```
@@ -4577,7 +4529,6 @@ MMP上升[EMBED_NUMBER]點！
 
 ```text
 索爾死亡
-[LINE_ADVANCE]
 羅蘭死亡　希爾法死亡
 [END]
 ```
@@ -4593,7 +4544,6 @@ MMP上升[EMBED_NUMBER]點！
 
 ```text
 索爾死亡
-[LINE_ADVANCE]
 希爾法死亡
 [END]
 ```
@@ -4609,7 +4559,6 @@ MMP上升[EMBED_NUMBER]點！
 
 ```text
 索爾死亡　希爾法死亡
-[LINE_ADVANCE]
 卡里斯或羅德曼死亡
 [END]
 ```
@@ -4639,7 +4588,6 @@ MMP上升[EMBED_NUMBER]點！
 
 ```text
 索爾死亡
-[LINE_ADVANCE]
 聖寇拉斯死亡
 [END]
 ```
@@ -4655,7 +4603,6 @@ MMP上升[EMBED_NUMBER]點！
 
 ```text
 索爾死亡
-[LINE_ADVANCE]
 悠妮或亞齊梅吉死亡
 [END]
 ```
@@ -4671,7 +4618,6 @@ MMP上升[EMBED_NUMBER]點！
 
 ```text
 索爾死亡
-[LINE_ADVANCE]
 悠妮死亡
 [END]
 ```
@@ -4687,7 +4633,6 @@ MMP上升[EMBED_NUMBER]點！
 
 ```text
 索爾死亡
-[LINE_ADVANCE]
 悠妮死亡
 [END]
 ```
@@ -4703,7 +4648,6 @@ MMP上升[EMBED_NUMBER]點！
 
 ```text
 索爾死亡
-[LINE_ADVANCE]
 悠妮死亡
 [END]
 ```
@@ -4719,7 +4663,6 @@ MMP上升[EMBED_NUMBER]點！
 
 ```text
 索爾死亡
-[LINE_ADVANCE]
 悠妮死亡
 [END]
 ```
@@ -4727,9 +4670,7 @@ MMP上升[EMBED_NUMBER]點！
 ### Page 657  (offset 0x1d82, span 18 bytes)
 
 ```text
-本章
-[EMBED_LAST_ACTION_TEXT]
-必須出場！
+本章[EMBED_LAST_ACTION_TEXT]必須出場！
 [END]
 ```
 
@@ -4743,10 +4684,7 @@ MMP上升[EMBED_NUMBER]點！
 ### Page 659  (offset 0x1da8, span 28 bytes)
 
 ```text
-這個
-[EMBED_LAST_ACTION_TEXT]
-，
-[LINE_ADVANCE]
+這個[EMBED_LAST_ACTION_TEXT]，
 值[EMBED_NUMBER]元，要賣嗎？
 [END]
 ```

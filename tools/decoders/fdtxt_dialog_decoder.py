@@ -3,8 +3,9 @@
 Notation:
     [NAME]              a speaker box opens; NAME comes from the judges' records
                         (rebuild_info/records/dialog_speakers/, read by tools/dialog_speakers/)
-    [LINE_ADVANCE] ...  the other control codes, by their fdtxt_parser.py name; the chapters
-                        leave out a LINE_ADVANCE that the line break itself shows (plain_breaks)
+    [PAGE_BREAK] ...    the other control codes, by their fdtxt_parser.py name; an EMBED_ code
+                        stands within the text, and a LINE_ADVANCE after text is only the line
+                        break (plain_breaks)
     a character         a glyph, from assets/tables/glyph_id_to_character.csv
     〈NNNN〉            a glyph without a character
 
@@ -36,30 +37,31 @@ DOCUMENTS = [f"chapters/chapter_{n:02d}.md" for n in range(1, 31)] + [ENDGAME]
 
 
 def render_page(archive: FdtxtArchive, speakers: Speakers, idx: int, page: int) -> str:
-    """One page: a line per control code or speaker, and the text between them."""
+    """One page: the text in the lines of the game, and a line per speaker or other control code."""
     lines, text = [], ""
     markers = iter(page_markers(archive, idx, page))
     for tok in tokenize(archive.page_bytes(idx, page)):
         if tok.name == "GLYPH":
             text += glyphs().get(tok.value, f"〈{tok.value:04X}〉")
-        elif tok.name == "EMBED_NUMBER":
-            text += "[EMBED_NUMBER]"
+        elif tok.name.startswith("EMBED_"):
+            text += f"[{tok.name}]"
         else:
             if text:
                 lines.append(text)
             text = ""
             lines.append(f"[{speakers.name(next(markers)) if tok.name in OPS else tok.name}]")
-    return "\n".join(lines)
+    return plain_breaks("\n".join(lines))
 
 
 def plain_breaks(page: str) -> str:
     """The page without each [LINE_ADVANCE] between a text line and a text or speaker line: a line
     break there is nothing else. One standing anywhere else stays written."""
-    codes = {f"[{name}]" for name, _ in OPCODES.values()}
+    embeds = {f"[{name}]" for name, _ in OPCODES.values() if name.startswith("EMBED_")}
+    codes = {f"[{name}]" for name, _ in OPCODES.values()} - embeds
     lines = page.split("\n")
     return "\n".join(l for i, l in enumerate(lines) if not (
         l == "[LINE_ADVANCE]" and 0 < i < len(lines) - 1
-        and not re.fullmatch(r"\[[^\[\]]+\]", lines[i - 1]) and lines[i + 1] not in codes))
+        and (lines[i - 1] in embeds or not re.fullmatch(r"\[[^\[\]]+\]", lines[i - 1])) and lines[i + 1] not in codes))
 
 
 def render_entry_markdown(archive: FdtxtArchive, speakers: Speakers, idx: int) -> str:
@@ -105,8 +107,7 @@ def rewrite(archive: FdtxtArchive, speakers: Speakers, doc: str, text: str) -> t
                 if (entry, page) in seen:
                     raise ValueError(f"{doc}:{i}: 第 {entry} 筆第 {page} 頁出現兩次")
                 seen.add((entry, page))
-                new = render_page(archive, speakers, entry, page)
-                new = (plain_breaks(new) if chapter else new).split("\n")
+                new = render_page(archive, speakers, entry, page).split("\n")
                 if new != body:
                     diffs.append(f"{doc}:{i}: 第 {entry} 筆第 {page} 頁與解碼結果不同")
                 body, page = new, None
