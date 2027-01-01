@@ -135,7 +135,9 @@ commit：b47fb8975
 | 時間界線是第 9 回合敵方行動前 | data FDFIELD.DAT[43]+0x03-0x32；ghidra 0x1A4C5-0x1A4C7 fd2_run_full_turn_cycle | 修改 | 原只寫第 9 回合之前 |
 | 單位 0x1E 先倒下時，第 10 頁仍由他說話 | repo program_info/known_bugs.md；ghidra 0x34F42-0x34F6F fd2_chapter_event_handler_26__ch15_reinforcement；data FDTXT.DAT[15] | 改成連結 | 原文沒有寫，補上 |
 
-## L188-696 482:487c33dea97b
+## L188-546 332:f783e75f66b5
+
+commit：58b5cdcc6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

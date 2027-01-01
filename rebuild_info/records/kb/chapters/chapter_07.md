@@ -125,7 +125,9 @@ commit：b47fb8975
 | 事件 0x18 只顯示第 3 頁 | ghidra 0x348FC-0x34901 fd2_chapter_event_handler_18__ch7_captain_defeat；ghidra 0x34906-0x3491F fd2_show_dialog_page_3 | 修改 | 原文沒有寫 |
 | 第 10 回合之後走過事件格，守備軍仍會進攻，凱麗不再出現 | ghidra 0x349C1-0x349D4 fd2_chapter_event_handler_1a__ch7_ai_ctrl；data FDFIELD.DAT[19]+0x3-0x5 | 修改 | 原文沒有寫；回合事件只在第 10 回合檢查一次 |
 
-## L165-389 214:94163ef38b97
+## L165-316 141:290bd2b8e1e5
+
+commit：58b5cdcc6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

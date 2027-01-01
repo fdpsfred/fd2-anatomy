@@ -123,7 +123,9 @@ commit：e94df8189
 | 四種事件都沒有 | data FDFIELD.DAT[58]+0x03-0x82；run 自寫腳本解出 16 項回合、16 項踩格、16 項寶物與 70 筆掉落物，沒有事件 | 修改 | 原只寫沒有回合事件 |
 | 觸發的方式 | repo program_info/field.md | 改成連結 | 原以 turn-event hooks 稱呼 |
 
-## L173-612 407:d7e9e4dd825c
+## L173-494 289:a38cc21426fa
+
+commit：58b5cdcc6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

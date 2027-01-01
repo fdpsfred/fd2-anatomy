@@ -124,7 +124,9 @@ commit：b47fb8975
 | 事件 0x29 的內容 | ghidra 0x51C35 data_fd2_chapter_event_handler_table；ghidra 0x34FF0-0x3505A fd2_chapter_event_handler_29__ch17_ice_eye_drop；ghidra 0x1AC17-0x1AC1A fd2_process_battle_drop_entries | 修改 | 原表沒有列 |
 | 道具欄已滿時要丟一件才能收下 | ghidra 0x1ACCC-0x1ACD7, 0x1AA56-0x1AB8E fd2_process_battle_drop_entries | 修改 | 原文沒有寫 |
 
-## L201-636 419:5bd844aa9e2c
+## L201-496 279:a56999ce8621
+
+commit：58b5cdcc6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

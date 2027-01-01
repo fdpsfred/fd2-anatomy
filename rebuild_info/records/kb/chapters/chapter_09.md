@@ -118,7 +118,9 @@ commit：2ba2dd6c9
 | 事件 0x1F 的內容 | ghidra 0x34B5D-0x34BDD fd2_chapter_event_handler_1f__ch9_reinforcement；src src/field/chevt1.c:1349-1366 fd2_chapter_event_handler_1f__ch9_reinforcement；data FDFIELD.DAT[26]+0xAA-0xD9 | 修改 | 原稱萊汀一被打敗就由它放出騎兵；它在之後兩個回合放鎧甲武士與弓箭手，騎兵由 0x1E 放。漏了視窗的移動 |
 | 兩個項目的回合在檔案中是 0xFF，由事件 0x1E 寫入 | data FDFIELD.DAT[25]+0x03-0x08；ghidra 0x34AB4, 0x34AC5 fd2_chapter_event_handler_1e__ch9_laiten_defeat；repo program_info/field.md | 改成連結 | 原段落冗長，並在同一段先說不會觸發、後說會觸發 |
 
-## L145-393 240:cbeec02a00e7
+## L145-313 160:9b17caf3a68e
+
+commit：58b5cdcc6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

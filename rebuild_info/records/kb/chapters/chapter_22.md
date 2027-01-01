@@ -127,7 +127,9 @@ commit：b47fb8975
 | 事件 0x33 的內容 | ghidra 0x352A9-0x352DD fd2_chapter_event_handler_33__ch22_teleport_staff_drop；ghidra 0x51C5D data_fd2_chapter_event_handler_table | 修改 | 原文沒有寫 |
 | 風魔神倒下後，第 1、2 頁仍有他的台詞 | repo program_info/known_bugs.md；ghidra 0x351E9-0x35295；ghidra 0x12C89-0x12CB9 fd2_find_char_by_id_or_template；data FDTXT.DAT[22] | 改成連結 | 原文沒有寫；找說話者時，倒下的單位也會記下來，所以頭像仍是他。成因寫在正本 |
 
-## L182-464 270:c0adf66c0043
+## L182-376 182:6728ad3938b8
+
+commit：58b5cdcc6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

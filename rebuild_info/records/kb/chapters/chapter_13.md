@@ -125,7 +125,9 @@ commit：b47fb8975
 | 事件 0x07 的內容 | ghidra 0x34D7C-0x34DC8 fd2_chapter_event_handler_07__ch13_reinforcement；ghidra 0x62EB4-0x62EE8；ghidra 0x1A554, 0x1A58F fd2_run_full_turn_cycle；src src/field/chevt1.c:446-458 fd2_chapter_event_handler_07__ch13_reinforcement | 修改 | 原只寫 dialog_with_state |
 | 事件 0x08 的位置、條件與內容 | data FDFIELD.DAT[36]；data FDFIELD.DAT[37]+0x33-0x34；ghidra 0x34DD7-0x34E36 fd2_chapter_event_handler_08__ch13_hero_badge_pickup；run 自寫腳本掃描地圖，事件編號 1 只在 (24,5) | 修改 | 原表沒有列 |
 
-## L179-465 264:4c60bff06cdf
+## L179-392 191:6df3d838fba1
+
+commit：58b5cdcc6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

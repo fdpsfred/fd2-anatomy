@@ -128,7 +128,9 @@ commit：b47fb8975
 | 機甲隊長先放在小房間再傳送，前一批還在時會疊在同一格 | repo program_info/known_bugs.md；data FDFIELD.DAT[89]+0x20-0x4F；ghidra 0x22355-0x2235F fd2_animate_warp_teleport_char；ghidra 0x36040-0x3606E fd2_chapter_event_handler_52__ch30_fiend_warp；run 自寫腳本確認 (37,22)～(40,22) 四格與外面不相連 | 改成連結 | 原文沒有寫；成因寫在正本 |
 | 最後一個單位觸發事件 0x50 時會遺失 | repo program_info/known_bugs.md；ghidra 0x11985-0x1199C fd2_game_main_loop | 改成連結 | 原文沒有寫 |
 
-## L163-706 524:6b70239d00be
+## L163-539 357:fd584126814f
+
+commit：58b5cdcc6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

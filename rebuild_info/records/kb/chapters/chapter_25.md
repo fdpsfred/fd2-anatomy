@@ -148,7 +148,9 @@ commit：b47fb8975
 | 龍人停下的格子有人時會疊在同一格 | repo program_info/known_bugs.md；ghidra 0x10CB7-0x10D4C fd2_init_runtime_char_for_battle；ghidra 0x13930-0x13988 fd2_cutscene_event_trigger；ghidra 0x63160-0x63172；data FDFIELD.DAT[74]+0x116-0x145 | 改成連結 | 原把成因與停下的八格都寫在這裡，正本已經有，只留現象與連結 |
 | (14,47) 是第 9 名隊員的出場位置 | data FDFIELD.DAT[74]+0x1D6-0x1DB；data FDFIELD.DAT[73] | 修改 | 原文沒有寫，補上 |
 
-## L195-544 335:380625315f4d
+## L195-431 222:c490cc0589a5
+
+commit：58b5cdcc6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

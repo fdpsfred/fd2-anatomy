@@ -124,7 +124,9 @@ commit：b47fb8975
 | 觸發的方式 | repo program_info/field.md | 改成連結 | 原以 enemy_turn_intro 稱呼觸發時機 |
 | 事件 0x36 的時機與內容 | data FDFIELD.DAT[70]+0x03-0x0E；ghidra 0x3535D-0x353CB fd2_chapter_event_handler_36__ch24_reinforcement；ghidra 0x51C69 data_fd2_chapter_event_handler_table | 修改 | 原稱第 4、7、10 回合「不生成單位」；每次都以當回合數放置群組，這三批分別有 12、16、20 名 |
 
-## L179-358 173:c12151397a12
+## L179-300 115:92a2168d3206
+
+commit：58b5cdcc6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

@@ -123,7 +123,9 @@ commit：b47fb8975
 | 事件 0x2B 的內容 | ghidra 0x35091-0x3509F fd2_chapter_event_handler_2b__ch18_ai_ctrl；ghidra 0x3419C-0x341DA fd2_set_combat_aux_block_byte_d_low4_for_char_range；data FDFIELD.DAT[52]+0x95 | 修改 | 原只寫 ai_setup |
 | 事件 0x2A 的內容，援軍當回合就行動 | ghidra 0x3505F-0x3508C fd2_chapter_event_handler_2a__ch18_reinforcement；ghidra 0x1A554-0x1A58F fd2_run_full_turn_cycle | 保留 |  |
 
-## L179-600 401:961f1a088977
+## L179-471 272:d6a9a1ed55ec
+
+commit：58b5cdcc6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

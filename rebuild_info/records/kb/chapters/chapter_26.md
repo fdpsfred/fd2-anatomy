@@ -176,7 +176,9 @@ commit：b47fb8975
 | 第 36、22 列橫貫地圖 | data FDFIELD.DAT[75]；run 自寫腳本掃過 31×47 格，列出有寶物屬性或事件編號的格子 | 修改 | 原文沒有寫 |
 | 敵人在 (1,46) 完成行動會說第 2 頁 | repo program_info/known_bugs.md；ghidra 0x1D94A-0x1D95C, 0x1D9DA-0x1D9EC fd2_enemy_turn_phase_team0；ghidra 0x356C3-0x35729 fd2_chapter_event_handler_3d__ch26_ward_recruit；ghidra 0x13E5A-0x13E94 fd2_enemy_turn_action_dispatcher | 改成連結 | 原文沒有寫；沒有實測。成因寫在正本 |
 
-## L212-717 483:54066f069527
+## L212-555 321:0d22cb6e5dba
+
+commit：58b5cdcc6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

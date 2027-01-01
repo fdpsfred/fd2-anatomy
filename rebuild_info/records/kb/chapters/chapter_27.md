@@ -134,7 +134,9 @@ commit：b47fb8975
 | 用「行軍」走到不會觸發事件 0x54 | ghidra 0x13167-0x13175 fd2_walk_step_left；ghidra 0x18AEF, 0x18B0C, 0x18B66 fd2_player_action_menu_loop；ghidra 0x13E77 fd2_enemy_turn_action_dispatcher；ghidra 0x170C1-0x17145 fd2_field_command_menu_loop | 修改 | 原文沒有寫；行軍只經過走路函式，傳入的觸發方式是 0，這個事件要求 1 |
 | 事件 0x41 沒有函式寫入回合 | repo program_info/field.md；data FDFIELD.DAT[79]+0x06-0x08 | 改成連結 | 原在三處重複說明 |
 
-## L202-773 525:93d7cd5cd94f
+## L202-619 371:0f14ed123c89
+
+commit：58b5cdcc6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

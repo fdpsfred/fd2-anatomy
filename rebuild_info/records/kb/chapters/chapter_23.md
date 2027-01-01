@@ -131,7 +131,9 @@ commit：b47fb8975
 | 事件 0x35 的內容 | ghidra 0x35321-0x3535C fd2_chapter_event_handler_35__ch23_mech_captain_defeat；ghidra 0x35BBA fd2_kill_runtime_chars_from_index_to_end | 修改 | 原文沒有寫 |
 | 要讓羅德曼加入就不會遇到援軍 | ghidra 0x248B5-0x248BC fd2_chapter_23_end；data FDFIELD.DAT[67]+0x03-0x0E | 修改 | 原文沒有寫；第一批有人的援軍在第 15 回合 |
 
-## L202-939 703:28f15b368fc0
+## L202-710 474:1f1328e0cc1f
+
+commit：58b5cdcc6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

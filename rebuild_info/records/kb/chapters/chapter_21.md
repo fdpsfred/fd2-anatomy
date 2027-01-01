@@ -124,7 +124,9 @@ commit：b47fb8975
 | 事件 0x2F 的內容，魔鬼當回合就行動 | ghidra 0x3511C-0x351BD fd2_chapter_event_handler_2f__ch21_reinforcement；ghidra 0x1A554-0x1A58F fd2_run_full_turn_cycle | 修改 | 原只寫 4 角魔鬼 spawn，漏了畫面移動與第 3 頁 |
 | 事件 0x30 的內容 | ghidra 0x351D0-0x351E4 fd2_chapter_event_handler_30__ch21_ai_ctrl；ghidra 0x341B6-0x341D6 fd2_set_combat_aux_block_byte_d_low4_for_char_range | 修改 | 原只寫 ai_setup |
 
-## L200-669 449:c018dfbeff9b
+## L200-521 301:bedee0e13ba1
+
+commit：58b5cdcc6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

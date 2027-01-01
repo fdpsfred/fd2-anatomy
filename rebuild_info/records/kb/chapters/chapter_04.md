@@ -159,7 +159,9 @@ commit：b47fb8975
 | 以章節事件狀態第 0x10 項記錄 | ghidra 0x345A3, 0x345E5 fd2_chapter_event_handler_0c__ch4_orc_flee | 修改 | 原文沒有寫 |
 | 我方 0～6、群組 1 是 7～0x17、獸人是 0x18～0x1B | data FDFIELD.DAT[10]+0x01；data FDFIELD.DAT[10]+0x83-0x2A4；src src/rsrc/rsrc.c:501-514 fd2_place_spawn_group_and_dump_tmp；src src/battle/btl_init.c:93-255 fd2_init_runtime_char_for_battle | 修改 | 原只寫我方 7 個欄位 |
 
-## L125-248 111:04166aadaa80
+## L125-220 83:473bdacd143f
+
+commit：58b5cdcc6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

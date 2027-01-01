@@ -120,7 +120,9 @@ commit：b47fb8975
 | 事件 0x2D：單位 0x10～0x1F 改成類別 3，狂戰士走向索爾，其餘走向狂戰士 | ghidra 0x350B9-0x350C7 fd2_chapter_event_handler_2d__ch19_ai_ctrl；ghidra 0x34F37-0x34F39；ghidra 0x13B66-0x13BC2 fd2_enemy_turn_action_dispatcher；data FDFIELD.DAT[55]+0x83-0x222 | 修改 | 原只寫 ai_setup；紀錄 1～12 的參數 1 是 0x51（狂戰士） |
 | 紀錄 44 與影之忍者不受影響 | ghidra 0x350B0 fd2_chapter_event_handler_2c__ch19_ai_ctrl；ghidra 0x350C5 fd2_chapter_event_handler_2d__ch19_ai_ctrl；data FDFIELD.DAT[55]+0x4FB-0x562 | 修改 | 原文沒有寫 |
 
-## L160-350 184:e3f1022e225c
+## L160-288 122:1e39c5ec9975
+
+commit：58b5cdcc6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

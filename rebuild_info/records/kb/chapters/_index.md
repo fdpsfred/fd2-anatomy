@@ -10,13 +10,21 @@ commit：62d36e662
 | 每份文件的內容 | run 列出 30 份 chapters/chapter_NN.md 的二級標題：加入角色、敵人配置、寶物、商店、特殊機制、程式流程、事件、對話，30 份都有 | 修改 | 原寫「劇情概要 → … → Handler 流程 → FDFIELD event script」的舊節名，而且說只有部分章有商店一節；各章文件的節已經一致 |
 | 章號從 1 起算，chapter_id 是章號減 1 | src src/table/chtab.c:74-105 data_fd2_chapter_init_handler_table；src src/table/chtab.c:118-149 data_fd2_chapter_end_handler_table | 修改 | 原寫「0-based（ch1 = 0）」，改成白話 |
 
-## L6-6 1:1000748be54e
+## L6-6 1:3da24a73f790
+
+commit：58b5cdcc6
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 文字行之後直接接文字或說話者就是 LINE_ADVANCE，其他控制碼照寫 | run 改寫前統計 30 份文件的對話：3267 個 LINE_ADVANCE 都在文字行之後，接著是文字 2198 處、說話者 1069 處，沒有連續出現，文字行之後接文字或說話者而沒有 LINE_ADVANCE 的是 0 處；run `python tools/decoders/fdtxt_dialog_decoder.py --check --all`，全部相同；ghidra 0x16322-0x16365 fd2_display_dialog_scene | 修改 | 新增；原來每個換行都另寫一行 `[LINE_ADVANCE]` |
+
+## L8-8 1:1000748be54e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 共通的內容在別的文件 | repo program_info/field.md；repo program_info/known_bugs.md；repo program_info/util.md | 修改 | 原說本索引是「跨章節事實的唯一正典」；現在勝敗條件、事件、bug、編成的正本都在別處 |
 
-## L8-15 8:9ab7e82afc59
+## L10-17 8:9ab7e82afc59
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -27,7 +35,7 @@ commit：62d36e662
 | FDFIELD.DAT 的編號 | repo resource_info/fdfield.md | 改成連結 | 原有 30 列的編號表與換算式，fdfield.md「各地圖一覽」已有同樣的表 |
 | FDTXT.DAT 的編號 | repo resource_info/fdtxt.md | 改成連結 | 原有同一張表的對話編號欄與序章的說明，fdtxt.md「各筆的用途」已有 |
 
-## L19-19 1:b06cc5caf10c
+## L21-21 1:b06cc5caf10c
 
 commit：3f8e3ca2c
 
@@ -36,7 +44,7 @@ commit：3f8e3ca2c
 | 沒有註明的章敵人全滅就過關，所有章節索爾陣亡都算戰敗 | src src/battle/btl_turn.c:358-378 fd2_check_battle_end_condition；src src/field/chpost.c:288-301 fd2_chapter_18_post_action；src src/field/chpost.c:375-423 fd2_chapter_20_post_action；src src/field/chpost.c:526-540 fd2_chapter_23_post_action；src src/field/chpost.c:642-663 fd2_chapter_29_post_action；src src/field/chpost.c:696-714 fd2_chapter_30_post_action | 修改 | 原寫在「共用 handler 組」的 default post_action 一項，改成一句話，細節在 field.md；不做一般判定的第 18、20、23、29、30 章也都檢查索爾 |
 | 過關條件只寫與一般情形不同的，其餘是特點 | repo program_info/field.md | 修改 | 原說整欄「只寫與這兩點不同的條件」，但這一欄多半還寫援軍與寶物 |
 
-## L21-52 32:7d3d939f7f31
+## L23-54 32:7d3d939f7f31
 
 commit：0fe6adac5
 
@@ -107,7 +115,7 @@ commit：0fe6adac5
 | 第 30 章：四個魔神逐一上場 | src src/field/chevt2.c:1439-1446 fd2_chapter_event_handler_51__ch30_boss_defeat_pump；src src/field/chevt2.c:1483-1513 fd2_chapter_event_handler_52__ch30_fiend_warp；data FDFIELD.DAT[88] | 修改 | 原來沒有寫，補上 |
 | 第 30 章：過關後播放結局 | src src/field/chend2.c:1201-1264 fd2_chapter_30_end | 修改 | 原寫「GOOD ENDING + staff roll（epilogue map）」，改成中文 |
 
-## L56-57 2:5cc745b253d9
+## L58-59 2:5cc745b253d9
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -115,13 +123,13 @@ commit：0fe6adac5
 | 文字的位置 | repo assets/text/global_text.md | 改成連結 | 原把頁碼算式寫在這裡，global_text.md 的分頁表已有 |
 | 攻略本有三章不同，fd2-knowledge 照攻略本轉錄 | ext 攻略本 walkthrough.htm 的章名，轉錄在 .claude/skills/fd2-knowledge/data/chapters/_index.md；run 比對 30 個章名，只有第 1、22、30 章不同 | 保留 |  |
 
-## L59-63 5:582469ce64e6
+## L61-65 5:582469ce64e6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 三章的兩種章名 | data FDTXT.DAT[0]；ext 攻略本 walkthrough.htm 的章名 | 保留 |  |
 
-## L67-67 1:886eb288a6ac
+## L69-69 1:886eb288a6ac
 
 commit：3f8e3ca2c
 
@@ -129,7 +137,7 @@ commit：3f8e3ca2c
 | --- | --- | --- | --- |
 | 列出跨章的影響 | repo program_info/known_bugs.md；src src/field/chend2.c:253-320 fd2_chapter_21_end；src src/field/chend2.c:514-614 fd2_chapter_23_end；src src/field/chend2.c:900-992 fd2_chapter_27_end | 修改 | 原來只有結局分歧、招募與獎勵三張表；同一章內的條件已在一覽表與各章文件，這裡只留跨章的影響 |
 
-## L69-75 6:16413896280e
+## L71-77 6:16413896280e
 
 commit：0fe6adac5
 
@@ -141,13 +149,13 @@ commit：0fe6adac5
 | 第 27 章沒有鑰匙時播放結局後停住 | src src/field/chend2.c:900-992 fd2_chapter_27_end | 修改 | 原以程式流程圖與 GOOD PATH、BAD ENDING 表示，改成步驟 |
 | 第 30 章過關後在結局的地圖演出，再播放結局 | src src/field/chend2.c:1201-1264 fd2_chapter_30_end | 修改 | 原寫 game_event_flag = 2 與 epilogue map；game_event_flag 是舊名，戰鬥結束碼的說明在 field.md |
 
-## L77-77 1:3b9eb9d745e8
+## L79-79 1:3b9eb9d745e8
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 標題 | repo chapters/_index.md | 保留 |  |
 
-## L79-86 8:80c966478433
+## L81-88 8:80c966478433
 
 commit：0fe6adac5
 
@@ -162,20 +170,20 @@ commit：0fe6adac5
 | 巴拿羅西亞在第 19、20、23、25 章有台詞，顯示前不檢查他在不在 | src src/field/chend1.c:1033-1039 fd2_chapter_19_end；src src/field/chend2.c:100-181 fd2_chapter_20_end；src src/field/chinit.c:980-1028 fd2_chapter_23_init；src src/field/chend2.c:514-614 fd2_chapter_23_end；src src/field/chinit.c:1094-1121 fd2_chapter_25_init；data FDTXT.DAT[20]；data FDTXT.DAT[23]；data FDTXT.DAT[25] | 修改 | 原來沒有寫，補上 |
 | 莎拉在第 24 章開場第 1 頁與結尾第 2 頁有台詞 | src src/field/chinit.c:1054-1071 fd2_chapter_24_init；src src/field/chend2.c:644-681 fd2_chapter_24_end；data FDTXT.DAT[24] | 修改 | 原來沒有寫，補上 |
 
-## L88-88 1:5c5ca8181302
+## L90-90 1:5c5ca8181302
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 第 17 章的寶物 1 是控制中樞，第 26 章用掉它 | data FDFIELD.DAT[49]；src src/field/chevt2.c:616-662 fd2_chapter_event_handler_3d__ch26_ward_recruit | 修改 | 原來沒有寫，補上 |
 
-## L92-92 1:421ad7061dd2
+## L94-94 1:421ad7061dd2
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 只有第 19～21 章共用開場函式，結尾函式每章一個 | src src/table/chtab.c:74-105 data_fd2_chapter_init_handler_table；src src/table/chtab.c:118-149 data_fd2_chapter_end_handler_table | 修改 | 原另有「共用 handler 組」一節；勝敗判定的共用在 field.md |
 | 勝敗判定函式 | repo program_info/field.md | 改成連結 | 原在總表的 post_action 欄，與 field.md 重複 |
 
-## L94-125 32:7700aaa874b3
+## L96-127 32:7700aaa874b3
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

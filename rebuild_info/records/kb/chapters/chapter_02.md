@@ -152,7 +152,9 @@ commit：e2bc24fa6
 | 事件 0x06 做的事 | ghidra 0x3442D-0x344BE fd2_chapter_event_handler_06__ch2_reinforcement；ghidra 0x62AD1-0x62AFD；data FDFIELD.DAT[5]+0x62-0x85 | 修改 | 原寫「reinforcement_spawner」；補上視窗、過場、對話與改村民的目的地 |
 | 第 4 頁說話的村民是單位 7、8，已經倒下也照樣說話 | repo program_info/known_bugs.md；ghidra 0x3442D-0x344BE fd2_chapter_event_handler_06__ch2_reinforcement；data FDTXT.DAT[2] | 改成連結 | 原文沒有寫，補上 |
 
-## L149-585 404:7a9a37cbd9cd
+## L149-467 286:146c5a9c0059
+
+commit：58b5cdcc6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

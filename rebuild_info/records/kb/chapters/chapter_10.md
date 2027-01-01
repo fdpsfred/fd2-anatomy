@@ -125,7 +125,9 @@ commit：b47fb8975
 | 地魔神、萊汀倒下後，第 2、1 頁仍由他們說話 | repo program_info/known_bugs.md；ghidra 0x34BE2-0x34C6B；src src/dialog/dialog.c:233-247 fd2_display_dialog_scene；src src/battle/btl_turn.c:166-196 fd2_find_char_by_id_or_template | 改成連結 | 原文沒有寫；地魔神以單位編號 0xB 指定，萊汀以角色編號指定，倒下後資料仍在。成因寫在正本 |
 | 時間界線是第 20 回合敵方行動前與第 5 回合友軍行動前 | data FDFIELD.DAT[28]+0x03-0x32；ghidra 0x1A4C5-0x1A4C7 fd2_run_full_turn_cycle | 修改 | 原只寫第 20 回合之前、第 5 回合之前 |
 
-## L177-609 422:d9c95a369410
+## L177-464 277:76c2e34835ef
+
+commit：58b5cdcc6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

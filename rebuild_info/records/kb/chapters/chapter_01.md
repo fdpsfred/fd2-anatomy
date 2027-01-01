@@ -172,7 +172,9 @@ commit：b47fb8975
 | 事件 0x03 | ghidra 0x34377-0x343E1 fd2_chapter_event_handler_03__ch1_reinforcement；ghidra 0x62A06-0x62A1A；data FDFIELD.DAT[2]+0x74-0x8B | 修改 | 原寫「portrait race=6 swap」，實際是放置群組 6 |
 | 事件 0x04 與頭目的第 8 頁 | ghidra 0x343E2-0x34421 fd2_chapter_event_handler_04__ch1_hawat_berserk；data FDFIELD.DAT[1]+0x183-0x185；data FDFIELD.DAT[1]+0x205-0x207 | 修改 | 原只在「特殊機制」說明事件 0x04，沒有寫第 8 頁 |
 
-## L194-692 477:fff6fb35cc7e
+## L194-525 310:d92d5c9d551f
+
+commit：58b5cdcc6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

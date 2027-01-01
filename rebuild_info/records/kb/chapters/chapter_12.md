@@ -118,7 +118,9 @@ commit：b47fb8975
 | 事件 0x24 的內容，指定的角色是貝克威 | ghidra 0x34CB3-0x34CC7 fd2_chapter_event_handler_24__ch12_ai_ctrl；data FDFIELD.DAT[34]+0x95；src src/battle/btl_init.c:241-242；src src/include/common.h:426 | 修改 | 原只寫 ai_setup；目的地 x 座標 13 與貝克威的角色編號相同，事件沒有另外寫入 |
 | 事件 0x25 的內容 | ghidra 0x34CCC-0x34D63 fd2_chapter_event_handler_25__ch12_orc_captain_defeat；ghidra 0x62E85-0x62EAA；src src/field/chevt1.c:1607-1632 fd2_chapter_event_handler_25__ch12_orc_captain_defeat | 修改 | 原表沒有列 |
 
-## L164-340 168:f211ef3efce4
+## L164-286 114:38052d26fe37
+
+commit：58b5cdcc6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

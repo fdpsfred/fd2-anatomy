@@ -146,7 +146,9 @@ commit：b47fb8975
 | 鐵諾已陣亡時整個事件都跳過，援軍與第 4、5 頁都不會出現 | ghidra 0x344CC-0x344D8 fd2_chapter_event_handler_09__ch3_reinforcement；data FDFIELD.DAT[8] | 修改 | 原文沒有寫，補上；第 5 頁由打倒南端援軍中的精英戰士（紀錄 20）觸發 |
 | 在第 2 回合結束前打倒八名士兵就直接過關，看不到援軍與第 4、5 頁 | ghidra 0x205C9 fd2_check_battle_end_condition；ghidra 0x20698-0x206A6；ghidra 0x1A4D9-0x1A4E0, 0x1A4F5-0x1A4FC, 0x1A566-0x1A56D, 0x1A599-0x1A5A0, 0x1A78B-0x1A78D fd2_run_full_turn_cycle；data FDFIELD.DAT[7]+0x3-0x32 | 修改 | 原文沒有寫，補上。最後一個能行動的單位打倒最後一名敵人時也一樣：這一章沒有友軍或敵方行動前的事件會放出敵人，回合循環在結束碼的檢查就返回，走不到第 3 回合我方行動前的事件 |
 
-## L139-418 261:512f7879b9de
+## L139-338 181:c15601501b84
+
+commit：58b5cdcc6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

@@ -211,7 +211,9 @@ commit：b47fb8975
 | --- | --- | --- | --- |
 | 各事件的回合 | ghidra 0x35D38-0x35D5C, 0x35C5B-0x35C71, 0x35D78-0x35D9D；src src/battle/btl_turn.c:611-800 fd2_run_full_turn_cycle | 修改 | 原只稱再過 3 回合 |
 
-## L188-698 481:323111f38a9c
+## L188-551 334:fca6244a8f90
+
+commit：58b5cdcc6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

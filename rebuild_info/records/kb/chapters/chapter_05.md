@@ -137,7 +137,9 @@ commit：e2bc24fa6
 | 卡特那正常遊玩來不及在事件 0x0E、0x0F 之前打倒 | repo program_info/known_bugs.md；data FDFIELD.DAT[12]；data FDFIELD.DAT[14]；infer 沒有實測：亞雷斯到她兩格內要走 32 點，前四回合只走 28 點 | 修改 | 原文沒有寫，補上 |
 | 四個獸人都已經倒下時，第 6、7 頁仍由獸人說話 | repo program_info/known_bugs.md；ghidra 0x346C8-0x34711 fd2_chapter_event_handler_11__ch5_orc_flee；ghidra 0x12C6D-0x12CB9 fd2_find_char_by_id_or_template；data FDTXT.DAT[5] | 改成連結 | 原文沒有寫，補上 |
 
-## L177-530 331:6c80f7b9a914
+## L177-428 229:6bc0a628ffff
+
+commit：58b5cdcc6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

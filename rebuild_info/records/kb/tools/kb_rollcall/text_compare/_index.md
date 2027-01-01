@@ -47,16 +47,19 @@ commit：2bd9a0c0d
 | 標題後面有說明時的樣式 | run 對第 15 章執行：範例的簡單樣式缺 8 頁，這個樣式 14 頁零差異；repo chapters/chapter_15.md:188 | 保留 | |
 | 不符合 `block` 的區塊不比對；好幾筆寫好幾個比對 | repo tools/kb_rollcall/text_compare/text_compare.py:95-101；run endgame_text.md 的三筆各有一條規則，零差異 | 保留 | |
 
-## L45-47 3:1f96460bd0ad
+## L45-48 4:c90a0e1a35c5
+
+commit：58b5cdcc6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
-| 六個控制碼的名稱，文字、控制碼、換行與全形空格都要相同 | repo tools/kb_rollcall/text_compare/text_compare.py:23,115-123；repo tools/decoders/fdtxt_parser.py:197-208；ghidra 0x15FC4, 0x16050, 0x16086, 0x160A5, 0x16310, 0x16319 fd2_display_dialog_scene；run 行尾多一個全形空格、改一個字、`[LINE_ADVANCE]` 改成 `[PAGE_BREAK]`：各列出一筆不同 | 保留 | |
+| 六個控制碼的名稱，文字、控制碼、換行與全形空格都要相同 | repo tools/kb_rollcall/text_compare/text_compare.py:23,128-138；repo tools/decoders/fdtxt_parser.py:197-208；ghidra 0x15FC4, 0x16050, 0x16086, 0x160A5, 0x16310, 0x16319 fd2_display_dialog_scene；run 行尾多一個全形空格、改一個字、`[LINE_ADVANCE]` 改成 `[PAGE_BREAK]`：各列出一筆不同 | 保留 | |
 | `[EMBED_NUMBER]` 在文字行之中，其他控制碼單獨一行 | repo tools/kb_rollcall/text_compare/text_compare.py:33-44 | 修改 | 原文沒有寫各控制碼該寫在哪裡 |
 | 字模對照表與 `〈NNNN〉` | repo tools/kb_rollcall/text_compare/text_compare.py:35-36；repo tools/decoders/fdtxt_parser.py:80-84；repo assets/tables/glyph_id_to_character.csv | 修改 | 補上 NNNN 是四位十六進位大寫的字模編號 |
-| 說話者標記只確認位置，寫編號或人名都一樣 | repo tools/kb_rollcall/text_compare/text_compare.py:43,47-50；src src/dialog/dialog.c:175-280 fd2_display_dialog_scene；ghidra 0x16140, 0x1622A, 0x16367, 0x163E3 fd2_display_dialog_scene；run 把一個標記改成 `[0x27]`：零差異，拿掉方括號、刪掉標記、換成 `[END]`：都列出不同 | 保留 | |
+| 說話者標記只確認位置，寫編號或人名都一樣 | repo tools/kb_rollcall/text_compare/text_compare.py:43,60-63；src src/dialog/dialog.c:175-280 fd2_display_dialog_scene；ghidra 0x16140, 0x1622A, 0x16367, 0x163E3 fd2_display_dialog_scene；run 把一個標記改成 `[0x27]`：零差異，拿掉方括號、刪掉標記、換成 `[END]`：都列出不同 | 保留 | |
+| `[LINE_ADVANCE]` 可以整個區塊都不寫；其他位置的仍要寫，只寫一部分算不同 | repo tools/kb_rollcall/text_compare/text_compare.py:47-57,129-130；run `python tools/kb_rollcall/test_kb_rollcall.py Dialogue`，全部不寫時零差異、只寫一個時列出不同 | 修改 | 新增，`chapters/` 採用這個寫法 |
 
-## L49-52 3:732e3d90a15d
+## L50-53 3:732e3d90a15d
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

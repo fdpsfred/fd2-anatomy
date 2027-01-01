@@ -123,7 +123,9 @@ commit：b47fb8975
 | 援軍當回合就行動 | ghidra 0x1A554-0x1A58F fd2_run_full_turn_cycle | 修改 | 原寫「下回合敵方 turn」 |
 | 兩組格子的位置，都是步行的唯一通道 | data FDFIELD.DAT[81]；data FDSHAP.DAT[54]；data FDSHAP.DAT[55]；run 自寫腳本畫出地圖，並以擋住這些格子後能否走到西側確認 | 修改 | 原只寫「藍色平台左側火焰」 |
 
-## L166-348 168:d73fc1515606
+## L166-300 120:d9869cc66d32
+
+commit：58b5cdcc6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

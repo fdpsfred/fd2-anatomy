@@ -133,7 +133,9 @@ commit：b47fb8975
 | 事件 0x1C 把 0x0A～0x1B 改成 AI 類別 0，保留 0x80 | ghidra 0x34A1D-0x34A38 fd2_chapter_event_handler_1c__ch8_ai_ctrl | 修改 | 原語意欄只寫 ai_setup; ch8_ai_ctrl |
 | 事件 0x1D 顯示第 2 頁，再呼叫事件 0x1C 的函式 | ghidra 0x34A46-0x34A71 fd2_chapter_event_handler_1d__ch8_captain_defeat；src src/field/chevt1.c:1245-1250 fd2_chapter_event_handler_1d__ch8_captain_defeat | 修改 | 原表沒有列 |
 
-## L162-357 187:ce1a495b0f58
+## L162-294 124:7dc791570cf5
+
+commit：58b5cdcc6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
