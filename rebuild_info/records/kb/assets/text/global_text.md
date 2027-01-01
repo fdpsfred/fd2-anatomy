@@ -12,13 +12,15 @@ commit：c530ae994
 | 格式、控制碼、載入時機在 `fdtxt.md` | repo resource_info/fdtxt.md | 改成連結 | 原來重述這一筆的檔案位置 0x92–0x1E66、大小 7636 bytes 與控制碼的寫法，正本在 fdtxt.md |
 | 字模對照在 `glyph_table.md` | repo assets/text/glyph_table.md | 改成連結 | 原來重述數字與英文字母的字模編號，正本是對照表 |
 
-## L8-11 4:6c70fcc2fdf4
+## L8-11 4:95461cbe0441
+
+commit：7aec995ee
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | offset 從第 0 筆開頭算起，span 含 `[END]` | run 解開第 0 筆，與各頁文字逐頁對照；data FDTXT.DAT[0]+0x574-0x579 | 修改 | 原文沒有說明這兩個數字的意義；補上 |
-| `[EMBED_NUMBER]` 接在同一行，其他控制碼各占一行 | run 解開第 0 筆，與各頁文字逐頁對照；repo tools/decoders/fdtxt_dialog_decoder.py | 修改 | 原文沒有說明排版；補上 |
-| 遊戲只在兩個控制碼換行 | src src/dialog/dialog.c:120-160 fd2_display_dialog_scene | 修改 | 原文沒有說明；全文中嵌入名稱的前後都換了行，容易誤會成畫面上的換行 |
+| 三個 `[EMBED_…]` 寫在文字中，`[PAGE_BREAK]` 與 `[END]` 各占一行 | src src/dialog/dialog.c:149-160 fd2_display_dialog_scene；repo tools/decoders/fdtxt_dialog_decoder.py:39-55 | 修改 | 原來代入的名稱各占一行，和畫面不同 |
+| 文字之間的換行就是 LINE_ADVANCE | src src/dialog/dialog.c:120-160 fd2_display_dialog_scene；run `python tools/kb_rollcall/text_compare/text_compare.py assets/text/global_text.md`，零差異 | 修改 | 新增；原來每個換行都另寫一行 `[LINE_ADVANCE]` |
 | 第 628 頁寫「密蒂」，名稱表寫「蜜蒂」 | data FDTXT.DAT[0]+0x1B76；run 以自己的腳本印出字模編號：第 628 頁是 0x223、0x49，第 19 頁是 0x48、0x49；repo assets/tables/glyph_id_to_character.csv:74,549 | 修改 | 原文沒有寫；補上，避免被當成抄錯 |
 
 ## L15-15 1:c93d53f98232
@@ -113,7 +115,9 @@ commit：df27f573e
 | 對應的 form_id、單位、道具、法術編號 | src src/include/dialog.h:16-18,50；src src/include/common.h:763-772；run 頁碼減去各名稱表的起始頁：33–68 減 1、76 與 129–133 減 1、289–303 減 0xB5、472 減 0x1B9 | 修改 | 原文沒有寫；補上 |
 | 第 0 頁不會顯示，見 C060 | run 讀 0x53A7D 的全部 92 筆參照所在的函式，傳入的頁碼沒有 0；data FDTXT.DAT[0]+0x52A-0x573；repo cut_content/story.md | 改成連結 | 原在這裡寫這一頁的內容；正本是 C060 |
 
-## L126-4759 3313:62a6a6c1ac02
+## L126-4698 3251:3ff9c7c8f249
+
+commit：7aec995ee
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

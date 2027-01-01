@@ -11,13 +11,15 @@ commit：6fbbaa611
 | 序章先播第 33 筆、再播第 32 筆，然後是第 1 筆 | ghidra 0x32326, 0x3252E, 0x327EB fd2_chapter_01_init | 保留 |  |
 | 檔案格式、控制碼與載入時機在 `fdtxt.md` | repo resource_info/fdtxt.md | 改成連結 | 原來重述「載入時取 chapter_id + 1」與控制碼的寫法，正本在 fdtxt.md |
 
-## L9-12 4:b49f3a987c24
+## L9-12 4:522f55119b04
+
+commit：7aec995ee
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | offset 從該筆開頭算起，span 含 `[END]` | data FDTXT.DAT[31]+0x692-0x699 | 修改 | 原文沒有說明這兩個數字的意義；補上 |
-| 方括號是說話者或控制碼，說話者依紀錄寫成人名 | repo rebuild_info/records/dialog_speakers/_index.md；repo tools/decoders/fdtxt_dialog_decoder.py:37-53 | 保留 |  |
-| 只在兩個控制碼與換人說話時換行 | src src/dialog/dialog.c:119-291 fd2_display_dialog_scene | 修改 | 原文沒有說明；補上，避免把排版的換行當成畫面上的換行 |
+| 方括號是說話者或控制碼，說話者依紀錄寫成人名 | repo rebuild_info/records/dialog_speakers/_index.md；repo tools/decoders/fdtxt_dialog_decoder.py:39-55 | 保留 |  |
+| 文字行之後直接接文字或說話者就是 LINE_ADVANCE | src src/dialog/dialog.c:119-291 fd2_display_dialog_scene；run 改寫前統計三筆的 322 個 LINE_ADVANCE：都在文字行之後，接著是文字 244 處、說話者 78 處，沒有例外 | 修改 | 新增；原來每個換行都另寫一行 `[LINE_ADVANCE]` |
 | 哈瓦那、賽可邦勒、賽可邦德、密蒂、亞奇梅吉是原版的不同用字 | run 以自己的腳本把第 0 筆的名稱頁與第 31 筆的第 12–43 頁逐頁並列；data FDTXT.DAT[31]+0x74A-0x1862 | 修改 | 原文沒有寫；補上，避免被當成抄錯 |
 | 字模對照在 `glyph_table.md` | repo assets/text/glyph_table.md | 改成連結 | 原來重述數字與英文字母的字模編號，正本是對照表 |
 
@@ -51,14 +53,16 @@ commit：6fbbaa611
 | 頭像由程式指定，各頁是誰 | ghidra 0x2BE53-0x2BE87, 0x2BF43-0x2BF47, 0x2C0A7-0x2C0B7 fd2_play_game_ending_cinematic；src src/anim/aniend.c:535-600 fd2_play_game_ending_cinematic；repo rebuild_info/records/dialog_speakers/characters.tsv | 修改 | 同上 |
 | 第 5 頁是悠妮的聲音，頭像是空白的 | ghidra 0x2BE77-0x2BE7B fd2_play_game_ending_cinematic；src src/include/dialog.h:218；data FDTXT.DAT[31]+0x58E-0x5DB | 修改 | 同上；第 6 頁索爾說「是悠妮的聲音」 |
 
-## L46-696 561:9f503d2bce55
+## L46-542 407:718c67e0986b
+
+commit：7aec995ee
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 46 頁的文字、控制碼、offset 與 span 與遊戲檔相同 | compare 結局 | 保留 |  |
 | 說話者 | repo rebuild_info/records/dialog_speakers/entries.tsv；repo rebuild_info/records/dialog_speakers/characters.tsv；run `python tools/decoders/fdtxt_dialog_decoder.py --check assets/text/endgame_text.md`，相同 | 保留 |  |
 
-## L700-702 2:199440794356
+## L546-548 2:199440794356
 
 commit：df27f573e
 
@@ -69,14 +73,16 @@ commit：df27f573e
 | 顯示的過程 | repo chapters/chapter_01.md | 改成連結 | 原來列出過場編號 0x5A–0x62，正本在 chapter_01.md；而且 0x62 是第 9 頁之後才播，不搭配對話 |
 | 第 10 頁不會顯示，見 C036 | ghidra 0x3252E-0x327EB fd2_chapter_01_init；repo cut_content/story.md | 改成連結 | 原寫「第 10 頁接得上第 9 頁，但沒有任何程式會顯示它」；內容與查法的正本是 C036 |
 
-## L706-967 242:10bc128869c8
+## L552-742 171:cc3eb001dd1a
+
+commit：7aec995ee
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 11 頁的文字、控制碼、offset 與 span 與遊戲檔相同 | compare 序章第二幕 | 保留 |  |
 | 說話者 | repo rebuild_info/records/dialog_speakers/entry_32.tsv；run `python tools/decoders/fdtxt_dialog_decoder.py --check assets/text/endgame_text.md`，相同 | 保留 |  |
 
-## L971-973 2:9ba967fb14b9
+## L746-748 2:9ba967fb14b9
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -84,7 +90,9 @@ commit：df27f573e
 | 在 chapter_id 0x20 的地圖依序顯示全部 6 頁 | ghidra 0x32326-0x324FE fd2_chapter_01_init；src src/field/chinit.c:56-99 fd2_chapter_01_init | 保留 |  |
 | 顯示的過程 | repo chapters/chapter_01.md | 改成連結 | 原來用「Phase A」「Phase B」描述，那是 chapter_01.md 自己的分段 |
 
-## L977-1280 294:22f447531d25
+## L752-958 197:d2b4a1511787
+
+commit：7aec995ee
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
