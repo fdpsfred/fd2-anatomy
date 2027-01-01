@@ -32,8 +32,8 @@
 | --- | --- |
 | **Watcom C/C++ 9.5a** | 當年開發炎2用的編譯器，可以在 Internet Archive 上找到。版本必須完全相同才能忠實重建(細節見 [`rebuild_info/crt/fid_match.md`](rebuild_info/crt/fid_match.md))。安裝後把環境變數 `%WATCOM%` 指向安裝目錄，或直接放在 `%USERPROFILE%\Documents\WATCOM_9.5_series\WATCOM_9.5a`。 |
 | **DOSBox-X** | Watcom 9.5a 是 DOS 時代的工具，透過 DOSBox-X 來跑。記得加入系統 `PATH`。 |
-| **Python 3.12 以上** | 用來執行建置腳本，另外要安裝套件 `capstone`。 |
-| **`fd2_game_files/FD2.LE`** 與開著它的 **Ghidra** | 只有建置最後的「組語逐條比對」檢查需要。`FD2.LE` 要從原版 `FD2.EXE` 取出來，Ghidra 要由 Ghidra MCP 提供服務。只想得到 `FD2.EXE` 的話，加上 `--no-gate` 略過這項檢查就不需要這兩樣。 |
+| **Python 3.12 以上** | 用來執行建置腳本。建置最後的「組語逐條比對」檢查另外需要套件 `capstone`。 |
+| **`fd2_game_files/FD2.LE`** 與開著它的 **Ghidra** | 也只有「組語逐條比對」檢查需要。`FD2.LE` 要從原版 `FD2.EXE` 取出來，Ghidra 要由 Ghidra MCP 提供服務。只想得到 `FD2.EXE` 的話，加上 `--no-gate` 略過這項檢查，就不需要這兩樣與 `capstone`。 |
 
 ### 指令
 
@@ -62,7 +62,7 @@ workspace/fd2_build/exe/out/FD2.EXE
 
 ## 各人物屬性數值比較表
 
-把每個角色升級時的屬性成長數值全部解出來，整理成一頁可以互動查看、對照的比較表：
+把每個角色升級時的屬性成長數值全部解出來，整理成一頁可以互動查看、對照的比較表。頁面分成屬性排名、成長曲線比較與角色明細三個分頁，列出每一級成長最小與最大時的數值，也可以選擇在幾級轉職：
 
 [![角色成長數值表預覽](docs/character-stat-comparison/growth_table_preview.png)](https://fdpsfred.github.io/fd2-anatomy/character-stat-comparison/fd2_growth_tables.html)
 
@@ -108,7 +108,7 @@ workspace/fd2_build/exe/out/FD2.EXE
 
 四個環節同時湊齊才會觸發，所以非常罕見。
 
-> 詳見 [`program_info/known_bugs.md`](program_info/known_bugs.md)
+> 詳見 [`program_info/known_bugs.md`](program_info/known_bugs.md#13-友軍攻擊使敵人升級)；原版的其他 bug 也列在同一份文件
 
 ---
 
@@ -124,7 +124,7 @@ workspace/fd2_build/exe/out/FD2.EXE
 | [`program_info/`](program_info) | 遊戲程式怎麼運作，依系統分成一份份文件：整體架構、戰鬥、法術、尋路、章節與事件、操作與選單、存讀檔、畫面、聲音，以及原版的 bug |
 | [`resource_info/`](resource_info) | 對每一個遊戲資源檔案格式的解析。FD2.SAV 存檔、11 個 LLLLLL DAT (FDTXT / FDFIELD / FDSHAP / FDOTHER / DATO / FDMUS / ...)、FDICON.B24、中文字編碼 |
 | [`rebuild_info/`](rebuild_info) | 把原版執行檔重建成 `FD2.EXE` 需要的知識：編譯器與程式庫、執行檔結構與連結設定、等價規則、`src/` 的寫法，以及怎麼建置、驗證與找出問題 |
-| [`libs/`](libs) | 重建連結所需的第三方 vendor lib（AIL v3 音訊函式庫 [`ailv3.lib`](libs/ailv3/ailv3.lib) 與標頭） |
+| [`libs/`](libs) | 連結時需要的第三方音效程式庫 Miles AIL v3：從原版執行檔抽出並重建的 [`ailv3.lib`](libs/ailv3/ailv3.lib) 與標頭 |
 | [`tests/`](tests) | 差分、計數、playthrough 與單元測試的程式、規格與資料；詳見 [`tests/_index.md`](tests/_index.md) |
 | [`chapters/`](chapters) | 30 章每章一檔：劇情概要、加入角色、敵人、寶物、商店、特殊機制、開場與結尾的程式流程、事件與對話全文；各章一覽、跨章的影響與開場、結尾函式的對照表在 [`_index.md`](chapters/_index.md) |
 | [`assets/`](assets) | 從程式和資源檔解析出的遊戲內容：角色、敵人與友軍、道具、法術、職業、種族的名稱與數值，專有名詞對照表、資料表、共用與結局文字、字模對照表 |
@@ -138,9 +138,9 @@ workspace/fd2_build/exe/out/FD2.EXE
 - [`GLOSSARY.md`](GLOSSARY.md) — 專案領域用詞表（原版執行檔、重建版、行為一致、差分測試等的定義與應避免的同義詞）
 - [`docs/`](docs) — GitHub Pages 發佈目錄（非知識庫），放角色成長數值比較頁，由 [`tools/growth_table/`](tools/growth_table) 產生；`docs/agents/` 是 AI agent 的工作設定
 - [`docs/adr/`](docs/adr) — 架構決策紀錄（ADR），記錄難以反悔、事後看來會意外的取捨，例如手寫組語函式以內嵌組語對齊原版
-- `workspace/` — 真 scratch 區域，POC 與一次性 sanity test 才放這。**其中的東西都是暫時的，隨時可能消失。寫知識庫文件（含 _index.md）時不能假設它們會永久存在；tool script 可以在執行時寫入並讀回自己剛產生的暫存資料，但不能引用其中的程式，也不能假設其中已有任何資料**
-- `legacy/` — 凍結的舊資料 (workflow 過程紀錄、舊 catalog、舊 ground_truth)；
-  新文件不引用此目錄，裡面的所有內容都已過時，工作時絕對不能閱讀和參考
+- `.scratch/` — 工作的規格與議題，格式見 [`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md)
+- `workspace/` — 暫存區（不進版控），工具的中間檔與輸出都寫在這裡，包括建置出來的 `FD2.EXE`。**其中的東西都是暫時的，隨時可能消失。寫知識庫文件（含 _index.md）時不能假設它們會永久存在；tool script 可以在執行時寫入並讀回自己剛產生的暫存資料，但不能引用其中的程式，也不能假設其中已有任何資料**
+- `legacy/` — 凍結的舊資料，只在作者的電腦上，不進版控。內容全部過時，工作時絕對不能閱讀和參考，新文件也不引用
 
 ### 從哪裡開始讀
 
