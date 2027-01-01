@@ -106,7 +106,8 @@
   [known_bugs.md](../program_info/known_bugs.md#10-劍技替敵人補血)。
 - **原版 bug**：看過第 24 章的結尾之後，不離開遊戲又回來玩這一章，結尾乘著岩石起飛的背景會捲動得很快，見
   [known_bugs.md](../program_info/known_bugs.md#42-第-24-章的背景捲動變快)。
-- **原版 bug**：第 12 頁的文字往上捲動時，第一行右端會留下 4 個點，見 [known_bugs.md](../program_info/known_bugs.md#49-對話捲動後留下殘影)。
+- **原版 bug**：第 12 頁有三行太長，羅德曼的「同行」只看得到「行」的左半邊，捲動後這半個字還會留在第一行右端，見
+  [known_bugs.md](../program_info/known_bugs.md#62-對話的一行太長超出對話框)與 [cut_content/story.md 的 C107](../cut_content/story.md#c107-對話框放不下被頭像蓋住的字)。
 
 ## 程式流程
 

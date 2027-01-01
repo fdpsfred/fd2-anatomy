@@ -10,7 +10,17 @@ commit：c4349225f
 | 規則的三種來源，找不到指令就報錯 | repo tools/cut_content/program.py:156-164,257-284,406-413；repo tools/cut_content/kinds.py:74-77 | 修改 | 原寫「每一條都綁定一個函式與一個指令樣式」；呼叫引數、資料表與遊戲檔內容的規則不綁指令樣式，是執行時直接讀的 |
 | 沒有規則的算出編號會報錯 | repo tools/cut_content/rules_graphics.py:140-145；repo tools/cut_content/rules_text.py:36-37,132-137；repo tools/cut_content/story.py:176-177；repo tools/cut_content/rules_sound.py:35-36,126-133 | 保留 | 原寫「條目編號」，編號還包括頁碼、出場組、曲目與取樣，改成「編號」 |
 
-## L7-13 7:0250acc80906
+## L5-5 1:5602b84bea3c
+
+commit：d3449b5bf
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 規則只找引用，不判斷條件能不能成立 | repo tools/cut_content/rules_text.py | 修改 | 新增 |
+| 第 437 頁有引用而看不到 | repo cut_content/items.md | 改成連結 | 新增；正本是 C105 |
+| 文字的逐頁判定在 shown_text/ | repo rebuild_info/records/shown_text/_index.md | 改成連結 | 新增 |
+
+## L9-15 7:0250acc80906
 
 commit：b47fb8975
 
@@ -26,7 +36,7 @@ commit：b47fb8975
 | 玩家與電腦的全畫面施法條件 | ghidra 0x1D414-0x1D421 fd2_spell_selection_menu_main；ghidra 0x153DE-0x153F0 fd2_execute_ai_offensive_spell | 保留 | |
 | 其他情形呼叫法術的處理函式 | ghidra 0x1D479 fd2_spell_selection_menu_main；ghidra 0x1541F fd2_execute_ai_offensive_spell；repo tools/cut_content/survey.py:196-205 | 修改 | 原寫「其他情形在地圖上播命中動畫」；不是每個處理函式都播命中動畫，工具也只算會呼叫 fd2_animate_spell_impact_per_target 的 |
 
-## L17-28 12:2ea2d93e3f7c
+## L19-30 12:2ea2d93e3f7c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -44,7 +54,7 @@ commit：b47fb8975
 | ANI.DAT 的引數全部是立即數 | run 以 Program.call_args 列出兩個函式的引數：呼叫點都推立即數，其餘一個是 fd2_load_and_fade_in_cinematic_image 0x1F876 轉送自己的參數，0～8 都有用到 | 保留 | |
 | TITLE.DAT 沒有檔名 | run 在 FD2.LE 搜尋 TITLE.DAT（不分大小寫），沒有；repo tools/cut_content/rules_graphics.py:562-566 | 保留 | |
 
-## L32-43 10:b8bca2325d7f
+## L34-45 10:b8bca2325d7f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -57,7 +67,7 @@ commit：b47fb8975
 | 召喚與轉職用的圖 | ghidra 0x280EB-0x2810C, 0x28189 fd2_execute_summon_spell_cast；ghidra 0x2A37C-0x2A3A8 fd2_play_class_promotion_cinematic；repo tools/cut_content/rules_graphics.py:368-388 | 修改 | 原來沒有寫這兩個載入戰鬥圖的場合；補上為什麼不需要另外的規則 |
 | hold_count 是 0 的格畫不畫 | ghidra 0x29A3C-0x29A44, 0x29547-0x295BA, 0x29627-0x29696 fd2_execute_combat_hit_cinematic；ghidra 0x2B91E-0x2B928 fd2_play_figani_animation_loop；ghidra 0x27D82-0x27D88 fd2_execute_special_attack_skill；ghidra 0x288FD-0x28957 fd2_play_figani_char_intro_animation；ghidra 0x2C6FD-0x2C76A fd2_play_final_chapter_30_ending | 修改 | 原來只有戰鬥的 0x29A3C；其他場合補上各自的位址 |
 
-## L47-56 10:430619d7247b
+## L49-58 10:430619d7247b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -71,7 +81,7 @@ commit：b47fb8975
 | 法術圖與召喚圖 | repo tools/cut_content/rules_graphics.py:51-71,157-178；ghidra 0x26235 fd2_tick_cast_anim_fire；ghidra 0x263A4, 0x26422 fd2_tick_cast_anim_blaze；ghidra 0x26AFD fd2_tick_cast_anim_shock；ghidra 0x26DC2 fd2_tick_cast_anim_thunderbolt；ghidra 0x27547 fd2_tick_cast_anim_holy_bolt；ghidra 0x27273 fd2_tick_cast_anim_thunderclap；ghidra 0x2743D fd2_tick_cast_anim_divine_thunder；ghidra 0x268B9 fd2_tick_cast_anim_skyfire；ghidra 0x26599, 0x265C1, 0x265FA fd2_tick_cast_anim_flame_dragon；ghidra 0x2767B-0x2768B fd2_tick_cast_anim_death_curse；ghidra 0x282D0 fd2_execute_summon_spell_cast | 修改 | 原寫每個都是計數上限乘組數；火龍與死咒不是，補上各自的算法 |
 | 設施圖集與交易動畫 | repo tools/cut_content/rules_graphics.py:73-98,259-272；ghidra 0x2F4D1-0x2F602 fd2_animate_shop_transaction_feedback；run 以 Program.find 找出 ATLAS_RULES 每一列的指令，都找得到 | 保留 | |
 
-## L60-66 6:5307f36deed6
+## L62-68 6:5307f36deed6
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -84,7 +94,7 @@ commit：b47fb8975
 | 第 2 章起每章開戰前都能存檔 | ghidra 0x25E23-0x25E3A main；ghidra 0x2CBF7, 0x2CC71-0x2CCB6 fd2_chapter_transition_menu；ghidra 0x2FD93 fd2_run_town_tavern_menu | 修改 | 原寫「有城鎮的在城鎮」，寫明是酒館並補上位址 |
 | 內嵌的名稱與空白頁 | ghidra 0x16050-0x160A3 fd2_display_dialog_scene；ghidra 0x2F385-0x2F38C fd2_run_buy_item_menu；ghidra 0x2F6A2-0x2F6A8 fd2_run_sell_item_menu；run 列出兩個參數的全部寫入與 FDTXT.DAT 第 0 條的空白頁，轉職形態加 1 的頁都是空白 | 保留 | |
 
-## L70-72 3:746ac339b3d4
+## L72-74 3:746ac339b3d4
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -92,7 +102,7 @@ commit：b47fb8975
 | 出場紀錄 | ghidra 0x10B3C-0x10B3E fd2_load_chapter_battle_data；ghidra 0x10BCC-0x10BEE fd2_place_spawn_group_and_dump_tmp；repo tools/cut_content/story.py:19-43,129-132 | 保留 | |
 | 轉職能選出的形態 | ghidra 0x317DE-0x31846 fd2_build_promotion_candidates_with_targets；repo tools/cut_content/units.py:48-69 | 修改 | 原來只列四個位址；寫出條件，並補上漏掉的形態 7 例外（0x317F0）與角色 9 的第三種轉職 |
 
-## L76-78 3:9ebd7af2d0b0
+## L78-80 3:9ebd7af2d0b0
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -101,7 +111,7 @@ commit：b47fb8975
 | 習得法術與等級上限 | ghidra 0x1E2BE-0x1E2F2 fd2_process_xp_and_level_up_for_char；repo tools/cut_content/units.py:109-139；run 讀成長表，形態 0x1E 與 0x1F 的習得列都是 0xFF，習得表的等級最大 30 | 修改 | 原來只寫 0x1E2EF 一個上限；形態 0x1E、0x1F 的上限是 99，補上為什麼不影響結果 |
 | 空格與重複登記的格不算 | repo tools/cut_content/rules_units.py:104-130；run 讀習得表，同一列有重複法術的只有第 17 列，第 2 格是線索 | 保留 | |
 
-## L82-83 2:ebef8bae0e3f
+## L84-85 2:ebef8bae0e3f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -110,7 +120,7 @@ commit：b47fb8975
 | 畫格的音效在哪裡播 | ghidra 0x2B70A-0x2B730 fd2_play_figani_animation_loop；ghidra 0x25ABE-0x25AC5 fd2_play_sfx_with_handle；ghidra 0x28975-0x28982 fd2_play_figani_char_intro_animation；ghidra 0x27CDE-0x27CF1 fd2_execute_special_attack_skill；ghidra 0x297AC-0x297C0 fd2_execute_combat_hit_cinematic | 修改 | 結局不播原來沒有依據；補上播放函式在結局對打的模式下直接返回 |
 | 施法庫的取樣 0 與召喚庫的取樣 2 | ghidra 0x2B7C7-0x2B7D1 fd2_play_figani_animation_loop；ghidra 0x282A0-0x282BD, 0x28352-0x28366 fd2_execute_summon_spell_cast | 保留 | |
 
-## L87-91 5:f7eef74c882a
+## L89-93 5:f7eef74c882a
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -121,7 +131,7 @@ commit：b47fb8975
 | 事件處理函式的觸發來源 | ghidra 0x1AC05-0x1AC1A fd2_process_battle_drop_entries；ghidra 0x19429, 0x194FC-0x19511 fd2_handle_tile_event_interaction；repo tools/cut_content/story.py:240-258；run 解 FDFIELD.DAT，地圖 25 的寶箱 0～4 是種類 2 | 修改 | 原來漏了寶箱與埋藏物也會觸發 |
 | 過場腳本的引數全部是立即數 | repo tools/cut_content/rules_units.py:217-226；run 以 Program.call_args 列出 114 筆引數，沒有算出來的 | 保留 | |
 
-## L95-97 3:65eb36aaf767
+## L97-99 3:65eb36aaf767
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -131,7 +141,7 @@ commit：b47fb8975
 | SAMPLE.AD 與 SAMPLE.OPL | ghidra 0x4387A-0x438F4 AIL_internal_mdi_driver_setup_full；run 執行檔案的規則，兩個檔的引用都來自 .MDI 驅動程式檔頭的副檔名 | 保留 | |
 | 三個不算遊戲檔案的檔 | repo tools/cut_content/rules_units.py:317-318；repo tools/fd2_play/run_play.py:92-98；run 列出檔案時間與內容，FD2.EXE 是 1998 年，另外三個是 2026 年，R.TXT 只有 START；run 逐 byte 比對，FD2.LE 等於 FD2.EXE 從 0x28B8 到檔尾的內容，只有 LE 檔頭 0x80～0x82（資料頁的檔案位移）3 個 byte 不同；infer 兩個 TXT 是本專案產生的，依檔案日期與內容，沒有找到產生 R.TXT 的程式 | 修改 | 原寫「開發時產生的」，分不出是原開發者還是本專案 |
 
-## L101-101 1:4b6b01f6057b
+## L103-103 1:4b6b01f6057b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

@@ -111,7 +111,15 @@ commit：6f5b37f99
 | 第 0 頁由開場、第 4、5 頁由結尾顯示 | ghidra 0x33464 fd2_chapter_12_init；ghidra 0x3320C fd2_chapter_07_init；ghidra 0x23727, 0x23762 fd2_chapter_10_end | 保留 |  |
 | 第 1～3 頁由哪個事件顯示 | ghidra 0x34BE2-0x34C15；ghidra 0x34C3F-0x34C47 fd2_chapter_event_handler_21__ch10_ai_ctrl；ghidra 0x34C71 fd2_chapter_event_handler_22__ch10_boss_defeat；ghidra 0x3491D-0x3491F | 修改 | 原把第 2、3 頁都說成地魔神戰敗的對話；第 2 頁是第 20 回合下令殺國王，只有第 3 頁是戰敗 |
 
-## L163-173 9:8c331622ca83
+## L161-161 1:fc8d5283bd57
+
+commit：d3449b5bf
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 第 4 頁有看不到的字 | repo cut_content/story.md；data FDTXT.DAT[10] | 改成連結 | 新增；正本是 C107 |
+
+## L165-175 9:8c331622ca83
 
 commit：b47fb8975
 
@@ -125,7 +133,7 @@ commit：b47fb8975
 | 地魔神、萊汀倒下後，第 2、1 頁仍由他們說話 | repo program_info/known_bugs.md；ghidra 0x34BE2-0x34C6B；src src/dialog/dialog.c:233-247 fd2_display_dialog_scene；src src/battle/btl_turn.c:166-196 fd2_find_char_by_id_or_template | 改成連結 | 原文沒有寫；地魔神以單位編號 0xB 指定，萊汀以角色編號指定，倒下後資料仍在。成因寫在正本 |
 | 時間界線是第 20 回合敵方行動前與第 5 回合友軍行動前 | data FDFIELD.DAT[28]+0x03-0x32；ghidra 0x1A4C5-0x1A4C7 fd2_run_full_turn_cycle | 修改 | 原只寫第 20 回合之前、第 5 回合之前 |
 
-## L177-464 277:76c2e34835ef
+## L179-466 277:76c2e34835ef
 
 commit：58b5cdcc6
 

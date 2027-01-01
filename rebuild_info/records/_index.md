@@ -23,6 +23,7 @@
 | `kb/` | 知識庫核對紀錄：每份文件一份，路徑是 `kb/<文件路徑>.md` | 知識庫翻新時 | `tools/kb_rollcall/` |
 | `cut_content/` | 刪減與未用的候選條目：每條一份 `Cnnn.md`，結論、說法與證據 | 建立 `cut_content/` 時 | `tools/cut_content/entries.py` |
 | `dialog_speakers/` | 對話說話者：角色編號對人名的對照表 `characters.tsv`，與 FDTXT.DAT 每一筆的逐處判斷 `entry_NN.tsv` | 對話說話者改成人名時 | `tools/dialog_speakers/` |
+| `shown_text/` | 遊戲文字會不會顯示：FDTXT.DAT 每一筆一份 `entry_NN.tsv`，FD2.EXE 的字串一份 `exe.tsv` | 找出不會顯示的文字時；改變判定時 | `tools/shown_text/` |
 | `emulation/` | 函式級模擬差分的輸入清單：每個函式一份 `<函式>.md` | 逐函式改寫時 | — |
 | `runtime/` | 原版行為的 runtime 確認：每個問題一份 `<編號>.md`，寫起點存檔、改過的欄位、按鍵、觀察值與 asm 依據。`kb/` 紀錄的證據寫「run 相關結果 <編號>」時就是指這裡的檔案。文中的 `workspace/` 輸出與 `<編號>/` 資料夾是執行時的暫存，`SRC-<字母>.tsv` 與 `bugs.txt` 是當時的線索清單，都沒有保留；這些線索的結論在 `program_info/known_bugs.md` | 知識庫翻新時 | — |
 | `ghidra/` | Ghidra 對齊：保留的 flow override 與理由（`flow_overrides.tsv`）、確定沒有 src/ 定義的遊戲函式（`no_src.tsv`） | 逐函式改寫時 | `tools/ghidra_align/` |
@@ -471,6 +472,25 @@ FDTXT.DAT 的每個說話者標記（控制碼加一個運算元）是誰。對�
 | `basis` | 依據：asm 位址、`FDFIELD.DAT` 的出場紀錄、戰場存檔、名稱表的頁、對白中的稱呼 |
 | `judge` | 判斷者，不能是 `script` |
 | `note` | 補充，可以是空的 |
+
+## shown_text/：遊戲文字會不會顯示
+
+遊戲的每一段文字在正常遊玩中看不看得到。UTF-8、tab 分隔，第一行是欄名 `key verdict where condition case evidence cut judge commit note`。`entry_NN.tsv` 是 FDTXT.DAT 第 NN 筆，每頁一列；`exe.tsv` 是 FD2.EXE 的字串，每個一列，包括 Ghidra 沒有標成字串的句子；啟動程式用來找檔案的環境變數名與副檔名不列。
+
+| 欄 | 內容 |
+| --- | --- |
+| `key` | 頁碼（從 0 起算）；`exe.tsv` 是 FD2.LE 的位址，或開頭的 DOS 啟動程式中的 `FD2.EXE+0x位移` |
+| `verdict` | `會顯示`、`部分不顯示`、`不會顯示`；頁中沒有看得見的字時是 `空白`；`exe.tsv` 中檔名、格式代碼、只寫進記錄檔的內容等是 `不是給玩家的文字` |
+| `where` | 哪裡顯示它 |
+| `condition` | 要什麼條件 |
+| `case` | 看得到的寫一個走得到的情形，看不到的寫擋住它的資料或程式 |
+| `evidence` | 依據，寫法與 `kb/` 的「證據」欄相同，以全形「；」分隔，至少一項是 `src`、`ghidra`、`data` 或 `run` |
+| `cut` | 不會顯示或部分不顯示的，收在哪一條 `Cnnn`（包括排除清單中的），多條以「、」分隔 |
+| `judge`、`commit` | 判斷者；`src` 等證據的行號以哪個 commit 為準 |
+| `note` | 補充 |
+
+- 正常遊玩是不改存檔、不改遊戲檔。隊員沒有加入、背包已滿、陣亡、太早過關、按隱藏熱鍵都算正常，只要做得到就是 `會顯示`。
+- `exe.tsv` 另外把電腦的記憶體多少、目前的資料夾、命令列參數與環境變數都算成可能遇到的情形；只有遊戲檔缺少、損壞或磁碟出錯時才會出現的，是 `不會顯示`。
 
 ## emulation/<函式>.md：函式級模擬差分的輸入清單
 

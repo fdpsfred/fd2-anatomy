@@ -1,0 +1,334 @@
+key	verdict	where	condition	case	evidence	cut	judge	commit	note
+0x360ff	不是給玩家的文字	沒有	載入音效驅動模組時用的兩個位元組，不是文字	被誤認成字串的資料，函式庫的 DLL 載入函式也沒有人呼叫	ghidra 0x3634d DLL_size		agent	d3449b5bf	
+0x36103	不是給玩家的文字	沒有	載入音效驅動模組時用的兩個位元組，不是文字	被誤認成字串的資料，函式庫的 DLL 載入函式也沒有人呼叫	ghidra 0x3648b DLL_load		agent	d3449b5bf	
+0x3c965	不會顯示	沒有	沒有程式印出它	編譯器附的啟動程式夾在程式碼中的版權聲明，啟動程式的第一個指令就跳過它	ghidra 0x3c964 _cstart_；run 掃描 FD2.LE 全部重定位，沒有一筆指到這一句	C109	agent	d3449b5bf	Ghidra 沒有標成字串；最前面的「x」是跳躍指令的一個 byte，不是文字
+0x46aa4	不是給玩家的文字	沒有	數字與文字互換用的字元表	只查其中一個字元，不整串印出	ghidra 0x46aee utoa		agent	d3449b5bf	
+0x46b4d	不是給玩家的文字	沒有	數字與文字互換用的字元表	只查其中一個字元，不整串印出	ghidra 0x46b9a ultoa		agent	d3449b5bf	
+0x50004	不會顯示	fd2_load_save_and_init_engine，切回文字模式後印在螢幕上並結束遊戲	讀取戰場進度時，配置不到放整個 FD2.SAV 的記憶體	配置這塊 22,987 bytes 之前，標題選單與戰場選單都剛配置又釋放過同樣大小的緩衝區，還釋放了更大的畫面緩衝區，所以一定有夠大的空位；記憶體更少時，先停在前面讀資料檔的地方	src src/life/main.c:388-393 fd2_load_save_and_init_engine；ghidra 0x10026 fd2_load_save_and_init_engine；src src/anim/aniend.c:252-266 fd2_title_attract_and_main_menu；src src/ui_menu/menufld.c:239-244 fd2_field_menu_status_save_load_quit_dispatch；infer 依配置與釋放的規則模擬，走到這裡時最大的空位至少 155,620 bytes	C108	agent	d3449b5bf	推論。沒有實跑；記憶體配置的模擬以真實資料檔的大小走過 30 章
+0x50018	不是給玩家的文字	沒有	開檔方式的代碼	只傳給開檔函式	ghidra 0x10065 fd2_load_save_and_init_engine		agent	d3449b5bf	
+0x5001b	不是給玩家的文字	沒有	檔名 FD2.SAV	傳給開檔函式用	ghidra 0x1006a fd2_load_save_and_init_engine		agent	d3449b5bf	
+0x50023	不會顯示	fd2_load_save_and_init_engine，切回文字模式後印在螢幕上並結束遊戲	讀取戰場進度時，存檔的緩衝區配置得到，戰場設定的緩衝區卻配置不到	這塊只有 2,211 bytes，緊接在讀存檔的緩衝區之後配置，標題或確認對話框釋放的大塊空位還在	src src/life/main.c:429-434 fd2_load_save_and_init_engine；ghidra 0x1018b fd2_load_save_and_init_engine；infer 依配置與釋放的規則模擬，走到這裡時最大的空位至少 155,620 bytes	C108	agent	d3449b5bf	推論。沒有實跑；記憶體配置的模擬以真實資料檔的大小走過 30 章
+0x50037	不會顯示	fd2_load_save_and_init_engine，切回文字模式後印在螢幕上並結束遊戲	讀取戰場進度時，地圖等資源都載入了，戰場單位的陣列卻配置不到	這塊是 7,680 bytes。在戰場重新讀取時，前一步剛釋放同樣大小的舊陣列；從標題讀取時，標題釋放的空位還有剩。記憶體不夠時先停在前面讀資料檔的地方	src src/life/main.c:468-473 fd2_load_save_and_init_engine；ghidra 0x102a8, 0x102bb fd2_load_save_and_init_engine；infer 依配置與釋放的規則模擬，走到這裡時最大的空位至少 59,440 bytes	C108	agent	d3449b5bf	推論。沒有實跑；記憶體配置的模擬以真實資料檔的大小走過 30 章
+0x5004b	不是給玩家的文字	沒有	開檔方式的代碼	只傳給開檔函式	ghidra 0x10347 fd2_load_save_and_init_engine		agent	d3449b5bf	
+0x5004e	不是給玩家的文字	沒有	檔名 FDICON.B24	傳給開檔函式用	ghidra 0x1034c fd2_load_save_and_init_engine		agent	d3449b5bf	
+0x50059	不是給玩家的文字	沒有	開檔方式的代碼	只傳給開檔函式	ghidra 0x103a9 fd2_load_save_and_init_engine		agent	d3449b5bf	
+0x5005c	不是給玩家的文字	沒有	檔名 FD2.TMP	傳給開檔函式用	ghidra 0x103ae fd2_load_save_and_init_engine		agent	d3449b5bf	
+0x50064	不會顯示	fd2_load_chapter_battle_data，切回文字模式後印在螢幕上並結束遊戲	進入一章的戰場時，配置不到戰場單位的陣列	這塊是 7,680 bytes，之前剛釋放過 207,360 bytes 的地圖人物快取與舊陣列；第一次開新遊戲沒有快取可釋放，但標題留下的空位仍夠。記憶體不夠時先停在前面讀資料檔的地方	src src/rsrc/rsrc.c:395-400 fd2_load_chapter_battle_data；ghidra 0x109a0-0x109d3 fd2_load_chapter_battle_data；infer 依配置與釋放的規則模擬，走到這裡時最大的空位至少 59,440 bytes	C108	agent	d3449b5bf	推論。沒有實跑；記憶體配置的模擬以真實資料檔的大小走過 30 章
+0x50078	不是給玩家的文字	沒有	開檔方式的代碼	只傳給開檔函式	ghidra 0x10a1b fd2_load_chapter_battle_data		agent	d3449b5bf	
+0x5007b	不是給玩家的文字	沒有	檔名 FDICON.B24	傳給開檔函式用	ghidra 0x10a20 fd2_load_chapter_battle_data		agent	d3449b5bf	
+0x50086	不會顯示	fd2_load_chapter_battle_data，切回文字模式後印在螢幕上並結束遊戲	進入一章的戰場時打不開 FDICON.B24	只有遊戲資料夾缺少 FDICON.B24 時才會出現。在別的資料夾執行時，更早就停在讀 FDOTHER.DAT 的地方	src src/rsrc/rsrc.c:406-411 fd2_load_chapter_battle_data；run 刪掉 FDICON.B24 後以原版開始新遊戲，印出這句並結束	C108	agent	d3449b5bf	遊戲檔齊全時看不到，屬於防護訊息；原版少了檔名後面的單引號
+0x500a9	不是給玩家的文字	沒有	開檔方式的代碼	只傳給開檔函式	ghidra 0x10b5f fd2_place_spawn_group_and_dump_tmp		agent	d3449b5bf	
+0x500ac	不是給玩家的文字	沒有	檔名 FDICON.B24	傳給開檔函式用	ghidra 0x10b64 fd2_place_spawn_group_and_dump_tmp		agent	d3449b5bf	
+0x500b7	不會顯示	fd2_place_spawn_group_and_dump_tmp，切回文字模式後印在螢幕上並結束遊戲	放單位進場時打不開 FDICON.B24	進戰場時已經開過同一個檔案，只有之後檔案不見或磁碟出錯時才會出現	src src/rsrc/rsrc.c:489-494 fd2_place_spawn_group_and_dump_tmp；ghidra 0x10b69 fd2_place_spawn_group_and_dump_tmp；infer 檔案一開始就不存在時，進戰場會先停在 0x50086 那一句	C108	agent	d3449b5bf	遊戲檔齊全時看不到，屬於防護訊息
+0x500d3	不是給玩家的文字	沒有	開檔方式的代碼	只傳給開檔函式	ghidra 0x10c19 fd2_place_spawn_group_and_dump_tmp		agent	d3449b5bf	
+0x500d6	不是給玩家的文字	沒有	檔名 FD2.TMP	傳給開檔函式用	ghidra 0x10c1e fd2_place_spawn_group_and_dump_tmp		agent	d3449b5bf	
+0x500de	不是給玩家的文字	沒有	開檔方式的代碼	只傳給開檔函式	ghidra 0x111d8 fd2_load_dat_resource		agent	d3449b5bf	
+0x500e1	會顯示	fd2_load_dat_resource，直接印在螢幕上並結束遊戲，不先切回文字模式	打不開某個 .DAT 資源檔，%s 代入檔名	目前的資料夾不是遊戲的資料夾，例如在別處輸入 C:\FD2\FD2，而 DOS4GW.EXE 找得到，一啟動就印出 File not found FDOTHER.DAT!!!	src src/rsrc/rsrc.c:40-45 fd2_load_dat_resource；run 遊戲檔齊全，在另一個資料夾以完整路徑執行原版，印出這句並結束		agent	d3449b5bf	
+0x500fc	會顯示	fd2_load_dat_resource，直接印在螢幕上並結束遊戲，不先切回文字模式	載入 .DAT 的一筆資源時記憶體不夠，代入檔名與第幾筆	剩餘的延伸記憶體放得下程式、放不下啟動時讀的資料	src src/rsrc/rsrc.c:57-62 fd2_load_dat_resource		agent	d3449b5bf	推論。程式在配置失敗時會印出這句；沒有實跑到，DOSBox-X 在很小的記憶體設定下自己會停住
+0x50122	會顯示	fd2_convert_battle_tiles_to_24px，戰場的圖形畫面上印出並結束遊戲	開啟全地圖，或施放碎岩術、地震術、裂地術時，配置不到展開地圖圖磚的記憶體	記憶體夠進入戰場，但放不下展開的整張地圖圖磚；開啟全地圖或施放地震術時出現	src src/battle/btl_init.c:502-507 fd2_convert_battle_tiles_to_24px；src src/spell/spellcin.c:85-90 fd2_cast_earthquake_spell_with_screen_shake		agent	d3449b5bf	推論。程式在配置失敗時會印出這句；沒有實跑到，DOSBox-X 在很小的記憶體設定下自己會停住
+0x5014c	不是給玩家的文字	沒有（只拿來把數字轉成文字）	格式代碼，對話中代入的數字由它產生	玩家看到的是數字，不是這串代碼	ghidra 0x160b4 fd2_display_dialog_scene		agent	d3449b5bf	
+0x5014f	不是給玩家的文字	沒有（所屬的函式沒有人呼叫）	格式代碼	用它的除錯或密碼畫面函式沒有人呼叫	ghidra 0x16f1c fd2_debug_print_ans_and_length		agent	d3449b5bf	
+0x50152	不會顯示	沒有（fd2_debug_print_ans_and_length 會印，但沒有人呼叫它）	要有程式呼叫這個除錯函式	整個執行檔沒有任何程式或資料引用這個函式	src src/util/misc.c:23-28 fd2_debug_print_ans_and_length；ghidra 0x16f3f fd2_debug_print_ans_and_length	C054	agent	d3449b5bf	開發時留下的除錯輸出
+0x5016c	不是給玩家的文字	沒有	開檔方式的代碼	只傳給開檔函式	ghidra 0x19e25 fd2_field_menu_status_save_load_quit_dispatch		agent	d3449b5bf	
+0x5016f	不是給玩家的文字	沒有	檔名 FD2.SAV	傳給開檔函式用	ghidra 0x19e2a fd2_field_menu_status_save_load_quit_dispatch		agent	d3449b5bf	
+0x50177	不是給玩家的文字	沒有	開檔方式的代碼	只傳給開檔函式	ghidra 0x19f8b fd2_field_menu_status_save_load_quit_dispatch		agent	d3449b5bf	
+0x5017a	不是給玩家的文字	沒有	檔名 FD2.SAV	傳給開檔函式用	ghidra 0x19f90 fd2_field_menu_status_save_load_quit_dispatch		agent	d3449b5bf	
+0x50182	不是給玩家的文字	沒有	開檔方式的代碼	只傳給開檔函式	ghidra 0x1a0e0 fd2_field_menu_status_save_load_quit_dispatch		agent	d3449b5bf	
+0x50185	不是給玩家的文字	沒有	檔名 FD2.SAV	傳給開檔函式用	ghidra 0x1a0e5 fd2_field_menu_status_save_load_quit_dispatch		agent	d3449b5bf	
+0x50195	會顯示	fd2_animate_spell_impact_per_target，戰場的圖形畫面上印出並結束遊戲	播放法術打在目標上的動畫時，配置不到畫面備份的記憶體	記憶體夠進入戰場，但放不下命中演出的畫面備份；使用道具或施放治療術時出現	src src/anim/anicombt.c:178-183 fd2_animate_spell_impact_per_target		agent	d3449b5bf	推論。程式在配置失敗時會印出這句；沒有實跑到，DOSBox-X 在很小的記憶體設定下自己會停住
+0x501b6	不是給玩家的文字	沒有（只拿來把數字轉成文字）	格式代碼，戰場上浮出的傷害或回復數字由它產生	玩家看到的是數字，不是這串代碼	ghidra 0x1e171 fd2_show_damage_number		agent	d3449b5bf	
+0x501b9	不是給玩家的文字	沒有	開檔方式的代碼	只傳給開檔函式	ghidra 0x1fd81 fd2_title_attract_and_main_menu		agent	d3449b5bf	
+0x501bc	不是給玩家的文字	沒有	檔名 FD2.SAV	傳給開檔函式用	ghidra 0x1fd86 fd2_title_attract_and_main_menu		agent	d3449b5bf	
+0x501c4	不是給玩家的文字	沒有	開檔方式的代碼	只傳給開檔函式	ghidra 0x20492 fd2_play_ani_file_animation_sequence		agent	d3449b5bf	
+0x501c7	不是給玩家的文字	沒有	檔名 ANI.DAT	傳給開檔函式用	ghidra 0x20497 fd2_play_ani_file_animation_sequence		agent	d3449b5bf	
+0x501cf	會顯示	fd2_cast_earthquake_spell_with_screen_shake，戰場的圖形畫面上印出並結束遊戲	施放碎岩術、地震術、裂地術時，圖磚展開成功，接著的畫面緩衝區卻配置不到	記憶體放得下展開的地圖圖磚，但放不下接著要的三塊畫面緩衝區；施放地震術時出現	src src/spell/spellcin.c:92-97 fd2_cast_earthquake_spell_with_screen_shake		agent	d3449b5bf	推論。程式在配置失敗時會印出這句；沒有實跑到，DOSBox-X 在很小的記憶體設定下自己會停住
+0x50220	不是給玩家的文字	沒有	開檔方式的代碼	只傳給開檔函式	ghidra 0x25fb7 fd2_main_menu_dispatcher		agent	d3449b5bf	
+0x50223	不是給玩家的文字	沒有	檔名 FD2.SAV	傳給開檔函式用	ghidra 0x25fbc fd2_main_menu_dispatcher		agent	d3449b5bf	
+0x5023b	不是給玩家的文字	沒有	開檔方式的代碼	只傳給開檔函式	ghidra 0x29122 fd2_restore_map_sprite_cache_from_tmp		agent	d3449b5bf	
+0x5023e	不是給玩家的文字	沒有	檔名 FD2.TMP	傳給開檔函式用	ghidra 0x29127 fd2_restore_map_sprite_cache_from_tmp		agent	d3449b5bf	
+0x50246	不是給玩家的文字	沒有	開檔方式的代碼	只傳給開檔函式	ghidra 0x2cb9f fd2_chapter_transition_menu		agent	d3449b5bf	
+0x50249	不是給玩家的文字	沒有	檔名 FDICON.B24	傳給開檔函式用	ghidra 0x2cba4 fd2_chapter_transition_menu		agent	d3449b5bf	
+0x50254	不是給玩家的文字	沒有（只拿來把數字轉成文字）	格式代碼，金錢增加動畫的數字由它產生	玩家看到的是數字，不是這串代碼	ghidra 0x2d415 fd2_animate_money_increment		agent	d3449b5bf	
+0x5025a	不是給玩家的文字	沒有（只拿來把數字轉成文字）	格式代碼，金錢增加動畫的數字由它產生	玩家看到的是數字，不是這串代碼	ghidra 0x2d446 fd2_animate_money_increment		agent	d3449b5bf	
+0x50260	不是給玩家的文字	沒有（只拿來把數字轉成文字）	格式代碼，金錢減少動畫的數字由它產生	玩家看到的是數字，不是這串代碼	ghidra 0x2d52c fd2_animate_money_decrement		agent	d3449b5bf	
+0x50266	不是給玩家的文字	沒有（只拿來把數字轉成文字）	格式代碼，金錢減少動畫的數字由它產生	玩家看到的是數字，不是這串代碼	ghidra 0x2d55d fd2_animate_money_decrement		agent	d3449b5bf	
+0x5026c	不是給玩家的文字	沒有	開檔方式的代碼	只傳給開檔函式	ghidra 0x30031 fd2_save_current_state_to_slot		agent	d3449b5bf	
+0x5026f	不是給玩家的文字	沒有	檔名 FD2.SAV	傳給開檔函式用	ghidra 0x30036 fd2_save_current_state_to_slot		agent	d3449b5bf	
+0x50277	不是給玩家的文字	沒有	開檔方式的代碼	只傳給開檔函式	ghidra 0x30119 fd2_save_current_state_to_slot		agent	d3449b5bf	
+0x5027a	不是給玩家的文字	沒有	檔名 FD2.SAV	傳給開檔函式用	ghidra 0x3011e fd2_save_current_state_to_slot		agent	d3449b5bf	
+0x50282	不是給玩家的文字	沒有	開檔方式的代碼	只傳給開檔函式	ghidra 0x30212 fd2_load_state_from_selected_slot		agent	d3449b5bf	
+0x50285	不是給玩家的文字	沒有	檔名 FD2.SAV	傳給開檔函式用	ghidra 0x30217 fd2_load_state_from_selected_slot		agent	d3449b5bf	
+0x5028d	不是給玩家的文字	沒有	開檔方式的代碼	只傳給開檔函式	ghidra 0x30363 fd2_load_state_from_selected_slot		agent	d3449b5bf	
+0x50290	不是給玩家的文字	沒有	檔名 FDICON.B24	傳給開檔函式用	ghidra 0x30368 fd2_load_state_from_selected_slot		agent	d3449b5bf	
+0x5029b	不是給玩家的文字	沒有	開檔方式的代碼	只傳給開檔函式	ghidra 0x31594 fd2_run_class_promotion_menu_main		agent	d3449b5bf	
+0x5029e	不是給玩家的文字	沒有	檔名 FDICON.B24	傳給開檔函式用	ghidra 0x31599 fd2_run_class_promotion_menu_main		agent	d3449b5bf	
+0x502a9	不是給玩家的文字	沒有	開檔方式的代碼	只傳給開檔函式	ghidra 0x31be5 fd2_run_recruitment_or_branch_screen		agent	d3449b5bf	
+0x502ac	不是給玩家的文字	沒有	檔名 FDICON.B24	傳給開檔函式用	ghidra 0x31bea fd2_run_recruitment_or_branch_screen		agent	d3449b5bf	
+0x502b7	不是給玩家的文字	沒有	開檔方式的代碼	只傳給開檔函式	ghidra 0x322c2 fd2_pin_required_char_to_party_slot1		agent	d3449b5bf	
+0x502ba	不是給玩家的文字	沒有	檔名 FDICON.B24	傳給開檔函式用	ghidra 0x322c7 fd2_pin_required_char_to_party_slot1		agent	d3449b5bf	
+0x502c5	不會顯示	沒有	沒有程式使用它	執行檔中沒有任何引用。畫密碼畫面的函式也沒有人呼叫	ghidra 0x502c5；ghidra 0x34010 fd2_render_password_screen；infer 是被拿掉的密碼保護答錯時的訊息	C001a	agent	d3449b5bf	從文字與留下的密碼畫面函式推論用途
+0x502e8	不是給玩家的文字	沒有（所屬的函式沒有人呼叫）	格式代碼	用它的除錯或密碼畫面函式沒有人呼叫	ghidra 0x34052 fd2_render_password_screen		agent	d3449b5bf	
+0x502f0	不是給玩家的文字	沒有	比對模組檔開頭的識別碼	只用來比對，所屬的函式也沒有人呼叫	ghidra 0x36569 DLL_load；ghidra 0x363d1 DLL_size		agent	d3449b5bf	
+0x502f4	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	記錄檔的格式或內容，只寫進檔案	ghidra 0x37989 AIL_internal_log_print_timestamp_prefix		agent	d3449b5bf	
+0x5030f	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	記錄檔的格式或內容，只寫進檔案	ghidra 0x381c2 AIL_API_read_INI；ghidra 0x3a9f5 AIL_allocate_sequence_handle		agent	d3449b5bf	
+0x50311	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	記錄檔的格式或內容，只寫進檔案	ghidra 0x383ac AIL_API_read_INI；ghidra 0x3aa16 AIL_allocate_sequence_handle		agent	d3449b5bf	
+0x50313	不是給玩家的文字	沒有	環境變數名稱	只用來查環境變數	ghidra 0x37a07 AIL_startup		agent	d3449b5bf	
+0x5031d	不是給玩家的文字	沒有	環境變數名稱	只用來查環境變數	ghidra 0x37a24 AIL_startup		agent	d3449b5bf	
+0x5032b	不是給玩家的文字	沒有	開檔方式的代碼	只傳給開檔函式	ghidra 0x37a3f AIL_startup		agent	d3449b5bf	
+0x5032f	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	記錄檔的格式或內容，只寫進檔案	ghidra 0x37aac AIL_startup		agent	d3449b5bf	
+0x50380	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	記錄檔的格式或內容，只寫進檔案	ghidra 0x37ac0 AIL_startup		agent	d3449b5bf	
+0x50385	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	記錄檔的格式或內容，只寫進檔案	ghidra 0x37ac5 AIL_startup		agent	d3449b5bf	若把 AIL_DEBUG 設成 CON 之類的裝置名稱，記錄會印到螢幕；屬推論，不算遊戲的文字
+0x503cc	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	記錄檔的格式或內容，只寫進檔案	ghidra 0x37add AIL_startup		agent	d3449b5bf	
+0x503dc	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	記錄檔的格式或內容，只寫進檔案	ghidra 0x37af1 AIL_startup		agent	d3449b5bf	
+0x5042e	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲直接呼叫這個函式，記錄開著時才寫進檔案	ghidra 0x37b6d AIL_startup		agent	d3449b5bf	
+0x5043d	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲直接呼叫這個函式，記錄開著時才寫進檔案	ghidra 0x37bcc AIL_shutdown		agent	d3449b5bf	
+0x5044d	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x37c70 AIL_set_preference		agent	d3449b5bf	
+0x50468	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	記錄檔的格式或內容，只寫進檔案	ghidra 0x3999a AIL_sample_playback_rate；ghidra 0x39333 AIL_set_sample_file		agent	d3449b5bf	
+0x50475	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x37d6f AIL_get_real_vect		agent	d3449b5bf	
+0x5048e	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	記錄檔的格式或內容，只寫進檔案	ghidra 0x38cc4 AIL_install_driver；ghidra 0x38e06 AIL_install_DIG_INI		agent	d3449b5bf	
+0x5049d	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x37e5e AIL_set_real_vect		agent	d3449b5bf	
+0x504bb	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x37edd AIL_set_USE16_ISR		agent	d3449b5bf	
+0x504da	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x37f5c AIL_restore_USE16_ISR		agent	d3449b5bf	
+0x504f5	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x37ff3 AIL_call_driver		agent	d3449b5bf	
+0x5051b	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x380eb AIL_delay		agent	d3449b5bf	
+0x5052a	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x38163 AIL_API_read_INI		agent	d3449b5bf	
+0x50545	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	記錄檔的格式或內容，只寫進檔案	ghidra 0x38206 AIL_API_read_INI		agent	d3449b5bf	
+0x50552	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	記錄檔的格式或內容，只寫進檔案	ghidra 0x3825c AIL_API_read_INI		agent	d3449b5bf	
+0x5055f	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	記錄檔的格式或內容，只寫進檔案	ghidra 0x382b9 AIL_API_read_INI		agent	d3449b5bf	
+0x5056c	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	記錄檔的格式或內容，只寫進檔案	ghidra 0x38316 AIL_API_read_INI		agent	d3449b5bf	
+0x50579	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	記錄檔的格式或內容，只寫進檔案	ghidra 0x38373 AIL_API_read_INI		agent	d3449b5bf	
+0x50586	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	記錄檔的格式或內容，只寫進檔案	ghidra 0x383d1 AIL_API_read_INI		agent	d3449b5bf	
+0x50593	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	記錄檔的格式或內容，只寫進檔案	ghidra 0x3844c AIL_API_read_INI；ghidra 0x3854d AIL_register_timer		agent	d3449b5bf	
+0x505a0	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x384b7 AIL_register_timer		agent	d3449b5bf	
+0x505ba	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x385a7 AIL_set_timer_user		agent	d3449b5bf	
+0x505d5	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x38699 AIL_set_timer_period		agent	d3449b5bf	
+0x505f2	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3870f AIL_set_timer_frequency		agent	d3449b5bf	
+0x50612	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x38785 AIL_set_timer_divisor		agent	d3449b5bf	
+0x50630	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x387f2 AIL_interrupt_divisor		agent	d3449b5bf	
+0x50649	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x388d3 AIL_start_timer		agent	d3449b5bf	
+0x5065e	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3893a AIL_start_all_timers		agent	d3449b5bf	
+0x50676	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x389a2 AIL_stop_timer		agent	d3449b5bf	
+0x5068a	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x38a09 AIL_stop_all_timers		agent	d3449b5bf	
+0x506a1	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x38a71 AIL_release_timer_handle		agent	d3449b5bf	
+0x506bf	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x38ad8 AIL_release_all_timers		agent	d3449b5bf	
+0x506d9	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x38b41 AIL_get_IO_environment		agent	d3449b5bf	
+0x506f7	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x38c2b AIL_install_driver		agent	d3449b5bf	
+0x50714	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x38d18 AIL_uninstall_driver		agent	d3449b5bf	
+0x50730	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲直接呼叫這個函式，記錄開著時才寫進檔案	ghidra 0x38d81 AIL_install_DIG_INI		agent	d3449b5bf	
+0x50747	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x38e76 AIL_install_DIG_driver_file		agent	d3449b5bf	
+0x5076d	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x38f5d AIL_uninstall_DIG_driver		agent	d3449b5bf	
+0x5078d	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲直接呼叫這個函式，記錄開著時才寫進檔案	ghidra 0x38fcb AIL_allocate_sample_handle		agent	d3449b5bf	
+0x507af	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x390ba AIL_allocate_file_sample		agent	d3449b5bf	
+0x507d7	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x391ae AIL_release_sample_handle		agent	d3449b5bf	
+0x507f8	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲直接呼叫這個函式，記錄開著時才寫進檔案	ghidra 0x3921b AIL_init_sample		agent	d3449b5bf	
+0x5080f	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x39293 AIL_set_sample_file		agent	d3449b5bf	
+0x50832	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲直接呼叫這個函式，記錄開著時才寫進檔案	ghidra 0x39399 AIL_set_sample_address		agent	d3449b5bf	
+0x50858	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3941b AIL_set_sample_type		agent	d3449b5bf	
+0x50879	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲直接呼叫這個函式，記錄開著時才寫進檔案	ghidra 0x39492 AIL_start_sample		agent	d3449b5bf	
+0x50891	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲直接呼叫這個函式，記錄開著時才寫進檔案	ghidra 0x394ff AIL_stop_sample		agent	d3449b5bf	
+0x508a8	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3956c AIL_resume_sample		agent	d3449b5bf	
+0x508c1	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x395d9 AIL_end_sample		agent	d3449b5bf	
+0x508d7	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3964b AIL_set_sample_playback_rate		agent	d3449b5bf	
+0x508fe	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x396c1 AIL_set_sample_volume		agent	d3449b5bf	
+0x5091e	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x39737 AIL_set_sample_pan		agent	d3449b5bf	
+0x5093b	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲直接呼叫這個函式，記錄開著時才寫進檔案	ghidra 0x397ad AIL_set_sample_loop_count		agent	d3449b5bf	
+0x5095f	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3981f AIL_sample_status		agent	d3449b5bf	
+0x50978	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x39904 AIL_sample_playback_rate		agent	d3449b5bf	
+0x50998	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x399f5 AIL_sample_volume		agent	d3449b5bf	
+0x509b1	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x39ada AIL_sample_pan		agent	d3449b5bf	
+0x509c7	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x39bbf AIL_sample_loop_count		agent	d3449b5bf	
+0x509e4	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x39cae AIL_install_DIG_driver_image		agent	d3449b5bf	
+0x50a10	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x39da7 AIL_minimum_sample_buffer_size		agent	d3449b5bf	
+0x50a3c	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x39e96 AIL_sample_buffer_ready		agent	d3449b5bf	
+0x50a5b	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x39f8a AIL_load_sample_buffer		agent	d3449b5bf	
+0x50a84	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3a00e AIL_set_sample_position		agent	d3449b5bf	
+0x50aa6	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3a080 AIL_sample_position		agent	d3449b5bf	
+0x50ac1	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3a16a AIL_register_SOB_callback		agent	d3449b5bf	
+0x50ae7	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3a257 AIL_register_EOB_callback		agent	d3449b5bf	
+0x50b0d	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3a344 AIL_register_EOS_callback		agent	d3449b5bf	
+0x50b33	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3a431 AIL_register_EOF_callback		agent	d3449b5bf	
+0x50b59	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3a523 AIL_set_sample_user_data		agent	d3449b5bf	
+0x50b7f	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3a5a0 AIL_sample_user_data		agent	d3449b5bf	
+0x50b9e	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3a688 AIL_active_sample_count		agent	d3449b5bf	
+0x50bbd	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲直接呼叫這個函式，記錄開著時才寫進檔案	ghidra 0x3a768 AIL_install_MDI_INI		agent	d3449b5bf	
+0x50bd4	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3a849 AIL_install_MDI_driver_file		agent	d3449b5bf	
+0x50bfa	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3a930 AIL_uninstall_MDI_driver		agent	d3449b5bf	
+0x50c1a	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲直接呼叫這個函式，記錄開著時才寫進檔案	ghidra 0x3a99e AIL_allocate_sequence_handle		agent	d3449b5bf	
+0x50c3e	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3aa82 AIL_release_sequence_handle		agent	d3449b5bf	
+0x50c61	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲直接呼叫這個函式，記錄開著時才寫進檔案	ghidra 0x3aafa AIL_init_sequence		agent	d3449b5bf	
+0x50c82	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲直接呼叫這個函式，記錄開著時才寫進檔案	ghidra 0x3abe8 AIL_start_sequence		agent	d3449b5bf	
+0x50c9c	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲直接呼叫這個函式，記錄開著時才寫進檔案	ghidra 0x3ac55 AIL_stop_sequence		agent	d3449b5bf	
+0x50cb5	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3acc2 AIL_resume_sequence		agent	d3449b5bf	
+0x50cd0	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3ad2f AIL_end_sequence		agent	d3449b5bf	
+0x50ce8	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3ada7 AIL_set_sequence_tempo		agent	d3449b5bf	
+0x50d0c	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲直接呼叫這個函式，記錄開著時才寫進檔案	ghidra 0x3ae29 AIL_set_sequence_volume		agent	d3449b5bf	
+0x50d31	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲直接呼叫這個函式，記錄開著時才寫進檔案	ghidra 0x3aea5 AIL_set_sequence_loop_count		agent	d3449b5bf	
+0x50d57	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3af17 AIL_sequence_status		agent	d3449b5bf	
+0x50d72	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3affc AIL_sequence_tempo		agent	d3449b5bf	
+0x50d8c	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3b0e1 AIL_sequence_volume		agent	d3449b5bf	
+0x50da7	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3b1c6 AIL_sequence_loop_count		agent	d3449b5bf	
+0x50dc6	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3b2b5 AIL_install_MDI_driver_image		agent	d3449b5bf	
+0x50df2	不是給玩家的文字	沒有	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3b3a3 AIL_set_GTL_filename_prefix		agent	d3449b5bf	
+0x50e13	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3b41b AIL_timbre_status		agent	d3449b5bf	
+0x50e32	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3b514 AIL_install_timbre		agent	d3449b5bf	
+0x50e52	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3b60d AIL_protect_timbre		agent	d3449b5bf	
+0x50e72	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3b68f AIL_unprotect_timbre		agent	d3449b5bf	
+0x50e94	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3b707 AIL_active_sequence_count		agent	d3449b5bf	
+0x50eb5	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3b7f6 AIL_controller_value		agent	d3449b5bf	
+0x50ed7	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3b8ea AIL_channel_notes		agent	d3449b5bf	
+0x50ef3	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3b9dc AIL_sequence_position		agent	d3449b5bf	
+0x50f1a	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	記錄檔的格式或內容，只寫進檔案	ghidra 0x3ba79 AIL_sequence_position		agent	d3449b5bf	
+0x50f2a	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3bade AIL_branch_index		agent	d3449b5bf	
+0x50f45	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3bb55 AIL_register_prefix_callback		agent	d3449b5bf	
+0x50f6e	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3bc42 AIL_register_trigger_callback		agent	d3449b5bf	
+0x50f98	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3bd2f AIL_register_sequence_callback		agent	d3449b5bf	
+0x50fc3	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3be1c AIL_register_event_callback		agent	d3449b5bf	
+0x50feb	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3bf09 AIL_register_timbre_callback		agent	d3449b5bf	
+0x51014	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3bffb AIL_set_sequence_user_data		agent	d3449b5bf	
+0x5103c	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3c078 AIL_sequence_user_data		agent	d3449b5bf	
+0x5105d	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3c164 AIL_register_ICA_array		agent	d3449b5bf	
+0x51080	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3c1d6 AIL_lock_channel		agent	d3449b5bf	
+0x51098	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3c2bf AIL_release_channel		agent	d3449b5bf	
+0x510b6	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3c33b AIL_map_sequence_channel		agent	d3449b5bf	
+0x510dc	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3c3b8 AIL_true_sequence_channel		agent	d3449b5bf	
+0x51100	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3c4b4 AIL_send_channel_voice_message		agent	d3449b5bf	
+0x5113a	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3c53d AIL_send_sysex_message		agent	d3449b5bf	
+0x5115d	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3c5be AIL_create_wave_synthesizer		agent	d3449b5bf	
+0x5118d	不是給玩家的文字	沒有（只寫進音效程式庫的記錄檔）	AIL_DEBUG 設成記錄檔的檔名時寫入；內部呼叫還要設 AIL_SYS_DEBUG	遊戲沒有直接呼叫這個函式，最多在程式庫內部呼叫時寫進檔案	ghidra 0x3c6b0 AIL_destroy_wave_synthesizer		agent	d3449b5bf	
+0x511b4	不是給玩家的文字	沒有	數字與文字互換用的字元表	只查其中一個字元，不整串印出	ghidra 0x3f2a5 AIL_internal_parse_int_with_base		agent	d3449b5bf	
+0x511c5	不是給玩家的文字	沒有	開檔方式的代碼	只傳給開檔函式	ghidra 0x3f337 AIL_internal_API_read_INI_inner		agent	d3449b5bf	
+0x511c8	不是給玩家的文字	沒有	音效設定檔裡的項目名稱	只用來在 DIG.INI、MDI.INI 中找設定	ghidra 0x3f453 AIL_internal_API_read_INI_inner		agent	d3449b5bf	
+0x511cf	不是給玩家的文字	沒有	音效設定檔裡的項目名稱	只用來在 DIG.INI、MDI.INI 中找設定	ghidra 0x3f4b5 AIL_internal_API_read_INI_inner		agent	d3449b5bf	
+0x511d6	不是給玩家的文字	沒有	音效設定檔裡的項目名稱	只用來在 DIG.INI、MDI.INI 中找設定	ghidra 0x3f4d0 AIL_internal_API_read_INI_inner		agent	d3449b5bf	
+0x511de	不是給玩家的文字	沒有	音效設定檔裡的項目名稱	只用來在 DIG.INI、MDI.INI 中找設定	ghidra 0x3f4fd AIL_internal_API_read_INI_inner		agent	d3449b5bf	
+0x511e2	不是給玩家的文字	沒有	音效設定檔裡的項目名稱	只用來在 DIG.INI、MDI.INI 中找設定	ghidra 0x3f52a AIL_internal_API_read_INI_inner		agent	d3449b5bf	
+0x511ec	不是給玩家的文字	沒有	音效設定檔裡的項目名稱	只用來在 DIG.INI、MDI.INI 中找設定	ghidra 0x3f557 AIL_internal_API_read_INI_inner		agent	d3449b5bf	
+0x511f7	不會顯示	沒有（只寫進程式庫的錯誤訊息緩衝區）	音效程式庫遇到「音效設定檔沒有 DRIVER 或 DEVICE」	訊息只放進程式庫的緩衝區，遊戲沒有把它印出來	ghidra 0x3f5c1 AIL_internal_API_read_INI_inner；src src/life/main.c:68-73 main	C109	agent	d3449b5bf	玩家只會發現沒有聲音，不會看到訊息
+0x5120c	不會顯示	沒有（只寫進程式庫的錯誤訊息緩衝區）	音效程式庫遇到「配置不到驅動程式描述的記憶體」	訊息只放進程式庫的緩衝區，遊戲沒有把它印出來	ghidra 0x3f622 AIL_internal_install_driver_inner；src src/life/main.c:68-73 main	C109	agent	d3449b5bf	玩家只會發現沒有聲音，不會看到訊息
+0x51237	不會顯示	沒有（只寫進程式庫的錯誤訊息緩衝區）	音效程式庫遇到「640K 以下的記憶體不夠放驅動程式」	訊息只放進程式庫的緩衝區，遊戲沒有把它印出來	ghidra 0x3f65c AIL_internal_install_driver_inner；src src/life/main.c:68-73 main	C109	agent	d3449b5bf	玩家只會發現沒有聲音，不會看到訊息
+0x51250	不是給玩家的文字	沒有	數位音效驅動檔的識別碼	只用來比對檔案內容	ghidra 0x3f68d AIL_internal_install_driver_inner		agent	d3449b5bf	
+0x51258	不是給玩家的文字	沒有	音樂驅動檔的識別碼	只用來比對檔案內容	ghidra 0x3f6ac AIL_internal_install_driver_inner		agent	d3449b5bf	
+0x51260	不會顯示	沒有（只寫進程式庫的錯誤訊息緩衝區）	音效程式庫遇到「驅動檔開頭的識別碼不對」	訊息只放進程式庫的緩衝區，遊戲沒有把它印出來	ghidra 0x3f6d2 AIL_internal_install_driver_inner；src src/life/main.c:68-73 main	C109	agent	d3449b5bf	玩家只會發現沒有聲音，不會看到訊息
+0x51275	不會顯示	沒有（只寫進程式庫的錯誤訊息緩衝區）	音效程式庫遇到「已安裝的驅動程式太多」	訊息只放進程式庫的緩衝區，遊戲沒有把它印出來	ghidra 0x3f73f AIL_internal_install_driver_inner；src src/life/main.c:68-73 main	C109	agent	d3449b5bf	玩家只會發現沒有聲音，不會看到訊息
+0x5128c	不會顯示	沒有（只寫進程式庫的錯誤訊息緩衝區）	音效程式庫遇到「計時器用完」	訊息只放進程式庫的緩衝區，遊戲沒有把它印出來	ghidra 0x3f7ea AIL_internal_install_driver_inner；src src/life/main.c:68-73 main	C109	agent	d3449b5bf	玩家只會發現沒有聲音，不會看到訊息
+0x512a4	不會顯示	沒有（只寫進程式庫的錯誤訊息緩衝區）	音效程式庫遇到「驅動程式要的 DMA 緩衝區太大」	訊息只放進程式庫的緩衝區，遊戲沒有把它印出來	ghidra 0x40697 AIL_internal_dig_driver_configure；src src/life/main.c:68-73 main	C109	agent	d3449b5bf	玩家只會發現沒有聲音，不會看到訊息
+0x512d0	不會顯示	沒有（只寫進程式庫的錯誤訊息緩衝區）	音效程式庫遇到「配置不到數位音效驅動的記憶體」	訊息只放進程式庫的緩衝區，遊戲沒有把它印出來	ghidra 0x409cd AIL_internal_dig_driver_setup_full；src src/life/main.c:68-73 main	C109	agent	d3449b5bf	玩家只會發現沒有聲音，不會看到訊息
+0x512f8	不會顯示	沒有（只寫進程式庫的錯誤訊息緩衝區）	音效程式庫遇到「指定的驅動不是數位音效用的」	訊息只放進程式庫的緩衝區，遊戲沒有把它印出來	ghidra 0x409f4 AIL_internal_dig_driver_setup_full；src src/life/main.c:68-73 main	C109	agent	d3449b5bf	玩家只會發現沒有聲音，不會看到訊息
+0x51310	不會顯示	沒有（只寫進程式庫的錯誤訊息緩衝區）	音效程式庫遇到「找不到數位音效的硬體」	訊息只放進程式庫的緩衝區，遊戲沒有把它印出來	ghidra 0x40be5 AIL_internal_dig_driver_setup_full；src src/life/main.c:68-73 main	C109	agent	d3449b5bf	玩家只會發現沒有聲音，不會看到訊息
+0x51334	不會顯示	沒有（只寫進程式庫的錯誤訊息緩衝區）	音效程式庫遇到「配置不到 DMA 緩衝區」	訊息只放進程式庫的緩衝區，遊戲沒有把它印出來	ghidra 0x40c68 AIL_internal_dig_driver_setup_full；src src/life/main.c:68-73 main	C109	agent	d3449b5bf	玩家只會發現沒有聲音，不會看到訊息
+0x51354	不會顯示	沒有（只寫進程式庫的錯誤訊息緩衝區）	音效程式庫遇到「配置不到混音緩衝區」	訊息只放進程式庫的緩衝區，遊戲沒有把它印出來	ghidra 0x40d6f AIL_internal_dig_driver_setup_full；src src/life/main.c:68-73 main	C109	agent	d3449b5bf	玩家只會發現沒有聲音，不會看到訊息
+0x51378	不會顯示	沒有（只寫進程式庫的錯誤訊息緩衝區）	音效程式庫遇到「配置不到音效取樣的結構」	訊息只放進程式庫的緩衝區，遊戲沒有把它印出來	ghidra 0x40e02 AIL_internal_dig_driver_setup_full；src src/life/main.c:68-73 main	C109	agent	d3449b5bf	玩家只會發現沒有聲音，不會看到訊息
+0x513a0	不會顯示	沒有（只寫進程式庫的錯誤訊息緩衝區）	音效程式庫遇到「數位音效的計時器用完」	訊息只放進程式庫的緩衝區，遊戲沒有把它印出來	ghidra 0x40ec6 AIL_internal_dig_driver_setup_full；src src/life/main.c:68-73 main	C109	agent	d3449b5bf	玩家只會發現沒有聲音，不會看到訊息
+0x513b8	不會顯示	沒有（只寫進程式庫的錯誤訊息緩衝區）	音效程式庫遇到「找不到 DIG.INI 指定的驅動檔」	訊息只放進程式庫的緩衝區，遊戲沒有把它印出來	ghidra 0x40fd6 AIL_internal_install_DIG_driver_file_inner；src src/life/main.c:68-73 main	C109	agent	d3449b5bf	玩家只會發現沒有聲音，不會看到訊息
+0x513d0	不是給玩家的文字	沒有	檔名 DIG.INI	傳給開檔函式用	ghidra 0x41078 AIL_internal_install_DIG_INI_inner		agent	d3449b5bf	
+0x513d8	不會顯示	沒有（只寫進程式庫的錯誤訊息緩衝區）	音效程式庫遇到「打不開 DIG.INI」	訊息只放進程式庫的緩衝區，遊戲沒有把它印出來	ghidra 0x4109d AIL_internal_install_DIG_INI_inner；src src/life/main.c:68-73 main	C109	agent	d3449b5bf	玩家只會發現沒有聲音，不會看到訊息
+0x513f8	不會顯示	沒有（只寫進程式庫的錯誤訊息緩衝區）	音效程式庫遇到「取樣的編號用完」	訊息只放進程式庫的緩衝區，遊戲沒有把它印出來	ghidra 0x4114f AIL_internal_allocate_sample_handle_inner；src src/life/main.c:68-73 main	C109	agent	d3449b5bf	玩家只會發現沒有聲音，不會看到訊息
+0x51410	不是給玩家的文字	沒有	音效檔的區塊名稱	只用來比對檔案內容	ghidra 0x41aaa AIL_internal_wav_chunk_dispatch		agent	d3449b5bf	
+0x51415	不是給玩家的文字	沒有	音效檔的區塊名稱	只用來比對檔案內容	ghidra 0x41b39 AIL_internal_wav_chunk_dispatch		agent	d3449b5bf	
+0x5141a	不是給玩家的文字	沒有	音效檔的識別碼	只用來比對檔案內容	ghidra 0x41caa AIL_internal_set_sample_file_inner；ghidra 0x41b7b AIL_internal_allocate_file_sample_inner		agent	d3449b5bf	
+0x51423	不是給玩家的文字	沒有	音效檔的識別碼	只用來比對檔案內容	ghidra 0x41cbe AIL_internal_set_sample_file_inner；ghidra 0x41b97 AIL_internal_allocate_file_sample_inner		agent	d3449b5bf	
+0x51428	不會顯示	沒有（只寫進程式庫的錯誤訊息緩衝區）	音效程式庫遇到「音效檔格式不認得」	遊戲沒有呼叫會產生它的 AIL_allocate_file_sample，而且訊息也只放進緩衝區	ghidra 0x41bbf AIL_internal_allocate_file_sample_inner	C109	agent	d3449b5bf	
+0x5144e	不會顯示	沒有（只寫進程式庫的錯誤訊息緩衝區）	音效程式庫遇到「音效檔沒有資料區塊」	遊戲沒有呼叫會產生它的 AIL_allocate_file_sample 與 AIL_set_sample_file，而且訊息也只放進緩衝區	ghidra 0x41d64 AIL_internal_set_sample_file_inner；ghidra 0x41c8e AIL_internal_allocate_file_sample_inner	C109	agent	d3449b5bf	
+0x5146d	不會顯示	沒有（只寫進程式庫的錯誤訊息緩衝區）	音效程式庫遇到「音效檔格式不認得」	遊戲沒有呼叫會產生它的 AIL_set_sample_file，而且訊息也只放進緩衝區	ghidra 0x41ce2 AIL_internal_set_sample_file_inner	C109	agent	d3449b5bf	
+0x51494	不是給玩家的文字	沒有	樂曲檔的區塊名稱	只用來比對檔案內容	ghidra 0x421e3 AIL_internal_xmidi_find_chunk		agent	d3449b5bf	
+0x5149c	不是給玩家的文字	沒有	樂曲檔的區塊名稱	只用來比對檔案內容	ghidra 0x421f8 AIL_internal_xmidi_find_chunk		agent	d3449b5bf	
+0x514a4	不是給玩家的文字	沒有	樂曲檔的區塊名稱	只用來比對檔案內容	ghidra 0x4223f AIL_internal_xmidi_find_chunk		agent	d3449b5bf	
+0x514ac	不會顯示	沒有（只寫進程式庫的錯誤訊息緩衝區）	音效程式庫遇到「音符佇列滿了」	訊息只放進程式庫的緩衝區，遊戲沒有把它印出來	ghidra 0x43408 AIL_internal_sequence_timer_isr；src src/life/main.c:68-73 main	C109	agent	d3449b5bf	玩家只會發現沒有聲音，不會看到訊息
+0x514cc	不會顯示	沒有（只寫進程式庫的錯誤訊息緩衝區）	音效程式庫遇到「配置不到音樂驅動的記憶體」	訊息只放進程式庫的緩衝區，遊戲沒有把它印出來	ghidra 0x437ad AIL_internal_mdi_driver_setup_full；src src/life/main.c:68-73 main	C109	agent	d3449b5bf	玩家只會發現沒有聲音，不會看到訊息
+0x514f4	不會顯示	沒有（只寫進程式庫的錯誤訊息緩衝區）	音效程式庫遇到「指定的驅動不是音樂用的」	訊息只放進程式庫的緩衝區，遊戲沒有把它印出來	ghidra 0x437d5 AIL_internal_mdi_driver_setup_full；src src/life/main.c:68-73 main	C109	agent	d3449b5bf	玩家只會發現沒有聲音，不會看到訊息
+0x5150c	不會顯示	沒有（只寫進程式庫的錯誤訊息緩衝區）	音效程式庫遇到「找不到音樂的硬體」	訊息只放進程式庫的緩衝區，遊戲沒有把它印出來	ghidra 0x43a6d AIL_internal_mdi_driver_setup_full；src src/life/main.c:68-73 main	C109	agent	d3449b5bf	玩家只會發現沒有聲音，不會看到訊息
+0x5152c	不會顯示	沒有（只寫進程式庫的錯誤訊息緩衝區）	音效程式庫遇到「樂器管理初始化失敗」	訊息只放進程式庫的緩衝區，遊戲沒有把它印出來	ghidra 0x43ae0 AIL_internal_mdi_driver_setup_full；src src/life/main.c:68-73 main	C109	agent	d3449b5bf	玩家只會發現沒有聲音，不會看到訊息
+0x51555	不是給玩家的文字	沒有	沒有程式使用的兩個位元組	沒有任何引用	ghidra 0x51555		agent	d3449b5bf	可能只是前後字串之間的殘留資料，屬推論
+0x51558	不會顯示	沒有（只寫進程式庫的錯誤訊息緩衝區）	音效程式庫遇到「配置不到樂曲的結構」	訊息只放進程式庫的緩衝區，遊戲沒有把它印出來	ghidra 0x43b45 AIL_internal_mdi_driver_setup_full；src src/life/main.c:68-73 main	C109	agent	d3449b5bf	玩家只會發現沒有聲音，不會看到訊息
+0x51580	不會顯示	沒有（只寫進程式庫的錯誤訊息緩衝區）	音效程式庫遇到「音樂的計時器用完」	訊息只放進程式庫的緩衝區，遊戲沒有把它印出來	ghidra 0x43c3d AIL_internal_mdi_driver_setup_full；src src/life/main.c:68-73 main	C109	agent	d3449b5bf	玩家只會發現沒有聲音，不會看到訊息
+0x51598	不會顯示	沒有（只寫進程式庫的錯誤訊息緩衝區）	音效程式庫遇到「找不到 MDI.INI 指定的驅動檔」	訊息只放進程式庫的緩衝區，遊戲沒有把它印出來	ghidra 0x43e56 AIL_internal_install_MDI_driver_file_inner；src src/life/main.c:68-73 main	C109	agent	d3449b5bf	玩家只會發現沒有聲音，不會看到訊息
+0x515b0	不是給玩家的文字	沒有	檔名 MDI.INI	傳給開檔函式用	ghidra 0x43ef8 AIL_internal_install_MDI_INI_inner		agent	d3449b5bf	
+0x515b8	不會顯示	沒有（只寫進程式庫的錯誤訊息緩衝區）	音效程式庫遇到「打不開 MDI.INI」	訊息只放進程式庫的緩衝區，遊戲沒有把它印出來	ghidra 0x43f1d AIL_internal_install_MDI_INI_inner；src src/life/main.c:68-73 main	C109	agent	d3449b5bf	玩家只會發現沒有聲音，不會看到訊息
+0x515d8	不會顯示	沒有（只寫進程式庫的錯誤訊息緩衝區）	音效程式庫遇到「樂曲的編號用完」	訊息只放進程式庫的緩衝區，遊戲沒有把它印出來	ghidra 0x4401f AIL_internal_allocate_sequence_handle_inner；src src/life/main.c:68-73 main	C109	agent	d3449b5bf	玩家只會發現沒有聲音，不會看到訊息
+0x515f4	不會顯示	沒有（只寫進程式庫的錯誤訊息緩衝區）	音效程式庫遇到「樂曲資料格式不對」	訊息只放進程式庫的緩衝區，遊戲沒有把它印出來	ghidra 0x440c1 AIL_internal_init_sequence_inner；src src/life/main.c:68-73 main	C109	agent	d3449b5bf	玩家只會發現沒有聲音，不會看到訊息
+0x5160c	不是給玩家的文字	沒有	樂曲檔的區塊名稱	只用來比對檔案內容	ghidra 0x44128 AIL_internal_init_sequence_inner		agent	d3449b5bf	
+0x51614	不是給玩家的文字	沒有	樂曲檔的區塊名稱	只用來比對檔案內容	ghidra 0x44143 AIL_internal_init_sequence_inner		agent	d3449b5bf	
+0x5161c	不是給玩家的文字	沒有	樂曲檔的區塊名稱	只用來比對檔案內容	ghidra 0x4415e AIL_internal_init_sequence_inner		agent	d3449b5bf	
+0x51624	不會顯示	沒有（只寫進程式庫的錯誤訊息緩衝區）	音效程式庫遇到「沒有載入音色」	訊息只放進程式庫的緩衝區，遊戲沒有把它印出來	ghidra 0x4434b AIL_internal_init_sequence_inner；src src/life/main.c:68-73 main	C109	agent	d3449b5bf	玩家只會發現沒有聲音，不會看到訊息
+0x51638	不會顯示	沒有（只寫進程式庫的錯誤訊息緩衝區）	音效程式庫遇到「驅動裝不上某個音色」	訊息只放進程式庫的緩衝區，遊戲沒有把它印出來	ghidra 0x44408 AIL_internal_init_sequence_inner；src src/life/main.c:68-73 main	C109	agent	d3449b5bf	玩家只會發現沒有聲音，不會看到訊息
+0x5166c	不會顯示	沒有（只寫進程式庫的錯誤訊息緩衝區）	音效程式庫遇到「驅動裝不上某個音色」	遊戲沒有呼叫會產生它的 AIL_install_timbre，而且訊息也只放進緩衝區	ghidra 0x4487e AIL_internal_install_timbre_inner	C109	agent	d3449b5bf	
+0x516a0	不會顯示	沒有（只寫進程式庫的錯誤訊息緩衝區）	音效程式庫遇到「配置不到波形合成器的描述」	遊戲沒有呼叫會產生它的 AIL_create_wave_synthesizer，而且訊息也只放進緩衝區	ghidra 0x45b01 AIL_internal_create_wave_synthesizer_inner	C109	agent	d3449b5bf	
+0x516cc	不會顯示	沒有（__FpAbort 會印，但不會執行到）	程式以 printf 類函式印浮點數，而浮點格式化沒有載入	啟動時已換成真正的浮點格式化函式，遊戲的格式代碼也沒有浮點數	ghidra 0x46b43 __FpAbort；ghidra 0x45e20 __setEFGfmt；ghidra 0x539be	C109	agent	d3449b5bf	
+0x516f0	不是給玩家的文字	沒有	環境變數名稱	只用來查環境變數	ghidra 0x46f1f tzset		agent	d3449b5bf	
+0x516f4	不會顯示	沒有（_matherr 會印到標準錯誤，但不會執行到）	數學函式出錯時，印出函式名稱	遊戲沒有用到這個函式，或它不會回報錯誤	ghidra 0x538c0；ghidra 0x496fc __math2err；ghidra 0x4cd33 _matherr	C109	agent	d3449b5bf	
+0x516f9	不會顯示	沒有（_matherr 會印到標準錯誤，但不會執行到）	數學函式出錯時，印出函式名稱	遊戲沒有用到這個函式，或它不會回報錯誤	ghidra 0x538c4；ghidra 0x496fc __math2err；ghidra 0x4cd33 _matherr	C109	agent	d3449b5bf	
+0x516fe	不會顯示	沒有（_matherr 會印到標準錯誤，但不會執行到）	數學函式出錯時，印出函式名稱	開根號的參數不會是負數，所以不會出錯	ghidra 0x538c8；ghidra 0x496fc __math2err；ghidra 0x4cd33 _matherr	C109	agent	d3449b5bf	
+0x51703	不會顯示	沒有（_matherr 會印到標準錯誤，但不會執行到）	數學函式出錯時，印出函式名稱	遊戲沒有用到這個函式，或它不會回報錯誤	ghidra 0x538cc；ghidra 0x496fc __math2err；ghidra 0x4cd33 _matherr	C109	agent	d3449b5bf	
+0x51707	不會顯示	沒有（_matherr 會印到標準錯誤，但不會執行到）	數學函式出錯時，印出函式名稱	遊戲沒有用到這個函式，或它不會回報錯誤	ghidra 0x538d0；ghidra 0x496fc __math2err；ghidra 0x4cd33 _matherr	C109	agent	d3449b5bf	
+0x5170c	不會顯示	沒有（_matherr 會印到標準錯誤，但不會執行到）	數學函式出錯時，印出函式名稱	遊戲沒有用到這個函式，或它不會回報錯誤	ghidra 0x538d4；ghidra 0x496fc __math2err；ghidra 0x4cd33 _matherr	C109	agent	d3449b5bf	
+0x51711	不會顯示	沒有（_matherr 會印到標準錯誤，但不會執行到）	數學函式出錯時，印出函式名稱	遊戲沒有用到這個函式，或它不會回報錯誤	ghidra 0x538d8；ghidra 0x496fc __math2err；ghidra 0x4cd33 _matherr	C109	agent	d3449b5bf	
+0x51715	不會顯示	沒有（_matherr 會印到標準錯誤，但不會執行到）	數學函式出錯時，印出函式名稱	遊戲沒有用到這個函式，或它不會回報錯誤	ghidra 0x538dc；ghidra 0x496fc __math2err；ghidra 0x4cd33 _matherr	C109	agent	d3449b5bf	
+0x5171b	不會顯示	沒有（_matherr 會印到標準錯誤，但不會執行到）	數學函式出錯時，印出函式名稱	遊戲沒有用到這個函式，或它不會回報錯誤	ghidra 0x538e0；ghidra 0x496fc __math2err；ghidra 0x4cd33 _matherr	C109	agent	d3449b5bf	
+0x51720	不會顯示	沒有（_matherr 會印到標準錯誤，但不會執行到）	數學函式出錯時，印出函式名稱	遊戲沒有用到這個函式，或它不會回報錯誤	ghidra 0x538e4；ghidra 0x496fc __math2err；ghidra 0x4cd33 _matherr	C109	agent	d3449b5bf	
+0x51724	不會顯示	沒有（_matherr 會印到標準錯誤，但不會執行到）	數學函式出錯時，印出函式名稱	遊戲沒有用到這個函式，或它不會回報錯誤	ghidra 0x538e8；ghidra 0x496fc __math2err；ghidra 0x4cd33 _matherr	C109	agent	d3449b5bf	
+0x5172a	不會顯示	沒有（_matherr 會印到標準錯誤，但不會執行到）	數學函式出錯時，印出函式名稱	遊戲沒有用到這個函式，或它不會回報錯誤	ghidra 0x538ec；ghidra 0x496fc __math2err；ghidra 0x4cd33 _matherr	C109	agent	d3449b5bf	
+0x51730	不會顯示	沒有（_matherr 會印到標準錯誤，但不會執行到）	數學函式出錯時，印出函式名稱	遊戲沒有用到這個函式，或它不會回報錯誤	ghidra 0x538f0；ghidra 0x496fc __math2err；ghidra 0x4cd33 _matherr	C109	agent	d3449b5bf	
+0x51736	不會顯示	沒有（_matherr 會印到標準錯誤，但不會執行到）	數學函式出錯時，印出函式名稱	遊戲沒有用到這個函式，或它不會回報錯誤	ghidra 0x538f4；ghidra 0x496fc __math2err；ghidra 0x4cd33 _matherr	C109	agent	d3449b5bf	
+0x5173b	不會顯示	沒有（_matherr 會印到標準錯誤，但不會執行到）	數學函式出錯時，印出函式名稱	遊戲沒有用到這個函式，或它不會回報錯誤	ghidra 0x538f8；ghidra 0x496fc __math2err；ghidra 0x4cd33 _matherr	C109	agent	d3449b5bf	
+0x51741	不會顯示	沒有（_matherr 會印到標準錯誤，但不會執行到）	數學函式出錯時，印出函式名稱	遊戲沒有用到這個函式，或它不會回報錯誤	ghidra 0x538fc；ghidra 0x496fc __math2err；ghidra 0x4cd33 _matherr	C109	agent	d3449b5bf	
+0x51745	不會顯示	沒有（_matherr 會印到標準錯誤，但不會執行到）	數學函式出錯時，印出函式名稱	遊戲沒有用到這個函式，或它不會回報錯誤	ghidra 0x53900；ghidra 0x496fc __math2err；ghidra 0x4cd33 _matherr	C109	agent	d3449b5bf	
+0x51749	不會顯示	沒有（_matherr 會印到標準錯誤，但不會執行到）	數學函式出錯時，印出函式名稱	遊戲沒有用到這個函式，或它不會回報錯誤	ghidra 0x53904；ghidra 0x496fc __math2err；ghidra 0x4cd33 _matherr	C109	agent	d3449b5bf	
+0x5174d	不會顯示	沒有（_matherr 會印到標準錯誤，但不會執行到）	數學函式出錯時，印出函式名稱	遊戲沒有用到這個函式，或它不會回報錯誤	ghidra 0x53908；ghidra 0x496fc __math2err；ghidra 0x4cd33 _matherr	C109	agent	d3449b5bf	
+0x51750	不會顯示	沒有（_matherr 會印到標準錯誤，但不會執行到）	數學函式出錯時，印出函式名稱	遊戲沒有用到這個函式，或它不會回報錯誤	ghidra 0x5390c；ghidra 0x496fc __math2err；ghidra 0x4cd33 _matherr	C109	agent	d3449b5bf	
+0x51753	不會顯示	沒有（_matherr 會印到標準錯誤，但不會執行到）	數學函式出錯時，印出函式名稱	遊戲沒有用到這個函式，或它不會回報錯誤	ghidra 0x53910；ghidra 0x496fc __math2err；ghidra 0x4cd33 _matherr	C109	agent	d3449b5bf	
+0x51756	不會顯示	沒有（_matherr 會印到標準錯誤，但不會執行到）	數學函式出錯時，印出函式名稱	遊戲沒有用到這個函式，或它不會回報錯誤	ghidra 0x53914；ghidra 0x496fc __math2err；ghidra 0x4cd33 _matherr	C109	agent	d3449b5bf	
+0x5175a	不會顯示	沒有（_matherr 會印到標準錯誤，但不會執行到）	數學函式出錯時，印出函式名稱	遊戲沒有用到這個函式，或它不會回報錯誤	ghidra 0x53918；ghidra 0x496fc __math2err；ghidra 0x4cd33 _matherr	C109	agent	d3449b5bf	
+0x51760	不是給玩家的文字	沒有	與 DOS 延伸程式回報的廠商名稱比對	只用來比對，不印出	ghidra 0x49955 __hook387		agent	d3449b5bf	
+0x51770	不會顯示	沒有（_matherr 會印到標準錯誤，但不會執行到）	數學函式回報「參數不合法」的錯誤	遊戲唯一會報這種錯的是對負數開根號，而畫圓的程式只對大於 0 的數開根號	ghidra 0x4cd0d _matherr；ghidra 0x3c71c sqrt；src src/gfx/rndscene.c:1036-1041 fd2_render_circle_anim_row	C109	agent	d3449b5bf	
+0x5177d	不會顯示	沒有（_matherr 會印到標準錯誤，但不會執行到）	數學函式回報「參數是奇異點」的錯誤	遊戲只用開根號與正弦，兩者都不會回報這一種錯誤	ghidra 0x4cd0d _matherr；ghidra 0x3c71c sqrt；src src/gfx/rndscene.c:1036-1041 fd2_render_circle_anim_row	C109	agent	d3449b5bf	
+0x51792	不會顯示	沒有（_matherr 會印到標準錯誤，但不會執行到）	數學函式回報「結果太大」的錯誤	遊戲只用開根號與正弦，兩者都不會回報這一種錯誤	ghidra 0x4cd0d _matherr；ghidra 0x3c71c sqrt；src src/gfx/rndscene.c:1036-1041 fd2_render_circle_anim_row	C109	agent	d3449b5bf	
+0x517a7	不會顯示	沒有（_matherr 會印到標準錯誤，但不會執行到）	數學函式回報「結果太小」的錯誤	遊戲只用開根號與正弦，兩者都不會回報這一種錯誤	ghidra 0x4cd0d _matherr；ghidra 0x3c71c sqrt；src src/gfx/rndscene.c:1036-1041 fd2_render_circle_anim_row	C109	agent	d3449b5bf	
+0x517bd	不會顯示	沒有（_matherr 會印到標準錯誤，但不會執行到）	數學函式回報「有效位數全失」的錯誤	遊戲只用開根號與正弦，兩者都不會回報這一種錯誤	ghidra 0x4cd0d _matherr；ghidra 0x3c71c sqrt；src src/gfx/rndscene.c:1036-1041 fd2_render_circle_anim_row	C109	agent	d3449b5bf	
+0x517d8	不會顯示	沒有（_matherr 會印到標準錯誤，但不會執行到）	數學函式回報「有效位數部分失去」的錯誤	遊戲只用開根號與正弦，兩者都不會回報這一種錯誤	ghidra 0x4cd0d _matherr；ghidra 0x3c71c sqrt；src src/gfx/rndscene.c:1036-1041 fd2_render_circle_anim_row	C109	agent	d3449b5bf	
+0x517f5	不會顯示	沒有（_matherr 會印到標準錯誤，但不會執行到）	數學函式收到不合法的參數	遊戲只用開根號與正弦。畫圓時超出半徑的列會先跳過，所以開根號的數字一定大於 0。正弦不報錯	ghidra 0x4cd21 _matherr；src src/gfx/rndscene.c:1036-1041 fd2_render_circle_anim_row	C109	agent	d3449b5bf	它是錯誤訊息中間的連接字
+0x517fc	不會顯示	沒有	把無限大或不是數字的浮點數轉成文字	遊戲不印浮點數，格式代碼只有整數與字串	ghidra 0x4d433 __Nan_Inf	C109	agent	d3449b5bf	
+0x51800	不會顯示	沒有	把無限大或不是數字的浮點數轉成文字	遊戲不印浮點數，格式代碼只有整數與字串	ghidra 0x4d43b __Nan_Inf	C109	agent	d3449b5bf	
+0x51804	不是給玩家的文字	沒有（只用來組日期）	月份與星期的縮寫，轉成時間文字時使用	唯一用到的是音效程式庫記錄檔開頭的時間	ghidra 0x3fc6f _asctime；ghidra 0x37a8e AIL_startup		agent	d3449b5bf	
+0x51a43	不是給玩家的文字	沒有	檔名 FDTXT.DAT	傳給開檔函式用	ghidra 0x101e9 fd2_load_save_and_init_engine；ghidra 0x25d07 main		agent	d3449b5bf	缺檔時，「File not found」訊息會把這個檔名印出來
+0x51a4d	不是給玩家的文字	沒有	檔名 FDOTHER.DAT	傳給開檔函式用	ghidra 0x1f84d fd2_load_and_fade_in_cinematic_image；ghidra 0x10131 fd2_load_save_and_init_engine		agent	d3449b5bf	缺檔時，「File not found」訊息會把這個檔名印出來
+0x51a59	不是給玩家的文字	沒有	檔名 FDFIELD.DAT	傳給開檔函式用	ghidra 0x1015d fd2_load_save_and_init_engine；ghidra 0x10bb5 fd2_place_spawn_group_and_dump_tmp		agent	d3449b5bf	缺檔時，「File not found」訊息會把這個檔名印出來
+0x51a65	不是給玩家的文字	沒有	檔名 FDSHAP.DAT	傳給開檔函式用	ghidra 0x10244 fd2_load_save_and_init_engine；ghidra 0x29086 fd2_play_full_combat_cinematic		agent	d3449b5bf	缺檔時，「File not found」訊息會把這個檔名印出來
+0x51a70	不是給玩家的文字	沒有	檔名 DATO.DAT	傳給開檔函式用	ghidra 0x2f8d6 fd2_run_equip_member_menu；ghidra 0x19671 fd2_dialog_open_speaker_portrait		agent	d3449b5bf	缺檔時，「File not found」訊息會把這個檔名印出來
+0x51a79	不是給玩家的文字	沒有	檔名 FDMUS.DAT	傳給開檔函式用	ghidra 0x259f5 fd2_set_bgm_track_with_fade		agent	d3449b5bf	缺檔時，「File not found」訊息會把這個檔名印出來
+0x51ebf	不是給玩家的文字	沒有（只拿來把數字轉成文字）	格式代碼，畫面上各種補零的數字由它產生	玩家看到的是數字，不是這串代碼	ghidra 0x187f8 fd2_render_decimal_number_to_buffer		agent	d3449b5bf	
+0x52381	不是給玩家的文字	沒有	檔名 BG.DAT	傳給開檔函式用	ghidra 0x28cc7 fd2_play_full_combat_cinematic；ghidra 0x2a30f fd2_play_class_promotion_cinematic		agent	d3449b5bf	缺檔時，「File not found」訊息會把這個檔名印出來
+0x52388	不是給玩家的文字	沒有	檔名 FIGANI.DAT	傳給開檔函式用	ghidra 0x28c67 fd2_play_full_combat_cinematic；ghidra 0x2a385 fd2_play_class_promotion_cinematic		agent	d3449b5bf	缺檔時，「File not found」訊息會把這個檔名印出來
+0x52393	不是給玩家的文字	沒有	檔名 TAI.DAT	傳給開檔函式用	ghidra 0x28c46 fd2_play_full_combat_cinematic；ghidra 0x2a935 fd2_play_spell_cast_sequence		agent	d3449b5bf	缺檔時，「File not found」訊息會把這個檔名印出來
+0x52796	不會顯示	沒有（__STKOVERFLOW 會印到螢幕並結束，但不會執行到）	程式的堆疊用完	沒有無限遞迴。最深的呼叫估計約用 2400 個位元組，堆疊有 4096 個	ghidra 0x36d07 __STKOVERFLOW；ghidra 0x36cfd __STK；infer 由各函式的堆疊用量沿呼叫關係加總估計	C109	agent	d3449b5bf	以估算判斷，沒有實跑。啟動路徑與命令列參數會占掉最多約 200 個位元組，仍然足夠
+0x53698	不是給玩家的文字	沒有	音色檔 SAMPLE.* 的檔名前半	只用來開檔	ghidra 0x41de5 AIL_internal_dpmi_lock_mdi_state_arrays；ghidra 0x438a7 AIL_internal_mdi_driver_setup_full		agent	d3449b5bf	
+0x53858	不是給玩家的文字	沒有	時區名稱的緩衝區，執行時才填入	只由時間函式使用，不印出	ghidra 0x47144 __parse_tz		agent	d3449b5bf	
+0x53877	不是給玩家的文字	沒有	時區名稱的緩衝區，執行時才填入	只由時間函式使用，不印出	ghidra 0x47165 __parse_tz		agent	d3449b5bf	
+0x5417c	不是給玩家的文字	沒有（只寫進記錄檔）	設了 AIL_DEBUG 時放開始時間	只寫進記錄檔	ghidra 0x37a97 AIL_startup		agent	d3449b5bf	
+0x541f4	不會顯示	沒有	音效程式庫把錯誤訊息放在這裡，等程式取用	只有程式庫寫入它，遊戲沒有讀取或印出它	ghidra 0x4109d AIL_internal_install_DIG_INI_inner；ghidra 0x43f1d AIL_internal_install_MDI_INI_inner；src src/life/main.c:60-65 main	C109	agent	d3449b5bf	緩衝區本身沒有固定文字
+0x54394	不是給玩家的文字	沒有	時間文字的緩衝區，執行時才填入	唯一的使用者是音效記錄檔的時間	ghidra 0x3fd2e asctime		agent	d3449b5bf	
+FD2.EXE+0x273	不會顯示	沒有	版權聲明沒有程式印它；後半的 NULL assignment 要資料區最前面的位元組被改寫才印	版權聲明只是嵌在檔案裡。啟動程式不會改寫那些位元組	data FD2.EXE+0x497；data FD2.EXE+0x49e；infer 啟動程式找不到會寫到位址 0 附近的路徑	C109	agent	d3449b5bf	
+FD2.EXE+0x31d	不會顯示	沒有（開頭的 DOS 啟動程式會印，但不會執行到）	640K 以下的記憶體連啟動程式自己的資料區都放不下	檔頭要求的最少記憶體已經包含這個資料區，不夠時 DOS 會先拒絕執行	data FD2.EXE+0xa；data FD2.EXE+0x379；infer 由檔頭的最少記憶體與程式要求的大小計算	C109	agent	d3449b5bf	
+FD2.EXE+0x1515	不會顯示	沒有（開頭的 DOS 啟動程式會印，但不會執行到）	啟動程式的堆疊用完	堆疊有 2048 個位元組，最深的呼叫約用 900 個	data FD2.EXE+0x150a；infer 由各函式的堆疊用量估計	C109	agent	d3449b5bf	以估算判斷
+FD2.EXE+0x1b2b	不會顯示	開頭的 DOS 啟動程式會印，但遊戲檔正常時不會執行到	DOS 載入 DOS4GW.EXE 失敗，而檔案開頭仍是正常的執行檔識別碼	走到這裡時檔案已經開過，記憶體也已經檢查足夠，只有檔案損壞或磁碟出錯才會失敗。記憶體不足時印的是另一份	data FD2.EXE+0x1afc；data FD2.EXE+0x1cc8；data FD2.EXE+0xff3；infer 這種載入方式不配置記憶體，也不建立環境	C109	agent	d3449b5bf	開頭的「!」是指令的一個 byte，不是文字；一個位址含三句
+FD2.EXE+0x1bc3	不會顯示	開頭的 DOS 啟動程式會印，但遊戲檔正常時不會執行到	DOS4GW.EXE 的開頭不是執行檔識別碼，而且 DOS 載入它失敗	遊戲附的 DOS4GW.EXE 開頭是正常的識別碼，走的是另一份；只有檔案損壞時才會用到這一份	data FD2.EXE+0x1cc2；data FD2.EXE+0x1b94；data DOS4GW.EXE+0x0；run 把 DOS4GW.EXE 換成空檔後啟動原版，印出其中的 Not enough memory on exec	C109	agent	d3449b5bf	開頭的「!」是指令的一個 byte，不是文字；一個位址含三句
+FD2.EXE+0x2521	會顯示	開頭的 DOS 啟動程式，啟動失敗訊息的第二行	找不到 DOS4GW.EXE 與 DOS4G.EXE，或找到 DOS4GW.EXE 但啟動失敗	在別的資料夾輸入 C:\FD2\FD2 執行，而目前的資料夾、DOS4GPATH 與 PATH 都沒有 DOS4GW.EXE；啟動程式不會去找 FD2.EXE 所在的資料夾	data FD2.EXE+0xae；run 刪掉 DOS4GW.EXE 後啟動原版，第二行印出 dos4gw.exe		agent	d3449b5bf	主要用途是檔名
+FD2.EXE+0x252c	會顯示	開頭的 DOS 啟動程式，啟動失敗訊息的第二行（前面加上路徑）	只找到 DOS4G.EXE，而且啟動它失敗	目前的資料夾、DOS4GPATH 與 PATH 都沒有 DOS4GW.EXE，但其中有別的軟體的 DOS4G.EXE，而且命令列太長	data FD2.EXE+0x92；run 把 DOS4GW.EXE 改名為 DOS4G.EXE 並加長參數，第二行印出 C:\dos4g.exe		agent	d3449b5bf	推論，極少見；遊戲沒有附 DOS4G.EXE。實跑時是把 DOS4GW.EXE 改名成 DOS4G.EXE 來模擬
+FD2.EXE+0x2536	會顯示	開頭的 DOS 啟動程式，印在 DOS 螢幕上	啟動 DOS4GW.EXE 失敗並回到啟動程式	在別的資料夾輸入 C:\FD2\FD2 執行，而目前的資料夾、DOS4GPATH 與 PATH 都沒有 DOS4GW.EXE；啟動程式不會去找 FD2.EXE 所在的資料夾	data FD2.EXE+0x145；run 刪掉 DOS4GW.EXE 後啟動原版，印出這句		agent	d3449b5bf	
+FD2.EXE+0x2548	不會顯示	沒有	啟動 DOS4GW.EXE 失敗，而且錯誤代碼是 0	啟動失敗時程式只會留下 1、2、3、5 四種代碼，不會是這一種	data FD2.EXE+0x2548；data FD2.EXE+0xcea；infer 逐條檢查啟動函式設定錯誤代碼的地方	C109	agent	d3449b5bf	
+FD2.EXE+0x2550	會顯示	開頭的 DOS 啟動程式，啟動失敗訊息的第三行	找不到 DOS4GW.EXE	在別的資料夾輸入 C:\FD2\FD2 執行，而目前的資料夾、DOS4GPATH 與 PATH 都沒有 DOS4GW.EXE；啟動程式不會去找 FD2.EXE 所在的資料夾	data FD2.EXE+0xcea；run 刪掉 DOS4GW.EXE 後啟動原版，印出這句		agent	d3449b5bf	找到檔案但放不下時，某些情形也會誤報成這句
+FD2.EXE+0x256a	會顯示	開頭的 DOS 啟動程式，啟動失敗訊息的第三行	FD2.EXE 的路徑加上命令列參數超過 126 個字	執行 FD2.EXE 時加上 116 個字的參數	data FD2.EXE+0x1a71；run 加上 116 個字的參數啟動原版，印出這句		agent	d3449b5bf	環境
+FD2.EXE+0x2580	不會顯示	開頭的 DOS 啟動程式，啟動失敗訊息的第三行	打得開 DOS4GW.EXE，但讀取它的開頭時發生錯誤	只有讀取 DOS4GW.EXE 時磁碟出錯才會出現	data FD2.EXE+0xd0d；infer 讀取回報錯誤時才設定這個代碼	C109	agent	d3449b5bf	遊戲檔與磁碟正常時看不到，屬於防護訊息
+FD2.EXE+0x2592	不會顯示	沒有	啟動 DOS4GW.EXE 失敗，而且錯誤代碼是 4	啟動失敗時程式只會留下 1、2、3、5 四種代碼，不會是這一種	data FD2.EXE+0x2592；data FD2.EXE+0xcea；infer 逐條檢查啟動函式設定錯誤代碼的地方	C109	agent	d3449b5bf	
+FD2.EXE+0x25a2	會顯示	開頭的 DOS 啟動程式，啟動失敗訊息的第三行	啟動程式配置不到複製環境變數用的記憶體	環境變數很多很長，或 640K 以下的記憶體幾乎用完時執行 FD2.EXE	data FD2.EXE+0x19f0；infer 配置兩次都失敗時才設定這個代碼		agent	d3449b5bf	推論，極少見；沒有實跑到，一般的記憶體不足會出現另一句 Not enough memory on exec
+FD2.EXE+0x25b4	不會顯示	沒有	啟動 DOS4GW.EXE 失敗，而且錯誤代碼是 6	啟動失敗時程式只會留下 1、2、3、5 四種代碼，不會是這一種。沒有權限開檔時也會改報「No such file or directory」	data FD2.EXE+0x25b4；data FD2.EXE+0xcea；infer 逐條檢查啟動函式設定錯誤代碼的地方	C109	agent	d3449b5bf	
+FD2.EXE+0x25c6	不會顯示	沒有	啟動 DOS4GW.EXE 失敗，而且錯誤代碼是 7	啟動失敗時程式只會留下 1、2、3、5 四種代碼，不會是這一種	data FD2.EXE+0x25c6；data FD2.EXE+0xcea；infer 逐條檢查啟動函式設定錯誤代碼的地方	C109	agent	d3449b5bf	
+FD2.EXE+0x25d2	不會顯示	沒有	啟動 DOS4GW.EXE 失敗，而且錯誤代碼是 8	啟動失敗時程式只會留下 1、2、3、5 四種代碼，不會是這一種	data FD2.EXE+0x25d2；data FD2.EXE+0xcea；infer 逐條檢查啟動函式設定錯誤代碼的地方	C109	agent	d3449b5bf	
+FD2.EXE+0x25e4	不會顯示	沒有	啟動 DOS4GW.EXE 失敗，而且錯誤代碼是 9	啟動失敗時程式只會留下 1、2、3、5 四種代碼，不會是這一種	data FD2.EXE+0x25e4；data FD2.EXE+0xcea；infer 逐條檢查啟動函式設定錯誤代碼的地方	C109	agent	d3449b5bf	
+FD2.EXE+0x25f5	不會顯示	沒有	啟動 DOS4GW.EXE 失敗，而且錯誤代碼是 10	啟動失敗時程式只會留下 1、2、3、5 四種代碼，不會是這一種	data FD2.EXE+0x25f5；data FD2.EXE+0xcea；infer 逐條檢查啟動函式設定錯誤代碼的地方	C109	agent	d3449b5bf	
+FD2.EXE+0x2609	不會顯示	沒有	啟動 DOS4GW.EXE 失敗，而且錯誤代碼是 11	啟動失敗時程式只會留下 1、2、3、5 四種代碼，不會是這一種。開檔數用完時也會改報「No such file or directory」	data FD2.EXE+0x2609；data FD2.EXE+0xcea；infer 逐條檢查啟動函式設定錯誤代碼的地方	C109	agent	d3449b5bf	
+FD2.EXE+0x261d	不會顯示	沒有	啟動 DOS4GW.EXE 失敗，而且錯誤代碼是 12	啟動失敗時程式只會留下 1、2、3、5 四種代碼，不會是這一種	data FD2.EXE+0x261d；data FD2.EXE+0xcea；infer 逐條檢查啟動函式設定錯誤代碼的地方	C109	agent	d3449b5bf	
+FD2.EXE+0x2635	不會顯示	沒有	啟動 DOS4GW.EXE 失敗，而且錯誤代碼是 13	啟動失敗時程式只會留下 1、2、3、5 四種代碼，不會是這一種	data FD2.EXE+0x2635；data FD2.EXE+0xcea；infer 逐條檢查啟動函式設定錯誤代碼的地方	C109	agent	d3449b5bf	
+FD2.EXE+0x2648	不會顯示	沒有	啟動 DOS4GW.EXE 失敗，而且錯誤代碼是 14	啟動失敗時程式只會留下 1、2、3、5 四種代碼，不會是這一種	data FD2.EXE+0x2648；data FD2.EXE+0xcea；infer 逐條檢查啟動函式設定錯誤代碼的地方	C109	agent	d3449b5bf	
+FD2.EXE+0x2659	不會顯示	沒有	啟動 DOS4GW.EXE 失敗，而且錯誤代碼是 15	啟動失敗時程式只會留下 1、2、3、5 四種代碼，不會是這一種	data FD2.EXE+0x2659；data FD2.EXE+0xcea；infer 逐條檢查啟動函式設定錯誤代碼的地方	C109	agent	d3449b5bf	
+FD2.EXE+0x2677	不會顯示	沒有	啟動 DOS4GW.EXE 失敗，而且錯誤代碼是 超出 0 到 15	啟動失敗時程式只會留下 1、2、3、5 四種代碼，不會是這一種	data FD2.EXE+0x2677；data FD2.EXE+0xcea；infer 逐條檢查啟動函式設定錯誤代碼的地方	C109	agent	d3449b5bf	
+FD2.EXE+0x2696	會顯示	開頭的 DOS 啟動程式，印在 DOS 螢幕上並結束	640K 以下的記憶體放不下 DOS4GW.EXE	先占掉約 585K 的記憶體，再執行 FD2.EXE	data FD2.EXE+0xff8；run 先占用 585K 與 590K 再啟動原版，都印出這句		agent	d3449b5bf	環境

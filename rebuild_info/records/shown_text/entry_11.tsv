@@ -1,0 +1,5 @@
+key	verdict	where	condition	case	evidence	cut	judge	commit	note
+0	會顯示	fd2_chapter_11_init，第 11 章開場的對話框	進入第 11 章就會顯示，沒有別的條件	第 10 章過關後進入第 11 章，一行人懷疑走錯了路，被獸人發現	src src/field/chinit.c:613-629 fd2_chapter_11_init；data FDTXT.DAT[11]		agent	d3449b5bf	第 1 章沒讓哈諾加入時，他的那句話仍會顯示，只是頭像變成索爾
+1	會顯示	fd2_chapter_11_init，第 11 章開場的對話框	進入第 11 章就會顯示，接在珊走進場之後	第 11 章開場，珊認出貝克威	src src/field/chinit.c:613-629 fd2_chapter_11_init；data FDTXT.DAT[11]		agent	d3449b5bf	珊由開場函式放上場
+2	會顯示	fd2_chapter_11_init，第 11 章開場的對話框	進入第 11 章就會顯示，接在第 1 頁之後	第 11 章開場，珊說明森林的來歷並請大家保護寶物	src src/field/chinit.c:613-629 fd2_chapter_11_init；ghidra 0x3312b fd2_chapter_05_init；data FDTXT.DAT[11]		agent	d3449b5bf	
+3	會顯示	fd2_chapter_11_end，第 11 章結尾的對話框	過關（敵人全部倒下，而且沒有戰敗）。沒有別的條件	第 11 章打倒所有獸人後，珊決定同行	src src/field/chend1.c:580-587 fd2_chapter_11_end；data FDTXT.DAT[11]		agent	d3449b5bf	珊在戰鬥中陣亡也照樣顯示

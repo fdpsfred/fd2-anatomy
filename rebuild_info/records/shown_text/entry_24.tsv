@@ -1,0 +1,5 @@
+key	verdict	where	condition	case	evidence	cut	judge	commit	note
+0	會顯示	fd2_chapter_24_init（第 24 章開場對話）	進入第 24 章就顯示，沒有其他條件	第 24 章開場，眾人在飛行岩上談論惡魔之山	src src/field/chinit.c:1057-1058 fd2_chapter_24_init；ghidra 0x338ea fd2_chapter_24_init；data FDTXT.DAT[24]		agent	d3449b5bf	
+1	會顯示	fd2_chapter_24_init（第 24 章開場對話）	進入第 24 章就顯示，沒有其他條件	第 24 章開場，畫面看過四隻大惡魔後，他們決定攔截	src src/field/chinit.c:1068-1069 fd2_chapter_24_init；ghidra 0x33204 fd2_chapter_07_init；data FDFIELD.DAT+0x2a016；data FDTXT.DAT[24]		agent	d3449b5bf	兩章的開場函式共用末段，所以指令位在第 7 章的函式內。莎拉沒有加入時，她的台詞頭像會錯，文字不受影響
+2	會顯示	fd2_chapter_24_end（第 24 章結尾對話）	第 24 章過關，沒有其他條件	第 24 章全滅敵人後的結尾，希爾法發現高度開始下降	src src/field/chend2.c:651-652 fd2_chapter_24_end；ghidra 0x24c44 fd2_chapter_24_end；data FDTXT.DAT[24]		agent	d3449b5bf	約拿的話有五行，前兩行在印完之後不等按鍵就往上捲走，逐字顯示時看得到。莎拉沒有加入時，她的台詞頭像會錯，文字不受影響
+3	會顯示	fd2_chapter_24_end（第 24 章結尾對話）	第 24 章過關，沒有其他條件	第 24 章結尾，岩石急速下降時眾人抓緊彼此	src src/field/chend2.c:663-664 fd2_chapter_24_end；ghidra 0x24ca5 fd2_chapter_24_end；data FDTXT.DAT[24]		agent	d3449b5bf	畫面在這一頁結束後才開始變暗

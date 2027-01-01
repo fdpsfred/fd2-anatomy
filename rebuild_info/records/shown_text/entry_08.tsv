@@ -1,0 +1,6 @@
+key	verdict	where	condition	case	evidence	cut	judge	commit	note
+0	會顯示	fd2_chapter_08_init，第 8 章開場的對話框	進入第 8 章就會顯示，沒有分支	進入第 8 章，眾人在王城前被攔下，希莉亞表明公主身分	data FDTXT.DAT[8]；src src/field/chinit.c:495-508 fd2_chapter_08_init；src src/rsrc/rsrc.c:335-453 fd2_load_chapter_battle_data		agent	d3449b5bf	第 1 章太早過關而沒有讓哈諾加入時，文字照樣顯示，只有他的頭像不對
+1	會顯示	fd2_chapter_08_init，第 8 章開場的對話框	進入第 8 章就會顯示，沒有分支	第 8 章開場，第 0 頁之後洛娜站到公主這邊	data FDTXT.DAT[8]；src src/field/chinit.c:495-508 fd2_chapter_08_init；src src/rsrc/rsrc.c:335-453 fd2_load_chapter_battle_data		agent	d3449b5bf	
+2	會顯示	fd2_chapter_event_handler_1d__ch8_captain_defeat，第 8 章戰鬥中的對話框（擊倒守備隊長時）	打倒守備隊長（15 級突擊騎兵）	第 8 章用索爾攻擊打倒開場說話的守備隊長	data FDTXT.DAT[8]；src src/field/chevt1.c:1245-1250 fd2_chapter_event_handler_1d__ch8_captain_defeat；src src/battle/btl_turn.c:891-1016 fd2_process_battle_drop_entries；data FDFIELD.DAT+0x8376		agent	d3449b5bf	敵人死於中毒時不處理掉落，這時不會顯示
+3	會顯示	fd2_chapter_08_end，第 8 章結尾的對話框	第 8 章過關	第 8 章打倒所有敵人後，希莉亞與洛娜談話	data FDTXT.DAT[8]；src src/field/chend1.c:370-407 fd2_chapter_08_end；src src/battle/btl_turn.c:358-378 fd2_check_battle_end_condition		agent	d3449b5bf	
+4	會顯示	fd2_chapter_08_end，第 8 章結尾的對話框	第 8 章過關，緊接在第 3 頁與一段過場之後	第 8 章結尾希莉亞與洛娜走進王城後，索爾與亞雷斯的對話	data FDTXT.DAT[8]；src src/field/chend1.c:370-407 fd2_chapter_08_end；src src/battle/btl_turn.c:358-378 fd2_check_battle_end_condition		agent	d3449b5bf	等玩家按鍵之後畫面才轉暗

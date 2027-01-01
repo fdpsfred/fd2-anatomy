@@ -732,20 +732,48 @@ commit：637bbae4a
 | 改成 15～18 回合後全部出場 | run 只改存檔的事件回合，以未修改的原版執行檔實跑，見 `rebuild_info/records/cut_content/C077.md`「實跑」第三次 | 保留 | |
 | 原本的設計 | infer 算式配第 15～18 回合剛好用完第 2～9 組且等級逐次加 2，兩次沒有人的演出仍然留著，沒有直接證據分辨是哪一邊錯 | 保留 | |
 
-## L281-281 1:3b1d932355e9
+## L279-286 6:61a1505c32ab
+
+commit：d3449b5bf
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 兩句對話各有一行超過 13 個字 | data FDTXT.DAT[10]；data FDTXT.DAT[23]；repo rebuild_info/records/cut_content/C107.md | 修改 | 新增條目 |
+| 看不到的是「』」與第二個「‥」的右半邊，以及「行」的右半邊 | run 以未修改的原版播放這兩頁並擷取畫面；repo rebuild_info/records/cut_content/C107.md | 修改 | 新增 |
+| 第 23 章那一頁的條件 | src src/field/chend2.c:557-558 fd2_chapter_23_end；ghidra 0x248B5-0x248FB fd2_chapter_23_end | 修改 | 新增 |
+
+## L288-288 1:ebbf75670407
+
+commit：d3449b5bf
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 多出來的字被重畫的頭像蓋掉 | repo program_info/known_bugs.md；ghidra 0x16559-0x165AB fd2_paint_portrait_to_dialog_area | 改成連結 | 新增；成因的正本在 known_bugs.md |
+
+## L289-290 2:50d0bad4376c
+
+commit：d3449b5bf
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| 超過 13 個字的對話只有這兩頁 | run 逐頁計算全部 34 筆中說話者對話框每一行的字數；repo rebuild_info/records/kb/program_info/dialog.md | 修改 | 新增 |
+| 排字時漏了換行（推論） | infer 其他對話都在 13 個字以內換行，沒有直接證據 | 修改 | 新增 |
+| 兩頁的全文在章節文件 | repo chapters/chapter_10.md；repo chapters/chapter_23.md | 改成連結 | 新增 |
+
+## L296-296 1:3b1d932355e9
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 分類 | repo GLOSSARY.md | 保留 | |
 
-## L283-283 1:37ce59c1e161
+## L298-298 1:37ce59c1e161
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 99 筆、33 張 | data FDFIELD.DAT[98]；run 用 tools/cut_content/ 的 game_data.py 讀出筆數 99、地圖 33 | 保留 | |
 | 都會載入 | ghidra 0x205F9-0x205FF fd2_init_battle_state_for_chapter；ghidra 0x51D71-0x51DE8 data_fd2_chapter_init_handler_table；run `python tools/cut_content/survey.py refs 地圖`，33 張都有引用 | 保留 | |
 
-## L284-287 4:3242abb5f688
+## L299-302 4:3242abb5f688
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -756,27 +784,27 @@ commit：637bbae4a
 | 序章的兩個場景 | ghidra 0x32326, 0x32330, 0x3252E, 0x32538 fd2_chapter_01_init | 保留 | |
 | 結局 | ghidra 0x25855, 0x25870 fd2_chapter_30_end；ghidra 0x2C437 fd2_play_final_chapter_30_ending | 保留 | |
 
-## L289-289 1:ac0a9aaa480e
+## L304-304 1:ac0a9aaa480e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 沒有天空之鑰就在第 27 章結束 | ghidra 0x25462 fd2_chapter_27_end；src src/field/chend2.c:930-990 fd2_chapter_27_end | 保留 | |
 | 看不到的圖磚與單位 | repo rebuild_info/records/cut_content/C024.md；repo rebuild_info/records/cut_content/C074.md；repo rebuild_info/records/cut_content/C089.md；repo rebuild_info/records/cut_content/C035.md；repo rebuild_info/records/cut_content/C073.md；repo rebuild_info/records/cut_content/C075.md；repo rebuild_info/records/cut_content/C077.md；repo rebuild_info/records/cut_content/C082.md | 保留 | |
 
-## L293-293 1:3b1d932355e9
+## L308-308 1:3b1d932355e9
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 分類 | repo GLOSSARY.md | 保留 | |
 
-## L295-295 1:70bb3027bb32
+## L310-310 1:70bb3027bb32
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 106 段 | ghidra 0x627D8-0x6297F data_fd2_chapter_cutscene_event_script_ptr_table_106 | 保留 | |
 | 都會播放 | run `python tools/cut_content/survey.py refs 過場腳本`，106 段都有引用，引用的條件見下一段 | 保留 | |
 
-## L296-296 1:b9dc7967ced7
+## L311-311 1:b9dc7967ced7
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -784,7 +812,7 @@ commit：637bbae4a
 | 114 處、都是固定值、涵蓋 106 段 | ghidra 0x1366A fd2_cutscene_event_trigger；ghidra 0x333F0 fd2_chapter_11_init；ghidra 0x3366F fd2_chapter_18_init；ghidra 0x3369B fd2_chapter_22_init；ghidra 0x23BE8 fd2_chapter_17_end；run 在 Ghidra 列出 110 個 CALL 與它們前一個 PUSH 的值，加上跳進既有 CALL 的 4 處，共 114 處，再以 python 列出 src/ 的 114 處呼叫，兩邊都涵蓋 0～0x69 | 保留 | |
 | 13 個事件都會觸發 | data FDFIELD.DAT[1]+0x3；data FDFIELD.DAT[4]+0x3；data FDFIELD.DAT[13]+0x3；data FDFIELD.DAT[19]+0x3；data FDFIELD.DAT[34]+0x3；data FDFIELD.DAT[37]+0x3；data FDFIELD.DAT[73]+0x3；data FDFIELD.DAT[16]+0x83；run 用 tools/cut_content/ 的 story.py 列出事件 0x00～0x03、0x06、0x07、0x0F、0x11、0x17、0x19、0x23、0x25、0x38 的觸發來源 | 保留 | |
 
-## L297-309 12:5a63bde26658
+## L312-324 12:5a63bde26658
 
 commit：0fe6adac5
 
@@ -801,7 +829,7 @@ commit：0fe6adac5
 | 第 27 章 | ghidra 0x251C8 fd2_chapter_27_end；src src/field/chend2.c:930-965 fd2_chapter_27_end | 保留 | |
 | 二選一，同一次遊玩不會全部看到 | ghidra 0x23B9D fd2_chapter_17_end | 保留 | |
 
-## L311-311 1:03c4e29f487b
+## L326-326 1:03c4e29f487b
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |

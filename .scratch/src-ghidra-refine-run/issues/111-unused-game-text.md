@@ -1,6 +1,6 @@
 # 111: 找出所有不會顯示的遊戲文字，收進刪減內容
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: (none)
 
 ## What to build
@@ -29,14 +29,20 @@ Blocked by: (none)
 
 ## Acceptance criteria
 
-- [ ] 範圍內每一頁文字與每一個字串都有判定與證據，點名零缺漏
-- [ ] 不會顯示的文字都收進 `cut_content/`（新條目或併入既有條目），總表與 `rebuild_info/records/cut_content/` 的紀錄同步；第 437 頁在內
-- [ ] 新收的條目都經獨立驗證；能改資料或存檔讓它顯示的，在原版上實跑確認程式正常，做不到的寫明原因
-- [ ] 「玩家看不到的字」（C021）依新的結果重新計算，有變動就更新條目與素材
-- [ ] `global_text.md`、`endgame_text.md` 與章節文件中，不會顯示的頁都註明並連到條目；「由哪個函式使用」不會讓人誤以為看得到
-- [ ] `reference_rules.md` 寫明「有引用」不等於「會顯示」
-- [ ] `entries.py check`、`media.py check` 與受影響文件的核對紀錄點名通過
+- [x] 範圍內每一頁文字與每一個字串都有判定與證據，點名零缺漏
+- [x] 不會顯示的文字都收進 `cut_content/`（新條目或併入既有條目），總表與 `rebuild_info/records/cut_content/` 的紀錄同步；第 437 頁在內
+- [x] 新收的條目都經獨立驗證；能改資料或存檔讓它顯示的，在原版上實跑確認程式正常，做不到的寫明原因
+- [x] 「玩家看不到的字」（C021）依新的結果重新計算，有變動就更新條目與素材
+- [x] `global_text.md`、`endgame_text.md` 與章節文件中，不會顯示的頁都註明並連到條目；「由哪個函式使用」不會讓人誤以為看得到
+- [x] `reference_rules.md` 寫明「有引用」不等於「會顯示」
+- [x] `entries.py check`、`media.py check` 與受影響文件的核對紀錄點名通過
 
 這張票只改文件、紀錄與素材，不改 `src/`。
 
 ## Comments
+
+- 1,349 個文字都有判定，在 [`rebuild_info/records/shown_text/`](../../../rebuild_info/records/shown_text/_index.md)。`FDTXT.DAT` 的 1,016 頁中，26 頁看不到，2 頁只有一部分看不到；`FD2.EXE` 的字串中 98 個看不到。
+- 新條目：[C105](../../../cut_content/items.md#c105-道具店與神秘商店的沒有人可以裝備訊息)（第 437 頁）、[C107](../../../cut_content/story.md#c107-對話框放不下被頭像蓋住的字)（第 10、23 章被頭像蓋住的字）。排除清單加入 C106（第 436 頁）、C108、C109（執行檔的錯誤訊息）。其餘看不到的文字都由既有條目涵蓋。
+- C021 重新計算後仍是同樣的 32 個字。
+- 沒有實跑：C108 中記憶體不足的四句（DOSBox-X 在很小的記憶體設定下自己會停住）與「File 'FDICON.B24' error !!」；看得到的文字中，記憶體不足才出現的幾句也沒有實跑，紀錄都寫明是推論。
+- 文字、事件表或商店資料的判定有改變時，改紀錄後執行 `python tools/shown_text/rollcall.py`。

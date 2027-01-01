@@ -223,7 +223,9 @@ commit：2b8caa88b
 | 城鎮的 G 鍵像是測試音樂用的 | infer 沒有提示，又會輪到沒有曲子的編號，正文以「像是」標明 | 保留 | |
 | AIL_DEBUG 設成檔名時，AIL 把呼叫紀錄寫進那個檔案 | ghidra 0x37A07-0x37A4D AIL_startup；ghidra 0x50313 | 保留 | |
 
-## L201-210 6:13c9e62c0d3b
+## L201-211 7:ce4065c4bf22
+
+commit：d3449b5bf
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -232,6 +234,8 @@ commit：2b8caa88b
 | 唯一沒有引用的遊戲字串是 0x502C5 | ghidra 0x502C5 | 保留 | |
 | 0x5014F、0x50152 與 0x502E8 只由不會執行的函式使用 | ghidra 0x16F1C, 0x16F3F fd2_debug_print_ans_and_length；ghidra 0x34052 fd2_render_password_screen；run 對 0x50004～0x502EF 的每個字串列出使用的函式，其餘的函式都能從程式進入點走到 | 保留 | |
 | 0x51555 的「T」加空格沒有引用，前後都是 AIL 的字串 | ghidra 0x51555, 0x5152C, 0x51558；run 比對全部重定位，沒有一筆指到 0x51555 | 保留 | |
+| 共用文字中看不到的頁列在 global_text.md | repo assets/text/global_text.md | 改成連結 | 新增 |
+| 有引用的字串也不一定看得到：六句錯誤訊息與第三方程式庫的訊息 | repo cut_content/_index.md | 改成連結 | 新增；正本在排除清單 |
 
 ## 引用例外
 

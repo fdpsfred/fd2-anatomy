@@ -11,13 +11,11 @@ commit：fd166e868
 | 重用功能時直接 import 別的工具的模組 | repo tools/code_compare/code_compare.py；repo tools/fd2_diff/run_original.py；repo tools/kb_overhaul/gen_ch_encounters.py | 保留 |  |
 | 遊戲檔與共用快取的位置由 shared_cache/ 決定 | repo tools/shared_cache/shared_cache.py；run `git grep -n fd2_game_files -- "tools/*.py"`，其他工具只在說明、測試規格與命令列範例寫到這個名稱 | 保留 |  |
 
-
 ## L5-5 1:c7fd8c24abe2
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 指令以各工具的文件為準，不要用 `--help` 試 | repo tools/header_split/assert_probe.py；repo tools/t108_86box/build.py；repo tools/fd2_diff/make_pro_obj.py；run 搜尋 `tools/` 中有 `__main__` 而沒有 argparse 的腳本，三十多支，上列三支都不讀參數 | 修改 | 原寫「CLI 用法看 python <script> --help」；不少腳本不解析參數，加 `--help` 會直接執行，包括會開 DOSBox-X 的 |
-
 
 ## L9-16 8:980bb45b9388
 
@@ -29,7 +27,6 @@ commit：fd166e868
 | `shared_cache/`：共用快取、遊戲檔位置與指定 commit 的建置 | repo tools/shared_cache/shared_cache.py | 修改 | 原寫「含主線每個 commit 的建置」；prune 只留主線最新與各工作目錄所接的 commit，其他用到時才建置 |
 | `dosbox_slots/`：啟動 DOSBox-X 的工具都經由名額，例外列在 exempt.tsv | repo tools/dosbox_slots/exempt.tsv；run `python tools/dosbox_slots/test_dosbox_slots.py`，檢查直接啟動的 `UnitLaunchSites` 四項通過 | 修改 | 原寫「任何」工具都要經由它，漏了豁免清單 |
 | `ghidra_slot/`：送腳本的工具都經由名額 | repo tools/ghidra_slot/test_ghidra_slot.py；run `python tools/ghidra_slot/test_ghidra_slot.py`，11 項通過，含掃描全部送腳本的工具 | 保留 |  |
-
 
 ## L20-33 14:9186ea8c3178
 
@@ -48,7 +45,6 @@ commit：fd166e868
 | `oob_index_audit/`：掃描越界索引 | repo tools/oob_index_audit/scan_oob_index.py | 保留 |  |
 | `header_split/`：實測 struct 版面斷言 | repo tools/header_split/assert_probe.py；run `python tools/header_split/assert_probe.py`，RESULT: PASS，exit 0 | 修改 | 原列在「已完成階段的工具」並寫著拆 header；拆 header 的腳本已刪，留下的是現在仍要用的斷言實測 |
 
-
 ## L37-45 9:359e013706c7
 
 | 說法 | 證據 | 結論 | 說明 |
@@ -60,7 +56,6 @@ commit：fd166e868
 | `english_check/`：列出英文以外的文字，註解中的專有名詞放行 | repo tools/english_check/english_check.py；repo tools/english_check/rules.md | 保留 |  |
 | `proper_noun_inventory/`：合併名稱表與識別字表，產生對照表的內容 | repo tools/proper_noun_inventory/extract_names.py；repo tools/proper_noun_inventory/render_table.py | 修改 | 原寫「產出 assets/proper_nouns.md」；它寫到 workspace/，由人複製過去 |
 | `proper_noun_occurrences/`：列出錯誤寫法的每一處 | repo tools/proper_noun_occurrences/proper_noun_occurrences.py | 保留 |  |
-
 
 ## L49-62 14:087e62d8480e
 
@@ -79,8 +74,15 @@ commit：fd166e868
 | `kb_rollcall/`：點名核對紀錄與引用，比對資料表與對話 | repo tools/kb_rollcall/kb_rollcall.py；repo tools/kb_rollcall/table_compare/table_compare.py；repo tools/kb_rollcall/text_compare/text_compare.py | 保留 |  |
 | `cut_content/`：線索、條目檢查與素材 | repo tools/cut_content/survey.py；repo tools/cut_content/clue_list.py；repo tools/cut_content/entries.py；repo tools/cut_content/media.py | 保留 |  |
 
+## L63-63 1:84e9a39ce0a9
 
-## L66-78 13:040e0f47fd82
+commit：d3449b5bf
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| `shown_text/`：點名文字會不會顯示的紀錄 | repo tools/shown_text/rollcall.py；repo tools/shown_text/_index.md | 修改 | 新增 |
+
+## L67-79 13:040e0f47fd82
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -96,8 +98,7 @@ commit：fd166e868
 | `growth_table/`：角色成長數值表網頁 | repo tools/growth_table/build_page.py；repo tools/growth_table/page_template.html | 修改 | 原寫「角色屬性數值比較」，網頁的名稱是「角色成長數值表」 |
 | `kb_overhaul/`：產生章節文件三段的底稿 | repo tools/kb_overhaul/gen_ch_section3.py；repo tools/kb_overhaul/gen_ch_shops.py | 修改 | 改用章節文件的段名，並說明是底稿，不會寫進章節文件 |
 
-
-## L82-86 5:6d39a172b155
+## L83-87 5:6d39a172b155
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -105,24 +106,21 @@ commit：fd166e868
 | `t108_86box/`：檢查圓形亮光特效當機 | repo tools/t108_86box/build.py；repo tools/t108_86box/check.c | 修改 | 「白光柱特效」改用工具文件的稱呼，並寫明是查當機原因 |
 | `stkdiag/`：找出觸發堆疊探測的函式 | repo tools/stkdiag/gen_stkdiag.py | 修改 | 補上是重建版顯示的訊息 |
 
-
-## L90-93 4:da4f1ac41697
+## L91-94 4:da4f1ac41697
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | `data_emit/`：歷史紀錄與改名腳本；現在用 vs-original 與 ghidra_align 核對 | repo tools/data_emit/_index.md；repo tools/data_emit/rename_global.py | 修改 | 原寫以 verify_real.py 逐 byte 驗證；該腳本的結論不可靠，已刪 |
 | `src_ghidra_refine/`：仍被引用的試做腳本 | repo tools/src_ghidra_refine/_index.md；repo tools/fd2_play/test_golden_cov.py；repo tools/asm_align/test_asm_align.py | 修改 | 指令層歸類、模擬差分、按鍵注入的試做腳本已刪，依留下的檔案改寫 |
 
-
-## L97-100 4:c22527300248
+## L98-101 4:c22527300248
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | data/ 放進版控的輸入與紀錄 | repo tools/src_refine/data/baseline_eq.json；repo tools/compiler_id/data/no_probe.tsv；repo tools/code_emit/data/routing.json；repo tools/program_analysis/crt_fid_match/data/observations_all.json | 修改 | 原寫「無法靠 script 重產的輸入」；baseline 是腳本產生的，另有歷史紀錄 |
 | workspace/{tool}/ 放中間檔與輸出，少數用別的名稱 | repo tools/program_analysis/build_call_graph.py；repo tools/fd2_diff/run_original.py | 修改 | 原寫一切輸出都在同名資料夾；呼叫圖寫到 workspace/call_graph/ |
 
-
-## L102-106 4:9b49d70f62db
+## L103-107 4:9b49d70f62db
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -130,11 +128,9 @@ commit：fd166e868
 | 共用快取放哪些結果，規則見 usage.md | repo tools/wgd/origcache.py；repo tools/emu/origout.py；repo tools/dosbox_slots/dosbox_slots.py；repo tools/ghidra_slot/ghidra_slot.py；repo tools/rewrite_run/rewrite_common.py；repo tools/rewrite_run/problems.py；repo tools/shared_cache/usage.md | 修改 | 補上 Ghidra 排隊的等待紀錄、問題回報與署名；規則已從 _index.md 移到 usage.md |
 | 單元測試的輸出在 tests/OUT/，不進版控 | repo tools/code_emit/build_test.py；run `git check-ignore tests/OUT`，印出 tests/OUT | 修改 | 原來沒有寫 |
 
-
-## L108-108 1:a9a352250c62
+## L109-109 1:a9a352250c62
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 需要時重跑，不留快照；呼叫圖的例子 | repo tools/program_analysis/build_call_graph.py；repo CLAUDE.md | 保留 |  |
 | 放進知識庫的結果由工具寫入，或由人複製 | repo tools/program_analysis/crt_fid_match/gen_matched_sources.py；repo tools/proper_noun_inventory/render_table.py | 修改 | 原以 build_final_lookup.py 為例；它已不能重新產生現在的對照檔，改用專有名詞對照表 |
-

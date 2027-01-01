@@ -178,7 +178,15 @@ commit：df27f573e
 | C096 第 1、2 章寶物表多出事件、光之杖、光之斧與 0 元金錢，沒有對應的格子；兩把武器正常最早在第 26、21 章取得 | repo rebuild_info/records/cut_content/C096.md；repo cut_content/items.md | 保留 | |
 | C099a 第 16 章的蜜蒂與八名士兵、第 17 章的八名士兵帶解毒劑，電腦不會使用 | repo rebuild_info/records/cut_content/C099.md；repo cut_content/items.md | 保留 | |
 
-## L162-180 19:bb283941a40f
+## L159-159 1:37cf3cc72dd4
+
+commit：d3449b5bf
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| C105 的名稱、分類與白話說明 | repo cut_content/items.md；run `python tools/cut_content/entries.py check` 比對總表與紀錄 | 改成連結 | 新增條目 |
+
+## L163-181 19:bb283941a40f
 
 commit：637bbae4a
 
@@ -202,7 +210,15 @@ commit：637bbae4a
 | C084 第 1 章副標題「孤島」只會在戰況列表顯示，而列表最早是第二章羅德鎮 | repo rebuild_info/records/cut_content/C084.md；repo cut_content/story.md | 保留 | |
 | C089 草地與岩地的魔法陣放在第 1、3、12、13、14、15、18 章的圖磚，沒有地圖使用；石板地版在第 21～23 章 | repo rebuild_info/records/cut_content/C089.md；repo cut_content/story.md | 保留 | |
 
-## L184-195 12:b9030e51d507
+## L182-182 1:56b586328a09
+
+commit：d3449b5bf
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| C107 的名稱、分類與白話說明 | repo cut_content/story.md；run `python tools/cut_content/entries.py check` 比對總表與紀錄 | 改成連結 | 新增條目 |
+
+## L186-197 12:b9030e51d507
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -217,7 +233,7 @@ commit：637bbae4a
 | 33 張地圖都會載入 | repo cut_content/story.md；repo rebuild_info/records/kb/cut_content/story.md | 保留 | |
 | 106 段過場腳本都會播放 | repo cut_content/story.md；repo rebuild_info/records/kb/cut_content/story.md | 保留 | |
 
-## L199-236 37:0c538d86af00
+## L201-238 37:0c538d86af00
 
 commit：df27f573e
 
@@ -258,3 +274,11 @@ commit：df27f573e
 | C099b 封咒杖、力量藥水與冰之眼玩家都拿得到；C099a 的解毒劑則是帶著的人不會用，玩家也拿不到 | repo rebuild_info/records/cut_content/C099.md；repo cut_content/items.md | 修改 | 補上與 C099a 的分界 |
 | C100 三種法術的施法距離是 0，目標就是施法者那一格 | repo rebuild_info/records/cut_content/C100.md | 保留 | |
 | C103b 空白頁沒有對應的道具、法術或章節 | repo rebuild_info/records/cut_content/C103.md | 保留 | |
+
+## L239-241 3:8e45b3dfc03e
+
+commit：d3449b5bf
+
+| 說法 | 證據 | 結論 | 說明 |
+| --- | --- | --- | --- |
+| C106、C108、C109 列入排除清單的理由 | repo rebuild_info/records/cut_content/C106.md；repo rebuild_info/records/cut_content/C108.md；repo rebuild_info/records/cut_content/C109.md；run `python tools/cut_content/entries.py check` 比對清單與紀錄 | 修改 | 新增三列 |

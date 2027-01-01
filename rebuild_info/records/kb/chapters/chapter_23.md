@@ -56,9 +56,9 @@ commit：78549b37d
 | --- | --- | --- | --- |
 | 沒有城鎮與商店，只問存檔並選擇隊員 | ghidra 0x526CF data_fd2_chapter_no_town_flag_table；ghidra 0x62618-0x62636 data_fd2_chapter_town_metadata_table；src src/field/chtrans.c:347-385 fd2_chapter_transition_menu；run `python tools/kb_overhaul/gen_ch_shops.py --chapter 23` | 修改 | 原稱「battle 章，不走 intro 商店選單」 |
 
-## L93-109 17:f751e4187518
+## L93-110 18:22ead5581be8
 
-commit：6f5b37f99
+commit：d3449b5bf
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -70,12 +70,12 @@ commit：6f5b37f99
 | 首領死於中毒時過關但沒有第 5 頁 | repo program_info/known_bugs.md；ghidra 0x1A941-0x1A94D fd2_tick_status_effects_and_show_messages | 改成連結 | 原文沒有寫 |
 | 結尾函式不移除還活著的敵人 | ghidra 0x24754-0x24B13 fd2_chapter_23_end | 修改 | 舊文件沒有寫；整個函式只對單位 0x11 標記陣亡（0x24881、0x248FB） |
 | 第 12 頁的蜜蒂與第 2、17 頁的巴拿羅西亞頭像變成索爾 | repo program_info/known_bugs.md；data FDTXT.DAT[23]；ghidra 0x24836-0x24842, 0x248B5-0x248DD fd2_chapter_23_end | 改成連結 | 原文沒有寫 |
-| 第 12 頁捲動後留下 4 個點 | repo program_info/known_bugs.md；ghidra 0x16E7D fd2_scroll_portrait_dialog_text_up_one_line | 改成連結 | 原文沒有寫 |
+| 第 12 頁有三行太長，「行」只看得到左半邊，捲動後留在第一行右端 | repo program_info/known_bugs.md；repo cut_content/story.md；data FDTXT.DAT[23]；run 以未修改的原版播放這一頁，捲動前後都看到「行」的左半邊 | 改成連結 | 原寫捲動時留下 4 個點；那是字模模擬的結果，沒有算到超出文字區的部分 |
 | 機甲隊長、機甲守衛、第 18 回合機甲突擊兵的 DP 是 466、452、450 | data FDFIELD.DAT[67]+0x83-0x79E；ghidra 0x61AF9 data_fd2_battle_enemy_data_table；ghidra 0x602AD data_fd2_battle_item_effect_table；src src/battle/btl_init.c:173-199 fd2_init_runtime_char_for_battle；run 自寫腳本以等級乘以每級係數，再加裝備的 DP，逐筆算出 | 修改 | 原文沒有寫，補上 |
 | 鐵諾的熾炎刀可能替 DP 高的敵人補血 | repo program_info/known_bugs.md；ghidra 0x27C31-0x27C35 fd2_execute_special_attack_skill；ghidra 0x1C850-0x1C89F fd2_apply_damage_and_award_xp | 改成連結 | 原文沒有寫，補上 |
 | 看過第 24 章的結尾之後重玩，起飛的背景捲動得很快 | repo program_info/known_bugs.md；ghidra 0x24D39 fd2_scroll_map_bg_down_by_rows；ghidra 0x24C82, 0x24CF3 fd2_chapter_24_end；ghidra 0x24957 fd2_chapter_23_end | 改成連結 | 原文沒有寫，補上；起飛前章節已經改成第 24 章，用的是同一個背景 |
 
-## L115-120 5:a78792f0ddd2
+## L116-121 5:a78792f0ddd2
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -83,7 +83,7 @@ commit：6f5b37f99
 | 結尾函式的位址與大小 | ghidra 0x24754-0x24B13 fd2_chapter_23_end；ghidra 0x51E41 data_fd2_chapter_end_handler_table | 保留 |  |
 | 開場函式最後跳進第 15 章的開場函式 | ghidra 0x338BF fd2_chapter_23_init；ghidra 0x33594 fd2_chapter_15_init | 修改 | 原文沒有寫 |
 
-## L124-135 12:1f93a6f36233
+## L125-136 12:1f93a6f36233
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -92,7 +92,7 @@ commit：6f5b37f99
 | 光柱之後畫面全白 | src src/spell/spellcin.c:879-930 fd2_cast_screen_wide_spell_with_fade | 修改 | 原只稱螢幕級特效 |
 | 過場腳本 0x44～0x46 的動作 | ghidra 0x63132-0x63150；src src/field/chtrans.c:50-173 fd2_cutscene_event_trigger | 修改 | 原只列編號 |
 
-## L139-158 20:2dc216735408
+## L140-159 20:2dc216735408
 
 commit：e2bc24fa6
 
@@ -109,7 +109,7 @@ commit：e2bc24fa6
 | 視窗移動、三次停頓與第 17 頁 | ghidra 0x24A9F-0x24B05 fd2_chapter_23_end；src src/ui_menu/cursor.c:308-336 fd2_pan_cursor_and_window | 保留 |  |
 | 換成岩石畫面的是同一節的第 8、9 步 | ghidra 0x24A3E-0x24B05 fd2_chapter_23_end | 修改 | 原寫第 9 步；地圖在第 8 步就換了，第 9 步移動視窗並恢復畫面 |
 
-## L162-177 14:fe6a31914b2e
+## L163-178 14:fe6a31914b2e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -118,7 +118,7 @@ commit：e2bc24fa6
 | 第 5 頁由事件 0x35 顯示 | ghidra 0x35342-0x3534A fd2_chapter_event_handler_35__ch23_mech_captain_defeat | 修改 | 原表漏了這一頁 |
 | 第 6、7 頁由掉落物直接顯示，中毒致死不顯示 | data FDFIELD.DAT[67]+0x99-0x9B；data FDFIELD.DAT[67]+0xB3-0xB5；ghidra 0x1AC26-0x1AC49 fd2_process_battle_drop_entries；ghidra 0x1A941 fd2_tick_status_effects_and_show_messages | 修改 | 原表漏了這兩頁 |
 
-## L181-198 14:e024d02160e7
+## L182-199 14:e024d02160e7
 
 commit：b47fb8975
 
@@ -131,7 +131,7 @@ commit：b47fb8975
 | 事件 0x35 的內容 | ghidra 0x35321-0x3535C fd2_chapter_event_handler_35__ch23_mech_captain_defeat；ghidra 0x35BBA fd2_kill_runtime_chars_from_index_to_end | 修改 | 原文沒有寫 |
 | 要讓羅德曼加入就不會遇到援軍 | ghidra 0x248B5-0x248BC fd2_chapter_23_end；data FDFIELD.DAT[67]+0x03-0x0E | 修改 | 原文沒有寫；第一批有人的援軍在第 15 回合 |
 
-## L202-710 474:1f1328e0cc1f
+## L203-711 474:1f1328e0cc1f
 
 commit：58b5cdcc6
 

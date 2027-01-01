@@ -73,9 +73,9 @@ commit：b60f6d36d
 | 只檢查不讀走，所以接下來的等待會讀到同一個鍵 | ghidra 0x10620-0x10651；ghidra 0x164B3-0x164BF fd2_display_dialog_scene；ghidra 0x16CF3-0x16CFA, 0x16DD0-0x16DE3 fd2_wait_for_input_dialog_with_blink；run 檢視 0x15F84～0x164E7，沒有呼叫清空鍵盤緩衝區的 0x4E031 | 修改 | 原本沒有寫，補上 |
 | 呼叫者先清空緩衝區時例外，例如出戰編成後的最後確認 | src src/ui_menu/promote.c:834-841 | 修改 | 同上 |
 
-## L78-86 7:7361f52a0201
+## L78-87 8:32a9a80ad3bc
 
-commit：ea8993bc5
+commit：d3449b5bf
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -85,9 +85,10 @@ commit：ea8993bc5
 | 第 10 章第 4 頁一行 15 字、第 23 章第 12 頁三行 14 字 | data FDTXT.DAT[10]；data FDTXT.DAT[23]；src src/field/chend1.c:472-520 fd2_chapter_10_end；run 自寫腳本逐頁計算說話者對話框每一行的字數 | 修改 | 原本沒有寫，補上 |
 | 是否捲動看頭像位置，頭像在下方的滑入式對話框也會捲 | ghidra 0x15FCD-0x15FE3 fd2_display_dialog_scene；ghidra 0x16E31-0x16E47 fd2_scroll_portrait_dialog_text_up_one_line；ghidra 0x19660 fd2_dialog_open_speaker_portrait | 修改 | 原本沒有寫，補上 |
 | 搬動範圍偏左 1 像素，最右一欄沒搬到 | ghidra 0x16E7D, 0x16E8B, 0x16ED3, 0x16EE1 fd2_scroll_portrait_dialog_text_up_one_line；repo program_info/known_bugs.md | 改成連結 | 原本沒有寫；完整敘述在 known_bugs.md |
-| 捲動後留下看得出來的殘影的只有三處對話 | ghidra 0x16E7D, 0x16E8B, 0x16ED3, 0x16EE1 fd2_scroll_portrait_dialog_text_up_one_line；run 以字模模擬全部 34 筆對話的捲動，只有這兩頁留下像素；run 以未修改的原版播第 26 章結尾那一頁，第 222 欄留下 8 點，位置與模擬相同；run 相關結果 R-13 (i)：第三處是第 27 章沒有天空之鑰的結局，由另一個函式開始畫字，以未修改的原版確認；repo program_info/known_bugs.md | 改成連結 | 是哪三處寫在 known_bugs.md |
+| 捲動後留下看得出來的殘影的只有四處對話 | ghidra 0x16E7D, 0x16E8B, 0x16ED3, 0x16EE1 fd2_scroll_portrait_dialog_text_up_one_line；run 以字模模擬全部 34 筆對話的捲動，文字區內只有第 23、26 章的兩頁留下像素；run 以未修改的原版播第 10、23 章的那兩頁，超出文字區的筆畫在捲動後仍留著；run 以未修改的原版播第 26 章結尾那一頁，第 222 欄留下 8 點，位置與模擬相同；run 相關結果 R-13 (i)：第三處是第 27 章沒有天空之鑰的結局，由另一個函式開始畫字，以未修改的原版確認；repo program_info/known_bugs.md | 改成連結 | 是哪四處寫在 known_bugs.md |
+| 畫在頭像上的部分會被蓋掉 | repo program_info/known_bugs.md | 改成連結 | 新增；正本是第 62 項 |
 
-## L90-100 8:0968cb77f01d
+## L91-101 8:0968cb77f01d
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -98,7 +99,7 @@ commit：ea8993bc5
 | 頁面結束時等按鍵再關閉，位置設成 0 | ghidra 0x164AC-0x164D7 fd2_display_dialog_scene | 修改 | 原寫「收框時寫 0」；換人說話的那次關閉不寫 0，滑入式對話框也不寫 |
 | 說話者不在場時頭像變成索爾轉職前的頭像，例如第 14 章開場 | ghidra 0x12C60-0x12C77 fd2_find_char_by_id_or_template；ghidra 0x161A7, 0x1628C；ghidra 0x3347C；repo program_info/known_bugs.md；run 以未修改的原版讀取沒有凱麗的第 14 章存檔：指標是 0，載入的頭像與 DATO.DAT 第 0 筆逐 byte 相同 | 修改 | 原來寫未能以 runtime 確認；會遇到的全部對話列在 known_bugs.md |
 
-## L104-113 7:1d04a86603e1
+## L105-114 7:1d04a86603e1
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -109,13 +110,13 @@ commit：ea8993bc5
 | 每段之前保存 310×86 的畫面到新配置的緩衝區 | ghidra 0x166CF-0x166E7, 0x166E9-0x16712 fd2_play_dialog_open_animation；src src/dialog/dialog.c:1267 data_fd2_dialog_frame_layer_save_buffer_ptrs | 保留 | |
 | 關閉時由最後一段往前貼回並釋放，再飛回游標 | ghidra 0x16B58-0x16C50 fd2_close_dialog_panels_then_slide_out_to_cursor | 保留 | |
 
-## L117-123 6:a478779ca81c
+## L118-124 6:a478779ca81c
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 配置三塊 64,000 bytes 的緩衝區及各自的內容 | ghidra 0x1957A-0x195F4 fd2_dialog_open_speaker_portrait；ghidra 0x19762-0x197DB fd2_slide_panel_down_step | 修改 | 原本只寫「三個 slide workspace」，並說正本在 ui_menu.md，但那裡沒有 |
 
-## L125-131 5:aea11e12bb38
+## L126-132 5:aea11e12bb38
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -124,7 +125,7 @@ commit：ea8993bc5
 | 文字起點由呼叫者指定：95 或 99 欄；城鎮設施 12 欄 | src src/battle/btl_turn.c:1067-1073 fd2_roll_stat_gain_and_show_message；src src/ui_menu/menufld.c:87-90；src src/ui_menu/shop.c:346-354；run 列出 src/ 中全部呼叫處的起點 | 修改 | 原本沒有寫，補上 |
 | 兩個滑出函式：5 格、貼回、釋放；戰場的再重畫戰場 | ghidra 0x196CB-0x1974B fd2_close_battle_dialog_with_slide_out；ghidra 0x2D31B-0x2D391 fd2_close_intro_dialog_with_slide_out | 修改 | 原本沒有寫 |
 
-## L135-147 11:08551f728a2f
+## L136-148 11:08551f728a2f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -134,7 +135,7 @@ commit：ea8993bc5
 | 兩種對話框都是 19×5 格，共 310×86 像素 | ghidra 0x16832-0x16846 fd2_play_dialog_open_animation；ghidra 0x195E1-0x195F4 fd2_dialog_open_speaker_portrait | 修改 | 補上實際大小 |
 | 狀態畫面與結局的角色介紹用它畫頭像的外框，5×5 格 | run 列出 0x168B6 的交叉參考，共 4 個函式；src src/gfx/rndstat.c:118-133 fd2_render_status_screen_static_layout；src src/anim/aniend.c:855-857 fd2_play_final_chapter_30_ending | 保留 | |
 
-## L151-162 8:a25634b2605f
+## L152-163 8:a25634b2605f
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -147,7 +148,7 @@ commit：ea8993bc5
 | 換碼 | repo program_info/input.md | 改成連結 | 正本是 input.md；原本在這裡寫出換成哪個鍵 |
 | 不處理 tick 變小，眨眼與箭頭停住 | ghidra 0x16D0E-0x16D18 fd2_wait_for_input_dialog_with_blink；repo program_info/known_bugs.md | 改成連結 | 原本沒有寫；完整敘述在 known_bugs.md |
 
-## L166-171 5:747fde073238
+## L167-172 5:747fde073238
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -157,20 +158,20 @@ commit：ea8993bc5
 | 每 2 tick 一步，選中的框每 2 步換一張圖 | ghidra 0x19B19-0x19B49, 0x19D16-0x19D2C fd2_dialog_yes_no_prompt_loop | 修改 | 補上閃動 |
 | 頭像隨機眨眼：第一次 2～31，之後 10～39 | ghidra 0x1997C-0x1998D, 0x19B91-0x19C46 fd2_dialog_yes_no_prompt_loop | 修改 | 原本沒有寫；這就是舊說法中的「打字」 |
 
-## L173-177 5:b06f70a7f1f5
+## L174-178 5:b06f70a7f1f5
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 各按鍵的結果 | ghidra 0x19D7C-0x19DF2 fd2_dialog_yes_no_prompt_loop | 保留 | |
 
-## L179-182 3:387a20a2415e
+## L180-183 3:387a20a2415e
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
 | 回傳 1 只表示確認，選哪一個看游標 | ghidra 0x19D99-0x19DA8, 0x19DD0, 0x19DE8 fd2_dialog_yes_no_prompt_loop；src src/ui_menu/menufld.c:115 | 修改 | 原寫「回 1（Yes/確定）」，選「否」按 Enter 也回傳 1 |
 | 呼叫者都接著收起確認框，4 格靠回中間，再貼回 | ghidra 0x1980B-0x1994E fd2_animate_dialog_page_advance_collapse；run 比對 0x19953 與 0x197E5 的交叉參考，17 處呼叫一一成對 | 保留 | |
 
-## L184-190 6:a86b4b63fd08
+## L185-191 6:a86b4b63fd08
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -178,7 +179,7 @@ commit：ea8993bc5
 | 指標是 0 時頭像原樣畫，否則翻轉 | ghidra 0x19BA4-0x19BD8, 0x19C0A-0x19C3E fd2_dialog_yes_no_prompt_loop | 修改 | 原本沒有寫，補上 |
 | 1 用在進入戰場前的詢問 | src src/field/chtrans.c:383,585；src src/ui_menu/promote.c:839 | 修改 | 同上 |
 
-## L194-200 5:1ed6e2537ea3
+## L195-201 5:1ed6e2537ea3
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -188,7 +189,7 @@ commit：ea8993bc5
 | 陰影可能超出 1 像素，不檢查編號 | ghidra 0x4EAA0, 0x4EACE-0x4EAD3 fd2_blit_glyph_1bpp_with_outline | 修改 | 原本沒有寫，補上 |
 | 參數存進 0x627A3 再讀，背景色不再讀取；+0 另外由兩個函式共用 | ghidra 0x4EA2E-0x4EA69 fd2_blit_glyph_1bpp_with_outline；run 列出 0x627A3 的交叉參考，另有 fd2_blit_sprite_with_stride_setup 寫入、fd2_blit_sprite_with_stride_loop 讀取 | 修改 | 補上背景色存入後不再讀取，刪掉逐欄清單 |
 
-## L204-208 4:96f57506fada
+## L205-209 4:96f57506fada
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
@@ -196,7 +197,7 @@ commit：ea8993bc5
 | 滑開與收合的每格都先貼回底圖 | src src/ui_menu/menucfg.c:125-195 fd2_open_cross_menu_with_slide；src src/ui_menu/menucfg.c:226-284 fd2_close_cross_menu_with_slide | 修改 | 原寫「選單關閉時貼回」；開啟與關閉的每個畫格都會貼回 |
 | 緩衝區保留到下一次開啟才釋放 | ghidra 0x175B5-0x175D9 fd2_backup_cross_menu_area_to_buffer；run 0x53A71 的交叉參考只在保存與貼回兩個函式 | 修改 | 補上 |
 
-## L212-230 19:14e3bc70d179
+## L213-231 19:14e3bc70d179
 
 | 說法 | 證據 | 結論 | 說明 |
 | --- | --- | --- | --- |
